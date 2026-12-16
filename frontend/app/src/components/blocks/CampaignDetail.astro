@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { BATTLE_QUERY_KEYS } from '@helpers/campaign_battles'
 const { t, translatePath } = i18n(Astro.url)
 
 import type {
@@ -106,7 +107,11 @@ const TIMERS_PARTIAL_URL = translatePath(`/partials/campaign_timers_component?sl
 const PEOPLE_PARTIAL_URL = translatePath(`/partials/campaign_people_component?slug=${encodeURIComponent(campaign.slug)}`)
 const ROLES_PARTIAL_URL = translatePath(`/partials/campaign_roles_component?slug=${encodeURIComponent(campaign.slug)}`)
 const DISCORD_PARTIAL_URL = translatePath(`/partials/campaign_discord_component?slug=${encodeURIComponent(campaign.slug)}`)
-const BATTLES_PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(campaign.slug)}`)
+// The Battles tab's view and filters ride in the page URL, so a shared link opens the same list.
+const battles_query = new URLSearchParams()
+for (const key of BATTLE_QUERY_KEYS)
+    for (const value of Astro.url.searchParams.getAll(key)) battles_query.append(key, value)
+const BATTLES_PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(campaign.slug)}${battles_query.size ? `&${battles_query}` : ''}`)
 const FLEETS_PARTIAL_URL = translatePath(`/partials/campaign_fleets_component?campaign_id=${campaign.id}`)
 /** Fleets still to run (or running) sit above the history, which only lists finished ones. */
 const upcoming_fleets = fleets.filter((fleet) => fleet.is_live || fleet.status === 'pending')

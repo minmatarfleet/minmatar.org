@@ -1988,6 +1988,23 @@ class CampaignBattle(models.Model):
     npsi = models.BooleanField(default=False)
     # No ally on any of its mails: listed, never counted toward the war.
     third_party = models.BooleanField(default=False)
+    # ISK of the ships our side killed (``SideOutcome.DESTROYED``);
+    # ``isk_destroyed`` is everything that died, both sides.
+    isk_ours = models.BigIntegerField(default=0, db_default=0)
+    # Not a clean two-sided fight: a campaign third party's pilot is on its
+    # mails, an enemy pilot flew on our side, or allies shot allies.
+    mixed_sides = models.BooleanField(default=False, db_default=False)
+    # Pilots on our side from the campaign's ally parties (NPSI: "X of Y").
+    allied_count = models.PositiveIntegerField(default=0, db_default=0)
+    # A third party's battle: our battle beside it (same system, within
+    # ``battles.BATTLE_GAP``).
+    near_battle = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     report_url = models.CharField(max_length=500, blank=True, default="")
     report_status = models.CharField(
         max_length=16,

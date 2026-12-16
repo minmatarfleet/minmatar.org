@@ -1,7 +1,8 @@
 ---
 /**
- * One battle on the campaign Overview: system, time, ISK destroyed, pilots,
- * the friendly alliances there, and links out to zKillboard and the report.
+ * One battle on the campaign Overview: system, time, ISK we destroyed (its
+ * tooltip: everything lost there, both sides), pilots, its tags, the
+ * friendly alliances there, and links out to br.evetools and the report.
  */
 import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
@@ -28,6 +29,7 @@ const status_text = battle_report_status_text(battle, t)
 const more_systems = more_systems_text(battle, t)
 
 import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
+import CampaignBattleTags from '@components/blocks/CampaignBattleTags.astro'
 ---
 
 <article class:list={['[ campaign-battle-card ]', Astro.props.class]} {...attributes}>
@@ -48,10 +50,11 @@ import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astr
         ? <p class="[ campaign-battle-card__status ]">{status_text}</p>
         :
         <div class="[ campaign-battle-card__body ]">
-            <span class="[ campaign-battle-card__isk ]">{format_isk(battle.isk_destroyed)}</span>
+            <span class="[ campaign-battle-card__isk ]" tabindex="0" data-tippy-content={t('campaigns.battles.isk_all_title').replace('~ISK', format_isk(battle.isk_destroyed))}>{format_isk(battle.isk_ours)}</span>
             <span class="[ campaign-battle-card__label ]">
-                {t('campaigns.battles.isk_pilots').replace('~COUNT', battle.pilot_count.toLocaleString(lang))}
+                {t('campaigns.battles.isk_ours_pilots').replace('~COUNT', battle.pilot_count.toLocaleString(lang))}
             </span>
+            <CampaignBattleTags battle={battle} />
             {battle.allies.length > 0 &&
                 <div class="[ campaign-battle-card__with ]">
                     <span class="[ campaign-battle-card__label ]">{t('campaigns.battles.with')}</span>

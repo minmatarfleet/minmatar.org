@@ -396,6 +396,63 @@ class BattlesTestCase(TestCase):
         self.assertEqual(totals["kills"], 2)
         self.assertEqual(totals["losses"], 2)
 
+    def test_third_party_brawl_hours_later_in_our_system_is_its_own(self):
+        # An ally kill at 0:00, then a chain of third-party kills every 20
+        # minutes reaching a 5v5 brawl at 2:05 in the same system.
+        self._fight(1, 2)
+        for index in range(6):
+            self._record(
+                40 + index,
+                system=KAMELA,
+                victim=GOONS,
+                attackers=[ENEMY],
+                minutes=20 + index * 20,
+            )
+        self._skirmish(
+            50,
+            ours=[(GOON_PILOT + n, GOONS) for n in range(5)],
+            theirs=[(ENEMY_PILOT + 10 + n, ENEMY) for n in range(5)],
+            system=KAMELA,
+            minutes=125,
+        )
+        battles.rebuild_feed_battles(self.campaign)
+        ours = CampaignBattle.objects.get(anchor_killmail_id=1)
+        self.assertFalse(ours.third_party)
+        self.assertEqual(ours.killmail_count, 3)
+        self.assertEqual(ours.isk_destroyed, 300_000_000)
+        third = CampaignBattle.objects.get(third_party=True)
+        self.assertEqual(third.kind, BattleKind.BATTLE)
+        self.assertFalse(
+            CampaignSideKillmail.objects.filter(
+                killmail_id__gte=50, battle=ours
+            ).exists()
+        )
+
+    def test_third_party_kill_next_to_ours_stays_in_our_battle(self):
+        self._fight(1, 2)
+        self._record(
+            40, system=KAMELA, victim=GOONS, attackers=[ENEMY], minutes=10
+        )
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(battle.killmail_count, 3)
+
+    def test_two_systems_twenty_minutes_apart_stay_one_battle(self):
+        _one_constellation(KAMELA, KBP)
+        self._fight(1, 2)
+        # Allies kill two ships next door 20 minutes after the last kill.
+        for index in range(2):
+            self._record(
+                10 + index,
+                system=KBP,
+                victim=ENEMY,
+                attackers=[ALLY],
+                minutes=25 + index,
+            )
+        battles.rebuild_feed_battles(self.campaign)
+        battle = CampaignBattle.objects.get()
+        self.assertEqual(sorted(battle.system_ids), sorted([KAMELA, KBP]))
+
     def test_small_third_party_fight_is_left_out(self):
         _one_constellation(KAMELA, KBP)
         self._skirmish(
@@ -814,6 +871,102 @@ class BattleReportTestCase(TestCase):
         battle_reports.remove_report(battle)
         self.assertFalse(CampaignSideKillmail.objects.exists())
 
+    def _report(self):
+        return CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.REPORT,
+            report_url="https://zkillboard.com/related/30003730/202611301800/",
+        )
+
+    def test_report_battle_gets_its_sides(self):
+        moment = timezone.now() - timedelta(hours=2)
+        _killmail(
+            7,
+            victim_alliance=ENEMY,
+            victim_character=ENEMY_PILOT,
+            attacker_alliances=[ALLY] * 3,
+            attacker_characters=[ALLY_PILOT + n for n in range(3)],
+            system=XHQ,
+            base=moment,
+        )
+        # Recorded earlier without who stood where.
+        CampaignSideKillmail.objects.create(
+            campaign=self.campaign,
+            killmail_id=7,
+            killmail_time=moment,
+            solar_system_id=XHQ,
+            outcome=SideOutcome.DESTROYED,
+        )
+        battle = self._report()
+        with mock.patch.object(
+            battle_reports, "backfill_system_window", return_value=[7]
+        ):
+            battle_reports.import_report(battle, sleep_seconds=0)
+        battle.refresh_from_db()
+        self.assertEqual(
+            (battle.our_pilot_count, battle.their_pilot_count), (3, 1)
+        )
+        self.assertEqual(battle.kind, BattleKind.BATTLE)
+        self.assertTrue(battle_views.sides_known(battle))
+
+    def test_report_without_killmail_bodies_has_unknown_sides(self):
+        moment = timezone.now() - timedelta(hours=2)
+        feed = _killmail(
+            7,
+            victim_alliance=ENEMY,
+            attacker_alliances=[ALLY],
+            system=XHQ,
+            base=moment,
+        )
+        CampaignSideKillmail.objects.create(
+            campaign=self.campaign,
+            killmail_id=7,
+            killmail_time=moment,
+            solar_system_id=XHQ,
+            outcome=SideOutcome.DESTROYED,
+            victim_side="",
+        )
+        FeedKillmail.objects.filter(id=feed.id).update(raw_killmail={})
+        battle = self._report()
+        with mock.patch.object(
+            battle_reports, "backfill_system_window", return_value=[7]
+        ), mock.patch.object(
+            battle_reports, "fetch_esi_killmail", return_value=None
+        ):
+            battle_reports.import_report(battle, sleep_seconds=0)
+        battle.refresh_from_db()
+        self.assertEqual(battle.kind, BattleKind.BATTLE)
+        self.assertFalse(battle_views.sides_known(battle))
+
+    def test_report_sides_recount_after_a_backfill(self):
+        moment = timezone.now() - timedelta(hours=2)
+        _killmail(
+            7,
+            victim_alliance=ENEMY,
+            victim_character=ENEMY_PILOT,
+            attacker_alliances=[ALLY] * 2,
+            attacker_characters=[ALLY_PILOT, ALLY_PILOT + 1],
+            system=XHQ,
+            base=moment,
+        )
+        battle = self._report()
+        CampaignSideKillmail.objects.create(
+            campaign=self.campaign,
+            battle=battle,
+            killmail_id=7,
+            killmail_time=moment,
+            solar_system_id=XHQ,
+            outcome=SideOutcome.DESTROYED,
+        )
+        battles.refresh_battle(battle)
+        self.assertEqual(battle.our_pilot_count, 0)
+        battles.backfill_participants(self.campaign)
+        battles.refresh_report_battles(self.campaign)
+        battle.refresh_from_db()
+        self.assertEqual(
+            (battle.our_pilot_count, battle.their_pilot_count), (2, 1)
+        )
+
     def test_import_leaves_out_systems_no_ally_fought_in(self):
         moment = timezone.now() - timedelta(hours=2)
         _killmail(
@@ -1000,7 +1153,7 @@ class BattleEndpointsTestCase(TestCase):
         )
         self.assertNotIn("zkillboard_url", battle)
 
-    def test_battle_links_brtools_once_per_system_at_its_busiest_hour(self):
+    def test_battle_links_brtools_once_per_system_at_its_start_hour(self):
         battle = CampaignBattle.objects.create(
             campaign=self.campaign,
             source=BattleSource.FEED,
@@ -1034,7 +1187,7 @@ class BattleEndpointsTestCase(TestCase):
         self.assertEqual(
             [link["url"] for link in row["brtools_links"]],
             [
-                f"https://br.evetools.org/related/{XHQ}/202611301900",
+                f"https://br.evetools.org/related/{XHQ}/202611301800",
                 f"https://br.evetools.org/related/{KAMELA}/202611302000",
             ],
         )
@@ -1043,6 +1196,49 @@ class BattleEndpointsTestCase(TestCase):
             [XHQ, KAMELA],
         )
         self.assertEqual(row["brtools_url"], row["brtools_links"][0]["url"])
+        # XHQ was fought 18:41-19:40: a link for each hour, from 18:00.
+        xhq, kamela = row["systems"]
+        self.assertEqual(
+            [link["url"] for link in xhq["links"]],
+            [
+                f"https://br.evetools.org/related/{XHQ}/202611301800",
+                f"https://br.evetools.org/related/{XHQ}/202611301900",
+            ],
+        )
+        self.assertEqual(len(kamela["links"]), 1)
+
+    def test_system_fought_over_three_hours_links_each_hour(self):
+        battle = CampaignBattle.objects.create(
+            campaign=self.campaign,
+            source=BattleSource.FEED,
+            anchor_killmail_id=1,
+            started_at=datetime(2026, 11, 30, 18, 17, tzinfo=dt_timezone.utc),
+            ended_at=datetime(2026, 11, 30, 20, 40, tzinfo=dt_timezone.utc),
+            solar_system_id=XHQ,
+            system_ids=[XHQ],
+            killmail_count=2,
+        )
+        for killmail_id, hour, minute in ((1, 18, 17), (2, 20, 40)):
+            CampaignSideKillmail.objects.create(
+                campaign=self.campaign,
+                killmail_id=killmail_id,
+                killmail_time=datetime(
+                    2026, 11, 30, hour, minute, tzinfo=dt_timezone.utc
+                ),
+                solar_system_id=XHQ,
+                battle=battle,
+            )
+        [row] = self.client.get(
+            "/api/campaigns/war/battles", **auth_headers(self.admin)
+        ).json()
+        self.assertEqual(
+            [link["hour"][11:16] for link in row["systems"][0]["links"]],
+            ["18:00", "19:00", "20:00"],
+        )
+        self.assertEqual(
+            row["brtools_url"],
+            f"https://br.evetools.org/related/{XHQ}/202611301800",
+        )
 
     def test_battle_lists_each_system_with_its_own_numbers(self):
         battle = CampaignBattle.objects.create(

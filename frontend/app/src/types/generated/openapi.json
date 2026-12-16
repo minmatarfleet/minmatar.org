@@ -5032,8 +5032,173 @@
         "title": "CampaignBattleBrtoolsLinkOut",
         "type": "object"
       },
+      "CampaignBattleDayOut": {
+        "description": "ISK destroyed on one EVE day, for the Battles tab's day strip.",
+        "properties": {
+          "battles": {
+            "default": 0,
+            "title": "Battles",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
+          "isk_third_party": {
+            "default": 0,
+            "title": "Isk Third Party",
+            "type": "integer"
+          },
+          "third_party_battles": {
+            "default": 0,
+            "title": "Third Party Battles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "CampaignBattleDayOut",
+        "type": "object"
+      },
+      "CampaignBattleFacetAllianceOut": {
+        "properties": {
+          "alliance_id": {
+            "title": "Alliance Id",
+            "type": "integer"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alliance_id",
+          "name"
+        ],
+        "title": "CampaignBattleFacetAllianceOut",
+        "type": "object"
+      },
+      "CampaignBattleFacetSystemOut": {
+        "properties": {
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "CampaignBattleFacetSystemOut",
+        "type": "object"
+      },
+      "CampaignBattleFacetsOut": {
+        "description": "How many battles each filter value would show, every other filter\napplied.",
+        "properties": {
+          "alliances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleFacetAllianceOut"
+            },
+            "title": "Alliances",
+            "type": "array"
+          },
+          "multi_system": {
+            "default": 0,
+            "title": "Multi System",
+            "type": "integer"
+          },
+          "npsi": {
+            "default": 0,
+            "title": "Npsi",
+            "type": "integer"
+          },
+          "report": {
+            "default": 0,
+            "title": "Report",
+            "type": "integer"
+          },
+          "show": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Show",
+            "type": "object"
+          },
+          "size": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Size",
+            "type": "object"
+          },
+          "systems": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleFacetSystemOut"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "title": "CampaignBattleFacetsOut",
+        "type": "object"
+      },
+      "CampaignBattleHourLinkOut": {
+        "description": "br.evetools' related page for one system around one hour.",
+        "properties": {
+          "hour": {
+            "format": "date-time",
+            "title": "Hour",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hour",
+          "url"
+        ],
+        "title": "CampaignBattleHourLinkOut",
+        "type": "object"
+      },
       "CampaignBattleOut": {
         "properties": {
+          "allied_count": {
+            "default": 0,
+            "title": "Allied Count",
+            "type": "integer"
+          },
           "allies": {
             "default": [],
             "items": {
@@ -5081,6 +5246,11 @@
             "title": "Isk Destroyed",
             "type": "integer"
           },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
           "killmail_count": {
             "default": 0,
             "title": "Killmail Count",
@@ -5094,6 +5264,21 @@
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "mixed_sides": {
+            "default": false,
+            "title": "Mixed Sides",
+            "type": "boolean"
+          },
+          "near_battle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CampaignNearBattleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "npsi": {
             "default": false,
@@ -5126,6 +5311,22 @@
           "report_url": {
             "default": "",
             "title": "Report Url",
+            "type": "string"
+          },
+          "sides_known": {
+            "default": true,
+            "title": "Sides Known",
+            "type": "boolean"
+          },
+          "size": {
+            "default": "small",
+            "enum": [
+              "small",
+              "medium",
+              "large",
+              "huge"
+            ],
+            "title": "Size",
             "type": "string"
           },
           "solar_system_id": {
@@ -5181,6 +5382,11 @@
             "default": false,
             "title": "Third Party",
             "type": "boolean"
+          },
+          "undisclosed_phase": {
+            "default": false,
+            "title": "Undisclosed Phase",
+            "type": "boolean"
           }
         },
         "required": [
@@ -5204,6 +5410,65 @@
         "title": "CampaignBattleReportRequest",
         "type": "object"
       },
+      "CampaignBattleStatsOut": {
+        "description": "The Battles tab's header for the battles the filters show.",
+        "properties": {
+          "battles": {
+            "default": 0,
+            "title": "Battles",
+            "type": "integer"
+          },
+          "days": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/CampaignBattleFacetsOut"
+          },
+          "isk_all": {
+            "default": 0,
+            "title": "Isk All",
+            "type": "integer"
+          },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
+          "largest": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleOut"
+            },
+            "title": "Largest",
+            "type": "array"
+          },
+          "third_party_battles": {
+            "default": 0,
+            "title": "Third Party Battles",
+            "type": "integer"
+          },
+          "undisclosed_battles": {
+            "default": 0,
+            "title": "Undisclosed Battles",
+            "type": "integer"
+          },
+          "undisclosed_isk_ours": {
+            "default": 0,
+            "title": "Undisclosed Isk Ours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "facets"
+        ],
+        "title": "CampaignBattleStatsOut",
+        "type": "object"
+      },
       "CampaignBattleSystemOut": {
         "description": "One system of a battle: a row of its own on the Battles tab.",
         "properties": {
@@ -5220,10 +5485,35 @@
             "title": "Brtools Url",
             "type": "string"
           },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
           "isk_destroyed": {
             "default": 0,
             "title": "Isk Destroyed",
             "type": "integer"
+          },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleHourLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
           },
           "solar_system_id": {
             "title": "Solar System Id",
@@ -6767,6 +7057,40 @@
           "end_at"
         ],
         "title": "CampaignListItem",
+        "type": "object"
+      },
+      "CampaignNearBattleOut": {
+        "description": "Our battle beside a third party's: same system, same time.",
+        "properties": {
+          "allies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Allies",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CampaignNearBattleOut",
         "type": "object"
       },
       "CampaignOverlay": {
@@ -67412,7 +67736,7 @@
     },
     "/api/campaigns/{slug}/battles": {
       "get": {
-        "description": "The campaign's battles, newest first: fights found in the killfeed\n(five or more pilots on each side) and battle reports coordinators\nadded. ``kind=kills`` lists our smaller fights instead. Third parties'\nfights in the campaign's area (no ally on any mail) come only with\n``third_party=true``; they never count toward the war. Page with\n``offset`` (as the killmails endpoint does): a full page means there\nmay be more.",
+        "description": "The campaign's battles, newest first: fights found in the killfeed\n(five or more pilots on each side) and battle reports coordinators\nadded. ``kind=kills`` lists our smaller fights instead.\n\nFilters: ``show`` (``ours``, the default; ``third_party``: fights in the\ncampaign's area with no ally on any mail, never counted toward the war;\n``all``; the old ``third_party=true`` still means ``all``), ``size`` (a\ntier by ISK we destroyed, and those above it), ``with_alliance`` (any of\nthese ally alliances; repeat it), ``system``, ``day`` (an EVE date),\n``npsi``, ``report`` and ``multi_system``. ``sort``: ``newest``,\n``isk`` (ISK we destroyed) or ``pilots``. Page with ``offset`` (as the\nkillmails endpoint does): a full page means there may be more.",
         "operationId": "campaigns_endpoints_get_battles_get_campaign_battles",
         "parameters": [
           {
@@ -67466,6 +67790,134 @@
               "default": false,
               "title": "Third Party",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ours",
+                    "third_party",
+                    "all"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Show"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "small",
+                "medium",
+                "large",
+                "huge"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "with_alliance",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "title": "With Alliance",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "system",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "System"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "npsi",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Npsi",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Report",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "multi_system",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Multi System",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "isk",
+                "pilots"
+              ],
+              "title": "Sort",
+              "type": "string"
             }
           }
         ],
@@ -67575,6 +68027,209 @@
           }
         ],
         "summary": "Post Campaign Battle Report",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/battles/stats": {
+      "get": {
+        "description": "The Battles tab's header for the battles the same filters as\n``GET /{slug}/battles`` show: how many, ISK we destroyed and ISK of all\nsides, our largest battles, ISK per EVE day (ours and third parties')\nand, for each filter value, how many battles picking it would show.\nReadable by whoever may read the list.",
+        "operationId": "campaigns_endpoints_get_battle_stats_get_campaign_battle_stats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "battle",
+              "enum": [
+                "battle",
+                "kills"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "third_party",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Third Party",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ours",
+                    "third_party",
+                    "all"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Show"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "small",
+                "medium",
+                "large",
+                "huge"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "with_alliance",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "title": "With Alliance",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "system",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "System"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "npsi",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Npsi",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Report",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "multi_system",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Multi System",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "isk",
+                "pilots"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleStatsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Battle Stats",
         "tags": [
           "Campaigns"
         ]

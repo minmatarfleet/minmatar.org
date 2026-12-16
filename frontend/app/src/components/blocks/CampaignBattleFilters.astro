@@ -1,0 +1,285 @@
+---
+/**
+ * The Battles tab's filters, every one an htmx request that re-renders the
+ * tab (`url_for` builds it; the partial keeps the page URL in step).
+ *
+ * `variant="chips"` (Default and Compact): Show and Size as segmented chips,
+ * With as alliance chips, the NPSI / report / several-systems toggles, and a
+ * System and Sort select. `variant="sidebar"` (Advanced, and the phone's
+ * Filters sheet): the same as radios and checkboxes with how many battles
+ * each would show (the stats' facets), in a form that re-renders on change.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignBattleStats } from '@dtypes/api.minmatar.org'
+import type { CampaignBattleFilters } from '@helpers/api.minmatar.org/campaigns'
+import { has_filters, toggle_alliance } from '@helpers/campaign_battles'
+
+interface Props {
+    filters:            CampaignBattleFilters;
+    facets:             CampaignBattleStats['facets'];
+    /** The partial's URL for these filters (view, kind and the rest kept). */
+    url_for:            (filters: CampaignBattleFilters) => string;
+    target:             string;
+    variant?:           'chips' | 'sidebar';
+    [propName: string]: any;
+}
+
+const {
+    filters,
+    facets,
+    url_for,
+    target,
+    variant = 'chips',
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const SHOWS = [
+    ['ours', t('campaigns.battles.show_ours')],
+    ['third_party', t('campaigns.battles.show_third_party')],
+    ['all', t('campaigns.battles.show_all')],
+] as const
+const SIZES = [
+    ['all', t('campaigns.battles.size_any')],
+    ['medium', t('campaigns.battles.size_medium')],
+    ['large', t('campaigns.battles.size_large')],
+    ['huge', t('campaigns.battles.size_huge')],
+] as const
+const SORTS = [
+    ['newest', t('campaigns.battles.sort_newest')],
+    ['isk', t('campaigns.battles.sort_isk')],
+    ['pilots', t('campaigns.battles.sort_pilots')],
+] as const
+const FLAGS = [
+    ['npsi', t('campaigns.battles.only_npsi'), facets.npsi],
+    ['report', t('campaigns.battles.only_report'), facets.report],
+    ['multi_system', t('campaigns.battles.only_multi_system'), facets.multi_system],
+] as const
+
+const hx = (next: CampaignBattleFilters) => ({
+    'hx-get': url_for(next),
+    'hx-target': target,
+    'hx-swap': 'outerHTML',
+})
+const clear_url = url_for({ sort: filters.sort })
+const filtered = has_filters(filters)
+const selected_alliances = filters.with_alliance ?? []
+/** Every filter but the ones a form's own inputs send. */
+const form_url = url_for({ day: filters.day })
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import CampaignAllianceLogos from '@components/blocks/CampaignAllianceLogos.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+---
+
+{variant === 'chips' ?
+    <div class:list={['[ campaign-battle-filters ]', Astro.props.class]} {...attributes}>
+        <div class="[ campaign-battle-filters__row ]">
+            <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.show')}</span>
+            <ChipGroup variant="segmented" aria_label={t('campaigns.battles.show')}>
+                {SHOWS.map(([value, label]) =>
+                    <FilterChip active={(filters.show ?? 'ours') === value} {...hx({ ...filters, show: value })}>{label}</FilterChip>
+                )}
+            </ChipGroup>
+            <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.size')}</span>
+            <ChipGroup variant="segmented" aria_label={t('campaigns.battles.size')}>
+                {SIZES.map(([value, label]) =>
+                    <FilterChip active={(filters.size ?? 'all') === value} {...hx({ ...filters, size: value })}>{label}</FilterChip>
+                )}
+            </ChipGroup>
+        </div>
+        <div class="[ campaign-battle-filters__row ]">
+            <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.with')}</span>
+            <XFadeScroll flex>
+                <ChipGroup variant="default" aria_label={t('campaigns.battles.with')}>
+                    {facets.alliances.slice(0, 6).map((alliance) =>
+                        <FilterChip active={selected_alliances.includes(alliance.alliance_id)} {...hx(toggle_alliance(filters, alliance.alliance_id))}>
+                            <span class="[ campaign-battle-filters__alliance ]">
+                                <CampaignAllianceLogos alliances={[alliance]} max={1} size={16} />
+                                {alliance.ticker || alliance.name}
+                            </span>
+                        </FilterChip>
+                    )}
+                    {FLAGS.map(([key, label]) =>
+                        <FilterChip active={Boolean(filters[key])} {...hx({ ...filters, [key]: !filters[key] })}>{label}</FilterChip>
+                    )}
+                </ChipGroup>
+            </XFadeScroll>
+        </div>
+        <div class="[ campaign-battle-filters__row ]">
+            <label class="[ campaign-battle-filters__select ]">
+                <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.system')}</span>
+                <Select size="sm" width="auto" name="system" {...hx({ ...filters, system: null })} hx-trigger="change">
+                    <option value="">{t('campaigns.battles.any_system')}</option>
+                    {facets.systems.map((system) =>
+                        <option value={system.solar_system_id} selected={filters.system === system.solar_system_id}>{system.solar_system_name} ({system.count})</option>
+                    )}
+                </Select>
+            </label>
+            <label class="[ campaign-battle-filters__select ]">
+                <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.sort')}</span>
+                <Select size="sm" width="auto" name="sort" {...hx({ ...filters, sort: undefined })} hx-trigger="change">
+                    {SORTS.map(([value, label]) => <option value={value} selected={(filters.sort ?? 'newest') === value}>{label}</option>)}
+                </Select>
+            </label>
+            {filtered &&
+                <StylessButton type="button" class="[ campaign-battle-filters__clear ]" hx-get={clear_url} hx-target={target} hx-swap="outerHTML">
+                    {t('campaigns.battles.clear_filters')}
+                </StylessButton>
+            }
+        </div>
+    </div>
+    :
+    <form
+        class:list={['[ campaign-battle-filters campaign-battle-filters--sidebar ]', Astro.props.class]}
+        hx-get={form_url}
+        hx-trigger="change"
+        hx-target={target}
+        hx-swap="outerHTML"
+        {...attributes}
+    >
+        <fieldset>
+            <legend>{t('campaigns.battles.whose')}</legend>
+            {SHOWS.map(([value, label]) =>
+                <div class="[ campaign-battle-filters__option ]">
+                    <RadioCheckInput type="radio" name="show" value={value} checked={(filters.show ?? 'ours') === value} label={label} />
+                    <span class="[ campaign-battle-filters__count ]">{facets.show[value] ?? 0}</span>
+                </div>
+            )}
+        </fieldset>
+        <fieldset>
+            <legend>{t('campaigns.battles.size')}</legend>
+            {SIZES.map(([value, label]) =>
+                <div class="[ campaign-battle-filters__option ]">
+                    <RadioCheckInput type="radio" name="size" value={value} checked={(filters.size ?? 'all') === value} label={label} />
+                    <span class="[ campaign-battle-filters__count ]">{facets.size[value] ?? 0}</span>
+                </div>
+            )}
+        </fieldset>
+        {facets.alliances.length > 0 &&
+            <fieldset>
+                <legend>{t('campaigns.battles.fought_with')}</legend>
+                {facets.alliances.map((alliance) =>
+                    <div class="[ campaign-battle-filters__option ]">
+                        <RadioCheckInput type="checkbox" name="with_alliance" value={alliance.alliance_id} checked={selected_alliances.includes(alliance.alliance_id)} label={alliance.ticker || alliance.name} />
+                        <span class="[ campaign-battle-filters__count ]">{alliance.count}</span>
+                    </div>
+                )}
+            </fieldset>
+        }
+        <fieldset>
+            <legend>{t('campaigns.battles.only')}</legend>
+            {FLAGS.map(([key, label, count]) =>
+                <div class="[ campaign-battle-filters__option ]">
+                    <RadioCheckInput type="checkbox" name={key} value="true" checked={Boolean(filters[key])} label={label} />
+                    <span class="[ campaign-battle-filters__count ]">{count}</span>
+                </div>
+            )}
+        </fieldset>
+        <label class="[ campaign-battle-filters__select ]">
+            <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.sort')}</span>
+            <Select size="sm" name="sort">
+                {SORTS.map(([value, label]) => <option value={value} selected={(filters.sort ?? 'newest') === value}>{label}</option>)}
+            </Select>
+        </label>
+        <label class="[ campaign-battle-filters__select ]">
+            <span class="[ campaign-battle-filters__label ]">{t('campaigns.battles.system')}</span>
+            <Select size="sm" name="system">
+                <option value="">{t('campaigns.battles.any_system')}</option>
+                {facets.systems.map((system) =>
+                    <option value={system.solar_system_id} selected={filters.system === system.solar_system_id}>{system.solar_system_name} ({system.count})</option>
+                )}
+            </Select>
+        </label>
+        {filtered &&
+            <StylessButton type="button" class="[ campaign-battle-filters__clear ]" hx-get={clear_url} hx-target={target} hx-swap="outerHTML">
+                {t('campaigns.battles.clear_filters')}
+            </StylessButton>
+        }
+    </form>
+}
+
+<style lang="scss">
+    .campaign-battle-filters {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background: var(--surface-sunken);
+    }
+
+    .campaign-battle-filters__row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        min-width: 0;
+    }
+
+    .campaign-battle-filters__label,
+    legend {
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
+    .campaign-battle-filters__alliance {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+    .campaign-battle-filters__select {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2xs);
+    }
+
+    .campaign-battle-filters__clear {
+        min-height: var(--space-l);
+        text-decoration: underline;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+
+    .campaign-battle-filters--sidebar {
+        gap: var(--space-s);
+
+        fieldset {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            border: 0;
+            padding: 0;
+            margin: 0;
+        }
+
+        .campaign-battle-filters__select {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+
+    .campaign-battle-filters__option {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-height: var(--space-l);
+    }
+
+    .campaign-battle-filters__count {
+        font-size: var(--step--2);
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+</style>

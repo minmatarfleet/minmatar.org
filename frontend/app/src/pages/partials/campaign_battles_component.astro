@@ -1,17 +1,25 @@
 ---
 /**
  * The campaign Activity tab body (panel id `battles`), loaded when the tab
- * opens (GET): a Battles | Kills | Structures switch and "How do we get these
- * numbers?" above the list. `kind=battle` (the default) lists battles, third
- * parties' included; `kind=kills` our smaller fights; `kind=structures` every
- * structure the other side lost (CampaignStructureLossList). Each switch
- * re-renders this partial with its `kind`. The Overview's "All structures"
- * opens the tab at `#battles-structures`, which the tab's LazyPartial sends
- * as `kind=structures`.
+ * opens (GET).
  *
- * Pages of PAGE_SIZE: with `offset`, only that page's rows (or cards) come
- * back, to append under the list (the loading row asks for them when it
- * scrolls into view). A full page means there may be more.
+ * Battles (`kind=battle`, the default) and Kills (`kind=kills`, our smaller
+ * fights) share one layout, in three views (`view=`): Default (stats, the
+ * Largest battles cards, filter chips and the list by day), Compact (one
+ * line a battle) and Advanced (a filter sidebar with counts and the ISK
+ * per day strip). Structures (`kind=structures`) is the structure loss list
+ * (CampaignStructureLossList). The Overview's "All structures" opens the tab
+ * at `#battles-structures`, which the tab's LazyPartial sends as
+ * `kind=structures`.
+ *
+ * Every filter (`campaign_battles.battle_filters_from`) re-renders this
+ * partial; a request with `push=1` also puts the view and filters in the
+ * page URL (`HX-Replace-Url`), so links and reloads keep them.
+ *
+ * Pages of PAGE_SIZE: with `offset`, only that page's rows come back, to
+ * append under the list (`previous` is the day the page before ended on).
+ * With `tp=1` and `day`, one day's third parties' battles, to replace that
+ * day's "N third-party battles nearby" line.
  *
  * Adding a battle report (POST `url`) re-renders it with the report pending;
  * a POST with `?op=remove_report&battle_id=` (from the confirm dialog) takes
@@ -24,35 +32,68 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates } from '@helpers/gates'
 import { can_view_campaign } from '@helpers/campaign_access'
-import type { CampaignBattle, CampaignDetail, CampaignStructureLoss, CampaignWar } from '@dtypes/api.minmatar.org'
-import { add_campaign_battle_report, get_campaign, get_campaign_battles, get_campaign_structure_losses, get_campaign_war, remove_campaign_battle_report } from '@helpers/api.minmatar.org/campaigns'
+import type { CampaignBattle, CampaignBattleStats, CampaignDetail, CampaignStructureLoss, CampaignWar } from '@dtypes/api.minmatar.org'
+import type { CampaignBattleFilters as BattleFilterValues } from '@helpers/api.minmatar.org/campaigns'
+import {
+    add_campaign_battle_report,
+    battle_filter_params,
+    get_campaign,
+    get_campaign_battle_stats,
+    get_campaign_battles,
+    get_campaign_structure_losses,
+    get_campaign_war,
+    remove_campaign_battle_report,
+} from '@helpers/api.minmatar.org/campaigns'
+import {
+    BATTLE_QUERY_KEYS,
+    BATTLE_VIEWS,
+    type BattleSection,
+    type BattleView,
+    battle_filters_from,
+    battle_sections,
+    battle_view,
+    has_filters,
+} from '@helpers/campaign_battles'
 import { refusal_text } from '@helpers/campaign_manage'
 import { form_text } from '@helpers/manage_forms'
+import { format_isk } from '@helpers/numbers'
 
 const PAGE_SIZE = 25
 
 const { auth_token, user } = get_request_user(Astro)
+const token = auth_token || false
 
-const slug = Astro.url.searchParams.get('slug') ?? ''
+const params = Astro.url.searchParams
+const slug = params.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
 type ActivityKind = CampaignBattle['kind'] | 'structures'
 const KINDS: ActivityKind[] = ['battle', 'kills', 'structures']
-const requested_kind = Astro.url.searchParams.get('kind') as ActivityKind
+const requested_kind = params.get('kind') as ActivityKind
 const kind: ActivityKind = KINDS.includes(requested_kind) ? requested_kind : 'battle'
 const is_structures = kind === 'structures'
-const offset = Math.max(0, parseInt(Astro.url.searchParams.get('offset') ?? '0') || 0)
-/** Battles list third parties' fights too (they never count); kills are ours only. */
 const battle_kind: CampaignBattle['kind'] = kind === 'kills' ? 'kills' : 'battle'
-const query = { kind: battle_kind, third_party: kind === 'battle' }
+const offset = Math.max(0, parseInt(params.get('offset') ?? '0') || 0)
+const view: BattleView = battle_view(params)
+const filters: BattleFilterValues = { ...battle_filters_from(params), kind: battle_kind }
+const third_party_day = params.get('tp') === '1' && Boolean(filters.day)
 
 const BASE_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(slug)}`)
-const kind_url = (value: ActivityKind) => `${BASE_URL}&kind=${value}`
-const PARTIAL_URL = kind_url(kind)
-const page_url = (next_offset: number) => `${PARTIAL_URL}&offset=${next_offset}`
+const TARGET = '#campaign-battles'
+/** This partial for `next` filters, in `next_view` and `next_kind`; `push` puts them in the page URL. */
+function partial_url(next: BattleFilterValues, { next_view = view, next_kind = kind, push = true }: { next_view?: BattleView, next_kind?: ActivityKind, push?: boolean } = {}): string {
+    const query = battle_filter_params({ ...next, kind: undefined })
+    if (next_kind !== 'battle') query.set('kind', next_kind)
+    if (next_view !== 'default') query.set('view', next_view)
+    if (push) query.set('push', '1')
+    const rest = query.toString()
+    return rest ? `${BASE_URL}&${rest}` : BASE_URL
+}
+const url_for = (next: BattleFilterValues) => partial_url(next)
+const PARTIAL_URL = partial_url(filters, { push: false })
 
-/** A later page: just its rows, appended under the table. */
-const is_page = offset > 0 && Astro.request.method === 'GET'
+/** A later page or one day's third parties: just rows, appended or swapped in. */
+const is_page = (offset > 0 || third_party_day) && Astro.request.method === 'GET'
 
 // Reading is the API's call: anyone, signed out included, reads a disclosed
 // campaign's war and battles. Reports are added and removed from inside the
@@ -61,15 +102,15 @@ const is_insider = !is_page && Boolean(user) && await can_view_campaign(await ge
 const is_post = Astro.request.method === 'POST'
 if (is_post && !is_insider) return HTTP_403_Forbidden()
 
-const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const delay = parseInt(params.get('delay') ?? '0')
 
 let message = ''
 let is_error = false
 if (is_post) {
     const form = await Astro.request.formData()
     try {
-        if (Astro.url.searchParams.get('op') === 'remove_report') {
-            await remove_campaign_battle_report(slug, auth_token as string, parseInt(Astro.url.searchParams.get('battle_id') ?? ''))
+        if (params.get('op') === 'remove_report') {
+            await remove_campaign_battle_report(slug, auth_token as string, parseInt(params.get('battle_id') ?? ''))
             message = t('campaigns.battles.report_removed')
         } else {
             await add_campaign_battle_report(slug, auth_token as string, form_text(form, 'url'))
@@ -83,21 +124,28 @@ if (is_post) {
 
 let war: CampaignWar | null = null
 let battles: CampaignBattle[] = []
+let stats: CampaignBattleStats | null = null
 let losses: CampaignStructureLoss[] = []
 let campaign: CampaignDetail | null = null
 let fetch_error: Error | false = false
 try {
     if (is_page && is_structures) {
-        losses = await get_campaign_structure_losses(slug, auth_token || false, PAGE_SIZE, offset)
+        losses = await get_campaign_structure_losses(slug, token, PAGE_SIZE, offset)
+    } else if (third_party_day) {
+        battles = await get_campaign_battles(slug, token, 100, { ...filters, show: 'third_party' })
     } else if (is_page) {
-        battles = await get_campaign_battles(slug, auth_token || false, PAGE_SIZE, { ...query, offset })
+        [battles, stats] = await Promise.all([
+            get_campaign_battles(slug, token, PAGE_SIZE, { ...filters, offset }),
+            get_campaign_battle_stats(slug, token, filters),
+        ])
     } else {
-        [war, battles, losses, campaign] = await Promise.all([
-            get_campaign_war(slug, auth_token || false),
-            is_structures ? [] : get_campaign_battles(slug, auth_token || false, PAGE_SIZE, query),
-            is_structures ? get_campaign_structure_losses(slug, auth_token || false, PAGE_SIZE) : [],
+        [war, battles, stats, losses, campaign] = await Promise.all([
+            get_campaign_war(slug, token),
+            is_structures ? [] : get_campaign_battles(slug, token, PAGE_SIZE, filters),
+            is_structures ? null : get_campaign_battle_stats(slug, token, filters),
+            is_structures ? get_campaign_structure_losses(slug, token, PAGE_SIZE) : [],
             // Only for the campaign's dates in "How do we get these numbers?".
-            get_campaign(slug, auth_token || false).catch(() => null),
+            get_campaign(slug, token).catch(() => null),
         ])
     }
 } catch (error) {
@@ -107,23 +155,83 @@ try {
     fetch_error = error
 }
 
-/** A full page means there may be more. */
+// Keep the view and filters in the page URL, so a link or a reload opens the same list.
+const current_page = Astro.request.headers.get('HX-Current-URL')
+if (params.get('push') === '1' && current_page && !is_page) {
+    try {
+        const page = new URL(current_page)
+        for (const key of BATTLE_QUERY_KEYS) page.searchParams.delete(key)
+        if (view !== 'default') page.searchParams.set('view', view)
+        battle_filter_params({ ...filters, kind: undefined }, page.searchParams)
+        Astro.response.headers.set('HX-Replace-Url', `${page.pathname}${page.search}${page.hash}`)
+    } catch {
+        // A page URL we can't read: the list still renders, the address stays.
+    }
+}
+
+const newest = (filters.sort ?? 'newest') === 'newest'
+const show_third_party_lines = (filters.show ?? 'ours') === 'ours' && battle_kind === 'battle'
 const page_length = is_structures ? losses.length : battles.length
-const next_url = page_length >= PAGE_SIZE ? page_url(offset + page_length) : ''
+const previous = params.get('previous') ?? ''
+const is_last_page = page_length < PAGE_SIZE
+let sections: BattleSection[] = []
+if (third_party_day) {
+    sections = [{ key: filters.day as string, heading: false, summary: { battles: 0, isk_ours: 0, third_party_battles: 0, isk_third_party: 0 }, battles }]
+} else if (!is_structures) {
+    sections = newest
+        ? battle_sections(battles, stats?.days ?? [], {
+            previous,
+            first: offset === 0,
+            last: is_last_page,
+            undisclosed: stats ? { battles: stats.undisclosed_battles, isk_ours: stats.undisclosed_isk_ours } : null,
+        })
+        : [{ key: 'all', heading: false, summary: { battles: 0, isk_ours: 0, third_party_battles: 0, isk_third_party: 0 }, battles }]
+}
+const last_section = sections.length ? sections[sections.length - 1].key : previous
+/** A full page means there may be more. */
+const next_url = !third_party_day && page_length >= PAGE_SIZE
+    ? is_structures
+        ? `${partial_url(filters, { push: false })}&offset=${offset + page_length}`
+        : `${PARTIAL_URL}&offset=${offset + page_length}&previous=${encodeURIComponent(last_section)}`
+    : ''
+const third_party_url = show_third_party_lines ? `${partial_url({ ...filters, day: null }, { push: false })}&tp=1` : ''
+const largest_isk = Math.max(0, ...(stats?.largest ?? []).map((battle) => battle.isk_ours), ...battles.map((battle) => battle.isk_ours))
+
 const show_counting = campaign !== null && !(campaign.redacted && campaign.undisclosed)
-const FILTERS: [ActivityKind, string][] = [
+const KIND_FILTERS: [ActivityKind, string][] = [
     ['battle', t('campaigns.battles.filter_battles')],
     ['kills', t('campaigns.battles.filter_kills')],
     ['structures', t('campaigns.battles.filter_structures')],
 ]
+const VIEW_LABELS: Record<BattleView, string> = {
+    default: t('campaigns.battles.view_default'),
+    compact: t('campaigns.battles.view_compact'),
+    advanced: t('campaigns.battles.view_advanced'),
+}
+const largest = stats?.largest?.[0]
+const summary_line = stats
+    ? t(battle_kind === 'kills' ? 'campaigns.battles.summary_kills' : 'campaigns.battles.summary')
+        .replace('~COUNT', String(stats.battles))
+        .replace('~ISK', format_isk(stats.isk_ours))
+    : ''
+const counting_call = `show_modal({ partial: '${translatePath(`/partials/campaign_battle_help_component?topic=counting&slug=${encodeURIComponent(slug)}`)}' })`
+const filtered = has_filters(filters)
 
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import FixedFluid from '@components/compositions/FixedFluid.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
-import CampaignBattlesTable from '@components/blocks/CampaignBattlesTable.astro'
-import CampaignBattleRows from '@components/blocks/CampaignBattleRows.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+import CampaignStatBar from '@components/blocks/CampaignStatBar.astro'
+import CampaignBattleList from '@components/blocks/CampaignBattleList.astro'
+import CampaignBattleHeadliners from '@components/blocks/CampaignBattleHeadliners.astro'
+import CampaignBattleFilters from '@components/blocks/CampaignBattleFilters.astro'
+import CampaignBattleDayStrip from '@components/blocks/CampaignBattleDayStrip.astro'
 import CampaignAddBattleReport from '@components/blocks/CampaignAddBattleReport.astro'
 import CampaignCountingExplainer from '@components/blocks/CampaignCountingExplainer.astro'
 import CampaignStructureLossList from '@components/blocks/CampaignStructureLossList.astro'
@@ -131,50 +239,129 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
 
 {is_page && is_structures ?
     <CampaignStructureLossList losses={losses} next_url={next_url} page_only />
+    : third_party_day ?
+    <CampaignBattleList sections={sections} view={view} largest_isk={largest_isk} class="[ campaign-battles-third-party-day ]" />
     : is_page ?
-    <CampaignBattleRows battles={battles} partial_url={PARTIAL_URL} target="#campaign-battles" kind={battle_kind} next_url={next_url} />
+    <CampaignBattleList sections={sections} view={view} largest_isk={largest_isk} third_party_url={third_party_url} partial_url={PARTIAL_URL} target={TARGET} next_url={next_url} flat={!newest} />
     :
-    <div id="campaign-battles">
+    <div id="campaign-battles" class:list={['[ campaign-battles ]', `campaign-battles--${view}`]}>
         {fetch_error || !war ?
             <ErrorRefetch
                 args={{
                     partial: PARTIAL_URL,
                     error: fetch_error || new Error(t('campaigns.action_failed')),
                     delay,
-                    target: '#campaign-battles',
+                    target: TARGET,
                 }}
             />
             :
             <Flexblock gap="var(--space-s)">
                 <FlexInline gap="var(--space-s)" justification="space-between" class="[ campaign-battles-toolbar ]">
+                    {!is_structures ?
+                        <FlexInline gap="var(--space-2xs)" class="[ campaign-battles-views ]">
+                            <span class="[ campaign-battles-label ]">{t('campaigns.battles.view')}</span>
+                            <ChipGroup variant="segmented" aria_label={t('campaigns.battles.view')}>
+                                {BATTLE_VIEWS.map((value) =>
+                                    <FilterChip
+                                        id={`campaign-battles-view-${value}`}
+                                        active={value === view}
+                                        hx-get={partial_url(filters, { next_view: value })}
+                                        hx-target={TARGET}
+                                        hx-swap="outerHTML"
+                                    >{VIEW_LABELS[value]}</FilterChip>
+                                )}
+                            </ChipGroup>
+                        </FlexInline>
+                        : <span></span>
+                    }
                     <ChipGroup variant="segmented" aria_label={t('campaigns.battles.show')}>
-                        {FILTERS.map(([value, label]) =>
+                        {KIND_FILTERS.map(([value, label]) =>
                             <FilterChip
                                 id={`campaign-battles-filter-${value}`}
                                 active={value === kind}
-                                hx-get={kind_url(value)}
-                                hx-target="#campaign-battles"
+                                hx-get={partial_url(value === 'structures' ? {} : { ...filters, kind: undefined }, { next_kind: value })}
+                                hx-target={TARGET}
                                 hx-swap="outerHTML"
                             >{label}</FilterChip>
                         )}
                     </ChipGroup>
-                    {show_counting && campaign && <CampaignCountingExplainer start_at={campaign.start_at} end_at={campaign.end_at} />}
                 </FlexInline>
+
                 {is_structures ?
-                    <CampaignStructureLossList losses={losses} next_url={next_url} />
-                    :
-                    <CampaignBattlesTable
-                        battles={battles}
-                        kind={battle_kind}
-                        partial_url={PARTIAL_URL}
-                        target="#campaign-battles"
-                        next_url={next_url}
-                    />
+                    <>
+                        {show_counting && campaign && <CampaignCountingExplainer start_at={campaign.start_at} end_at={campaign.end_at} />}
+                        <CampaignStructureLossList losses={losses} next_url={next_url} />
+                    </>
+                    : stats &&
+                    <>
+                        <CampaignStatBar
+                            class="[ campaign-battles-stats ]"
+                            stats={[
+                                { label: battle_kind === 'kills' ? t('campaigns.battles.stat_kills') : t('campaigns.battles.stat_battles'), value: String(stats.battles) },
+                                {
+                                    label: t('campaigns.battles.stat_isk'),
+                                    value: format_isk(stats.isk_ours),
+                                    title: t('campaigns.battles.stat_isk_of').replace('~ISK', format_isk(stats.isk_all)),
+                                },
+                                ...(largest ? [{ label: t('campaigns.battles.stat_largest'), value: `${format_isk(largest.isk_ours)} · ${largest.solar_system_name}` }] : []),
+                            ]}
+                        />
+
+                        {view === 'default' && battle_kind === 'battle' && !filtered && <CampaignBattleHeadliners battles={stats.largest.slice(0, 3)} />}
+
+                        {view !== 'advanced' &&
+                            <CampaignBattleFilters filters={filters} facets={stats.facets} url_for={url_for} target={TARGET} class="[ campaign-battles-filter-bar ]" />
+                        }
+                        <CollapsibleBlock class="[ campaign-battles-sheet ]" padding_inline="0" gap="var(--space-2xs)">
+                            <span slot="head" class="[ campaign-battles-sheet__head ]">{t('campaigns.battles.filters')}{filtered ? ` · ${t('campaigns.battles.filters_on')}` : ''}</span>
+                            <CampaignBattleFilters filters={filters} facets={stats.facets} url_for={url_for} target={TARGET} variant="sidebar" />
+                        </CollapsibleBlock>
+
+                        {/* Advanced puts the filters beside the list; with one child the list takes the width. */}
+                        <FixedFluid width="15rem" breakpoint="60%" class="[ campaign-battles-body ]">
+                            {view === 'advanced' &&
+                                <aside class="[ campaign-battles-sidebar ]" aria-label={t('campaigns.battles.filters')}>
+                                    <h3>{t('campaigns.battles.filters')}</h3>
+                                    <CampaignBattleFilters filters={filters} facets={stats.facets} url_for={url_for} target={TARGET} variant="sidebar" />
+                                </aside>
+                            }
+                            <Flexblock gap="var(--space-s)">
+                                {view === 'advanced' && <CampaignBattleDayStrip days={stats.days} filters={filters} url_for={url_for} target={TARGET} />}
+                                <FlexInline gap="var(--space-s)" justification="space-between" class="[ campaign-battles-summary ]">
+                                    <p>{summary_line}</p>
+                                    <Button type="button" size="sm" color="transparent" x-data x-on:click={counting_call} aria-haspopup="dialog">
+                                        {t('campaigns.battles.how_we_count')}
+                                    </Button>
+                                </FlexInline>
+                                {battles.length === 0 && sections.every((section) => section.battles.length === 0) && (filtered || sections.length === 0) ?
+                                    <Flexblock gap="var(--space-2xs)" class="[ campaign-battles-empty ]">
+                                        <EmptyState title={filtered ? t('campaigns.battles.none_match') : (battle_kind === 'kills' ? t('campaigns.battles.none_kills') : t('campaigns.battles.none'))} />
+                                        {filtered &&
+                                            <StylessButton type="button" class="[ campaign-battles-clear ]" hx-get={url_for({ sort: filters.sort })} hx-target={TARGET} hx-swap="outerHTML">
+                                                {t('campaigns.battles.clear_filters')}
+                                            </StylessButton>
+                                        }
+                                    </Flexblock>
+                                    :
+                                    <CampaignBattleList
+                                        sections={sections}
+                                        view={view}
+                                        largest_isk={largest_isk}
+                                        third_party_url={third_party_url}
+                                        partial_url={PARTIAL_URL}
+                                        target={TARGET}
+                                        next_url={next_url}
+                                        flat={!newest}
+                                    />
+                                }
+                            </Flexblock>
+                        </FixedFluid>
+                    </>
                 }
                 {is_insider && !is_structures && <CampaignAddBattleReport
                     can_add={war.can_add_report}
                     partial_url={PARTIAL_URL}
-                    target="#campaign-battles"
+                    target={TARGET}
                     message={message}
                     is_error={is_error}
                 />}
@@ -186,5 +373,78 @@ import CampaignStructureLossList from '@components/blocks/CampaignStructureLossL
 <style lang="scss">
     .campaign-battles-toolbar {
         align-items: center;
+    }
+
+    .campaign-battles-label {
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
+    .campaign-battles-summary {
+        align-items: center;
+
+        p {
+            font-size: var(--step--1);
+        }
+    }
+
+    .campaign-battles-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        align-self: start;
+
+        h3 {
+            font-size: var(--step-0);
+            text-transform: uppercase;
+        }
+    }
+
+    .campaign-battles-clear {
+        align-self: center;
+        min-height: var(--space-l);
+        text-decoration: underline;
+        color: var(--fleet-yellow);
+    }
+
+    /* The phone's Filters sheet; on wider screens the chips stand in for it. */
+    .campaign-battles :global(.campaign-battles-sheet) {
+        display: none;
+    }
+
+    .campaign-battles-sheet__head {
+        display: inline-flex;
+        align-items: center;
+        min-height: calc(var(--space-l) + var(--space-2xs));
+        color: var(--fleet-yellow);
+    }
+
+    @media (max-width: 48rem) {
+        .campaign-battles-views {
+            display: none;
+        }
+
+        .campaign-battles :global(.campaign-battles-stats) {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        /* Two to a row, "ISK we destroyed" needs its second line. */
+        .campaign-battles :global(.campaign-battles-stats .stat-card__cell-label) {
+            white-space: normal;
+        }
+
+        .campaign-battles :global(.campaign-battles-filter-bar) {
+            display: none;
+        }
+
+        .campaign-battles :global(.campaign-battles-sheet) {
+            display: flex;
+        }
+
+        .campaign-battles-sidebar {
+            display: none;
+        }
     }
 </style>

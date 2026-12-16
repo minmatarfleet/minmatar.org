@@ -41,6 +41,7 @@ from feed.helpers.zkill_backfill import (
     ZkillUnavailable,
     backfill_system_window,
 )
+from feed.helpers.zkill_client import fetch_esi_killmail
 from feed.models import FeedKillmail
 
 logger = logging.getLogger(__name__)
@@ -202,8 +203,14 @@ def import_report(
         battles.record_feed_killmail(
             battle.campaign, feed_killmail, sides=sides, battle=battle
         )
+    # Mails the campaign held before, recorded without who stood where:
+    # read them now (the feed, else ESI by hash), or the sides stay 0 v 0.
+    battles.backfill_participants(
+        battle.campaign, fetch_esi=fetch_esi_killmail, battle=battle
+    )
     battles.drop_systems_without_allies(battle)
     battles.refresh_battle(battle)
+    battles.queue_missing_systems(battle.system_ids or window.system_ids)
     if battle.killmail_count == 0:
         battle.started_at = battle.started_at or window.start
         battle.system_ids = battle.system_ids or window.system_ids

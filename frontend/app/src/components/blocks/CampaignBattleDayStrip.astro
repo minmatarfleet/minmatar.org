@@ -1,0 +1,171 @@
+---
+/**
+ * The Advanced view's day strip: ISK destroyed per EVE day as bars, ours
+ * (yellow) beside third parties' (grey). Picking a day shows only its
+ * battles (`day=`); "All days" clears it.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CampaignBattleDay } from '@dtypes/api.minmatar.org'
+import type { CampaignBattleFilters } from '@helpers/api.minmatar.org/campaigns'
+import { day_heading } from '@helpers/campaign_battles'
+import { format_isk } from '@helpers/numbers'
+
+interface Props {
+    days:               CampaignBattleDay[];
+    filters:            CampaignBattleFilters;
+    url_for:            (filters: CampaignBattleFilters) => string;
+    target:             string;
+    [propName: string]: any;
+}
+
+const {
+    days,
+    filters,
+    url_for,
+    target,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const largest = Math.max(1, ...days.map((day) => Math.max(day.isk_ours, day.isk_third_party)))
+const height = (isk: number) => `${Math.round((isk / largest) * 100)}%`
+const weekday = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString(lang, { weekday: 'short', timeZone: 'UTC' })
+const date_number = (day: string) => String(new Date(`${day}T00:00:00Z`).getUTCDate())
+
+import StylessButton from '@components/blocks/StylessButton.astro'
+import XFadeScroll from '@components/compositions/XFadeScroll.astro'
+---
+
+{days.length > 0 &&
+    <div class:list={['[ campaign-battle-days ]', Astro.props.class]} {...attributes}>
+        <p class="[ campaign-battle-days__legend ]">
+            {t('campaigns.battles.days_legend')}
+            <span class="[ campaign-battle-days__key campaign-battle-days__key--ours ]"></span>{t('campaigns.battles.days_ours')}
+            <span class="[ campaign-battle-days__key campaign-battle-days__key--third ]"></span>{t('campaigns.battles.days_third_party')}
+            {filters.day &&
+                <StylessButton type="button" class="[ campaign-battle-days__all ]" hx-get={url_for({ ...filters, day: null })} hx-target={target} hx-swap="outerHTML">
+                    {t('campaigns.battles.days_all')}
+                </StylessButton>
+            }
+        </p>
+        <XFadeScroll>
+            <ol class="[ campaign-battle-days__bars ]" role="list">
+                {days.map((day) =>
+                    <li>
+                        <StylessButton
+                            type="button"
+                            class:list={['[ campaign-battle-days__day ]', { 'campaign-battle-days__day--active': filters.day === day.day }]}
+                            aria-pressed={filters.day === day.day ? 'true' : 'false'}
+                            aria-label={t('campaigns.battles.days_pick').replace('~DAY', day_heading(lang, day.day)).replace('~OURS', format_isk(day.isk_ours)).replace('~THIRD', format_isk(day.isk_third_party))}
+                            hx-get={url_for({ ...filters, day: filters.day === day.day ? null : day.day })}
+                            hx-target={target}
+                            hx-swap="outerHTML"
+                        >
+                            <span class="[ campaign-battle-days__value ]">{day.isk_ours > 0 ? format_isk(day.isk_ours) : '–'}</span>
+                            <span class="[ campaign-battle-days__plot ]" aria-hidden="true">
+                                <span class="[ campaign-battle-days__bar campaign-battle-days__bar--ours ]" style={`--h: ${height(day.isk_ours)}`}></span>
+                                <span class="[ campaign-battle-days__bar campaign-battle-days__bar--third ]" style={`--h: ${height(day.isk_third_party)}`}></span>
+                            </span>
+                            <span class="[ campaign-battle-days__weekday ]">{weekday(day.day)}</span>
+                            <b>{date_number(day.day)}</b>
+                        </StylessButton>
+                    </li>
+                )}
+            </ol>
+        </XFadeScroll>
+    </div>
+}
+
+<style lang="scss">
+    .campaign-battle-days {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background: var(--surface-sunken);
+    }
+
+    .campaign-battle-days__legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs);
+        font-size: var(--step--2);
+        color: var(--faded);
+    }
+
+    .campaign-battle-days__key {
+        width: var(--space-2xs);
+        height: var(--space-2xs);
+        margin-inline-start: var(--space-2xs);
+    }
+
+    .campaign-battle-days__key--ours { background: var(--fleet-yellow); }
+    .campaign-battle-days__key--third { background: var(--border-color-hover); }
+
+    .campaign-battle-days__all {
+        margin-inline-start: auto;
+        text-decoration: underline;
+        color: var(--fleet-yellow);
+        min-height: var(--space-l);
+    }
+
+    .campaign-battle-days__bars {
+        display: flex;
+        gap: var(--space-2xs);
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .campaign-battle-days__day {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3xs);
+        min-width: var(--space-2xl);
+        padding: var(--space-3xs);
+        font-size: var(--step--2);
+        color: var(--faded);
+        border: 1px solid transparent;
+
+        b {
+            color: var(--fleet-yellow);
+            font-size: var(--step-0);
+        }
+
+        &:hover,
+        &:focus-visible {
+            border-color: var(--border-color-hover);
+        }
+    }
+
+    .campaign-battle-days__day--active {
+        border-color: var(--fleet-yellow);
+    }
+
+    .campaign-battle-days__value {
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-battle-days__plot {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-3xs);
+        height: var(--space-3xl);
+    }
+
+    .campaign-battle-days__bar {
+        width: var(--space-2xs);
+        height: var(--h);
+        min-height: 1px;
+    }
+
+    .campaign-battle-days__bar--ours { background: var(--fleet-yellow); }
+    .campaign-battle-days__bar--third { background: var(--border-color-hover); }
+</style>

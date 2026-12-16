@@ -1259,18 +1259,40 @@ class CampaignBattleBrtoolsLinkOut(Schema):
     url: str
 
 
+class CampaignBattleHourLinkOut(Schema):
+    """br.evetools' related page for one system around one hour."""
+
+    hour: datetime
+    url: str
+
+
 class CampaignBattleSystemOut(Schema):
     """One system of a battle: a row of its own on the Battles tab."""
 
     solar_system_id: int
     solar_system_name: str
-    # The first kill in this system.
+    # The first and last kill in this system.
     started_at: datetime | None = None
+    ended_at: datetime | None = None
+    # Everything that died here, both sides.
     isk_destroyed: int = 0
+    # The ships our side killed here.
+    isk_ours: int = 0
     # Our alliances on this system's mails: ours first, then most mails.
     allies: list[CampaignSideAllianceOut] = []
-    # br.evetools related page for this system at its busiest hour.
+    # br.evetools related page for this system at the hour its fighting
+    # started (the first of ``links``).
     brtools_url: str = ""
+    # One link per hour the fighting here reached, from the first.
+    links: list[CampaignBattleHourLinkOut] = []
+
+
+class CampaignNearBattleOut(Schema):
+    """Our battle beside a third party's: same system, same time."""
+
+    id: int
+    started_at: datetime | None = None
+    allies: list[CampaignSideAllianceOut] = []
 
 
 class CampaignBattleOut(Schema):
@@ -1288,28 +1310,100 @@ class CampaignBattleOut(Schema):
     other_system_names: list[str] = []
     killmail_count: int = 0
     pilot_count: int = 0
+    # Everything that died, both sides.
     isk_destroyed: int = 0
+    # The ships our side killed: what the Battles tab shows.
+    isk_ours: int = 0
+    # By ``isk_ours`` (``constants.BATTLE_SIZE_TIERS``); "large" and up
+    # are major battles.
+    size: Literal["small", "medium", "large", "huge"] = "small"
     # "battle": BATTLE_MIN_SIDE pilots on each side; "kills": smaller.
     kind: Literal["battle", "kills"] = "battle"
     # Our side was an NPSI fleet with a few of our allies in it.
     npsi: bool = False
     # No ally on any of its mails: never counted toward the war.
     third_party: bool = False
+    # Not a clean two-sided fight: a campaign third party was on its mails,
+    # an enemy pilot flew on our side, or allies shot allies.
+    mixed_sides: bool = False
+    # Pilots on our side from the campaign's ally parties.
+    allied_count: int = 0
+    # On a third party's battle: our battle beside it, else null.
+    near_battle: CampaignNearBattleOut | None = None
+    # It started before the campaign's start: it counts, but readers
+    # should know the war was not public yet.
+    undisclosed_phase: bool = False
+    # Every mail says who stood where; false leaves the pilot counts out.
+    sides_known: bool = True
     # Pilots on our side (in a third party's fight, the bigger side) and
     # on the side they fought.
     our_pilot_count: int = 0
     their_pilot_count: int = 0
     # Friendly alliances on it: ours first, then most killmails.
     allies: list[CampaignSideAllianceOut] = []
-    # br.evetools related page for the busiest system, at its busiest hour
-    # (the first of ``brtools_links``).
+    # br.evetools related page for the first system fought in, at the hour
+    # the fighting started there (the first of ``brtools_links``).
     brtools_url: str = ""
-    # One br.evetools related page per system, busiest system first, each
-    # at the hour with the most kills there.
+    # One br.evetools related page per system, in the order the fighting
+    # reached them, each at the hour it started there.
     brtools_links: list[CampaignBattleBrtoolsLinkOut] = []
     # The battle per system, in the order the fighting reached them.
     systems: list[CampaignBattleSystemOut] = []
     can_remove: bool = False
+
+
+class CampaignBattleDayOut(Schema):
+    """ISK destroyed on one EVE day, for the Battles tab's day strip."""
+
+    day: date
+    isk_ours: int = 0
+    # Everything that died in third parties' battles that day.
+    isk_third_party: int = 0
+    battles: int = 0
+    third_party_battles: int = 0
+
+
+class CampaignBattleFacetAllianceOut(CampaignSideAllianceOut):
+    count: int = 0
+
+
+class CampaignBattleFacetSystemOut(Schema):
+    solar_system_id: int
+    solar_system_name: str
+    count: int = 0
+
+
+class CampaignBattleFacetsOut(Schema):
+    """How many battles each filter value would show, every other filter
+    applied."""
+
+    show: dict[str, int] = {}
+    size: dict[str, int] = {}
+    alliances: list[CampaignBattleFacetAllianceOut] = []
+    systems: list[CampaignBattleFacetSystemOut] = []
+    npsi: int = 0
+    report: int = 0
+    multi_system: int = 0
+
+
+class CampaignBattleStatsOut(Schema):
+    """The Battles tab's header for the battles the filters show."""
+
+    # Our battles shown, and third parties' battles shown.
+    battles: int = 0
+    third_party_battles: int = 0
+    # ISK our side destroyed in our battles, and everything that died in
+    # every battle shown, both sides and third parties.
+    isk_ours: int = 0
+    isk_all: int = 0
+    # Of our battles shown, those before the campaign's start (the
+    # Undisclosed phase), and the ISK we destroyed in them.
+    undisclosed_battles: int = 0
+    undisclosed_isk_ours: int = 0
+    # Our largest battles by ISK we destroyed, up to four.
+    largest: list[CampaignBattleOut] = []
+    days: list[CampaignBattleDayOut] = []
+    facets: CampaignBattleFacetsOut
 
 
 class CampaignBattleReportRequest(Schema):
