@@ -32,6 +32,8 @@ GROUP_LIMITS = {
     "corp-project": 600,
     # No published bucket; bounded by the app-wide error limit only.
     "universe-names": 0,
+    # Solar system reads for names the map lacks (campaigns.tasks.load_battle_systems).
+    "universe": 0,
 }
 
 WINDOW_SECONDS = 15 * 60
