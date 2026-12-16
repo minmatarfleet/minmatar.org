@@ -16,7 +16,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    "The list on the campaign Battles tab (`/campaigns/<slug>/#battles`), grouped by EVE day: each day's heading with its battles and ISK we destroyed, a line for the third parties' battles that day (Show loads them in place), then a header row per battle. The row has the time, the systems, a MAJOR tag at 10B+, pilots with the odds and a blue and red bar, the battle's tags (Mixed sides and Sides unknown open their explanation), our logos, ISK we destroyed with a bar (its tooltip: everything lost there) and BR ≈, which lists each system and hour when there are several. A battle over several systems or hours opens to a row per system.",
+                    "The list on the campaign Battles tab (`/campaigns/<slug>/#battles`), grouped by EVE day: each day's heading with its battles and ISK we destroyed, a line for the third parties' battles that day (Show loads them in place), then a header row per battle. The row has the time, the systems, a MAJOR tag at 10B+, pilots with the odds and a blue and red bar, the battle's tags (Mixed sides and Sides unknown open their explanation), our logos, ISK we destroyed with a bar (its tooltip: everything lost there) and BR ≈, which lists each system and hour when there are several. A battle over several systems opens to a row per system; a system's hours are in the BR ≈ chooser.",
                     'Scenarios: the Default view over three days, the Compact view, a third party fighting next to our battle, and the next page loading on reveal.',
                 ].join('\n\n'),
             },
@@ -43,6 +43,18 @@ export const ByDay = {
         await expect(canvas.getByText('2 third-party battles nearby · 4.1B · not counted')).toBeVisible()
         await expect(canvas.getByRole('heading', { name: 'Fri 11 Dec' })).toBeVisible()
         await expect(canvas.getByText('None of ours')).toBeVisible()
+    },
+}
+
+export const RowsLikeTheBoard = {
+    play: async ({ canvasElement }: Ctx) => {
+        // "229 pilots", with its space.
+        const pilots = [...canvasElement.querySelectorAll('.campaign-battle-odds__pilots')].map((el) => el.textContent?.trim())
+        await expect(pilots.length).toBeGreaterThan(0)
+        for (const text of pilots) await expect(text).toMatch(/^[\d,]+ pilots$/)
+        // Only battles across systems get the ▾.
+        const across = battles_redesign.filter((battle) => (battle.systems ?? []).length > 1).length
+        await expect(canvasElement.querySelectorAll('.campaign-battle__toggle')).toHaveLength(across)
     },
 }
 

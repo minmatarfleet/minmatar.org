@@ -49,8 +49,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     :
     <span class:list={['[ campaign-battle-odds ]', Astro.props.class]} {...attributes}>
         <span class="[ campaign-battle-odds__line ]">
-            <span><b>{battle.pilot_count.toLocaleString(lang)}</b> {t('campaigns.battles.pilots')}</span>
+            <span class="[ campaign-battle-odds__pilots ]"><b>{battle.pilot_count.toLocaleString(lang)}</b>{' '}{t('campaigns.battles.pilots')}</span>
             {known && <span class:list={['[ campaign-battle-odds__factor ]', `campaign-battle-odds__factor--${odds.key}`]}>{odds_text}</span>}
+            {known && <span class="[ campaign-battle-odds__phone ]">· {battle.our_pilot_count} v {battle.their_pilot_count}</span>}
         </span>
         {known ?
             <span class="[ campaign-battle-odds__bar ]" role="img" aria-label={sides_label}>
@@ -82,15 +83,26 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         display: flex;
         flex-wrap: wrap;
         align-items: baseline;
-        gap: 0 var(--space-2xs);
+        gap: 0 var(--space-xs);
+        font-size: var(--step--1);
 
         b {
             color: var(--highlight);
+            font-weight: 700;
         }
     }
 
+    .campaign-battle-odds__pilots {
+        color: var(--highlight);
+    }
+
     .campaign-battle-odds__factor {
-        font-size: var(--step--2);
+        white-space: nowrap;
+    }
+
+    .campaign-battle-odds__factor {
+        font-size: var(--step--1);
+        font-weight: 600;
         color: var(--faded);
     }
 
@@ -104,16 +116,18 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
     .campaign-battle-odds__bar {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
+        /* Room for four digits each side, so the bars line up row to row. */
+        grid-template-columns: 4ch minmax(0, 1fr) 4ch;
         align-items: center;
-        gap: var(--space-2xs);
-        font-size: var(--step--2);
+        gap: var(--space-xs);
+        font-size: var(--step--1);
+        font-weight: 700;
         font-variant-numeric: tabular-nums;
     }
 
     .campaign-battle-odds__track {
         display: flex;
-        height: var(--space-3xs);
+        height: calc(var(--space-3xs) * 1.5);
         gap: 2px;
     }
 
@@ -135,6 +149,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         color: var(--fleet-red);
     }
 
+    .campaign-battle-odds__bar .campaign-battle-odds__theirs {
+        text-align: end;
+    }
+
     .campaign-battle-odds__v {
         color: var(--faded);
     }
@@ -144,6 +162,28 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         align-items: baseline;
         gap: var(--space-3xs);
         font-variant-numeric: tabular-nums;
+    }
+
+    /* Phones show "229 pilots · 58 v 155" in place of the odds and the bar. */
+    .campaign-battle-odds__phone {
+        display: none;
+        color: var(--foreground);
+    }
+
+    @media (max-width: 48rem) {
+        .campaign-battle-odds__phone {
+            display: inline;
+        }
+
+        .campaign-battle-odds__factor,
+        .campaign-battle-odds__bar {
+            display: none;
+        }
+
+        .campaign-battle-odds__line {
+            justify-content: flex-end;
+            gap: 0 var(--space-3xs);
+        }
     }
 
     .campaign-battle-odds__unknown {
