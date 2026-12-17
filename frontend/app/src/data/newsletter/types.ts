@@ -179,8 +179,6 @@ export interface NewsletterOpenSeat {
     /** The group's Members tab, where pilots volunteer. */
     href: string
     seats: ('USTZ' | 'EUTZ')[]
-    members: number
-    text: string
 }
 
 /** Tribe news, then every open chief seat, tribe by tribe. */

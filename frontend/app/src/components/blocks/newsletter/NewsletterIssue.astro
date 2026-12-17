@@ -385,8 +385,6 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                                         <span class="[ nl-seats__open ]">
                                             {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
                                         </span>
-                                        <span class="[ nl-seats__text ]">{group.text}</span>
-                                        <span class="[ nl-seats__members ]">{group.members} {group.members === 1 ? 'member' : 'members'}</span>
                                     </li>
                                 )}
                             </ul>
@@ -1049,7 +1047,7 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     /* Open chief seats, tribe by tribe */
     .nl-seats {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
         gap: var(--space-m) var(--space-l);
     }
 
@@ -1089,23 +1087,6 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         display: flex;
         gap: var(--space-3xs);
         justify-content: end;
-    }
-
-    .nl-seats__text {
-        font-size: var(--step--1);
-    }
-
-    .nl-seats__members {
-        font-size: var(--step--2);
-        color: var(--faded);
-        font-variant-numeric: tabular-nums;
-        text-align: end;
-    }
-
-    @media (max-width: 40rem) {
-        .nl-seats {
-            grid-template-columns: minmax(0, 1fr);
-        }
     }
 
     /* Orders: one card per ship, two per row */

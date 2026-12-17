@@ -44,13 +44,13 @@ export const YC128_12: NewsletterIssue = {
             toc_label: 'War',
             kicker: 'Campaigns',
             title: 'Second Providence War',
-            lede: 'On 29 November, Minmatar Fleet, Obsidian Front, Cryonic Origin and CAMELOT declared war on Providence. The campaign page counts every kill from the official start date, by the same rules for both sides.',
+            lede: 'We’re at war in Providence, beside Obsidian Front, Cryonic Origin and CAMELOT. Got an hour? Join whatever fleet is up. Every one counts.',
             panel: {
                 title: 'From the front',
                 paragraphs: [
-                    '<b>The “mining” operation, 5 December.</b> 230 battleships escorted a Rorqual into G-5EN2. It carried 270 combat drones and no mining modules. CVA and Escalate’s capitals ended the operation, but the brawl went on. <a href="https://www.reddit.com/r/Eve/comments/1ydqa94/aar_amarr_empire_uses_local_pirates_to_gank/">Read the AAR</a> · <a href="https://br.evetools.org/br/6b145b3e53036709f52b9209">Battle report</a>',
-                    '<b>Zero seconds, 12 December.</b> We killed the G-5EN2 skyhook, got strung out by 100 Abaddons, then paused the 9-F0B2 Athanor with the timer at zero and killed it. It cost us two capitals. <a href="https://www.reddit.com/r/Eve/comments/1yjz7gk/aar_outnumbered_21_minmatar_pauses_athanor_with_0/">Read the AAR</a> · <a href="https://br.evetools.org/br/6b1db84fad0887097bcb2b6e">Battle report</a>',
-                    'We lost the ISK on both nights, and we’d fly them again. Between them, small gangs and black ops drops go out every day.',
+                    '<b>5 Dec · The “mining” op.</b> 230 battleships escorted a Rorqual with no mining modules. <a href="https://www.reddit.com/r/Eve/comments/1ydqa94/aar_amarr_empire_uses_local_pirates_to_gank/">AAR</a> · <a href="https://br.evetools.org/br/6b145b3e53036709f52b9209">BR</a>',
+                    '<b>12 Dec · Zero seconds.</b> We paused the 9-F0B2 Athanor at zero and killed it. It cost us two capitals. <a href="https://www.reddit.com/r/Eve/comments/1yjz7gk/aar_outnumbered_21_minmatar_pauses_athanor_with_0/">AAR</a> · <a href="https://br.evetools.org/br/6b1db84fad0887097bcb2b6e">BR</a>',
+                    'We lost the ISK both nights. We’d fly them again.',
                 ],
             },
             figures: [
@@ -62,11 +62,6 @@ export const YC128_12: NewsletterIssue = {
                     caption: 'Every kill from the start date, counted the same way for both sides.',
                     wide: true,
                 },
-            ],
-            list: [
-                { title: 'Overview.', text: 'Kills, structures and pilots for each side.' },
-                { title: 'Battles.', text: 'Every fight, with its own battle report.' },
-                { title: 'Deployment bar.', text: 'Shows on every page while we’re deployed.' },
             ],
             cta: {
                 links: [
@@ -89,43 +84,43 @@ export const YC128_12: NewsletterIssue = {
                 { title: 'Volunteer', text: 'from a group’s Members tab after 30 days.' },
                 { title: 'Chiefs', text: 'now set ranks, requirements and group fleets on the site.' },
             ],
-            seats_title: 'Open positions',
-            seats_lede: '22 seats across 16 groups. Pick one to volunteer.',
+            seats_title: '22 open seats',
+            seats_lede: 'Pick a group, open its Members tab, press Volunteer.',
             tribes: [
                 {
                     name: 'Combat',
                     groups: [
-                        { group: 'Dreads', href: members_tab(COMBAT, 1), seats: ['USTZ', 'EUTZ'], members: 70, text: 'Siege green. Our hard answer to anything the enemy puts on field.' },
-                        { group: 'Carriers', href: members_tab(COMBAT, 2), seats: ['USTZ', 'EUTZ'], members: 43, text: 'Moves the fleet’s ships across the map.' },
-                        { group: 'Fleet Commanders', href: members_tab(COMBAT, 18), seats: ['USTZ', 'EUTZ'], members: 13, text: 'FC development, fleet coverage and commander recognition.' },
-                        { group: 'Fishermen', href: members_tab(COMBAT, 19), seats: ['USTZ'], members: 53, text: 'Black ops hunting for capitals and bigger.' },
+                        { group: 'Dreads', href: members_tab(COMBAT, 1), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Carriers', href: members_tab(COMBAT, 2), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Fleet Commanders', href: members_tab(COMBAT, 18), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Fishermen', href: members_tab(COMBAT, 19), seats: ['USTZ'] },
                     ],
                 },
                 {
                     name: 'Supply',
                     groups: [
-                        { group: 'Market', href: members_tab(SUPPLY, 10), seats: ['USTZ', 'EUTZ'], members: 40, text: 'Doctrine fits and key assets on contract.' },
-                        { group: 'Mining', href: members_tab(SUPPLY, 6), seats: ['EUTZ'], members: 92, text: 'Raw materials for every production chain.' },
-                        { group: 'Production', href: members_tab(SUPPLY, 5), seats: ['EUTZ'], members: 55, text: 'Builds the subcaps we undock and the capitals that decide fights.' },
-                        { group: 'Planetary Interaction', href: members_tab(SUPPLY, 7), seats: ['USTZ'], members: 63, text: 'A steady stream of materials for alliance logistics.' },
-                        { group: 'Loyalty Points', href: members_tab(SUPPLY, 16), seats: ['USTZ'], members: 9, text: 'Turns warzone activity into ISK and gear for pilots.' },
+                        { group: 'Market', href: members_tab(SUPPLY, 10), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Mining', href: members_tab(SUPPLY, 6), seats: ['EUTZ'] },
+                        { group: 'Production', href: members_tab(SUPPLY, 5), seats: ['EUTZ'] },
+                        { group: 'Planetary Interaction', href: members_tab(SUPPLY, 7), seats: ['USTZ'] },
+                        { group: 'Loyalty Points', href: members_tab(SUPPLY, 16), seats: ['USTZ'] },
                     ],
                 },
                 {
                     name: 'Pulse',
                     groups: [
-                        { group: 'Technology', href: members_tab(PULSE, 12), seats: ['EUTZ'], members: 8, text: 'Builds and runs the site, the bots and the tools.' },
-                        { group: 'Tournaments', href: members_tab(PULSE, 17), seats: ['EUTZ'], members: 23, text: 'Represents the alliance in structured competitive play.' },
-                        { group: 'Fanfest', href: members_tab(PULSE, 20), seats: ['EUTZ'], members: 8, text: 'Plans the trip to EVE Fanfest together.' },
+                        { group: 'Technology', href: members_tab(PULSE, 12), seats: ['EUTZ'] },
+                        { group: 'Tournaments', href: members_tab(PULSE, 17), seats: ['EUTZ'] },
+                        { group: 'Fanfest', href: members_tab(PULSE, 20), seats: ['EUTZ'] },
                     ],
                 },
                 {
                     name: 'Support',
                     groups: [
-                        { group: 'Structures', href: members_tab(SUPPORT, 23), seats: ['USTZ', 'EUTZ'], members: 1, text: 'Keeps citadels, refineries and engineering complexes fuelled and on time for timers.' },
-                        { group: 'Diplomacy', href: members_tab(SUPPORT, 22), seats: ['USTZ', 'EUTZ'], members: 1, text: 'Standings, agreements and our voice at the table.' },
-                        { group: 'Recon', href: members_tab(SUPPORT, 21), seats: ['USTZ'], members: 2, text: 'Scouts ahead, answers FC intel tasks, tracks enemy capitals.' },
-                        { group: 'Readiness', href: members_tab(SUPPORT, 14), seats: ['EUTZ'], members: 8, text: 'Every pilot trained, fitted and ready at fleet time.' },
+                        { group: 'Structures', href: members_tab(SUPPORT, 23), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Diplomacy', href: members_tab(SUPPORT, 22), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Recon', href: members_tab(SUPPORT, 21), seats: ['USTZ'] },
+                        { group: 'Readiness', href: members_tab(SUPPORT, 14), seats: ['EUTZ'] },
                     ],
                 },
             ],
@@ -137,26 +132,15 @@ export const YC128_12: NewsletterIssue = {
             },
         },
         {
-            kind: 'feature',
+            kind: 'hits',
             id: 'voice',
-            layout: 'split',
             toc_label: 'Voice',
             kicker: 'Fleets',
-            title: 'Our own voice server',
-            lede: 'Fleets now run on our own Mumble. Sign in once at /voice and you’re set.',
-            figures: [
-                {
-                    src: `${IMG}/voice.webp`,
-                    width: 640,
-                    height: 720,
-                    alt: 'The Voice page partway through its setup steps.',
-                    caption: 'Install, connect, done. The page waits for you at each step.',
-                },
-            ],
-            list: [
-                { title: 'Step by step.', text: 'The Voice page walks you through it.' },
-                { title: 'A channel per fleet.', text: 'Plus a listen-only Quiet channel.' },
-                { title: 'No password.', text: 'Your site login is your voice login.' },
+            title: 'Fleets moved to our own Mumble',
+            items: [
+                { title: '1. Sign in at /voice', text: 'Your site login is your voice login. No password.' },
+                { title: '2. Install Mumble', text: 'The page walks you through it.' },
+                { title: '3. Join your fleet', text: 'Every fleet has its own channel, plus a listen-only one.' },
             ],
             cta: { links: [{ label: 'Set up voice', href: '/voice/' }] },
         },
@@ -165,7 +149,7 @@ export const YC128_12: NewsletterIssue = {
             id: 'intel',
             toc_label: 'Intel',
             kicker: 'For FCs',
-            title: 'Know what’s coming before you undock',
+            title: 'See enemy capitals before you undock',
             figures: [
                 {
                     src: `${IMG}/capital-intel.webp`,
@@ -209,7 +193,7 @@ export const YC128_12: NewsletterIssue = {
             id: 'also',
             toc_label: 'More',
             kicker: 'Also new',
-            title: 'Also new on the site',
+            title: 'Small things that save you time',
             items: [
                 { title: 'New homepage', text: 'What happened this week, on one screen.' },
                 { title: 'Universe', text: 'Alliance structures, timers and moons.' },
@@ -228,13 +212,12 @@ export const YC128_12: NewsletterIssue = {
             toc_label: 'Help',
             kicker: 'Tell us',
             title: 'Found a bug? Want something built?',
-            lede: 'Open a ticket in #help on the alliance Discord. Several fixes in this issue started as your tickets. New to the game? There are no stupid questions in #questions.',
+            lede: 'Open a ticket in #help. New to the game? Ask anything in #questions.',
             cta: {
                 links: [
                     { label: 'Open #help', href: HELP_URL },
                     { label: 'Ask in #questions', href: QUESTIONS_URL, secondary: true },
                 ],
-                note: "Say what happened or what you'd like, and add a screenshot if you can.",
             },
         },
         {
