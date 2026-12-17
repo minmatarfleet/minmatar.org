@@ -78,14 +78,16 @@ def group_seats(tribe_group: TribeGroup) -> list[TribeGroupChief]:
     is left out.
     """
     seats = [
-        seat for seat in tribe_group.chief_seats.all() if seat.region in REGIONS
+        seat
+        for seat in tribe_group.chief_seats.all()
+        if seat.region in REGIONS
     ]
     seats.sort(key=lambda seat: REGIONS.index(seat.region))
     return seats
 
 
 def group_chief_ids(tribe_group: TribeGroup) -> set[int]:
-    return {seat.user_id for seat in tribe_group.chief_seats.all()}
+    return {seat.user_id for seat in group_seats(tribe_group)}
 
 
 def user_region(user) -> str | None:

@@ -258,6 +258,27 @@ class ChiefSeatTests(TestCase):
             ).exists()
         )
 
+    def test_appoint_places_an_offer_without_a_seat_in_a_free_one(self):
+        TribeGroupChief.objects.filter(region="EU").delete()
+        offer = TribeChiefVolunteer.objects.create(
+            tribe=self.tribe, tribe_group=self.group, user=self.au_pilot
+        )
+        appoint(offer, self.executor)
+        self.assertEqual(self._regions()["EU"], self.au_pilot.pk)
+
+    def test_appoint_refuses_an_offer_without_a_seat_when_both_are_full(self):
+        offer = TribeChiefVolunteer.objects.create(
+            tribe=self.tribe, tribe_group=self.group, user=self.au_pilot
+        )
+        with self.assertRaises(ChiefVolunteerError):
+            appoint(offer, self.executor)
+
+    def test_a_leftover_au_chief_does_not_manage_the_group(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="AU", user=self.au_pilot
+        )
+        self.assertFalse(user_can_manage_group(self.au_pilot, self.group))
+
     def test_superuser_fills_a_seat_by_region(self):
         set_chief(
             self.superuser, self.tribe, self.group, self.au_pilot, region="EU"

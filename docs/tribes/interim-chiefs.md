@@ -27,10 +27,9 @@ the group.
 - Migration `0052` seated each group's old single chief in their
   `PilotTimezone` home (else first bracket, else US).
 - Migration `0062` removed the AUTZ seat: AU chiefs were unseated (they stay
-  members), a pending AU offer moved to a free seat (or lost its region when
-  both were filled; an approved one then takes a free seat), and decided AU
-  offers lost their region. An AU pilot volunteering lands in the first free
-  seat.
+  members), a pending AU offer moved to a free seat (or was closed when both
+  were filled), and decided AU offers lost their region. An AU pilot
+  volunteering lands in the first free seat.
 
 ## Who shows as chief
 

@@ -44,6 +44,21 @@ class RemoveAuChiefSeatMigrationTests(TransactionTestCase):
             user_id=self.au.pk,
             status="declined",
         )
+        self.full_group = group.objects.create(
+            tribe=t, name="B", code="mig.au-full"
+        )
+        for region, who in (("US", self.us), ("EU", self.au)):
+            seat.objects.create(
+                tribe_group_id=self.full_group.pk,
+                region=region,
+                user_id=who.pk,
+            )
+        self.full_offer = volunteer.objects.create(
+            tribe=t,
+            tribe_group=self.full_group,
+            region="AU",
+            user_id=self.au_volunteer.pk,
+        )
         self.eu_offer = volunteer.objects.create(
             tribe=t,
             tribe_group=self.group,
@@ -64,7 +79,11 @@ class RemoveAuChiefSeatMigrationTests(TransactionTestCase):
     def test_au_chiefs_are_unseated_and_the_others_stay(self):
         seat = self.apps.get_model("tribes", "TribeGroupChief")
         self.assertEqual(
-            list(seat.objects.values_list("region", "user_id")),
+            list(
+                seat.objects.filter(tribe_group_id=self.group.pk).values_list(
+                    "region", "user_id"
+                )
+            ),
             [("US", self.us.pk)],
         )
 
@@ -75,6 +94,12 @@ class RemoveAuChiefSeatMigrationTests(TransactionTestCase):
         self.assertEqual(
             volunteer.objects.get(pk=self.eu_offer.pk).region, "EU"
         )
+
+    def test_a_pending_au_offer_closes_when_both_seats_are_filled(self):
+        volunteer = self.apps.get_model("tribes", "TribeChiefVolunteer")
+        offer = volunteer.objects.get(pk=self.full_offer.pk)
+        self.assertEqual((offer.region, offer.status), ("", "closed"))
+        self.assertIsNotNone(offer.decided_at)
 
     def test_decided_au_offers_lose_their_region(self):
         volunteer = self.apps.get_model("tribes", "TribeChiefVolunteer")

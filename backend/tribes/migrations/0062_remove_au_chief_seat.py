@@ -2,10 +2,12 @@
 
 AU chiefs are unseated (they stay group members). A pending offer for the
 AU seat moves to a free USTZ or EUTZ seat, where the seat cards show it;
-with both seats filled, and for decided offers, it loses its region.
+with both seats filled it is closed, as when its seat is filled. Decided AU
+offers lose their region.
 """
 
 from django.db import migrations, models
+from django.utils import timezone
 
 from tribes.helpers.chief_regions import pick_region
 
@@ -21,8 +23,15 @@ def remove_au_seats(apps, schema_editor):
         taken = seat.objects.filter(
             tribe_group_id=offer.tribe_group_id
         ).values_list("region", flat=True)
-        offer.region = pick_region(None, taken, REGIONS) or ""
-        offer.save(update_fields=["region"])
+        region = pick_region(None, taken, REGIONS)
+        if region:
+            offer.region = region
+            offer.save(update_fields=["region"])
+        else:
+            offer.region = ""
+            offer.status = "closed"
+            offer.decided_at = timezone.now()
+            offer.save(update_fields=["region", "status", "decided_at"])
     volunteer.objects.filter(region="AU").update(region="")
 
 

@@ -20,7 +20,9 @@ def clean_region(value, regions=REGIONS) -> str | None:
     return code if code in regions else None
 
 
-def home_region(home: str | None, brackets=None, regions=REGIONS) -> str | None:
+def home_region(
+    home: str | None, brackets=None, regions=REGIONS
+) -> str | None:
     """A pilot's region from their PilotTimezone home, else first bracket."""
     region = clean_region(home, regions)
     if region:
