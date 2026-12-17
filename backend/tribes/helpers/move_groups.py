@@ -30,12 +30,16 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from typing import Callable
 
 from django.contrib.auth.models import Group, User
 from django.db import transaction
 from django.utils import timezone
 
 from audit.helpers import record_audit
+from discord.client import DiscordClient
+from discord.models import DiscordRole
+from tribes.helpers.channel_overwrites import overwrites_to_copy
 from tribes.helpers.structure import StructureError, free_name, new_auth_group
 from tribes.models import (
     Tribe,
@@ -60,15 +64,21 @@ class MoveReport:
     failures: list[str] = field(default_factory=list)
     role_adds: int = 0
     role_removes: int = 0
+    # Prints each line as it happens, so a long run can be watched live.
+    echo: Callable[[str], None] | None = None
 
     def info(self, message: str) -> None:
         logger.info("move_tribe_groups: %s", message)
         self.lines.append(message)
+        if self.echo is not None:
+            self.echo(message)
 
     def fail(self, message: str) -> None:
         logger.warning("move_tribe_groups: %s", message)
         self.failures.append(message)
         self.lines.append(f"FAILED: {message}")
+        if self.echo is not None:
+            self.echo(f"FAILED: {message}")
 
 
 @dataclass
@@ -80,11 +90,18 @@ class MovePlan:
     chief_username: str = ""
     channel_from: str = ""
     archive_empty: bool = False
+    overwrites_from: str = ""
+    restore_target: bool = False
 
 
-def move_tribe_groups(plan: MovePlan, *, apply: bool, by=None) -> MoveReport:
-    """Run (or, without ``apply``, describe) the move. Idempotent."""
-    report = MoveReport(applied=apply)
+def move_tribe_groups(
+    plan: MovePlan, *, apply: bool, by=None, echo=None
+) -> MoveReport:
+    """Run (or, without ``apply``, describe) the move. Idempotent.
+
+    ``echo`` gets each line as it happens (the command passes stdout).
+    """
+    report = MoveReport(applied=apply, echo=echo)
     verb = "" if apply else "would "
     groups = _groups(plan.codes)
     sources = _source_tribes(plan.from_slugs)
@@ -94,8 +111,19 @@ def move_tribe_groups(plan: MovePlan, *, apply: bool, by=None) -> MoveReport:
 
     if target is None:
         target = _create_target(plan, report, apply, by)
+    _restore(target, plan.restore_target, report, apply, verb)
     _set_chief(target, chief, report, apply, verb)
     _take_channel(target, plan.channel_from, sources, report, apply, verb)
+    if plan.overwrites_from:
+        source = next(t for t in sources if t.slug == plan.overwrites_from)
+        _copy_overwrites(source, target, report, apply, verb)
+        if report.failures:
+            report.info(
+                "stopped before moving anyone: fix the channel permission "
+                "failures above (or copy them by hand), then run the same "
+                "command again"
+            )
+            return report
 
     for group in groups:
         _move_group(group, target, report, apply, verb)
@@ -156,9 +184,9 @@ def _check(plan, groups, sources, target) -> None:
             f"No tribe with slug {plan.to_slug}. Pass --create-name to "
             "create it."
         )
-    if target is not None and not target.is_active:
+    if target is not None and not target.is_active and not plan.restore_target:
         raise MoveError(
-            f"{target.name} is archived. Restore it on its tribe page first."
+            f"{target.name} is archived. Pass --restore-target to restore it."
         )
     allowed = {t.pk for t in sources}
     if target is not None:
@@ -180,8 +208,12 @@ def _check(plan, groups, sources, target) -> None:
             raise MoveError(
                 f"{target.name} already has a group called {group.name}."
             )
-    if plan.channel_from and plan.channel_from not in plan.from_slugs:
-        raise MoveError("--channel-from must be one of the --from tribes.")
+    for option, value in (
+        ("--channel-from", plan.channel_from),
+        ("--overwrites-from", plan.overwrites_from),
+    ):
+        if value and value not in plan.from_slugs:
+            raise MoveError(f"{option} must be one of the --from tribes.")
 
 
 def _chief(username: str):
@@ -221,6 +253,67 @@ def _create_target(plan, report, apply, by) -> Tribe:
         f"auth group {auth_name!r}"
     )
     return tribe
+
+
+def _restore(target, restore, report, apply, verb) -> None:
+    if not restore or target.pk is None or target.is_active:
+        return
+    report.info(f"{verb}restore {target.name}")
+    if apply:
+        target.is_active = True
+        target.save(update_fields=["is_active", "updated_at"])
+
+
+def _role_id(tribe):
+    if not tribe.group_id:
+        return None
+    return (
+        DiscordRole.objects.filter(group_id=tribe.group_id)
+        .values_list("role_id", flat=True)
+        .first()
+    )
+
+
+def _copy_overwrites(source, target, report, apply, verb) -> None:
+    """Give the target's role every channel permission the source's has.
+
+    Runs before any pilot's role changes, so nobody loses a channel.
+    """
+    from_role = _role_id(source)
+    if not from_role:
+        report.info(f"{source.name} has no Discord role; no channels to copy")
+        return
+    to_role = _role_id(target)
+    if apply and not to_role:
+        report.fail(f"{target.name} has no Discord role yet to copy onto")
+        return
+    client = DiscordClient()
+    try:
+        channels = client.get_guild_channels_raw(client.guild_id)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("move_tribe_groups: channel list failed")
+        report.fail("could not read the Discord channel list")
+        return
+    copies = overwrites_to_copy(channels, from_role, to_role)
+    if not copies:
+        report.info(f"no channel permissions to copy from {source.name}")
+    for copy in copies:
+        line = (
+            f"#{copy.channel_name} ({copy.channel_id}): allow={copy.allow} "
+            f"deny={copy.deny}"
+        )
+        if not apply:
+            report.info(f"would copy channel permission {line}")
+            continue
+        try:
+            client.set_channel_role_overwrite(
+                copy.channel_id, to_role, copy.allow, copy.deny
+            )
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("move_tribe_groups: overwrite copy failed")
+            report.fail(f"copy channel permission {line}")
+            continue
+        report.info(f"copied channel permission {line}")
 
 
 def _set_chief(target, chief, report, apply, verb) -> None:
