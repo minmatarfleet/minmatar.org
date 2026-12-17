@@ -285,7 +285,7 @@ class BulkStatusTestCase(MembersTabTestCase):
     def test_a_failing_change_rolls_that_member_back(self):
         own = self._pilot("own", 4001, "Own Pilot", status="active")
 
-        def fails_after_saving(actor, user, action, reason):
+        def fails_after_saving(actor, user, action, reason, **kwargs):
             UserCommunityStatus.objects.filter(user=user).update(
                 status="on_leave"
             )
