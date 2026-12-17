@@ -711,6 +711,9 @@ export interface CorporationApplicationDetails {
     created_at:     Date;
     updated_at:     Date;
     characters:     Character[];
+    /** Reviewers only; null for the applicant and for undecided applications (#3539). */
+    rejection_reason?: string | null;
+    rejection_note?:   string | null;
 }
 
 export interface Character {

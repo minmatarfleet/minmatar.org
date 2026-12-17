@@ -13,6 +13,7 @@ import type {
     RequirementUpdateRequest,
 } from '@dtypes/api.minmatar.org'
 import { api_request, api_response } from '@helpers/api.minmatar.org/client'
+import type { ApplicationRejection } from '@helpers/corporations/application_rejection'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/applications/corporations`
 
@@ -71,10 +72,17 @@ export async function accept_corporation_applications(access_token:string, corpo
     })
 }
 
-export async function reject_corporation_applications(access_token:string, corporation_id:number, application_id) {
+/** rejection: why, for reviewers only; the applicant never sees it (#3539). */
+export async function reject_corporation_applications(
+    access_token:string,
+    corporation_id:number,
+    application_id,
+    rejection: ApplicationRejection,
+) {
     return await api_request<CorporationApplication[]>(`${API_ENDPOINT}/${corporation_id}/applications/${application_id}/reject`, {
         method: 'POST',
         token: access_token,
+        body: rejection,
         error: 'Error rejecting corporation application',
     })
 }

@@ -222,6 +222,9 @@ export interface ApplicationDetail {
     updated_at:             Date;
     status:                 CorporationStatusType;
     alts:                   CharacterBasic[];
+    /** Reviewers only (#3539). */
+    rejection_reason?:      string | null;
+    rejection_note?:        string | null;
 }
 
 export interface CorporationMembers {
