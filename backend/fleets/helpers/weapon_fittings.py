@@ -82,18 +82,23 @@ def _build_index(sde) -> list[dict]:
 def weapon_fittings() -> list[dict]:
     """Every catalog fitting with a weapon, by hull class then name."""
     # pylint: disable=import-outside-toplevel
-    from capabilities.services import current_sde
+    from capabilities.services import current_sde, current_sde_build
 
-    sde = current_sde()
-    if sde is None:
+    # The stamp needs only the build number: a cached index is checked
+    # without loading the static data, which is loaded only on a miss.
+    build = current_sde_build()
+    if build is None:
         return []
     totals = EveFitting.objects.aggregate(
         count=Count("id"), changed=Max("updated_at")
     )
-    stamp = [sde.build, totals["count"], _iso(totals["changed"])]
+    stamp = [build, totals["count"], _iso(totals["changed"])]
     cached = cache_get(INDEX_KEY)
     if cached is not None and cached["stamp"] == stamp:
         return cached["data"]
+    sde = current_sde()
+    if sde is None:
+        return []
     data = _build_index(sde)
     cache_set(INDEX_KEY, {"stamp": stamp, "data": data}, INDEX_CACHE_SECONDS)
     return data
@@ -108,20 +113,25 @@ def weapon_fitting(fitting_id: int) -> dict | None:
     """
     # pylint: disable=import-outside-toplevel
     from capabilities.engine.weapon import extract_primary_weapon
-    from capabilities.services import current_sde
+    from capabilities.services import current_sde, current_sde_build
 
     fitting = (
         EveFitting.objects.filter(id=fitting_id)
         .only("id", "name", "ship_id", "eft_format", "updated_at")
         .first()
     )
-    sde = current_sde() if fitting else None
-    if sde is None:
+    build = current_sde_build() if fitting else None
+    if build is None:
         return None
-    stamp = [sde.build, _iso(fitting.updated_at)]
+    # Checked against the build number alone; the static data is loaded
+    # only when the weapon has to be worked out.
+    stamp = [build, _iso(fitting.updated_at)]
     cached = cache_get(_weapon_key(fitting.id))
     if cached is not None and cached["stamp"] == stamp:
         return cached["data"]
+    sde = current_sde()
+    if sde is None:
+        return None
     weapon = extract_primary_weapon(sde, fitting.eft_format or "")
     data = None
     if weapon:

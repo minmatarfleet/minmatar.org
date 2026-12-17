@@ -3,10 +3,12 @@
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.db.models import F
 from django.test import Client
 
 from app.test import TestCase
 from capabilities.engine.weapon import extract_primary_weapon
+from capabilities.models import SdeSnapshot
 from capabilities.services import current_sde
 from capabilities.tests.helpers import fixture_eft, store_fixture_snapshot
 from eveuniverse.models import EveCategory, EveGroup, EveType
@@ -19,7 +21,8 @@ NAPOC_ID = 17726
 BIFROST_ID = 37480
 PUNISHER_ID = 597
 URL = f"{BASE_URL}/window/weapon-fittings"
-COLD_WEAPON_QUERIES = 4
+COLD_WEAPON_QUERIES = 5
+WARM_WEAPON_QUERIES = 3
 
 
 def hull(type_id, name, group_id, group_name):
@@ -170,6 +173,30 @@ class WeaponFittingsTestCase(TestCase):
             self.assertNotIn(f"f:{self.bifrost.id}", keys)
             self.assertEqual(4, build.call_count)
 
+    def test_a_warm_read_never_loads_the_static_data(self):
+        store_fixture_snapshot()
+        with patch(
+            "capabilities.services.current_sde", wraps=current_sde
+        ) as load:
+            self.assertEqual(3, len(self._index()))
+            self.assertEqual(200, self._weapon(self.napoc.id).status_code)
+            self.assertEqual(2, load.call_count)
+
+            # Read again (the timer's next catalog read, or another
+            # worker): from the cache, checked against the build number
+            # alone, without loading the static data.
+            self.assertEqual(3, len(self._index()))
+            self.assertEqual(200, self._weapon(self.napoc.id).status_code)
+            self.assertEqual(2, load.call_count)
+
+            # A new static data build: both are worked out again.
+            SdeSnapshot.objects.filter(is_current=True).update(
+                build=F("build") + 1
+            )
+            self.assertEqual(3, len(self._index()))
+            self.assertEqual(200, self._weapon(self.napoc.id).status_code)
+            self.assertEqual(4, load.call_count)
+
     def test_no_fittings_before_static_data_is_loaded(self):
         self.assertEqual([], self._index())
         self.assertEqual(404, self._weapon(self.napoc.id).status_code)
@@ -279,14 +306,15 @@ class WeaponFittingsTestCase(TestCase):
         # Load the static data into this process and the signed-in user once.
         self._weapon(self.napoc.id)
 
-        # Cold cache: the sign-in, the fitting, the static data's build and
-        # the hull's name.
+        # Cold cache: the sign-in, the fitting, the static data's build for
+        # the stamp, the build again as it is loaded, and the hull's name.
         cache.clear()
         with self.assertNumQueries(COLD_WEAPON_QUERIES):
             self.assertEqual(200, self._weapon(self.napoc.id).status_code)
 
-        # Warm cache: the hull is not read again.
-        with self.assertNumQueries(COLD_WEAPON_QUERIES - 1):
+        # Warm cache: the sign-in, the fitting and the build; the static
+        # data and the hull are not read.
+        with self.assertNumQueries(WARM_WEAPON_QUERIES):
             self.assertEqual(200, self._weapon(self.napoc.id).status_code)
 
     def test_the_index_reads_a_fixed_number_of_queries(self):
@@ -295,9 +323,10 @@ class WeaponFittingsTestCase(TestCase):
         self._index()
 
         # Cold cache: the sign-in, the static data's build, the catalog's
-        # stamp, the fittings and their hulls.
+        # stamp, the build again as it is loaded, the fittings and their
+        # hulls.
         cache.clear()
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             self.assertEqual(3, len(self._index()))
 
         # Two more fittings on another hull and an existing one: still one
@@ -306,7 +335,7 @@ class WeaponFittingsTestCase(TestCase):
         self._fitting("[FL33T] Machariel", 17738, "napoc")
         self._fitting("[FL33T] Second Bifrost", BIFROST_ID, "mjfg_bifrost")
         cache.clear()
-        with self.assertNumQueries(5):
+        with self.assertNumQueries(6):
             self.assertEqual(5, len(self._index()))
 
         # Warm cache: only the sign-in, the build and the catalog's stamp.
