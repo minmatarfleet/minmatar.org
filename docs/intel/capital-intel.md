@@ -45,7 +45,8 @@ carriers, FAX, supers and titans. Rorquals and jump freighters don't count.
 4. **Affiliation.** ESI bulk affiliation (1000 per call) once a day. Own columns, because the feed's refresh
    handles only 150 per run and would be crowded out.
 5. **Increment.** Daily, every month from the one before the last sync (from the current one when the run before stopped
-   right after finishing the previous month), oldest first and saved month by month, so a
+   right after finishing the previous month; when that could also be a full run on the 1st, the current month is read
+   first and the previous one after it), oldest first and saved month by month, so a
    gap (an outage, a removed and re-added target) is filled without reading the whole history again.
 
 History gets half of each run, so the pilot reads carry on during a long backfill; it takes whatever they leave.

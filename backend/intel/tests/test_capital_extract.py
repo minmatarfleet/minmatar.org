@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
 from django.test import TestCase
+from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from intel.capitals import extract
 from intel.models import CapitalPilot, CapitalSighting
@@ -83,3 +84,29 @@ class RecordMailsTests(TestCase):
             list(CapitalPilot.objects.values_list("character_id", flat=True)),
             [11],
         )
+
+
+@patch.object(extract, "live_esi_allowed", return_value=True)
+class UnknownShipTests(TestCase):
+    def test_a_ship_esi_cannot_give_is_skipped(self, _):
+        EveType.objects.create(
+            id=DREAD,
+            name="Revelation",
+            published=True,
+            eve_group=EveGroup.objects.create(
+                id=485,
+                name="Dreadnought",
+                published=True,
+                eve_category=EveCategory.objects.create(
+                    id=6, name="Ship", published=True
+                ),
+            ),
+        )
+        with patch.object(
+            EveType.objects, "get_or_create_esi", side_effect=OSError("ESI")
+        ):
+            added = extract.record_mails(
+                [mail(1, [pilot(11, DREAD)], pilot(12, FRIGATE))],
+                alliance_id=TARGET,
+            )
+        self.assertEqual(added, 1)
