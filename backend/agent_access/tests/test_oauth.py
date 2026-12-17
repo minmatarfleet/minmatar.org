@@ -21,6 +21,7 @@ from agent_access.models import (
 )
 from agent_access.tests.pilot_helpers import (
     IP,
+    LOOPBACK,
     MCP,
     OTHER_IP,
     REDIRECT,
@@ -141,6 +142,9 @@ class RegistrationTest(PilotTestCase):
 
 
 class AuthorizeTest(PilotTestCase):
+    # Claude Code, the only connector that can be given admin tools.
+    redirect = LOOPBACK
+
     def setUp(self):
         super().setUp()
         self.client_id = self.register().json()["client_id"]
@@ -170,7 +174,7 @@ class AuthorizeTest(PilotTestCase):
         self.client.force_login(self.member())
         response = self.authorize()
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "claude.ai")
+        self.assertContains(response, "127.0.0.1:33418")
         self.assertEqual(response["X-Frame-Options"], "DENY")
         self.assertIn(
             "frame-ancestors 'none'", response["Content-Security-Policy"]
@@ -363,6 +367,92 @@ class AuthorizeTest(PilotTestCase):
         AgentPilotSettings.objects.filter(pk=1).update(admin_enabled=False)
         self.client.force_login(self.superuser())
         self.assert_signs_in_without_admin(self.authorize(scope="pilot admin"))
+
+
+class ClaudeAiAdminTest(PilotTestCase):
+    """claude.ai's callback is shared by every claude.ai account, so a
+    consent link forwarded to a superuser could deliver their admin code
+    to the sender's account (#3610). Admin needs Claude Code's callback on
+    the superuser's own machine."""
+
+    def setUp(self):
+        super().setUp()
+        self.client_id = self.register([REDIRECT, LOOPBACK]).json()[
+            "client_id"
+        ]
+
+    def test_loopback_callbacks_are_the_pilots_own_machine(self):
+        for uri in (
+            LOOPBACK,
+            "http://localhost:8123/callback",
+            "http://[::1]:8123/callback",
+            "http://LOCALHOST:8123/callback",
+            "http://127.0.0.1/callback",
+        ):
+            with self.subTest(uri=uri):
+                self.assertTrue(oauth.is_loopback_redirect(uri))
+        for uri in (
+            REDIRECT,
+            "https://claude.com/api/mcp/auth_callback",
+            "https://127.0.0.1:8123/callback",
+            "http://127.0.0.1.example.com/callback",
+            "http://user@127.0.0.1:8123/callback",
+            "http://127.0.0.1:8123/callback?to=claude.ai",
+            "http://127.0.0.1:8123/callback#claude.ai",
+            None,
+        ):
+            with self.subTest(uri=uri):
+                self.assertFalse(oauth.is_loopback_redirect(uri))
+
+    def allow(self, scope, redirect_uri, **extra):
+        params = self.authorize_params(
+            self.client_id, scope=scope, redirect_uri=redirect_uri
+        )
+        page = self.client.get("/api/agent/oauth/authorize", params)
+        allowed = self.client.post(
+            "/api/agent/oauth/authorize",
+            {**params, "decision": "allow", **extra},
+        )
+        code = parse_qs(urlsplit(allowed["Location"]).query)["code"][0]
+        return page, AgentAuthCode.objects.get(code_hash=hash_key(code))
+
+    def test_claude_ai_sign_in_never_offers_or_grants_admin(self):
+        """A superuser following a claude.ai link signs in with member
+        tools only, even when the client asks for admin and admin=1 is
+        posted."""
+        self.client.force_login(self.superuser())
+        page, stored = self.allow("pilot admin", REDIRECT, admin="1")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "claude.ai")
+        self.assertNotContains(page, 'name="admin"')
+        self.assertEqual(stored.scope, "pilot")
+
+    def test_same_connector_on_loopback_offers_admin(self):
+        self.client.force_login(self.superuser())
+        page, stored = self.allow("pilot", LOOPBACK, admin="1")
+        self.assertContains(page, 'name="admin"')
+        self.assertEqual(stored.scope, "pilot admin")
+
+    def test_admin_code_for_claude_ai_is_refused_at_exchange(self):
+        """Belt and braces: an admin code bound to claude.ai's callback
+        (however it was stored) gives no tokens."""
+        admin = self.superuser()
+        raw = "mfc_test-admin-code-for-claude-ai"
+        AgentAuthCode.objects.create(
+            code_hash=hash_key(raw),
+            client=AgentOAuthClient.objects.get(client_id=self.client_id),
+            user=admin,
+            redirect_uri=REDIRECT,
+            code_challenge=challenge(),
+            scope="pilot admin",
+            resource=oauth.resource(),
+            created_ip=IP,
+            expires_at=timezone.now() + timedelta(seconds=60),
+        )
+        response = self.exchange(self.client_id, raw)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "access_denied")
+        self.assertFalse(AgentGrant.objects.exists())
 
 
 class TokenTest(PilotTestCase):

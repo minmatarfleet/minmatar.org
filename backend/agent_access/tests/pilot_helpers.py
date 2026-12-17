@@ -33,6 +33,8 @@ from groups.models import (
 )
 
 REDIRECT = "https://claude.ai/api/mcp/auth_callback"
+# Claude Code: a callback on the pilot's own machine.
+LOOPBACK = "http://127.0.0.1:33418/callback"
 VERIFIER = "v" * 43 + "erifier-for-tests"
 IP = "203.0.113.7"
 OTHER_IP = "198.51.100.9"
@@ -47,6 +49,9 @@ def challenge(verifier: str = VERIFIER) -> str:
 
 
 class PilotTestCase(TestCase):
+    # The connector's callback: claude.ai unless a test case says otherwise.
+    redirect = REDIRECT
+
     def setUp(self):
         signals.post_save.disconnect(
             sender=Group, dispatch_uid="group_post_save"
@@ -155,7 +160,7 @@ class PilotTestCase(TestCase):
             data=json.dumps(
                 {
                     "client_name": "Claude",
-                    "redirect_uris": redirect_uris or [REDIRECT],
+                    "redirect_uris": redirect_uris or [self.redirect],
                     "token_endpoint_auth_method": "none",
                     "grant_types": ["authorization_code", "refresh_token"],
                     "response_types": ["code"],
@@ -170,7 +175,7 @@ class PilotTestCase(TestCase):
         params = {
             "response_type": "code",
             "client_id": client_id,
-            "redirect_uri": REDIRECT,
+            "redirect_uri": self.redirect,
             "state": "xyz",
             "scope": "pilot",
             "code_challenge": challenge(),
@@ -203,7 +208,7 @@ class PilotTestCase(TestCase):
             "grant_type": "authorization_code",
             "client_id": client_id,
             "code": code,
-            "redirect_uri": REDIRECT,
+            "redirect_uri": self.redirect,
             "code_verifier": VERIFIER,
             "resource": oauth.resource(),
         }
@@ -214,9 +219,14 @@ class PilotTestCase(TestCase):
         )
 
     def sign_in(self, user, scope="pilot") -> dict:
-        client_id, code = self.get_code(user, scope=scope)
+        # Admin tools need a callback on the pilot's own machine.
+        redirect = LOOPBACK if "admin" in scope.split() else self.redirect
+        client_id = self.register([redirect]).json()["client_id"]
+        client_id, code = self.get_code(
+            user, scope=scope, client_id=client_id, redirect_uri=redirect
+        )
         self.client.logout()
-        response = self.exchange(client_id, code)
+        response = self.exchange(client_id, code, redirect_uri=redirect)
         assert response.status_code == 200, response.content
         return {**response.json(), "client_id": client_id}
 
