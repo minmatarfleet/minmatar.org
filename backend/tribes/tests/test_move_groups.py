@@ -15,6 +15,7 @@ from discord.signals import (
     resolve_existing_discord_role_from_server,
     user_group_changed,
 )
+from tribes.helpers import move_groups
 from tribes.helpers.move_groups import MoveError, MovePlan, move_tribe_groups
 from tribes.models import (
     Tribe,
@@ -37,6 +38,11 @@ class MoveTribeGroupsTestCase(TestCase):
         self.discord = roles.start()
         self.addCleanup(roles.stop)
         self.discord.return_value.get_roles.return_value = []
+        channels = patch("tribes.helpers.move_groups.DiscordClient")
+        self.channels = channels.start()
+        self.addCleanup(channels.stop)
+        self.channels.return_value.guild_id = 1
+        self.channels.return_value.get_guild_channels_raw.return_value = []
 
         self.chief = User.objects.create(username="rat.sputin")
         self.capitals_auth = Group.objects.create(name="Tribe - Capitals")
@@ -110,6 +116,7 @@ class MoveTribeGroupsTestCase(TestCase):
             "chief_username": "rat.sputin",
             "channel_from": "capitals",
             "archive_empty": True,
+            "overwrites_from": "capitals",
         }
         values.update(overrides)
         return MovePlan(**values)
@@ -268,6 +275,111 @@ class MoveTribeGroupsTestCase(TestCase):
         with self.assertRaisesMessage(MoveError, "archived"):
             move_tribe_groups(self._plan(), apply=True)
 
+    def test_channel_permissions_copy_before_any_role_changes(self):
+        dread = self._pilot("dread", self.dreads)
+        DiscordRole.objects.create(
+            group=self.capitals_auth, role_id=555, name="Tribe - Capitals"
+        )
+        self.channels.return_value.get_guild_channels_raw.return_value = [
+            {
+                "id": "71",
+                "name": "capitals",
+                "permission_overwrites": [
+                    {"id": "555", "type": 0, "allow": "1024", "deny": "0"},
+                    {"id": "1", "type": 0, "allow": "0", "deny": "1024"},
+                ],
+            },
+            {"id": "72", "name": "general", "permission_overwrites": []},
+        ]
+        real_new_auth_group = move_groups.new_auth_group
+
+        def with_role(name):
+            group = real_new_auth_group(name)
+            DiscordRole.objects.create(group=group, role_id=777, name=name)
+            return group
+
+        with patch.object(move_groups, "new_auth_group", with_role):
+            dry = move_tribe_groups(self._plan(), apply=False)
+            self.assertIn(
+                "would copy channel permission #capitals (71): allow=1024 "
+                "deny=0",
+                dry.lines,
+            )
+            self.channels.return_value.set_channel_role_overwrite.assert_not_called()
+
+            move_tribe_groups(self._plan(), apply=True)
+
+        self.channels.return_value.set_channel_role_overwrite.assert_called_once_with(
+            71, 777, "1024", "0"
+        )
+        self.assertIn("Tribe - Combat", self._roles(dread))
+
+    def test_a_failed_channel_copy_stops_before_anyone_moves(self):
+        dread = self._pilot("dread", self.dreads)
+        DiscordRole.objects.create(
+            group=self.capitals_auth, role_id=555, name="Tribe - Capitals"
+        )
+        self.channels.return_value.get_guild_channels_raw.side_effect = (
+            RuntimeError("discord down")
+        )
+        real_new_auth_group = move_groups.new_auth_group
+
+        def with_role(name):
+            group = real_new_auth_group(name)
+            DiscordRole.objects.create(group=group, role_id=777, name=name)
+            return group
+
+        with patch.object(move_groups, "new_auth_group", with_role):
+            report = move_tribe_groups(self._plan(), apply=True)
+
+        self.assertEqual(len(report.failures), 1)
+        self.assertEqual(
+            TribeGroup.objects.get(code="capitals.dreads").tribe, self.capitals
+        )
+        self.assertEqual(
+            self._roles(dread), {"Tribe - Capitals", "Tribe Group - Dreads"}
+        )
+        self.capitals.refresh_from_db()
+        self.assertTrue(self.capitals.is_active)
+
+    def test_moving_back_restores_tribes_and_roles(self):
+        dread = self._pilot("dread", self.dreads)
+        fc = self._pilot("fc", self.fcs)
+        before = {u.username: self._roles(u) for u in (dread, fc)}
+        move_tribe_groups(self._plan(), apply=True)
+
+        back_caps = MovePlan(
+            to_slug="capitals",
+            codes=["capitals.dreads"],
+            from_slugs=["combat"],
+            chief_username="rat.sputin",
+            channel_from="combat",
+            restore_target=True,
+            archive_empty=True,
+        )
+        back_pulse = MovePlan(
+            to_slug="pulse",
+            codes=[CODES[1]],
+            from_slugs=["combat"],
+            archive_empty=True,
+        )
+        move_tribe_groups(back_caps, apply=True)
+        move_tribe_groups(back_pulse, apply=True)
+
+        self.capitals.refresh_from_db()
+        self.assertTrue(self.capitals.is_active)
+        self.assertEqual(self.capitals.chief, self.chief)
+        self.assertEqual(self.capitals.discord_channel_id, 777)
+        self.assertEqual(
+            TribeGroup.objects.get(code="capitals.dreads").tribe, self.capitals
+        )
+        self.assertEqual(
+            TribeGroup.objects.get(code=CODES[1]).tribe, self.pulse
+        )
+        self.assertFalse(Tribe.objects.get(slug="combat").is_active)
+        for user in (dread, fc):
+            self.assertEqual(self._roles(user), before[user.username])
+
     def test_command_is_a_dry_run_without_apply(self):
         self._pilot("dread", self.dreads)
         out = StringIO()
@@ -282,6 +394,8 @@ class MoveTribeGroupsTestCase(TestCase):
             stdout=out,
         )
         self.assertIn("DRY RUN", out.getvalue())
+        self.assertIn("would move capitals.dreads", out.getvalue())
+        self.assertIn("would add dread -> Tribe - Combat", out.getvalue())
         self.assertFalse(Tribe.objects.filter(slug="combat").exists())
 
         with self.assertRaises(CommandError):

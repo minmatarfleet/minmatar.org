@@ -540,6 +540,7 @@ export const candidate_fleet: CandidateFleet = {
     type: 'strategic',
     objective: 'Amamake gate camp. Bring the Hurricane Brawl fit.',
     start_time: '2026-11-14T19:00:00Z',
+    in_fleet: false,
     fleet_commander: {
         character_id: FCS.keldar.id,
         character_name: FCS.keldar.name,
@@ -560,6 +561,8 @@ export const combat_log: FleetCombatLog = {
 /** The same candidate fleet with another type, objective or FC, for the card's variants. */
 export const candidate_fleet_training: CandidateFleet = { ...candidate_fleet, id: 9392, type: 'training', objective: 'Frigate academy run, all welcome.' }
 export const candidate_fleet_no_objective: CandidateFleet = { ...candidate_fleet, id: 9394, objective: '' }
+/** A fleet the pilot's account was tracked in: the SRP wizard lists it first and tags it. */
+export const candidate_fleet_in_fleet: CandidateFleet = { ...candidate_fleet, id: 9396, in_fleet: true }
 export const candidate_fleet_long_fc: CandidateFleet = {
     ...candidate_fleet,
     id: 9395,

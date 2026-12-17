@@ -1,4 +1,5 @@
 ---
+import { is_application_rejection_reason } from '@helpers/corporations/application_rejection'
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
@@ -75,6 +76,11 @@ import Button from '@components/blocks/Button.astro';
 import Tag from '@components/blocks/Tag.astro';
 import ApplicationAllianceHistory from '@components/blocks/ApplicationAllianceHistory.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
+
+// Only reviewers get a reason back from the API (#3539).
+const rejection_label = is_application_rejection_reason(application?.rejection_reason)
+    ? t(`applications.rejection.reason.${application.rejection_reason}` as 'applications.rejection.reason.other')
+    : null
 ---
 
 <Flexblock
@@ -183,6 +189,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
                                 action_label: ${JSON.stringify(t('deny_application_dialog_title'))},
                                 target: ${JSON.stringify(character.character_name)},
                                 consequence: ${JSON.stringify(t('deny_application_dialog_text'))},
+                                accept_disabled: true,
                                 partial: '${translatePath('/partials/dialog_with_application/')}?${query_string({
                                     character: JSON.stringify(character),
                                     corporation: JSON.stringify(corporation),
@@ -273,6 +280,14 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
                 }
             </FlexInline>
 
+            {application.status === 'rejected' && rejection_label &&
+                <Context>
+                    <label>{t('applications.rejection.heading')}</label>
+                    <p>{rejection_label}</p>
+                    {application.rejection_note && <p class="[ rejection-note ]">{application.rejection_note}</p>}
+                </Context>
+            }
+
             <Context>
                 <label>{t('application_text')}</label>
                 <Flexblock
@@ -288,6 +303,11 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
     #application-activity-meta:empty,
     #application-corp-history:empty {
         display: none;
+    }
+
+    .rejection-note {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
     }
 
     .corporation-application-description {

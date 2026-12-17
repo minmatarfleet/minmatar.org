@@ -49,6 +49,7 @@ const {
 
 import type { Alert } from '@dtypes/layout_components'
 import { accept_corporation_applications, reject_corporation_applications } from '@helpers/api.minmatar.org/applications'
+import { application_rejection_from_form } from '@helpers/corporations/application_rejection'
 
 let alert:Alert | null = null
 
@@ -59,7 +60,11 @@ if (Astro.request.method === "POST") {
         if (action == 'accept') {
             await accept_corporation_applications(auth_token as string, corporation_id, application_id)
         } else {
-            await reject_corporation_applications(auth_token as string, corporation_id, application_id)
+            const form = await Astro.request.formData()
+            const rejection = application_rejection_from_form(form.get('data'))
+            if (!rejection)
+                throw new Error(t('applications.rejection.reason_required'))
+            await reject_corporation_applications(auth_token as string, corporation_id, application_id, rejection)
         }
     } catch (error) {
         const application_action_error = error.message

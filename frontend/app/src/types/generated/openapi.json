@@ -9869,6 +9869,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "in_fleet": {
+            "default": false,
+            "title": "In Fleet",
+            "type": "boolean"
+          },
           "objective": {
             "title": "Objective",
             "type": "string"
@@ -11788,6 +11793,28 @@
               }
             ],
             "title": "Discord Thread"
+          },
+          "rejection_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Note"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
           },
           "status": {
             "title": "Status",
@@ -52543,6 +52570,34 @@
         "title": "RefreshAvailableCharacterRequest",
         "type": "object"
       },
+      "RejectCorporationApplicationRequest": {
+        "description": "Why the reviewer rejected it. Stored for reviewers only: the\napplicant's Discord notice and own view never show it.",
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "no_reply",
+              "requirements",
+              "not_a_fit",
+              "other_corp",
+              "security",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RejectCorporationApplicationRequest",
+        "type": "object"
+      },
       "RepairAnalysis": {
         "description": "Analysis of repairs to another ship",
         "properties": {
@@ -66359,6 +66414,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectCorporationApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

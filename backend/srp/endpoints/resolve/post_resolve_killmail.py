@@ -55,7 +55,9 @@ def resolve_killmail_for_srp(request, payload: ResolveKillmailRequest):
         fleets_qs = fleets_qs.filter(pk__in=seen.values("pk"))
     candidate_fleets = [
         CandidateFleetResponse.model_validate(d)
-        for d in serialize_candidate_fleets(fleets_qs)
+        for d in serialize_candidate_fleets(
+            fleets_qs, details.victim_character
+        )
     ]
     return ResolveKillmailResponse(
         killmail_time=details.timestamp,

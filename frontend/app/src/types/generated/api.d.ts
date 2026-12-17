@@ -17709,6 +17709,11 @@ export interface components {
             fleet_commander: components["schemas"]["CandidateFleetCommanderResponse"];
             /** Id */
             id: number;
+            /**
+             * In Fleet
+             * @default false
+             */
+            in_fleet?: boolean;
             /** Objective */
             objective: string;
             /**
@@ -18510,6 +18515,10 @@ export interface components {
             description: string;
             /** Discord Thread */
             discord_thread: number | null;
+            /** Rejection Note */
+            rejection_note?: string | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
             /** Status */
             status: string;
             /**
@@ -34412,6 +34421,23 @@ export interface components {
             character_id: number;
         };
         /**
+         * RejectCorporationApplicationRequest
+         * @description Why the reviewer rejected it. Stored for reviewers only: the
+         *     applicant's Discord notice and own view never show it.
+         */
+        RejectCorporationApplicationRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_reply" | "requirements" | "not_a_fit" | "other_corp" | "security" | "other";
+        };
+        /**
          * RepairAnalysis
          * @description Analysis of repairs to another ship
          */
@@ -40052,7 +40078,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCorporationApplicationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
