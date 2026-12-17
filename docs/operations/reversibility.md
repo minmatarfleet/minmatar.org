@@ -1,0 +1,55 @@
+# What can be undone, and how
+
+The `task-handoff` skill (`.claude/skills/task-handoff/SKILL.md`) uses this page to decide when an agent can act on its own and when a person has to approve, act, or be walked through a task. It is also a quick reference for people: before doing something to production, find it here and see what undoing it would take.
+
+The test for each action is: **if this goes wrong, who can put it back, how long does it take, and does anything stay wrong in the meantime?** The backups ([backups.md](backups.md)) set the limit for everything stored in the database. Anything that leaves the database (a Discord message, a role change, a DM, a kick) is outside the backups, and restoring the database doesn't undo it.
+
+## Tiers
+
+| Tier | Meaning | Who decides |
+| --- | --- | --- |
+| **0 Read** | Changes nothing anywhere | The agent |
+| **1 Undo in minutes** | The agent (or anyone) can put it back quickly with no lasting effect | The agent |
+| **2 Undo by re-sync** | A documented sync, re-run or revert puts it back; something may be wrong for a while | The agent, when the blast radius is small and a dry run showed what changes; otherwise a person |
+| **3 Undo only by restore** | Only a point-in-time restore by a key holder puts it back: hours of work, an isolated instance, an export | A person approves the exact command first |
+| **4 Can't be undone** | Nothing puts it back | A person approves, or does it themselves |
+
+When an action is in two tiers (a database change that also changes Discord roles), it is in the higher one.
+
+## Map
+
+| Action | Tier | How it is undone | Notes |
+| --- | --- | --- | --- |
+| Reading production: `production_readonly`, Metabase, Sentry, the agent's Discord, ESI and Reddit reads | 0 | | Data about pilots stays private to the alliance: use it for the task, don't post it |
+| A `manage.py` command's `--dry-run`, `celery_queues status`, `cron_monitors` without `--disable` | 0 | | |
+| A branch, a commit, a push to an agent branch, or a pull request | 1 | Close it, delete the branch | CI and the agent hooks gate it |
+| A comment on a pull request or issue | 1 | Edit or delete it | Public repository: no pilot data, no exploit details |
+| Merging to `main` | 2 | A revert pull request, which deploys again | Merging deploys production ([deploys.md](../architecture/deploys.md)), and migrations run before the new containers start. A person merges |
+| A migration that adds a table or column | 2 | A later migration | Old code keeps running against it during the deploy |
+| A migration that drops or rewrites data (drop a column or table, a data migration that updates or deletes) | 3 | Restore the affected tables from backup | Two releases for a drop ([deploys.md](../architecture/deploys.md)) |
+| Enqueueing an idempotent Celery task (`.delay()`), re-running a sync | 2 | Runs again, or the next scheduled run corrects it | Deduped: a second `.delay()` of the same call is rejected |
+| Clearing a cache key, Redis data | 2 | Rebuilt on the next read or task | Redis is not backed up. Queued tasks in it are lost with it |
+| A production write through the app's own flow (admin, a documented management command), a few rows | 2 or 3 | Undo through the same flow, or from rows exported before the change; otherwise a restore | Export the rows first (see below) and it is tier 2 |
+| A production write outside the app's flow (`shell -c` with `.update()`, `.delete()`, raw SQL), or many rows | 3 | Point-in-time restore of the affected tables | [restore-runbook.md](restore-runbook.md), "Recover a dropped table" |
+| Adding or removing someone from an `auth.Group` | 2 | Add or remove them again | Changes their Discord role at once ([discord-groups.md](../auth/discord-groups.md)): channel visibility and ping access change for real, and a restore of the database doesn't change Discord back |
+| A Discord role change for many people (tribe, corporation, alliance groups) | 4 | | While it's wrong, people see channels or receive pings they shouldn't: an OPSEC leak can't be taken back |
+| Removing someone from a corporation Discord (guild access) | 4 | They need a new invite | The hourly pass has a grace period and a brake ([`guild_access.py`](../../backend/discord/guild_access.py)) |
+| An agent message or reaction in a #help ticket thread | 1 | A moderator deletes it | The agent has no edit or delete tool |
+| An agent message in any other channel the agent may post in | 4 | A moderator can delete it, but people have read it and may have been notified | Never `@everyone`, `@here` or roles (the endpoint refuses) |
+| A DM to a pilot (`send_direct_message`), a notification (`notify_user`) | 4 | | Every DM already asks a person in the session |
+| Closing a #help ticket | 2 | Reopen the thread | Posts a closing notice that stays |
+| Revoking an agent key, rotating a credential | 2 | Issue a new one | Whatever used the old one stops at once |
+| Anything that moves ISK or items, changes a price, a buyback or freight quote, a payout | 4 | | Pilots act on it in game |
+| Anything in game (contracts, mail, fleet invites, standings) | 4 | | ESI writes have no agent tool: always a person |
+| Restoring backups, the restore drill, backup keys | 3 | | Key holders only; the agent never holds the restore credential or the private key |
+| Data older than the backup retention window, Plane changes since the last nightly dump, the Murmur volume | 4 | | Not recoverable from backups |
+
+## Making a tier 3 change safer
+
+Before a production write that only a restore could undo:
+
+1. **Dry run first**, and read what it would change: the rows, the count.
+2. **Check the backups are healthy**: the nightly backup and binary-log shipping monitors in Sentry show a recent good check-in. If either has missed a run, stop: the restore that would undo this may not exist.
+3. **Export what will change**, read-only, before changing it (`production_readonly`, or `dumpdata` for those rows). Putting a few rows back from an export takes minutes; a restore takes hours.
+4. **Write down the time** (UTC, and the database server's time) just before running it. That is the restore target if it goes wrong.
+5. Run it, then read the rows back and compare with what the dry run said.
