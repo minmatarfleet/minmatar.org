@@ -1,6 +1,6 @@
 # Production host
 
-Everything at minmatar.org runs on one physical Linux server. Most of it is the Docker Compose stack in `docker-compose-prod.yml`, but the database, the TLS proxy and the scheduled jobs run on the host itself and are not in this repository. This page says what runs where, so the system can be understood, and rebuilt, from the docs.
+Everything at minmatar.org runs on one physical Linux server. Most of it is the Docker Compose stack in `docker-compose-prod.yml`, but the database, the TLS proxy and the scheduled jobs run on the host itself and are not in this repository. This page says what runs where, so the system can be understood, and rebuilt, from the docs. The one-page map of the whole system, outside services included, is [infrastructure-overview.md](infrastructure-overview.md); routine upkeep is [maintenance.md](maintenance.md); accounts and secrets are [access-and-secrets.md](access-and-secrets.md).
 
 Host-specific values (addresses, accounts, keys, firewall rules, bucket names) are deliberately not here. They are in the team's private operations notes. Last checked against the live host on 16 December 2026.
 
