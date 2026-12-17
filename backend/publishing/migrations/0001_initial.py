@@ -254,6 +254,10 @@ class Migration(migrations.Migration):
                     models.DateTimeField(blank=True, null=True),
                 ),
                 (
+                    "check_attempts",
+                    models.PositiveSmallIntegerField(default=0),
+                ),
+                (
                     "created_at",
                     models.DateTimeField(
                         db_index=True, default=django.utils.timezone.now

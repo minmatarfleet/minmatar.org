@@ -83,7 +83,7 @@ def _signed(bucket, key: str) -> str:
     return bucket.presign_get(key) if key and bucket else ""
 
 
-def with_media(submission: Submission, bucket=None) -> dict:
+def with_media(submission: Submission, bucket=None, settings_row=None) -> dict:
     """The approval page's view: signed 10-minute links to the media."""
     if bucket is None and storage.configured():
         bucket = storage.storage()
@@ -108,8 +108,9 @@ def with_media(submission: Submission, bucket=None) -> dict:
         }
         for image in submission.images.all()
     ]
-    out["review"] = review_out(service.latest_review(submission))
-    copy = service.draft_copy(submission)
+    review = service.latest_review(submission)
+    out["review"] = review_out(review)
+    copy = service.draft_copy(submission, settings_row, review)
     out["draft_title"] = copy["title"]
     out["draft_description"] = copy["description"]
     out["draft_tags"] = copy["tags"]

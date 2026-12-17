@@ -86,52 +86,142 @@ function put_file(target: UploadTarget, file: File, on_progress: (bytes: number)
     })
 }
 
-/** Runs the whole submission for the page's form; reports in its status line. */
+/** The default spec's limits (backend/publishing/specs.py). The server checks
+ * again with the live spec; these catch a wrong file before it is sent. */
+export const FILE_LIMITS = {
+    video:       { types: ['video/mp4', 'video/quicktime'], max_bytes: 5 * 1024 ** 3, max_files: 1 },
+    screenshots: { types: ['image/png', 'image/jpeg'], max_bytes: 30 * 1024 ** 2, max_files: 10 },
+} as const
+
+export type FileProblem = '' | 'none' | 'too_many' | 'type' | 'size'
+
+/** What is wrong with the chosen files, if anything. */
+export function file_problem(kind: string, files: { type: string, size: number }[]): FileProblem {
+    const limits = kind === 'screenshots' ? FILE_LIMITS.screenshots : FILE_LIMITS.video
+    if (!files.length) return 'none'
+    if (files.length > limits.max_files) return 'too_many'
+    if (files.some((file) => !(limits.types as readonly string[]).includes(file.type))) return 'type'
+    if (files.some((file) => file.size > limits.max_bytes)) return 'size'
+    return ''
+}
+
+function show_field_error(field: HTMLInputElement | HTMLTextAreaElement, message: string) {
+    const holder = field.closest('.manage-field') ?? field.closest('label')?.parentElement
+    if (!holder) return
+    let error = holder.querySelector<HTMLElement>(':scope > .manage-field__error')
+    if (!error) {
+        error = document.createElement('span')
+        error.className = 'manage-field__error'
+        error.setAttribute('role', 'alert')
+        holder.append(error)
+    }
+    error.textContent = message
+    error.hidden = !message
+    field.setAttribute('aria-invalid', message ? 'true' : 'false')
+}
+
+/** Checks each field when the pilot leaves it (or picks files), with the
+ * message under the field; the messages come from the form's data-* set. */
+export function check_fields_on_blur(form: HTMLFormElement) {
+    const messages = form.dataset
+    const check = (field: HTMLInputElement | HTMLTextAreaElement) => {
+        let message = ''
+        if (field instanceof HTMLInputElement && field.type === 'file') {
+            const problem = file_problem(form.dataset.kind ?? 'video', Array.from(field.files ?? []))
+            message = problem === 'too_many' ? messages.fileTooMany ?? ''
+                : problem === 'type' ? messages.fileType ?? ''
+                : problem === 'size' ? messages.fileSize ?? ''
+                : problem === 'none' ? messages.noFiles ?? ''
+                : ''
+            field.setCustomValidity(message)
+        } else if (field instanceof HTMLInputElement && field.type === 'checkbox') {
+            message = field.required && !field.checked ? messages.termsNeeded ?? '' : ''
+        } else if (!field.checkValidity()) {
+            message = field.validity.valueMissing ? messages.required ?? field.validationMessage : field.validationMessage
+        }
+        show_field_error(field, message)
+    }
+    form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:not([type="hidden"]), textarea').forEach((field) => {
+        field.addEventListener('blur', () => check(field))
+        field.addEventListener('change', () => { if (field.getAttribute('aria-invalid') === 'true' || field.type === 'file' || field.type === 'checkbox') check(field) })
+    })
+}
+
+/** What a page's earlier attempt got done, so a retry doesn't start again. */
+export interface UploadState {
+    id:       number;
+    targets:  UploadTarget[];
+    done:     boolean[];
+}
+
+const attempts = new WeakMap<HTMLFormElement, UploadState>()
+
+/** The files a retry still has to send: those not marked done. */
+export function files_to_send(state: UploadState) {
+    return state.done.map((done, index) => done ? -1 : index).filter((index) => index >= 0)
+}
+
+/**
+ * Runs the submission for the page's form; reports in its status line.
+ * A retry after a failed upload reuses the same submission and its links
+ * (valid an hour), sending only the files that didn't finish, so it costs
+ * no second daily send.
+ */
 export async function submit_media(form: HTMLFormElement) {
     const status = form.querySelector<HTMLElement>('#media-submit-status')
     const progress = form.querySelector<HTMLProgressElement>('#media-submit-progress')
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
     const input = form.querySelector<HTMLInputElement>('input[type="file"]')
     const say = (message: string) => { if (status) status.textContent = message }
+    const stop = (message: string) => {
+        if (button) button.disabled = false
+        window.onbeforeunload = null
+        say(message)
+    }
 
     const files = Array.from(input?.files ?? [])
     const kind = form.dataset.kind ?? 'video'
-    if (!files.length) return say(form.dataset.noFiles ?? 'Choose a file to send.')
+    const problem = file_problem(kind, files)
+    if (problem === 'none') return say(form.dataset.noFiles ?? '')
+    if (problem) return say((problem === 'too_many' ? form.dataset.fileTooMany : problem === 'type' ? form.dataset.fileType : form.dataset.fileSize) ?? '')
 
     if (button) button.disabled = true
-    say(form.dataset.starting ?? 'Starting…')
+    // Leaving the page would stop the upload.
+    window.onbeforeunload = (event) => { event.preventDefault() }
 
-    const created = await post_json('/api/media', {
-        action: 'create',
-        submission: submission_body(kind, new FormData(form), files),
-    })
-    if (created.status !== 201 || !created.body?.uploads) {
-        if (button) button.disabled = false
-        return say(created.body?.detail ?? 'The site didn’t answer. Try again.')
+    let state = attempts.get(form)
+    if (state && state.targets.length !== files.length) state = undefined
+    if (!state) {
+        say(form.dataset.starting ?? '')
+        const created = await post_json('/api/media', {
+            action: 'create',
+            submission: submission_body(kind, new FormData(form), files),
+        })
+        if (created.status !== 201 || !created.body?.uploads)
+            return stop(created.body?.detail ?? form.dataset.noAnswer ?? '')
+        state = { id: created.body.id, targets: created.body.uploads, done: files.map(() => false) }
+        attempts.set(form, state)
     }
 
-    const targets: UploadTarget[] = created.body.uploads
     const sizes = files.map((file) => file.size)
-    const sent = files.map(() => 0)
-    if (progress) { progress.hidden = false; progress.value = 0 }
-    say(form.dataset.uploading ?? 'Uploading…')
+    const sent = files.map((file, index) => state.done[index] ? file.size : 0)
+    if (progress) { progress.hidden = false; progress.value = overall_percent(sent, sizes) }
+    say(form.dataset.uploading ?? '')
 
-    for (const [index, file] of files.entries()) {
-        const ok = await put_file(targets[index], file, (bytes) => {
+    for (const index of files_to_send(state)) {
+        const ok = await put_file(state.targets[index], files[index], (bytes) => {
             sent[index] = bytes
             if (progress) progress.value = overall_percent(sent, sizes)
         })
-        if (!ok) {
-            if (button) button.disabled = false
-            return say(form.dataset.uploadFailed ?? 'The upload stopped. Send it again.')
-        }
-        sent[index] = file.size
+        if (!ok) return stop(form.dataset.uploadFailed ?? '')
+        sent[index] = files[index].size
+        state.done[index] = true
     }
 
-    const done = await post_json('/api/media', { action: 'uploaded', id: created.body.id })
-    if (done.status !== 200) {
-        if (button) button.disabled = false
-        return say(done.body?.detail ?? 'The upload finished but the check didn’t start. Try again.')
-    }
+    const done = await post_json('/api/media', { action: 'uploaded', id: state.id })
+    if (done.status !== 200)
+        return stop(done.body?.detail ?? form.dataset.checkNotStarted ?? '')
+    window.onbeforeunload = null
+    attempts.delete(form)
     window.location.assign(form.dataset.done ?? '/media/submissions/')
 }

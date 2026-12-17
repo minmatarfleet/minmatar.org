@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { file_meta, overall_percent, submission_body } from '@helpers/media_upload'
+import { file_meta, file_problem, files_to_send, overall_percent, submission_body } from '@helpers/media_upload'
 import { media_status_color, parse_tags } from '@helpers/media'
 
 const file = (name: string, type: string, bytes: number) => new File([new Uint8Array(bytes)], name, { type })
@@ -37,6 +37,18 @@ describe('media upload', () => {
     })
 })
 
+describe('media upload retry', () => {
+    const target = { key: 'k', url: 'https://bucket/k', content_type: 'image/png', size: 1 }
+
+    test('a retry sends only the files that did not finish', () => {
+        expect(files_to_send({ id: 7, targets: [target, target, target], done: [true, false, false] })).toEqual([1, 2])
+    })
+
+    test('nothing to send once every file finished, so only "uploaded" is retried', () => {
+        expect(files_to_send({ id: 7, targets: [target], done: [true] })).toEqual([])
+    })
+})
+
 describe('media helpers', () => {
     test('tags split on commas and lines without # or blanks', () => {
         expect(parse_tags('#EVE Online, pvp\n\nMinmatar ,')).toEqual(['EVE Online', 'pvp', 'Minmatar'])
@@ -48,5 +60,29 @@ describe('media helpers', () => {
         expect(media_status_color('failed_check')).toBe('fleet-red')
         expect(media_status_color('private')).toBe('fleet-yellow')
         expect(media_status_color('waiting')).toBe('alliance-blue')
+    })
+})
+
+describe('media file checks', () => {
+    const mb = 1024 ** 2
+
+    test('accepts one MP4 or MOV video up to 5 GB', () => {
+        expect(file_problem('video', [{ type: 'video/mp4', size: 100 * mb }])).toBe('')
+        expect(file_problem('video', [{ type: 'video/quicktime', size: 5 * 1024 * mb }])).toBe('')
+    })
+
+    test('names what is wrong with the chosen files', () => {
+        expect(file_problem('video', [])).toBe('none')
+        expect(file_problem('video', [{ type: 'video/webm', size: mb }])).toBe('type')
+        expect(file_problem('video', [{ type: 'video/mp4', size: 5 * 1024 * mb + 1 }])).toBe('size')
+        expect(file_problem('video', [{ type: 'video/mp4', size: mb }, { type: 'video/mp4', size: mb }])).toBe('too_many')
+    })
+
+    test('allows up to ten PNG or JPEG screenshots of 30 MB each', () => {
+        const shot = { type: 'image/png', size: 30 * mb }
+        expect(file_problem('screenshots', Array(10).fill(shot))).toBe('')
+        expect(file_problem('screenshots', Array(11).fill(shot))).toBe('too_many')
+        expect(file_problem('screenshots', [{ type: 'image/gif', size: mb }])).toBe('type')
+        expect(file_problem('screenshots', [{ type: 'image/jpeg', size: 30 * mb + 1 }])).toBe('size')
     })
 })

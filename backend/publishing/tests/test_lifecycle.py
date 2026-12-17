@@ -6,6 +6,7 @@ from unittest import mock
 from django.test import TestCase
 from django.utils import timezone
 
+from publishing import probe as probe_module
 from publishing import service, tasks
 from publishing.models import (
     Platform,
@@ -179,6 +180,75 @@ class CheckTests(PublishingTestMixin, TestCase):
         self.assertEqual(self.bucket.objects, {})
 
 
+class CheckRaceTests(PublishingTestMixin, TestCase):
+    """The worker never undoes a decision made while it was checking."""
+
+    def setUp(self):
+        super().setUp()
+        self.link(Platform.YOUTUBE)
+        self.submission, targets = service.create_member_submission(
+            self.submitter,
+            SubmissionKind.VIDEO,
+            [VIDEO_FILE],
+            dict(VIDEO_DETAILS),
+        )
+        self.key = targets[0].key
+        self.bucket.objects[self.key] = b"x" * 1000
+        Submission.objects.filter(pk=self.submission.pk).update(
+            status=SubmissionStatus.CHECKING
+        )
+
+    def _check(self, frame_at):
+        with mock.patch(
+            "publishing.probe.probe", return_value=probe_json()
+        ), mock.patch(
+            "publishing.probe.frame_at", side_effect=frame_at
+        ), mock.patch(
+            "publishing.service.notify_user"
+        ), self.captureOnCommitCallbacks(
+            execute=True
+        ):
+            tasks.check_submission(self.submission.pk)
+        self.submission.refresh_from_db()
+
+    def test_a_deny_during_the_check_stays_denied(self):
+        denied = []
+
+        def deny_meanwhile(*args, **kwargs):
+            if not denied:
+                service.deny(self.submission.pk, self.superuser, "No")
+                denied.append(True)
+            return png_bytes(64, 36)
+
+        self._check(deny_meanwhile)
+        self.assertEqual(self.submission.status, SubmissionStatus.DENIED)
+        self.assertEqual(self.submission.decision_note, "No")
+        # Nothing the check wrote is left behind.
+        self.assertEqual(
+            [k for k in self.bucket.objects if k.startswith("derived/")], []
+        )
+
+    def test_frames_ffmpeg_cant_read_fail_the_check(self):
+        def broken(*args, **kwargs):
+            raise probe_module.ProbeError("ffmpeg couldn't read a frame.")
+
+        self._check(broken)
+        self.assertEqual(self.submission.status, SubmissionStatus.FAILED_CHECK)
+        self.assertIn("couldn't read a frame", self.submission.fit_line)
+
+    def test_a_check_that_keeps_dying_fails_after_three_runs(self):
+        Submission.objects.filter(pk=self.submission.pk).update(
+            check_attempts=tasks.MAX_CHECK_ATTEMPTS
+        )
+        with mock.patch("publishing.probe.probe") as probe_call, mock.patch(
+            "publishing.service.notify_user"
+        ):
+            tasks.check_submission(self.submission.pk)
+        probe_call.assert_not_called()
+        self.submission.refresh_from_db()
+        self.assertEqual(self.submission.status, SubmissionStatus.FAILED_CHECK)
+
+
 class DecisionTests(PublishingTestMixin, TestCase):
     def setUp(self):
         super().setUp()
@@ -254,3 +324,19 @@ class DecisionTests(PublishingTestMixin, TestCase):
         tasks.sweep_orphan_files()
         self.assertIn(self.key, self.bucket.objects)
         self.assertNotIn("incoming/old/orphan.mp4", self.bucket.objects)
+
+    def test_the_sweep_keeps_orphans_younger_than_30_days(self):
+        self.bucket.write("incoming/new/orphan.mp4", b"y", "video/mp4")
+        tasks.sweep_orphan_files()
+        self.assertIn("incoming/new/orphan.mp4", self.bucket.objects)
+
+    def test_a_stuck_agent_draft_fails_instead_of_waiting_forever(self):
+        Submission.objects.filter(pk=self.submission.pk).update(
+            status=SubmissionStatus.UPLOADING,
+            source="agent",
+            updated_at=timezone.now() - timedelta(hours=3),
+        )
+        with mock.patch("publishing.service.notify_user"):
+            tasks.reconcile_publishing()
+        self.submission.refresh_from_db()
+        self.assertEqual(self.submission.status, SubmissionStatus.FAILED_CHECK)

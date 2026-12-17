@@ -33,7 +33,7 @@ const tabs = [
     { id: 'video', label: t('media.kind.video'), href: translatePath('/media/submit/?kind=video') },
     { id: 'screenshots', label: t('media.kind.screenshots'), href: translatePath('/media/submit/?kind=screenshots') },
 ]
-const terms = (status?.terms_text ?? '').replace('{credit}', status?.credit_name || t('media.submit.credit_you'))
+const terms = status?.terms_text ?? ''
 const MINE_URL = translatePath('/media/submissions/')
 
 import Viewport from '@layouts/Viewport.astro'
@@ -67,7 +67,7 @@ import Progress from '@components/blocks/Progress.astro'
             </FlexInline>
 
             {fetch_error ?
-                <EmptyState title={fetch_error} />
+                <EmptyState title={t('media.submit.status_failed')} hint={fetch_error} />
             : closed ?
                 <EmptyState title={t('media.submit.closed')} hint={closed} />
             : used_up ?
@@ -82,7 +82,14 @@ import Progress from '@components/blocks/Progress.astro'
                         data-starting={t('media.submit.starting')}
                         data-uploading={t('media.submit.uploading')}
                         data-upload-failed={t('media.submit.upload_failed')}
-                        novalidate
+                        data-file-type={t('media.submit.file_type')}
+                        data-file-size={t('media.submit.file_size')}
+                        data-file-too-many={t('media.submit.file_too_many')}
+                        data-required={t('media.submit.required')}
+                        data-terms-needed={t('media.submit.terms_needed')}
+                        data-no-answer={t('media.submit.no_answer')}
+                        data-check-not-started={t('media.submit.check_not_started')}
+                        x-data="{ music: 'none' }"
                     >
                         <Flexblock gap="var(--space-s)">
                             <div class="manage-fields">
@@ -109,14 +116,14 @@ import Progress from '@components/blocks/Progress.astro'
                                         <Textarea id="media-chapters" name="chapters" rows="3" maxlength="2000"></Textarea>
                                     </ManageField>
                                     <ManageField label={t('media.submit.music')} for="media-music">
-                                        <Select id="media-music" name="music">
+                                        <Select id="media-music" name="music" x-model="music">
                                             <option value="none">{t('media.music.none')}</option>
                                             <option value="eve">{t('media.music.eve')}</option>
                                             <option value="licensed">{t('media.music.licensed')}</option>
                                         </Select>
                                     </ManageField>
-                                    <ManageField label={t('media.submit.music_source')} hint={t('media.submit.music_source_hint')} for="media-music-source">
-                                        <Input id="media-music-source" name="music_source" maxlength="500" />
+                                    <ManageField label={t('media.submit.music_source')} hint={t('media.submit.music_source_hint')} for="media-music-source" x-show="music === 'licensed'" x-cloak>
+                                        <Input id="media-music-source" name="music_source" maxlength="500" x-bind:required="music === 'licensed'" x-bind:disabled="music !== 'licensed'" />
                                     </ManageField>
                                 </div>
                                 :
@@ -161,9 +168,10 @@ import Progress from '@components/blocks/Progress.astro'
 </Viewport>
 
 <script>
-    import { submit_media } from '@helpers/media_upload'
+    import { check_fields_on_blur, submit_media } from '@helpers/media_upload'
 
     const form = document.querySelector<HTMLFormElement>('#media-submit')
+    if (form) check_fields_on_blur(form)
     if (form) form.addEventListener('submit', (event) => {
         event.preventDefault()
         submit_media(form)
@@ -189,6 +197,5 @@ import Progress from '@components/blocks/Progress.astro'
 
     .media-submit__progress {
         inline-size: 100%;
-        accent-color: var(--fleet-red);
     }
 </style>

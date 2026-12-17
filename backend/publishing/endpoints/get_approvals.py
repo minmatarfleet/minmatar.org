@@ -7,7 +7,8 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from publishing.endpoints.common import denied_approve
 from publishing.endpoints.schemas import ApprovalItemOut
-from publishing.models import Submission, SubmissionStatus
+from publishing import storage
+from publishing.models import PublishingSettings, Submission, SubmissionStatus
 from publishing.views import with_media
 
 PATH = "/approvals"
@@ -32,8 +33,13 @@ def get_approvals(request):
         return denied
     rows = (
         Submission.objects.filter(status__in=SHOWN)
-        .select_related("submitter", "agent_key")
-        .prefetch_related("images", "reviews")
+        .select_related(
+            "submitter", "agent_key", "youtube_post", "instagram_post"
+        )
+        .prefetch_related("images", "reviews__agent_key", "reviews__reviewer")
         .order_by("created_at", "id")[:50]
     )
-    return 200, [with_media(s) for s in rows]
+    # One bucket client and one settings read for the whole page.
+    bucket = storage.storage() if storage.configured() else None
+    settings_row = PublishingSettings.get()
+    return 200, [with_media(s, bucket, settings_row) for s in rows]

@@ -72,7 +72,9 @@ Rules:
   Instagram's fetch). Deletes are version-aware, so a deleted file is gone, not hidden.
 - **YouTube Data API**: since June 2026 uploads have their own bucket of 100 a day [verify]; the alliance makes a few
   a week. Uploads go in 32 MB chunks, each run sending for at most 40 minutes, and resume from the saved session.
-  Videos over 15 minutes need the channel verified by phone.
+  Videos over 15 minutes need the channel verified by phone. The rest of the Google project's 10,000 units a day is
+  shared with the creators app's hourly channel sync; publishing adds well under 100 units a post (a `videos.list` every
+  10 minutes while YouTube processes it, then one 50-unit update or delete).
 - **Instagram API**: 50 or 100 posts a day per account (Meta's page gives both [verify]; a carousel counts as one).
   Containers expire after 24 hours; the site treats them as expired at 23 and makes new ones. The long-lived token
   lasts 60 days and is refreshed weekly.

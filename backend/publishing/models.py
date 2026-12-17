@@ -121,6 +121,8 @@ class Submission(models.Model):
     decision_note = models.CharField(max_length=500, blank=True)
     auto_deny_warned_at = models.DateTimeField(null=True, blank=True)
     files_deleted_at = models.DateTimeField(null=True, blank=True)
+    # Spec-check runs started; past MAX_CHECK_ATTEMPTS the check fails.
+    check_attempts = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 

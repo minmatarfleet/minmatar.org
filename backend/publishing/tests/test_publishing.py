@@ -4,12 +4,14 @@ the platform confirms, tokens encrypted."""
 from datetime import timedelta
 from unittest import mock
 
+from django.conf import settings
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from publishing import crypto, instagram, service, tasks, youtube
 from publishing.models import (
     InstagramPost,
+    InstagramStatus,
     Platform,
     PublishingCredential,
     Submission,
@@ -46,10 +48,6 @@ class CryptoTests(PublishingTestMixin, TestCase):
             )
 
     def settings_key(self):
-        from django.conf import (
-            settings,
-        )  # pylint: disable=import-outside-toplevel
-
         return settings.PUBLISHING_ENCRYPTION_KEYS
 
     def test_no_key_means_not_configured(self):
@@ -205,6 +203,75 @@ class YouTubeTests(PublishingTestMixin, TestCase):
         self.submission.refresh_from_db()
         self.assertEqual(self.submission.status, SubmissionStatus.DISCARDED)
 
+    def test_a_failed_youtube_delete_is_retried_by_the_reconciler(self):
+        self._private()
+        self.patch_http(
+            youtube,
+            [("DELETE", "/videos", FakeResponse(500, {"error": {}}))],
+        )
+        with mock.patch("publishing.service.notify_user") as notify:
+            service.request_discard(
+                self.submission.pk, self.superuser, "A claim"
+            )
+            self.assertEqual(
+                tasks.discard_youtube(self.submission.pk), "retry"
+            )
+        notify.assert_not_called()
+        YouTubePost.objects.filter(submission=self.submission).update(
+            updated_at=timezone.now() - timedelta(minutes=10)
+        )
+        with mock.patch.object(tasks.discard_youtube, "delay") as again:
+            tasks.reconcile_publishing()
+        again.assert_called_once_with(self.submission.pk)
+
+    def test_a_lost_make_public_is_queued_again(self):
+        self._private()
+        with mock.patch("publishing.service.on_commit_enqueue"):
+            service.request_make_public(self.submission.pk, self.superuser)
+        YouTubePost.objects.filter(submission=self.submission).update(
+            updated_at=timezone.now() - timedelta(minutes=10)
+        )
+        with mock.patch.object(tasks.make_youtube_public, "delay") as again:
+            tasks.reconcile_publishing()
+        again.assert_called_once_with(self.submission.pk)
+
+    def test_retry_after_youtube_rejected_it_uploads_again(self):
+        post = self._private()
+        YouTubePost.objects.filter(pk=post.pk).update(
+            status=YouTubeStatus.FAILED, session_uri="https://up/old"
+        )
+        Submission.objects.filter(pk=self.submission.pk).update(
+            status=SubmissionStatus.FAILED
+        )
+        with mock.patch("publishing.service.on_commit_enqueue"):
+            service.retry_publishing(self.submission.pk)
+        post.refresh_from_db()
+        self.assertEqual(post.video_id, "")
+        self.assertEqual(post.session_uri, "")
+        self.assertEqual(post.status, YouTubeStatus.UPLOADING)
+
+    def test_an_unexpected_upload_error_stops_at_the_attempt_cap(self):
+        """An error no branch names (a dropped read, a bad reply) still
+        ends in Failed once the attempts run out, instead of retrying
+        forever."""
+        self.patch_http(
+            youtube,
+            [
+                (
+                    "POST",
+                    "upload/youtube",
+                    FakeResponse(200, headers={"Location": SESSION}),
+                ),
+            ],
+        )
+        post = self._approve()
+        YouTubePost.objects.filter(pk=post.pk).update(
+            attempts=tasks.MAX_UPLOAD_ATTEMPTS
+        )
+        self.assertEqual(tasks.upload_youtube(self.submission.pk), "error")
+        post.refresh_from_db()
+        self.assertEqual(post.status, YouTubeStatus.FAILED)
+
     def test_processing_done_makes_it_private_and_ready(self):
         post = self._approve()
         post.video_id = "vid1"
@@ -353,6 +420,24 @@ class InstagramTests(PublishingTestMixin, TestCase):
         self.submission.refresh_from_db()
         self.assertEqual(self.submission.status, SubmissionStatus.PUBLISHED)
 
+    def test_old_containers_already_published_are_not_posted_again(self):
+        service.approve(
+            self.submission.pk, self.superuser, {"caption": "Final"}
+        )
+        post = InstagramPost.objects.get(submission=self.submission)
+        post.container_ids = ["c1", "c2"]
+        post.carousel_container_id = "c3"
+        post.containers_created_at = timezone.now() - timedelta(hours=25)
+        post.save()
+        fake = self.patch_http(
+            instagram, self._routes(container_state="PUBLISHED")
+        )
+        with mock.patch("publishing.service.notify_user"):
+            tasks.post_instagram(self.submission.pk)
+        self.assertEqual(fake.count("POST", "/1784/media"), 0)
+        self.submission.refresh_from_db()
+        self.assertEqual(self.submission.status, SubmissionStatus.PUBLISHED)
+
     def test_expired_containers_are_made_again(self):
         service.approve(
             self.submission.pk, self.superuser, {"caption": "Final"}
@@ -382,6 +467,16 @@ class InstagramTests(PublishingTestMixin, TestCase):
         self.assertEqual(fake.calls, [])
         self.submission.refresh_from_db()
         self.assertEqual(self.submission.status, SubmissionStatus.FAILED)
+
+    def test_an_unexpected_posting_error_stops_at_the_attempt_cap(self):
+        self.patch_http(instagram, self._routes())
+        service.approve(self.submission.pk, self.superuser, {"caption": "x"})
+        InstagramPost.objects.filter(submission=self.submission).update(
+            attempts=tasks.MAX_INSTAGRAM_ATTEMPTS
+        )
+        self.assertEqual(tasks.post_instagram(self.submission.pk), "error")
+        post = InstagramPost.objects.get(submission=self.submission)
+        self.assertEqual(post.status, InstagramStatus.FAILED)
 
     def test_too_many_hashtags_are_refused(self):
         with self.assertRaisesMessage(service.SubmissionError, "30 hashtags"):

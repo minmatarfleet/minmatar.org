@@ -263,17 +263,23 @@ def publish_container(post: InstagramPost) -> str:
     creation_id = post.carousel_container_id or (post.container_ids or [""])[0]
     if not creation_id:
         return "expired"
-    if (
+    old = bool(
         post.containers_created_at
         and timezone.now() - post.containers_created_at > CONTAINER_LIFETIME
-    ):
-        return "expired"
-    state = _container_state(creation_id, token)
+    )
+    # Ask first, whatever the age: a publish that went through but whose
+    # answer was lost must never be posted again from new containers.
+    try:
+        state = _container_state(creation_id, token)
+    except InstagramError:
+        if old:
+            return "expired"
+        raise
     if state == "PUBLISHED":
         # An earlier attempt published it and stopped before saving.
         _record_published(post, _find_recent_media(credential, token, post))
         return "published"
-    if state == "EXPIRED":
+    if state == "EXPIRED" or old:
         return "expired"
     if state == "ERROR":
         raise InstagramError("Instagram couldn't read an image")

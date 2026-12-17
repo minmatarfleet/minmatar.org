@@ -149,7 +149,7 @@ class B2Storage:
             Key=key,
             Range=f"bytes={start}-{end}",
         )
-        return reply["Body"].read()
+        return self._wrap(reply["Body"].read)
 
     def read(self, key: str, max_bytes: int) -> bytes:
         size = self.size(key)
@@ -198,15 +198,22 @@ class B2Storage:
                 Delete={"Objects": doomed, "Quiet": True},
             )
 
-    def keys_older_than(self, when: datetime, limit: int = 1000) -> list[str]:
-        reply = self._wrap(
-            self.client.list_objects_v2, Bucket=self.bucket, MaxKeys=limit
-        )
-        return [
-            o["Key"]
-            for o in reply.get("Contents", [])
-            if o["LastModified"] < when
-        ]
+    def keys_older_than(self, when: datetime) -> list[str]:
+        """Every key last written before `when`, across all pages."""
+        keys, token = [], None
+        while True:
+            kwargs = {"Bucket": self.bucket, "MaxKeys": 1000}
+            if token:
+                kwargs["ContinuationToken"] = token
+            reply = self._wrap(self.client.list_objects_v2, **kwargs)
+            keys += [
+                o["Key"]
+                for o in reply.get("Contents", [])
+                if o["LastModified"] < when
+            ]
+            token = reply.get("NextContinuationToken")
+            if not reply.get("IsTruncated") or not token:
+                return keys
 
     def cors_problem(self) -> str:
         try:
@@ -230,6 +237,8 @@ class FakeStorage:
 
     objects: dict = field(default_factory=dict)
     deleted: list = field(default_factory=list)
+    # When each key was written; keys put in `objects` by hand count as old.
+    written: dict = field(default_factory=dict)
     cors_ok: bool = True
 
     def presign_put(self, key, content_type, size):
@@ -256,21 +265,25 @@ class FakeStorage:
         self, key, data, content_type
     ):  # pylint: disable=unused-argument
         self.objects[key] = bytes(data)
+        self.written[key] = utc_now()
 
     def upload_stream(
         self, key, stream, content_type
     ):  # pylint: disable=unused-argument
         self.objects[key] = stream.read()
+        self.written[key] = utc_now()
 
     def delete(self, key):
         if key:
             self.objects.pop(key, None)
             self.deleted.append(key)
 
-    def keys_older_than(
-        self, when, limit=1000
-    ):  # pylint: disable=unused-argument
-        return list(self.objects)[:limit]
+    def keys_older_than(self, when):
+        return [
+            key
+            for key in self.objects
+            if key not in self.written or self.written[key] < when
+        ]
 
     def cors_problem(self):
         return "" if self.cors_ok else "No CORS rule"

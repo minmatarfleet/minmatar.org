@@ -185,7 +185,7 @@ services:
             dockerfile: Dockerfile
             args:
                 INSTALL_FFMPEG: "1"
-        command: celery -A app worker -l info -Q media --concurrency 2
+        command: celery -A app worker -l info -Q media --concurrency 3
         mem_limit: 2g
 
     frontend:

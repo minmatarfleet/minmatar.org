@@ -67,7 +67,7 @@ Open `/media/setup/` as a superuser. Each step says what is missing. The person-
 2. **Encryption key.** The maintainer runs the command the page shows and sets `PUBLISHING_ENCRYPTION_KEYS` (newest
    first, comma-separated; MultiFernet, so an old key can stay while tokens are re-saved). Tokens are encrypted at rest.
 3. **Media worker.** Deploy with `docker compose -f docker-compose-prod.yml up -d --remove-orphans` so the
-   `celery-media` service starts (built with ffmpeg, `-Q media --concurrency 2`). The step turns green when its
+   `celery-media` service starts (built with ffmpeg, `-Q media --concurrency 3`). The step turns green when its
    heartbeat is fresh and ffmpeg answers.
 4. **YouTube.** In Google Cloud, on the existing OAuth client: add the redirect URI the page shows
    (`/api/publishing/youtube/callback`), add the scopes `youtube.upload` and `youtube.force-ssl`, and set the consent

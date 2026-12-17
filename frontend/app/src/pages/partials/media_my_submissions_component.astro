@@ -30,6 +30,7 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Tag from '@components/blocks/Tag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
 ---
 
 <div id="media-my-submissions">
@@ -46,7 +47,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             <h3 class="[ media-mine__title ]">{submission.title || submission.caption || t(t_key('media.kind.', submission.kind))}</h3>
                             <Tag text={submission.status_label} color={media_status_color(submission.status)} />
                         </FlexInline>
-                        <small>{t(t_key('media.kind.', submission.kind))} · <time datetime={submission.created_at}>{submission.created_at.slice(0, 10)}</time></small>
+                        <small>{t(t_key('media.kind.', submission.kind))} · <LocalTime eve_time={new Date(submission.created_at)} /></small>
                         {submission.fit_line && <p>{submission.fit_line}</p>}
                         {submission.decision_note && <p><strong>{t('media.mine.note')}</strong> {submission.decision_note}</p>}
                         {safe_href(submission.link) && <a href={safe_href(submission.link)} target="_blank" rel="noopener">{t('media.mine.view_post')}</a>}

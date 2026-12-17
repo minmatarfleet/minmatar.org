@@ -105,7 +105,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                                 <XFadeScroll><pre class="[ media-setup__code ]">{JSON.stringify({ cors_rules: setup.cors_rules, lifecycle_rules: setup.lifecycle_rules }, null, 2)}</pre></XFadeScroll>
                             </details>
                         }
-                        {step.key === 'encryption' &&
+                        {step.key === 'encryption' && !step.done &&
                             <XFadeScroll><pre class="[ media-setup__code ]">{setup.encryption_key_command}</pre></XFadeScroll>
                         }
 

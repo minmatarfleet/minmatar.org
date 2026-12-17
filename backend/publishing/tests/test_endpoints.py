@@ -2,11 +2,19 @@
 
 from unittest import mock
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 
 from app.testing import auth_headers
 from publishing import youtube
-from publishing.models import Platform, Submission, SubmissionStatus
+from publishing.models import (
+    AgentReview,
+    Platform,
+    Submission,
+    SubmissionKind,
+    SubmissionStatus,
+)
 from publishing.tests.helpers import FakeResponse, PublishingTestMixin
 
 API = "/api/publishing"
@@ -72,6 +80,40 @@ class AccessTests(PublishingTestMixin, TestCase):
             Submission.objects.get(pk=submission_id).status,
             SubmissionStatus.CHECKING,
         )
+
+    def _waiting(self, count):
+        for n in range(count):
+            submission = Submission.objects.create(
+                kind=SubmissionKind.VIDEO,
+                submitter=self.submitter,
+                title=f"Video {n}",
+                status=SubmissionStatus.WAITING,
+            )
+            for _ in range(2):
+                AgentReview.objects.create(
+                    submission=submission,
+                    reviewer=self.superuser,
+                    recommendation="approve",
+                    checklist={"spec": "pass"},
+                )
+
+    def _approvals_queries(self):
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(
+                f"{API}/approvals", **auth_headers(self.superuser)
+            )
+        self.assertEqual(response.status_code, 200)
+        return len(queries), response.json()
+
+    def test_the_approvals_list_costs_the_same_queries_for_more_rows(self):
+        self._waiting(1)
+        self._approvals_queries()  # warms the gates and settings caches
+        one, _ = self._approvals_queries()
+        self._waiting(4)
+        five, body = self._approvals_queries()
+        self.assertEqual(len(body), 5)
+        self.assertEqual(body[0]["review"]["recommendation"], "approve")
+        self.assertEqual(one, five)
 
     def test_only_superusers_see_approvals_and_setup(self):
         for path in ("/approvals", "/setup"):

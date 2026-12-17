@@ -108,7 +108,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (RPO and RTO per system, agreed for the site and database), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
 | [media/README.md](media/README.md) | current | Member videos to YouTube and screenshots to Instagram: submit, spec check, agent review, superuser approval, the publishing setup page |
-| [media/member-uploads-design.md](media/member-uploads-design.md) | current | The design behind member media publishing: quality gates, retention, ownership, cost, risks |
+| [media/member-uploads-design.md](media/member-uploads-design.md) | historical | The design behind member media publishing: quality gates, retention, ownership, cost, risks |
 
 ## Desktop app
 

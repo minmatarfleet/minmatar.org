@@ -11,7 +11,9 @@ import logging
 from datetime import timedelta
 
 import requests
+from celery.exceptions import SoftTimeLimitExceeded
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from app.cache import cache_set
@@ -29,6 +31,7 @@ from publishing.models import (
     Submission,
     SubmissionImage,
     SubmissionKind,
+    SubmissionSource,
     SubmissionStatus,
     YouTubePost,
     YouTubeStatus,
@@ -41,19 +44,32 @@ HEARTBEAT_SECONDS = 15 * 60
 UPLOAD_BUDGET_SECONDS = 40 * 60
 FETCH_TIMEOUT = 60
 MAX_UPLOAD_ATTEMPTS = 20
+MAX_INSTAGRAM_ATTEMPTS = 10
 
 
 # Gate 2: the spec check ----------------------------------------------------
 
 
+# A worker step only moves a submission on if nobody decided it meanwhile
+# (a superuser may deny it while it is checked or fetched).
+CHECK_STATES = (SubmissionStatus.UPLOADING, SubmissionStatus.CHECKING)
+MAX_CHECK_ATTEMPTS = 3
+STUCK_DRAFT_AFTER = timedelta(hours=2)
+
+
 def _fail_check(submission: Submission, problems: list[str], fit: str):
-    submission.status = SubmissionStatus.FAILED_CHECK
-    submission.spec_problems = problems
-    submission.fit_line = fit
-    submission.save(
-        update_fields=["status", "spec_problems", "fit_line", "updated_at"]
+    moved = Submission.objects.filter(
+        pk=submission.pk, status__in=CHECK_STATES
+    ).update(
+        status=SubmissionStatus.FAILED_CHECK,
+        spec_problems=problems,
+        fit_line=fit[:300],
+        updated_at=timezone.now(),
     )
     service.delete_files_later(submission)
+    if not moved:
+        return
+    submission.status = SubmissionStatus.FAILED_CHECK
     service.tell_submitter(
         submission,
         "Your submission didn't pass the check",
@@ -70,12 +86,8 @@ def _check_video(submission: Submission, bucket) -> None:
             "Doesn't fit: the file never arrived.",
         )
         return
-    try:
-        url = bucket.presign_get(submission.object_key)
-        data = probe.probe(url)
-    except probe.ProbeError as e:
-        _fail_check(submission, [str(e)], f"Doesn't fit: {e}")
-        return
+    url = bucket.presign_get(submission.object_key)
+    data = probe.probe(url)
     result = specs.check_video(data, size)
     submission.probe = {
         "format": data.get("format", {}),
@@ -83,7 +95,9 @@ def _check_video(submission: Submission, bucket) -> None:
     }
     submission.size_bytes = size
     if not result.ok:
-        submission.save(update_fields=["probe", "size_bytes"])
+        Submission.objects.filter(pk=submission.pk).update(
+            probe=submission.probe, size_bytes=size
+        )
         _fail_check(submission, result.problems, result.fit_line())
         return
     frames = [
@@ -103,29 +117,39 @@ def _check_video(submission: Submission, bucket) -> None:
     submission.is_short = result.is_short
     submission.fit_line = result.fit_line()
     submission.spec_problems = result.notes
-    _now_waiting(submission)
+    _now_waiting(
+        submission,
+        bucket,
+        written=[submission.thumbnail_key, submission.frame_sheet_key],
+        fields=[
+            "probe",
+            "size_bytes",
+            "thumbnail_key",
+            "frame_sheet_key",
+            "is_short",
+            "fit_line",
+            "spec_problems",
+        ],
+    )
 
 
 def _check_screenshots(submission: Submission, bucket) -> None:
     s = specs.spec()
     images = list(submission.images.all())
+    written = []
     for image in images:
         try:
             data = bucket.read(image.original_key, s["image_max_bytes"])
             picture = specs.open_image(data)
-        except (storage.StorageError, ValueError) as e:
-            problem = f"image {image.position + 1}: {e}"
-            _fail_check(submission, [problem], f"Doesn't fit: {problem}")
-            return
-        result = specs.check_image(picture, len(data))
-        if result.problem:
-            problem = f"image {image.position + 1}: {result.problem}"
-            _fail_check(submission, [problem], f"Doesn't fit: {problem}")
-            return
-        try:
-            rendered = specs.render_for_instagram(picture)
+            result = specs.check_image(picture, len(data))
+            problem = result.problem
+            rendered = None if problem else specs.render_for_instagram(picture)
         except ValueError as e:
-            problem = f"image {image.position + 1}: {e}"
+            problem = str(e)
+        if problem:
+            problem = f"image {image.position + 1}: {problem}"
+            for key in written:
+                bucket.delete(key)
             _fail_check(submission, [problem], f"Doesn't fit: {problem}")
             return
         out = specs.open_image(rendered)
@@ -137,14 +161,25 @@ def _check_screenshots(submission: Submission, bucket) -> None:
         image.rendered_width, image.rendered_height = out.size
         image.rendered_size = len(rendered)
         bucket.write(image.rendered_key, rendered, "image/jpeg")
+        written.append(image.rendered_key)
         image.save()
     submission.fit_line = specs.screenshots_fit_line(len(images), [])
-    _now_waiting(submission)
+    _now_waiting(submission, bucket, written=written, fields=["fit_line"])
 
 
-def _now_waiting(submission: Submission) -> None:
+def _now_waiting(submission: Submission, bucket, written, fields) -> None:
+    values = {name: getattr(submission, name) for name in fields}
+    moved = Submission.objects.filter(
+        pk=submission.pk, status=SubmissionStatus.CHECKING
+    ).update(
+        status=SubmissionStatus.WAITING, updated_at=timezone.now(), **values
+    )
+    if not moved:
+        # Decided while it was checked: what this run wrote goes too.
+        for key in written:
+            bucket.delete(key)
+        return
     submission.status = SubmissionStatus.WAITING
-    submission.save()
     # Arrivals within 15 minutes are batched into one DM per superuser.
     on_commit_enqueue(notify_new_arrivals, countdown=15 * 60)
 
@@ -156,11 +191,32 @@ def check_submission(submission_id: int):
     ).first()
     if submission is None:
         return "gone"
+    Submission.objects.filter(pk=submission.pk).update(
+        check_attempts=F("check_attempts") + 1, updated_at=timezone.now()
+    )
+    submission.check_attempts += 1
+    if submission.check_attempts > MAX_CHECK_ATTEMPTS:
+        _fail_check(
+            submission,
+            ["the check kept failing."],
+            "Doesn't fit: the check couldn't read the file. Try exporting "
+            "it again.",
+        )
+        return submission.status
     bucket = storage.storage()
-    if submission.kind == SubmissionKind.VIDEO:
-        _check_video(submission, bucket)
-    else:
-        _check_screenshots(submission, bucket)
+    try:
+        if submission.kind == SubmissionKind.VIDEO:
+            _check_video(submission, bucket)
+        else:
+            _check_screenshots(submission, bucket)
+    except (probe.ProbeError, storage.StorageError) as e:
+        _fail_check(submission, [str(e)], f"Doesn't fit: {e}")
+    except SoftTimeLimitExceeded:
+        _fail_check(
+            submission,
+            ["the check took too long."],
+            "Doesn't fit: the check took too long. Try a smaller file.",
+        )
     return submission.status
 
 
@@ -207,7 +263,7 @@ def fetch_agent_media(submission_id: int):
     s = specs.spec()
     try:
         if submission.kind == SubmissionKind.VIDEO:
-            key = storage.new_key(f"incoming/{submission.pk}", "mp4")
+            key = storage.new_key(f"incoming/{submission.pk}", "video")
             content_type, size = _fetch_into_bucket(
                 submission.source_urls[0],
                 key,
@@ -215,10 +271,9 @@ def fetch_agent_media(submission_id: int):
                 s["video_max_bytes"],
                 bucket,
             )
-            submission.object_key = key
-            submission.content_type = content_type
-            submission.size_bytes = size
-            submission.save()
+            Submission.objects.filter(pk=submission.pk).update(
+                object_key=key, content_type=content_type, size_bytes=size
+            )
         else:
             for position, url in enumerate(submission.source_urls):
                 key = storage.new_key(f"incoming/{submission.pk}", "img")
@@ -238,11 +293,16 @@ def fetch_agent_media(submission_id: int):
         storage.StorageError,
         service.SubmissionError,
         requests.RequestException,
+        SoftTimeLimitExceeded,
     ) as e:
         _fail_check(submission, [str(e)], f"Doesn't fit: {e}")
         return "failed"
-    submission.status = SubmissionStatus.CHECKING
-    submission.save(update_fields=["status", "updated_at"])
+    moved = Submission.objects.filter(
+        pk=submission.pk, status=SubmissionStatus.UPLOADING
+    ).update(status=SubmissionStatus.CHECKING, updated_at=timezone.now())
+    if not moved:
+        service.delete_files_later(submission)
+        return "decided"
     check_submission.delay(submission.pk)
     return "fetched"
 
@@ -337,6 +397,12 @@ def upload_youtube(submission_id: int):
     if post is None or post.submission.status != SubmissionStatus.PUBLISHING:
         return "nothing to do"
     submission = post.submission
+    if post.attempts >= MAX_UPLOAD_ATTEMPTS:
+        # Every failure path ends here, including errors no branch below names.
+        _publishing_failed(
+            submission, post, post.last_error or "Too many upload attempts."
+        )
+        return "error"
     post.attempts += 1
     post.save(update_fields=["attempts", "updated_at"])
     try:
@@ -368,7 +434,12 @@ def upload_youtube(submission_id: int):
         if not e.retry or post.attempts >= MAX_UPLOAD_ATTEMPTS:
             _publishing_failed(submission, post, str(e))
         return "error"
-    except (NotLinked, EncryptionNotConfigured, storage.StorageError) as e:
+    except (
+        NotLinked,
+        EncryptionNotConfigured,
+        storage.StorageError,
+        storage.StorageNotConfigured,
+    ) as e:
         _publishing_failed(submission, post, str(e))
         return "error"
     if not done:
@@ -492,16 +563,21 @@ def discard_youtube(submission_id: int):
         try:
             youtube.delete_video(post.video_id)
         except (youtube.YouTubeError, NotLinked, EncryptionNotConfigured) as e:
+            # The reconciler tries again; the submitter hears once it's gone.
             post.last_error = str(e)[:500]
             post.save(update_fields=["last_error", "updated_at"])
-            raise
+            return "retry"
     if post:
         post.status = YouTubeStatus.DISCARDED
         post.save(update_fields=["status", "updated_at"])
     delete_submission_files.delay(submission.pk)
     service.tell_submitter(
         submission,
-        "Your video wasn't published",
+        (
+            "Your video wasn't published"
+            if submission.kind == SubmissionKind.VIDEO
+            else "Your screenshots weren't posted"
+        ),
         f"{submission.display_title}: {submission.decision_note}",
     )
     return "discarded"
@@ -523,10 +599,15 @@ def post_instagram(submission_id: int):
     if post is None or post.submission.status != SubmissionStatus.PUBLISHING:
         return "nothing to do"
     submission = post.submission
+    if post.attempts >= MAX_INSTAGRAM_ATTEMPTS:
+        _publishing_failed(
+            submission, post, post.last_error or "Too many posting attempts."
+        )
+        return "error"
     post.attempts += 1
     post.save(update_fields=["attempts", "updated_at"])
-    bucket = storage.storage()
     try:
+        bucket = storage.storage()
         state = "expired"
         if post.container_ids:
             state = instagram.publish_container(post)
@@ -547,10 +628,15 @@ def post_instagram(submission_id: int):
     except instagram.InstagramError as e:
         post.last_error = str(e)[:500]
         post.save(update_fields=["last_error", "updated_at"])
-        if not e.retry or post.attempts >= 10:
+        if not e.retry or post.attempts >= MAX_INSTAGRAM_ATTEMPTS:
             _publishing_failed(submission, post, str(e))
         return "error"
-    except (NotLinked, EncryptionNotConfigured) as e:
+    except (
+        NotLinked,
+        EncryptionNotConfigured,
+        storage.StorageError,
+        storage.StorageNotConfigured,
+    ) as e:
         _publishing_failed(submission, post, str(e))
         return "error"
     if state != "published":
@@ -608,6 +694,37 @@ def reconcile_publishing():
     ).values_list("pk", flat=True):
         check_submission.delay(submission_id)
         queued += 1
+    # Make public was pressed but the task was lost: the post is still private.
+    for submission_id in YouTubePost.objects.filter(
+        status__in=[YouTubeStatus.PRIVATE],
+        submission__status=SubmissionStatus.PUBLISHING,
+        updated_at__lt=stale,
+    ).values_list("submission_id", flat=True):
+        make_youtube_public.delay(submission_id)
+        queued += 1
+    # Discarded, but YouTube's delete failed: try it again.
+    for submission_id in (
+        YouTubePost.objects.filter(
+            submission__status=SubmissionStatus.DISCARDED,
+            updated_at__lt=stale,
+        )
+        .exclude(status=YouTubeStatus.DISCARDED)
+        .exclude(video_id="")
+        .values_list("submission_id", flat=True)
+    ):
+        discard_youtube.delay(submission_id)
+        queued += 1
+    # An agent draft whose fetch died without failing it.
+    for submission in Submission.objects.filter(
+        status=SubmissionStatus.UPLOADING,
+        source=SubmissionSource.AGENT,
+        updated_at__lt=timezone.now() - STUCK_DRAFT_AFTER,
+    ):
+        _fail_check(
+            submission,
+            ["the media links couldn't be fetched."],
+            "Doesn't fit: the media links couldn't be fetched.",
+        )
     return queued
 
 

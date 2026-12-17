@@ -13,7 +13,7 @@ from datetime import timedelta
 from urllib.parse import urlsplit
 
 from django.contrib.auth.models import User
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from app.links import site_url
@@ -130,7 +130,11 @@ def _check_details(kind: str, details: dict) -> None:
 
 def _within_quota(user: User) -> None:
     limit = PublishingSettings.get().daily_submissions
-    SubmitterQuota.objects.get_or_create(user=user)
+    try:
+        with transaction.atomic():
+            SubmitterQuota.objects.get_or_create(user=user)
+    except IntegrityError:
+        pass  # A second request made it at the same moment.
     # Lock the submitter's row while counting, so two uploads at once can't
     # both get through.
     SubmitterQuota.objects.select_for_update().get(user=user)
@@ -339,8 +343,8 @@ def _credit(submission: Submission) -> str:
     return submission.credit_name or "a Minmatar Fleet pilot"
 
 
-def default_description(submission: Submission) -> str:
-    settings_row = PublishingSettings.get()
+def default_description(submission: Submission, settings_row=None) -> str:
+    settings_row = settings_row or PublishingSettings.get()
     credit = _credit(submission)
     original = (
         f", original: {submission.original_link}"
@@ -361,8 +365,8 @@ def default_description(submission: Submission) -> str:
     ).strip()[:5000]
 
 
-def default_caption(submission: Submission) -> str:
-    settings_row = PublishingSettings.get()
+def default_caption(submission: Submission, settings_row=None) -> str:
+    settings_row = settings_row or PublishingSettings.get()
     credit = _credit(submission)
     ai = ", AI-altered" if submission.ai_generated else ""
     return settings_row.caption_template.format(
@@ -375,13 +379,19 @@ def default_caption(submission: Submission) -> str:
 
 
 def latest_review(submission: Submission):
+    prefetched = getattr(submission, "_prefetched_objects_cache", {})
+    if "reviews" in prefetched:
+        # The list pages prefetch reviews: pick the newest without a query.
+        reviews = list(prefetched["reviews"])
+        return max(reviews, key=lambda r: (r.created_at, r.id), default=None)
     return submission.reviews.order_by("-created_at", "-id").first()
 
 
-def draft_copy(submission: Submission) -> dict:
+def draft_copy(submission: Submission, settings_row=None, review=None) -> dict:
     """What the approval form starts from: the newest review's copy, else
     the templates."""
-    review = latest_review(submission)
+    if review is None:
+        review = latest_review(submission)
     if submission.kind == SubmissionKind.VIDEO:
         return {
             "title": (
@@ -390,7 +400,7 @@ def draft_copy(submission: Submission) -> dict:
             "description": (
                 review.description
                 if review and review.description
-                else default_description(submission)
+                else default_description(submission, settings_row)
             ),
             "tags": list(review.tags) if review and review.tags else [],
             "caption": "",
@@ -402,7 +412,7 @@ def draft_copy(submission: Submission) -> dict:
         "caption": (
             review.caption
             if review and review.caption
-            else default_caption(submission)
+            else default_caption(submission, settings_row)
         ),
     }
 
@@ -559,8 +569,20 @@ def retry_publishing(submission_id: int) -> Submission:
     submission.status = SubmissionStatus.PUBLISHING
     submission.save(update_fields=["status", "updated_at"])
     if submission.kind == SubmissionKind.VIDEO:
-        YouTubePost.objects.filter(submission=submission).update(
-            status="uploading", last_error=""
+        # A video_id means the upload finished and YouTube's processing
+        # failed it, so the upload starts over; otherwise it resumes.
+        post = YouTubePost.objects.get(submission=submission)
+        restart = (
+            {"video_id": "", "session_uri": "", "bytes_sent": 0}
+            if post.video_id
+            else {}
+        )
+        YouTubePost.objects.filter(pk=post.pk).update(
+            status="uploading",
+            last_error="",
+            attempts=0,
+            processing_status="",
+            **restart,
         )
         on_commit_enqueue(upload_youtube, (submission.pk,))
     else:

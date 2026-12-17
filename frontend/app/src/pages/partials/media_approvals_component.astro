@@ -50,6 +50,10 @@ try {
     fetch_error = failure as Error
 }
 
+const RECOMMENDATIONS = ['approve', 'needs_changes', 'deny']
+const CHECKS = ['spec', 'frames', 'personal_details', 'music', 'copy']
+let NOTE_N = 0
+
 const name_of = (item: PublishingApprovalItem) => item.draft_title || item.title || item.caption || `#${item.id}`
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -61,6 +65,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import Grid from '@components/compositions/Grid.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
 
@@ -75,7 +80,10 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             {items.length === 0 ?
                 <EmptyState title={t('media.approvals.empty')} />
             : items.map((item) =>
-                <ComponentBlock>
+                <ComponentBlock
+                    id={`media-item-${item.id}`}
+                    {...(item.status === 'publishing' ? { 'hx-get': PARTIAL_URL, 'hx-trigger': 'every 15s', 'hx-select': `#media-item-${item.id}`, 'hx-swap': 'outerHTML' } : {})}
+                >
                     <Flexblock gap="var(--space-s)">
                         <FlexInline justification="space-between">
                             <h3 class="[ media-approvals__title ]">{name_of(item)}</h3>
@@ -83,7 +91,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         </FlexInline>
                         <small>
                             {t(t_key('media.kind.', item.kind))} · {item.source === 'agent' ? t('media.approvals.from_agent') : item.submitter}
-                            {item.credit_name && <> · {t('media.approvals.credit')} {item.credit_name}</>}
+                            {item.credit_name && <> · {t('media.approvals.credit').replace('{name}', item.credit_name)}</>}
                             {item.ai_generated && <> · {t('media.approvals.ai')}</>}
                         </small>
                         {item.fit_line && <p>{item.fit_line}</p>}
@@ -96,24 +104,24 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                 {item.music && <small>{t(t_key('media.music.', item.music))}{item.music_source && <> · {item.music_source}</>}</small>}
                             </Flexblock>
                             :
-                            <div class="[ media-approvals__images ]">
+                            <Grid min_item_width="14rem" column_gap="var(--space-xs)" row_gap="var(--space-xs)">
                                 {item.images.map((image) =>
-                                    <figure>
+                                    <figure class="[ media-approvals__image ]">
                                         {image.url && <img src={image.url} alt={image.alt_text || t('media.approvals.no_alt')} loading="lazy" />}
-                                        <figcaption><small>{image.width}×{image.height}{image.alt_text ? ` · ${image.alt_text}` : ''}</small></figcaption>
+                                        <figcaption><small>{image.width}×{image.height} · {image.alt_text || t('media.approvals.no_description')}</small></figcaption>
                                     </figure>
                                 )}
-                            </div>
+                            </Grid>
                         }
                         {safe_href(item.original_link) && <a href={safe_href(item.original_link)} target="_blank" rel="noopener">{t('media.approvals.original')}</a>}
 
                         {item.review &&
                             <div class="[ media-approvals__review ]">
-                                <strong>{t('media.approvals.review')} {item.review.by}: {item.review.recommendation}</strong>
+                                <strong>{t('media.approvals.review')}{item.review.by && <> · {item.review.by}</>}: {RECOMMENDATIONS.includes(item.review.recommendation) ? t(t_key('media.approvals.recommendation.', item.review.recommendation)) : item.review.recommendation}</strong>
                                 {item.review.notes && <p>{item.review.notes}</p>}
                                 <ul>
                                     {Object.entries(item.review.checklist ?? {}).map(([check, value]) =>
-                                        <li>{check}: {String(value)}</li>
+                                        <li>{CHECKS.includes(check) ? t(t_key('media.approvals.check.', check)) : check}: {String(value).toLowerCase() === 'pass' ? t('media.approvals.check_pass') : String(value)}</li>
                                     )}
                                 </ul>
                             </div>
@@ -121,7 +129,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
                         {item.status === 'waiting' &&
                             <Flexblock gap="var(--space-s)">
-                                <form hx-post={PARTIAL_URL} hx-target="#media-approvals" hx-swap="outerHTML" hx-disabled-elt="find button">
+                                <form
+                                    hx-post={PARTIAL_URL}
+                                    hx-target="#media-approvals"
+                                    hx-swap="outerHTML"
+                                    hx-disabled-elt="find button"
+                                    {...(item.kind === 'screenshots' ? confirm_attributes({ title: t('media.approvals.approve_post'), content: escape_html(t('media.approvals.approve_post_text')), accept_label: t('media.approvals.approve_post'), cancel_label: t('cancel') }) : {})}
+                                >
                                     <input type="hidden" name="action" value="approve" />
                                     <input type="hidden" name="id" value={item.id} />
                                     <Flexblock gap="var(--space-s)">
@@ -159,7 +173,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     <input type="hidden" name="action" value="deny" />
                                     <input type="hidden" name="id" value={item.id} />
                                     <FlexInline>
-                                        <Input name="note" size="sm" width="24rem" maxlength="1000" placeholder={t('media.approvals.note')} aria-label={t('media.approvals.note')} required />
+                                        <ManageField label={t('media.approvals.note')} for={`media-${item.id}-note-${NOTE_N++}`}>
+                                            <Input id={`media-${item.id}-note-${NOTE_N - 1}`} name="note" size="sm" width="24rem" maxlength="1000" required />
+                                        </ManageField>
                                         <Button variant="danger" size="sm" type="submit">{t('media.approvals.deny')}</Button>
                                     </FlexInline>
                                 </form>
@@ -192,7 +208,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     <input type="hidden" name="action" value="discard" />
                                     <input type="hidden" name="id" value={item.id} />
                                     <FlexInline>
-                                        <Input name="note" size="sm" width="24rem" maxlength="1000" placeholder={t('media.approvals.note')} aria-label={t('media.approvals.note')} required />
+                                        <ManageField label={t('media.approvals.note')} for={`media-${item.id}-note-${NOTE_N++}`}>
+                                            <Input id={`media-${item.id}-note-${NOTE_N - 1}`} name="note" size="sm" width="24rem" maxlength="1000" required />
+                                        </ManageField>
                                         <Button variant="danger" size="sm" type="submit">{t('media.approvals.discard')}</Button>
                                     </FlexInline>
                                 </form>
@@ -234,14 +252,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
         max-inline-size: var(--max-text-width);
     }
 
-    .media-approvals__images {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-        gap: var(--space-xs);
-
-        figure {
-            margin: 0;
-        }
+    .media-approvals__image {
+        margin: 0;
 
         img {
             inline-size: 100%;
@@ -251,7 +263,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
     .media-approvals__review {
         padding: var(--space-xs);
-        border: 1px solid var(--border-color);
+        background: var(--surface-sunken);
 
         ul {
             margin: 0;

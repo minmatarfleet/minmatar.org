@@ -112,7 +112,9 @@ def list_pending(ctx: Context, args: dict):  # pylint: disable=unused-argument
 
     rows = (
         Submission.objects.filter(status=SubmissionStatus.WAITING)
-        .select_related("submitter", "agent_key")
+        .select_related(
+            "submitter", "agent_key", "youtube_post", "instagram_post"
+        )
         .prefetch_related("reviews")
         .order_by("created_at", "id")[:50]
     )

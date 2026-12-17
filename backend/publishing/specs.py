@@ -8,6 +8,7 @@ restart, not a code change.
 from __future__ import annotations
 
 import io
+import warnings
 from dataclasses import dataclass, field
 from fractions import Fraction
 
@@ -244,11 +245,14 @@ def open_image(data: bytes) -> Image.Image:
     previous = Image.MAX_IMAGE_PIXELS
     Image.MAX_IMAGE_PIXELS = spec()["image_max_pixels"]
     try:
-        image = Image.open(io.BytesIO(data))
+        with warnings.catch_warnings():
+            # Pillow only warns between 1x and 2x the limit; refuse those too.
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            image = Image.open(io.BytesIO(data))
         if image.format not in ("PNG", "JPEG"):
             raise ValueError("it isn't a PNG or JPEG.")
         image.load()
-    except Image.DecompressionBombError as e:
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as e:
         raise ValueError("the image has too many pixels.") from e
     except (OSError, SyntaxError) as e:
         raise ValueError("it isn't a readable PNG or JPEG.") from e
