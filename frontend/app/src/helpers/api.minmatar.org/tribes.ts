@@ -140,6 +140,14 @@ export async function get_tribes(): Promise<Tribe[]> {
     })
 }
 
+/** Archived tribes, for pilots with the tribes.structure.manage gate. */
+export async function get_archived_tribes(access_token:string): Promise<Tribe[]> {
+    return await api_request<Tribe[]>(`${API_ENDPOINT}/?archived=true`, {
+        token: access_token,
+        error: 'Error fetching archived tribes',
+    })
+}
+
 /** Archived groups of a tribe, for structure managers. */
 export async function get_archived_tribe_groups(access_token:string, tribe_id:number): Promise<TribeGroup[]> {
     return await api_request<TribeGroup[]>(`${API_ENDPOINT}/${tribe_id}/groups?archived=true`, {

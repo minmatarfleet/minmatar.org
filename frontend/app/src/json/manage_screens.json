@@ -22,6 +22,7 @@
         { "key": "skillsets", "group": "learning", "path": "/learning/manage/#skillsets", "gate": "skillsets.manage" },
         { "key": "doctrines", "group": "ships", "path": "/ships/doctrines/review/", "gate": "fittings.doctrine.edit" },
         { "key": "srp_amounts", "group": "ships", "path": "/ships/srp/programs/", "gate": "srp.programs.manage" },
+        { "key": "tribes", "group": "people", "path": "/tasks/settings/tribes/", "gate": "tribes.structure.manage" },
         { "key": "surveys", "group": "people", "path": "/surveys/", "gate": "surveys.manage" },
         { "key": "esi_health", "group": "people", "path": "/manage/esi-health/", "gate": "esi_health.manage" }
     ],

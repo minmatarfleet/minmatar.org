@@ -79,6 +79,9 @@ GATES: dict[str, HubGate] = {
     "tasks.manage": HubGate(
         "tasks.manage", ("taskboard.change_taskrulesetting",)
     ),
+    "tribes.structure.manage": HubGate(
+        "tribes.structure.manage", ("tribes.change_tribe",)
+    ),
     "surveys.manage": HubGate(
         "surveys.manage", ("surveys.change_surveycampaign",)
     ),
@@ -118,6 +121,7 @@ SCREENS: tuple[Screen, ...] = (
     Screen("skillsets", "learning", gate="skillsets.manage"),
     Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
     Screen("srp_amounts", "ships", gate="srp.programs.manage"),
+    Screen("tribes", "people", gate="tribes.structure.manage"),
     Screen("surveys", "people", gate="surveys.manage"),
     Screen("esi_health", "people", gate="esi_health.manage"),
 )
