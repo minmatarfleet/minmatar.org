@@ -21,6 +21,8 @@ class CandidateFleetResponse(BaseModel):
     start_time: datetime
     objective: str
     fleet_commander: CandidateFleetCommanderResponse
+    # The pilot's account was tracked in this fleet's member list.
+    in_fleet: bool = False
 
 
 class ResolveKillmailResponse(BaseModel):

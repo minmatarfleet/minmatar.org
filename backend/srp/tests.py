@@ -1021,6 +1021,139 @@ class SrpRouterTestCase(TestCase):
         ids = {c["id"] for c in response.json()["candidate_fleets"]}
         self.assertIn(historical.id, ids)
 
+    def _resolve_candidates_for_kill(self, esi_mock, victim, kill_time):
+        esi = esi_mock.return_value
+        kill_utc = kill_time.astimezone(dt_timezone.utc)
+        esi.get_character_killmail.return_value = EsiResponse(
+            response_code=200,
+            data={
+                "victim": {
+                    "character_id": victim.character_id,
+                    "ship_type_id": 11400,
+                },
+                "killmail_time": kill_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            },
+        )
+        esi.get_eve_type.return_value = EveType(
+            id=11400,
+            name="Jaguar",
+            description="Jaguar",
+            eve_group=EveGroup(name="ASSAULT_FRIGATE"),
+        )
+        response = self.client.post(
+            f"{BASE_URL}/resolve-killmail",
+            {"external_killmail_link": KM_LINK},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        return response.json()["candidate_fleets"]
+
+    def _fleet_with_instance(self, description, start, instance_id):
+        fleet = make_test_fleet(description, self.user, start=start)
+        instance = EveFleetInstance.objects.create(
+            id=instance_id, eve_fleet=fleet
+        )
+        EveFleetInstance.objects.filter(pk=instance.pk).update(
+            start_time=start, end_time=start + timedelta(hours=2)
+        )
+        return fleet, instance
+
+    def _track(self, instance, character, kill_time):
+        EveFleetInstanceMember.objects.create(
+            eve_fleet_instance=instance,
+            character_id=character.character_id,
+            character_name=character.character_name,
+            join_time=kill_time - timedelta(minutes=30),
+            role="squad_member",
+            role_name="Squad Member",
+            ship_type_id=11400,
+            ship_name="Jaguar",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            squad_id=1,
+            wing_id=1,
+        )
+
+    @patch("srp.helpers.EsiClient")
+    def test_resolve_killmail_lists_the_pilots_fleet_first(self, esi_mock):
+        """A later fleet the pilot wasn't in must not be the first card.
+
+        Help ticket: a loss during one fleet was listed after a mining fleet
+        that started later; the pilot picked that one and was refused as
+        "Character not in fleet".
+        """
+        add_user_permission(self.user, "add_evefleetshipreimbursement")
+        victim = EveCharacter.objects.create(
+            character_id=KM_CHAR, character_name="Victim", user=self.user
+        )
+        set_primary_character(self.user, victim)
+        kill_time = timezone.now() - timedelta(days=1)
+        flown, flown_instance = self._fleet_with_instance(
+            "War fleet", kill_time - timedelta(minutes=100), 8800220001
+        )
+        later, _ = self._fleet_with_instance(
+            "Mining fleet", kill_time + timedelta(minutes=94), 8800220002
+        )
+        self._track(flown_instance, victim, kill_time)
+
+        candidates = self._resolve_candidates_for_kill(
+            esi_mock, victim, kill_time
+        )
+
+        self.assertEqual([flown.id, later.id], [c["id"] for c in candidates])
+        self.assertTrue(candidates[0]["in_fleet"])
+        self.assertFalse(candidates[1]["in_fleet"])
+
+    @patch("srp.helpers.EsiClient")
+    def test_resolve_killmail_in_fleet_counts_an_alt(self, esi_mock):
+        """A boxed alt lost while the pilot's main was tracked in fleet."""
+        add_user_permission(self.user, "add_evefleetshipreimbursement")
+        main = EveCharacter.objects.create(
+            character_id=KM_CHAR + 1, character_name="Main", user=self.user
+        )
+        alt = EveCharacter.objects.create(
+            character_id=KM_CHAR, character_name="Alt", user=self.user
+        )
+        set_primary_character(self.user, main)
+        kill_time = timezone.now() - timedelta(days=1)
+        fleet, instance = self._fleet_with_instance(
+            "War fleet", kill_time - timedelta(hours=1), 8800220003
+        )
+        self._track(instance, main, kill_time)
+
+        candidates = self._resolve_candidates_for_kill(
+            esi_mock, alt, kill_time
+        )
+
+        row = next(c for c in candidates if c["id"] == fleet.id)
+        self.assertTrue(row["in_fleet"])
+
+    @patch("srp.helpers.EsiClient")
+    def test_resolve_killmail_untracked_fleets_keep_newest_first(
+        self, esi_mock
+    ):
+        """With no tracked fleet, the order is unchanged: newest first."""
+        add_user_permission(self.user, "add_evefleetshipreimbursement")
+        victim = EveCharacter.objects.create(
+            character_id=KM_CHAR, character_name="Victim", user=self.user
+        )
+        set_primary_character(self.user, victim)
+        kill_time = timezone.now() - timedelta(days=1)
+        earlier = make_test_fleet(
+            "Earlier", self.user, start=kill_time - timedelta(hours=2)
+        )
+        newer = make_test_fleet(
+            "Newer", self.user, start=kill_time + timedelta(hours=1)
+        )
+
+        candidates = self._resolve_candidates_for_kill(
+            esi_mock, victim, kill_time
+        )
+
+        self.assertEqual([newer.id, earlier.id], [c["id"] for c in candidates])
+        self.assertEqual([False, False], [c["in_fleet"] for c in candidates])
+
     @patch("srp.helpers.EsiClient")
     def test_srp_with_log(self, esi_mock):
         self._ensure_srp_program_for_jaguar_killmails()

@@ -17589,6 +17589,11 @@ export interface components {
             fleet_commander: components["schemas"]["CandidateFleetCommanderResponse"];
             /** Id */
             id: number;
+            /**
+             * In Fleet
+             * @default false
+             */
+            in_fleet?: boolean;
             /** Objective */
             objective: string;
             /**
