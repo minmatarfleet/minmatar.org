@@ -307,12 +307,14 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
                     </div>
                 </FlexInline>
             </FixedFluid>
+            {/* Only a pilot who has claimed ships gets the Jita fitting order, for their own ships. */}
             {item.fitting &&
                 <OrderFitting
                     id={`order-fitting-eft-${order_id}-${item.id}`}
                     hull_name={item.eve_type_name}
                     fitting={item.fitting}
                     hulls={user_assignment?.quantity ?? item.quantity}
+                    jita_order={Boolean(user_assignment)}
                 />
             }
         </>)

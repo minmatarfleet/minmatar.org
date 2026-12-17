@@ -263,6 +263,18 @@ class FittingOrderApiTests(FittingOrderBase):
         self.assertEqual(contents[("drone", "Fit Test Drone")], 3)
         self.assertEqual(contents[("module", "Fit Test Named Plate")], 1)
 
+    def test_order_items_carry_the_fitting(self):
+        # The breakdown and the claim dialog read this endpoint.
+        order_id = self._post(self._body()).json()["order_id"]
+        response = self.client.get(
+            f"/api/industry/orders/{order_id}/orderitems"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        line = response.json()[0]
+        self.assertEqual(line["eve_type_name"], "Fit Test Hull")
+        self.assertEqual(line["fitting"]["fit_name"], "Brawler Prime")
+        self.assertAlmostEqual(line["fitting"]["volume_m3"], FIT_M3, places=2)
+
     def test_list_marks_the_line(self):
         order_id = self._post(self._body()).json()["order_id"]
         listing = self.client.get("/api/industry/orders").json()

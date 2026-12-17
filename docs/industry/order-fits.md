@@ -24,15 +24,17 @@ each hull fitted with that fit.
 On the order breakdown, the claim dialog and the delivery contract page, a
 fitted line says "Fitting included" and shows:
 
-- that the fitting is part of the delivery,
+- that the fitting is part of the delivery and of the contract the builder
+  makes,
 - the fitting's m3 for the ships in question (the hull not counted); the
   claim dialog, which can't know how many ships will be claimed, gives it per
   ship,
 - a button to copy the EFT,
 - **Review a Jita fitting order**, which opens the new fitting buy order page
   with the EFT and the number of ships filled in. Nothing is ordered until the
-  pilot presses Create order there (members who can create fitting orders; not
-  in the claim dialog, which is a form of its own). That page's Create order
+  pilot presses Create order there (members who can create fitting orders who
+  have claimed ships on the line, for the ships they claimed; not in the claim
+  dialog, which is a form of its own). That page's Create order
   button locks after the first press, so a double click places one order.
 - the fitting's contents, grouped as modules, drones and cargo.
 

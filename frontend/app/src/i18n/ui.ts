@@ -2943,7 +2943,7 @@ export const ui = {
         'industry.orders.create.fitting_placeholder': '[{hull}, My fit]',
         'industry.orders.fitting_included': 'Fitting included',
         'industry.orders.fitting_tag': '{hull} (fitting included)',
-        'industry.orders.fitting_deliver': 'You deliver each {hull} fitted with "{fit}": every module, loaded charge, drone and cargo item below. The fitting is part of the delivery.',
+        'industry.orders.fitting_deliver': 'You deliver each {hull} fitted with "{fit}": every module, loaded charge, drone and cargo item below. The fitting is part of the delivery and of the contract you make.',
         'industry.orders.fitting_volume_singular': 'Fitting: {m3} m³ for 1 ship (hull not counted)',
         'industry.orders.fitting_volume_plural': 'Fitting: {m3} m³ for {count} ships (hull not counted)',
         'industry.orders.fitting_volume_per_ship': 'Fitting: {m3} m³ per ship (hull not counted)',
