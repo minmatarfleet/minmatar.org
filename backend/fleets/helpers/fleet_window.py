@@ -36,6 +36,7 @@ from fleets.helpers.fleet_boss import alt_for_boss
 from fleets.helpers.role_coverage import PRESENT_SLACK
 
 SHARED_CACHE_SECONDS = 60
+WEAPONS_CACHE_SECONDS = 86400
 INDEX_CACHE_SECONDS = 15
 INDEX_KEY = "fleets:window:index"
 
@@ -517,10 +518,12 @@ def fleet_weapons(fleet) -> list[dict]:
     if sde is None:
         return []
     data = _weapons(fits, sde)
+    # The stamp, not the TTL, keeps it current: a day, like one catalog
+    # fitting's weapon (weapon_fittings.WEAPON_CACHE_SECONDS).
     cache_set(
         _weapons_key(fleet.id),
         {"stamp": stamp, "data": data},
-        SHARED_CACHE_SECONDS,
+        WEAPONS_CACHE_SECONDS,
     )
     return data
 

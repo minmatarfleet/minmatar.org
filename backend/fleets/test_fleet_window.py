@@ -443,9 +443,7 @@ class FleetWindowTestCase(TestCase):
         )
         self._live_fleet()
         first = self._weapons(self.fc_auth)
-        self.assertEqual(
-            ["Mega Pulse Laser II"], [w["name"] for w in first]
-        )
+        self.assertEqual(["Mega Pulse Laser II"], [w["name"] for w in first])
 
         # The FC swaps the fleet to another doctrine on the site.
         other = EveDoctrine.objects.create(
