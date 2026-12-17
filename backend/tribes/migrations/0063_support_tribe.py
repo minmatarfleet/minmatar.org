@@ -93,7 +93,7 @@ def create_support_tribe(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("tribes", "0061_intel_tribe"),
+        ("tribes", "0062_remove_au_chief_seat"),
     ]
 
     operations = [

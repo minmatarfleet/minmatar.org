@@ -103,7 +103,7 @@ python3 manage.py move_tribe_groups --to support --create-name Support \
 
 Then Scouts was renamed Recon, and Diplomacy and Structures were created in
 Support, with the site's tribe tools (`tribes.helpers.structure`, the same
-calls the tribe admin pages make). Migration `tribes.0062_support_tribe`
+calls the tribe admin pages make). Migration `tribes.0063_support_tribe`
 makes fresh databases match and fills in descriptions that are blank; it
 makes no auth groups or Discord roles.
 

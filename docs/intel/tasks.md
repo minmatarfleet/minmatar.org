@@ -65,7 +65,7 @@ Both are on **Universe > Structures** and show on a check-structure task. Only S
 
 ## Admin setup
 
-After the first deploy. The deploy itself seeds the Intel tribe and its Scouts group (migration `tribes.0061_intel_tribe`; `tribes.0062_support_tribe` later folds it into Support as Recon) and runs `manage.py sync_pilot_features`.
+After the first deploy. The deploy itself seeds the Intel tribe and its Scouts group (migration `tribes.0061_intel_tribe`; `tribes.0063_support_tribe` later folds it into Support as Recon) and runs `manage.py sync_pilot_features`.
 
 1. Set the chief of the tribe that holds `intel.scouts` (Support since December 2026). Use the tribe's chief: the scout activity list reads that, not the group's. The chief must also be an approved member of Recon, or they can't open the board and scout activity.
 2. Give the Recon group its Discord role and channel.

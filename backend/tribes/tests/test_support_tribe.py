@@ -1,4 +1,4 @@
-"""The Support tribe seed (migration 0062) and its coming-soon groups."""
+"""The Support tribe seed (migration 0063) and its coming-soon groups."""
 
 from importlib import import_module
 
@@ -8,7 +8,7 @@ from app.test import TestCase
 from tribes.models import Tribe, TribeGroup
 from tribes.reports.registry import get_binding
 
-seed = import_module("tribes.migrations.0062_support_tribe")
+seed = import_module("tribes.migrations.0063_support_tribe")
 
 SUPPORT_CODES = ("intel.scouts", "support.diplomacy", "support.structures")
 
