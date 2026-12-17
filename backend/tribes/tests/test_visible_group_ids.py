@@ -92,7 +92,7 @@ class VisibleGroupIdsTests(TestCase):
     def test_a_chief_in_any_region_seat_sees_and_manages_only_that_group(
         self,
     ):
-        for region in ("US", "EU", "AU"):
+        for region in ("US", "EU"):
             chief = make_user(f"chief_{region}")
             TribeGroupChief.objects.create(
                 tribe_group=self.carriers, region=region, user=chief

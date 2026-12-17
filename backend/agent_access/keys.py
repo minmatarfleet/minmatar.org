@@ -60,7 +60,8 @@ def authenticate(request) -> AgentKey | None:
     key = None
     if raw.startswith(KEY_PREFIX):
         key = AgentKey.objects.filter(key_hash=hash_key(raw)).first()
-    if key is None or not key.is_active:
+    # A sign-in's admin key works only through that sign-in (pilot.py).
+    if key is None or not key.is_active or key.grant_id is not None:
         if raw.startswith(KEY_PREFIX):
             # Someone holds a real-looking key; a bare scan is not alerted.
             _alert_failed(request, key)

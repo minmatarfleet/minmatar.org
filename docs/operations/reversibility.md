@@ -42,7 +42,7 @@ When an action is in two tiers (a database change that also changes Discord role
 | Anything that moves ISK or items, changes a price, a buyback or freight quote, a payout | 4 | | Pilots act on it in game |
 | Anything in game (contracts, mail, fleet invites, standings) | 4 | | ESI writes have no agent tool: always a person |
 | Restoring backups, the restore drill, backup keys | 3 | | Key holders only; the agent never holds the restore credential or the private key |
-| Data older than the backup retention window, Plane changes since the last nightly dump, Mumble changes since the last nightly backup | 4 | | Not recoverable from backups |
+| Data older than the backup retention window, Mumble changes since the last nightly backup | 4 | | Not recoverable from backups |
 
 ## Making a tier 3 change safer
 

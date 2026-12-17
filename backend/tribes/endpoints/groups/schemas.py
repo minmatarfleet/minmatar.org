@@ -38,7 +38,7 @@ class AffiliationRefSchema(BaseModel):
 
 
 class TribeGroupChiefSeatSchema(BaseModel):
-    # US, EU or AU; label is the Discord role name (USTZ, EUTZ, AUTZ).
+    # US or EU; label is the Discord role name (USTZ, EUTZ).
     region: str
     label: str
     # Empty when the seat is open, or the roster is hidden from the viewer.
@@ -60,9 +60,9 @@ class TribeGroupSchema(BaseModel):
     description: str
     content: str = ""
     discord_channel_id: Optional[int] = None
-    # The first seated chief (US, EU, AU order); ``chiefs`` has every seat.
+    # The first seated chief (US, EU order); ``chiefs`` has every seat.
     chief: Optional[CharacterRefSchema] = None
-    # One entry per timezone seat (US, EU, AU), filled or open.
+    # One entry per timezone seat (US, EU), filled or open.
     chiefs: List[TribeGroupChiefSeatSchema] = []
     # Who the page shows as chief: the first chief, else the tribe chief, else
     # the alliance executor. Interim means the seat is open (Help wanted).

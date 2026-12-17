@@ -31,6 +31,8 @@ Every pull request description follows `.github/pull_request_template.md`, inclu
   component, prop, variant, token or look. Tick "This pull request only fixes a bug in a shared component or token"
   and link the issue or say what was broken under "Bug:". If the fix changes how the component looks or behaves for
   callers that weren't broken, it is a change, not a bug fix.
+- **The person's GitHub handle**, wherever a justification or sign-off records it, is the account the session acts as:
+  `gh api user --jq .login`. Look it up; don't ask for it.
 - **Test plan**: list each behaviour and edge case the change has, with the test that shows it, before writing the
   code (the `verify-feature` skill). CI runs every named test on the branch and on the base branch, where at least
   one of the new tests must fail (`docs/testing/verification.md`). "No behaviour changed" needs a reason.

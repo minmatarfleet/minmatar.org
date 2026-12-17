@@ -159,7 +159,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         pointer-events: none !important;
     }
 
-    :global(.alert-dialog .dialog) {
+    /* Alerts and confirmations open from inside other dialogs (a
+       DialogButton teleported later in the page): they sit above them. */
+    :global(.alert-dialog .dialog, .confirm-dialog .dialog) {
         z-index: var(--alert-z-index);
     }
 
