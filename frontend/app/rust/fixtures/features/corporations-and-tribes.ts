@@ -509,7 +509,7 @@ export const tribe_group_roster: TribeGroupRosterEntry[] = [
     roster_row(33, 'New Pilot', null),
 ]
 
-// A Dreads group with a USTZ chief and the EUTZ and AUTZ seats open, as a
+// A Dreads group with a USTZ chief and the EUTZ seat open, as a
 // member of 30 days or more sees it (TribeGroupChiefSeats).
 export const tribe_group_chief_seats: TribeGroup = {
     id: 7,
@@ -524,7 +524,6 @@ export const tribe_group_chief_seats: TribeGroup = {
     chiefs: [
         { region: 'US', label: 'USTZ', chief: { character_id: EVE.character_id, character_name: EVE.character_name }, is_open: false, has_volunteered: false, offer_count: 0 },
         { region: 'EU', label: 'EUTZ', chief: null, is_open: true, has_volunteered: false, offer_count: 0 },
-        { region: 'AU', label: 'AUTZ', chief: null, is_open: true, has_volunteered: false, offer_count: 0 },
     ],
     acting_chief: { character_id: EVE.character_id, character_name: EVE.character_name },
     chief_is_interim: false,

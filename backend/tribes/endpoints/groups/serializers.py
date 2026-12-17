@@ -74,7 +74,7 @@ def serialize_chief_seats(
     pending_region: str | None = None,
     offer_counts: dict[str, int] | None = None,
 ) -> list[TribeGroupChiefSeatSchema]:
-    """Every timezone seat, US, EU, AU, filled or open."""
+    """Every timezone seat, US, EU, filled or open."""
     by_region = {seat.region: seat for seat in group_seats(tg)}
     offer_counts = offer_counts or {}
     out = []
@@ -263,7 +263,7 @@ def serialize_tribe_group(
             request_user, "tribes.apply", tribe_group=tg
         )
         can_manage = user_can_manage_group(request_user, tg)
-        # A seat is open while any of the three timezones has no chief.
+        # A seat is open while any of its timezones has no chief.
         if len(acting.users) < len(REGIONS) or acting.is_interim:
             can_appoint_chief = user_is_executor(request_user, resolver)
             pending = _pending_offer(request_user, tg)

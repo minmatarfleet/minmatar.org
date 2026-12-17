@@ -5,7 +5,7 @@ class TribeGroupChief(models.Model):
     """
     One of a tribe group's chief seats: one per timezone region.
 
-    A group has up to three chiefs (US, EU, AU), each covering their own
+    A group has up to two chiefs (US, EU), each covering their own
     evening. Every seated chief can manage the group and is pinged when it
     needs a chief. A group with no seat filled is led by its tribe chief as
     interim chief (docs/tribes/interim-chiefs.md).
@@ -13,13 +13,11 @@ class TribeGroupChief(models.Model):
 
     REGION_US = "US"
     REGION_EU = "EU"
-    REGION_AU = "AU"
     # Seat order on pages and in "the first chief" fallbacks.
-    REGIONS = (REGION_US, REGION_EU, REGION_AU)
+    REGIONS = (REGION_US, REGION_EU)
     REGION_CHOICES = [
         (REGION_US, "USTZ"),
         (REGION_EU, "EUTZ"),
-        (REGION_AU, "AUTZ"),
     ]
 
     tribe_group = models.ForeignKey(
