@@ -20,6 +20,10 @@ export const TRIBE_GROUP_COVERS: Record<number, string> = {
     16: '/images/loyalty-points-cover.webp',
     18: '/images/fcs-cover.webp',
     19: '/images/blackops-cover.jpg',
+    // Support tribe (December 2026): Recon, Diplomacy, Structures.
+    21: '/images/recon-cover.webp',
+    22: '/images/diplomacy-cover.webp',
+    23: '/images/structures-cover.webp',
 }
 
 export const TRIBES_COVER_FALLBACK = '/images/tribes-fallback-cover.webp'
