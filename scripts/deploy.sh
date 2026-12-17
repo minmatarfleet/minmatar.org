@@ -49,6 +49,7 @@ report_failure() {
         install) reason="docker-rollout could not be installed. Nothing was changed. $still_up" ;;
         build) reason="The images did not build. Nothing was changed. $still_up" ;;
         migrate) reason="Migrations failed. $still_up A MySQL migration that stopped partway is not rolled back, so check the schema." ;;
+        tasks) reason="The new release's Celery tasks did not load, so the workers would not start. Nothing was replaced. $still_up" ;;
         workers) reason="The Celery workers did not all restart, so some may still be on the previous release. $still_up" ;;
         rollout:*) reason="The new ${step#rollout:} container was not healthy within ${HEALTHY_TIMEOUT}s, so it was removed. $still_up" ;;
         recreate) reason="The first deploy with edge failed while recreating the stack. The site may be down." ;;
@@ -85,6 +86,15 @@ echo "==> Running migrations"
 # traefik.enable=false: edge must never route to this one-off container.
 docker compose run --rm --no-deps -l traefik.enable=false app \
     sh -c "python3 manage.py migrate --noinput && python3 manage.py sync_pilot_features"
+
+# The workers restart before app's healthcheck has run on the new release, so
+# load every task module the way a worker does first. A release that can't
+# stops here, with nothing replaced.
+step=tasks
+echo "==> Loading the Celery tasks"
+# Same image as the workers (backend/Dockerfile); traefik.enable=false as above.
+docker compose run --rm --no-deps -l traefik.enable=false app \
+    python3 manage.py shell -c "from app.celery import app; app.loader.import_default_modules()"
 
 if [ -z "$(docker compose ps --quiet edge)" ]; then
     # First deploy with edge: app and frontend still hold the host ports, so

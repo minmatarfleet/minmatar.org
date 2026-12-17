@@ -19,25 +19,31 @@ import tempfile
 from pathlib import Path
 from unittest import skipUnless
 
+import yaml
 from django.conf import settings
 from django.test import SimpleTestCase
 
 REPO = Path(settings.BASE_DIR).parent
 DEPLOY = REPO / "scripts" / "deploy.sh"
+PROD_COMPOSE = REPO / "docker-compose-prod.yml"
 
-SERVICES = [
-    "edge",
-    "app",
-    "beat",
-    "celery",
-    "celery-campaigns",
-    "celery-industry",
-    "frontend",
-    "rust",
-    "bot",
-    "redis",
-]
-WORKERS = ["celery", "celery-campaigns", "celery-industry"]
+
+def _prod_services() -> dict:
+    if not PROD_COMPOSE.exists():
+        return {}
+    return yaml.safe_load(PROD_COMPOSE.read_text())["services"]
+
+
+def _is_worker(service: dict) -> bool:
+    command = service.get("command") or ""
+    if isinstance(command, list):
+        command = " ".join(command)
+    return " worker" in command and command.startswith("celery ")
+
+
+# The real service list, so renaming or adding a worker is tested too.
+SERVICES = list(_prod_services())
+WORKERS = [name for name, svc in _prod_services().items() if _is_worker(svc)]
 
 FAKE_DOCKER = """#!/usr/bin/env bash
 echo "$*" >> "$DOCKER_LOG"
@@ -45,6 +51,7 @@ case "$*" in
     "compose ps --quiet edge") echo edge-id ;;
     "compose config --services") printf '%s\\n' $FAKE_SERVICES ;;
     "rollout "*) [ -z "$FAIL_ROLLOUT" ] || exit 1 ;;
+    *"manage.py shell"*) [ -z "$FAIL_TASKS" ] || exit 1 ;;
 esac
 exit 0
 """
@@ -57,10 +64,12 @@ def _executable(path: Path, text: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
 
-@skipUnless(DEPLOY.exists(), "scripts/ is outside the image")
+@skipUnless(DEPLOY.exists() and SERVICES, "scripts/ is outside the image")
 @skipUnless(shutil.which("bash"), "needs bash")
 class DeployOrderTests(SimpleTestCase):
-    def deploy(self, fail_rollout=False) -> tuple[list[str], str]:
+    def deploy(
+        self, fail_rollout=False, fail_tasks=False
+    ) -> tuple[list[str], str]:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             bin_dir = tmp / "bin"
@@ -81,6 +90,7 @@ class DeployOrderTests(SimpleTestCase):
                 "DEPLOY_STATUS_FILE": str(status),
                 "FAKE_SERVICES": " ".join(SERVICES),
                 "FAIL_ROLLOUT": "1" if fail_rollout else "",
+                "FAIL_TASKS": "1" if fail_tasks else "",
                 "KEEP_IMAGES": "1",
             }
             subprocess.run(
@@ -108,6 +118,10 @@ class DeployOrderTests(SimpleTestCase):
                 order.append(words[-1])
         return order
 
+    def test_prod_compose_has_workers(self):
+        self.assertIn("celery-campaigns", WORKERS)
+        self.assertNotIn("beat", WORKERS)
+
     def test_workers_restart_before_app_rolls_out(self):
         calls, _ = self.deploy()
         order = self.started(calls)
@@ -131,3 +145,21 @@ class DeployOrderTests(SimpleTestCase):
         _, reason = self.deploy(fail_rollout=True)
         self.assertIn("The new app container was not healthy", reason)
         self.assertIn("celery-campaigns", reason)
+
+    def test_tasks_load_before_any_worker_restarts(self):
+        calls, _ = self.deploy()
+        task_check = next(
+            i for i, c in enumerate(calls) if "manage.py shell" in c
+        )
+        first_up = next(
+            i
+            for i, c in enumerate(calls)
+            if c.startswith("compose up -d --no-deps celery")
+        )
+        self.assertLess(task_check, first_up)
+
+    def test_tasks_that_dont_load_stop_the_deploy(self):
+        calls, reason = self.deploy(fail_tasks=True)
+        self.assertEqual(self.started(calls), [])
+        self.assertIn("Celery tasks did not load", reason)
+        self.assertIn("Nothing was replaced", reason)
