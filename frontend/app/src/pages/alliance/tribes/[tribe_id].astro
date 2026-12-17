@@ -11,7 +11,7 @@ import { get_tribe, get_tribe_about, get_archived_tribe_groups } from '@helpers/
 import { get_gates, can } from '@helpers/gates'
 import { tribe_page_path } from '@helpers/tribe_structure'
 import { TRIBES_COVER_FALLBACK } from '@helpers/tribe_covers'
-import { PULSE_ORDER, format_updated, type TribeAboutVital } from '@helpers/tribe_about'
+import { CAPITALS_ORDER, PULSE_ORDER, format_updated, type TribeAboutVital } from '@helpers/tribe_about'
 import { format_isk, number_thousand_separator } from '@helpers/numbers'
 import { fill_template } from '@helpers/tribe_activity'
 import type { Tribe, TribeAbout } from '@dtypes/api.minmatar.org'
@@ -46,6 +46,11 @@ const discord_partial = translatePath(`/partials/tribe_discord_component/?${disc
 // The About rollup is cached by Celery; until it exists the page shows the tribe without it.
 const about: TribeAbout | null = await get_tribe_about(tribe_id, auth_token).catch(() => null)
 const ready = Boolean(about?.ready)
+// The capital line follows the capital groups into whichever tribe holds
+// them; the tribe's other groups get the plain grid beside it.
+const grid_groups = about?.capitals
+    ? about.groups.filter((group) => !CAPITALS_ORDER.includes(group.code))
+    : about?.groups ?? []
 
 const vitals = [
     {
@@ -208,7 +213,7 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
 
             {ready && about ?
                 <>
-                    {tribe.slug === 'capitals' && about.capitals &&
+                    {about.capitals &&
                         <TribeCapitalLine capitals={about.capitals} groups={about.groups} tribe_id={tribe_id} />
                     }
                     {tribe.slug === 'supply' &&
@@ -226,9 +231,9 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
                             <TribePulseShowcase groups={about.groups} />
                         </>
                     }
-                    {!['capitals', 'supply', 'pulse'].includes(tribe.slug) &&
+                    {!['supply', 'pulse'].includes(tribe.slug) && (grid_groups.length > 0 || !about.capitals) &&
                         <TribeGroupGrid
-                            groups={about.groups}
+                            groups={grid_groups}
                             tribe_id={tribe_id}
                             title={t('tribes.about.groups_title')}
                             caption={t('tribes.about.groups_caption')}

@@ -41,7 +41,7 @@ class TribeChiefVolunteer(models.Model):
         max_length=2,
         blank=True,
         default="",
-        help_text="A group seat's timezone region (US, EU, AU). Empty for "
+        help_text="A group seat's timezone region (US, EU). Empty for "
         "the tribe chief seat.",
     )
     user = models.ForeignKey(

@@ -11,6 +11,7 @@ Access decisions (what you may do) are authorization: see [authorization.md](aut
 | `GET /api/users/login?redirect_url=` → Discord → `GET /api/users/callback` | Website, desktop app | Discord OAuth (`identify` + `guilds.join`) | `redirect_url?token=` | User token (`issue_discord_user_jwt`) |
 | `GET /api/users/login/eve?redirect_url=` → EVE SSO → `GET /api/users/eve/complete/` | Mobile app | EVE SSO via django-esi (`publicData`) | `redirect_url?token=` (default `mobile://auth/callback`) | Character token (`issue_eve_character_jwt`) |
 | `GET /admin/login/` or `/oauth2/login/` → Discord → `/oauth2/login/redirect` | Django admin, ESI token flows on the backend | Discord OAuth | `?next=` when it stays on the backend host, else `/admin`; Django session cookie, no JWT | None |
+| `/api/agent/mcp` → `401` → `GET /api/agent/oauth/authorize` → the admin Discord login above → consent page | AI assistants (Claude) acting as a pilot | Discord OAuth, through the backend login | the client's registered callback, `?code=` | Pilot access and refresh tokens, hashed, for the agent MCP only ([agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
 | Any of the above with `FAKE_LOGIN_USER_ID` set | Local development only | None | `redirect_url?token=` (or `/admin` for the admin login) | User token for that user id (`issue_fake_login_jwt`) |
 
 Errors come back as `redirect_url?error=<CODE>&id=<error id>` instead of `?token=`.

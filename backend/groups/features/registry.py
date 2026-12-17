@@ -425,6 +425,27 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         default_auth_group_names=_aff("Technology Team"),
         deny_community_statuses=(),
     ),
+    "agent.mcp.use": FeatureDefinition(
+        code="agent.mcp.use",
+        label="Sign in to the agent MCP",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Connect an AI assistant (Claude) to the pilot's account. What it "
+            "can do is still each tool's own check "
+            "(docs/auth/agent-pilot-sign-in.md)."
+        ),
+        default_affiliation_names=_aff("Alliance", "Associate"),
+    ),
+    "agent.mcp.admin": FeatureDefinition(
+        code="agent.mcp.admin",
+        label="Admin tools in the agent MCP",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Sign in with the admin scope: every Discord, ESI and Reddit "
+            "tool. Superusers only: wire no group."
+        ),
+        deny_community_statuses=(),
+    ),
     "alliance.health": FeatureDefinition(
         code="alliance.health",
         label="View alliance health",
@@ -536,6 +557,24 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         staff_permission="intel.change_intelaffiliation",
         legacy_permission="intel.change_intelaffiliation",
+    ),
+    "intel.tasks": FeatureDefinition(
+        code="intel.tasks",
+        label="Work on intel tasks",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description="See, take and deliver intel scouting tasks.",
+        legacy_permission="intel.view_inteltask",
+        default_tribe_group_codes=_tribe_codes("intel.scouts"),
+    ),
+    "intel.tasks.manage": FeatureDefinition(
+        code="intel.tasks.manage",
+        label="Post intel tasks",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Post and cancel intel scouting tasks, and mark structures for "
+            "the hitlist."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
     ),
     "intel.capitals": FeatureDefinition(
         code="intel.capitals",

@@ -4,7 +4,7 @@ from django.db.models import Q
 
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCorporation, EveCharacter
-from fleets.models import EveFleet
+from fleets.models import EveFleet, EveFleetInstanceMember
 
 
 def get_candidate_fleets_queryset(kill_time):
@@ -58,9 +58,35 @@ def _fleet_commander_from_pc(
     }
 
 
-def serialize_candidate_fleets(fleets_qs) -> list[dict]:
-    """Build API dicts for resolve-killmail candidate fleets."""
+def fleets_pilot_was_in(fleet_ids, victim: EveCharacter) -> set[int]:
+    """
+    The fleets among fleet_ids where the victim, or another character on
+    the victim's account, was tracked in the member list. SRP's submit
+    check accepts the same characters (srp.helpers.account_tracked_in_fleet).
+    """
+    account = EveCharacter.objects.filter(
+        user__isnull=False, user_id=victim.user_id
+    ).values("character_id")
+    return set(
+        EveFleetInstanceMember.objects.filter(
+            Q(character_id=victim.character_id) | Q(character_id__in=account),
+            eve_fleet_instance__eve_fleet_id__in=fleet_ids,
+        ).values_list("eve_fleet_instance__eve_fleet_id", flat=True)
+    )
+
+
+def serialize_candidate_fleets(fleets_qs, victim: EveCharacter) -> list[dict]:
+    """
+    Build API dicts for resolve-killmail candidate fleets.
+
+    Fleets the victim's account was tracked in come first and carry
+    in_fleet=True, so the pilot doesn't pick a nearby fleet they weren't in
+    and get refused as "Character not in fleet". Order is otherwise kept.
+    """
     fleets = list(fleets_qs)
+    in_fleet_ids = fleets_pilot_was_in([fleet.id for fleet in fleets], victim)
+    # list.sort is stable: newest first within each group.
+    fleets.sort(key=lambda fleet: fleet.id not in in_fleet_ids)
     corp_ids: set[int] = set()
     commanders: list[EveCharacter | None] = []
     for fleet in fleets:
@@ -88,6 +114,7 @@ def serialize_candidate_fleets(fleets_qs) -> list[dict]:
             "start_time": fleet.start_time,
             "objective": fleet.objective or "",
             "fleet_commander": _fleet_commander_from_pc(pc, corp_names),
+            "in_fleet": fleet.id in in_fleet_ids,
         }
         for fleet, pc in zip(fleets, commanders)
     ]

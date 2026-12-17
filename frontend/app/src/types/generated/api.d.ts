@@ -7872,6 +7872,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open intel tasks and those done in the last 7 days */
+        get: operations["intel_endpoints_tasks_get_tasks_get_tasks"];
+        put?: never;
+        /** Create intel tasks */
+        post: operations["intel_endpoints_tasks_post_tasks_post_tasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intel tasks done per scout in a month */
+        get: operations["intel_endpoints_tasks_get_activity_get_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/{task_id}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take, hand back, finish or cancel an intel task */
+        post: operations["intel_endpoints_tasks_post_task_action_post_task_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/{task_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a note to an intel task you took */
+        post: operations["intel_endpoints_tasks_post_task_note_post_task_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/certificates": {
         parameters: {
             query?: never;
@@ -11642,6 +11711,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/chief-volunteers/{volunteer_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your own waiting offer to lead a seat. */
+        post: operations["tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/current": {
         parameters: {
             query?: never;
@@ -12116,7 +12202,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage). */
+        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_tribe_chief"];
         post?: never;
         delete?: never;
@@ -12252,7 +12338,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage). */
+        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
         post?: never;
         delete?: never;
@@ -12726,6 +12812,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/universe/structures/{structure_id}/condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record the condition a structure was seen in */
+        put: operations["universe_endpoints_put_structure_condition_put_structure_condition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/universe/structures/{structure_id}/confirm": {
         parameters: {
             query?: never;
@@ -12740,6 +12843,23 @@ export interface paths {
          * @description A pilot saw it still standing.
          */
         post: operations["universe_router_confirm_structure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/structures/{structure_id}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a structure on the hitlist, or take it off */
+        put: operations["universe_endpoints_put_structure_target_put_structure_target"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17589,6 +17709,11 @@ export interface components {
             fleet_commander: components["schemas"]["CandidateFleetCommanderResponse"];
             /** Id */
             id: number;
+            /**
+             * In Fleet
+             * @default false
+             */
+            in_fleet?: boolean;
             /** Objective */
             objective: string;
             /**
@@ -18390,6 +18515,10 @@ export interface components {
             description: string;
             /** Discord Thread */
             discord_thread: number | null;
+            /** Rejection Note */
+            rejection_note?: string | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
             /** Status */
             status: string;
             /**
@@ -20006,6 +20135,8 @@ export interface components {
              * @default
              */
             system?: string;
+            /** Task Id */
+            task_id?: number | null;
             /** Text */
             text: string;
         };
@@ -20026,6 +20157,40 @@ export interface components {
              */
             is_corp_ship?: boolean;
         };
+        /** CreateTasksRequest */
+        CreateTasksRequest: {
+            /**
+             * Constellation
+             * @default
+             */
+            constellation?: string;
+            /**
+             * Instructions
+             * @default
+             */
+            instructions?: string;
+            /** Kind */
+            kind: string;
+            /** Structure Id */
+            structure_id?: number | null;
+            /**
+             * System Names
+             * @default []
+             */
+            system_names?: string[];
+            /**
+             * Urgency
+             * @default normal
+             */
+            urgency?: string;
+        };
+        /** CreateTasksResponse */
+        CreateTasksResponse: {
+            /** Posted To Discord */
+            posted_to_discord: boolean;
+            /** Tasks */
+            tasks: components["schemas"]["TaskSchema"][];
+        };
         /** CreateVoiceTrackingRequest */
         CreateVoiceTrackingRequest: {
             /** Channel Id */
@@ -20036,6 +20201,51 @@ export interface components {
             minutes: number;
             /** Usernames */
             usernames: string[];
+        };
+        /**
+         * CreatedTimerResponse
+         * @description POST /timers. With a task_id, ``task_linked`` says whether the task
+         *     took the timer; it is saved either way.
+         */
+        CreatedTimerResponse: {
+            /** Alliance Name */
+            alliance_name?: string | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: number | null;
+            /** Fitting */
+            fitting?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Structure Id */
+            structure_id?: number | null;
+            /** System Name */
+            system_name: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: number | null;
         };
         /** CreatorAccountSchema */
         CreatorAccountSchema: {
@@ -20314,6 +20524,97 @@ export interface components {
             deleted: boolean;
             /** Message */
             message: string;
+        };
+        /** DeliveredStructure */
+        DeliveredStructure: {
+            /**
+             * Affiliated Alliance Name
+             * @default
+             */
+            affiliated_alliance_name?: string;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Can Change Visibility
+             * @default false
+             */
+            can_change_visibility?: boolean;
+            /**
+             * Condition
+             * @default
+             * @enum {string}
+             */
+            condition?: "" | "reinforced" | "low_power" | "abandoned";
+            /** Condition At */
+            condition_at?: string | null;
+            condition_by?: components["schemas"]["PilotRef"] | null;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Esi Structure Id */
+            esi_structure_id?: number | null;
+            /** Fitting */
+            fitting?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Is Target
+             * @default false
+             */
+            is_target?: boolean;
+            /** Last Confirmed At */
+            last_confirmed_at?: string | null;
+            last_confirmed_by?: components["schemas"]["PilotRef"] | null;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Label */
+            moon_label?: string | null;
+            /** Name */
+            name: string;
+            /** Reinforce Hour */
+            reinforce_hour?: number | null;
+            /** Reported At */
+            reported_at?: string | null;
+            reported_by?: components["schemas"]["PilotRef"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "esi" | "reported";
+            /** State */
+            state: string;
+            /** State Timer End */
+            state_timer_end?: string | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /**
+             * Target Note
+             * @default
+             */
+            target_note?: string;
+            /** Targeted At */
+            targeted_at?: string | null;
+            targeted_by?: components["schemas"]["PilotRef"] | null;
+            /** Task Linked */
+            task_linked?: boolean | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "alliance" | "corporation" | "private";
         };
         /** DeliveryFeedbackRequest */
         DeliveryFeedbackRequest: {
@@ -22632,6 +22933,8 @@ export interface components {
         EveStructureTimerAlreadyReportedResponse: {
             /** Detail */
             detail: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
             timer?: components["schemas"]["EveStructureTimerResponse"] | null;
         };
         /**
@@ -22674,6 +22977,8 @@ export interface components {
             state: components["schemas"]["EveStructureState"];
             /** Structure Name */
             structure_name?: string;
+            /** Task Id */
+            task_id?: number | null;
             /**
              * Timer
              * Format: date-time
@@ -34116,6 +34421,23 @@ export interface components {
             character_id: number;
         };
         /**
+         * RejectCorporationApplicationRequest
+         * @description Why the reviewer rejected it. Stored for reviewers only: the
+         *     applicant's Discord notice and own view never show it.
+         */
+        RejectCorporationApplicationRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_reply" | "requirements" | "not_a_fit" | "other_corp" | "security" | "other";
+        };
+        /**
          * RepairAnalysis
          * @description Analysis of repairs to another ship
          */
@@ -35312,6 +35634,15 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        /** ScoutActivitySchema */
+        ScoutActivitySchema: {
+            /** Character Id */
+            character_id: number | null;
+            /** Done */
+            done: number;
+            /** Name */
+            name: string;
+        };
         /** ScoutClickRequest */
         ScoutClickRequest: {
             /**
@@ -35645,6 +35976,37 @@ export interface components {
             system: string;
             /** Target */
             target: number;
+        };
+        /** SharedReportResponse */
+        SharedReportResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string;
+            previous?: components["schemas"]["PreviousLocalSchema"] | null;
+            /** Raw */
+            raw: string;
+            /** Report Id */
+            report_id: string;
+            /** Reporter Name */
+            reporter_name: string;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Summary Line */
+            summary_line: string;
+            /** System Id */
+            system_id: number | null;
+            /** System Name */
+            system_name: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
         };
         /** ShipAsset */
         ShipAsset: {
@@ -36153,6 +36515,16 @@ export interface components {
             /** Timer State */
             timer_state?: string | null;
         };
+        /** StructureConditionRequest */
+        StructureConditionRequest: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "" | "reinforced" | "low_power" | "abandoned";
+            /** Task Id */
+            task_id?: number | null;
+        };
         /** StructureMatchRequest */
         StructureMatchRequest: {
             /** Moon Id */
@@ -36279,6 +36651,8 @@ export interface components {
             structure_id?: number | null;
             /** System Name */
             system_name: string;
+            /** Task Id */
+            task_id?: number | null;
             /** Type Id */
             type_id: number;
         };
@@ -36289,6 +36663,8 @@ export interface components {
              * @constant
              */
             status: "recorded";
+            /** Task Linked */
+            task_linked?: boolean | null;
         };
         /**
          * StructureResponse
@@ -36306,6 +36682,16 @@ export interface components {
             name: string;
             /** Type */
             type: string;
+        };
+        /** StructureTargetRequest */
+        StructureTargetRequest: {
+            /** Is Target */
+            is_target: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
         };
         /** SubmitError */
         SubmitError: {
@@ -36522,6 +36908,18 @@ export interface components {
             /** Past Fleets */
             past_fleets: components["schemas"]["PastTargetFleet"][];
         };
+        /**
+         * TaskAction
+         * @enum {string}
+         */
+        TaskAction: "take" | "hand_back" | "done" | "cancel";
+        /** TaskActivityResponse */
+        TaskActivityResponse: {
+            /** Month */
+            month: string;
+            /** Scouts */
+            scouts: components["schemas"]["ScoutActivitySchema"][];
+        };
         /** TaskCommentRequest */
         TaskCommentRequest: {
             /** Body */
@@ -36577,6 +36975,26 @@ export interface components {
              * @default this_week
              */
             when?: string;
+        };
+        /** TaskDeliverySchema */
+        TaskDeliverySchema: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string | null;
+            /** Note */
+            note: string;
+            /** Report Id */
+            report_id: string | null;
+            structure: components["schemas"]["TaskStructureSchema"] | null;
+            timer: components["schemas"]["TaskTimerSchema"] | null;
         };
         /** TaskDetailResponse */
         TaskDetailResponse: {
@@ -36643,6 +37061,22 @@ export interface components {
             weight: string;
             /** When */
             when: string;
+        };
+        /** TaskListResponse */
+        TaskListResponse: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Take */
+            can_take: boolean;
+            /** Done */
+            done: components["schemas"]["TaskSchema"][];
+            /** Open */
+            open: components["schemas"]["TaskSchema"][];
+        };
+        /** TaskNoteRequest */
+        TaskNoteRequest: {
+            /** Note */
+            note: string;
         };
         /** TaskPreferencesPatch */
         TaskPreferencesPatch: {
@@ -36757,6 +37191,80 @@ export interface components {
             weight: string;
             /** When */
             when: string;
+        };
+        /** TaskSchema */
+        TaskSchema: {
+            /** Claim Lapses At */
+            claim_lapses_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Deliveries */
+            deliveries: components["schemas"]["TaskDeliverySchema"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hidden Structure */
+            hidden_structure: boolean;
+            /** Id */
+            id: number;
+            /** Instructions */
+            instructions: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            structure: components["schemas"]["TaskStructureSchema"] | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** Taken By */
+            taken_by: string | null;
+            /** Taken By Me */
+            taken_by_me: boolean;
+            /** Urgency */
+            urgency: string;
+        };
+        /** TaskStructureSchema */
+        TaskStructureSchema: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "" | "reinforced" | "low_power" | "abandoned";
+            /** Id */
+            id: number;
+            /** Is Target */
+            is_target: boolean;
+            /** Name */
+            name: string;
+            /** Target Note */
+            target_note: string;
+            /** Type Name */
+            type_name: string;
+        };
+        /** TaskTimerSchema */
+        TaskTimerSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
         };
         /** TeamDetailResponse */
         TeamDetailResponse: {
@@ -37657,6 +38165,11 @@ export interface components {
             is_open?: boolean;
             /** Label */
             label: string;
+            /**
+             * Offer Count
+             * @default 0
+             */
+            offer_count?: number;
             /** Region */
             region: string;
         };
@@ -37704,6 +38217,8 @@ export interface components {
             freight_contract_alerts?: boolean | null;
             /** Freight Daily Summary */
             freight_daily_summary?: boolean | null;
+            /** Intel Task Alerts */
+            intel_task_alerts?: boolean | null;
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
@@ -37761,6 +38276,16 @@ export interface components {
             freight_notifications_available?: boolean;
             /** Group Id */
             group_id: number;
+            /**
+             * Intel Task Alerts
+             * @default false
+             */
+            intel_task_alerts?: boolean;
+            /**
+             * Intel Task Alerts Available
+             * @default false
+             */
+            intel_task_alerts_available?: boolean;
             post_policy: components["schemas"]["PublishingPolicy"];
             /** Post Publishers */
             post_publishers: components["schemas"]["PublisherSchema"][];
@@ -37944,16 +38469,30 @@ export interface components {
              */
             can_schedule_fleets?: boolean;
             /**
+             * Can Seat Chief
+             * @default false
+             */
+            can_seat_chief?: boolean;
+            /**
              * Can Set Chief
              * @default false
              */
             can_set_chief?: boolean;
+            /**
+             * Can Volunteer Chief
+             * @default false
+             */
+            can_volunteer_chief?: boolean;
             chief?: components["schemas"]["CharacterRefSchema"] | null;
             /**
              * Chief Is Interim
              * @default false
              */
             chief_is_interim?: boolean;
+            /** Chief Offer Id */
+            chief_offer_id?: number | null;
+            /** Chief Volunteer From */
+            chief_volunteer_from?: string | null;
             /**
              * Chiefs
              * @default []
@@ -38338,6 +38877,15 @@ export interface components {
              * @default false
              */
             can_change_visibility?: boolean;
+            /**
+             * Condition
+             * @default
+             * @enum {string}
+             */
+            condition?: "" | "reinforced" | "low_power" | "abandoned";
+            /** Condition At */
+            condition_at?: string | null;
+            condition_by?: components["schemas"]["PilotRef"] | null;
             /** Corporation Id */
             corporation_id?: number | null;
             /**
@@ -38351,6 +38899,11 @@ export interface components {
             fitting?: string | null;
             /** Id */
             id: number;
+            /**
+             * Is Target
+             * @default false
+             */
+            is_target?: boolean;
             /** Last Confirmed At */
             last_confirmed_at?: string | null;
             last_confirmed_by?: components["schemas"]["PilotRef"] | null;
@@ -38378,6 +38931,14 @@ export interface components {
             system_id: number;
             /** System Name */
             system_name: string;
+            /**
+             * Target Note
+             * @default
+             */
+            target_note?: string;
+            /** Targeted At */
+            targeted_at?: string | null;
+            targeted_by?: components["schemas"]["PilotRef"] | null;
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -39517,7 +40078,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCorporationApplicationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -57962,7 +58527,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReportResponse"];
+                    "application/json": components["schemas"]["SharedReportResponse"];
                 };
             };
             /** @description Bad Request */
@@ -58067,6 +58632,256 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_get_tasks_get_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskListResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_tasks_post_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTasksRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateTasksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_get_activity_get_activity: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskActivityResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_task_action_post_task_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+                action: "take" | "hand_back" | "done" | "cancel";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_task_note_post_task_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -64713,7 +65528,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EveStructureTimerResponse"];
+                    "application/json": components["schemas"]["CreatedTimerResponse"];
                 };
             };
             /** @description Bad Request */
@@ -67532,6 +68347,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                tribe_group_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -67550,6 +68366,17 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -67777,6 +68604,72 @@ export interface operations {
                 "application/json": components["schemas"]["DiscordChiefActionRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefVolunteerSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                volunteer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -71353,7 +72246,7 @@ export interface operations {
             };
         };
     };
-    universe_router_confirm_structure: {
+    universe_endpoints_put_structure_condition_put_structure_condition: {
         parameters: {
             query?: never;
             header?: never;
@@ -71362,7 +72255,97 @@ export interface operations {
             };
             cookie?: never;
         };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureConditionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveredStructure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_router_confirm_structure: {
+        parameters: {
+            query?: {
+                task_id?: number | null;
+            };
+            header?: never;
+            path: {
+                structure_id: number;
+            };
+            cookie?: never;
+        };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveredStructure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_put_structure_target_put_structure_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                structure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureTargetRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

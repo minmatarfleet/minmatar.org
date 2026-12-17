@@ -4,11 +4,36 @@ import type { GroupRequestAction, CharacterBasic, CorporationBasic } from '@dtyp
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import ApplicationBadge from '@components/blocks/ApplicationBadge.astro';
+import Select from '@components/blocks/Select.astro';
+import Textarea from '@components/blocks/Textarea.astro';
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import {
+    APPLICATION_REJECTION_REASONS,
+    APPLICATION_REJECTION_NOTE_MAX_LENGTH,
+} from '@helpers/corporations/application_rejection'
 
 const character = JSON.parse(Astro.url.searchParams.get('character') as string) as CharacterBasic
 const corporation = JSON.parse(Astro.url.searchParams.get('corporation') as string) as CorporationBasic
 const type = Astro.url.searchParams.get('type') as GroupRequestAction
 const message = Astro.url.searchParams.get('message')
+
+// Deny asks why (#3539): the reason and note ride on the dialog's request as
+// its `data` field, and the Deny button stays disabled until a reason is
+// picked. Both are for recruiters only.
+const ask_reason = type === 'deny' && !message
+const REJECTION_X_DATA = `{
+    reason: '',
+    note: '',
+    sync() {
+        if (typeof confirm_dialog_hx !== 'undefined' && confirm_dialog_hx)
+            confirm_dialog_hx.vals = { reason: this.reason, note: this.note }
+        if (typeof confirm_dialog_set_accept_disable === 'function')
+            confirm_dialog_set_accept_disable(!this.reason)
+    },
+}`
 ---
 
 <Flexblock>
@@ -26,4 +51,36 @@ const message = Astro.url.searchParams.get('message')
             name: corporation.name,
         }}
     />
+
+    {ask_reason &&
+        <Flexblock gap='var(--space-xs)' x-data={REJECTION_X_DATA} x-init="sync()">
+            <label for="application-rejection-reason">{t('applications.rejection.reason')}</label>
+            <Select
+                id="application-rejection-reason"
+                name="reason"
+                size="sm"
+                required
+                x-model="reason"
+                x-on:change="sync()"
+            >
+                <option value="" disabled selected>{t('applications.rejection.reason_placeholder')}</option>
+                {APPLICATION_REJECTION_REASONS.map((code) =>
+                    <option value={code}>{t(`applications.rejection.reason.${code}` as 'applications.rejection.reason.other')}</option>
+                )}
+            </Select>
+
+            <label for="application-rejection-note">
+                {t('applications.rejection.note')} <small class="[ text-muted ]">{t('applications.rejection.optional')}</small>
+            </label>
+            <Textarea
+                id="application-rejection-note"
+                name="note"
+                rows="3"
+                maxlength={APPLICATION_REJECTION_NOTE_MAX_LENGTH}
+                x-model="note"
+                x-on:input="sync()"
+            />
+            <small class="[ text-muted ]">{t('applications.rejection.private')}</small>
+        </Flexblock>
+    }
 </Flexblock>

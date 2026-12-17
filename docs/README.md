@@ -13,7 +13,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [developer_discord_setup.md](developer_discord_setup.md) | current | Discord application and test server for local development |
 | [developer_data_seeding.md](developer_data_seeding.md) | current | Seeding a dev database: users, roles, pilot features, reference data |
 | [runtime-profiles.md](runtime-profiles.md) | current | How the app runs locally vs in production |
-| [agent-ci-hooks.md](agent-ci-hooks.md) | current | `scripts/ci_local.py` (the CI checks a diff needs, run locally) and the Claude/Cursor hooks that run it before a push or pull request |
+| [agent-ci-hooks.md](agent-ci-hooks.md) | current | `scripts/ci_local.py` (the CI checks a diff needs, run locally) and the Claude/Cursor hooks (PR and issue checklists, issue claims, per-file lint) |
 | [testing/verification.md](testing/verification.md) | current | Showing a change works: the pull request's test plan, new tests that fail on the base branch, changed-line coverage, regression rules, where each check runs |
 | [testing/e2e.md](testing/e2e.md) | current | End-to-end tests: the seeded stack, personas, the smoke matrix, feature specs, CI and nightly runs |
 
@@ -27,6 +27,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |
+| [intel/tasks.md](intel/tasks.md) | current | Intel scouting tasks: flow, access, claim and task limits, Discord posts, structure hitlist and condition, admin setup |
 | [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [architecture/character-sync.md](architecture/character-sync.md) | current | Character ESI sync: per-section intervals and audiences, the paced scheduler, freshness tracking, the fanout/shadow/scheduled rollout |
@@ -55,9 +56,11 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/tribe-publishing.md](tribes/tribe-publishing.md) | current | Tribe groups publishing posts, fleets and Discord events: rules, data, permissions, API |
 | [tribes/group-fleet-roundup.md](tribes/group-fleet-roundup.md) | current | Daily 5-day roundup of a group's fleets, and forwarding group fleet posts to a corporation's own Discord |
 | [tribes/tribe-invitations.md](tribes/tribe-invitations.md) | current | Chiefs inviting pilots to a tribe group: Discord DM, join without review, API |
-| [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, Help wanted, volunteers the executor appoints |
+| [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, chief seats on the Members tab, the 30-day rule, volunteers the executor appoints |
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
+| [tribes/moving-groups.md](tribes/moving-groups.md) | current | Moving groups to another tribe (move_tribe_groups): what stays on the group, tribe roles, the Combat move, undoing it |
 | [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
+| [applications/rejection-reasons.md](applications/rejection-reasons.md) | current | Corporation applications: why a reviewer denied one, recruiters only; the applicant's notice points to other corporations |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |
 | [exits/exit-flow-plan.md](exits/exit-flow-plan.md) | historical | Corporation exit flow (#3198): the build plan |
@@ -85,6 +88,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [auth/discord-groups-verification.md](auth/discord-groups-verification.md) | current | Live Discord sync verification playbook |
 | [auth/agent-discord-access.md](auth/agent-discord-access.md) | current | Claude reading and posting in Discord through the backend's MCP endpoint: keys, tools, post targets, audit |
 | [auth/agent-esi-access.md](auth/agent-esi-access.md) | current | Claude calling ESI as any character (or granted ones) through the backend's MCP endpoint: grants, tools, limits, audit |
+| [auth/agent-pilot-sign-in.md](auth/agent-pilot-sign-in.md) | current | Pilots connecting Claude to their own account: OAuth 2.1 sign-in, tools by role, the permission matrix, tokens, kill switches |
 | [auth/agent-reddit-access.md](auth/agent-reddit-access.md) | current | Claude reading allowed subreddits, posts and comments through the backend's MCP endpoint: tools, allowlist, limits, audit |
 
 ## Operations
@@ -97,7 +101,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
 | [operations/reversibility.md](operations/reversibility.md) | current | What each production action takes to undo (read, re-sync, restore, never), and when a person has to approve; used by the `task-handoff` skill |
 | [operations/incident-response.md](operations/incident-response.md) | current | Incident response: severities, roles, the steps from noticing to review, and first moves for the incidents we expect |
-| [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (proposed RPO and RTO per system), recovery order after losing the host, and the gaps to close |
+| [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (RPO and RTO per system, agreed for the site and database), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
 
 ## Desktop app

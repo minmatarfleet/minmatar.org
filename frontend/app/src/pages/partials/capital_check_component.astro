@@ -1,6 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { lang, t } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -62,7 +62,7 @@ import DataTable from '@components/blocks/DataTable.astro'
                             <td>{pilot.name}</td>
                             <td>{pilot.alliance_name ?? '—'}</td>
                             <td>{hull_names(pilot.hulls)}</td>
-                            <td>{month_label(pilot.last_capital_at)}</td>
+                            <td>{month_label(lang, pilot.last_capital_at)}</td>
                             <td>{t(t_key('capital_intel.status.', pilot.status))}</td>
                         </tr>
                     )}

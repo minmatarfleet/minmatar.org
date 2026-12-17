@@ -26,9 +26,11 @@ from authentication import UnauthorizedError
 from tech.testdata import setup_test_data
 from tech.router import router as tech_router
 
+from agent_access import oauth_views
 from agent_access.views import (
     esi_mcp_endpoint,
     mcp_endpoint,
+    pilot_mcp_endpoint,
     reddit_mcp_endpoint,
 )
 
@@ -58,6 +60,7 @@ from referrals.router import router as referrals_router
 from reminders.router import router as reminders_router
 from srp.router import router as srp_router
 from structures.router import router as structures_router
+from universe.endpoints import router as universe_structures_router
 from universe.router import router as universe_router
 from users.router import router as users_router
 from users.eve_views import eve_mobile_sso_complete
@@ -97,6 +100,7 @@ api.add_router("blog", posts_router)
 api.add_router("combatlog", combatlog_router)
 api.add_router("moons", moons_router)
 api.add_router("universe/", universe_router)
+api.add_router("universe/structures", universe_structures_router)
 api.add_router("moon_paste", moons_paste_router)
 api.add_router("market", market_router)
 api.add_router("industry", industry_router)
@@ -158,6 +162,35 @@ urlpatterns = [
         "api/agent/reddit/mcp",
         reddit_mcp_endpoint,
         name="agent_reddit_mcp",
+    ),
+    path("api/agent/mcp", pilot_mcp_endpoint, name="agent_pilot_mcp"),
+    path(
+        ".well-known/oauth-protected-resource/api/agent/mcp",
+        oauth_views.protected_resource_metadata,
+        name="agent_oauth_resource_metadata",
+    ),
+    path(
+        ".well-known/oauth-protected-resource",
+        oauth_views.protected_resource_metadata,
+    ),
+    path(
+        ".well-known/oauth-authorization-server",
+        oauth_views.authorization_server_metadata,
+        name="agent_oauth_metadata",
+    ),
+    path(
+        "api/agent/oauth/register",
+        oauth_views.register,
+        name="agent_oauth_register",
+    ),
+    path(
+        "api/agent/oauth/authorize",
+        oauth_views.authorize,
+        name="agent_oauth_authorize",
+    ),
+    path("api/agent/oauth/token", oauth_views.token, name="agent_oauth_token"),
+    path(
+        "api/agent/oauth/revoke", oauth_views.revoke, name="agent_oauth_revoke"
     ),
     path("api/", api.urls),
     path("admin/login/", discord_login, name="discord_login_override"),

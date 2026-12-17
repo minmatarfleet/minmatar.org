@@ -96,7 +96,7 @@ A line no test can reach is marked in the source: `# pragma: no cover` (Python) 
 | Before the code | The test plan, from the issue or wireframe | The pull request description; the `verify-feature` skill |
 | While coding | The plan's tests, then the code | Locally |
 | Edge cases | An independent agent writes tests against the plan, not the code | `verify-feature` skill (`.claude/skills/verify-feature/SKILL.md`) |
-| `git push` | Lint, the affected tests under coverage, changed-line coverage, the open pull request's test plan | `scripts/ci_local.py` via the agent hook (`docs/agent-ci-hooks.md`) |
-| `gh pr create`, `ready`, `edit --body` | The checklist, then the test plan run | The agent hook |
-| Pull request | Everything above, the full suites, e2e with screenshots | GitHub Actions |
+| Before pushing (optional) | Lint, the affected tests under coverage, changed-line coverage | `scripts/ci_local.py`, or a narrower test run (`docs/agent-ci-hooks.md`) |
+| `gh pr create`, `ready`, `edit --body` | The checklist | The agent hook |
+| Pull request | Everything above, the test plan run, the full suites, e2e with screenshots | GitHub Actions; the agent watches the pull request and fixes what fails |
 | Nightly | e2e on `main` | `.github/workflows/e2e.yml` |

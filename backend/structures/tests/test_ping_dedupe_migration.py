@@ -5,6 +5,11 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase, tag
 
 
+def restore_schema():
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 @tag("migration")
 class StructurePingDedupeMigrationTest(TransactionTestCase):
     def test_keeps_the_posted_row_or_the_oldest(self):
@@ -14,6 +19,8 @@ class StructurePingDedupeMigrationTest(TransactionTestCase):
             ("structures", "0025_unique_structure_ping_notification")
         ]
 
+        # Later tests need the newest schema, not the one tested here.
+        self.addCleanup(restore_schema)
         executor.migrate(migrate_from)
         ping = executor.loader.project_state(migrate_from).apps.get_model(
             "structures", "EveStructurePing"

@@ -170,6 +170,24 @@ class SyncTests(TestCase):
         sync.run(today=date(2026, 12, 10))
         self.assertEqual(month.call_count, 2)
 
+    def test_the_day_after_a_run_on_the_first_reads_the_month_before(
+        self, step, month, *_
+    ):
+        target = self.target(
+            history_complete=True, synced_on=date(2026, 11, 30)
+        )
+        sync.run(today=date(2026, 12, 1))
+        target.refresh_from_db()
+        self.assertEqual(target.synced_on, date(2026, 12, 1))
+        month.reset_mock()
+        sync.run(today=date(2026, 12, 2))
+        self.assertEqual(
+            [c.args[1] for c in month.call_args_list],
+            [date(2026, 12, 1), date(2026, 11, 1)],
+        )
+        target.refresh_from_db()
+        self.assertEqual(target.synced_on, date(2026, 12, 2))
+
     def test_zkill_down_stops_the_run(self, step, month, activity, *_):
         for alliance_id in (1, 2, 3):
             self.target(alliance_id=alliance_id)

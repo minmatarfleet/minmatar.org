@@ -57,7 +57,7 @@ Most tasks use more than one route: a pull request for the fix, a production com
 
 ### A. Pull request (the default for any change to code, config, docs or data shape)
 
-Follow `.claude/rules/pull-requests.md` and `.claude/rules/testing.md` in full: claim the issue, write the test plan first (`verify-feature`), run the reviews the diff needs, check the description with `scripts/check_pull_request.py`. Push to your branch; the agent hooks run `scripts/ci_local.py` before it. Open the pull request when the task asks for the change to ship. Once CI is green, run the `product-owner-review` skill on it (`--pr <n>`) and admin squash-merge it if the verdict is `ready`. Ask a person instead when it isn't, or when it drops or rewrites data; say what the deploy will do (migrations, data it touches).
+Follow `.claude/rules/pull-requests.md` and `.claude/rules/testing.md` in full: claim the issue, write the test plan first (`verify-feature`), run the reviews the diff needs, check the description with `scripts/check_pull_request.py`. Run the tests for what you changed, push to your branch, and fix what GitHub CI reports. Open the pull request when the task asks for the change to ship. Once CI is green, run the `product-owner-review` skill on it (`--pr <n>`) and admin squash-merge it if the verdict is `ready`. Ask a person instead when it isn't, or when it drops or rewrites data; say what the deploy will do (migrations, data it touches).
 
 ### B. Production through the Mac
 

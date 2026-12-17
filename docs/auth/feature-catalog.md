@@ -100,7 +100,9 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
-| `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Intel Scouts (`intel.scouts`) |
+| `intel.tasks` | `tribe_membership` | `intel.view_inteltask` | Recon (`intel.scouts`): see, take and deliver intel tasks |
+| `intel.tasks.manage` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): post and cancel intel tasks and mark hitlist targets; `fleets.manage_any` holders (Strategic FCs) may too |
+| `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Recon (`intel.scouts`) |
 
 ## Staff / administration
 
@@ -114,6 +116,8 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |
 | `fittings.doctrine.propose` | `tribe_membership` | — | Readiness tribe group (`pulse.readiness`); the tier change permissions still grant it in the API |
 | `tech.ops` | `auth_group` | — | Technology Team auth group (no `on_leave` deny) |
+| `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
+| `agent.mcp.admin` | `auth_group` | — | none: superusers only, and `is_superuser` is also checked in code, so wiring never widens it; superusers pass every feature, so the admin kill switch is the real off switch (no `on_leave` deny) |
 | `alliance.health` | `staff` | `alliance.view_alliancehealth` | staff permission (no `on_leave` deny) |
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |

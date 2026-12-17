@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -508,3 +508,50 @@ export const tribe_group_roster: TribeGroupRosterEntry[] = [
     roster_row(32, 'Skirmish Pilot', { id: 22, code: 'skirmish', name: 'Skirmish FC', sort_order: 20 }),
     roster_row(33, 'New Pilot', null),
 ]
+
+// A Dreads group with a USTZ chief and the EUTZ seat open, as a
+// member of 30 days or more sees it (TribeGroupChiefSeats).
+export const tribe_group_chief_seats: TribeGroup = {
+    id: 7,
+    tribe_id: 3,
+    tribe_name: 'Capitals',
+    code: 'capitals.dreads',
+    name: 'Dreads',
+    description: 'Siege green.',
+    content: '',
+    discord_channel_id: null,
+    chief: { character_id: EVE.character_id, character_name: EVE.character_name },
+    chiefs: [
+        { region: 'US', label: 'USTZ', chief: { character_id: EVE.character_id, character_name: EVE.character_name }, is_open: false, has_volunteered: false, offer_count: 0 },
+        { region: 'EU', label: 'EUTZ', chief: null, is_open: true, has_volunteered: false, offer_count: 0 },
+    ],
+    acting_chief: { character_id: EVE.character_id, character_name: EVE.character_name },
+    chief_is_interim: false,
+    can_appoint_chief: false,
+    can_set_chief: false,
+    has_volunteered: false,
+    can_volunteer_chief: true,
+    chief_volunteer_from: null,
+    chief_offer_id: null,
+    can_seat_chief: false,
+    is_active: true,
+    member_count: 14,
+    requirements: [],
+    ranks: [],
+    required_token_type: null,
+    require_off_trial: false,
+    allowed_affiliations: [],
+    can_apply: true,
+    can_manage: false,
+    roster_hidden: false,
+    is_member: true,
+    can_post: false,
+    can_schedule_fleets: false,
+    can_create_events: false,
+    allow_alliance_posts: true,
+    allow_open_fleets: false,
+    fleets_enabled: true,
+    events_enabled: true,
+    effective_discord_channel_id: null,
+    discord_role_name: null,
+}

@@ -755,6 +755,13 @@ class DiscordClient(DiscordBaseClient):
             json={"max_age": max_age, "max_uses": 0, "unique": True},
         ).json()
 
+    def set_channel_role_overwrite(self, channel_id, role_id, allow, deny):
+        """Create or replace one role's permission overwrite on a channel."""
+        return self.put(
+            f"{BASE_URL}/channels/{channel_id}/permissions/{role_id}",
+            json={"type": 0, "allow": str(allow), "deny": str(deny)},
+        )
+
     def get_guild_channels_raw(self, guild_id) -> list:
         """A guild's channels as Discord sends them (with positions,
         parents and permission overwrites)."""

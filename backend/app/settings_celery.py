@@ -670,6 +670,14 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Misc] Clean up agent sign-ins",
+        {
+            # Expired codes and tokens, clients that never signed anyone in.
+            "task": "agent_access.tasks.clean_up_agent_sign_ins",
+            "schedule": crontab(minute=40, hour=4),
+        },
+    ),
+    (
         "[Misc] Reddit scheduled post",
         {
             # Each post has its own day and time; this delivers the due ones.
@@ -836,6 +844,14 @@ CELERYBEAT_INTEL = [
         {
             "task": "intel.tasks.score_intel_affiliations",
             "schedule": crontab(minute=40, hour=5),
+        },
+    ),
+    (
+        "[Intel] Lapse intel tasks",
+        {
+            "task": "intel.tasks.lapse_intel_tasks",
+            "schedule": schedule(timedelta(minutes=15)),
+            "options": {"expire_seconds": 15 * 60},
         },
     ),
     (
