@@ -18,8 +18,8 @@ no slop. This skill reads the code for them, says in pilot terms what each pull 
 the same bar as `backend-review`, `frontend-review` and `usability-review`, requests changes on its own, and hands
 back what it merged and what still needs a person. **The owner has given a standing go-ahead (2026-12-17): a
 pull request with a `ready` verdict is merged without asking again.** It stops for a person only when one is
-needed: an `owner-decision`, a human justification the template asks for, or an approval branch protection
-requires from someone other than the account this skill runs as.
+needed: an `owner-decision` or a human justification the template asks for. The standard merge is an admin
+squash-merge (step 6), so a missing approval on the owner's own pull request doesn't stop it.
 
 The rules are the repo's, not this skill's: `.claude/rules/`, `docs/frontend-design.md`, `docs/architecture/`
 and the three review skills. Where this skill and those documents disagree, the documents win: fix this skill.
@@ -34,7 +34,8 @@ and the three review skills. Where this skill and those documents disagree, the 
   `git diff`, never by checking the branch out into a working tree with hooks or dev servers.
 - **Requesting changes, approving and merging `ready` pull requests are automatic** (the owner's standing
   go-ahead). Closing a pull request, and anything `owner-decision`, still waits for the owner to name it.
-- **Never `--admin`**, never bypass branch protection, never force-push or edit a contributor's branch.
+- **Merge with `--admin` only as step 6 says**, for a `ready` (or owner-approved) pull request whose CI is green.
+  Never force-push or edit a contributor's branch.
 - **One review per head.** Every review this skill posts ends with a marker
   `<!-- product-owner-review sha=<head sha> verdict=<verdict> -->`. A pull request whose current head already
   carries the marker is not reviewed or posted again (it shows as "this head" in the inventory).
@@ -151,10 +152,14 @@ gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,isDraft,reviewDecisi
 2. CI is green, `mergeable` is `MERGEABLE` and it isn't a draft.
 3. When the author isn't you, approve first:
    `gh pr review <n> --approve --body "Product-owner review: ready. <!-- product-owner-review sha=<sha> verdict=approved -->"`.
-4. Squash-merge, pinned to the reviewed head:
-   `gh pr merge <n> --squash --match-head-commit <sha>`.
-5. When `mergeStateStatus` is `BLOCKED` only because your own pull request needs another person's approval,
-   don't merge it: say who has to approve.
+4. Admin squash-merge, pinned to the reviewed head. This is the standard merge (the owner's instruction,
+   2026-12-17): it goes through when the only thing blocking is the required review, which the owner's own pull
+   requests can't get from the owner.
+   `gh pr merge <n> --squash --admin --match-head-commit <sha>`
+   Where `gh pr merge` isn't available (REST-only sessions), the same merge is
+   `gh api -X PUT repos/minmatarfleet/minmatar.org/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`, which
+   uses the owner's bypass the same way.
+5. `--admin` gets past the review requirement only. Red CI, a conflict, a draft or a moved head still stop the merge.
 
 Report what was merged, what wasn't, and why. After a merge, pull requests stacked on it and pull requests that
 now conflict move back to step 1 on the next run.
@@ -166,5 +171,5 @@ now conflict move back to step 1 on the next run.
 - [ ] Every blocker and major was verified at its line before posting.
 - [ ] Change requests posted (comments on your own pull requests), each with the head marker.
 - [ ] Report shows ready, owner decisions, new architecture and oddities.
-- [ ] Only `ready` (or owner-approved) pull requests merged, never past branch protection; every merge pinned with
+- [ ] Only `ready` (or owner-approved) pull requests merged, with green CI, by admin squash-merge pinned with
   `--match-head-commit`.
