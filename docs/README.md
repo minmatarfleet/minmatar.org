@@ -55,7 +55,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/tribe-publishing.md](tribes/tribe-publishing.md) | current | Tribe groups publishing posts, fleets and Discord events: rules, data, permissions, API |
 | [tribes/group-fleet-roundup.md](tribes/group-fleet-roundup.md) | current | Daily 5-day roundup of a group's fleets, and forwarding group fleet posts to a corporation's own Discord |
 | [tribes/tribe-invitations.md](tribes/tribe-invitations.md) | current | Chiefs inviting pilots to a tribe group: Discord DM, join without review, API |
-| [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, Help wanted, volunteers the executor appoints |
+| [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, chief seats on the Members tab, the 30-day rule, volunteers the executor appoints |
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
 | [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |

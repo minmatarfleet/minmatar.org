@@ -1,0 +1,82 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+// The Members tab's Chiefs section (TribeGroupChiefSeats). POST
+// action=volunteer (region, note) offers to lead an open seat; POST
+// action=withdraw (offer_id) takes the viewer's offer back. Either way the
+// section renders again with a status line.
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request, login_redirect } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+// Changes come only from the section's own htmx requests.
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const tribe_id = parseInt(params.get('tribe_id') ?? '')
+const group_id = parseInt(params.get('group_id') ?? '')
+if (!Number.isFinite(tribe_id) || !Number.isFinite(group_id)) return HTTP_400_Bad_Request()
+
+import type { TribeGroup } from '@dtypes/api.minmatar.org'
+import { get_tribe_group, volunteer_for_chief, withdraw_chief_volunteer } from '@helpers/api.minmatar.org/tribes'
+
+let status: { text: string; ok: boolean } | null = null
+
+if (Astro.request.method === 'POST') {
+    const action = params.get('action')
+    try {
+        if (action === 'volunteer') {
+            const data = await Astro.request.formData()
+            const note = ((data.get('note') as string | null) ?? '').trim()
+            const region = params.get('region') || null
+            if (!region) return HTTP_400_Bad_Request()
+            await volunteer_for_chief(auth_token, tribe_id, group_id, note, region)
+            status = { text: t('tribes.chief.seat_sent'), ok: true }
+        } else if (action === 'withdraw') {
+            const offer_id = parseInt(params.get('offer_id') ?? '')
+            if (!Number.isFinite(offer_id)) return HTTP_400_Bad_Request()
+            await withdraw_chief_volunteer(auth_token, offer_id)
+            status = { text: t('tribes.chief.seat_withdrawn'), ok: true }
+        } else {
+            return HTTP_400_Bad_Request()
+        }
+    } catch (error) {
+        status = { text: error.message, ok: false }
+    }
+}
+
+let group: TribeGroup | null = null
+let fetch_error: Error | false = false
+try {
+    group = await get_tribe_group(tribe_id, group_id, auth_token)
+} catch (error) {
+    fetch_error = error
+}
+
+const SECTION_URL = translatePath(`/partials/tribe_group_chief_seats_component/?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+})}`)
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import TribeGroupChiefSeats from '@components/blocks/TribeGroupChiefSeats.astro'
+---
+
+{fetch_error || !group ?
+    <div id="tribe-chief-seats">
+        {status &&
+            <p role={status.ok ? 'status' : 'alert'}>{status.text}</p>
+        }
+        <ErrorRefetch args={{
+            partial: SECTION_URL,
+            target: '#tribe-chief-seats',
+            error: fetch_error || new Error(t('tribes.chief.seats_load_failed')),
+            delay: 0,
+        }} />
+    </div>
+    :
+    <TribeGroupChiefSeats group={group} partial_url={SECTION_URL} status={status} />
+}

@@ -1,0 +1,351 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { TribeGroup } from '@dtypes/api.minmatar.org'
+
+/**
+ * The Members tab's Chiefs section: one card per timezone seat (USTZ, EUTZ,
+ * AUTZ). A filled seat shows its chief. Open seats show only to the group's
+ * members and to whoever seats chiefs, with a + when the viewer can act:
+ * members of 30 days or more volunteer, the tribe chief and structure
+ * managers appoint any member. A member short of 30 days sees when they can
+ * volunteer; a volunteer sees their waiting offer and can withdraw it.
+ * Volunteering and withdrawing post to `partial_url`, which renders the
+ * section again with `status`.
+ */
+interface Props {
+    group:              TribeGroup;
+    /** tribe_group_chief_seats_component for this group. */
+    partial_url:        string;
+    /** A line after an action: sent, withdrawn, or the API's refusal. */
+    status?:            { text: string; ok: boolean } | null;
+    [propName: string]: any;
+}
+
+const {
+    group,
+    partial_url,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import { chief_seat_cards, shows_open_chief_seats } from '@helpers/tribe_chiefs'
+import { confirm_attributes } from '@helpers/confirm_dialog'
+import { format_date } from '@helpers/date'
+import { escape_html, query_string } from '@helpers/string'
+
+const CHIEF_SEATS_ID = 'tribe-chief-seats'
+
+const cards = chief_seat_cards(group)
+const lead = shows_open_chief_seats(group) ? t('tribes.chief.seats_lead') : t('tribes.chief.seats_lead_public')
+const action_url = (params: Record<string, string | number>) => `${partial_url}&${query_string(params)}`
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Grid from '@components/compositions/Grid.astro'
+
+import Button from '@components/blocks/Button.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
+---
+
+{cards.length > 0 &&
+    <section
+        id={CHIEF_SEATS_ID}
+        class:list={['[ tribe-chief-seats ]', Astro.props.class]}
+        aria-labelledby="tribe-chief-seats-title"
+        {...attributes}
+    >
+        <Flexblock gap="var(--space-s)">
+            <FlexInline gap="var(--space-s)" class="[ tribe-chief-seats__head ]">
+                <h2 id="tribe-chief-seats-title">{t('tribes.chief.seats_title')}</h2>
+                <small>{lead}</small>
+            </FlexInline>
+
+            {status &&
+                <p
+                    class:list={['[ tribe-chief-seats__status ]', { 'tribe-chief-seats__status--error': !status.ok }]}
+                    role={status.ok ? 'status' : 'alert'}
+                >
+                    {status.text}
+                </p>
+            }
+
+            <Grid min_item_width="14rem" class="[ tribe-chief-seats__grid ]">
+                {cards.map((card) => {
+                    const seat_name = `${group.name} ${card.label}`
+                    const can_act = ['appoint', 'volunteer'].includes(card.action)
+                    return (
+                        <article
+                            class:list={[
+                                '[ tribe-chief-seat ]',
+                                { 'tribe-chief-seat--open': !card.chief, 'tribe-chief-seat--can': can_act },
+                            ]}
+                            aria-label={card.chief
+                                ? t('tribes.chief.seat_chief').replace('{tz}', card.label)
+                                : `${card.label} · ${t('tribes.chief.seat_open_title')}`
+                            }
+                        >
+                            <small class="[ tribe-chief-seat__tz ]">{card.label}</small>
+
+                            {card.chief ?
+                                <>
+                                    <CharacterPicture
+                                        character_id={card.chief.character_id}
+                                        character_name={card.chief.character_name}
+                                        size={64}
+                                        class="[ tribe-chief-seat__portrait ]"
+                                    />
+                                    <b class="[ tribe-chief-seat__name ]">{card.chief.character_name}</b>
+                                    <small class="[ tribe-chief-seat__role ]">{t('tribes.chief.seat_chief').replace('{tz}', card.label)}</small>
+                                </>
+                                :
+                                <>
+                                    {(can_act || card.action === 'waiting') &&
+                                        <span class="[ tribe-chief-seat__plus ]" aria-hidden="true">{card.action === 'waiting' ? '…' : '+'}</span>
+                                    }
+                                    <b class="[ tribe-chief-seat__name ]">{t('tribes.chief.seat_open_title')}</b>
+                                    {card.action === 'waiting' &&
+                                        <small>{t('tribes.chief.seat_waiting')}</small>
+                                    }
+                                    {card.action === 'locked' && card.volunteer_from &&
+                                        <small>{t('tribes.chief.seat_locked').replace('{date}', format_date(lang, card.volunteer_from))}</small>
+                                    }
+                                    {card.offer_count > 0 &&
+                                        <small>{card.offer_count === 1
+                                            ? t('tribes.chief.seat_offer')
+                                            : t('tribes.chief.seat_offers').replace('{count}', String(card.offer_count))}
+                                        </small>
+                                    }
+                                </>
+                            }
+
+                            <div class="[ tribe-chief-seat__actions ]">
+                                {(card.action === 'appoint' || card.action === 'change') &&
+                                    <TribeChiefSwap
+                                        tribe_id={group.tribe_id}
+                                        group_id={group.id}
+                                        region={card.region}
+                                        seat_name={seat_name}
+                                        can_set={true}
+                                        empty={card.action === 'appoint'}
+                                        button={card.action === 'change'}
+                                        members_only={!group.can_set_chief}
+                                        variant="secondary"
+                                        aria-label={card.action === 'appoint'
+                                            ? t('tribes.chief.seat_appoint_aria').replace('{tz}', card.label)
+                                            : t('tribes.chief.seat_change_aria').replace('{tz}', card.label)
+                                        }
+                                    >
+                                        <span slot="empty">{t('tribes.chief.seat_appoint')}</span>
+                                    </TribeChiefSwap>
+                                }
+
+                                {card.action === 'volunteer' &&
+                                    <DialogButton size="sm" variant="secondary" max_width="520px" disable_when_open={true}>
+                                        {t('tribes.chief.volunteer')}
+
+                                        <form
+                                            slot="dialog"
+                                            hx-post={action_url({ action: 'volunteer', region: card.region })}
+                                            hx-trigger="submit"
+                                            hx-target={`#${CHIEF_SEATS_ID}`}
+                                            hx-indicator=".loader"
+                                            hx-swap="outerHTML"
+                                            x-on:submit="close_dialog(false)"
+                                        >
+                                            <Flexblock gap="var(--space-m)">
+                                                <Flexblock gap="var(--space-2xs)">
+                                                    <h3>{t('tribes.chief.seat_volunteer_title').replace('{seat}', group.name).replace('{tz}', card.label)}</h3>
+                                                    <p class="[ text-muted ]">{t('tribes.chief.seat_volunteer_hint')}</p>
+                                                </Flexblock>
+                                                <Flexblock gap="var(--space-3xs)">
+                                                    <label for={`chief-seat-note-${card.region}`}>{t('tribes.chief.note_label')}</label>
+                                                    <Textarea
+                                                        id={`chief-seat-note-${card.region}`}
+                                                        name="note"
+                                                        rows="4"
+                                                        maxlength="500"
+                                                        placeholder={t('tribes.chief.note_placeholder')}
+                                                    />
+                                                </Flexblock>
+                                                <FlexInline justification="flex-end">
+                                                    <Button variant="primary" size="sm" type="submit">
+                                                        {t('tribes.chief.seat_send').replace('{tz}', card.label)}
+                                                    </Button>
+                                                </FlexInline>
+                                            </Flexblock>
+                                        </form>
+                                    </DialogButton>
+                                }
+
+                                {card.action === 'waiting' && group.chief_offer_id &&
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="tertiary"
+                                        hx-post={action_url({ action: 'withdraw', offer_id: group.chief_offer_id })}
+                                        hx-target={`#${CHIEF_SEATS_ID}`}
+                                        hx-swap="outerHTML"
+                                        hx-indicator=".loader"
+                                        {...confirm_attributes({
+                                            title: t('tribes.chief.seat_withdraw_title').replace('{seat}', group.name).replace('{tz}', card.label),
+                                            content: escape_html(t('tribes.chief.seat_withdraw_text')),
+                                            accept_label: t('tribes.chief.seat_withdraw'),
+                                            cancel_label: t('tribes.chief.seat_keep'),
+                                        })}
+                                    >
+                                        {t('tribes.chief.seat_withdraw')}
+                                    </Button>
+                                }
+
+                                {card.action === 'locked' &&
+                                    <Button type="button" size="sm" variant="secondary" disabled>
+                                        {t('tribes.chief.volunteer')}
+                                    </Button>
+                                }
+                            </div>
+                        </article>
+                    )
+                })}
+            </Grid>
+        </Flexblock>
+    </section>
+}
+
+<style lang="scss">
+    .tribe-chief-seats__head {
+        align-items: baseline;
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .tribe-chief-seats__status {
+        margin: 0;
+        padding: var(--space-2xs) var(--space-s);
+        border-inline-start: solid 3px var(--green);
+        background-color: var(--surface-sunken);
+        color: var(--highlight);
+    }
+
+    .tribe-chief-seats__status--error {
+        border-inline-start-color: var(--fleet-red);
+    }
+
+    .tribe-chief-seat {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--space-3xs);
+        padding: var(--space-l) var(--space-s) var(--space-s);
+        text-align: center;
+        border: solid 1px var(--border-color);
+        background-color: var(--surface-sunken);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .tribe-chief-seat--open {
+        justify-content: center;
+        border-style: dashed;
+        background-color: transparent;
+    }
+
+    .tribe-chief-seat--can {
+        border-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
+    }
+
+    .tribe-chief-seat__tz {
+        position: absolute;
+        inset-block-start: var(--space-2xs);
+        inset-inline-start: var(--space-xs);
+        font-family: var(--button-font);
+        text-transform: uppercase;
+    }
+
+    .tribe-chief-seat__portrait :global(img) {
+        border-radius: 50%;
+    }
+
+    .tribe-chief-seat__name {
+        color: var(--highlight);
+        font-size: var(--step-1);
+    }
+
+    .tribe-chief-seat .tribe-chief-seat__role {
+        color: var(--fleet-yellow);
+    }
+
+    .tribe-chief-seat__plus {
+        display: grid;
+        place-items: center;
+        width: var(--space-2xl);
+        height: var(--space-2xl);
+        border: dashed 2px var(--border-color);
+        border-radius: 50%;
+        color: var(--faded);
+        font-size: var(--step-3);
+        line-height: 1;
+    }
+
+    .tribe-chief-seat--can .tribe-chief-seat__plus {
+        border-style: solid;
+        border-color: var(--fleet-yellow);
+        color: var(--fleet-yellow);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+    }
+
+    .tribe-chief-seat__actions {
+        display: flex;
+        justify-content: center;
+        gap: var(--space-2xs);
+        margin-block-start: auto;
+        padding-block-start: var(--space-2xs);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    // On a phone an open seat is one line: timezone, +, title, action.
+    @media (max-width: 48rem) {
+        .tribe-chief-seat--open {
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            gap: var(--space-2xs) var(--space-s);
+            padding: var(--space-xs) var(--space-s);
+            text-align: start;
+
+            .tribe-chief-seat__tz {
+                position: static;
+            }
+
+            .tribe-chief-seat__plus {
+                width: var(--space-l);
+                height: var(--space-l);
+                font-size: var(--step-1);
+            }
+
+            .tribe-chief-seat__name {
+                font-size: var(--step-0);
+            }
+
+            .tribe-chief-seat__actions {
+                margin-block-start: 0;
+                margin-inline-start: auto;
+                padding-block-start: 0;
+            }
+        }
+    }
+</style>

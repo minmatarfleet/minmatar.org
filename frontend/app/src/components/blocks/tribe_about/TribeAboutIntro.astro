@@ -37,11 +37,11 @@ import Markdown from '@components/blocks/Markdown.astro'
 </section>
 
 <style lang="scss">
+    // The write-up first, then the numbers in one row under it.
     .intro {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-        gap: var(--space-xl);
-        align-items: center;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
     }
 
     .words {
@@ -60,9 +60,9 @@ import Markdown from '@components/blocks/Markdown.astro'
 
     .vitals {
         margin: 0;
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-auto-rows: 1fr;
+        // Cards grow to fill each row, so a short last row leaves no gap.
+        display: flex;
+        flex-wrap: wrap;
         gap: 1px;
         background: var(--border-color-hover);
         border: 1px solid var(--border-color-hover);
@@ -70,17 +70,13 @@ import Markdown from '@components/blocks/Markdown.astro'
 
     // Number above its label; the dt stays first in the source for screen readers.
     .vital {
+        flex: 1 1 10rem;
         display: flex;
         flex-direction: column-reverse;
         justify-content: center;
         gap: var(--space-3xs);
         padding: var(--space-s) var(--space-m);
         background: var(--component-background);
-    }
-
-    // An odd card out (an archived or new tribe has only People) spans the row.
-    .vital:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
     }
 
     .vital-value {

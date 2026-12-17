@@ -6,11 +6,13 @@ executor appoints from the DM or the site.
 """
 
 import importlib
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
 from django.db.models import signals as django_signals
 from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
 from app.testing import make_token
 from discord.models import DiscordUser
@@ -75,6 +77,18 @@ def _pilot(username, character_id, name, discord_id=None):
     return user
 
 
+def _veteran(user, *groups, days=40):
+    """An active member of each group for ``days`` (chiefs need 30)."""
+    since = timezone.now() - timedelta(days=days)
+    for group in groups:
+        TribeGroupMembership.objects.create(
+            user=user,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+            approved_at=since,
+        )
+
+
 def _auth(user) -> dict:
     return {"HTTP_AUTHORIZATION": f"Bearer {make_token(user)}"}
 
@@ -116,6 +130,8 @@ class ChiefVolunteerTestCase(TestCase):
         self.freighters = TribeGroup.objects.create(
             tribe=self.supply, name="Freighters", code="supply.frt-chiefs"
         )
+        _veteran(self.pilot, self.fishermen, self.freighters)
+        _veteran(self.other, self.fishermen, self.freighters)
 
     def _group(self, group, user=None):
         kwargs = _auth(user) if user else {}

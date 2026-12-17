@@ -1160,6 +1160,26 @@ export interface TribeChiefOpenSeat {
     label:      string;
 }
 
+/**
+ * What the viewer can do with one chief seat on the Members tab:
+ * `appoint`/`change` (the tribe chief or a structure manager), `volunteer`
+ * (a member of 30+ days), `waiting` (their offer is in), `locked` (a member
+ * short of 30 days), or `none`.
+ */
+export type TribeChiefSeatAction = 'appoint' | 'change' | 'volunteer' | 'waiting' | 'locked' | 'none'
+
+/** One timezone seat card in the Members tab's Chiefs section. */
+export interface TribeChiefSeatCard {
+    region:             string;
+    label:              string;
+    chief:              { character_id: number; character_name: string } | null;
+    action:             TribeChiefSeatAction;
+    /** Waiting offers, shown to whoever seats chiefs. */
+    offer_count:        number;
+    /** ISO date-time a member short of 30 days may volunteer from. */
+    volunteer_from:     string | null;
+}
+
 /** One numbered step in a structure dialog's step strip (StructureSteps). */
 export interface StructureStep {
     label:  string;

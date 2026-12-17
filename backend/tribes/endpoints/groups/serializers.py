@@ -1,5 +1,8 @@
 """Serialize TribeGroup rows for list/detail endpoints."""
 
+from django.db.models import Count
+from django.utils import timezone
+
 from groups.helpers.feature_access import (
     can_use_feature,
     tribe_group_effective_affiliation_ids,
@@ -22,8 +25,10 @@ from tribes.helpers import user_can_manage_group, user_can_view_group_roster
 from tribes.helpers.chief_regions import LABELS as REGION_LABELS, REGIONS
 from tribes.helpers.chiefs import (
     ChiefResolver,
+    can_seat_group_chief,
     group_seats,
     user_is_executor,
+    volunteer_from,
 )
 from tribes.helpers.publishing import (
     KIND_EVENT,
@@ -39,25 +44,40 @@ from tribes.models import (
 )
 
 
-def _pending_region(request_user, tg: TribeGroup) -> str | None:
-    """The seat the viewer volunteered for, if they have a pending offer."""
-    offer = (
+def _pending_offer(request_user, tg: TribeGroup) -> tuple[int, str] | None:
+    """The viewer's pending offer for the group: (id, seat region)."""
+    return (
         TribeChiefVolunteer.objects.filter(
             tribe_group=tg,
             user_id=request_user.pk,
             status=TribeChiefVolunteer.STATUS_PENDING,
         )
-        .values_list("region", flat=True)
+        .values_list("pk", "region")
         .first()
     )
-    return offer
+
+
+def _offer_counts(tg: TribeGroup) -> dict[str, int]:
+    """Waiting offers per seat region."""
+    rows = (
+        TribeChiefVolunteer.objects.filter(
+            tribe_group=tg, status=TribeChiefVolunteer.STATUS_PENDING
+        )
+        .values("region")
+        .annotate(count=Count("id"))
+    )
+    return {row["region"]: row["count"] for row in rows}
 
 
 def serialize_chief_seats(
-    tg: TribeGroup, show_identities: bool, pending_region: str | None = None
+    tg: TribeGroup,
+    show_identities: bool,
+    pending_region: str | None = None,
+    offer_counts: dict[str, int] | None = None,
 ) -> list[TribeGroupChiefSeatSchema]:
     """Every timezone seat, US, EU, AU, filled or open."""
     by_region = {seat.region: seat for seat in group_seats(tg)}
+    offer_counts = offer_counts or {}
     out = []
     for region in REGIONS:
         seat = by_region.get(region)
@@ -72,9 +92,33 @@ def serialize_chief_seats(
                 ),
                 is_open=seat is None,
                 has_volunteered=pending_region == region and seat is None,
+                offer_count=offer_counts.get(region, 0) if seat is None else 0,
             )
         )
     return out
+
+
+def _viewer_chief_flags(request_user, tg: TribeGroup) -> dict:
+    """can_seat_chief, and empty volunteer flags filled in when seats are open."""
+    return {
+        "can_seat_chief": can_seat_group_chief(request_user, tg),
+        "can_volunteer_chief": False,
+        "chief_volunteer_from": None,
+        "chief_offer_id": None,
+    }
+
+
+def _volunteer_flags(request_user, tg: TribeGroup, pending) -> dict:
+    """Whether the viewer may volunteer now, else from when (members only)."""
+    # The rule may_volunteer applies, with one membership lookup.
+    if pending is not None:
+        return {}
+    if not can_use_feature(request_user, "tribes.apply", tribe_group=tg):
+        return {}
+    eligible = volunteer_from(request_user, tg)
+    if eligible is not None and eligible <= timezone.now():
+        return {"can_volunteer_chief": True}
+    return {"chief_volunteer_from": eligible.isoformat() if eligible else None}
 
 
 def effective_allowed_affiliations(
@@ -218,6 +262,8 @@ def serialize_tribe_group(
     can_appoint_chief = False
     has_volunteered = False
     pending_region = None
+    chief = _viewer_chief_flags(request_user, tg)
+    offer_counts = None
     if request_user is not None and getattr(
         request_user, "is_authenticated", False
     ):
@@ -228,8 +274,13 @@ def serialize_tribe_group(
         # A seat is open while any of the three timezones has no chief.
         if len(acting.users) < len(REGIONS) or acting.is_interim:
             can_appoint_chief = user_is_executor(request_user, resolver)
-            pending_region = _pending_region(request_user, tg)
-            has_volunteered = pending_region is not None
+            pending = _pending_offer(request_user, tg)
+            pending_region = pending[1] if pending else None
+            has_volunteered = pending is not None
+            chief["chief_offer_id"] = pending[0] if pending else None
+            chief.update(_volunteer_flags(request_user, tg, pending))
+            if can_appoint_chief or chief["can_seat_chief"]:
+                offer_counts = _offer_counts(tg)
 
     return TribeGroupSchema(
         id=tg.pk,
@@ -241,12 +292,15 @@ def serialize_tribe_group(
         content=tg.content or "",
         discord_channel_id=tg.discord_channel_id,
         chief=chief_ref,
-        chiefs=serialize_chief_seats(tg, show_identities, pending_region),
+        chiefs=serialize_chief_seats(
+            tg, show_identities, pending_region, offer_counts
+        ),
         acting_chief=acting_ref,
         chief_is_interim=acting.is_interim,
         can_appoint_chief=can_appoint_chief,
         can_set_chief=can_manage_structure(request_user),
         has_volunteered=has_volunteered,
+        **chief,
         is_active=tg.is_active,
         member_count=member_count,
         requirements=serialize_requirements(tg),

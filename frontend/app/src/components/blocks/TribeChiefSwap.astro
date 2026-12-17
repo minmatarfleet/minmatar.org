@@ -21,6 +21,8 @@ interface Props {
     empty?:                 boolean;
     /** A "Change chief" button instead of the clickable portrait (seat filled). */
     button?:                boolean;
+    /** Search only the group's active members (the tribe chief seating one). */
+    members_only?:          boolean;
     [propName: string]:     any;
 }
 
@@ -32,6 +34,7 @@ const {
     can_set,
     empty = false,
     button = false,
+    members_only = false,
     ...attributes
 } = Astro.props
 
@@ -43,6 +46,7 @@ const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${q
     tribe_id,
     ...(group_id !== null ? { group_id } : {}),
     ...(region ? { region } : {}),
+    ...(members_only && group_id !== null ? { members: '1' } : {}),
     seat_name,
 })}`)
 const seat_key = group_id !== null
@@ -78,7 +82,7 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
             <Flexblock gap="var(--space-l)">
                 <Flexblock gap="var(--space-3xs)">
                     <h3>{t('tribes.chief.swap_title').replace('{seat}', seat_name)}</h3>
-                    <small class="[ text-muted ]">{t('tribes.chief.swap_hint')}</small>
+                    <small class="[ text-muted ]">{members_only ? t('tribes.chief.seat_member_hint') : t('tribes.chief.swap_hint')}</small>
                 </Flexblock>
 
                 <Flexblock gap="var(--space-2xs)">

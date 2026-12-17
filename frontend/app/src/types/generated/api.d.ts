@@ -11642,6 +11642,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/chief-volunteers/{volunteer_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your own waiting offer to lead a seat. */
+        post: operations["tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/current": {
         parameters: {
             query?: never;
@@ -12116,7 +12133,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage). */
+        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_tribe_chief"];
         post?: never;
         delete?: never;
@@ -12252,7 +12269,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage). */
+        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
         post?: never;
         delete?: never;
@@ -37657,6 +37674,11 @@ export interface components {
             is_open?: boolean;
             /** Label */
             label: string;
+            /**
+             * Offer Count
+             * @default 0
+             */
+            offer_count?: number;
             /** Region */
             region: string;
         };
@@ -37944,16 +37966,30 @@ export interface components {
              */
             can_schedule_fleets?: boolean;
             /**
+             * Can Seat Chief
+             * @default false
+             */
+            can_seat_chief?: boolean;
+            /**
              * Can Set Chief
              * @default false
              */
             can_set_chief?: boolean;
+            /**
+             * Can Volunteer Chief
+             * @default false
+             */
+            can_volunteer_chief?: boolean;
             chief?: components["schemas"]["CharacterRefSchema"] | null;
             /**
              * Chief Is Interim
              * @default false
              */
             chief_is_interim?: boolean;
+            /** Chief Offer Id */
+            chief_offer_id?: number | null;
+            /** Chief Volunteer From */
+            chief_volunteer_from?: string | null;
             /**
              * Chiefs
              * @default []
@@ -67532,6 +67568,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                tribe_group_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -67550,6 +67587,17 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -67777,6 +67825,72 @@ export interface operations {
                 "application/json": components["schemas"]["DiscordChiefActionRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefVolunteerSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                volunteer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

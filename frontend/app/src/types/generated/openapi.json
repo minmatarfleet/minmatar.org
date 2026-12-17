@@ -60713,6 +60713,11 @@
             "title": "Label",
             "type": "string"
           },
+          "offer_count": {
+            "default": 0,
+            "title": "Offer Count",
+            "type": "integer"
+          },
           "region": {
             "title": "Region",
             "type": "string"
@@ -61440,9 +61445,19 @@
             "title": "Can Schedule Fleets",
             "type": "boolean"
           },
+          "can_seat_chief": {
+            "default": false,
+            "title": "Can Seat Chief",
+            "type": "boolean"
+          },
           "can_set_chief": {
             "default": false,
             "title": "Can Set Chief",
+            "type": "boolean"
+          },
+          "can_volunteer_chief": {
+            "default": false,
+            "title": "Can Volunteer Chief",
             "type": "boolean"
           },
           "chief": {
@@ -61459,6 +61474,28 @@
             "default": false,
             "title": "Chief Is Interim",
             "type": "boolean"
+          },
+          "chief_offer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chief Offer Id"
+          },
+          "chief_volunteer_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chief Volunteer From"
           },
           "chiefs": {
             "default": [],
@@ -107557,6 +107594,22 @@
               "title": "Q",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "tribe_group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tribe Group Id"
+            }
           }
         ],
         "responses": {
@@ -107585,6 +107638,18 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -107957,6 +108022,92 @@
           }
         ],
         "summary": "Not now, from the executor's Discord DM (bot).",
+        "tags": [
+          "Tribes - Chiefs",
+          "Tribes - Chiefs"
+        ]
+      }
+    },
+    "/api/tribes/chief-volunteers/{volunteer_id}/withdraw": {
+      "post": {
+        "operationId": "tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "volunteer_id",
+            "required": true,
+            "schema": {
+              "title": "Volunteer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChiefVolunteerSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Withdraw your own waiting offer to lead a seat.",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -110384,7 +110535,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage).",
+        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat).",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -111318,7 +111469,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage).",
+        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat).",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
