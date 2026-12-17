@@ -102,9 +102,10 @@ def _redirect_error(req: oauth.AuthorizeRequest, error: oauth.OAuthError):
     return redirect(f"{req.redirect_uri}?{urlencode(query)}")
 
 
-def _login_redirect(request):
+def _login_redirect(request, fields: dict):
+    # Back to the consent page (a GET, even when the Allow click POSTed).
     # Relative, so discord.views.safe_next_url keeps it (same host).
-    next_url = f"{request.path}?{urlencode(_fields(request.GET))}"
+    next_url = f"{request.path}?{urlencode(fields)}"
     return redirect(f"/oauth2/login/?{urlencode({'next': next_url})}")
 
 
@@ -112,16 +113,16 @@ def _fields(data) -> dict:
     return {f: data.get(f) for f in AUTHORIZE_FIELDS if data.get(f)}
 
 
-def _sign_in_refusal(request, req: oauth.AuthorizeRequest):
+def _sign_in_refusal(request, req: oauth.AuthorizeRequest, fields: dict):
     """Why this pilot can't see the consent page yet, as a response."""
     user = request.user
     if not user.is_authenticated:
-        return _login_redirect(request)
+        return _login_redirect(request, fields)
     if req.wants_admin and not oauth.fresh_login(request):
         # Admin tools need this session to have logged in with Discord in
         # the last few minutes. No logout here: a cross-site GET mustn't be
         # able to sign anyone out; the login replaces the session anyway.
-        return _login_redirect(request)
+        return _login_redirect(request, fields)
     if not oauth.may_sign_in(user):
         reason = "Your account can't use the agent MCP"
     elif req.wants_admin and not oauth.may_use_admin(user):
@@ -145,7 +146,8 @@ def authorize(request):
         return _error_page(request, "Too many attempts.", status=429)
 
     data = request.POST if request.method == "POST" else request.GET
-    req = oauth.AuthorizeRequest(_fields(data))
+    fields = _fields(data)
+    req = oauth.AuthorizeRequest(fields)
     try:
         req.check_client()
     except oauth.OAuthError as e:
@@ -157,7 +159,7 @@ def authorize(request):
         return _redirect_error(req, e)
 
     user = request.user
-    refusal = _sign_in_refusal(request, req)
+    refusal = _sign_in_refusal(request, req, fields)
     if refusal is not None:
         return refusal
 
@@ -171,7 +173,7 @@ def authorize(request):
                 "client_name": req.client.name,
                 "client_registered": req.client.created_at,
                 "admin": req.wants_admin,
-                "fields": _fields(data),
+                "fields": fields,
             },
         )
         response["Content-Security-Policy"] = "frame-ancestors 'none'"

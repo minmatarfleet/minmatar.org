@@ -23,8 +23,8 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 
 | Who | Gate | Tools |
 | --- | --- | --- |
-| Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni) | the feature | `whoami` |
-| Superusers who tick **admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and `agent.mcp.admin`, and the admin kill switch. Wiring the feature to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
+| Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami` |
+| Superusers who tick **admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
 
 Alliance executors and corporation CEOs and directors get their tools in the next phase (#3591).
 
@@ -37,7 +37,7 @@ Deny by default, in one place (`pilot.py`):
   exactly like a call to one that doesn't exist, and is audited as a refusal. So is an argument the tool's schema
   doesn't have.
 - Rights come from the account as it is now. On every request `oauth.authenticate` checks that the account is
-  active and still has `agent.mcp.use`. For an admin sign-in it also checks `agent.mcp.admin`, the admin kill switch
+  active and still has `agent.mcp.use`. For an admin sign-in it also checks `is_superuser`, the admin kill switch
   and the address. Any failure revokes the sign-in. Going On Leave, leaving the alliance or being deactivated ends
   every sign-in at the next call.
 - Five refused calls (`refusals_to_revoke`) within 10 minutes revoke the sign-in: a client that tries what it

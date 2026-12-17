@@ -192,6 +192,7 @@ def allowed_redirect_uri(uri) -> bool:
         parts.scheme == "http"
         and host in LOOPBACK_HOSTS
         and "@" not in parts.netloc
+        and not parts.query
         and not parts.fragment
     )
 
@@ -231,9 +232,11 @@ def may_sign_in(user: User | None) -> bool:
 
 
 def is_admin_user(user: User | None) -> bool:
-    """Admin tools are for superusers, checked here in code. The
-    `agent.mcp.admin` feature can only narrow that: wiring it to a group, or
-    changing its scope in the admin, never gives anyone else admin tools."""
+    """Admin tools are for superusers, checked here in code. Superusers pass
+    every pilot feature (`can_use_feature`), so `agent.mcp.admin` doesn't
+    narrow this today; what it guarantees is that wiring the feature to a
+    group never gives a non-superuser admin tools. The admin kill switch
+    (`AgentPilotSettings.admin_enabled`) is the off switch."""
     return bool(
         user is not None
         and user.is_active
@@ -660,10 +663,10 @@ def revoke_admin_grants(reason: str) -> int:
             scope__contains=SCOPE_ADMIN
         )
     )
-    for grant in grants:
-        if grant.is_admin:
-            revoke_grant(grant, reason)
-    return len(grants)
+    revoked = [grant for grant in grants if grant.is_admin]
+    for grant in revoked:
+        revoke_grant(grant, reason)
+    return len(revoked)
 
 
 def _create_admin_key(grant: AgentGrant) -> AgentKey:

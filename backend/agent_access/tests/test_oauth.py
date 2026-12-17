@@ -104,6 +104,7 @@ class RegistrationTest(PilotTestCase):
             "https://localhost/cb",
             "javascript:alert(1)",
             "http://localhost/cb#frag",
+            "http://localhost/cb?next=1",
         ):
             with self.subTest(uri=uri):
                 self.assertEqual(self.register([uri]).status_code, 400)
@@ -246,6 +247,24 @@ class AuthorizeTest(PilotTestCase):
         self.assertTrue(response["Location"].startswith("/oauth2/login/"))
         # No logout on a GET: a cross-site link can't sign anyone out.
         self.assertIn("_auth_user_id", self.client.session)
+
+    def test_stale_admin_allow_click_comes_back_to_the_consent_page(self):
+        """Allow clicked after the 5 minutes: the login must return to this
+        request, not to an empty one ("Unknown client")."""
+        self.client.force_login(self.superuser())
+        self.age_session_login(6)
+        params = self.authorize_params(self.client_id, scope="pilot admin")
+        response = self.client.post(
+            "/api/agent/oauth/authorize", {**params, "decision": "allow"}
+        )
+        self.assertEqual(response.status_code, 302)
+        login = urlsplit(response["Location"])
+        self.assertEqual(login.path, "/oauth2/login/")
+        next_url = parse_qs(login.query)["next"][0]
+        back = parse_qs(urlsplit(next_url).query)
+        self.assertEqual(back["client_id"], [self.client_id])
+        self.assertEqual(back["scope"], ["pilot admin"])
+        self.assertNotIn("decision", back)
 
     def test_fresh_session_gets_the_admin_consent_page(self):
         self.client.force_login(self.superuser())
