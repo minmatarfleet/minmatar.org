@@ -1,0 +1,115 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { OrderFitting } from '@dtypes/api.minmatar.org'
+import { fit_content_groups, fitting_volume } from '@helpers/order_fits'
+import { number_thousand_separator } from '@helpers/numbers'
+import { get_gates, can } from '@helpers/gates'
+
+interface Props {
+    /** Unique per page: the copy button reads the EFT from this id. */
+    id:         string;
+    hull_name:  string;
+    fitting:    OrderFitting;
+    /** Hulls the m3 and the Jita fitting order are for. */
+    hulls?:     number;
+    /** Open the contents on render (the claim dialog shows them straight away). */
+    open?:      boolean;
+    /** Offer the Jita fitting order. Off inside another form, such as the claim dialog. */
+    jita_order?: boolean;
+}
+
+const {
+    id,
+    hull_name,
+    fitting,
+    hulls = 1,
+    open = false,
+    jita_order = true,
+} = Astro.props
+
+const groups = fit_content_groups(fitting.contents)
+const volume = fitting_volume(fitting.volume_m3, hulls)
+// The Jita fitting order page is for alliance and associate members (FLT-18).
+const can_order_fitting = jita_order && can(await get_gates(Astro), 'market.fitting_buy_orders.create')
+
+import Flexblock from '@components/compositions/Flexblock.astro';
+import FlexInline from '@components/compositions/FlexInline.astro';
+import ItemBadge from '@components/blocks/ItemBadge.astro';
+import Button from '@components/blocks/Button.astro';
+import ClipboardButton from '@components/blocks/ClipboardButton.astro';
+---
+
+<Flexblock gap='var(--space-2xs)' class="[ order-fitting ]" data-order-fitting>
+    <strong class="[ text-highlight ]">{t('industry.orders.fitting_included')}</strong>
+    <p>{t('industry.orders.fitting_deliver').replace('{hull}', hull_name).replace('{fit}', fitting.fit_name || hull_name)}</p>
+    <small class="[ order-fitting__volume ]">
+        {(hulls !== 1 ? t('industry.orders.fitting_volume_plural') : t('industry.orders.fitting_volume_singular'))
+            .replace('{m3}', volume.toLocaleString(lang, { maximumFractionDigits: 1 }))
+            .replace('{count}', number_thousand_separator(hulls, lang))}
+    </small>
+    <FlexInline gap='var(--space-2xs)'>
+        <ClipboardButton id={id} size="sm" text={t('copy_eft')}>{fitting.eft}</ClipboardButton>
+        {can_order_fitting &&
+            <form method="POST" action={translatePath('/market/fitting_orders/new/')}>
+                <input type="hidden" name="lines_json" value="[]" />
+                <input type="hidden" name="custom_eft" value={fitting.eft} />
+                <input type="hidden" name="custom_quantity" value={String(Math.max(1, hulls))} />
+                <Button type="submit" size="sm">{t('industry.orders.fitting_order_jita')}</Button>
+            </form>
+        }
+    </FlexInline>
+    {groups.length > 0 &&
+        <details class="[ order-fitting__contents ]" open={open}>
+            <summary>{t('industry.orders.fit_contents')}</summary>
+            <Flexblock gap='var(--space-xs)' class="[ order-fitting__groups ]">
+                {groups.map(group =>
+                    <Flexblock gap='var(--space-3xs)'>
+                        <small class="[ order-fitting__group ]">{t(`industry.orders.fit_group_${group.group}`)}</small>
+                        <ul class="[ order-fitting__list ]">
+                            {group.rows.map(row =>
+                                <li>
+                                    <ItemBadge
+                                        item_name={row.eve_type_name}
+                                        type_id={row.eve_type_id}
+                                        size={32}
+                                    >
+                                        <small>× {number_thousand_separator(row.quantity, lang)}</small>
+                                    </ItemBadge>
+                                </li>
+                            )}
+                        </ul>
+                    </Flexblock>
+                )}
+            </Flexblock>
+        </details>
+    }
+</Flexblock>
+
+<style lang="scss">
+    .order-fitting__volume,
+    .order-fitting__group {
+        color: var(--faded);
+    }
+
+    .order-fitting__contents {
+        summary {
+            color: var(--faded);
+            cursor: pointer;
+        }
+    }
+
+    .order-fitting__groups {
+        margin-top: var(--space-xs);
+    }
+
+    .order-fitting__list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: var(--space-3xs) var(--space-s);
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+</style>

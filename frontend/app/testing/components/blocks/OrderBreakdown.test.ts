@@ -113,3 +113,58 @@ test("a blocked claim is a disabled item with the reason as its tooltip", async 
   expect(result).toMatch(/<button(?=[^>]*action-menu-item--success)[^>]*disabled/);
   expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(1);
 });
+
+const EFT = "[Rifter, Rifter - Fleet Tackle]\nWarp Disruptor II\n";
+
+const fitted_item = () => item({
+  eve_type_id: 587,
+  eve_type_name: "Rifter",
+  quantity: 20,
+  unassigned_quantity: 20,
+  fitting: {
+    fit_name: "Rifter - Fleet Tackle",
+    eft: EFT,
+    volume_m3: 12.5,
+    contents: [
+      { eve_type_id: 3831, eve_type_name: "Warp Disruptor II", quantity: 1, group: "module" },
+      { eve_type_id: 2185, eve_type_name: "Hammerhead II", quantity: 2, group: "drone" },
+      { eve_type_id: 21894, eve_type_name: "Republic Fleet EMP S", quantity: 3, group: "cargo" },
+    ],
+  },
+});
+
+test("a line with Fitting included keeps the hull and shows the whole fitting", async () => {
+  const result = await render_breakdown({ order_breakdown: [fitted_item()] });
+
+  expect(result).toContain("Rifter");
+  expect(result).toContain("Fitting included");
+  expect(result).toContain("Fitting contents (per ship)");
+  for (const name of ["Warp Disruptor II", "Hammerhead II", "Republic Fleet EMP S"]) {
+    expect(result).toContain(name);
+  }
+  expect(result).toContain("Cargo (loaded charges included)");
+});
+
+test("the fitting shows its m3 for the line's ships and the EFT to copy", async () => {
+  const result = await render_breakdown({ order_breakdown: [fitted_item()] });
+
+  expect(result).toContain("Fitting: 250 m³ for 20 ships (hull not counted)");
+  expect(result).toContain("Copy EFT");
+  expect(result).toContain("[Rifter, Rifter - Fleet Tackle]");
+});
+
+test("claiming says the fitting is part of the delivery", async () => {
+  const result = await render_breakdown({ order_breakdown: [fitted_item()] });
+
+  expect(result).toContain(
+    "You deliver each Rifter fitted with &quot;Rifter - Fleet Tackle&quot;: every module, loaded charge, drone and cargo item below. The fitting is part of the delivery.",
+  );
+  expect(result).toContain("Fitting: 12.5 m³ for 1 ship (hull not counted)");
+});
+
+test("an ordinary line has no fitting", async () => {
+  const result = await render_breakdown({ order_breakdown: [item()] });
+
+  expect(result).not.toContain("Fitting included");
+  expect(result).not.toContain("Fitting contents");
+});

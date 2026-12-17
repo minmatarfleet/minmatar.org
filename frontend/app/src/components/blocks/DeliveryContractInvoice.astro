@@ -85,7 +85,11 @@ import PilotBadge from './PilotBadge.astro';
                 item_name={item?.eve_type_name}
                 type_id={item?.eve_type_id}
                 size={32}
-            />
+            >
+                {item.fitting &&
+                    <small>{t('industry.orders.fitting_included')}</small>
+                }
+            </ItemBadge>
 
             <TextGroup title={t('items_count')}>
                 {(item_count !== 1 ? t('units_plural') : t('units_singular')).replace('{count}', number_thousand_separator(item_count, lang))}

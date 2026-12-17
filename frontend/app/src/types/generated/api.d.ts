@@ -31271,6 +31271,37 @@ export interface components {
             public_short_code: string;
         };
         /**
+         * OrderFitContentResponse
+         * @description One item of a line's fitting, per hull.
+         */
+        OrderFitContentResponse: {
+            /** Eve Type Id */
+            eve_type_id: number;
+            /** Eve Type Name */
+            eve_type_name: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "module" | "drone" | "cargo";
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * OrderFittingResponse
+         * @description The fitting the builder delivers with each hull of a line.
+         */
+        OrderFittingResponse: {
+            /** Contents */
+            contents: components["schemas"]["OrderFitContentResponse"][];
+            /** Eft */
+            eft: string;
+            /** Fit Name */
+            fit_name: string;
+            /** Volume M3 */
+            volume_m3: number;
+        };
+        /**
          * OrderItemAssignmentsBreakdownResponse
          * @description Breakdown per assignment for an order item.
          */
@@ -31285,6 +31316,8 @@ export interface components {
         OrderItemInput: {
             /** Eve Type Id */
             eve_type_id: number;
+            /** Fit Eft */
+            fit_eft?: string | null;
             /** Margin Percent */
             margin_percent?: number | null;
             /** Price Basis */
@@ -31305,6 +31338,11 @@ export interface components {
             eve_type_id: number;
             /** Eve Type Name */
             eve_type_name: string;
+            /**
+             * Fitting Included
+             * @default false
+             */
+            fitting_included?: boolean;
             /** Quantity */
             quantity: number;
             /** Target Unit Price */
@@ -31323,6 +31361,7 @@ export interface components {
             eve_type_id: number;
             /** Eve Type Name */
             eve_type_name: string;
+            fitting?: components["schemas"]["OrderFittingResponse"] | null;
             /** Id */
             id: number;
             /** Quantity */

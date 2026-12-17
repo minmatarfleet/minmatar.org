@@ -77,3 +77,40 @@ test("Create order sends an idempotency key so a repeated submit makes one order
   expect(calls[0][1].idempotency_key).toMatch(/^[0-9a-f]{64}$/);
   expect(calls[1][1].idempotency_key).toBe(calls[0][1].idempotency_key);
 });
+
+test("each order line has a Fitting included box with a place to paste the fit", async () => {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(Page, {
+    request: new Request("http://localhost/industry/orders/create"),
+  });
+  expect(html).toContain("data-fitting-included");
+  expect(html).toContain('x-model="line.fitting_included"');
+  expect(html).toContain('x-model="line.fit_eft"');
+  expect(html).toContain("data-fit-eft");
+});
+
+test("Fitting included sends the fit with the hull line, and a blank fit is left out", async () => {
+  const needed_by = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const eft = "[Typhoon, Brawler]\nLarge Shield Extender II";
+  const container = await AstroContainer.create();
+  vi.mocked(create_order).mockClear();
+  await container.renderToResponse(Page, {
+    request: new Request("http://localhost/industry/orders/create", {
+      method: "POST",
+      body: new URLSearchParams({
+        needed_by,
+        location_id: "1",
+        character_id: "9",
+        contract_to: "Builder",
+        items_json: JSON.stringify([
+          { eve_type_id: 644, quantity: 3, fit_eft: eft },
+          { eve_type_id: 645, quantity: 1, fit_eft: "   " },
+        ]),
+      }),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    }),
+  });
+  const items = vi.mocked(create_order).mock.calls[0][1].items;
+  expect(items[0]).toEqual({ eve_type_id: 644, quantity: 3, fit_eft: eft });
+  expect(items[1]).toEqual({ eve_type_id: 645, quantity: 1 });
+});
