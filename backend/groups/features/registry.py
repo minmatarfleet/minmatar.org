@@ -425,6 +425,27 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         default_auth_group_names=_aff("Technology Team"),
         deny_community_statuses=(),
     ),
+    "agent.mcp.use": FeatureDefinition(
+        code="agent.mcp.use",
+        label="Sign in to the agent MCP",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Connect an AI assistant (Claude) to the pilot's account. What it "
+            "can do is still each tool's own check "
+            "(docs/auth/agent-pilot-sign-in.md)."
+        ),
+        default_affiliation_names=_aff("Alliance", "Associate"),
+    ),
+    "agent.mcp.admin": FeatureDefinition(
+        code="agent.mcp.admin",
+        label="Admin tools in the agent MCP",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Sign in with the admin scope: every Discord, ESI and Reddit "
+            "tool. Superusers only: wire no group."
+        ),
+        deny_community_statuses=(),
+    ),
     "alliance.health": FeatureDefinition(
         code="alliance.health",
         label="View alliance health",

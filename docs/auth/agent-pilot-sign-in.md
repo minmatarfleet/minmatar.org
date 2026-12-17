@@ -1,0 +1,97 @@
+# Pilot sign-in for the agent MCP
+
+Pilots connect Claude to their own Minmatar Fleet account. Claude then gets only the tools that pilot may use, decided
+by the same checks the website uses, on every call. This sits beside the admin-minted agent keys
+([agent-discord-access.md](agent-discord-access.md)): those keep working, unchanged, on their own endpoints.
+
+Issue: #3591. Plan and security review: the "Pilot sign-in for the Minmatar Fleet MCP" doc linked from the issue.
+
+Code: `backend/agent_access/oauth.py` (the authorization server), `oauth_views.py` (its endpoints and the consent
+page), `pilot.py` (the MCP server and its one permission check). Endpoint: `POST https://api.minmatar.org/api/agent/mcp`.
+
+## Connecting
+
+1. In Claude, add a custom connector with the URL `https://api.minmatar.org/api/agent/mcp`.
+2. Claude opens a browser window. Sign in with Discord (the backend login the admin uses), then press **Allow** on the
+   consent page.
+3. Claude's tools are now the ones your roles allow. `whoami` says who it is acting as.
+
+Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` (RFC 9728), registers itself
+(RFC 7591), and signs in with the authorization-code flow and PKCE (OAuth 2.1).
+
+## Who gets what
+
+| Who | Gate | Tools |
+| --- | --- | --- |
+| Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni) | the feature | `whoami` |
+| Superusers who tick **admin tools** on the consent page | `agent.mcp.admin` (superusers only: wire no group) and the admin kill switch | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
+
+Alliance executors and corporation CEOs and directors get their tools in the next phase (#3591).
+
+## How a call is decided
+
+Deny by default, in one place (`pilot.py`):
+
+- Every tool is a `PilotTool` with a `gate`. A tool without one can't be built.
+- `authorize()` decides for both `tools/list` and `tools/call`. A call to a tool the pilot isn't offered looks
+  exactly like a call to one that doesn't exist, and is audited as a refusal. So is an argument the tool's schema
+  doesn't have.
+- Rights come from the account as it is now. On every request `oauth.authenticate` checks that the account is
+  active and still has `agent.mcp.use`. For an admin sign-in it also checks `agent.mcp.admin`, the admin kill switch
+  and the address. Any failure revokes the sign-in. Going On Leave, leaving the alliance or being deactivated ends
+  every sign-in at the next call.
+- Five refused calls (`refusals_to_revoke`) within 10 minutes revoke the sign-in: a client that tries what it
+  wasn't offered isn't kept.
+- Per-pilot limits: `calls_per_minute` and `calls_per_day` on **Agent pilot sign-in settings**.
+- Admin tools run under an `AgentKey` made for that sign-in (`AgentKey.grant`), so the Discord, ESI and Reddit
+  rules, limits and audit tables apply unchanged, counted per sign-in. That key's secret is thrown away, and
+  `keys.authenticate` refuses a sign-in's key on the service endpoints anyway.
+
+`agent_access/tests/test_pilot_permissions.py` holds `PERMISSIONS`, every tool against every role. CI signs each
+role in and checks that it is offered exactly those tools and is refused the rest. A tool missing from the table
+fails the build.
+
+## Tokens and hacked accounts
+
+| | Lifetime | Stored as |
+| --- | --- | --- |
+| Authorization code | 60 seconds, once | SHA-256 hash |
+| Access token (`mfp_…`) | 15 minutes | SHA-256 hash |
+| Refresh token (`mfr_…`) | until the sign-in ends; spent when used | SHA-256 hash |
+| Sign-in (`AgentGrant`) | 30 days; 24 hours with admin tools | — |
+
+- **Exact redirects.** Clients can only register Claude's callbacks (`https://claude.ai/api/mcp/auth_callback`,
+  `https://claude.com/api/mcp/auth_callback`) or plain-http loopback (Claude Code). The authorize request must name
+  one of the client's own, exactly. Until it does, errors are shown on our page and never redirected.
+- **Bound tokens.** Every code is bound to its client, redirect URI, PKCE S256 challenge and resource
+  (`/api/agent/mcp`, RFC 8707). `state` is required.
+- **Reuse is theft.** A code or refresh token used twice revokes the sign-in it made.
+- **Fresh login for admin.** The admin scope needs a Discord login from the last 5 minutes. With an older session,
+  the consent page logs out and sends the pilot through Discord again.
+- **Admin sign-ins are pinned** to the address they signed in from. A call or refresh from any other address
+  revokes the sign-in and its key.
+- **Every sign-in is announced.** The pilot gets a Discord DM (`agent.sign_in`), and an admin sign-in reaches Sentry
+  as an error. Revocations of admin sign-ins reach Sentry too.
+- **The consent page** names the redirect host (not the name the client gave itself), can't be framed, and has a
+  "not you? sign out" link.
+
+## Kill switches and revoking
+
+**Agent pilot sign-in settings** in the admin:
+
+- `enabled`: off by default until launch. Off refuses every sign-in and every pilot token.
+- `admin_enabled`: off by default. Saving it off revokes every admin sign-in.
+
+**Agent sign-ins** lists every sign-in, with actions to revoke the selected ones or every sign-in of those pilots.
+**Agent pilot calls** is the audit log of the pilot endpoint, with refusals marked.
+
+A daily task (`agent_access.tasks.clean_up_agent_sign_ins`) deletes expired codes and tokens, and clients that
+registered but never signed anyone in.
+
+## Launch
+
+1. Deploy, then `manage.py sync_pilot_features` (part of deploy) adds `agent.mcp.use` and `agent.mcp.admin`.
+2. Check the wiring of `agent.mcp.use` under **Groups › Pilot features**. Leave `agent.mcp.admin` with no wiring.
+3. Turn on `enabled`, and `admin_enabled` when superusers should sign in.
+4. Set `AGENT_MCP_BASE_URL` if the API isn't served at `https://api.minmatar.org`: it is the issuer and the resource
+   every token is bound to.

@@ -1,5 +1,7 @@
 # Agent access to Discord
 
+Superusers can also reach these tools by signing in as themselves with the admin scope, instead of with a key: see [agent-pilot-sign-in.md](agent-pilot-sign-in.md).
+
 Claude (in cloud sessions, or Claude Code on a PC) reads and posts in the Discord servers the bot is in through
 an MCP endpoint on the backend. The bot token never leaves production: the agent holds an **agent key** that
 works only on this endpoint, and the backend makes each Discord call itself, through a fixed set of tools.

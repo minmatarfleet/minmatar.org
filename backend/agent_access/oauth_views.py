@@ -1,0 +1,208 @@
+"""HTTP endpoints of the pilot sign-in (see `oauth.py`).
+
+- `GET /.well-known/oauth-protected-resource[/api/agent/mcp]` (RFC 9728)
+- `GET /.well-known/oauth-authorization-server` (RFC 8414)
+- `POST /api/agent/oauth/register` (RFC 7591)
+- `GET|POST /api/agent/oauth/authorize`: the Discord login hop and the
+  consent page
+- `POST /api/agent/oauth/token`, `POST /api/agent/oauth/revoke`
+"""
+
+from __future__ import annotations
+
+import json
+from urllib.parse import urlencode
+
+from django.contrib.auth import logout
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.clickjacking import xframe_options_deny
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.decorators.http import require_GET, require_http_methods
+
+from . import keys, oauth
+from .models import AgentPilotSettings
+
+MAX_BODY_BYTES = 16 * 1024
+AUTHORIZE_FIELDS = (
+    "response_type",
+    "client_id",
+    "redirect_uri",
+    "state",
+    "scope",
+    "code_challenge",
+    "code_challenge_method",
+    "resource",
+)
+
+
+def _json(body: dict, status: int = 200) -> JsonResponse:
+    response = JsonResponse(body, status=status)
+    response["Cache-Control"] = "no-store"
+    response["Pragma"] = "no-cache"
+    return response
+
+
+def _oauth_error(error: oauth.OAuthError) -> JsonResponse:
+    return _json(error.body(), status=error.status)
+
+
+@require_GET
+def protected_resource_metadata(request):
+    return JsonResponse(oauth.protected_resource_metadata())
+
+
+@require_GET
+def authorization_server_metadata(request):
+    return JsonResponse(oauth.authorization_server_metadata())
+
+
+def _enabled() -> bool:
+    return AgentPilotSettings.get().enabled
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def register(request):
+    if not _enabled():
+        return _json({"error": "temporarily_unavailable"}, status=503)
+    ip = keys.client_ip(request)
+    if oauth.ip_limited("register", ip, oauth.REGISTER_PER_HOUR, 3600):
+        return _json({"error": "slow_down"}, status=429)
+    if len(request.body) > MAX_BODY_BYTES:
+        return HttpResponse(status=413)
+    try:
+        payload = json.loads(request.body or b"")
+    except (ValueError, UnicodeDecodeError):
+        return _json({"error": "invalid_client_metadata"}, status=400)
+    try:
+        client = oauth.register_client(payload, ip)
+    except oauth.OAuthError as e:
+        return _oauth_error(e)
+    return _json(oauth.client_registration_response(client), status=201)
+
+
+def _error_page(request, message: str, status: int = 400):
+    response = render(
+        request,
+        "agent_access/sign_in_error.html",
+        {"message": message},
+        status=status,
+    )
+    response["Content-Security-Policy"] = "frame-ancestors 'none'"
+    return response
+
+
+def _redirect_error(req: oauth.AuthorizeRequest, error: oauth.OAuthError):
+    query = {"error": error.error, "iss": oauth.issuer()}
+    if error.description:
+        query["error_description"] = error.description
+    if req.state:
+        query["state"] = req.state
+    return redirect(f"{req.redirect_uri}?{urlencode(query)}")
+
+
+def _login_redirect(request):
+    # Relative, so discord.views.safe_next_url keeps it (same host).
+    next_url = f"{request.path}?{urlencode(_fields(request.GET))}"
+    return redirect(f"/oauth2/login/?{urlencode({'next': next_url})}")
+
+
+def _fields(data) -> dict:
+    return {f: data.get(f) for f in AUTHORIZE_FIELDS if data.get(f)}
+
+
+@never_cache
+@xframe_options_deny
+@csrf_protect
+@require_http_methods(["GET", "POST"])
+def authorize(request):
+    if not _enabled():
+        return _error_page(request, "Sign-in is switched off.", status=503)
+    ip = keys.client_ip(request)
+    if oauth.ip_limited("authorize", ip, oauth.AUTHORIZE_PER_MINUTE, 60):
+        return _error_page(request, "Too many attempts.", status=429)
+
+    data = request.POST if request.method == "POST" else request.GET
+    req = oauth.AuthorizeRequest(_fields(data))
+    try:
+        req.check_client()
+    except oauth.OAuthError as e:
+        # Never redirect to an unverified URI: show the error here.
+        return _error_page(request, e.description or e.error)
+    try:
+        req.check_rest()
+    except oauth.OAuthError as e:
+        return _redirect_error(req, e)
+
+    user = request.user
+    if not user.is_authenticated:
+        return _login_redirect(request)
+    if req.wants_admin and not oauth.fresh_login(user):
+        # Admin tools need a Discord login from the last few minutes.
+        logout(request)
+        return _login_redirect(request)
+    if not oauth.may_sign_in(user):
+        return _redirect_error(
+            req,
+            oauth.OAuthError(
+                "access_denied", "Your account can't use the agent MCP"
+            ),
+        )
+    if req.wants_admin and not oauth.may_use_admin(user):
+        return _redirect_error(
+            req,
+            oauth.OAuthError(
+                "access_denied", "Admin tools aren't available to you"
+            ),
+        )
+
+    if request.method == "GET":
+        response = render(
+            request,
+            "agent_access/consent.html",
+            {
+                "pilot": user,
+                "host": req.redirect_host,
+                "client_name": req.client.name,
+                "admin": req.wants_admin,
+                "fields": _fields(data),
+            },
+        )
+        response["Content-Security-Policy"] = "frame-ancestors 'none'"
+        return response
+
+    if request.POST.get("decision") != "allow":
+        return _redirect_error(
+            req, oauth.OAuthError("access_denied", "The pilot said no")
+        )
+    code = oauth.issue_code(req, user, ip)
+    query = {"code": code, "state": req.state, "iss": oauth.issuer()}
+    return redirect(f"{req.redirect_uri}?{urlencode(query)}")
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def token(request):
+    if not _enabled():
+        return _json({"error": "temporarily_unavailable"}, status=503)
+    ip = keys.client_ip(request)
+    if oauth.ip_limited("token", ip, oauth.TOKEN_PER_MINUTE, 60):
+        return _json({"error": "slow_down"}, status=429)
+    grant_type = request.POST.get("grant_type")
+    try:
+        if grant_type == "authorization_code":
+            return _json(oauth.exchange_code(request.POST, ip))
+        if grant_type == "refresh_token":
+            return _json(oauth.refresh(request.POST, ip))
+        raise oauth.OAuthError("unsupported_grant_type")
+    except oauth.OAuthError as e:
+        return _oauth_error(e)
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def revoke(request):
+    oauth.revoke_token(request.POST.get("token") or "")
+    return _json({})
