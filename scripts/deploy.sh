@@ -14,6 +14,11 @@
 # task it doesn't know drops the message, so a task added in this release must
 # not reach the queues before the workers that run it are up.
 #
+# The env files (.env, bot/.env, frontend/.env) are written from Doppler
+# first, with the read-only tokens in DOPPLER_TOKEN_DIR
+# (docs/operations/access-and-secrets.md). If Doppler can't be reached, the
+# files already on disk are used.
+#
 # On failure, the reason is written to DEPLOY_STATUS_FILE; the workflow posts
 # it to Discord.
 set -euo pipefail
@@ -30,6 +35,13 @@ PRE_STOP_HOOK="touch /tmp/drain && sleep 20"
 # Migrations have already run, so a new container only has to boot.
 HEALTHY_TIMEOUT=180
 ROLLOUT_SERVICES=(app frontend rust)
+DOPPLER_TOKEN_DIR="${DOPPLER_TOKEN_DIR:-/etc/doppler}"
+# Doppler project -> the env file Compose reads.
+DOPPLER_ENV_FILES=(
+    "minmatar-backend:.env"
+    "minmatar-bot:bot/.env"
+    "minmatar-frontend:frontend/.env"
+)
 
 step=""
 released=()
@@ -46,6 +58,7 @@ report_failure() {
     fi
     local reason
     case "$step" in
+        secrets) reason="A secret in Doppler can't be written to an env file (see the deploy log for its name). Nothing was changed. $still_up" ;;
         install) reason="docker-rollout could not be installed. Nothing was changed. $still_up" ;;
         build) reason="The images did not build. Nothing was changed. $still_up" ;;
         migrate) reason="Migrations failed. $still_up A MySQL migration that stopped partway is not rolled back, so check the schema." ;;
@@ -74,6 +87,12 @@ install_rollout() {
     chmod +x "$plugin.tmp"
     mv "$plugin.tmp" "$plugin"
 }
+
+step=secrets
+for entry in "${DOPPLER_ENV_FILES[@]}"; do
+    python3 "$(dirname "$0")/env_from_doppler.py" \
+        "$DOPPLER_TOKEN_DIR/${entry%%:*}.token" "${entry#*:}"
+done
 
 step=install
 install_rollout

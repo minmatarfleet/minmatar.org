@@ -11,6 +11,7 @@ The script runs against a stand-in ``docker`` that records each call and
 answers the few queries the script makes.
 """
 
+import json
 import os
 import shutil
 import stat
@@ -45,6 +46,8 @@ def _is_worker(service: dict) -> bool:
 SERVICES = list(_prod_services())
 WORKERS = [name for name, svc in _prod_services().items() if _is_worker(svc)]
 
+DOPPLER_PROJECTS = ("minmatar-backend", "minmatar-bot", "minmatar-frontend")
+
 FAKE_DOCKER = """#!/usr/bin/env bash
 echo "$*" >> "$DOCKER_LOG"
 case "$*" in
@@ -68,7 +71,7 @@ def _executable(path: Path, text: str) -> None:
 @skipUnless(shutil.which("bash"), "needs bash")
 class DeployOrderTests(SimpleTestCase):
     def deploy(
-        self, fail_rollout=False, fail_tasks=False
+        self, fail_rollout=False, fail_tasks=False, doppler_secrets=None
     ) -> tuple[list[str], str]:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -82,6 +85,19 @@ class DeployOrderTests(SimpleTestCase):
             _executable(plugins / "docker-rollout", "#!/bin/sh\n")
             log = tmp / "docker.log"
             status = tmp / "status"
+            tokens = tmp / "doppler-tokens"
+            tokens.mkdir()
+            if doppler_secrets is not None:
+                (tmp / "bot").mkdir()
+                (tmp / "frontend").mkdir()
+                for project in DOPPLER_PROJECTS:
+                    (tokens / f"{project}.token").write_text("dp.st.test\n")
+                _executable(
+                    bin_dir / "doppler",
+                    "#!/usr/bin/env bash\n"
+                    'echo "doppler $*" >> "$DOCKER_LOG"\n'
+                    f"cat <<'JSON'\n{json.dumps(doppler_secrets)}\nJSON\n",
+                )
             env = {
                 **os.environ,
                 "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
@@ -92,6 +108,7 @@ class DeployOrderTests(SimpleTestCase):
                 "FAIL_ROLLOUT": "1" if fail_rollout else "",
                 "FAIL_TASKS": "1" if fail_tasks else "",
                 "KEEP_IMAGES": "1",
+                "DOPPLER_TOKEN_DIR": str(tokens),
             }
             subprocess.run(
                 ["bash", str(DEPLOY)],
@@ -163,3 +180,24 @@ class DeployOrderTests(SimpleTestCase):
         self.assertEqual(self.started(calls), [])
         self.assertIn("Celery tasks did not load", reason)
         self.assertIn("Nothing was replaced", reason)
+
+    def test_env_files_come_from_doppler_before_the_build(self):
+        calls, _ = self.deploy(doppler_secrets={"SECRET_KEY": "abc"})
+        downloads = [
+            i for i, c in enumerate(calls) if c.startswith("doppler ")
+        ]
+        build = calls.index("compose build")
+        self.assertEqual(len(downloads), len(DOPPLER_PROJECTS))
+        self.assertLess(max(downloads), build)
+
+    def test_a_value_doppler_cant_write_stops_the_deploy(self):
+        calls, reason = self.deploy(doppler_secrets={"SECRET_KEY": "a$b"})
+        self.assertNotIn("compose build", calls)
+        self.assertEqual(self.started(calls), [])
+        self.assertIn("can't be written to an env file", reason)
+        self.assertIn("Nothing was changed", reason)
+
+    def test_no_tokens_deploys_with_the_files_on_disk(self):
+        calls, reason = self.deploy()
+        self.assertIn("compose build", calls)
+        self.assertEqual(reason, "")
