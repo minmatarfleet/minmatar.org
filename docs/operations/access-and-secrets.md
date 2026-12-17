@@ -22,7 +22,7 @@ Who can reach what in production, where each kind of secret lives, how secrets a
 | Backup key holders | The offline restore credential and private decryption key ([backups.md](backups.md)) | The IT owner names at least one besides themselves |
 | Feature teams (people team, recruiters, FCs, chiefs) | Website permissions for their features only, mostly through Discord roles ([discord-groups.md](../auth/discord-groups.md)) | Their team lead, through the usual role flow |
 | Leadership dashboards | Metabase accounts, read-only on production data | The IT owner |
-| Website deploy account | Its forced-command gate on the server, nothing else | Its key is the `UBUNTU_SSH_KEY` GitHub secret |
+| Website deploy account | Its forced-command gate on the server, nothing else | Its key is `UBUNTU_SSH_KEY` in Doppler `minmatar-ci`, synced to GitHub |
 | Amamake deploy account | Its own forced-command gate, nothing else | Its key is held by the Amamake hub's maintainers |
 | Doppler members | The IT owner (Owner) and one deputy (Admin). On the free plan every member can read every config, so nobody else joins until the alliance moves to a plan with roles | The IT owner |
 | AI agents | What the person directing them has, through that person's device and accounts; MCP access on the API by key or by a pilot's own sign-in ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md)) | The person they act for; agent keys are listed in Django admin |
@@ -36,7 +36,8 @@ Who can reach what in production, where each kind of secret lives, how secrets a
 | Bot token and its API token | Doppler `minmatar-bot` `prd`, written to `bot/.env` (shape in `bot/.env.example`) | `bot` |
 | Website secrets: the shared secret, Sentry, Turso, web push (VAPID) keys | Doppler `minmatar-frontend` `prd`, written to `frontend/.env` (shape in `frontend/.env.example`) and passed to the build as a Compose secret | `frontend` |
 | The server's Doppler tokens: one read-only service token per `prd` config | `/etc/doppler/<project>.token`, root-owned, readable by the deploy account only | `scripts/deploy.sh` |
-| Deploy: the server's address, the deploy account's name and key, the Discord webhook for deploy failures | GitHub Actions secrets `UBUNTU_HOST`, `UBUNTU_USERNAME`, `UBUNTU_SSH_KEY`, `DISCORD_WEBHOOK` | `.github/workflows/deployment.yml` |
+| A standing Doppler admin token, so agents on the server can change secrets | A root-only file on the server (the path is in the private access-review runbook) | AI agents working through the IT owner's device, with the IT owner's approval for production changes |
+| Deploy: the server's address, the deploy account's name and key, the Discord webhook for deploy failures | Doppler `minmatar-ci` `prd` (`UBUNTU_HOST`, `UBUNTU_USERNAME`, `UBUNTU_SSH_KEY`, `DISCORD_WEBHOOK`), synced by Doppler to the repository's GitHub Actions secrets | `.github/workflows/deployment.yml` |
 | Backup upload credential and the encryption public key | The backup config on the server, readable only by the job's account | The host backup jobs ([backups.md](backups.md)) |
 | Backup restore credential and decryption private key | Offline, with the key holders. Never on the server, in CI or here | Restores ([restore-runbook.md](restore-runbook.md)) |
 | MariaDB root and service users, ProxySQL admin | The server, root only | The host |
@@ -51,10 +52,10 @@ Each Doppler project also has a `dev` config for local work; nothing in `dev` is
 | --- | --- | --- |
 | Any secret | At once, if it may have leaked (a commit, a screenshot, a paste, a lost device) | Treat it as a SEV1 ([incident-response.md](incident-response.md)): revoke or replace it at its source, update it in Doppler, redeploy, then look for misuse |
 | Secrets a leaver could have seen | When someone with that access leaves | The offboarding checklist below |
-| The deploy key | Yearly, and after any change of who administers GitHub | New key pair; the public half into the deploy account's restricted line on the server, the private half into `UBUNTU_SSH_KEY`; run a deploy; remove the old line |
+| The deploy key | Yearly, and after any change of who administers GitHub | New key pair; the public half into the deploy account's restricted line on the server, the private half into `UBUNTU_SSH_KEY` in Doppler `minmatar-ci` (upload it from a JSON file: `doppler secrets set` from stdin drops the key's final newline, which OpenSSH needs); let the sync reach GitHub; run a deploy; remove the old line |
 | Backup credentials and keys | Periodically, and when a key holder changes | [backups.md](backups.md) |
 | Discord bot token, EVE SSO and OAuth app secrets | When someone with developer-app access leaves, or on suspicion | Regenerate in the provider's developer portal, update it in Doppler, redeploy |
-| The server's Doppler tokens | When someone with root on the server leaves, or on suspicion | Create a new read-only service token for the config in Doppler, replace the file in `/etc/doppler`, revoke the old token |
+| The server's Doppler tokens | When someone with root on the server leaves, or on suspicion | Create a new read-only service token for the config in Doppler, replace the file in `/etc/doppler`, revoke the old token. Replace the admin token the same way, from the IT owner's Doppler account |
 | Django `SECRET_KEY` | Only on suspicion | Changing it signs every pilot out |
 
 After rotating, record what changed and when in the private operations log.
@@ -68,7 +69,9 @@ Doppler holds the production app secrets, one project per env file, each with a 
 
 Each generated file starts with a header saying it comes from Doppler. If Doppler can't be reached, the deploy goes on with the files already on disk. Values with a double quote, `#` or a space are written in single quotes. Compose and the website build would read a value with a single quote, `$`, a backslash, a newline or leading or trailing spaces differently, so the deploy stops before building and names the secret. Fix it in Doppler and deploy again.
 
-AI agents get Doppler access the same way machines do: a read-only service token for the configs their job needs, used with `doppler run` so values reach programs without being printed. No agent holds a token that can read or change `prd`; production secret changes go through a person ([reversibility.md](reversibility.md)).
+The deploy secrets for GitHub Actions live in `minmatar-ci` `prd`, and Doppler's GitHub sync copies them into the repository's Actions secrets, so the workflow reads them as before. Change them in Doppler, not in GitHub: the next sync overwrites GitHub.
+
+AI agents reach Doppler through the server: the standing admin token there lets them add and change secrets, and they work by name, never printing values (`doppler run`, `doppler secrets download` into a file, `doppler secrets set` from a file). A change to a `prd` secret is a production change, so the IT owner approves it first, as with any other ([reversibility.md](reversibility.md)). The monthly access review checks the token files' modes and the workplace's members and tokens.
 
 ## Offboarding
 
