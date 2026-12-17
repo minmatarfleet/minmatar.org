@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-17 — Closing rule: close when truly solved, never early
+
+**Category:** pulse.technology (one ticket closed on the maintainer's word)
+**Verdict:** closed
+**Discord:** closing notice only
+
+**Symptom vs cause:** A tribe-access ticket had its explanation and auto-close notice, then a maintainer posted a message with no text (a reply to a message the bot can't see). The loop treated it as a new post and left the ticket open for a day waiting on a decision. The maintainer confirmed it should close and asked for a clear rule.
+**Durable rule:** close when all four "truly solved" checks hold (delivered, nothing pending on a person, the opener is done, not flagged); an empty message from a maintainer doesn't reset the clock. The auto-close notice promises 24 hours, so close at 24, not earlier.
+**Skill update:** added "Closing: only when truly solved" under Discord reply.
+
 ## 2026-12-17 — Hourly triage: corp Reddit posts not seen; SRP refused on a coalition-run fleet
 
 **Category:** pulse.technology (three tickets; one follow-up had no text and got no reply)
