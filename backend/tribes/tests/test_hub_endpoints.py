@@ -163,7 +163,7 @@ class TribeGroupRosterTestCase(TestCase):
             response.json()[0]["primary_character_name"], "Dread Main"
         )
 
-    def test_hidden_roster_strips_chief_from_public_group(self):
+    def test_hidden_roster_still_names_the_chief(self):
         TribeGroupChief.objects.create(
             tribe_group=self.group, region="US", user=self.member
         )
@@ -175,8 +175,17 @@ class TribeGroupRosterTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertTrue(data["roster_hidden"])
-        self.assertIsNone(data["chief"])
+        # The chief is public so pilots know who to ask; members stay
+        # hidden (the roster itself is still refused below).
+        self.assertEqual(data["chief"]["character_name"], "Dread Main")
+        self.assertEqual(
+            data["chiefs"][0]["chief"]["character_name"], "Dread Main"
+        )
         self.assertGreaterEqual(data["member_count"], 1)
+        roster = self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}/roster"
+        )
+        self.assertIn(roster.status_code, (401, 403))
 
         token = make_token(self.member)
         member_response = self.client.get(

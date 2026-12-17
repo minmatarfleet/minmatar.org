@@ -28,6 +28,7 @@ from eveonline.helpers.characters.identity import (
 from eveonline.models import EveCharacter
 from fleets.endpoints.helpers import is_strategic_fc
 from groups.helpers.feature_access import can_use_feature
+from tribes.helpers.group_code import CAPITAL_GROUP_CODES
 from tribes.models import TribeGroupMembership
 from voice import channels, tickers
 from voice.models import (
@@ -39,7 +40,6 @@ from voice.models import (
 )
 
 RECORD_VERSION = 1
-CAPITALS_TRIBE_SLUG = "capitals"
 
 REASON_OK = "ok"
 REASON_BANNED = "banned"
@@ -171,13 +171,14 @@ def is_exempt(character_id: int, now=None) -> bool:
     )
 
 
-def _in_capitals_tribe(user) -> bool:
+def _in_capital_group(user) -> bool:
+    """An active member of a capital hull group, whichever tribe holds it."""
     return TribeGroupMembership.objects.filter(
         user=user,
         status=TribeGroupMembership.STATUS_ACTIVE,
         tribe_group__is_active=True,
         tribe_group__tribe__is_active=True,
-        tribe_group__tribe__slug=CAPITALS_TRIBE_SLUG,
+        tribe_group__code__in=CAPITAL_GROUP_CODES,
     ).exists()
 
 
@@ -193,7 +194,7 @@ def standing_access(user) -> dict[str, bool]:
     return {
         "community": can_use_feature(user, "voice.join"),
         "commander": can_use_feature(user, "voice.commander"),
-        "capitals": _in_capitals_tribe(user),
+        "capitals": _in_capital_group(user),
         "admin": can_use_feature(user, "voice.admin") or is_strategic_fc(user),
     }
 

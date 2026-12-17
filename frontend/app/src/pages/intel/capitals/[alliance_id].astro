@@ -191,8 +191,8 @@ const chip_groups = [
                                     {row.view === 'moved' && <small class="[ capital-pilots__sub ]">{row.pilot.alliance_name ?? t('capital_intel.no_alliance')}</small>}
                                 </td>
                                 <td>{row.hulls.map(hull => t(`capital_intel.hull.${hull.key}`)).join(', ')}</td>
-                                <td data-sort-last={row.pilot.last_capital_at ?? ''}>{month_label(row.pilot.last_capital_at)}</td>
-                                <td data-sort-seen={row.pilot.last_active_month ?? ''}>{month_label(row.pilot.last_active_month)}</td>
+                                <td data-sort-last={row.pilot.last_capital_at ?? ''}>{month_label(lang, row.pilot.last_capital_at)}</td>
+                                <td data-sort-seen={row.pilot.last_active_month ?? ''}>{month_label(lang, row.pilot.last_active_month)}</td>
                                 <td>{row.pilot.time_zone ?? '—'}</td>
                             </tr>
                         )}

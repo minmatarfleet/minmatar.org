@@ -242,6 +242,8 @@ If a prior attempt failed on `Data too long for column 'reason'`, re-run with `"
 
 ## Capitals reference
 
+The capital groups sit in the Combat tribe since December 2026; their codes still start with `capitals.` (docs/tribes/moving-groups.md).
+
 | Code | Typical qualifying hulls (confirm in prod) |
 |------|--------------------------------------------|
 | `capitals.dreads` | Revelation, Revelation Navy Issue, Zirnitra |

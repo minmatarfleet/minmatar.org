@@ -17,8 +17,6 @@ const {
     external_killmail_link,
 } = Astro.props
 
-console.log(fleet)
-
 const SRP_FORM_PARTIAL_URL = translatePath(`/partials/srp_form_component`)
 
 import { query_string } from '@helpers/string';
@@ -36,6 +34,7 @@ import Wrapper from "@components/compositions/Wrapper.astro";
 import StylessButton from '@components/blocks/StylessButton.astro';
 import CharacterCard from '@components/blocks/CharacterCard.astro';
 import CorporationBadge from '@components/blocks/CorporationBadge.astro';
+import Tag from '@components/blocks/Tag.astro';
 
 import StratopIcon from '@components/icons/StratopIcon.astro';
 import NonStrategicIcon from '@components/icons/NonStrategicIcon.astro';
@@ -128,6 +127,9 @@ import NpsiIcon from '@components/icons/NpsiIcon.astro';
         >
             <Flexblock gap='var(--space-3xs)'>
                 <h4>{t('fleet')} {fleet.id}</h4>
+                {fleet.in_fleet &&
+                    <Tag text={t('srp_in_fleet')} color="green" narrow class="w-fit" />
+                }
                 <small>{format_date_time(lang, fleet.start_time)}</small>
                 <CorporationBadge
                     corporation={{

@@ -704,6 +704,7 @@ export const killmail_rifter_loss: KillmailAnalysis = {
             type: 'strategic',
             start_time: '2026-10-14T18:00:00Z',
             objective: 'Defend the Amamake TCU timer against the Stainwagon coalition.',
+            in_fleet: true,
             fleet_commander: {
                 character_id: 2112954533,
                 character_name: 'Rattini Pilot',
@@ -716,6 +717,7 @@ export const killmail_rifter_loss: KillmailAnalysis = {
             type: 'non_strategic',
             start_time: '2026-10-14T19:30:00Z',
             objective: 'Frigate roam through Auga and Hek.',
+            in_fleet: false,
             fleet_commander: {
                 character_id: 2112954534,
                 character_name: 'Hek Roamer',

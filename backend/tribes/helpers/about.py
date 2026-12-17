@@ -40,6 +40,7 @@ from eveonline.models.characters import EvePlayer
 from eveuniverse.models import EveSolarSystem, EveType
 from fleets.models import EveFleetInstanceMember
 from market.helpers.pricing import get_prices_by_type_id
+from tribes.helpers.group_code import CAPITAL_GROUP_CODES
 from tribes.helpers.growth import (
     group_membership_growth,
     tribe_membership_growth,
@@ -583,9 +584,10 @@ def compute_tribe_about(
         "capitals": None,
         "supply": None,
     }
-    if tribe.slug == "capitals":
-        payload["capitals"] = capitals_block(groups, now) or None
-    elif tribe.slug == "supply":
+    capital_groups = [g for g in groups if g.code in CAPITAL_GROUP_CODES]
+    if capital_groups:
+        payload["capitals"] = capitals_block(capital_groups, now) or None
+    if tribe.slug == "supply":
         payload["supply"] = supply_block(groups, now) or None
     return payload
 

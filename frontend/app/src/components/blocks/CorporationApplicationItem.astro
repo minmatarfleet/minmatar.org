@@ -95,6 +95,7 @@ import Tag from '@components/blocks/Tag.astro';
                             action_label: ${JSON.stringify(t('deny_application_dialog_title'))},
                             target: ${JSON.stringify(application.character_name)},
                             consequence: ${JSON.stringify(t('deny_application_dialog_text'))},
+                            accept_disabled: true,
                             partial: '${translatePath('/partials/dialog_with_application/')}?${query_string({
                                 character: JSON.stringify({
                                     character_id: application.character_id,

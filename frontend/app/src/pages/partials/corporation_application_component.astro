@@ -29,6 +29,7 @@ import {
     transfer_corporation_application,
 } from '@helpers/api.minmatar.org/applications'
 import { query_string } from '@helpers/string'
+import { application_rejection_from_form } from '@helpers/corporations/application_rejection'
 
 let application_action_error
 let action
@@ -49,7 +50,11 @@ if (Astro.request.method === "POST") {
                 Astro.url.searchParams.get('confirm_flags') === 'true',
             )
         } else if (action == 'deny') {
-            await reject_corporation_applications(auth_token as string, corporation_id, application_id)
+            const form = await Astro.request.formData()
+            const rejection = application_rejection_from_form(form.get('data'))
+            if (!rejection)
+                throw new Error(t('applications.rejection.reason_required'))
+            await reject_corporation_applications(auth_token as string, corporation_id, application_id, rejection)
         } else if (action == 'transfer') {
             const target_corporation = JSON.parse(
                 Astro.url.searchParams.get('target_corporation') as string

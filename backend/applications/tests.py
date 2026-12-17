@@ -13,7 +13,10 @@ from django.utils.dateparse import parse_datetime
 from esi.models import Token
 
 from app.test import TestCase
-from applications.discord import notify_application_transferred
+from applications.discord import (
+    application_rejected_message,
+    notify_application_transferred,
+)
 from applications.joined import accept_applications_of_members
 from applications.l3arn import (
     L3ARN_APPLICATION_DESCRIPTION_MAX_LENGTH,
@@ -57,6 +60,8 @@ remove_alliance_application_permissions = importlib.import_module(
 ).remove_alliance_application_permissions
 
 BASE_URL = "/api/applications/"
+# What the website sends when a reviewer rejects (#3539).
+REJECT_BODY = {"reason": "no_reply", "note": ""}
 
 
 def _recruiting_corporation(**fields):
@@ -463,6 +468,8 @@ class EveCorporationApplicationTestCase(TestCase):
         for verb in ("accept", "reject"):
             response = self.client.post(
                 f"{BASE_URL}corporations/123/applications/{application.id}/{verb}",
+                REJECT_BODY,
+                content_type="application/json",
                 HTTP_AUTHORIZATION=f"Bearer {self.token}",
             )
             self.assertEqual(response.status_code, 400)
@@ -503,6 +510,8 @@ class EveCorporationApplicationTestCase(TestCase):
         self.user.user_permissions.add(permission)
         response = self.client.post(
             f"{BASE_URL}corporations/{corporation.corporation_id}/applications/{application.id}/reject",
+            REJECT_BODY,
+            content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 200)
@@ -521,6 +530,8 @@ class EveCorporationApplicationTestCase(TestCase):
 
         response = self.client.post(
             f"{BASE_URL}corporations/{corporation.corporation_id}/applications/{application.id}/reject",
+            REJECT_BODY,
+            content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(response.status_code, 403)
@@ -863,8 +874,7 @@ class EveCorporationApplicationSignalTest(TestCase):
             callback()
         self.discord_mock.create_message.assert_called_once_with(
             channel_id=777,
-            message=":bangbang: Your application has been rejected, "
-            "please contact your recruiter for more information",
+            message=application_rejected_message(),
         )
         self.discord_mock.close_thread.assert_called_once_with(channel_id=777)
         self.discord_mock.create_forum_thread.assert_not_called()
@@ -1479,6 +1489,8 @@ class ApplicationCrawlFindingsTest(TestCase):
         for action in ("accept", "reject"):
             response = self.client.post(
                 f"{BASE_URL}corporations/123/applications/999999/{action}",
+                REJECT_BODY,
+                content_type="application/json",
                 HTTP_AUTHORIZATION=f"Bearer {self.token}",
             )
             self.assertEqual(response.status_code, 404, action)
@@ -1501,6 +1513,8 @@ class ApplicationCrawlFindingsTest(TestCase):
                 response = self.client.post(
                     f"{BASE_URL}corporations/123/applications/"
                     f"{application.id}/{action}",
+                    REJECT_BODY,
+                    content_type="application/json",
                     HTTP_AUTHORIZATION=f"Bearer {self.token}",
                 )
             self.assertEqual(response.status_code, 200, action)

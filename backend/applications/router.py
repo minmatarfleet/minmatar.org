@@ -1,12 +1,12 @@
 import logging
 from datetime import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 from ninja import Router
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -75,6 +75,27 @@ class CorporationApplicationDetailResponse(CorporationApplicationResponse):
     updated_at: datetime
     characters: List[CorporationApplicationCharacterResponse]
     discord_thread: Optional[int]
+    # Reviewers only: None for the applicant (#3539).
+    rejection_reason: Optional[str] = None
+    rejection_note: Optional[str] = None
+
+
+RejectionReason = Literal[
+    tuple(
+        code for code, _ in EveCorporationApplication.REJECTION_REASON_CHOICES
+    )
+]
+
+
+class RejectCorporationApplicationRequest(BaseModel):
+    """Why the reviewer rejected it. Stored for reviewers only: the
+    applicant's Discord notice and own view never show it."""
+
+    reason: RejectionReason
+    note: str = Field(
+        default="",
+        max_length=EveCorporationApplication.REJECTION_NOTE_MAX_LENGTH,
+    )
 
 
 class CorporationApplicationRequest(BaseModel):
@@ -285,6 +306,9 @@ def get_corporation_application_by_id(
         }
         for c in characters
     ]
+    # The applicant never sees why they were rejected, even when they also
+    # review this corporation's applications.
+    show_rejection = not is_applicant
     return {
         "status": application.status,
         "application_id": application.id,
@@ -295,6 +319,12 @@ def get_corporation_application_by_id(
         "updated_at": application.updated_at,
         "discord_thread": application.discord_thread_id,
         "characters": character_list,
+        "rejection_reason": (
+            application.rejection_reason or None if show_rejection else None
+        ),
+        "rejection_note": (
+            application.rejection_note or None if show_rejection else None
+        ),
     }
 
 
@@ -365,7 +395,10 @@ def accept_corporation_application(
     },
 )
 def reject_corporation_application(
-    request, corporation_id: int, application_id: int
+    request,
+    corporation_id: int,
+    application_id: int,
+    payload: RejectCorporationApplicationRequest,
 ):
     if not can_review_corporation_applications(request.user, corporation_id):
         return 403, {
@@ -381,6 +414,8 @@ def reject_corporation_application(
             }
         application.status = "rejected"
         application.processed_by = request.user
+        application.rejection_reason = payload.reason
+        application.rejection_note = payload.note.strip()
         application.save()
 
     logger.info(
