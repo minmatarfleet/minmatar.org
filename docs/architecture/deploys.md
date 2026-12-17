@@ -13,12 +13,13 @@ The runner only connects when the server presents the ECDSA host key pinned in `
 1. Installs the [`docker rollout`](https://github.com/wowu/docker-rollout) CLI plugin (pinned version and checksum) if it is missing.
 2. Builds every image while the old containers keep serving.
 3. Runs `migrate` and `sync_pilot_features` in a one-off `app` container. The old containers keep serving. If this fails, the deploy stops before any container is replaced.
-4. Replaces `app`, then `frontend`, then `rust`, with `docker rollout`:
+4. Recreates the Celery workers (every `celery` and `celery-<queue>` service) with `docker compose up`. They restart for a few seconds while the old `app` keeps serving. They go first because a worker that receives a task it doesn't know drops the message: if `app` were on the new release first, a task added in this release could be queued before any worker could run it (Sentry's `KeyError` in `on_task_received`, as on 2026-12-15 with `refresh_campaign_active_pilots`).
+5. Replaces `app`, then `frontend`, then `rust`, with `docker rollout`:
    - A second container starts next to the old one. Once it is healthy, `edge` starts sending it requests.
    - The old container is drained (its healthcheck fails, so `edge` stops routing to it), given 20 seconds to finish in-flight requests, then stopped.
    - If the new container is not healthy within 3 minutes, it is removed and the old one keeps serving.
-5. Recreates the other services (Celery workers, beat, bot, Redis, Metabase) with `docker compose up`, as before. The workers restart for a few seconds; visitors don't notice.
-6. Prunes unused images and build cache older than a week. `docker image prune` alone never removed build cache, which had grown to 310 GB by October 2026.
+6. Recreates the other services (beat, bot, Redis, Metabase) with `docker compose up`, as before.
+7. Prunes unused images and build cache older than a week. `docker image prune` alone never removed build cache, which had grown to 310 GB by October 2026.
 
 When a step fails, the script writes one line saying what failed and whether the site is still on the previous release to `~/.minmatar-deploy-status`. The workflow reads it back and adds it to the Discord failure notice, with a link to the run.
 
@@ -47,6 +48,7 @@ Each gunicorn worker keeps its database connection open between requests for `DB
 ## Rules for changes
 
 - **Migrations must work with the code that's already running.** The old containers keep serving after the migrations have run. Add columns and tables in one release; drop or rename them in a later one, after the code that reads them is gone. A field still declared on a model counts as read: the ORM selects every field. So removing a column takes two releases after the code stops using it: first remove it from the model with a `SeparateDatabaseAndState` migration that has no database operations, then drop the column in the next release.
+- **Tasks must work with the workers that are already running, and the other way round.** The new workers run while the old `app` and beat are still queuing work, so a task keeps accepting the arguments the previous release sends. Renaming or removing a task takes two releases: stop queuing it (call sites and beat entries) first, then remove it once nothing queues it. A beat entry stored in the database (`PeriodicTask`) outlives the code, so delete it too, or the removed task keeps arriving and being dropped.
 - **Don't publish ports on `app` or `frontend`, or give them a `container_name`.** A rollout can't start a second container if you do. Send new traffic through `edge`.
 - **Container names change with every deploy** (`app-1`, then `app-2`). `docker compose exec app ...` still finds the running one; don't hard-code the container name.
 - **Use `docker compose run --rm`** for one-off commands. A stopped container left under `app` or `frontend` makes `docker rollout` skip the update, so `deploy.sh` removes stopped containers of those services (and their logs) before each rollout.

@@ -10,6 +10,10 @@
 # recreated with `compose up`. rust (the Storybook at /rust) rolls out the
 # same way.
 #
+# The Celery workers are recreated before app rolls out. A worker that gets a
+# task it doesn't know drops the message, so a task added in this release must
+# not reach the queues before the workers that run it are up.
+#
 # On failure, the reason is written to DEPLOY_STATUS_FILE; the workflow posts
 # it to Discord.
 set -euo pipefail
@@ -45,9 +49,10 @@ report_failure() {
         install) reason="docker-rollout could not be installed. Nothing was changed. $still_up" ;;
         build) reason="The images did not build. Nothing was changed. $still_up" ;;
         migrate) reason="Migrations failed. $still_up A MySQL migration that stopped partway is not rolled back, so check the schema." ;;
+        workers) reason="The Celery workers did not all restart, so some may still be on the previous release. $still_up" ;;
         rollout:*) reason="The new ${step#rollout:} container was not healthy within ${HEALTHY_TIMEOUT}s, so it was removed. $still_up" ;;
         recreate) reason="The first deploy with edge failed while recreating the stack. The site may be down." ;;
-        others) reason="app and frontend are on the new release, but the workers, beat or bot did not restart." ;;
+        others) reason="app, frontend and the Celery workers are on the new release, but beat, the bot or another service did not restart." ;;
         prune) reason="The new release is live; only the image cleanup failed." ;;
         *) reason="The deploy failed (exit $status)." ;;
     esac
@@ -90,6 +95,15 @@ if [ -z "$(docker compose ps --quiet edge)" ]; then
 else
     # No-op unless edge's own config changed.
     docker compose up -d --no-deps edge
+    # Workers first: once app is on the new release it can queue tasks that
+    # only the new workers know, and an old worker discards those.
+    step=workers
+    mapfile -t workers < <(docker compose config --services | grep -xE 'celery(-.+)?' || true)
+    if [ "${#workers[@]}" -gt 0 ]; then
+        echo "==> Restarting the Celery workers"
+        docker compose up -d --no-deps "${workers[@]}"
+        released+=("${workers[@]}")
+    fi
     for service in "${ROLLOUT_SERVICES[@]}"; do
         step="rollout:$service"
         # docker rollout only replaces stopped containers when the service has
@@ -106,7 +120,7 @@ else
         released+=("$service")
     done
     step=others
-    mapfile -t others < <(docker compose config --services | grep -vxE "edge|$(IFS='|'; echo "${ROLLOUT_SERVICES[*]}")")
+    mapfile -t others < <(docker compose config --services | grep -vxE "edge|celery(-.+)?|$(IFS='|'; echo "${ROLLOUT_SERVICES[*]}")")
     docker compose up -d --no-deps "${others[@]}"
 fi
 
