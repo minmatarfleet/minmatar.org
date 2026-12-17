@@ -30,7 +30,7 @@ from fittings.models import EveFitting
 def add_fitting(request, slug: str, payload: schemas.FittingAddRequest):
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     fitting = EveFitting.objects.filter(id=payload.fitting_id).first()
     if not fitting:
         return 400, {"detail": f"unknown fitting id: {payload.fitting_id}"}

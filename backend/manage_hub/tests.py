@@ -144,6 +144,13 @@ class SummaryTestCase(ManageApiTestCase):
         )
         self.assertEqual(["payout_codes"], [q["key"] for q in body["queues"]])
 
+    def test_tribe_structure_opens_the_tribes_screen(self):
+        user = self.grant(self.user, "tribes.change_tribe")
+        body = self.get("/summary", user).json()
+        self.assertEqual(
+            [{"key": "tribes", "group": "people"}], body["screens"]
+        )
+
     @override_settings(FRONTEND_GATE_SOURCE="features")
     def test_features_mode_reads_pilot_features(self):
         self.assertEqual([], self.get("/summary").json()["screens"])

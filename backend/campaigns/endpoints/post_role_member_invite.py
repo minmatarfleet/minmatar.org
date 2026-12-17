@@ -31,7 +31,7 @@ def invite_role_member(request, slug: str, kind: str, member_id: int):
     if denied:
         return denied
     if not _can_edit(request.user, campaign, "roles"):
-        return _denied()
+        return _denied(request.user)
     member = get_object_or_404(
         CampaignRoleMember.objects.select_related("role__campaign"),
         id=member_id,

@@ -26,7 +26,7 @@ def retire_system(request, slug: str, system_id: int):
     """Retire, not delete: the history of kills and targets stays attached."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     system = get_object_or_404(CampaignSystem, id=system_id, campaign=campaign)
     system.retired_at = timezone.now()
     system.save(update_fields=["retired_at"])

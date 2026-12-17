@@ -132,7 +132,7 @@ def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
     draft and live."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     if payload.status is not None and payload.status not in (
         CampaignStatus.values

@@ -30,7 +30,7 @@ def check_structure_owner(
     before a report is added to the campaign."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_scout(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     owner = structure_service.check_owner(
         campaign,
         corporation_name=payload.corporation_name,

@@ -29,5 +29,5 @@ def get_role_suggestions(request, slug: str):
     if denied:
         return denied
     if not _can_edit(request.user, campaign, "roles"):
-        return _denied()
+        return _denied(request.user)
     return role_suggestions.suggestions(campaign)

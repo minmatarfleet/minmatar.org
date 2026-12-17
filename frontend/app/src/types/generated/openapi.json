@@ -20158,6 +20158,17 @@
             "title": "Detail",
             "type": "string"
           },
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature"
+          },
           "id": {
             "anyOf": [
               {
@@ -20168,6 +20179,17 @@
               }
             ],
             "title": "Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "required": [
