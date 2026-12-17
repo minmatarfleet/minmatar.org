@@ -59,6 +59,9 @@ logger = logging.getLogger(__name__)
 USE_FEATURE = "agent.mcp.use"
 ADMIN_FEATURE = "agent.mcp.admin"
 SCOPES = (SCOPE_PILOT, SCOPE_ADMIN)
+# What clients are told to ask for. MCP clients ask for every advertised
+# scope, so admin isn't advertised: superusers choose it on the consent page.
+ADVERTISED_SCOPES = (SCOPE_PILOT,)
 
 CODE_TTL = timedelta(seconds=60)
 ACCESS_TTL = timedelta(minutes=15)
@@ -127,7 +130,7 @@ def protected_resource_metadata() -> dict:
     return {
         "resource": resource(),
         "authorization_servers": [issuer()],
-        "scopes_supported": list(SCOPES),
+        "scopes_supported": list(ADVERTISED_SCOPES),
         "bearer_methods_supported": ["header"],
         "resource_name": "Minmatar Fleet",
     }
@@ -147,7 +150,7 @@ def authorization_server_metadata() -> dict:
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "revocation_endpoint_auth_methods_supported": ["none"],
-        "scopes_supported": list(SCOPES),
+        "scopes_supported": list(ADVERTISED_SCOPES),
         "authorization_response_iss_parameter_supported": True,
     }
 
@@ -385,6 +388,9 @@ class AuthorizeRequest:
         if self.params.get("resource") != resource():
             raise OAuthError("invalid_target", "resource must be this MCP")
         self.scope = parse_scope(self.params.get("scope"))
+
+    def drop_admin(self) -> None:
+        self.scope = SCOPE_PILOT
 
     @property
     def wants_admin(self) -> bool:

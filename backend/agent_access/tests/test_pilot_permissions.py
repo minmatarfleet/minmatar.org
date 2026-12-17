@@ -85,6 +85,13 @@ class CallRulesTest(PilotTestCase):
         reply = self.call_tool(token, "whoami", {"user": "admin"}).json()
         self.assertIn("Unexpected arguments", reply["error"]["message"])
 
+    def test_argument_mistakes_dont_revoke_the_sign_in(self):
+        token = self.sign_in(self.member())["access_token"]
+        for _ in range(6):
+            self.call_tool(token, "whoami", {"user": "admin"})
+        self.assertIsNone(AgentGrant.objects.get().revoked_at)
+        self.assertEqual(self.call(token).status_code, 200)
+
     def test_unknown_and_unoffered_tools_look_the_same(self):
         token = self.sign_in(self.member())["access_token"]
         unknown = self.call_tool(token, "no_such_tool").json()

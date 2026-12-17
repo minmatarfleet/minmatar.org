@@ -307,7 +307,9 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
         )
     problem = _arguments_problem(tool, args)
     if problem:
-        audit(False, True, problem)
+        # A model getting arguments wrong isn't probing: don't count it
+        # toward revoking the sign-in.
+        audit(False, False, problem)
         return mcp.error_reply(request_id, mcp.INVALID_PARAMS, problem)
     limit = _rate_limited(principal)
     if limit:

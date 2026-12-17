@@ -24,7 +24,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | Who | Gate | Tools |
 | --- | --- | --- |
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami` |
-| Superusers who tick **admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers who tick **Also give it admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
 
 Alliance executors and corporation CEOs and directors get their tools in the next phase (#3591).
 
@@ -34,8 +34,8 @@ Deny by default, in one place (`pilot.py`):
 
 - Every tool is a `PilotTool` with a `gate`. A tool without one can't be built.
 - `authorize()` decides for both `tools/list` and `tools/call`. A call to a tool the pilot isn't offered looks
-  exactly like a call to one that doesn't exist, and is audited as a refusal. So is an argument the tool's schema
-  doesn't have.
+  exactly like a call to one that doesn't exist, and is audited as a refusal. Arguments the tool's schema doesn't
+  have, or missing ones, are refused too, but don't count toward revoking the sign-in (models get those wrong).
 - Rights come from the account as it is now. On every request `oauth.authenticate` checks that the account is
   active and still has `agent.mcp.use`. For an admin sign-in it also checks `is_superuser`, the admin kill switch
   and the address. Any failure revokes the sign-in. Going On Leave, leaving the alliance or being deactivated ends
@@ -60,6 +60,10 @@ fails the build.
 | Refresh token (`mfr_…`) | until the sign-in ends; spent when used | SHA-256 hash |
 | Sign-in (`AgentGrant`) | 30 days; 24 hours with admin tools | — |
 
+- **Clients are told to ask for `pilot` only.** The 401 challenge names `scope="pilot"`, and both metadata
+  documents list only `pilot`: MCP clients ask for the challenge's scope, or else every scope the metadata lists. A
+  superuser chooses admin with the consent page's box. A request for `admin` from anyone who may not have it is
+  signed in with pilot tools, not refused.
 - **Exact redirects.** Clients can only register Claude's callbacks (`https://claude.ai/api/mcp/auth_callback`,
   `https://claude.com/api/mcp/auth_callback`) or plain-http loopback (Claude Code). The authorize request must name
   one of the client's own, exactly. Until it does, errors are shown on our page and never redirected.
@@ -75,6 +79,9 @@ fails the build.
 - **Admin sign-ins are pinned** to the address the client first exchanged its code from: the pilot's machine for
   Claude Code, Anthropic's servers for claude.ai. A call or refresh from any other address revokes the sign-in and
   its key.
+- **Known gap.** The consent page can't show whose AI account a connector belongs to, so admin consent relies on
+  the superuser allowing only a sign-in they started themselves. @bearthatcares accepted this for the first release;
+  #3610 tightens it.
 - **Every sign-in is announced.** The pilot gets a Discord DM (`agent.sign_in`), and an admin sign-in reaches Sentry
   as an error. Revocations of admin sign-ins reach Sentry too.
 - **The consent page** names the redirect host (not the name the client gave itself) and how long ago the

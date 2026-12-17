@@ -43,6 +43,21 @@ class DiscoveryTest(PilotTestCase):
         )
         self.assertNotIn("invalid_token", response["WWW-Authenticate"])
 
+    def test_clients_are_only_told_to_ask_for_pilot(self):
+        """MCP clients ask for the challenge's scope, or else every scope
+        the metadata lists: neither may be admin."""
+        response = self.client.post(
+            MCP, data="{}", content_type="application/json"
+        )
+        self.assertIn('scope="pilot"', response["WWW-Authenticate"])
+        for path in (
+            "/.well-known/oauth-protected-resource/api/agent/mcp",
+            "/.well-known/oauth-authorization-server",
+        ):
+            with self.subTest(path=path):
+                document = self.client.get(path).json()
+                self.assertEqual(document["scopes_supported"], ["pilot"])
+
     def test_bad_token_gets_401_invalid_token(self):
         response = self.call("mfp_not-a-real-token")
         self.assertEqual(response.status_code, 401)
@@ -220,11 +235,26 @@ class AuthorizeTest(PilotTestCase):
         self.assertEqual(query["error"], ["access_denied"])
         self.assertFalse(AgentAuthCode.objects.exists())
 
-    def test_admin_scope_refused_for_members(self):
+    def assert_signs_in_without_admin(self, response):
+        """The pilot gets the plain consent page, and Allow issues a code
+        for pilot tools only."""
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'name="admin"')
+        params = self.authorize_params(self.client_id, scope="pilot admin")
+        allowed = self.client.post(
+            "/api/agent/oauth/authorize",
+            {**params, "decision": "allow", "admin": "1"},
+        )
+        code = parse_qs(urlsplit(allowed["Location"]).query)["code"][0]
+        stored = AgentAuthCode.objects.get(code_hash=hash_key(code))
+        self.assertEqual(stored.scope, "pilot")
+
+    def test_admin_scope_is_dropped_for_members(self):
+        """Clients may ask everyone for admin: members sign in with pilot
+        tools instead of being refused."""
         self.client.force_login(self.member())
         response = self.authorize(scope="pilot admin")
-        query = parse_qs(urlsplit(response["Location"]).query)
-        self.assertEqual(query["error"], ["access_denied"])
+        self.assert_signs_in_without_admin(response)
 
     def age_session_login(self, minutes):
         session = self.client.session
@@ -266,11 +296,28 @@ class AuthorizeTest(PilotTestCase):
         self.assertEqual(back["scope"], ["pilot admin"])
         self.assertNotIn("decision", back)
 
+    def test_superuser_chooses_admin_on_the_consent_page(self):
+        """A client asking for pilot only (what it's told to) still lets a
+        superuser tick admin; leaving it unticked signs in without admin."""
+        self.client.force_login(self.superuser())
+        page = self.authorize(scope="pilot")
+        self.assertContains(page, 'name="admin"')
+        params = self.authorize_params(self.client_id, scope="pilot")
+        for ticked, scope in ((False, "pilot"), (True, "pilot admin")):
+            with self.subTest(ticked=ticked):
+                data = {**params, "decision": "allow"}
+                if ticked:
+                    data["admin"] = "1"
+                allowed = self.client.post("/api/agent/oauth/authorize", data)
+                code = parse_qs(urlsplit(allowed["Location"]).query)["code"][0]
+                stored = AgentAuthCode.objects.get(code_hash=hash_key(code))
+                self.assertEqual(stored.scope, scope)
+
     def test_fresh_session_gets_the_admin_consent_page(self):
         self.client.force_login(self.superuser())
         self.assertEqual(self.authorize(scope="pilot admin").status_code, 200)
 
-    def test_admin_scope_refused_for_a_wired_non_superuser(self):
+    def test_admin_scope_dropped_for_a_wired_non_superuser(self):
         """Wiring agent.mcp.admin to a group in the admin, or changing its
         scope, never gives a non-superuser admin tools."""
         user = self.member()
@@ -281,10 +328,8 @@ class AuthorizeTest(PilotTestCase):
         clear_feature_cache()
         self.assertTrue(can_use_feature(user, oauth.ADMIN_FEATURE))
         self.client.force_login(user)
-        response = self.authorize(scope="pilot admin")
-        query = parse_qs(urlsplit(response["Location"]).query)
-        self.assertEqual(query["error"], ["access_denied"])
         self.assertFalse(oauth.may_use_admin(user))
+        self.assert_signs_in_without_admin(self.authorize(scope="pilot admin"))
 
     def test_admin_scope_refused_for_an_old_connector(self):
         AgentOAuthClient.objects.filter(client_id=self.client_id).update(
@@ -314,12 +359,10 @@ class AuthorizeTest(PilotTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("code=", response["Location"])
 
-    def test_admin_scope_refused_while_switched_off(self):
+    def test_admin_scope_dropped_while_switched_off(self):
         AgentPilotSettings.objects.filter(pk=1).update(admin_enabled=False)
         self.client.force_login(self.superuser())
-        response = self.authorize(scope="pilot admin")
-        query = parse_qs(urlsplit(response["Location"]).query)
-        self.assertEqual(query["error"], ["access_denied"])
+        self.assert_signs_in_without_admin(self.authorize(scope="pilot admin"))
 
 
 class TokenTest(PilotTestCase):

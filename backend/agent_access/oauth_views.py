@@ -125,8 +125,6 @@ def _sign_in_refusal(request, req: oauth.AuthorizeRequest, fields: dict):
         return _login_redirect(request, fields)
     if not oauth.may_sign_in(user):
         reason = "Your account can't use the agent MCP"
-    elif req.wants_admin and not oauth.may_use_admin(user):
-        reason = "Admin tools aren't available to you"
     elif req.wants_admin and oauth.admin_client_too_old(req.client):
         reason = "Admin tools need a connector added just now: add it again"
     else:
@@ -147,6 +145,9 @@ def authorize(request):
 
     data = request.POST if request.method == "POST" else request.GET
     fields = _fields(data)
+    if request.method == "POST" and data.get("admin") == "1":
+        # The consent page's admin box: the pilot chose admin tools.
+        fields["scope"] = f"{oauth.SCOPE_PILOT} {oauth.SCOPE_ADMIN}"
     req = oauth.AuthorizeRequest(fields)
     try:
         req.check_client()
@@ -159,6 +160,11 @@ def authorize(request):
         return _redirect_error(req, e)
 
     user = request.user
+    if req.wants_admin and not oauth.may_use_admin(user):
+        # Clients may ask for admin for everyone: sign in with what the
+        # pilot may have instead of refusing.
+        req.drop_admin()
+        fields["scope"] = oauth.SCOPE_PILOT
     refusal = _sign_in_refusal(request, req, fields)
     if refusal is not None:
         return refusal
@@ -173,6 +179,8 @@ def authorize(request):
                 "client_name": req.client.name,
                 "client_registered": req.client.created_at,
                 "admin": req.wants_admin,
+                "offer_admin": oauth.may_use_admin(user)
+                and not oauth.admin_client_too_old(req.client),
                 "fields": fields,
             },
         )

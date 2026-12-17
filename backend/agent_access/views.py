@@ -107,7 +107,10 @@ def reddit_mcp_endpoint(request):
 def _unauthorized(reason: str) -> HttpResponse:
     """401 with where to sign in (RFC 9728): how Claude finds the login."""
     response = HttpResponse(status=401)
-    challenge = f'Bearer resource_metadata="{oauth.resource_metadata_url()}"'
+    challenge = (
+        f'Bearer resource_metadata="{oauth.resource_metadata_url()}", '
+        f'scope="{oauth.SCOPE_PILOT}"'
+    )
     if reason:
         challenge += ', error="invalid_token"'
     response["WWW-Authenticate"] = challenge
