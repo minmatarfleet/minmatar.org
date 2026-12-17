@@ -35,10 +35,11 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone
 
-from app.cache import cache_get, cache_set
+from app.cache import cache_add, cache_get, cache_set
 from groups.helpers.feature_access import can_use_feature
 
 from . import keys
@@ -64,6 +65,7 @@ ACCESS_TTL = timedelta(minutes=15)
 GRANT_TTL = timedelta(days=30)
 ADMIN_GRANT_TTL = timedelta(hours=24)
 ADMIN_FRESH_LOGIN = timedelta(minutes=5)
+ADMIN_CLIENT_MAX_AGE = timedelta(minutes=10)
 
 ACCESS_PREFIX = "mfp_"
 REFRESH_PREFIX = "mfr_"
@@ -81,7 +83,8 @@ VERIFIER_RE = re.compile(r"^[A-Za-z0-9\-._~]{43,128}$")
 CLIENT_NAME_RE = re.compile(r"[^\w .\-()]")
 
 REGISTER_PER_HOUR = 20
-TOKEN_PER_MINUTE = 30
+TOKEN_PER_MINUTE = 120  # per address: claude.ai's users share its addresses
+TOKEN_PER_CLIENT_PER_MINUTE = 10
 AUTHORIZE_PER_MINUTE = 30
 
 
@@ -163,11 +166,14 @@ def _new_secret(prefix: str) -> str:
 def ip_limited(bucket: str, ip: str | None, limit: int, seconds: int) -> bool:
     """True when this address has used up `limit` calls in the window."""
     key = f"agent_oauth:{bucket}:{ip or 'unknown'}"
-    count = cache_get(key) or 0
-    if count >= limit:
-        return True
-    cache_set(key, count + 1, seconds)
-    return False
+    cache_add(key, 0, seconds)
+    try:
+        count = cache.incr(key)
+    except Exception:  # pylint: disable=broad-except
+        # expected: cache down or key evicted; fall back to read-then-write
+        count = (cache_get(key) or 0) + 1
+        cache_set(key, count, seconds)
+    return count > limit
 
 
 def allowed_redirect_uri(uri) -> bool:
@@ -224,19 +230,52 @@ def may_sign_in(user: User | None) -> bool:
     )
 
 
+def is_admin_user(user: User | None) -> bool:
+    """Admin tools are for superusers, checked here in code. The
+    `agent.mcp.admin` feature can only narrow that: wiring it to a group, or
+    changing its scope in the admin, never gives anyone else admin tools."""
+    return bool(
+        user is not None
+        and user.is_active
+        and user.is_superuser
+        and can_use_feature(user, ADMIN_FEATURE)
+    )
+
+
 def may_use_admin(user: User | None) -> bool:
     return (
         may_sign_in(user)
-        and can_use_feature(user, ADMIN_FEATURE)
+        and is_admin_user(user)
         and AgentPilotSettings.get().admin_enabled
     )
 
 
-def fresh_login(user: User) -> bool:
-    return bool(
-        user.last_login
-        and timezone.now() - user.last_login <= ADMIN_FRESH_LOGIN
-    )
+SESSION_LOGIN_AT = "agent_access_login_at"
+
+
+def note_login(
+    sender, request, user, **kwargs
+):  # pylint: disable=unused-argument
+    """`user_logged_in` receiver: when this session logged in. The account's
+    `last_login` won't do: it moves when the account logs in anywhere."""
+    if request is not None and hasattr(request, "session"):
+        request.session[SESSION_LOGIN_AT] = timezone.now().timestamp()
+
+
+def fresh_login(request) -> bool:
+    """Did this browser session log in within the last few minutes?"""
+    at = request.session.get(SESSION_LOGIN_AT)
+    if not isinstance(at, (int, float)):
+        return False
+    age = timezone.now().timestamp() - at
+    return 0 <= age <= ADMIN_FRESH_LOGIN.total_seconds()
+
+
+def admin_client_too_old(client: AgentOAuthClient) -> bool:
+    """An admin sign-in must come from a client registered just now, by the
+    connector the superuser is adding: an older client is someone else's
+    connector, and its consent link may have been sent to them."""
+    return timezone.now() - client.created_at > ADMIN_CLIENT_MAX_AGE
 
 
 # Registration (RFC 7591) ------------------------------------------------
@@ -449,7 +488,7 @@ def exchange_code(params, ip: str | None) -> dict:
         if not may_sign_in(user):
             raise OAuthError("access_denied", "You can't use the agent MCP")
         admin = SCOPE_ADMIN in code.scope.split()
-        if admin and not may_use_admin(user):
+        if admin and (not may_use_admin(user) or admin_client_too_old(client)):
             raise OAuthError("access_denied", "Admin tools aren't available")
 
         grant = AgentGrant.objects.create(
@@ -542,7 +581,7 @@ def grant_problem(grant: AgentGrant, ip: str | None) -> str:
     if grant.is_admin:
         if not pilot_settings.admin_enabled:
             return "admin sign-ins switched off"
-        if not can_use_feature(user, ADMIN_FEATURE):
+        if not is_admin_user(user):
             return "no longer allowed admin tools"
         if ip != grant.created_ip:
             return f"admin token used from another address ({ip})"

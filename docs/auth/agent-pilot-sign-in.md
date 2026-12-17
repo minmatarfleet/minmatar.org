@@ -24,7 +24,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | Who | Gate | Tools |
 | --- | --- | --- |
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni) | the feature | `whoami` |
-| Superusers who tick **admin tools** on the consent page | `agent.mcp.admin` (superusers only: wire no group) and the admin kill switch | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers who tick **admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and `agent.mcp.admin`, and the admin kill switch. Wiring the feature to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
 
 Alliance executors and corporation CEOs and directors get their tools in the next phase (#3591).
 
@@ -66,14 +66,21 @@ fails the build.
 - **Bound tokens.** Every code is bound to its client, redirect URI, PKCE S256 challenge and resource
   (`/api/agent/mcp`, RFC 8707). `state` is required.
 - **Reuse is theft.** A code or refresh token used twice revokes the sign-in it made.
-- **Fresh login for admin.** The admin scope needs a Discord login from the last 5 minutes. With an older session,
-  the consent page logs out and sends the pilot through Discord again.
-- **Admin sign-ins are pinned** to the address they signed in from. A call or refresh from any other address
-  revokes the sign-in and its key.
+- **Fresh login for admin.** The admin scope needs this browser session to have logged in with Discord in the last
+  5 minutes (stored in the session at login, `oauth.note_login`; the account's `last_login` moves when it logs in
+  anywhere, so it isn't used). With an older session the consent page sends the pilot through Discord again. It
+  never logs anyone out on a GET.
+- **A new connector for admin.** The admin scope is refused for a client registered more than 10 minutes before
+  the consent: an older client is someone else's connector, whose link may have been sent to a superuser.
+- **Admin sign-ins are pinned** to the address the client first exchanged its code from: the pilot's machine for
+  Claude Code, Anthropic's servers for claude.ai. A call or refresh from any other address revokes the sign-in and
+  its key.
 - **Every sign-in is announced.** The pilot gets a Discord DM (`agent.sign_in`), and an admin sign-in reaches Sentry
   as an error. Revocations of admin sign-ins reach Sentry too.
-- **The consent page** names the redirect host (not the name the client gave itself), can't be framed, and has a
-  "not you? sign out" link.
+- **The consent page** names the redirect host (not the name the client gave itself) and how long ago the
+  connector was added, can't be framed, sends a same-origin Referer (Django's CSRF check needs it over HTTPS), and
+  has a "not you? sign out" link.
+- **Rate limits**: registration per address; the token endpoint per address and per client.
 
 ## Kill switches and revoking
 

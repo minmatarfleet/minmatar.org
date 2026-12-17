@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 from urllib.parse import urlencode
 
-from django.contrib.auth import logout
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
@@ -113,6 +112,27 @@ def _fields(data) -> dict:
     return {f: data.get(f) for f in AUTHORIZE_FIELDS if data.get(f)}
 
 
+def _sign_in_refusal(request, req: oauth.AuthorizeRequest):
+    """Why this pilot can't see the consent page yet, as a response."""
+    user = request.user
+    if not user.is_authenticated:
+        return _login_redirect(request)
+    if req.wants_admin and not oauth.fresh_login(request):
+        # Admin tools need this session to have logged in with Discord in
+        # the last few minutes. No logout here: a cross-site GET mustn't be
+        # able to sign anyone out; the login replaces the session anyway.
+        return _login_redirect(request)
+    if not oauth.may_sign_in(user):
+        reason = "Your account can't use the agent MCP"
+    elif req.wants_admin and not oauth.may_use_admin(user):
+        reason = "Admin tools aren't available to you"
+    elif req.wants_admin and oauth.admin_client_too_old(req.client):
+        reason = "Admin tools need a connector added just now: add it again"
+    else:
+        return None
+    return _redirect_error(req, oauth.OAuthError("access_denied", reason))
+
+
 @never_cache
 @xframe_options_deny
 @csrf_protect
@@ -137,26 +157,9 @@ def authorize(request):
         return _redirect_error(req, e)
 
     user = request.user
-    if not user.is_authenticated:
-        return _login_redirect(request)
-    if req.wants_admin and not oauth.fresh_login(user):
-        # Admin tools need a Discord login from the last few minutes.
-        logout(request)
-        return _login_redirect(request)
-    if not oauth.may_sign_in(user):
-        return _redirect_error(
-            req,
-            oauth.OAuthError(
-                "access_denied", "Your account can't use the agent MCP"
-            ),
-        )
-    if req.wants_admin and not oauth.may_use_admin(user):
-        return _redirect_error(
-            req,
-            oauth.OAuthError(
-                "access_denied", "Admin tools aren't available to you"
-            ),
-        )
+    refusal = _sign_in_refusal(request, req)
+    if refusal is not None:
+        return refusal
 
     if request.method == "GET":
         response = render(
@@ -166,6 +169,7 @@ def authorize(request):
                 "pilot": user,
                 "host": req.redirect_host,
                 "client_name": req.client.name,
+                "client_registered": req.client.created_at,
                 "admin": req.wants_admin,
                 "fields": _fields(data),
             },
@@ -189,6 +193,11 @@ def token(request):
         return _json({"error": "temporarily_unavailable"}, status=503)
     ip = keys.client_ip(request)
     if oauth.ip_limited("token", ip, oauth.TOKEN_PER_MINUTE, 60):
+        return _json({"error": "slow_down"}, status=429)
+    client_id = (request.POST.get("client_id") or "")[:64]
+    if oauth.ip_limited(
+        "token-client", client_id, oauth.TOKEN_PER_CLIENT_PER_MINUTE, 60
+    ):
         return _json({"error": "slow_down"}, status=429)
     grant_type = request.POST.get("grant_type")
     try:

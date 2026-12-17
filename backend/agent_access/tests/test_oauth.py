@@ -5,6 +5,8 @@ from datetime import timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
+from django.contrib.auth.models import Group
+from django.test import Client
 from django.utils import timezone
 
 from agent_access import oauth
@@ -25,6 +27,8 @@ from agent_access.tests.pilot_helpers import (
     PilotTestCase,
     challenge,
 )
+from groups.helpers.feature_access import can_use_feature, clear_feature_cache
+from groups.models import PilotFeature
 
 
 class DiscoveryTest(PilotTestCase):
@@ -221,15 +225,75 @@ class AuthorizeTest(PilotTestCase):
         query = parse_qs(urlsplit(response["Location"]).query)
         self.assertEqual(query["error"], ["access_denied"])
 
-    def test_admin_scope_needs_a_fresh_login(self):
+    def age_session_login(self, minutes):
+        session = self.client.session
+        session[oauth.SESSION_LOGIN_AT] = (
+            timezone.now() - timedelta(minutes=minutes)
+        ).timestamp()
+        session.save()
+
+    def test_admin_scope_needs_a_fresh_login_of_this_session(self):
         admin = self.superuser()
         self.client.force_login(admin)
+        self.age_session_login(6)
+        # The account logging in somewhere else doesn't make this old
+        # session fresh (a stolen session must not ride on it).
         type(admin).objects.filter(pk=admin.pk).update(
-            last_login=timezone.now() - timedelta(minutes=6)
+            last_login=timezone.now()
         )
         response = self.authorize(scope="pilot admin")
         self.assertEqual(response.status_code, 302)
         self.assertTrue(response["Location"].startswith("/oauth2/login/"))
+        # No logout on a GET: a cross-site link can't sign anyone out.
+        self.assertIn("_auth_user_id", self.client.session)
+
+    def test_fresh_session_gets_the_admin_consent_page(self):
+        self.client.force_login(self.superuser())
+        self.assertEqual(self.authorize(scope="pilot admin").status_code, 200)
+
+    def test_admin_scope_refused_for_a_wired_non_superuser(self):
+        """Wiring agent.mcp.admin to a group in the admin, or changing its
+        scope, never gives a non-superuser admin tools."""
+        user = self.member()
+        group = Group.objects.create(name="Sneaky")
+        user.groups.add(group)
+        feature = PilotFeature.objects.get(code=oauth.ADMIN_FEATURE)
+        feature.auth_groups.set([group])
+        clear_feature_cache()
+        self.assertTrue(can_use_feature(user, oauth.ADMIN_FEATURE))
+        self.client.force_login(user)
+        response = self.authorize(scope="pilot admin")
+        query = parse_qs(urlsplit(response["Location"]).query)
+        self.assertEqual(query["error"], ["access_denied"])
+        self.assertFalse(oauth.may_use_admin(user))
+
+    def test_admin_scope_refused_for_an_old_connector(self):
+        AgentOAuthClient.objects.filter(client_id=self.client_id).update(
+            created_at=timezone.now() - timedelta(minutes=11)
+        )
+        self.client.force_login(self.superuser())
+        response = self.authorize(scope="pilot admin")
+        query = parse_qs(urlsplit(response["Location"]).query)
+        self.assertEqual(query["error"], ["access_denied"])
+
+    def test_consent_post_passes_csrf_over_https(self):
+        """The page's referrer policy must let the browser send the Referer
+        Django's CSRF check needs over HTTPS."""
+        browser = Client(enforce_csrf_checks=True)
+        browser.force_login(self.member())
+        params = self.authorize_params(self.client_id)
+        page = browser.get("/api/agent/oauth/authorize", params, secure=True)
+        self.assertEqual(page.status_code, 200)
+        self.assertNotContains(page, "no-referrer")
+        token = page.context["csrf_token"]
+        response = browser.post(
+            "/api/agent/oauth/authorize",
+            {**params, "decision": "allow", "csrfmiddlewaretoken": str(token)},
+            secure=True,
+            HTTP_REFERER="https://testserver/api/agent/oauth/authorize",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("code=", response["Location"])
 
     def test_admin_scope_refused_while_switched_off(self):
         AgentPilotSettings.objects.filter(pk=1).update(admin_enabled=False)
@@ -419,6 +483,18 @@ class AdminSignInTest(PilotTestCase):
     def test_switching_admin_off_ends_admin_grants(self):
         tokens = self.sign_in(self.superuser(), scope="pilot admin")
         AgentPilotSettings.objects.filter(pk=1).update(admin_enabled=False)
+        self.assertEqual(self.call(tokens["access_token"]).status_code, 401)
+
+    def test_deleting_a_sign_in_deletes_its_admin_key(self):
+        self.sign_in(self.superuser(), scope="pilot admin")
+        AgentGrant.objects.all().delete()
+        self.assertFalse(AgentKey.objects.exists())
+
+    def test_superuser_losing_superuser_ends_the_admin_sign_in(self):
+        admin = self.superuser()
+        tokens = self.sign_in(admin, scope="pilot admin")
+        admin.is_superuser = False
+        admin.save()
         self.assertEqual(self.call(tokens["access_token"]).status_code, 401)
 
     def test_revoke_admin_grants_helper(self):

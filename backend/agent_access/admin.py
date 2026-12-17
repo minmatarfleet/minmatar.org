@@ -288,6 +288,10 @@ class AgentGrantAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None):
         return False
 
+    def has_delete_permission(self, request, obj=None):
+        # Revoke instead: the row is the record of the sign-in.
+        return False
+
     @admin.action(description="Revoke the selected sign-ins")
     def revoke(self, request, queryset):
         for grant in queryset:

@@ -325,7 +325,7 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
 def _rate_limited(principal: Principal) -> str:
     settings = AgentPilotSettings.get()
     now = timezone.now()
-    calls = AgentPilotCall.objects.filter(user=principal.user, ok=True)
+    calls = AgentPilotCall.objects.filter(user=principal.user, refused=False)
     if (
         calls.filter(created_at__gte=now - timedelta(minutes=1)).count()
         >= settings.calls_per_minute

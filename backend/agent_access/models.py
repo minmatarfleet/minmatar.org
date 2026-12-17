@@ -81,7 +81,7 @@ class AgentKey(models.Model):
         "AgentGrant",
         null=True,
         blank=True,
-        on_delete=models.SET_NULL,
+        on_delete=models.CASCADE,
         related_name="admin_key",
         editable=False,
         help_text=(
