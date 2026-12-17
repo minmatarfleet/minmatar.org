@@ -15,8 +15,8 @@ from campaigns.tests.helpers import make_campaign
 from groups.helpers.feature_access import clear_feature_cache
 from groups.models import UserCommunityStatus
 from eveonline.models import EveCorporation
-from voice import channels
 from tribes.models import Tribe, TribeGroup
+from voice import channels
 from voice.access import (
     REASON_BANNED,
     REASON_NO_ACCESS,
