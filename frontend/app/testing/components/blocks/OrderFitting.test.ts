@@ -37,14 +37,14 @@ beforeEach(() => {
   gate.allowed = true;
 });
 
-test("Buy fitting in Jita posts the EFT and the number of ships to a new fitting order", async () => {
+test("Review a Jita fitting order fills in a new fitting order to review, without placing it", async () => {
   const html = await render();
 
   expect(html).toContain('action="/market/fitting_orders/new/"');
+  expect(html).toContain('name="prefill" value="1"');
   expect(html).toContain('name="custom_quantity" value="3"');
-  expect(html).toContain('name="lines_json" value="[]"');
   expect(html).toMatch(/name="custom_eft" value="\[Rifter, Rifter - Fleet Tackle\]/);
-  expect(html).toContain("Buy fitting in Jita");
+  expect(html).toContain("Review a Jita fitting order");
 });
 
 test("the copy button holds the whole EFT", async () => {
@@ -61,11 +61,19 @@ test("the m3 is for the ships asked for, the hull not counted", async () => {
   expect(html).toContain("Fitting: 37.5 m³ for 3 ships (hull not counted)");
 });
 
+test("with no number of ships, the m3 is per ship", async () => {
+  const html = await render({ hulls: undefined });
+
+  expect(html).toContain("Fitting: 12.5 m³ per ship (hull not counted)");
+  expect(html).not.toContain("for 1 ship");
+  expect(html).toContain('name="custom_quantity" value="1"');
+});
+
 test("no Jita fitting order without access to fitting orders", async () => {
   gate.allowed = false;
   const html = await render();
 
-  expect(html).not.toContain("Buy fitting in Jita");
+  expect(html).not.toContain("Review a Jita fitting order");
   expect(html).toContain("Copy EFT");
 });
 

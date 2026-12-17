@@ -12,8 +12,8 @@ interface Props {
     id:         string;
     hull_name:  string;
     fitting:    OrderFitting;
-    /** Hulls the m3 and the Jita fitting order are for. */
-    hulls?:     number;
+    /** Hulls the m3 and the Jita fitting order are for. Left out, the m3 is per ship. */
+    hulls?:     number | null;
     /** Open the contents on render (the claim dialog shows them straight away). */
     open?:      boolean;
     /** Offer the Jita fitting order. Off inside another form, such as the claim dialog. */
@@ -24,14 +24,21 @@ const {
     id,
     hull_name,
     fitting,
-    hulls = 1,
+    hulls = null,
     open = false,
     jita_order = true,
 } = Astro.props
 
 const groups = fit_content_groups(fitting.contents)
-const volume = fitting_volume(fitting.volume_m3, hulls)
+const volume = fitting_volume(fitting.volume_m3, hulls ?? 1)
+const volume_text = (hulls === null ? t('industry.orders.fitting_volume_per_ship')
+    : hulls !== 1 ? t('industry.orders.fitting_volume_plural')
+    : t('industry.orders.fitting_volume_singular'))
+    .replace('{m3}', volume.toLocaleString(lang, { maximumFractionDigits: 1 }))
+    .replace('{count}', number_thousand_separator(hulls ?? 1, lang))
 // The Jita fitting order page is for alliance and associate members (FLT-18).
+// The button only opens that page filled in (prefill=1), for the pilot to
+// review and place the order there; it places nothing itself.
 const can_order_fitting = jita_order && can(await get_gates(Astro), 'market.fitting_buy_orders.create')
 
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -45,18 +52,14 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 <Flexblock gap='var(--space-2xs)' class="[ order-fitting ]" data-order-fitting>
     <strong class="[ text-highlight ]">{t('industry.orders.fitting_included')}</strong>
     <p>{t('industry.orders.fitting_deliver').replace('{hull}', hull_name).replace('{fit}', fitting.fit_name || hull_name)}</p>
-    <small class="[ order-fitting__volume ]">
-        {(hulls !== 1 ? t('industry.orders.fitting_volume_plural') : t('industry.orders.fitting_volume_singular'))
-            .replace('{m3}', volume.toLocaleString(lang, { maximumFractionDigits: 1 }))
-            .replace('{count}', number_thousand_separator(hulls, lang))}
-    </small>
+    <small class="[ order-fitting__volume ]">{volume_text}</small>
     <FlexInline gap='var(--space-2xs)'>
         <ClipboardButton id={id} size="sm" text={t('copy_eft')}>{fitting.eft}</ClipboardButton>
         {can_order_fitting &&
-            <form method="POST" action={translatePath('/market/fitting_orders/new/')}>
-                <input type="hidden" name="lines_json" value="[]" />
+            <form method="POST" action={translatePath('/market/fitting_orders/new/')} data-fitting-order-review>
+                <input type="hidden" name="prefill" value="1" />
                 <input type="hidden" name="custom_eft" value={fitting.eft} />
-                <input type="hidden" name="custom_quantity" value={String(Math.max(1, hulls))} />
+                <input type="hidden" name="custom_quantity" value={String(Math.max(1, hulls ?? 1))} />
                 <Button type="submit" size="sm">{t('industry.orders.fitting_order_jita')}</Button>
             </form>
         }
