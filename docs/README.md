@@ -13,7 +13,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [developer_discord_setup.md](developer_discord_setup.md) | current | Discord application and test server for local development |
 | [developer_data_seeding.md](developer_data_seeding.md) | current | Seeding a dev database: users, roles, pilot features, reference data |
 | [runtime-profiles.md](runtime-profiles.md) | current | How the app runs locally vs in production |
-| [agent-ci-hooks.md](agent-ci-hooks.md) | current | `scripts/ci_local.py` (the CI checks a diff needs, run locally) and the Claude/Cursor hooks that run it before a push or pull request |
+| [agent-ci-hooks.md](agent-ci-hooks.md) | current | `scripts/ci_local.py` (the CI checks a diff needs, run locally) and the Claude/Cursor hooks (PR and issue checklists, issue claims, per-file lint) |
 | [testing/verification.md](testing/verification.md) | current | Showing a change works: the pull request's test plan, new tests that fail on the base branch, changed-line coverage, regression rules, where each check runs |
 | [testing/e2e.md](testing/e2e.md) | current | End-to-end tests: the seeded stack, personas, the smoke matrix, feature specs, CI and nightly runs |
 
