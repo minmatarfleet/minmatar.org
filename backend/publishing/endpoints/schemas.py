@@ -100,6 +100,10 @@ class ApprovalItemOut(SubmissionOut):
     draft_caption: str = ""
     publishing_error: str = ""
     upload_percent: int = 0
+    # TikTok: the approved caption to paste in the app, and since when the
+    # clip has waited in the drafts.
+    post_caption: str = ""
+    in_drafts_at: Optional[datetime] = None
 
 
 class StatusOut(Schema):
@@ -107,6 +111,7 @@ class StatusOut(Schema):
     can_approve: bool
     video_closed: str
     screenshots_closed: str
+    clip_closed: str
     daily_limit: int
     used_today: int
     credit_name: str
@@ -123,6 +128,10 @@ class CopyIn(Schema):
 
 class NoteIn(Schema):
     note: str = ""
+
+
+class PostedIn(Schema):
+    url: str = ""
 
 
 class DoneOut(Schema):
@@ -145,11 +154,13 @@ class SetupOut(Schema):
     ready: bool
     youtube_redirect_url: str
     instagram_redirect_url: str
+    tiktok_redirect_url: str
     cors_rules: List[dict]
     lifecycle_rules: List[dict]
     encryption_key_command: str
     youtube_discord_channel_id: str
     instagram_discord_channel_id: str
+    tiktok_discord_channel_id: str
 
 
 class SetupTestOut(Schema):
@@ -161,3 +172,4 @@ class SetupTestOut(Schema):
 class DiscordChannelsIn(Schema):
     youtube_channel_id: str = ""
     instagram_channel_id: str = ""
+    tiktok_channel_id: str = ""

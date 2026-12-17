@@ -1,5 +1,5 @@
 """POST "/submissions/{id}/discard" - delete the private YouTube video and
-the file."""
+the file, or stop tracking a TikTok draft nobody will post."""
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -18,7 +18,7 @@ ROUTE_SPEC = {
         409: ErrorResponse,
     },
     "auth": AuthBearer(),
-    "summary": "Discard a private or failed YouTube post",
+    "summary": "Discard a private YouTube post, a TikTok draft or a failed post",
 }
 
 

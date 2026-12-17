@@ -19,7 +19,9 @@ ROUTE_SPEC = {
 def get_my_submissions(request):
     rows = (
         Submission.objects.filter(submitter=request.user)
-        .select_related("submitter", "youtube_post", "instagram_post")
+        .select_related(
+            "submitter", "youtube_post", "instagram_post", "tiktok_post"
+        )
         .order_by("-created_at", "-id")[:100]
     )
     return 200, [summary(s) for s in rows]

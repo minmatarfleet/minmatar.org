@@ -22,6 +22,9 @@ def public_link(submission: Submission) -> str:
     post = getattr(submission, "youtube_post", None)
     if submission.kind == SubmissionKind.VIDEO:
         return post.url if post and post.status == "public" else ""
+    if submission.kind == SubmissionKind.CLIP:
+        tt = getattr(submission, "tiktok_post", None)
+        return tt.posted_url if tt else ""
     ig = getattr(submission, "instagram_post", None)
     return ig.permalink if ig else ""
 
@@ -129,6 +132,19 @@ def with_media(submission: Submission, bucket=None, settings_row=None) -> dict:
     elif submission.kind == SubmissionKind.SCREENSHOTS:
         ig = getattr(submission, "instagram_post", None)
         error = ig.last_error if ig else ""
+    tt = (
+        getattr(submission, "tiktok_post", None)
+        if submission.kind == SubmissionKind.CLIP
+        else None
+    )
+    out["post_caption"] = ""
+    out["in_drafts_at"] = None
+    if tt is not None:
+        error = tt.last_error
+        if tt.total_bytes:
+            percent = int(100 * tt.bytes_sent / tt.total_bytes)
+        out["post_caption"] = tt.caption
+        out["in_drafts_at"] = tt.in_drafts_at
     out["publishing_error"] = error
     out["upload_percent"] = percent
     return out

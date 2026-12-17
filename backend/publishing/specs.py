@@ -32,6 +32,11 @@ DEFAULT_SPEC = {
         (2160, 30): 18,
         (2160, 60): 27,
     },
+    # TikTok clips (sent to the account's drafts).
+    "clip_max_bytes": 500 * 1024**2,
+    "clip_min_seconds": 3,
+    "clip_max_seconds": 180,
+    "clip_min_width": 720,
     "image_max_bytes": 30 * 1024**2,
     "image_min_long_side": 1920,
     "image_min_ratio": 0.8,  # 4:5
@@ -65,6 +70,7 @@ class VideoCheck:
     seconds: float = 0.0
     video_mbps: float = 0.0
     is_short: bool = False
+    label: str = ""
 
     @property
     def ok(self) -> bool:
@@ -73,7 +79,9 @@ class VideoCheck:
     def fit_line(self) -> str:
         if self.problems:
             return f"Doesn't fit: {self.problems[0]}"
-        label = "YouTube Short" if self.is_short else "YouTube video"
+        label = self.label or (
+            "YouTube Short" if self.is_short else "YouTube video"
+        )
         return (
             f"Fits: {label}, {_resolution_name(self.width, self.height)}"
             f"{round(self.fps)}, {_clock(self.seconds)}."
@@ -229,6 +237,56 @@ def check_video(probe: dict, size_bytes: int) -> VideoCheck:
     _check_length(result, s)
     _check_bitrate(result, fmt, video, audio, s)
     _check_audio(result, audio, s)
+    return result
+
+
+def check_clip(probe: dict, size_bytes: int) -> VideoCheck:
+    """Gate 2 for a TikTok clip: vertical 9:16, 3 seconds to 3 minutes.
+    TikTok takes any audio (or none), so only the picture is checked."""
+    s = spec()
+    result = VideoCheck(label="TikTok clip", is_short=True)
+    fmt = probe.get("format") or {}
+    streams = probe.get("streams") or []
+    video = next((x for x in streams if x.get("codec_type") == "video"), None)
+    if size_bytes > s["clip_max_bytes"]:
+        result.problems.append("the file is larger than 500 MB.")
+    containers = set((fmt.get("format_name") or "").split(","))
+    if not containers & CONTAINERS:
+        result.problems.append("it isn't an MP4 or MOV file.")
+    if video is None:
+        result.problems.append("it has no video stream.")
+        return result
+    width, height = int(video.get("width") or 0), int(video.get("height") or 0)
+    if _rotation(video) == 90:
+        width, height = height, width
+    result.width, result.height = width, height
+    result.fps = _rate(video.get("avg_frame_rate")) or _rate(
+        video.get("r_frame_rate")
+    )
+    result.seconds = float(fmt.get("duration") or video.get("duration") or 0)
+    if video.get("codec_name") not in VIDEO_CODECS:
+        result.problems.append(
+            f"the video is {video.get('codec_name') or 'an unknown codec'}, "
+            "not H.264 or HEVC."
+        )
+    if height <= width:
+        result.problems.append(
+            f"{width}×{height} isn't vertical; a clip is 9:16."
+        )
+    elif abs(width / height - 9 / 16) > 0.02:
+        result.problems.append(f"{width}×{height} isn't 9:16.")
+    elif width < s["clip_min_width"]:
+        result.problems.append(f"{width}×{height} is below 720×1280.")
+    if not s["min_fps"] <= result.fps <= s["max_fps"]:
+        result.problems.append(
+            f"{result.fps:.0f} fps is outside 24 to 60 fps."
+        )
+    if result.seconds < s["clip_min_seconds"]:
+        result.problems.append("it is shorter than 3 seconds.")
+    elif result.seconds > s["clip_max_seconds"]:
+        result.problems.append(
+            f"a clip is at most 3 minutes; this one is {_clock(result.seconds)}."
+        )
     return result
 
 

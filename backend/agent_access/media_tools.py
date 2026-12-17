@@ -35,8 +35,8 @@ logger = logging.getLogger(__name__)
 
 MEDIA_INFO = {"name": "minmatar-media", "version": "1.0.0"}
 MEDIA_INSTRUCTIONS = (
-    "Member videos and screenshots for Minmatar Fleet's YouTube and "
-    "Instagram. list_pending lists what waits for a decision; get_submission "
+    "Member videos, screenshots and vertical clips for Minmatar Fleet's "
+    "YouTube, Instagram and TikTok. list_pending lists what waits for a decision; get_submission "
     "and get_media show one (get_media returns the video's frame sheet or "
     "the exact JPEGs Instagram would post). add_review records your "
     "checklist, recommendation and drafted copy; draft_post queues a post "
@@ -205,7 +205,7 @@ def get_media(ctx: Context, args: dict):
         bucket = storage.storage()
         images = []
         out = {"submission_id": submission.pk, "kind": submission.kind}
-        if submission.kind == SubmissionKind.VIDEO:
+        if submission.kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP):
             if not submission.frame_sheet_key:
                 raise ToolRefused("The check hasn't made a frame sheet yet")
             out["video_url"] = bucket.presign_get(submission.object_key)
@@ -357,7 +357,7 @@ TOOLS = [
         "Record your review: the checklist (spec, frames, personal_details, "
         "music, copy: each 'pass' or what is wrong), a recommendation, and "
         "the drafted title, description and tags (videos) or caption "
-        "(screenshots). Changes nothing public.",
+        "(screenshots and clips). Changes nothing public.",
         {
             **SUBMISSION_ID,
             "recommendation": {
@@ -378,11 +378,16 @@ TOOLS = [
     Tool(
         "draft_post",
         "Queue a post for a superuser to approve: a video (one MP4 link, to "
-        "YouTube) or screenshots (1 to 10 PNG or JPEG links, to Instagram). "
+        "YouTube), a clip (one vertical 9:16 MP4 link of 3 seconds to 3 "
+        "minutes, to TikTok's drafts) or screenshots (1 to 10 PNG or JPEG "
+        "links, to Instagram). "
         "Links must be public https. The media goes through the same spec "
         "check as a member's upload. Changes nothing public.",
         {
-            "kind": {"type": "string", "enum": ["video", "screenshots"]},
+            "kind": {
+                "type": "string",
+                "enum": ["video", "clip", "screenshots"],
+            },
             "media_urls": {"type": "array", "items": {"type": "string"}},
             "credit_name": {
                 "type": "string",

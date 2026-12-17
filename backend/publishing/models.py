@@ -1,4 +1,4 @@
-"""Member and agent media for the alliance's YouTube and Instagram.
+"""Member and agent media for the alliance's YouTube, Instagram and TikTok.
 
 docs/media/member-uploads-design.md has the design; docs/media/README.md how
 it runs. A submission's files live in a private B2 bucket only until the
@@ -16,6 +16,7 @@ from django.utils import timezone
 class SubmissionKind(models.TextChoices):
     VIDEO = "video", "Video (YouTube)"
     SCREENSHOTS = "screenshots", "Screenshots (Instagram)"
+    CLIP = "clip", "Vertical clip (TikTok)"
 
 
 class SubmissionSource(models.TextChoices):
@@ -31,6 +32,7 @@ class SubmissionStatus(models.TextChoices):
     DENIED = "denied", "Denied"
     PUBLISHING = "publishing", "Publishing"
     PRIVATE = "private", "Private on YouTube"
+    DRAFTED = "drafted", "In TikTok drafts"
     PUBLISHED = "published", "Published"
     DISCARDED = "discarded", "Discarded"
     FAILED = "failed", "Publishing failed"
@@ -42,6 +44,7 @@ OPEN_STATUSES = (
     SubmissionStatus.WAITING,
     SubmissionStatus.PUBLISHING,
     SubmissionStatus.PRIVATE,
+    SubmissionStatus.DRAFTED,
     SubmissionStatus.FAILED,
 )
 
@@ -295,9 +298,65 @@ class InstagramPost(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class TikTokStatus(models.TextChoices):
+    UPLOADING = "uploading", "Uploading"
+    PROCESSING = "processing", "Processing on TikTok"
+    IN_DRAFTS = "in_drafts", "In TikTok drafts"
+    POSTED = "posted", "Posted"
+    DISCARDED = "discarded", "Not posted"
+    FAILED = "failed", "Failed"
+
+
+class TikTokPost(models.Model):
+    """A clip sent to the alliance TikTok's drafts (the inbox upload). The
+    account holder posts it from the TikTok app; TikTok doesn't say when, so
+    a superuser pastes the post's link (`posted_url`)."""
+
+    submission = models.OneToOneField(
+        Submission, on_delete=models.CASCADE, related_name="tiktok_post"
+    )
+    caption = models.CharField(
+        max_length=2200,
+        help_text="The approved caption, copied into the app when posting.",
+    )
+    approved_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    approved_at = models.DateTimeField(default=timezone.now)
+    # The upload: saved before the first chunk, so a retry checks this
+    # publish_id with TikTok before starting another.
+    publish_id = models.CharField(max_length=64, blank=True)
+    upload_url = models.CharField(max_length=512, blank=True)
+    upload_started_at = models.DateTimeField(null=True, blank=True)
+    chunk_size = models.BigIntegerField(default=0)
+    bytes_sent = models.BigIntegerField(default=0)
+    total_bytes = models.BigIntegerField(default=0)
+    status = models.CharField(
+        max_length=16,
+        choices=TikTokStatus.choices,
+        default=TikTokStatus.UPLOADING,
+    )
+    tiktok_status = models.CharField(max_length=32, blank=True)
+    last_error = models.CharField(max_length=500, blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    in_drafts_at = models.DateTimeField(null=True, blank=True)
+    stale_flagged_at = models.DateTimeField(null=True, blank=True)
+    posted_url = models.URLField(blank=True)
+    posted_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    posted_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class Platform(models.TextChoices):
     YOUTUBE = "youtube", "YouTube"
     INSTAGRAM = "instagram", "Instagram"
+    TIKTOK = "tiktok", "TikTok"
 
 
 class PublishingCredential(models.Model):
@@ -312,6 +371,11 @@ class PublishingCredential(models.Model):
     access_token_encrypted = models.TextField(blank=True)
     refresh_token_encrypted = models.TextField(blank=True)
     token_expires_at = models.DateTimeField(null=True, blank=True)
+    refresh_expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="TikTok: when the refresh token ends and it is linked again.",
+    )
     scopes = models.JSONField(default=list, blank=True)
     linked_by = models.ForeignKey(
         User, null=True, on_delete=models.SET_NULL, related_name="+"
@@ -365,6 +429,11 @@ class PublishingSettings(models.Model):
         blank=True,
         help_text="Where new Instagram posts are announced. Blank: not shared.",
     )
+    tiktok_discord_channel_id = models.CharField(
+        max_length=32,
+        blank=True,
+        help_text="Where new TikTok posts are announced. Blank: not shared.",
+    )
     daily_submissions = models.PositiveSmallIntegerField(
         default=5, help_text="Per submitter, in a rolling 24 hours."
     )
@@ -374,6 +443,9 @@ class PublishingSettings(models.Model):
     instagram_hashtags = models.CharField(
         max_length=300,
         default="#EVEOnline #Minmatar #FactionWarfare #EVEscreenshots",
+    )
+    tiktok_hashtags = models.CharField(
+        max_length=300, default="#EVEOnline #Minmatar #gaming #pvp"
     )
     description_template = models.TextField(
         default=DEFAULT_DESCRIPTION_TEMPLATE

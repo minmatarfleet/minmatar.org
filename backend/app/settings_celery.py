@@ -1076,6 +1076,30 @@ CELERYBEAT_PUBLISHING = [
             "schedule": crontab(minute=15, hour=5, day_of_week=1),
         },
     ),
+    (
+        "[Publishing] Check TikTok uploads",
+        {
+            "task": "publishing.tasks.check_tiktok_status",
+            "schedule": crontab(minute="6-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Publishing] Refresh the TikTok token",
+        {
+            # TikTok access tokens last hours; the refresh token about a
+            # year, and a warning goes out two weeks before it ends.
+            "task": "publishing.tasks.refresh_tiktok_token",
+            "schedule": crontab(minute=35, hour=5),
+        },
+    ),
+    (
+        "[Publishing] Flag TikTok drafts left 14 days",
+        {
+            "task": "publishing.tasks.flag_stale_tiktok_drafts",
+            "schedule": crontab(minute=10, hour=16),
+        },
+    ),
 ]
 
 CELERYBEAT_SCHEDULE = dict(

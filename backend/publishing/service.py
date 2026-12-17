@@ -1,7 +1,7 @@
 """A submission's life: upload slots, the checks, decisions and publishing.
 
-Endpoints and MCP tools call these; anything that talks to B2, YouTube or
-Instagram runs in `publishing.tasks` (never in a web request).
+Endpoints and MCP tools call these; anything that talks to B2, YouTube,
+Instagram or TikTok runs in `publishing.tasks` (never in a web request).
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from app.links import site_url
 from discord.outbox import on_commit_enqueue
 from notifications.service import notify_user, notify_users
 from notifications.types.publishing import QUEUE_KEY, SUBMISSION_KEY
-from publishing import crypto, specs, storage
+from publishing import crypto, specs, storage, tiktok
 from publishing.models import (
     TERMS_VERSION,
     InstagramPost,
@@ -34,6 +34,8 @@ from publishing.models import (
     SubmissionSource,
     SubmissionStatus,
     SubmitterQuota,
+    TikTokPost,
+    TikTokStatus,
     YouTubePost,
 )
 
@@ -59,6 +61,8 @@ class SubmissionError(Exception):
 def platform_for(kind: str) -> str:
     if kind == SubmissionKind.VIDEO:
         return Platform.YOUTUBE
+    if kind == SubmissionKind.CLIP:
+        return Platform.TIKTOK
     return Platform.INSTAGRAM
 
 
@@ -96,6 +100,15 @@ def _check_files(kind: str, files: list[dict]) -> None:
         if not 0 < f["size"] <= s["video_max_bytes"]:
             raise SubmissionError("The video must be 5 GB or less.")
         return
+    if kind == SubmissionKind.CLIP:
+        if len(files) != 1:
+            raise SubmissionError("Send one clip.")
+        f = files[0]
+        if f["content_type"] not in specs.VIDEO_TYPES:
+            raise SubmissionError("The clip must be MP4 or MOV.")
+        if not 0 < f["size"] <= s["clip_max_bytes"]:
+            raise SubmissionError("The clip must be 500 MB or less.")
+        return
     if not 1 <= len(files) <= s["images_max"]:
         raise SubmissionError("Send 1 to 10 screenshots.")
     for f in files:
@@ -111,6 +124,9 @@ def _check_details(kind: str, details: dict) -> None:
             raise SubmissionError("Give the video a title.")
         if not (details.get("summary") or "").strip():
             raise SubmissionError("Add a one-sentence summary.")
+    elif not (details.get("caption") or "").strip():
+        raise SubmissionError("Add a one-sentence caption.")
+    if kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP):
         music = details.get("music") or Music.NONE
         if music not in Music.values:
             raise SubmissionError("Say what music the video has.")
@@ -121,8 +137,6 @@ def _check_details(kind: str, details: dict) -> None:
             raise SubmissionError(
                 "Outside music needs its source and licence."
             )
-    elif not (details.get("caption") or "").strip():
-        raise SubmissionError("Add a one-sentence caption.")
     link = (details.get("original_link") or "").strip()
     if link and urlsplit(link).scheme not in ("http", "https"):
         raise SubmissionError("The original link must be a web address.")
@@ -175,7 +189,7 @@ def create_member_submission(
 
     `files` is [{"content_type", "size", "alt_text"}] in order."""
     if kind not in SubmissionKind.values:
-        raise SubmissionError("Choose a video or screenshots.")
+        raise SubmissionError("Choose a video, a clip or screenshots.")
     closed = open_for(kind)
     if closed:
         raise SubmissionError(f"Submissions are closed: {closed}", 503)
@@ -191,7 +205,7 @@ def create_member_submission(
     )
     bucket = storage.storage()
     targets = []
-    if kind == SubmissionKind.VIDEO:
+    if kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP):
         f = files[0]
         key = storage.new_key(
             f"incoming/{submission.pk}", specs.VIDEO_TYPES[f["content_type"]]
@@ -296,13 +310,13 @@ def create_agent_draft(
     """An agent's draft post. The media is fetched into the bucket by a
     task, checked like a member's, and waits for a superuser."""
     if kind not in SubmissionKind.values:
-        raise SubmissionError("kind must be video or screenshots")
+        raise SubmissionError("kind must be video, clip or screenshots")
     closed = open_for(kind)
     if closed:
         raise SubmissionError(f"Submissions are closed: {closed}", 503)
     count = len(media_urls or [])
-    if kind == SubmissionKind.VIDEO and count != 1:
-        raise SubmissionError("A video draft takes one media_url")
+    if kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP) and count != 1:
+        raise SubmissionError(f"A {kind} draft takes one media_url")
     if kind == SubmissionKind.SCREENSHOTS and not 1 <= count <= 10:
         raise SubmissionError("A screenshot draft takes 1 to 10 media_urls")
     for url in media_urls:
@@ -369,11 +383,16 @@ def default_caption(submission: Submission, settings_row=None) -> str:
     settings_row = settings_row or PublishingSettings.get()
     credit = _credit(submission)
     ai = ", AI-altered" if submission.ai_generated else ""
+    hashtags = (
+        settings_row.tiktok_hashtags
+        if submission.kind == SubmissionKind.CLIP
+        else settings_row.instagram_hashtags
+    )
     return settings_row.caption_template.format(
         caption=submission.caption,
         credit=credit,
         ai=ai,
-        hashtags=settings_row.instagram_hashtags,
+        hashtags=hashtags,
         notice=settings_row.notice.format(credit=credit),
     ).strip()[:2200]
 
@@ -432,7 +451,7 @@ def _locked(submission_id: int) -> Submission:
 @transaction.atomic
 def approve(submission_id: int, user: User, copy: dict) -> Submission:
     # pylint: disable=import-outside-toplevel
-    from publishing.tasks import post_instagram, upload_youtube
+    from publishing.tasks import post_instagram, upload_tiktok, upload_youtube
 
     submission = _locked(submission_id)
     if submission.status != SubmissionStatus.WAITING:
@@ -459,6 +478,18 @@ def approve(submission_id: int, user: User, copy: dict) -> Submission:
             total_bytes=submission.size_bytes,
         )
         on_commit_enqueue(upload_youtube, (submission.pk,))
+    elif submission.kind == SubmissionKind.CLIP:
+        caption = (copy.get("caption") or "").strip()
+        if not caption or len(caption) > 2200:
+            raise SubmissionError("The caption must be 1 to 2,200 characters.")
+        TikTokPost.objects.create(
+            submission=submission,
+            caption=caption,
+            approved_by=user,
+            approved_at=now,
+            total_bytes=submission.size_bytes,
+        )
+        on_commit_enqueue(upload_tiktok, (submission.pk,))
     else:
         caption = (copy.get("caption") or "").strip()
         if not caption or len(caption) > 2200:
@@ -543,11 +574,17 @@ def request_discard(submission_id: int, user: User, note: str) -> Submission:
     submission = _locked(submission_id)
     if submission.status not in (
         SubmissionStatus.PRIVATE,
+        SubmissionStatus.DRAFTED,
         SubmissionStatus.FAILED,
     ):
         raise SubmissionError(
-            "Only a private or failed post is discarded.", 409
+            "Only a private, drafted or failed post is discarded.", 409
         )
+    # A TikTok draft can't be deleted from here: it stays in the app's
+    # inbox until the account holder deletes it there.
+    TikTokPost.objects.filter(submission=submission).update(
+        status=TikTokStatus.DISCARDED
+    )
     submission.decided_by = user
     submission.decision_note = note[:500]
     submission.status = SubmissionStatus.DISCARDED
@@ -561,7 +598,7 @@ def request_discard(submission_id: int, user: User, note: str) -> Submission:
 @transaction.atomic
 def retry_publishing(submission_id: int) -> Submission:
     # pylint: disable=import-outside-toplevel
-    from publishing.tasks import post_instagram, upload_youtube
+    from publishing.tasks import post_instagram, upload_tiktok, upload_youtube
 
     submission = _locked(submission_id)
     if submission.status != SubmissionStatus.FAILED:
@@ -585,11 +622,64 @@ def retry_publishing(submission_id: int) -> Submission:
             **restart,
         )
         on_commit_enqueue(upload_youtube, (submission.pk,))
+    elif submission.kind == SubmissionKind.CLIP:
+        # TikTok failed the upload or it never finished: a new upload.
+        TikTokPost.objects.filter(submission=submission).update(
+            status=TikTokStatus.UPLOADING,
+            last_error="",
+            attempts=0,
+            tiktok_status="",
+            publish_id="",
+            upload_url="",
+            upload_started_at=None,
+            bytes_sent=0,
+        )
+        on_commit_enqueue(upload_tiktok, (submission.pk,))
     else:
         InstagramPost.objects.filter(submission=submission).update(
             status="pending", last_error="", attempts=0
         )
         on_commit_enqueue(post_instagram, (submission.pk,))
+    return submission
+
+
+@transaction.atomic
+def mark_tiktok_posted(submission_id: int, user: User, url: str) -> Submission:
+    """The account holder posted the draft: record its link, tell the
+    member and announce it. TikTok doesn't report this itself."""
+    # pylint: disable=import-outside-toplevel
+    from discord.outbox import queue_channel_message
+
+    url = (url or "").strip()
+    if not tiktok.is_post_url(url):
+        raise SubmissionError("Paste the post's tiktok.com link.")
+    submission = _locked(submission_id)
+    if submission.status != SubmissionStatus.DRAFTED:
+        raise SubmissionError("This clip isn't in the TikTok drafts.", 409)
+    now = timezone.now()
+    TikTokPost.objects.filter(submission=submission).update(
+        status=TikTokStatus.POSTED,
+        posted_url=url[:200],
+        posted_by=user,
+        posted_at=now,
+    )
+    submission.status = SubmissionStatus.PUBLISHED
+    submission.save(update_fields=["status", "updated_at"])
+    channel = PublishingSettings.get().tiktok_discord_channel_id.strip()
+    if channel:
+        queue_channel_message(
+            channel,
+            message=(
+                f"New on TikTok, from {_credit(submission)}: "
+                f"**{submission.caption[:200]}**\n{url}"
+            ),
+            context=f"tiktok post {submission.pk} announcement",
+        )
+    tell_submitter(
+        submission,
+        "Your clip is on the alliance's TikTok",
+        f"{submission.display_title}: {url}",
+    )
     return submission
 
 

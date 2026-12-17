@@ -1,5 +1,5 @@
-"""/api/publishing: member media for the alliance's YouTube and Instagram
-(docs/media/README.md)."""
+"""/api/publishing: member media for the alliance's YouTube, Instagram and
+TikTok (docs/media/README.md)."""
 
 from ninja import Router
 
@@ -11,11 +11,13 @@ from publishing.endpoints import (
     get_my_submissions,
     get_setup,
     get_status,
+    get_tiktok_callback,
     get_youtube_callback,
     post_approve,
     post_deny,
     post_discard,
     post_make_public,
+    post_posted,
     post_retry,
     post_setup_test,
     post_submission,
@@ -35,6 +37,7 @@ for module in (
     post_deny,
     post_make_public,
     post_discard,
+    post_posted,
     post_retry,
     get_setup,
     post_setup_test,
@@ -43,6 +46,7 @@ for module in (
     get_connect,
     get_youtube_callback,
     get_instagram_callback,
+    get_tiktok_callback,
 ):
     handler = getattr(module, module.__name__.rsplit(".", 1)[1])
     getattr(router, module.METHOD)(module.PATH, **module.ROUTE_SPEC)(handler)

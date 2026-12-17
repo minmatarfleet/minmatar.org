@@ -1,8 +1,9 @@
 """The publishing setup page: each step, whether it is done, its test.
 
 Secrets are never shown or typed here: the page says whether each one is
-set in production's environment and whether it works. YouTube and
-Instagram are linked by signing in on Google's and Meta's own pages.
+set in production's environment and whether it works. YouTube, Instagram
+and TikTok are linked by signing in on Google's, Meta's and TikTok's own
+pages. TikTok is optional: the page is ready without it.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from django.utils import timezone
 
 from app.cache import cache_get
 from groups.models import PilotFeature
-from publishing import crypto, instagram, storage, youtube
+from publishing import crypto, instagram, storage, tiktok, youtube
 from publishing.models import (
     Platform,
     PublishingCredential,
@@ -60,6 +61,11 @@ def _credential_step(platform: str, title: str, prerequisites: list[str]):
     if credential.token_expires_at and platform == Platform.INSTAGRAM:
         detail += (
             f" The sign-in runs until {credential.token_expires_at:%d %b %Y}."
+        )
+    if credential.refresh_expires_at and platform == Platform.TIKTOK:
+        detail += (
+            " The sign-in runs until "
+            f"{credential.refresh_expires_at:%d %b %Y}; link it again before."
         )
     if credential.last_error:
         detail += f" Last error: {credential.last_error}"
@@ -145,10 +151,18 @@ def steps() -> list[dict]:
         "settings, Basic) and INSTAGRAM_CONFIG_ID"
         + (" (set)." if instagram.configured() else " (not set yet)."),
     ]
+    tiktok_prereqs = [
+        "TikTok for Developers: an app with Login Kit and the Content Posting "
+        "API, scopes user.info.basic and video.upload, approved by TikTok.",
+        f"Add {tiktok.redirect_url()} as the Login Kit redirect URI.",
+        "Production: set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET"
+        + (" (set)." if tiktok.configured() else " (not set yet)."),
+    ]
     official = _official_youtube_channel()
     discord_detail = (
         f"YouTube videos: {official or 'not announced'}. "
-        f"Instagram posts: {row.instagram_discord_channel_id or 'not announced'}."
+        f"Instagram posts: {row.instagram_discord_channel_id or 'not announced'}. "
+        f"TikTok posts: {row.tiktok_discord_channel_id or 'not announced'}."
     )
     return [
         _step(
@@ -183,10 +197,15 @@ def steps() -> list[dict]:
         _worker_step(),
         _credential_step(Platform.YOUTUBE, "YouTube", youtube_prereqs),
         _credential_step(Platform.INSTAGRAM, "Instagram", instagram_prereqs),
+        _credential_step(Platform.TIKTOK, "TikTok", tiktok_prereqs),
         _step(
             "discord",
             "Discord announcements",
-            bool(official or row.instagram_discord_channel_id),
+            bool(
+                official
+                or row.instagram_discord_channel_id
+                or row.tiktok_discord_channel_id
+            ),
             discord_detail,
         ),
         _submitters_step(),
@@ -212,11 +231,13 @@ def page() -> dict:
         "ready": ready,
         "youtube_redirect_url": youtube.redirect_url(),
         "instagram_redirect_url": instagram.redirect_url(),
+        "tiktok_redirect_url": tiktok.redirect_url(),
         "cors_rules": storage.cors_rules(),
         "lifecycle_rules": storage.LIFECYCLE_RULES,
         "encryption_key_command": ENCRYPTION_KEY_COMMAND,
         "youtube_discord_channel_id": _official_youtube_channel(),
         "instagram_discord_channel_id": row.instagram_discord_channel_id,
+        "tiktok_discord_channel_id": row.tiktok_discord_channel_id,
     }
 
 
@@ -236,19 +257,32 @@ def run_test(step: str) -> tuple[bool, str]:
     if step == "instagram":
         problem = instagram.test_connection()
         return not problem, problem or "Read the linked account."
+    if step == "tiktok":
+        problem = tiktok.test_connection()
+        return not problem, problem or "Read the linked account."
     return False, "There is no test for that step."
 
 
-def set_discord_channels(youtube_channel_id: str, instagram_channel_id: str):
+def set_discord_channels(
+    youtube_channel_id: str,
+    instagram_channel_id: str,
+    tiktok_channel_id: str = "",
+):
     # pylint: disable=import-outside-toplevel
     from publishing.tasks import _official_youtube_account
 
-    for value in (youtube_channel_id, instagram_channel_id):
+    for value in (youtube_channel_id, instagram_channel_id, tiktok_channel_id):
         if value and not value.isdigit():
             raise ValueError("A Discord channel id is a number")
     row = PublishingSettings.get()
     row.instagram_discord_channel_id = instagram_channel_id
-    row.save(update_fields=["instagram_discord_channel_id"])
+    row.tiktok_discord_channel_id = tiktok_channel_id
+    row.save(
+        update_fields=[
+            "instagram_discord_channel_id",
+            "tiktok_discord_channel_id",
+        ]
+    )
     account = _official_youtube_account()
     if account is None:
         if youtube_channel_id:

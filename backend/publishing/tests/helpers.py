@@ -33,6 +33,8 @@ PUBLISHING_SETTINGS = {
     "INSTAGRAM_CONFIG_ID": "ig-config",
     "YOUTUBE_CLIENT_ID": "yt-client",
     "YOUTUBE_CLIENT_SECRET": "yt-secret",
+    "TIKTOK_CLIENT_KEY": "tt-key",
+    "TIKTOK_CLIENT_SECRET": "tt-secret",
 }
 
 
