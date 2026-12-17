@@ -32,7 +32,7 @@ do not duplicate it — one clarifying clause at most.
 **Discord:** facts and questions in the Reddit thread; issue link in the SRP thread; both with the auto-close notice
 **PR:** skill-only
 **Symptom vs cause:** (1) A corp said its Reddit recruitment posts were being removed. The alliance account's posts for that corp stopped appearing in the subreddit in mid-November while other corps' December posts were up; whether its slots posted, reminded the CEO or never came up needs the `RedditPost` rows. (2) A maintainer added that the refused late joiner's fleet was run by a coalition FC. Fleet members are read with the boss's ESI token, so a boss the site has no token for freezes the member list and refuses every later joiner (#3599).
-**Durable rule:** Read Reddit itself (reddit MCP) before the site's rotation records. For not-in-fleet SRP refusals, ask who held fleet boss.
+**Durable rule:** Read Reddit itself (reddit MCP) before the site's rotation records, and check whether the corp's title and text have changed recently: unchanged posts are the maintainer's leading suspect for removals. For not-in-fleet SRP refusals, ask who held fleet boss.
 **Gap:** no `production_readonly` alias again (no pipenv or read-only credentials in the scheduled environment), so no ticket bodies, Reddit slot rows or fleet rows were read.
 **Skill update:** added the Reddit-posts-not-seen row; extended the SRP not-in-fleet row with the boss-token case.
 
