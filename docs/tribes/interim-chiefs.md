@@ -113,8 +113,8 @@ meaning: the real chief, or null.
 
 | Field | Meaning |
 |---|---|
-| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open), `is_open`, `has_volunteered`, `offer_count` (waiting offers, only for viewers who seat chiefs) |
-| `acting_chief` | Who the page shows as chief. Null if nobody. A hidden roster hides the members, never the chief |
+| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open, or on a hidden roster the viewer can't see), `is_open`, `has_volunteered`, `offer_count` (waiting offers, only for viewers who seat chiefs) |
+| `acting_chief` | Who the page shows as chief. Null if nobody. A hidden roster names its chief only to signed-in members who can see alliance rosters or that group's roster; logged-out visitors get null. An interim stand-in stays public |
 | `chief_is_interim` | The seat is open: show Help wanted |
 | `can_appoint_chief` | The viewer is the executor |
 | `has_volunteered` | The viewer has a pending offer for this seat |

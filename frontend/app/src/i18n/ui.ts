@@ -4479,6 +4479,7 @@ export const ui = {
         'tribes.chief.interim': 'Interim chief',
         'tribes.chief.help_wanted': 'Help wanted',
         'tribes.chief.none_yet': 'No chief yet',
+        'tribes.chief.members_only': 'Chief shown to members',
         'tribes.chief.help_wanted_group': 'Help wanted: {seat} needs a chief',
         'tribes.chief.help_wanted_tribe': 'Help wanted: {seat} needs a tribe chief',
         'tribes.chief.covered_by_tribe_chief': '{name}, the {tribe} chief, is running the group until someone steps up.',

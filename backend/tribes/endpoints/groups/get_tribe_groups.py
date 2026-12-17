@@ -5,6 +5,7 @@ from typing import List
 from django.db.models import Count, Q
 
 from authentication import AuthOptional
+from groups.helpers.feature_access import feature_batch
 from tribes.endpoints.groups.schemas import TribeGroupSchema
 from tribes.endpoints.groups.serializers import (
     REQUIREMENT_PREFETCH,
@@ -56,15 +57,17 @@ def get_tribe_groups(request, tribe_id: int, archived: bool = False):
     member_group_ids = active_member_group_ids(request.user)
     resolver = ChiefResolver()
     affiliation_names: dict[int, str | None] = {}
-    result = [
-        serialize_tribe_group(
-            tg,
-            request_user=request.user,
-            member_count=tg.active_member_count,
-            member_group_ids=member_group_ids,
-            resolver=resolver,
-            affiliation_names=affiliation_names,
-        )
-        for tg in groups
-    ]
+    # One set of feature lookups for the viewer across every group.
+    with feature_batch(request.user):
+        result = [
+            serialize_tribe_group(
+                tg,
+                request_user=request.user,
+                member_count=tg.active_member_count,
+                member_group_ids=member_group_ids,
+                resolver=resolver,
+                affiliation_names=affiliation_names,
+            )
+            for tg in groups
+        ]
     return 200, result

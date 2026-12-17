@@ -163,38 +163,112 @@ class TribeGroupRosterTestCase(TestCase):
             response.json()[0]["primary_character_name"], "Dread Main"
         )
 
-    def test_hidden_roster_still_names_the_chief(self):
+    def test_hidden_roster_names_the_chief_to_members_only(self):
         TribeGroupChief.objects.create(
             tribe_group=self.group, region="US", user=self.member
         )
         self.group.roster_hidden = True
         self.group.save(update_fields=["roster_hidden"])
-        response = self.client.get(
-            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}"
-        )
+        url = f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}"
+
+        # Logged out: the seat shows as filled, but nobody is named.
+        response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertTrue(data["roster_hidden"])
-        # The chief is public so pilots know who to ask; members stay
-        # hidden (the roster itself is still refused below).
-        self.assertEqual(data["chief"]["character_name"], "Dread Main")
-        self.assertEqual(
-            data["chiefs"][0]["chief"]["character_name"], "Dread Main"
-        )
+        self.assertIsNone(data["chief"])
+        self.assertIsNone(data["acting_chief"])
+        self.assertIsNone(data["chiefs"][0]["chief"])
+        self.assertFalse(data["chiefs"][0]["is_open"])
         self.assertGreaterEqual(data["member_count"], 1)
-        roster = self.client.get(
-            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}/roster"
-        )
+        roster = self.client.get(f"{url}/roster")
         self.assertIn(roster.status_code, (401, 403))
 
-        token = make_token(self.member)
-        member_response = self.client.get(
-            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}",
-            HTTP_AUTHORIZATION=f"Bearer {token}",
+        # Signed in with alliance roster access: the chief is named.
+        token = make_token(self.alliance)
+        alliance_data = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {token}"
+        ).json()
+        self.assertEqual(
+            alliance_data["chief"]["character_name"], "Dread Main"
         )
-        self.assertEqual(member_response.status_code, 200)
-        chief = member_response.json()["chief"]
-        self.assertEqual(chief["character_name"], "Dread Main")
+        self.assertEqual(
+            alliance_data["chiefs"][0]["chief"]["character_name"],
+            "Dread Main",
+        )
+
+        # A member of the hidden group sees their own chief.
+        token = make_token(self.member)
+        member_data = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {token}"
+        ).json()
+        self.assertEqual(member_data["chief"]["character_name"], "Dread Main")
+
+    def test_hidden_roster_hides_the_chief_from_signed_in_outsiders(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="US", user=self.member
+        )
+        self.group.roster_hidden = True
+        self.group.save(update_fields=["roster_hidden"])
+        # Signed in, but no roster access and not in the group.
+        outsider = User.objects.create_user(username="outsider")
+        data = self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(outsider)}",
+        ).json()
+        self.assertIsNone(data["chief"])
+        self.assertIsNone(data["acting_chief"])
+        self.assertIsNone(data["chiefs"][0]["chief"])
+
+    def test_hidden_roster_list_hides_the_chief_when_logged_out(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="US", user=self.member
+        )
+        self.group.roster_hidden = True
+        self.group.save(update_fields=["roster_hidden"])
+        url = f"{BASE_URL}/{self.tribe.pk}/groups"
+        (group,) = self.client.get(url).json()
+        self.assertIsNone(group["acting_chief"])
+        self.assertIsNone(group["chiefs"][0]["chief"])
+        self.assertFalse(group["chief_is_interim"])
+        (group,) = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {make_token(self.alliance)}"
+        ).json()
+        self.assertEqual(group["acting_chief"]["character_name"], "Dread Main")
+        # A member without alliance roster access sees their own chief.
+        (group,) = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {make_token(self.member)}"
+        ).json()
+        self.assertEqual(group["acting_chief"]["character_name"], "Dread Main")
+        # A signed-in outsider doesn't.
+        outsider = User.objects.create_user(username="listoutsider")
+        (group,) = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {make_token(outsider)}"
+        ).json()
+        self.assertIsNone(group["acting_chief"])
+        self.assertIsNone(group["chiefs"][0]["chief"])
+
+    def test_hidden_roster_keeps_the_interim_stand_in_public(self):
+        # No group chief: the tribe chief stands in, and stays named.
+        self.tribe.chief = self.member
+        self.tribe.save(update_fields=["chief"])
+        self.group.roster_hidden = True
+        self.group.save(update_fields=["roster_hidden"])
+        data = self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}"
+        ).json()
+        self.assertTrue(data["chief_is_interim"])
+        self.assertIsNone(data["chief"])
+        self.assertEqual(data["acting_chief"]["character_name"], "Dread Main")
+
+    def test_open_roster_names_the_chief_to_everyone(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="US", user=self.member
+        )
+        data = self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}"
+        ).json()
+        self.assertEqual(data["chief"]["character_name"], "Dread Main")
 
 
 class TribeGroupGrowthTestCase(TestCase):
