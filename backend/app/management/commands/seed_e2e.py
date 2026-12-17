@@ -383,8 +383,6 @@ def seed_media(member: User):
     the TikTok drafts waiting for their post's link. Agent drafts (no
     submitter), so marking one posted sends no Discord DM in the stack."""
     # pylint: disable=import-outside-toplevel
-    from django.utils import timezone
-
     from publishing.models import (
         Submission,
         SubmissionKind,
