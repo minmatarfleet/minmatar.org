@@ -100,9 +100,9 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `intel.view` | `affiliation` | `intel.view_intelreport` | Alliance, Associate |
 | `intel.report` | `affiliation` | `intel.add_intelreport` | Alliance, Associate |
 | `intel.affiliations` | `staff` | `intel.change_intelaffiliation` | staff permission |
-| `intel.tasks` | `tribe_membership` | `intel.view_inteltask` | Intel Scouts (`intel.scouts`): see, take and deliver intel tasks |
+| `intel.tasks` | `tribe_membership` | `intel.view_inteltask` | Recon (`intel.scouts`): see, take and deliver intel tasks |
 | `intel.tasks.manage` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`): post and cancel intel tasks and mark hitlist targets; `fleets.manage_any` holders (Strategic FCs) may too |
-| `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Intel Scouts (`intel.scouts`) |
+| `intel.capitals` | `tribe_membership` | | Fleet Commanders (`pulse.fleet-commanders`), Recon (`intel.scouts`) |
 
 ## Staff / administration
 
