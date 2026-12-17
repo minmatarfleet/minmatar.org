@@ -115,6 +115,8 @@ registered but never signed anyone in.
 
 1. Deploy, then `manage.py sync_pilot_features` (part of deploy) adds `agent.mcp.use` and `agent.mcp.admin`.
 2. Check the wiring of `agent.mcp.use` under **Groups › Pilot features**. Leave `agent.mcp.admin` with no wiring.
-3. Turn on `enabled`, and `admin_enabled` when superusers should sign in.
-4. Set `AGENT_MCP_BASE_URL` if the API isn't served at `https://api.minmatar.org`: it is the issuer and the resource
+3. Run `eveonline.tasks.corporations.refresh_alliance_executors` once (it runs daily at 05:17 UTC), so the
+   executors are known.
+4. Turn on `enabled`, and `admin_enabled` when superusers should sign in.
+5. Set `AGENT_MCP_BASE_URL` if the API isn't served at `https://api.minmatar.org`: it is the issuer and the resource
    every token is bound to.
