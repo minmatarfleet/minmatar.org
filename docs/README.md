@@ -99,6 +99,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/incident-response.md](operations/incident-response.md) | current | Incident response: severities, roles, the steps from noticing to review, and first moves for the incidents we expect |
 | [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (proposed RPO and RTO per system), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
+| [media/member-uploads-design.md](media/member-uploads-design.md) | proposal | Member image and video uploads (proposal, not built): private B2 bucket, moderation pipeline, Pulse review queue, Cloudflare delivery, publishing to and tracking the alliance's Instagram, YouTube and TikTok, costs |
 
 ## Desktop app
 
