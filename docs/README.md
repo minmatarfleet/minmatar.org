@@ -4,7 +4,7 @@ Every document under `docs/`, with its status. **Current** describes the code on
 
 When a plan ships, change its status here to historical and give it a header saying what shipped and what changed (see `docs/archive/plans/` for examples).
 
-Other entry points: the [root README](../README.md) (local setup, quickstart), [backend/README.md](../backend/README.md), [frontend/app/README.md](../frontend/app/README.md), [desktop/README.md](../desktop/README.md), [mobile/README.md](../mobile/README.md), [mcps/README.md](../mcps/README.md), [backend/campaigns/README.md](../backend/campaigns/README.md). Agent rules live in `.claude/rules/` (the source of truth; `.cursor/` is generated from it by `scripts/sync_agent_config.py`). Pull requests follow `.github/pull_request_template.md` (the issue they close or refer to, frontend, usability, backend and architecture reviews, Rust and new-pattern justifications, docs, the test plan), checked by `scripts/check_pull_request.py` and `scripts/verify_test_plan.py`; see `.claude/rules/pull-requests.md`. Issues use the forms in `.github/ISSUE_TEMPLATE/` and the type labels in `.github/labels.json`; significant features need a design or a person's sign-off (`scripts/check_issue.py`, `.claude/rules/issues.md`).
+Other entry points: the [root README](../README.md) (local setup, quickstart), [backend/README.md](../backend/README.md), [frontend/app/README.md](../frontend/app/README.md), [desktop/README.md](../desktop/README.md), [mobile/README.md](../mobile/README.md), [mcps/README.md](../mcps/README.md), [bot/README.md](../bot/README.md), [backend/campaigns/README.md](../backend/campaigns/README.md). Agent rules live in `.claude/rules/` (the source of truth; `.cursor/` is generated from it by `scripts/sync_agent_config.py`). Pull requests follow `.github/pull_request_template.md` (the issue they close or refer to, frontend, usability, backend and architecture reviews, Rust and new-pattern justifications, docs, the test plan), checked by `scripts/check_pull_request.py` and `scripts/verify_test_plan.py`; see `.claude/rules/pull-requests.md`. Issues use the forms in `.github/ISSUE_TEMPLATE/` and the type labels in `.github/labels.json`; significant features need a design or a person's sign-off (`scripts/check_issue.py`, `.claude/rules/issues.md`).
 
 ## Development setup
 
@@ -91,6 +91,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 
 | Document | Status | About |
 | --- | --- | --- |
+| [operations/production-host.md](operations/production-host.md) | current | What runs on the production server and where: nginx, `edge`, the Compose services, the host MariaDB, the deploy gate, host scheduled jobs, monitoring, rebuild order |
 | [operations/backups.md](operations/backups.md) | current | Database backups and point-in-time recovery: what is protected, how it works, monitoring, limits, who holds the keys |
 | [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, validation checklist |
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
