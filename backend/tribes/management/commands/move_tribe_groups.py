@@ -57,6 +57,17 @@ class Command(BaseCommand):
             help="A --from tribe whose announcement channel the target takes.",
         )
         parser.add_argument(
+            "--overwrites-from",
+            default="",
+            help="A --from tribe whose Discord channel permissions the "
+            "target's role gets, before anyone's role changes.",
+        )
+        parser.add_argument(
+            "--restore-target",
+            action="store_true",
+            help="Restore the target tribe if it is archived (to move back).",
+        )
+        parser.add_argument(
             "--archive-empty",
             action="store_true",
             help="Archive a --from tribe left with no groups.",
@@ -67,6 +78,10 @@ class Command(BaseCommand):
             help="Write the changes. Without it nothing is written.",
         )
 
+    def _line(self, message: str) -> None:
+        self.stdout.write(message)
+        self.stdout.flush()
+
     def handle(self, *args, **options):
         plan = MovePlan(
             to_slug=options["to"],
@@ -76,16 +91,18 @@ class Command(BaseCommand):
             chief_username=options["chief"],
             channel_from=options["channel_from"],
             archive_empty=options["archive_empty"],
+            overwrites_from=options["overwrites_from"],
+            restore_target=options["restore_target"],
         )
         apply = options["apply"]
         if not apply:
             self.stdout.write("DRY RUN: nothing is written.")
         try:
-            report = move_tribe_groups(plan, apply=apply)
+            # Lines print as they happen; Discord role calls are paced by
+            # DiscordClient (5 a second, backing off on 429s).
+            report = move_tribe_groups(plan, apply=apply, echo=self._line)
         except MoveError as error:
             raise CommandError(str(error)) from error
-        for line in report.lines:
-            self.stdout.write(line)
         if report.failures:
             self.stdout.write(
                 self.style.WARNING(
