@@ -152,6 +152,18 @@ Unset the restore credential (`unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY`), 
 4. Validate, then export only the affected tables (step 9) and restore them into production.
 5. Optional, for DML only: `mariadb-binlog --flashback --start-position=<POS> --stop-position=<POS> <BINLOG_FILE>` produces statements that undo the logged row changes. Apply them to the side instance first and compare before using them anywhere else.
 
+## Variant: restore Mumble server data
+
+The nightly upload holds `mumble.tar.gz.age`: the Murmur SQLite database and its generated config.
+
+1. Download and decrypt it as in steps 1 to 3, and check it against the manifest.
+2. On the production host, stop the voice server: `docker compose -f docker-compose-prod.yml stop voice-murmur`.
+3. Keep a copy of the current volume contents, then unpack the archive into the volume, replacing the database file.
+4. Give the files back to the Murmur user (uid and gid `10000`) and start the server again: `docker compose -f docker-compose-prod.yml start voice-murmur`.
+5. Connect with a Mumble client and check that channels and registered users are back. `python manage.py voice_status` should report the service as healthy.
+
+Registrations made after the backup are lost; pilots re-register with `/voice`.
+
 ## Validation checklist
 
 - [ ] Every downloaded file passed the manifest check.
