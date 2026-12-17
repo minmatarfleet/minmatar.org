@@ -73,13 +73,18 @@ def _offer_counts(tg: TribeGroup) -> dict[str, int]:
     return {row["region"]: row["count"] for row in rows}
 
 
-def viewer_sees_chiefs(request_user, tg: TribeGroup) -> bool:
+def viewer_sees_chiefs(
+    request_user, tg: TribeGroup, member_group_ids=None
+) -> bool:
     """A hidden roster names its chiefs only to signed-in members.
 
     Anyone who can see alliance rosters, or this group's own roster, sees
     who to ask. Logged-out visitors and other outsiders see an open or
-    filled seat but no name."""
+    filled seat but no name. ``member_group_ids``: the viewer's active
+    group ids, when the caller already has them."""
     if not tg.roster_hidden:
+        return True
+    if member_group_ids is not None and tg.pk in member_group_ids:
         return True
     return user_can_view_alliance_rosters(
         request_user
@@ -263,7 +268,7 @@ def serialize_tribe_group(
     acting = resolver.for_group(tg)
     # A hidden roster names its chief to signed-in members only. The
     # interim stand-in (the tribe chief or executor) stays public.
-    show_chiefs = viewer_sees_chiefs(request_user, tg)
+    show_chiefs = viewer_sees_chiefs(request_user, tg, member_group_ids)
     chief_ref = (
         user_to_character_ref(acting.user)
         if acting.user and not acting.is_interim and show_chiefs

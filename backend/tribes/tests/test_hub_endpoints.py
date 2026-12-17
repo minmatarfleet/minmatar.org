@@ -204,6 +204,51 @@ class TribeGroupRosterTestCase(TestCase):
         ).json()
         self.assertEqual(member_data["chief"]["character_name"], "Dread Main")
 
+    def test_hidden_roster_hides_the_chief_from_signed_in_outsiders(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="US", user=self.member
+        )
+        self.group.roster_hidden = True
+        self.group.save(update_fields=["roster_hidden"])
+        # Signed in, but no roster access and not in the group.
+        outsider = User.objects.create_user(username="outsider")
+        data = self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(outsider)}",
+        ).json()
+        self.assertIsNone(data["chief"])
+        self.assertIsNone(data["acting_chief"])
+        self.assertIsNone(data["chiefs"][0]["chief"])
+
+    def test_hidden_roster_list_hides_the_chief_when_logged_out(self):
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="US", user=self.member
+        )
+        self.group.roster_hidden = True
+        self.group.save(update_fields=["roster_hidden"])
+        url = f"{BASE_URL}/{self.tribe.pk}/groups"
+        (group,) = self.client.get(url).json()
+        self.assertIsNone(group["acting_chief"])
+        self.assertIsNone(group["chiefs"][0]["chief"])
+        self.assertFalse(group["chief_is_interim"])
+        (group,) = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {make_token(self.alliance)}"
+        ).json()
+        self.assertEqual(group["acting_chief"]["character_name"], "Dread Main")
+
+    def test_hidden_roster_keeps_the_interim_stand_in_public(self):
+        # No group chief: the tribe chief stands in, and stays named.
+        self.tribe.chief = self.member
+        self.tribe.save(update_fields=["chief"])
+        self.group.roster_hidden = True
+        self.group.save(update_fields=["roster_hidden"])
+        data = self.client.get(
+            f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}"
+        ).json()
+        self.assertTrue(data["chief_is_interim"])
+        self.assertIsNone(data["chief"])
+        self.assertEqual(data["acting_chief"]["character_name"], "Dread Main")
+
     def test_open_roster_names_the_chief_to_everyone(self):
         TribeGroupChief.objects.create(
             tribe_group=self.group, region="US", user=self.member
