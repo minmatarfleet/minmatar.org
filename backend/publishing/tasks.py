@@ -705,7 +705,8 @@ def post_instagram(submission_id: int):
 
 def _tiktok_has_it(post: TikTokPost) -> bool:
     """Ask TikTok about the saved upload before sending anything again: a
-    worker killed after the last chunk must not make a second draft."""
+    worker killed after the last chunk must not make a second draft. Also
+    moves the post on to what TikTok says it holds."""
     if not post.publish_id:
         return False
     try:
@@ -713,13 +714,22 @@ def _tiktok_has_it(post: TikTokPost) -> bool:
     except tiktok.TikTokError as e:
         if e.retry:
             raise
-        return False  # TikTok doesn't know it: the upload never finished.
+        state = {}  # TikTok doesn't know it: the upload never finished.
     status = state.get("status", "")
-    uploaded = int(state.get("uploaded_bytes") or 0)
-    return status in (
-        tiktok.SEND_TO_USER_INBOX,
-        tiktok.PUBLISH_COMPLETE,
-    ) or (status == tiktok.PROCESSING_UPLOAD and uploaded >= post.total_bytes)
+    if status in (tiktok.SEND_TO_USER_INBOX, tiktok.PUBLISH_COMPLETE):
+        return True
+    if status == tiktok.PROCESSING_UPLOAD and "uploaded_bytes" in state:
+        uploaded = int(state.get("uploaded_bytes") or 0)
+        if uploaded >= post.total_bytes:
+            return True
+        if post.chunk_size:
+            # Resume where TikTok is, not where this row last saved.
+            post.bytes_sent = (uploaded // post.chunk_size) * post.chunk_size
+    elif status != tiktok.PROCESSING_UPLOAD:
+        # Failed or unknown: never send chunks into it; start a new one.
+        post.upload_url = ""
+        post.bytes_sent = 0
+    return False
 
 
 @app.task(exclusive=60 * 60, soft_time_limit=50 * 60, time_limit=55 * 60)
@@ -754,6 +764,10 @@ def upload_tiktok(submission_id: int):
             )
     except tiktok.TikTokError as e:
         fields = ["last_error", "updated_at"]
+        if e.code == tiktok.TOO_MANY_DRAFTS:
+            # TikTok's 24-hour draft cap: waiting isn't a failed attempt.
+            post.attempts -= 1
+            fields.append("attempts")
         if e.code == "restart":
             # TikTok lost the upload or its URL expired: start a new one.
             post.upload_url = ""
@@ -776,26 +790,38 @@ def upload_tiktok(submission_id: int):
         return "continuing"
     post.status = TikTokStatus.PROCESSING
     post.bytes_sent = post.total_bytes
+    post.uploaded_at = timezone.now()
     post.last_error = ""
     post.save(
-        update_fields=["status", "bytes_sent", "last_error", "updated_at"]
+        update_fields=[
+            "status",
+            "bytes_sent",
+            "uploaded_at",
+            "last_error",
+            "updated_at",
+        ]
     )
     return post.publish_id
 
 
 def _now_in_drafts(post: TikTokPost) -> None:
     now = timezone.now()
-    post.status = TikTokStatus.IN_DRAFTS
-    post.in_drafts_at = now
-    post.save(
-        update_fields=["status", "tiktok_status", "in_drafts_at", "updated_at"]
-    )
     moved = Submission.objects.filter(
         pk=post.submission_id, status=SubmissionStatus.PUBLISHING
     ).update(status=SubmissionStatus.DRAFTED, updated_at=now)
-    # TikTok has the file: the bucket's copy goes.
-    delete_submission_files.delay(post.submission_id)
     if moved:
+        post.status = TikTokStatus.IN_DRAFTS
+        post.in_drafts_at = now
+        post.save(
+            update_fields=[
+                "status",
+                "tiktok_status",
+                "in_drafts_at",
+                "updated_at",
+            ]
+        )
+        # TikTok has the file: the bucket's copy goes.
+        delete_submission_files.delay(post.submission_id)
         service.tell_superusers(
             "A clip is in the TikTok drafts",
             f"{post.submission.display_title}: post it from the TikTok app "
@@ -803,6 +829,11 @@ def _now_in_drafts(post: TikTokPost) -> None:
             "there.",
             f"publishing:drafted:{post.submission_id}",
         )
+
+
+def _processing_too_long(post: TikTokPost) -> bool:
+    started = post.uploaded_at or post.updated_at
+    return timezone.now() - started > TIKTOK_PROCESSING_LIMIT
 
 
 @app.task(exclusive=10 * 60)
@@ -817,6 +848,10 @@ def check_tiktok_status():
             state = tiktok.fetch_status(post.publish_id)
         except (tiktok.TikTokError, NotLinked, EncryptionNotConfigured) as e:
             logger.warning("TikTok status check failed: %s", e)
+            if _processing_too_long(post):
+                _publishing_failed(
+                    post.submission, post, f"TikTok status unknown: {e}"
+                )
             continue
         status = state.get("status", "")
         post.tiktok_status = status[:32]
@@ -830,7 +865,7 @@ def check_tiktok_status():
                 post,
                 f"TikTok failed the clip ({state.get('fail_reason') or 'no reason given'})",
             )
-        elif timezone.now() - post.updated_at > TIKTOK_PROCESSING_LIMIT:
+        elif _processing_too_long(post):
             post.save(update_fields=["tiktok_status"])
             _publishing_failed(
                 post.submission, post, "TikTok never finished processing it"
@@ -844,10 +879,12 @@ def check_tiktok_status():
 def refresh_tiktok_token():
     """Daily: new tokens, and a warning before the refresh token ends."""
     try:
-        credential = tiktok.refresh()
+        credential = tiktok.refresh(force=True)
     except NotLinked:
         return "not linked"
     except (tiktok.TikTokError, EncryptionNotConfigured) as e:
+        if getattr(e, "retry", False):
+            raise  # TikTok was down; tomorrow's run or the next upload retries.
         service.tell_superusers(
             "The TikTok sign-in needs linking again",
             f"{e}. Press Connect under TikTok on the publishing setup page.",
@@ -909,11 +946,18 @@ def reconcile_publishing():
     ).values_list("submission_id", flat=True):
         post_instagram.delay(submission_id)
         queued += 1
-    for submission_id in TikTokPost.objects.filter(
-        status=TikTokStatus.UPLOADING,
-        submission__status=SubmissionStatus.PUBLISHING,
-        updated_at__lt=stale,
-    ).values_list("submission_id", flat=True):
+    for submission_id in (
+        TikTokPost.objects.filter(
+            status=TikTokStatus.UPLOADING,
+            submission__status=SubmissionStatus.PUBLISHING,
+            updated_at__lt=stale,
+        )
+        # At TikTok's draft cap: try hourly, not every 10 minutes.
+        .exclude(
+            last_error__contains=tiktok.DRAFT_CAP_MESSAGE,
+            updated_at__gt=timezone.now() - timedelta(hours=1),
+        ).values_list("submission_id", flat=True)
+    ):
         upload_tiktok.delay(submission_id)
         queued += 1
     for submission_id in Submission.objects.filter(

@@ -282,6 +282,31 @@ class TikTokLinkTests(PublishingTestMixin, TestCase):
         credential = credentials.get(Platform.TIKTOK)
         self.assertIn("Refresh token expired", credential.last_error)
 
+    def test_a_worker_that_waited_uses_the_fresh_token(self):
+        """Two workers find the token expired; the second must not rotate
+        the refresh token again."""
+        self.link(
+            Platform.TIKTOK, expires_at=timezone.now() + timedelta(hours=1)
+        )
+        fake = self.patch_http(
+            tiktok, [("POST", "/oauth/token/", self._tokens())]
+        )
+        tiktok.refresh()
+        self.assertEqual(fake.count("POST", "/oauth/token/"), 0)
+        tiktok.refresh(force=True)
+        self.assertEqual(fake.count("POST", "/oauth/token/"), 1)
+
+    def test_tiktok_being_down_is_not_a_broken_sign_in(self):
+        self.link(Platform.TIKTOK)
+        self.patch_http(
+            tiktok, [("POST", "/oauth/token/", FakeResponse(503, {}))]
+        )
+        with mock.patch("publishing.service.notify_users") as notify:
+            with self.assertRaises(tiktok.TikTokError):
+                tasks.refresh_tiktok_token()
+        notify.assert_not_called()
+        self.assertEqual(credentials.get(Platform.TIKTOK).last_error, "")
+
     def test_superusers_are_warned_two_weeks_before_the_sign_in_ends(self):
         self.link(Platform.TIKTOK)
         self.patch_http(
@@ -423,7 +448,12 @@ class TikTokUploadTests(PublishingTestMixin, TestCase):
                 (
                     "POST",
                     "/status/fetch/",
-                    ok({"status": "PROCESSING_UPLOAD", "uploaded_bytes": 0}),
+                    ok(
+                        {
+                            "status": "PROCESSING_UPLOAD",
+                            "uploaded_bytes": tiktok.CHUNK_BYTES * 2,
+                        }
+                    ),
                 ),
             ],
         )
@@ -495,6 +525,101 @@ class TikTokUploadTests(PublishingTestMixin, TestCase):
         self.assertIn("5 unposted drafts", post.last_error)
         self.submission.refresh_from_db()
         self.assertEqual(self.submission.status, SubmissionStatus.PUBLISHING)
+
+    def test_a_retry_resumes_from_what_tiktok_holds(self):
+        """A worker killed after TikTok took a chunk, before it saved,
+        resumes after that chunk instead of sending it again."""
+        post = self._approve()
+        TikTokPost.objects.filter(pk=post.pk).update(
+            publish_id="p1",
+            upload_url=UPLOAD_URL,
+            upload_started_at=timezone.now(),
+            chunk_size=tiktok.CHUNK_BYTES,
+            bytes_sent=tiktok.CHUNK_BYTES,
+        )
+        fake = self.patch_http(
+            tiktok,
+            [
+                (
+                    "POST",
+                    "/status/fetch/",
+                    ok(
+                        {
+                            "status": "PROCESSING_UPLOAD",
+                            "uploaded_bytes": tiktok.CHUNK_BYTES * 2,
+                        }
+                    ),
+                ),
+                ("PUT", "upload_id=u1", self._chunks()),
+            ],
+        )
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
+        first = next(c for c in fake.calls if c[0] == "PUT")
+        self.assertTrue(
+            first[2]["headers"]["Content-Range"].startswith(
+                f"bytes {tiktok.CHUNK_BYTES * 2}-"
+            )
+        )
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 0)
+
+    def test_an_upload_tiktok_failed_is_never_continued(self):
+        post = self._approve()
+        TikTokPost.objects.filter(pk=post.pk).update(
+            publish_id="p0",
+            upload_url=UPLOAD_URL,
+            upload_started_at=timezone.now(),
+            chunk_size=tiktok.CHUNK_BYTES,
+            bytes_sent=tiktok.CHUNK_BYTES,
+        )
+        fake = self.patch_http(
+            tiktok,
+            [
+                (
+                    "POST",
+                    "/status/fetch/",
+                    ok({"status": "FAILED", "fail_reason": "internal"}),
+                ),
+                ("POST", "/inbox/video/init/", self._init()),
+                ("PUT", "upload_id=u1", self._chunks()),
+            ],
+        )
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
+        self.assertEqual(fake.count("PUT", "upload_id=u1"), 4)
+
+    def test_the_reconciler_waits_an_hour_at_the_draft_cap(self):
+        post = self._approve()
+        TikTokPost.objects.filter(pk=post.pk).update(
+            last_error=f"TikTok refused ({tiktok.DRAFT_CAP_MESSAGE})",
+            updated_at=timezone.now() - timedelta(minutes=30),
+        )
+        with mock.patch.object(tasks.upload_tiktok, "delay") as delay:
+            tasks.reconcile_publishing()
+        delay.assert_not_called()
+        TikTokPost.objects.filter(pk=post.pk).update(
+            updated_at=timezone.now() - timedelta(minutes=61)
+        )
+        with mock.patch.object(tasks.upload_tiktok, "delay") as delay:
+            tasks.reconcile_publishing()
+        delay.assert_called_once_with(self.submission.pk)
+
+    def test_the_draft_cap_never_uses_up_the_attempts(self):
+        post = self._approve()
+        self.patch_http(
+            tiktok,
+            [
+                (
+                    "POST",
+                    "/inbox/video/init/",
+                    refused(403, "spam_risk_too_many_pending_share"),
+                )
+            ],
+        )
+        for _ in range(tasks.MAX_TIKTOK_ATTEMPTS + 1):
+            tasks.upload_tiktok(self.submission.pk)
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.UPLOADING)
+        self.assertEqual(post.attempts, 0)
 
     def test_a_banned_account_fails_at_once(self):
         post = self._approve()
@@ -570,6 +695,23 @@ class TikTokUploadTests(PublishingTestMixin, TestCase):
         self.assertEqual(post.status, TikTokStatus.FAILED)
         self.assertIn("frame_rate_check_failed", post.last_error)
 
+    def test_a_status_check_that_keeps_failing_fails_after_a_day(self):
+        post = self._processing()
+        self.patch_http(
+            tiktok,
+            [("POST", "/status/fetch/", refused(400, "invalid_publish_id"))],
+        )
+        tasks.check_tiktok_status()
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.PROCESSING)
+        TikTokPost.objects.filter(pk=post.pk).update(
+            uploaded_at=timezone.now() - timedelta(hours=25)
+        )
+        with mock.patch("publishing.service.notify_users"):
+            tasks.check_tiktok_status()
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.FAILED)
+
     def test_retry_after_a_failure_starts_a_new_upload(self):
         post = self._processing()
         TikTokPost.objects.filter(pk=post.pk).update(
@@ -582,7 +724,8 @@ class TikTokUploadTests(PublishingTestMixin, TestCase):
             service.retry_publishing(self.submission.pk)
         post.refresh_from_db()
         self.assertEqual(post.status, TikTokStatus.UPLOADING)
-        self.assertEqual(post.publish_id, "")
+        # Kept, so the retry asks TikTok about it before uploading again.
+        self.assertEqual(post.publish_id, "p1")
         self.assertEqual(post.attempts, 0)
 
 
@@ -632,6 +775,18 @@ class TikTokPostedTests(PublishingTestMixin, TestCase):
         self.assertIn(url, notify.call_args.args[2]["message"])
         self.assertEqual(announce.call_args.args[0], "555")
         self.assertIn("Pilot One", announce.call_args.kwargs["message"])
+
+    def test_the_link_is_stored_without_its_tracking_query(self):
+        url = "https://www.tiktok.com/@minmatarfleet/video/73?is_from_webapp=1&sender_device=pc"
+        with mock.patch("publishing.service.notify_user"):
+            self.assertEqual(
+                self._posted(self.superuser, url).status_code, 200
+            )
+        self.post.refresh_from_db()
+        self.assertEqual(
+            self.post.posted_url,
+            "https://www.tiktok.com/@minmatarfleet/video/73",
+        )
 
     def test_the_link_must_be_a_tiktok_post(self):
         for url in (

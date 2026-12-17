@@ -50,6 +50,10 @@ SEND_TO_USER_INBOX = "SEND_TO_USER_INBOX"
 PUBLISH_COMPLETE = "PUBLISH_COMPLETE"
 FAILED = "FAILED"
 TOO_MANY_DRAFTS = "spam_risk_too_many_pending_share"
+DRAFT_CAP_MESSAGE = (
+    "the account holds 5 unposted drafts from the last 24 hours; post or "
+    "delete some in the TikTok app"
+)
 
 
 class TikTokError(Exception):
@@ -165,9 +169,10 @@ def link(code: str, user) -> PublishingCredential:
     return credential
 
 
-def refresh() -> PublishingCredential:
+def refresh(force: bool = False) -> PublishingCredential:
     """Swap the refresh token for new tokens, under a lock: TikTok ends the
-    old refresh token as soon as it issues a new one."""
+    old refresh token as soon as it issues a new one. Without `force`, a
+    worker that waited on the lock uses the tokens the first one stored."""
     refused = None
     with transaction.atomic():
         credential = (
@@ -177,6 +182,13 @@ def refresh() -> PublishingCredential:
         )
         if credential is None:
             raise credentials.NotLinked("TikTok isn't linked yet")
+        if (
+            not force
+            and credential.token_expires_at
+            and credential.token_expires_at
+            > timezone.now() + timedelta(minutes=5)
+        ):
+            return credential
         try:
             tokens = _token_request(
                 {
@@ -189,7 +201,8 @@ def refresh() -> PublishingCredential:
         else:
             _store_tokens(credential, tokens)
     if refused is not None:
-        credentials.mark_error(credential, str(refused))
+        if not refused.retry:
+            credentials.mark_error(credential, str(refused))
         raise refused
     return credential
 
@@ -253,10 +266,7 @@ def _api(path: str, access: str, *, method="POST", **kwargs) -> dict:
         message = error.get("message") if isinstance(error, dict) else ""
         retry = reply.status_code >= 500 or reply.status_code == 429
         if code == TOO_MANY_DRAFTS:
-            message = (
-                "the account holds 5 unposted drafts from the last 24 hours; "
-                "post or delete some in the TikTok app"
-            )
+            message = DRAFT_CAP_MESSAGE
             retry = True
         raise TikTokError(
             f"TikTok refused ({message or code or reply.status_code})",
@@ -413,10 +423,15 @@ def fetch_status(publish_id: str) -> dict:
     )
 
 
-def is_post_url(url: str) -> bool:
+def post_url(url: str) -> str:
+    """The post's link without its tracking query, or "" when it isn't
+    an https tiktok.com post link."""
     parts = urlsplit((url or "").strip())
-    return (
-        parts.scheme == "https"
-        and (parts.hostname or "") in POST_HOSTS
-        and len(parts.path.strip("/")) > 0
-    )
+    if (
+        parts.scheme != "https"
+        or (parts.hostname or "") not in POST_HOSTS
+        or not parts.path.strip("/")
+    ):
+        return ""
+    clean = f"https://{parts.hostname}{parts.path}"
+    return clean if len(clean) <= 200 else ""

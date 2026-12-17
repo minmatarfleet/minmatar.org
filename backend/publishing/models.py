@@ -339,6 +339,9 @@ class TikTokPost(models.Model):
     tiktok_status = models.CharField(max_length=32, blank=True)
     last_error = models.CharField(max_length=500, blank=True)
     attempts = models.PositiveIntegerField(default=0)
+    uploaded_at = models.DateTimeField(
+        null=True, blank=True, help_text="TikTok had every byte then."
+    )
     in_drafts_at = models.DateTimeField(null=True, blank=True)
     stale_flagged_at = models.DateTimeField(null=True, blank=True)
     posted_url = models.URLField(blank=True)

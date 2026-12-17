@@ -623,13 +623,13 @@ def retry_publishing(submission_id: int) -> Submission:
         )
         on_commit_enqueue(upload_youtube, (submission.pk,))
     elif submission.kind == SubmissionKind.CLIP:
-        # TikTok failed the upload or it never finished: a new upload.
+        # The publish_id stays: upload_tiktok asks TikTok about it first,
+        # so an upload that landed late isn't sent a second time.
         TikTokPost.objects.filter(submission=submission).update(
             status=TikTokStatus.UPLOADING,
             last_error="",
             attempts=0,
             tiktok_status="",
-            publish_id="",
             upload_url="",
             upload_started_at=None,
             bytes_sent=0,
@@ -650,8 +650,8 @@ def mark_tiktok_posted(submission_id: int, user: User, url: str) -> Submission:
     # pylint: disable=import-outside-toplevel
     from discord.outbox import queue_channel_message
 
-    url = (url or "").strip()
-    if not tiktok.is_post_url(url):
+    url = tiktok.post_url(url)
+    if not url:
         raise SubmissionError("Paste the post's tiktok.com link.")
     submission = _locked(submission_id)
     if submission.status != SubmissionStatus.DRAFTED:
@@ -659,7 +659,7 @@ def mark_tiktok_posted(submission_id: int, user: User, url: str) -> Submission:
     now = timezone.now()
     TikTokPost.objects.filter(submission=submission).update(
         status=TikTokStatus.POSTED,
-        posted_url=url[:200],
+        posted_url=url,
         posted_by=user,
         posted_at=now,
     )

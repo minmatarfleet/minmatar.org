@@ -241,6 +241,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight_route()
         seed_capital_intel()
+        seed_media(member)
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):
@@ -374,6 +375,52 @@ def seed_capital_intel():
             group_id=hulls[0],
             killed_at=seen,
             alliance_id=CAPITAL_ALLIANCE_ID,
+        )
+
+
+def seed_media(member: User):
+    """TikTok clips on /media/approvals/: one waiting for a decision, two in
+    the TikTok drafts waiting for their post's link. Agent drafts (no
+    submitter), so marking one posted sends no Discord DM in the stack."""
+    # pylint: disable=import-outside-toplevel
+    from django.utils import timezone
+
+    from publishing.models import (
+        Submission,
+        SubmissionKind,
+        SubmissionSource,
+        SubmissionStatus,
+        TikTokPost,
+        TikTokStatus,
+    )
+
+    del member  # the clips credit the member pilot by name only
+    Submission.objects.create(
+        kind=SubmissionKind.CLIP,
+        source=SubmissionSource.AGENT,
+        caption="Rifter knife fight in Amamake",
+        credit_name="Member Pilot",
+        music="eve",
+        fit_line="Fits: TikTok clip, 1080p60, 0:42.",
+        status=SubmissionStatus.WAITING,
+    )
+    for caption in ("Slasher kites a Punisher", "Wolf solo in Huola"):
+        drafted = Submission.objects.create(
+            kind=SubmissionKind.CLIP,
+            source=SubmissionSource.AGENT,
+            caption=caption,
+            credit_name="Member Pilot",
+            music="none",
+            fit_line="Fits: TikTok clip, 1080p30, 0:18.",
+            status=SubmissionStatus.DRAFTED,
+            files_deleted_at=timezone.now(),
+        )
+        TikTokPost.objects.create(
+            submission=drafted,
+            caption=f"{caption}\n\nShot by Member Pilot for Minmatar Fleet"
+            "\n\n#EVEOnline #Minmatar",
+            status=TikTokStatus.IN_DRAFTS,
+            in_drafts_at=timezone.now(),
         )
 
 
