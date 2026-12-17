@@ -231,3 +231,130 @@ class SignInTests(PublishingTestMixin, TestCase):
         self.assertIn(
             "Linked to Minmatar Fleet by boss", youtube_step["detail"]
         )
+
+
+class DecisionEndpointTests(PublishingTestMixin, TestCase):
+    """The approver endpoints refuse pilots, answer 404 for a missing
+    submission and pass the service's refusal through."""
+
+    def setUp(self):
+        super().setUp()
+        self.link(Platform.YOUTUBE)
+        self.submission = Submission.objects.create(
+            kind=SubmissionKind.VIDEO,
+            submitter=self.submitter,
+            title="T",
+            object_key="incoming/1/v.mp4",
+            content_type="video/mp4",
+            size_bytes=10,
+            status=SubmissionStatus.WAITING,
+        )
+        self.bucket.objects["incoming/1/v.mp4"] = b"v"
+
+    def _post(self, user, submission_id, action, body=None):
+        return self.client.post(
+            f"{API}/submissions/{submission_id}/{action}",
+            body or {},
+            content_type="application/json",
+            **auth_headers(user),
+        )
+
+    def test_pilots_cant_decide_and_missing_submissions_are_404(self):
+        bodies = {
+            "approve": {"title": "T"},
+            "deny": {"note": "No"},
+            "discard": {"note": "No"},
+            "make-public": None,
+            "retry": None,
+        }
+        for action, body in bodies.items():
+            with self.subTest(action=action):
+                self.assertEqual(
+                    self._post(
+                        self.submitter, self.submission.pk, action, body
+                    ).status_code,
+                    403,
+                )
+                self.assertEqual(
+                    self._post(
+                        self.superuser, 99999, action, body
+                    ).status_code,
+                    404,
+                )
+
+    def test_deny_answers_the_new_status(self):
+        response = self._post(
+            self.superuser, self.submission.pk, "deny", {"note": "Too dark"}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["status"], SubmissionStatus.DENIED)
+
+    def test_actions_that_dont_fit_the_state_are_refused(self):
+        for action, body in (
+            ("discard", {"note": "x"}),
+            ("make-public", None),
+            ("retry", None),
+        ):
+            with self.subTest(action=action):
+                response = self._post(
+                    self.superuser, self.submission.pk, action, body
+                )
+                self.assertIn(response.status_code, (400, 409))
+
+    def test_my_submissions_lists_only_mine(self):
+        mine = self.client.get(
+            f"{API}/submissions/mine", **auth_headers(self.submitter)
+        )
+        self.assertEqual(mine.status_code, 200)
+        self.assertEqual([s["id"] for s in mine.json()], [self.submission.pk])
+        other = self.client.get(
+            f"{API}/submissions/mine", **auth_headers(self.superuser)
+        )
+        self.assertEqual(other.json(), [])
+
+
+class SetupEndpointTests(PublishingTestMixin, TestCase):
+    def test_unlinking_needs_a_superuser_and_a_linked_platform(self):
+        self.link(Platform.YOUTUBE)
+        url = f"{API}/credentials/youtube"
+        self.assertEqual(
+            self.client.delete(
+                url, **auth_headers(self.submitter)
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.delete(
+                f"{API}/credentials/tiktok", **auth_headers(self.superuser)
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.delete(
+                url, **auth_headers(self.superuser)
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.delete(
+                url, **auth_headers(self.superuser)
+            ).status_code,
+            404,
+        )
+
+    def test_discord_channels_must_be_numbers(self):
+        def put(user, youtube_id, instagram_id):
+            return self.client.put(
+                f"{API}/setup/discord",
+                {
+                    "youtube_channel_id": youtube_id,
+                    "instagram_channel_id": instagram_id,
+                },
+                content_type="application/json",
+                **auth_headers(user),
+            )
+
+        self.assertEqual(put(self.submitter, "", "1").status_code, 403)
+        self.assertEqual(put(self.superuser, "", "general").status_code, 400)
+        response = put(self.superuser, "", " 123 ")
+        self.assertEqual(response.status_code, 200, response.content)

@@ -18,12 +18,14 @@ from __future__ import annotations
 
 import base64
 import io
+import json
 import logging
 import time
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Callable
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.utils import timezone
 
 from .mcp import Server
@@ -252,7 +254,9 @@ def add_review(ctx: Context, args: dict):
         raise ToolRefused(
             "recommendation must be approve, deny or needs_changes"
         )
-    checklist = args.get("checklist") or {}
+    checklist = args.get("checklist")
+    if checklist is None:
+        checklist = {}
     if not isinstance(checklist, dict):
         raise ToolRefused("checklist must be an object")
     tags = args.get("tags") or []
@@ -421,7 +425,10 @@ def run(tool: Tool, args: dict, key: AgentKey, meta: dict, user=None):
         if not (key.can_review_media or (user and key.grant_id)):
             raise ToolRefused("This key may not use the media tools")
         _check_rate(ctx)
-        output = tool.handler(ctx, args)
+        # Summaries carry dates and times: make the output plain JSON.
+        output = json.loads(
+            json.dumps(tool.handler(ctx, args), cls=DjangoJSONEncoder)
+        )
     except ToolRefused as e:
         error = str(e)
     except Exception:  # pylint: disable=broad-except
