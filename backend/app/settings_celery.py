@@ -163,6 +163,13 @@ CELERYBEAT_CHARACTERS = [
         },
     ),
     (
+        "[Help tickets] Walk BUILD applications through the rules",
+        {
+            "task": "help_tickets.tasks.process_build_applications_task",
+            "schedule": crontab(minute=35, hour="*"),
+        },
+    ),
+    (
         "[Characters] Update Players",
         {
             "task": "eveonline.tasks.players.update_players",

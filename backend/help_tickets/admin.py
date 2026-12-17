@@ -9,6 +9,7 @@ from help_tickets.helpers.admin_permissions import (
     help_tickets_index_link_perms,
 )
 from help_tickets.models import (
+    BuildApplication,
     HelpRequestCategory,
     HelpTicket,
     HelpTicketPanel,
@@ -149,3 +150,26 @@ def apply_help_tickets_admin_customizations():
 
     admin.site.get_urls = _help_tickets_get_urls
     setattr(admin.site, _HELP_TICKETS_ADMIN_PATCHED_ATTR, True)
+
+
+@admin.register(BuildApplication)
+class BuildApplicationAdmin(admin.ModelAdmin):
+    """Set the corporation when the applicant is CEO of several."""
+
+    list_display = (
+        "ticket",
+        "corporation",
+        "applicant_confirmed_at",
+        "ready_notified_at",
+        "joined_at",
+    )
+    raw_id_fields = ("ticket", "corporation")
+    readonly_fields = (
+        "checklist_message_id",
+        "checklist_hash",
+        "reminders_sent",
+        "last_reminded_at",
+        "ready_notified_at",
+        "joined_at",
+        "created_at",
+    )

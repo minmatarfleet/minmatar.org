@@ -71,6 +71,9 @@ MENTOR_CLOSE_PREFIXES = {
 HELP_TICKET_CLOSE_PREFIX = "help_ticket_close:"
 HELP_TICKET_CLOSE_REASON_PREFIX = "help_ticket_close_reason:"
 HELP_TICKET_SELECT_CUSTOM_ID = "help_ticket_select"
+# BUILD application checklist's "I've done these"
+# (backend: help_tickets/build_applications.py)
+BUILD_APP_CONFIRM_PREFIX = "build_app:confirm:"
 
 
 def custom_id(prefix: str, object_id: int) -> str:
@@ -128,3 +131,4 @@ HELP_TICKET_CLOSE_TEMPLATE = template(HELP_TICKET_CLOSE_PREFIX, "ticket_id")
 HELP_TICKET_CLOSE_REASON_TEMPLATE = template(
     HELP_TICKET_CLOSE_REASON_PREFIX, "ticket_id"
 )
+BUILD_APP_CONFIRM_TEMPLATE = template(BUILD_APP_CONFIRM_PREFIX, "application_id")

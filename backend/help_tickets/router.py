@@ -8,8 +8,12 @@ from pydantic import BaseModel
 from authentication import AuthBearer, require_service_account
 from discord.client import DiscordClient
 from discord.models import DiscordUser
+from discord.outbox import on_commit_enqueue
+from help_tickets.build_applications import BUILD_CATEGORY_CODE
+from help_tickets.endpoints import router as endpoints_router
 from help_tickets.helpers.panel import build_help_ticket_panel_config
 from help_tickets.settings_router import settings_router
+from help_tickets.tasks import process_build_ticket_task
 from help_tickets.models import (
     HelpRequestCategory,
     HelpTicket,
@@ -18,8 +22,13 @@ from help_tickets.models import (
 
 router = Router(tags=["Help tickets"])
 router.add_router("/manage", settings_router)
+router.add_router("", endpoints_router)
 logger = logging.getLogger(__name__)
 discord = DiscordClient()
+
+# The bot posts its welcome after this endpoint answers; the BUILD checklist
+# follows it.
+BUILD_CHECKLIST_DELAY_SECONDS = 20
 
 
 class HelpTicketPanelCategorySchema(BaseModel):
@@ -155,6 +164,13 @@ def create_help_ticket(request, payload: CreateHelpTicketRequest):
         body=payload.body,
         status=HelpTicket.STATUS_OPEN,
     )
+    if category.code == BUILD_CATEGORY_CODE:
+        on_commit_enqueue(
+            process_build_ticket_task,
+            args=(ticket.id,),
+            context=f"BUILD ticket {ticket.id} opened",
+            countdown=BUILD_CHECKLIST_DELAY_SECONDS,
+        )
     return {
         "id": ticket.id,
         "status": ticket.status,

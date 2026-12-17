@@ -163,3 +163,45 @@ class HelpTicketPanel(models.Model):
 
     def __str__(self):
         return f"HelpTicketPanel channel={self.channel_id} message={self.message_id}"
+
+
+class BuildApplication(models.Model):
+    """A corporation's application to BUILD, opened as a `build` help ticket.
+
+    help_tickets.build_applications keeps a checklist in the ticket's thread,
+    reminds the applicant of what is left, tells the category's assignees once
+    the corporation is ready to accept in game, and closes the ticket when the
+    corporation is in BUILD.
+    """
+
+    ticket = models.OneToOneField(
+        HelpTicket,
+        on_delete=models.CASCADE,
+        related_name="build_application",
+    )
+    corporation = models.ForeignKey(
+        "eveonline.EveCorporation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text=(
+            "Found from the corporations the applicant is CEO of. Set it here "
+            "when the applicant leads several."
+        ),
+    )
+    # The game doesn't share these two steps, so the applicant confirms them
+    # with the checklist's button: structure transfers are off, and the
+    # alliance application was sent in game.
+    applicant_confirmed_at = models.DateTimeField(null=True, blank=True)
+    checklist_message_id = models.BigIntegerField(null=True, blank=True)
+    # Hash of the posted checklist, so an unchanged one isn't edited again.
+    checklist_hash = models.CharField(max_length=64, blank=True)
+    reminders_sent = models.PositiveSmallIntegerField(default=0)
+    last_reminded_at = models.DateTimeField(null=True, blank=True)
+    ready_notified_at = models.DateTimeField(null=True, blank=True)
+    joined_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"BUILD application for ticket #{self.ticket_id}"

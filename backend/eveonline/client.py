@@ -1444,6 +1444,17 @@ class EsiClient:
 
         return self._operation_results(operation)
 
+    def get_corp_customs_offices_page(self, corp_id: int) -> EsiResponse:
+        """
+        The first page of a corp's customs offices (POCOs). Enough to tell
+        whether it owns any. Requires esi-planets.read_customs_offices.v1.
+        """
+        return self._authenticated_esi_request(
+            "GET",
+            f"{ESI_BASE_URL}/corporations/{corp_id}/customs_offices/",
+            ["esi-planets.read_customs_offices.v1"],
+        )
+
     def get_eve_type(self, type_id, include_children: bool = False):
         """
         Returns the item with the specified type ID.

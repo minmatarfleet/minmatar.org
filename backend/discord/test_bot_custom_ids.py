@@ -47,6 +47,12 @@ from fleets.helpers.private_fleet_discord import (
     sit_out_custom_id,
     stop_invites_custom_id,
 )
+from help_tickets.build_applications import (
+    CONFIRM_CUSTOM_ID_PREFIX as BUILD_CONFIRM_PREFIX,
+)
+from help_tickets.build_applications import (
+    confirm_custom_id as build_confirm_custom_id,
+)
 from industry.helpers.lp_buyback_discord_buttons import (
     ISK_SENT_CUSTOM_ID_PREFIX,
     LP_SENT_CUSTOM_ID_PREFIX,
@@ -160,6 +166,7 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (MENTOR_PASS_PREFIX, self.bot.MENTOR_PASS_PREFIX),
             (MENTOR_CANCEL_PREFIX, self.bot.MENTOR_CANCEL_PREFIX),
             (MENTOR_CONFIRM_PREFIX, self.bot.MENTOR_CONFIRM_PREFIX),
+            (BUILD_CONFIRM_PREFIX, self.bot.BUILD_APP_CONFIRM_PREFIX),
         ]
         for backend, bot in pairs:
             self.assertEqual(backend, bot)
@@ -196,6 +203,7 @@ class BotCustomIdParityTestCase(SimpleTestCase):
             (mentor_pass_custom_id, self.bot.MENTOR_PASS_TEMPLATE),
             (mentor_cancel_custom_id, self.bot.MENTOR_CANCEL_TEMPLATE),
             (mentor_confirm_custom_id, self.bot.MENTOR_CONFIRM_TEMPLATE),
+            (build_confirm_custom_id, self.bot.BUILD_APP_CONFIRM_TEMPLATE),
         ]
         for answer, template in self.bot.MENTOR_RATE_TEMPLATES.items():
             pairs.append(

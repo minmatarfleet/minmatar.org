@@ -11,7 +11,7 @@ def _discord_user_id(user) -> int | None:
     return discord_user.id
 
 
-def _mention_discord_ids(category: HelpRequestCategory) -> list[int]:
+def mention_discord_ids(category: HelpRequestCategory) -> list[int]:
     ids: list[int] = []
     if category.tribe_group_id:
         # pylint: disable-next=import-outside-toplevel
@@ -56,7 +56,7 @@ def build_help_ticket_panel_config() -> dict:
                 "title": category.title,
                 "description": category.description,
                 "section": _section_label(category),
-                "mention_discord_ids": _mention_discord_ids(category),
+                "mention_discord_ids": mention_discord_ids(category),
             }
         )
 
