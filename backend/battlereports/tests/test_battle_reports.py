@@ -4,6 +4,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
+from django.db import OperationalError
 from django.db.models import signals
 from django.test import Client, SimpleTestCase
 from django.utils import timezone
@@ -391,6 +392,20 @@ class BattleReportApiTests(TestCase):
         created.refresh_from_db()
         self.assertEqual(created.status, BattleReportStatus.READY)
         self.assertTrue(created.incomplete)
+
+    def test_a_failed_zkill_walk_builds_from_the_feed_incomplete(self):
+        self.fight()
+        created = self.create()
+        with patch.object(
+            build,
+            "backfill_system_window",
+            side_effect=OperationalError("Deadlock found"),
+        ):
+            build.build(created, sleep_seconds=0)
+        created.refresh_from_db()
+        self.assertEqual(created.status, BattleReportStatus.READY)
+        self.assertTrue(created.incomplete)
+        self.assertEqual(created.killmail_count, 6)
 
     def test_rebuild_and_delete(self):
         created = self.built()

@@ -462,3 +462,30 @@ class RecentWindowUnavailableTestCase(TestCase):
                 end=datetime(2026, 11, 30, 19, 30, tzinfo=timezone.utc),
                 sleep_seconds=0,
             )
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.fetch_esi_killmail")
+    @patch("feed.helpers.zkill_backfill.fetch_system_kills_past_seconds")
+    def test_an_unreadable_esi_body_is_unavailable(
+        self, mock_list, mock_esi, mock_now
+    ):
+        # pylint: disable=import-outside-toplevel
+        from feed.helpers.zkill_backfill import (
+            ZkillUnavailable,
+            backfill_system_window,
+        )
+
+        mock_now.return_value = datetime(
+            2026, 12, 1, 0, 0, tzinfo=timezone.utc
+        )
+        mock_list.return_value = [
+            {"killmail_id": 123456789, "zkb": {"hash": "abc"}}
+        ]
+        mock_esi.side_effect = ValueError("Expecting value")
+        with self.assertRaises(ZkillUnavailable):
+            backfill_system_window(
+                30003730,
+                start=datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc),
+                end=datetime(2026, 11, 30, 19, 30, tzinfo=timezone.utc),
+                sleep_seconds=0,
+            )
