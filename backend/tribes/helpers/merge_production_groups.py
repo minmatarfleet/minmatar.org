@@ -330,7 +330,7 @@ def _move_chiefs(models, source, primary, log):
         if region is None:
             log.info(
                 f"Chief user {seat.user_id} from {source.code} stays a "
-                "member; Production's three seats are full"
+                "member; Production's two seats are full"
             )
             seat.delete()
             continue
