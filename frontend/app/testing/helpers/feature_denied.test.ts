@@ -5,6 +5,7 @@ import {
     FEATURE_DENIAL_REASONS,
     feature_denied_body_message,
     feature_denied_message,
+    status_denied_messages,
 } from '@helpers/feature_denied'
 import { ui } from '@i18n/ui'
 
@@ -46,6 +47,17 @@ describe('feature_denied_message', () => {
     it('ignores bodies that are not feature denials', () => {
         expect(feature_denied_body_message({ detail: 'Fleet not found' })).toBeNull()
         expect(feature_denied_body_message(null)).toBeNull()
+    })
+})
+
+describe('status_denied_messages', () => {
+    it('gives the LP order book a sentence for each status reason, and none for role reasons', () => {
+        const messages = status_denied_messages()
+        expect(messages.on_leave).toBe(ui.en['feature_denied.on_leave'])
+        expect(messages.alumni).toBe(ui.en['feature_denied.alumni'])
+        expect(messages.account_inactive).toBe(ui.en['feature_denied.account_inactive'])
+        expect(messages.not_eligible).toBeUndefined()
+        expect(messages.affiliation).toBeUndefined()
     })
 })
 

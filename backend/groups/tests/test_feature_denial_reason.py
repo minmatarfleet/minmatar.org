@@ -91,6 +91,23 @@ class FeatureDenialReasonTestCase(TestCase):
             feature_denial_reason(user, TRIBE_FEATURE), "not_eligible"
         )
 
+    def test_on_leave_pilot_who_would_still_be_refused_is_not_told_leave(self):
+        # Back to active they'd still be outside the tribe group, so
+        # sending them to their CEO wouldn't help.
+        user = self._member("leave_out", UserCommunityStatus.STATUS_ON_LEAVE)
+        self.assertEqual(
+            feature_denial_reason(user, TRIBE_FEATURE), "not_eligible"
+        )
+
+    def test_on_leave_without_affiliation_is_told_affiliation(self):
+        user = User.objects.create_user(username="leave_guest")
+        UserCommunityStatus.objects.create(
+            user=user, status=UserCommunityStatus.STATUS_ON_LEAVE
+        )
+        self.assertEqual(
+            feature_denial_reason(user, AFFILIATION_FEATURE), "affiliation"
+        )
+
     def test_status_the_feature_allows_is_not_the_reason(self):
         # tasks.manage stays open on leave, so leave isn't why it's refused.
         user = self._member("leave2", UserCommunityStatus.STATUS_ON_LEAVE)

@@ -543,15 +543,19 @@ def can_use_feature(
     return False
 
 
-def feature_denial_reason(user, code: str) -> str:
+def feature_denial_reason(
+    user, code: str, *, tribe=None, tribe_group=None, fleet=None
+) -> str:
     """Why ``user`` may not use ``code``, for a pilot-facing message.
 
-    Call it after ``can_use_feature`` said no. The first matching cause
-    wins, in the order ``can_use_feature`` checks them:
+    Call it after ``can_use_feature`` said no, with the same resource
+    context. The first matching cause wins:
 
     - ``account_inactive``: the account is deactivated.
-    - ``on_leave`` / ``alumni`` (the community status itself): the feature
-      is paused for that status.
+    - ``on_leave`` / ``alumni`` (the status itself): the feature is paused
+      for that status and the pilot would have it otherwise. A pilot who
+      would still be refused once active gets the reason below instead,
+      so nobody is sent to their CEO for something that won't help.
     - ``affiliation``: an affiliation-scoped feature the pilot's
       affiliation (or lack of one) doesn't include.
     - ``not_eligible``: anything else (a tribe group, a chief seat, a
@@ -564,8 +568,16 @@ def feature_denial_reason(user, code: str) -> str:
     feature = _get_feature(code)
     if feature is None:
         return DENIAL_NOT_ELIGIBLE
-    if _community_status_blocks_scope(feature, user):
-        return user_community_status(user)
+    status = user_community_status(user)
+    if (
+        status in UserCommunityStatus.AWAY_STATUSES
+        and _community_status_blocks_scope(feature, user)
+        and not fleet_hidden_from(user, fleet)
+        and _evaluate_scope(
+            feature, user, tribe=tribe, tribe_group=tribe_group, fleet=fleet
+        )
+    ):
+        return status
     if feature.scope in (
         FeatureScope.AFFILIATION,
         FeatureScope.RESOURCE_MATCH,
@@ -574,12 +586,13 @@ def feature_denial_reason(user, code: str) -> str:
     return DENIAL_NOT_ELIGIBLE
 
 
-def feature_denied_body(user, code: str) -> dict:
-    """The 403 body for a feature ``user`` may not use."""
+def feature_denied_body(user, code: str, **context) -> dict:
+    """The 403 body for a feature ``user`` may not use. ``context`` is the
+    resource (tribe, tribe_group, fleet) the check was made against."""
     return {
         "detail": FEATURE_DENIED_DETAIL,
         "feature": code,
-        "reason": feature_denial_reason(user, code),
+        "reason": feature_denial_reason(user, code, **context),
     }
 
 
@@ -602,7 +615,9 @@ def require_feature(
         allow_legacy=allow_legacy,
     ):
         return None
-    return 403, feature_denied_body(user, code)
+    return 403, feature_denied_body(
+        user, code, tribe=tribe, tribe_group=tribe_group, fleet=fleet
+    )
 
 
 def check_feature(request, code: str, **context):
