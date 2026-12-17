@@ -8081,6 +8081,7 @@ export const ui = {
         'invalid_srp_program': 'The SRP program is not valid.',
         'wrong_srp_program': '⚠️ You are submitting a killmail for **{killmail_program}** on the **{program}**. Please, select the correct program to submit your killmail.',
         'select_srp_fleet': 'Can you see the fleet you lost your ship listed here?',
+        'srp_in_fleet': 'You were in this fleet',
         'no_candidate_fleet_srp': '⚠️ We couldn’t find any active fleet around your killmail time.',
         'killmails': 'Killmails',
         'request': 'Request',

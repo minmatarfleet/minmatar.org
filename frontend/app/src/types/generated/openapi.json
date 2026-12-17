@@ -9869,6 +9869,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "in_fleet": {
+            "default": false,
+            "title": "In Fleet",
+            "type": "boolean"
+          },
           "objective": {
             "title": "Objective",
             "type": "string"
