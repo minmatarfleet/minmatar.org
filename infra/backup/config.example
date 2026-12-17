@@ -17,6 +17,10 @@ AGE_RECIPIENT=<age-public-key>
 # Local working area for dumps and binary-log staging.
 WORK_DIR=<BACKUP_WORK_DIR>
 
+# Mumble (Murmur) data directory: the host path of the voice-murmur volume.
+# Leave empty to skip the Mumble step.
+MUMBLE_DATA_DIR=<murmur-volume-path>
+
 # Scheduled-job monitoring (error-monitoring service check-ins).
 SENTRY_CRON_BASE=<sentry-cron-url>
 SENTRY_KEY=<sentry-key>
