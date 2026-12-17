@@ -423,6 +423,7 @@ class ClaudeAiAdminTest(PilotTestCase):
         self.client.force_login(self.superuser())
         page, stored = self.allow("pilot admin", REDIRECT, admin="1")
         self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "claude.ai")
         self.assertNotContains(page, 'name="admin"')
         self.assertEqual(stored.scope, "pilot")
 
