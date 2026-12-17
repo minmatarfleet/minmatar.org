@@ -587,7 +587,7 @@ def retry_publishing(submission_id: int) -> Submission:
         on_commit_enqueue(upload_youtube, (submission.pk,))
     else:
         InstagramPost.objects.filter(submission=submission).update(
-            status="pending", last_error=""
+            status="pending", last_error="", attempts=0
         )
         on_commit_enqueue(post_instagram, (submission.pk,))
     return submission

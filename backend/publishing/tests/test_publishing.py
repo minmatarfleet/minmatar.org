@@ -478,6 +478,18 @@ class InstagramTests(PublishingTestMixin, TestCase):
         post = InstagramPost.objects.get(submission=self.submission)
         self.assertEqual(post.status, InstagramStatus.FAILED)
 
+    def test_retry_after_the_attempt_cap_posts_again(self):
+        self.patch_http(instagram, self._routes())
+        service.approve(self.submission.pk, self.superuser, {"caption": "x"})
+        InstagramPost.objects.filter(submission=self.submission).update(
+            attempts=tasks.MAX_INSTAGRAM_ATTEMPTS
+        )
+        tasks.post_instagram(self.submission.pk)
+        service.retry_publishing(self.submission.pk)
+        tasks.post_instagram(self.submission.pk)
+        post = InstagramPost.objects.get(submission=self.submission)
+        self.assertEqual(post.status, InstagramStatus.PUBLISHED)
+
     def test_too_many_hashtags_are_refused(self):
         with self.assertRaisesMessage(service.SubmissionError, "30 hashtags"):
             service.approve(

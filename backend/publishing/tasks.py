@@ -383,7 +383,10 @@ def _publishing_failed(submission: Submission, post, error: str) -> None:
         "Publishing failed",
         f"{submission.display_title}: {error}. Retry or discard it on the "
         "approvals page.",
-        f"publishing:failed:{submission.pk}:{post.attempts}",
+        # A Retry starts attempts again, so the time keeps each failure's
+        # notice its own.
+        f"publishing:failed:{submission.pk}:{post.attempts}:"
+        f"{timezone.now():%Y%m%d%H%M%S}",
     )
 
 

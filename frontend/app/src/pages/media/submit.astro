@@ -179,6 +179,11 @@ import Progress from '@components/blocks/Progress.astro'
 </script>
 
 <style lang="scss">
+    // Hidden until Alpine starts, so the music source doesn't flash.
+    :global([x-cloak]) {
+        display: none !important;
+    }
+
     .media-submit__lead {
         margin: 0;
         font-size: var(--step-1);

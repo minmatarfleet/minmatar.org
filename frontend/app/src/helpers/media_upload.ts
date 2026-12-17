@@ -152,6 +152,18 @@ export interface UploadState {
     id:       number;
     targets:  UploadTarget[];
     done:     boolean[];
+    /** The files and fields the links were made for. */
+    signature: string;
+}
+
+/** Changes whenever a file or a field changes, so a retry with other files
+ * or edited details starts a new submission (its links are signed for the
+ * old files' sizes and types). */
+export function upload_signature(files: { name: string, size: number, type: string, lastModified?: number }[], fields: [string, unknown][]) {
+    return JSON.stringify([
+        files.map((file) => [file.name, file.size, file.type, file.lastModified ?? 0]),
+        fields.filter(([, value]) => typeof value === 'string'),
+    ])
 }
 
 const attempts = new WeakMap<HTMLFormElement, UploadState>()
@@ -190,7 +202,8 @@ export async function submit_media(form: HTMLFormElement) {
     window.onbeforeunload = (event) => { event.preventDefault() }
 
     let state = attempts.get(form)
-    if (state && state.targets.length !== files.length) state = undefined
+    const signature = upload_signature(files, Array.from(new FormData(form).entries()))
+    if (state && state.signature !== signature) state = undefined
     if (!state) {
         say(form.dataset.starting ?? '')
         const created = await post_json('/api/media', {
@@ -199,7 +212,7 @@ export async function submit_media(form: HTMLFormElement) {
         })
         if (created.status !== 201 || !created.body?.uploads)
             return stop(created.body?.detail ?? form.dataset.noAnswer ?? '')
-        state = { id: created.body.id, targets: created.body.uploads, done: files.map(() => false) }
+        state = { id: created.body.id, targets: created.body.uploads, done: files.map(() => false), signature }
         attempts.set(form, state)
     }
 

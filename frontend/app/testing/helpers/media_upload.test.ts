@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { file_meta, file_problem, files_to_send, overall_percent, submission_body } from '@helpers/media_upload'
+import { file_meta, file_problem, files_to_send, overall_percent, submission_body, upload_signature } from '@helpers/media_upload'
 import { media_status_color, parse_tags } from '@helpers/media'
 
 const file = (name: string, type: string, bytes: number) => new File([new Uint8Array(bytes)], name, { type })
@@ -41,11 +41,20 @@ describe('media upload retry', () => {
     const target = { key: 'k', url: 'https://bucket/k', content_type: 'image/png', size: 1 }
 
     test('a retry sends only the files that did not finish', () => {
-        expect(files_to_send({ id: 7, targets: [target, target, target], done: [true, false, false] })).toEqual([1, 2])
+        expect(files_to_send({ id: 7, targets: [target, target, target], done: [true, false, false], signature: '' })).toEqual([1, 2])
     })
 
     test('nothing to send once every file finished, so only "uploaded" is retried', () => {
-        expect(files_to_send({ id: 7, targets: [target], done: [true] })).toEqual([])
+        expect(files_to_send({ id: 7, targets: [target], done: [true], signature: '' })).toEqual([])
+    })
+
+    test('other files or edited details start a new submission, the same ones resume', () => {
+        const shot = { name: 'a.png', size: 10, type: 'image/png', lastModified: 1 }
+        const first = upload_signature([shot], [['caption', 'Rifters']])
+        expect(upload_signature([shot], [['caption', 'Rifters']])).toBe(first)
+        expect(upload_signature([{ ...shot, name: 'b.png' }], [['caption', 'Rifters']])).not.toBe(first)
+        expect(upload_signature([{ ...shot, size: 11 }], [['caption', 'Rifters']])).not.toBe(first)
+        expect(upload_signature([shot], [['caption', 'Wolves']])).not.toBe(first)
     })
 })
 
