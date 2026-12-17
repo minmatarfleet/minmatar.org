@@ -231,7 +231,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
                         {item.status === 'drafted' &&
                             <Flexblock gap="var(--space-s)">
-                                <p>{t('media.approvals.drafted').replace('{date}', drafted_on(item))}</p>
+                                <p>{item.in_drafts_at && `${t('media.approvals.drafted_since').replace('{date}', drafted_on(item))} `}{t('media.approvals.drafted')}</p>
                                 <Flexblock gap="var(--space-2xs)" x-data={`{ copied: false, labels: ${JSON.stringify([t('media.approvals.copy_caption'), t('media.approvals.copied')])} }`}>
                                     <ManageField label={t('media.approvals.post_caption')} for={`media-${item.id}-post-caption`}>
                                         <Textarea id={`media-${item.id}-post-caption`} rows="5" readonly x-ref="caption">{item.post_caption}</Textarea>
@@ -246,10 +246,10 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     <input type="hidden" name="action" value="posted" />
                                     <input type="hidden" name="id" value={item.id} />
                                     <FlexInline>
-                                        <ManageField label={t('media.approvals.post_link')} hint={t('media.approvals.post_link_hint')} for={`media-${item.id}-url`}>
-                                            <Input id={`media-${item.id}-url`} name="url" type="url" size="sm" width="24rem" maxlength="200" placeholder="https://www.tiktok.com/@…" required />
+                                        <ManageField label={t('media.approvals.post_link')} for={`media-${item.id}-url`}>
+                                            <Input id={`media-${item.id}-url`} name="url" type="url" size="sm" width="24rem" maxlength="500" placeholder="https://www.tiktok.com/@…" required />
                                         </ManageField>
-                                        <Button variant="primary" size="sm" type="submit">{t('media.approvals.mark_posted')}</Button>
+                                        <Button size="sm" type="submit">{t('media.approvals.mark_posted')}</Button>
                                     </FlexInline>
                                 </form>
                                 <form
