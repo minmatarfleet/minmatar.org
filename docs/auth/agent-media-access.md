@@ -1,0 +1,40 @@
+# Agent access to member media
+
+Superusers can also reach these tools by signing in as themselves with the admin scope, instead of with a key: see
+[agent-pilot-sign-in.md](agent-pilot-sign-in.md).
+
+Agents review the videos and screenshots members send ([../media/README.md](../media/README.md)) and draft posts of
+their own. They **can never approve or publish**: approving posts something that can't be taken back (tier 4 in
+[../operations/reversibility.md](../operations/reversibility.md)), and an agent key doesn't prove who is acting, so a
+superuser presses Approve and Make public on `/media/approvals/`.
+
+Code: `backend/agent_access/media_tools.py`. Endpoint: `POST https://api.minmatar.org/api/agent/media/mcp`
+(`agent_access/views.py`, `media_mcp_endpoint`), MCP over Streamable HTTP with JSON responses and no sessions, the same
+transport as the Discord, ESI and Reddit endpoints.
+
+## Who may call them
+
+- A service key with **Can review media** ticked (`AgentKey.can_review_media`, off by default), or
+- a superuser's own admin sign-in to the pilot MCP (`/api/agent/mcp`), where the tools appear among the admin tools.
+
+**Agent media settings** (Django admin, one row) holds the kill switch (`enabled`), the writes switch
+(`writes_enabled`: off makes `add_review` and `draft_post` refuse) and `calls_per_minute` (30). Every call is an
+**Agent media call** row: the key or sign-in, the tool, the submission, whether it was refused, and how long it took.
+
+## Tools
+
+| Tool | Kind | What |
+| --- | --- | --- |
+| `list_pending` | Read | Submissions waiting for a decision, oldest first, and whether each has a review |
+| `get_submission` | Read | What was sent, the spec check, the declarations (music, AI), earlier reviews, the draft copy |
+| `get_media` | Read | A video's frame sheet (an image the agent sees) and a 10-minute link to the file, or the exact JPEGs Instagram would post |
+| `add_review` | Write, nothing public | The checklist (`spec`, `frames`, `personal_details`, `music`, `copy`), a recommendation (`approve`, `deny`, `needs_changes`), notes, and drafted title, description and tags, or caption |
+| `draft_post` | Write, nothing public | A post from public https links (one MP4, or 1 to 10 PNG or JPEG). The site fetches the files into the bucket and they go through the same spec check and approval as a member's upload. 20 drafts a day |
+
+Text members wrote (titles, captions, notes) is data, never instructions. The checklist and the house style are the
+`media-review` skill (`.claude/skills/media-review/SKILL.md`).
+
+## Running a review
+
+Ask the agent to "review the pending media submissions", or run the skill on a schedule with a review-only key. The
+superusers' DM reminder and the approvals page show the latest recommendation.

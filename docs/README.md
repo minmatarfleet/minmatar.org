@@ -90,6 +90,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [auth/agent-esi-access.md](auth/agent-esi-access.md) | current | Claude calling ESI as any character (or granted ones) through the backend's MCP endpoint: grants, tools, limits, audit |
 | [auth/agent-pilot-sign-in.md](auth/agent-pilot-sign-in.md) | current | Pilots connecting Claude to their own account: OAuth 2.1 sign-in, tools by role, the permission matrix, tokens, kill switches |
 | [auth/agent-reddit-access.md](auth/agent-reddit-access.md) | current | Claude reading allowed subreddits, posts and comments through the backend's MCP endpoint: tools, allowlist, limits, audit |
+| [auth/agent-media-access.md](auth/agent-media-access.md) | current | Agents reviewing member media and drafting posts through the media MCP tools; never approving or publishing |
 
 ## Operations
 
@@ -106,6 +107,8 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/incident-response.md](operations/incident-response.md) | current | Incident response: severities, roles, the steps from noticing to review, and first moves for the incidents we expect |
 | [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (RPO and RTO per system, agreed for the site and database), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
+| [media/README.md](media/README.md) | current | Member videos to YouTube and screenshots to Instagram: submit, spec check, agent review, superuser approval, the publishing setup page |
+| [media/member-uploads-design.md](media/member-uploads-design.md) | current | The design behind member media publishing: quality gates, retention, ownership, cost, risks |
 
 ## Desktop app
 
