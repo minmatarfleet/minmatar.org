@@ -29,6 +29,7 @@ from taskboard.models import (
     TaskPreferences,
 )
 from taskboard.services import TaskError
+from taskboard.teams import Membership
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from tribes.models import TribeGroupChief
 
@@ -342,3 +343,22 @@ class AssignedAndPreferencesTestCase(TestCase):
         )
         self.assertEqual(response.json()["weekday"], 0)
         self.assertEqual(response.json()["hour"], 18)
+
+
+class OneGroupTribeTeamTestCase(RemindTestCase):
+    """A chief of a one-group tribe opens that group's Team view by the
+    group's id, even when the tribe's id is a different number."""
+
+    def setUp(self):
+        # Push the next tribe id past the next group id.
+        Tribe.objects.create(name="Padding", slug="padding")
+        Tribe.objects.create(name="Padding 2", slug="padding-2")
+        super().setUp()
+        self.assertNotEqual(self.group.pk, self.group.tribe_id)
+
+    def test_the_team_is_listed_by_its_group_id(self):
+        teams = Membership(self.chief).tribes
+        self.assertIn(
+            (self.group.pk, (self.group.pk,)),
+            [(team.id, team.group_ids) for team in teams],
+        )

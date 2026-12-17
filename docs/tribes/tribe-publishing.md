@@ -56,7 +56,8 @@ file disagree, fix one of them in the same change.
 The intel switch is in the same Discord section, shown and accepted only for
 the intel group (`intel.scouts`, `intel.constants.INTEL_SCOUTS_CODE`); the
 publishing API returns `intel_task_alerts_available` for it. The Intel tribe
-and its Scouts group are seeded by migration `tribes.0061_intel_tribe`.
+and its Scouts group are seeded by migration `tribes.0061_intel_tribe`;
+`tribes.0063_support_tribe` folds the group into the Support tribe as Recon.
 
 The two freight switches are in the Discord section of the Settings tab,
 shown and accepted only for the freight group (`supply.freighters`,
