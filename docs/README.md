@@ -95,7 +95,10 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 
 | Document | Status | About |
 | --- | --- | --- |
+| [operations/infrastructure-overview.md](operations/infrastructure-overview.md) | current | The system on one page: the sites pilots reach, the layers on the host, the outside services we depend on and what breaks when each is down |
 | [operations/production-host.md](operations/production-host.md) | current | What runs on the production server and where: nginx, `edge`, the Compose services, the host MariaDB, the deploy gate, host scheduled jobs, monitoring, rebuild order |
+| [operations/maintenance.md](operations/maintenance.md) | current | Routine upkeep: what runs on its own, weekly, monthly and quarterly checks, reboots, image pinning and upgrades |
+| [operations/access-and-secrets.md](operations/access-and-secrets.md) | current | Access by role, where each kind of secret lives, rotation, and the offboarding checklist |
 | [operations/backups.md](operations/backups.md) | current | Database backups and point-in-time recovery: what is protected, how it works, monitoring, limits, who holds the keys |
 | [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, validation checklist |
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
