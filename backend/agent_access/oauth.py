@@ -183,8 +183,17 @@ def allowed_redirect_uri(uri) -> bool:
     """Claude's callbacks, or loopback over plain http (Claude Code)."""
     if not isinstance(uri, str) or len(uri) > MAX_REDIRECT_URI_LENGTH:
         return False
-    if uri in CLAUDE_REDIRECT_URIS:
-        return True
+    return uri in CLAUDE_REDIRECT_URIS or is_loopback_redirect(uri)
+
+
+def is_loopback_redirect(uri) -> bool:
+    """A callback on the pilot's own machine (RFC 8252 native app), such
+    as Claude Code's. Its code can only reach the computer of whoever
+    clicked Allow, so a forwarded consent link hands the sender nothing.
+    claude.ai's callback is shared by every claude.ai account and can't
+    make that promise."""
+    if not isinstance(uri, str) or len(uri) > MAX_REDIRECT_URI_LENGTH:
+        return False
     try:
         parts = urlsplit(uri)
         port = parts.port
@@ -497,7 +506,11 @@ def exchange_code(params, ip: str | None) -> dict:
         if not may_sign_in(user):
             raise OAuthError("access_denied", "You can't use the agent MCP")
         admin = SCOPE_ADMIN in code.scope.split()
-        if admin and (not may_use_admin(user) or admin_client_too_old(client)):
+        if admin and (
+            not may_use_admin(user)
+            or admin_client_too_old(client)
+            or not is_loopback_redirect(code.redirect_uri)
+        ):
             raise OAuthError("access_denied", "Admin tools aren't available")
 
         grant = AgentGrant.objects.create(

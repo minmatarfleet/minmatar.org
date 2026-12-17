@@ -16,6 +16,9 @@ page), `pilot.py` (the MCP server and its one permission check). Endpoint: `POST
    consent page.
 3. Claude's tools are now the ones your roles allow. `whoami` says who it is acting as.
 
+Admin tools need Claude Code on your own machine (`claude mcp add --transport http minmatar
+https://api.minmatar.org/api/agent/mcp`, then `/mcp` to sign in): claude.ai sign-ins get member tools only.
+
 Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` (RFC 9728), registers itself
 (RFC 7591), and signs in with the authorization-code flow and PKCE (OAuth 2.1).
 
@@ -27,7 +30,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
 | Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
 | Superusers | pass every gate above, as on the site | all of the above |
-| Superusers who tick **Also give it admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers signing in from Claude Code who tick **Also give it admin tools** on the consent page (claude.ai sign-ins never offer it) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
 
 The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
@@ -85,12 +88,13 @@ fails the build.
   never logs anyone out on a GET.
 - **A new connector for admin.** The admin scope is refused for a client registered more than 10 minutes before
   the consent: an older client is someone else's connector, whose link may have been sent to a superuser.
-- **Admin sign-ins are pinned** to the address the client first exchanged its code from: the pilot's machine for
-  Claude Code, Anthropic's servers for claude.ai. A call or refresh from any other address revokes the sign-in and
-  its key.
-- **Known gap.** The consent page can't show whose AI account a connector belongs to, so admin consent relies on
-  the superuser allowing only a sign-in they started themselves. @bearthatcares accepted this for the first release;
-  #3610 tightens it.
+- **Admin only from the superuser's own machine** (#3610). Admin is offered, granted and exchanged only for a
+  loopback callback (`http://127.0.0.1`, `localhost` or `[::1]`: Claude Code, RFC 8252). Its code can only reach the
+  computer of whoever pressed Allow, so a consent link forwarded to a superuser hands the sender nothing.
+  claude.ai's callback is shared by every claude.ai account, and the consent page can't tell whose account a
+  connector belongs to, so claude.ai sign-ins get member tools only, even for superusers.
+- **Admin sign-ins are pinned** to the address the client first exchanged its code from (the pilot's machine). A
+  call or refresh from any other address revokes the sign-in and its key.
 - **Every sign-in is announced.** The pilot gets a Discord DM (`agent.sign_in`), and an admin sign-in reaches Sentry
   as an error. Revocations of admin sign-ins reach Sentry too.
 - **The consent page** names the redirect host (not the name the client gave itself) and how long ago the
