@@ -34,7 +34,7 @@ and the three review skills. Where this skill and those documents disagree, the 
   pull requests on a scheduled run are the exception: see "Scheduled runs"). Requesting
   changes is automatic (the owner asked for that); approving and merging are not.
 - **Never `--admin`** and never bypass branch protection, except on the owner's own pull requests, which are
-  squash-merged with admin rights (the owner asked for this; "Scheduled runs"). Never never force-push or edit a contributor's branch.
+  squash-merged with admin rights (the owner asked for this; "Scheduled runs"). Never force-push or edit a contributor's branch.
 - **One review per head.** Every review this skill posts ends with a marker
   `<!-- product-owner-review sha=<head sha> verdict=<verdict> -->`. A pull request whose current head already
   carries the marker is not reviewed or posted again (it shows as "this head" in the inventory).
