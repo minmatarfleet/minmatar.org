@@ -205,6 +205,13 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Corporations] Refresh alliance executors",
+        {
+            "task": "eveonline.tasks.corporations.refresh_alliance_executors",
+            "schedule": crontab(minute=17, hour=5),
+        },
+    ),
+    (
         "[Corporations] Update Corporations",
         {
             "task": "eveonline.tasks.corporations.update_corporations",

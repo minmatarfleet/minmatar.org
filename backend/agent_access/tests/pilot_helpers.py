@@ -10,10 +10,17 @@ from urllib.parse import parse_qs, urlsplit
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.db.models import signals
+import factory
 
 from agent_access import oauth
 from agent_access.models import AgentPilotSettings
 from app.test import TestCase
+from eveonline.models import (
+    EveAlliance,
+    EveCharacter,
+    EveCorporation,
+    EvePlayer,
+)
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
@@ -30,6 +37,8 @@ VERIFIER = "v" * 43 + "erifier-for-tests"
 IP = "203.0.113.7"
 OTHER_IP = "198.51.100.9"
 MCP = "/api/agent/mcp"
+FL33T = 99011978
+BUILD = 99012009
 
 
 def challenge(verifier: str = VERIFIER) -> str:
@@ -80,6 +89,57 @@ class PilotTestCase(TestCase):
 
     def guest(self, username="guest") -> User:
         return User.objects.create_user(username=username)
+
+    def character(self, user, character_id, corporation_id=None):
+        with factory.django.mute_signals(signals.pre_save, signals.post_save):
+            return EveCharacter.objects.create(
+                character_id=character_id,
+                character_name=f"Pilot {character_id}",
+                user=user,
+                corporation_id=corporation_id,
+            )
+
+    def main_in(self, user, character_id, corporation_id):
+        """Give the user a main character in this corporation."""
+        character = self.character(user, character_id, corporation_id)
+        with factory.django.mute_signals(signals.pre_save, signals.post_save):
+            EvePlayer.objects.update_or_create(
+                user=user,
+                defaults={
+                    "primary_character": character,
+                    "nickname": user.username,
+                },
+            )
+        return character
+
+    def corporation(self, corporation_id, alliance_id=FL33T, ceo=None):
+        """A member corporation; `ceo` is a user whose character leads it."""
+        with factory.django.mute_signals(signals.pre_save, signals.post_save):
+            alliance, _ = EveAlliance.objects.get_or_create(
+                alliance_id=alliance_id, defaults={"name": f"A{alliance_id}"}
+            )
+            corporation = EveCorporation.objects.create(
+                corporation_id=corporation_id,
+                name=f"Corp {corporation_id}",
+                ticker=f"C{corporation_id % 1000}",
+                alliance=alliance,
+            )
+            if ceo is not None:
+                corporation.ceo = self.character(
+                    ceo, corporation_id + 1, corporation_id
+                )
+                corporation.save()
+        return corporation
+
+    def add_director(self, corporation, user, character_id):
+        corporation.directors.add(
+            self.character(user, character_id, corporation.corporation_id)
+        )
+
+    def make_executor(self, corporation):
+        EveAlliance.objects.filter(pk=corporation.alliance_id).update(
+            executor_corporation_id=corporation.corporation_id
+        )
 
     def set_status(self, user, status):
         UserCommunityStatus.objects.update_or_create(

@@ -24,9 +24,18 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | Who | Gate | Tools |
 | --- | --- | --- |
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami` |
+| CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
+| Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
+| Superusers | pass every gate above, as on the site | all of the above |
 | Superusers who tick **Also give it admin tools** on the consent page | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets, read blocks, limits, DMs, and ESI for every character with a stored token |
 
-Alliance executors and corporation CEOs and directors get their tools in the next phase (#3591).
+The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
+may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
+exist, and counts toward revoking the sign-in. What a members row shows follows the site's Members tab
+(`can_view_member_characters`, `can_view_member_economics`), so an executor sees one row per person, not their
+characters or ISK, for a corporation they don't lead. Trial and leave tasks come from the hourly alliance health
+review (`AllianceHealthSnapshot`), trial rows only for pilots still on trial. Nothing here changes a status or an
+application: pilots do that on the site.
 
 ## How a call is decided
 
@@ -106,6 +115,8 @@ registered but never signed anyone in.
 
 1. Deploy, then `manage.py sync_pilot_features` (part of deploy) adds `agent.mcp.use` and `agent.mcp.admin`.
 2. Check the wiring of `agent.mcp.use` under **Groups › Pilot features**. Leave `agent.mcp.admin` with no wiring.
-3. Turn on `enabled`, and `admin_enabled` when superusers should sign in.
-4. Set `AGENT_MCP_BASE_URL` if the API isn't served at `https://api.minmatar.org`: it is the issuer and the resource
+3. Run `eveonline.tasks.corporations.refresh_alliance_executors` once (it runs daily at 05:17 UTC), so the
+   executors are known.
+4. Turn on `enabled`, and `admin_enabled` when superusers should sign in.
+5. Set `AGENT_MCP_BASE_URL` if the API isn't served at `https://api.minmatar.org`: it is the issuer and the resource
    every token is bound to.

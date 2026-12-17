@@ -7,25 +7,63 @@ missing from the matrix fails the build, so nobody can add a tool without
 deciding who gets it.
 """
 
+from django.contrib.auth.models import Group
+
 from agent_access import pilot
 from agent_access.models import AgentPilotCall, AgentPilotSettings, AgentGrant
 from agent_access.tests.pilot_helpers import PilotTestCase
 
 ADMIN_TOOLS = frozenset(t.name for t in pilot.ADMIN_TOOLS)
+CORP_LEADER_TOOLS = frozenset(
+    {
+        "list_corporation_members",
+        "corp_trial_tasks",
+        "corp_leave_tasks",
+        "corp_application_tasks",
+    }
+)
+EXECUTOR_TOOLS = frozenset({"list_corporations", "list_corporation_members"})
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
 # sign-in itself is refused (test_oauth.AuthorizeTest).
 PERMISSIONS = {
     "member": frozenset({"whoami"}),
-    "superuser": frozenset({"whoami"}),
-    "superuser_admin": frozenset({"whoami"}) | ADMIN_TOOLS,
+    "recruiter": frozenset({"whoami"}),
+    "people_team": frozenset({"whoami"}),
+    "outside_ceo": frozenset({"whoami"}),
+    "director": frozenset({"whoami"}) | CORP_LEADER_TOOLS,
+    "ceo": frozenset({"whoami"}) | CORP_LEADER_TOOLS,
+    "executor": frozenset({"whoami"}) | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "superuser": frozenset({"whoami"}) | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "superuser_admin": frozenset({"whoami"})
+    | CORP_LEADER_TOOLS
+    | EXECUTOR_TOOLS
+    | ADMIN_TOOLS,
 }
 
 
 class PermissionMatrixTest(PilotTestCase):
     def roles(self):
+        ceo = self.member("ceo")
+        corporation = self.corporation(98000001, ceo=ceo)
+        director = self.member("director")
+        self.add_director(corporation, director, 9001)
+        executor = self.member("executor")
+        self.make_executor(self.corporation(98000100, ceo=executor))
+        recruiter = self.member("recruiter")
+        corporation.recruiters.add(self.character(recruiter, 9002, 98000001))
+        people = self.member("people")
+        people.groups.add(Group.objects.get_or_create(name="People Team")[0])
+        outsider = self.member("outsider")
+        self.corporation(98000300, alliance_id=99000001, ceo=outsider)
         return {
             "member": (self.member(), "pilot"),
+            "recruiter": (recruiter, "pilot"),
+            "people_team": (people, "pilot"),
+            "outside_ceo": (outsider, "pilot"),
+            "director": (director, "pilot"),
+            "ceo": (ceo, "pilot"),
+            "executor": (executor, "pilot"),
             "superuser": (self.superuser(), "pilot"),
             "superuser_admin": (self.superuser("admin2"), "pilot admin"),
         }

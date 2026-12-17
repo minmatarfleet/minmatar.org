@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group
 from django.test import Client
 from django.utils import timezone
 
-from agent_access import oauth
+from agent_access import oauth, pilot
 from agent_access.keys import assign_new_key, create_key, hash_key
 from agent_access.models import (
     AgentAuthCode,
@@ -525,7 +525,9 @@ class AdminSignInTest(PilotTestCase):
 
     def test_superuser_without_admin_scope_gets_no_admin_tools(self):
         tokens = self.sign_in(self.superuser())
-        self.assertEqual(self.tool_names(tokens["access_token"]), {"whoami"})
+        admin_tools = {t.name for t in pilot.ADMIN_TOOLS}
+        names = self.tool_names(tokens["access_token"])
+        self.assertEqual(names & admin_tools, set())
         self.assertFalse(AgentKey.objects.filter(grant__isnull=False).exists())
 
     def test_admin_token_from_another_address_is_revoked(self):
