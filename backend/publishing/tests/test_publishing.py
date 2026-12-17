@@ -366,7 +366,7 @@ class InstagramTests(PublishingTestMixin, TestCase):
             ("POST", "/1784/media", new_container),
             (
                 "GET",
-                "graph.instagram.com",
+                "graph.facebook.com",
                 lambda m, u, k: FakeResponse(
                     200,
                     (
@@ -495,3 +495,118 @@ class InstagramTests(PublishingTestMixin, TestCase):
             service.approve(
                 self.submission.pk, self.superuser, {"caption": "#a " * 31}
             )
+
+
+class InstagramUnifiedLoginTests(PublishingTestMixin, TestCase):
+    """New Meta apps sign in with Unified login (Facebook Login for Business
+    with a configuration) on graph.facebook.com."""
+
+    def _sign_in(self, accounts, expires_in=0):
+        return self.patch_http(
+            instagram,
+            [
+                (
+                    "GET",
+                    "/oauth/access_token",
+                    FakeResponse(
+                        200,
+                        {"access_token": "suat", "expires_in": expires_in},
+                    ),
+                ),
+                (
+                    "GET",
+                    "/me/assigned_instagram_accounts",
+                    FakeResponse(200, {"data": accounts}),
+                ),
+            ],
+        )
+
+    def test_the_sign_in_link_sends_the_configuration_and_no_scopes(self):
+        url = instagram.authorize_url("st")
+        self.assertTrue(url.startswith("https://www.facebook.com/v"))
+        self.assertIn("/dialog/oauth?", url)
+        self.assertIn("client_id=ig-app", url)
+        self.assertIn("config_id=ig-config", url)
+        self.assertIn("state=st", url)
+        self.assertNotIn("scope=", url)
+        self.assertNotIn("instagram.com", url)
+
+    @override_settings(INSTAGRAM_CONFIG_ID="")
+    def test_without_a_configuration_id_instagram_is_not_set_up(self):
+        self.assertFalse(instagram.configured())
+
+    def test_linking_stores_the_one_account_and_a_token_that_never_ends(self):
+        fake = self._sign_in([{"id": "1784", "username": "minmatarfleet"}])
+        instagram.link("code", self.superuser)
+        credential = PublishingCredential.objects.get(
+            platform=Platform.INSTAGRAM
+        )
+        self.assertEqual(credential.account_id, "1784")
+        self.assertEqual(credential.account_name, "minmatarfleet")
+        self.assertIsNone(credential.token_expires_at)
+        self.assertEqual(
+            crypto.decrypt(credential.access_token_encrypted), "suat"
+        )
+        _, url, kwargs = fake.calls[0]
+        self.assertTrue(url.startswith("https://graph.facebook.com/"))
+        self.assertEqual(kwargs["params"]["client_secret"], "ig-secret")
+        self.assertEqual(
+            kwargs["params"]["redirect_uri"], instagram.redirect_url()
+        )
+        self.assertEqual(
+            fake.calls[1][2]["headers"], {"Authorization": "Bearer suat"}
+        )
+
+    def test_a_token_with_an_end_date_keeps_it(self):
+        self._sign_in([{"id": "1784", "username": "x"}], expires_in=3600)
+        credential = instagram.link("code", self.superuser)
+        self.assertIsNotNone(credential.token_expires_at)
+
+    def test_no_account_given_is_refused(self):
+        self._sign_in([])
+        with self.assertRaisesMessage(
+            instagram.InstagramError, "no Instagram"
+        ):
+            instagram.link("code", self.superuser)
+        self.assertFalse(PublishingCredential.objects.exists())
+
+    def test_more_than_one_account_given_is_refused(self):
+        self._sign_in([{"id": "1"}, {"id": "2"}])
+        with self.assertRaisesMessage(instagram.InstagramError, "2 Instagram"):
+            instagram.link("code", self.superuser)
+        self.assertFalse(PublishingCredential.objects.exists())
+
+    def _account_route(self, status=200):
+        return [
+            (
+                "GET",
+                "graph.facebook.com",
+                FakeResponse(status, {"id": "1784", "username": "m"}),
+            )
+        ]
+
+    def test_the_weekly_check_passes_for_a_token_that_never_ends(self):
+        self.link(Platform.INSTAGRAM, account_id="1784", expires_at=None)
+        fake = self.patch_http(instagram, self._account_route())
+        self.assertEqual(tasks.refresh_instagram_token(), "ok")
+        self.assertIn("/1784", fake.calls[0][1])
+
+    def test_the_weekly_check_warns_before_a_token_ends(self):
+        self.link(
+            Platform.INSTAGRAM,
+            account_id="1784",
+            expires_at=timezone.now() + timedelta(days=3),
+        )
+        self.patch_http(instagram, self._account_route())
+        with mock.patch.object(service, "tell_superusers") as told:
+            with self.assertRaises(instagram.InstagramError):
+                tasks.refresh_instagram_token()
+        told.assert_called_once()
+        self.assertIn("needs linking again", told.call_args[0][0])
+
+    def test_the_setup_test_reads_the_linked_account(self):
+        self.link(Platform.INSTAGRAM, account_id="1784", expires_at=None)
+        self.patch_http(instagram, self._account_route())
+        self.assertEqual(instagram.test_connection(), "")
+        self.patch_http(instagram, self._account_route(status=400))
+        self.assertIn("Instagram refused", instagram.test_connection())

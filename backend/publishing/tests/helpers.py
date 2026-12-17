@@ -30,6 +30,7 @@ PUBLISHING_SETTINGS = {
     "PUBLISHING_ENCRYPTION_KEYS": TEST_KEY,
     "INSTAGRAM_APP_ID": "ig-app",
     "INSTAGRAM_APP_SECRET": "ig-secret",
+    "INSTAGRAM_CONFIG_ID": "ig-config",
     "YOUTUBE_CLIENT_ID": "yt-client",
     "YOUTUBE_CLIENT_SECRET": "yt-secret",
 }

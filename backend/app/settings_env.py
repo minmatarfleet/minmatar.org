@@ -252,7 +252,9 @@ PUBLISHING_B2_BUCKET = env_str("PUBLISHING_B2_BUCKET")
 PUBLISHING_ENCRYPTION_KEYS = env_str("PUBLISHING_ENCRYPTION_KEYS")
 INSTAGRAM_APP_ID = env_str("INSTAGRAM_APP_ID")
 INSTAGRAM_APP_SECRET = env_str("INSTAGRAM_APP_SECRET")
-INSTAGRAM_GRAPH_VERSION = env_str("INSTAGRAM_GRAPH_VERSION", "v24.0")
+# Unified login: the configuration made under the app's Instagram use case.
+INSTAGRAM_CONFIG_ID = env_str("INSTAGRAM_CONFIG_ID")
+INSTAGRAM_GRAPH_VERSION = env_str("INSTAGRAM_GRAPH_VERSION", "v27.0")
 # Overrides for the media spec check (publishing/specs.py DEFAULT_SPEC); none in production.
 PUBLISHING_SPEC: dict = {}
 PUBLISHING_YOUTUBE_REDIRECT_URL = env_str(
