@@ -99,6 +99,23 @@ class StatusNoticeTestCase(MembersTabTestCase):
         self.assertIn("message Other Boss", payload["body"])
         self.assertNotIn("FOSFO", payload["body"])
 
+    def test_promote_from_another_corps_tab_names_the_pilots_own_corp(self):
+        pilot = self._trial("othertrial", 4004, "Other Trial", OTHER_CORP_ID)
+        apply_status_change(self.admin.pk, pilot.pk, "promote", CORP_ID)
+        payload = self._notice(pilot)
+        self.assertIn("Your OTHR trial is over", payload["body"])
+
+    def test_main_outside_the_alliance_falls_back_to_the_tabs_corp(self):
+        # The main sits in a corp the site doesn't hold as an alliance corp;
+        # the notice names the corp whose tab made the change.
+        pilot = self._pilot(
+            "outsider", 4005, "Outside Main", 98000099, status="active"
+        )
+        apply_status_change(self.admin.pk, pilot.pk, "leave", CORP_ID)
+        payload = self._notice(pilot)
+        self.assertIn("You're on leave in FOSFO", payload["body"])
+        self.assertIn("message Boss", payload["body"])
+
     def test_leave_from_trial_says_the_trial_is_paused(self):
         pilot = self._trial("trial", 4001, "Trial Pilot")
         self.assertEqual(

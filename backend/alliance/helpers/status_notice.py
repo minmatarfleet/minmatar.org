@@ -15,6 +15,7 @@ from django.contrib.auth.models import User
 
 from app.links import site_url, upcoming_fleets_url
 from discord.models import DiscordUser
+from eveonline.helpers.alliances import alliance_corporations
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCorporation
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
@@ -49,12 +50,15 @@ def _corporation_for(
 
     The Members tab that made the change can be another corp's: a superuser
     or the People Team works from any tab. That corp is only used when the
-    pilot's own can't be found."""
+    pilot's main isn't in an alliance corp (no main, or a main outside the
+    alliance whose alt the tab's corp holds)."""
     primary = user_primary_character(target)
     if primary is not None and primary.corporation_id:
-        own = EveCorporation.objects.filter(
-            corporation_id=primary.corporation_id
-        ).first()
+        own = (
+            alliance_corporations()
+            .filter(corporation_id=primary.corporation_id)
+            .first()
+        )
         if own is not None:
             return own
     return corporation
