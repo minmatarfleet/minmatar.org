@@ -66,7 +66,7 @@ Doppler holds the production app secrets, one project per env file, each with a 
 1. Edit it in the `prd` config in the Doppler dashboard (or `doppler secrets set`).
 2. Deploy (a push to `main`, or re-run the latest deploy). `scripts/deploy.sh` runs `scripts/env_from_doppler.py` first, which writes `.env`, `bot/.env` and `frontend/.env` from Doppler with the server's read-only tokens and keeps the file it replaced as `<file>.prev`.
 
-Each generated file starts with a header saying it comes from Doppler. If Doppler can't be reached, the deploy goes on with the files already on disk. A value written unquoted would be read differently by Compose and the website build when it has a quote, `$`, `#`, a backslash, a newline or leading or trailing spaces, so the deploy stops before building and names the secret. Fix it in Doppler and deploy again.
+Each generated file starts with a header saying it comes from Doppler. If Doppler can't be reached, the deploy goes on with the files already on disk. Values with a double quote, `#` or a space are written in single quotes. Compose and the website build would read a value with a single quote, `$`, a backslash, a newline or leading or trailing spaces differently, so the deploy stops before building and names the secret. Fix it in Doppler and deploy again.
 
 AI agents get Doppler access the same way machines do: a read-only service token for the configs their job needs, used with `doppler run` so values reach programs without being printed. No agent holds a token that can read or change `prd`; production secret changes go through a person ([reversibility.md](reversibility.md)).
 

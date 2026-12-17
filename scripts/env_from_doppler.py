@@ -14,9 +14,11 @@ Exit status:
     2  Doppler holds a value an env file can't carry safely; nothing was
        written and the deploy stops before anything is replaced
 
-Values are written unquoted, so a value with a quote, `$`, `#`, a backslash,
-a newline or leading/trailing spaces is refused: Compose and the frontend
-build's dotenv read those differently.
+Values are written unquoted, or in single quotes when they hold a double
+quote, `#` or a space (both Compose and the frontend build's dotenv read
+single-quoted values literally). A value with a single quote, `$`, a
+backslash, a newline or leading/trailing spaces is refused: the two parsers
+read those differently.
 """
 
 from __future__ import annotations
@@ -34,7 +36,8 @@ HEADER = (
     "# Edit secrets in Doppler, not here: this file is overwritten.\n"
 )
 KEY = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-UNSAFE = re.compile(r"[\"'$#\\\n\r]")
+UNSAFE = re.compile(r"['$\\\n\r]")
+NEEDS_QUOTES = re.compile(r"[\"# \t]")
 TIMEOUT_SECONDS = 30
 
 
@@ -92,8 +95,12 @@ def problems(secrets: dict[str, str]) -> list[str]:
     return bad
 
 
+def quoted(value: str) -> str:
+    return f"'{value}'" if NEEDS_QUOTES.search(value) else value
+
+
 def render(secrets: dict[str, str]) -> str:
-    lines = [f"{name}={secrets[name]}\n" for name in sorted(secrets)]
+    lines = [f"{name}={quoted(secrets[name])}\n" for name in sorted(secrets)]
     return HEADER + "".join(lines)
 
 

@@ -135,3 +135,19 @@ class EnvFromDopplerTests(SimpleTestCase):
         self.assertIn("SPACED", result.stderr)
         self.assertNotIn("pa$$word", result.stderr + result.stdout)
         self.assertEqual(self.out.read_text(), "A=old\n")
+
+    def test_double_quotes_and_spaces_are_single_quoted(self):
+        self.fake_doppler(
+            json.dumps({"DATE_FORMAT": '{"day": "2-digit"}', "PLAIN": "x"})
+        )
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = self.out.read_text()
+        self.assertIn("""DATE_FORMAT='{"day": "2-digit"}'""", text)
+        self.assertIn("PLAIN=x\n", text)
+
+    def test_single_quote_is_refused(self):
+        self.fake_doppler(json.dumps({"QUOTED": "it's"}))
+        result = self.run_script()
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("QUOTED", result.stderr)
