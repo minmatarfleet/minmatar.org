@@ -235,6 +235,18 @@ class TribeGroupRosterTestCase(TestCase):
             url, HTTP_AUTHORIZATION=f"Bearer {make_token(self.alliance)}"
         ).json()
         self.assertEqual(group["acting_chief"]["character_name"], "Dread Main")
+        # A member without alliance roster access sees their own chief.
+        (group,) = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {make_token(self.member)}"
+        ).json()
+        self.assertEqual(group["acting_chief"]["character_name"], "Dread Main")
+        # A signed-in outsider doesn't.
+        outsider = User.objects.create_user(username="listoutsider")
+        (group,) = self.client.get(
+            url, HTTP_AUTHORIZATION=f"Bearer {make_token(outsider)}"
+        ).json()
+        self.assertIsNone(group["acting_chief"])
+        self.assertIsNone(group["chiefs"][0]["chief"])
 
     def test_hidden_roster_keeps_the_interim_stand_in_public(self):
         # No group chief: the tribe chief stands in, and stays named.

@@ -84,8 +84,13 @@ def viewer_sees_chiefs(
     group ids, when the caller already has them."""
     if not tg.roster_hidden:
         return True
-    if member_group_ids is not None and tg.pk in member_group_ids:
-        return True
+    if member_group_ids is not None:
+        # The caller already knows the viewer's groups: no membership query.
+        return (
+            tg.pk in member_group_ids
+            or user_can_view_alliance_rosters(request_user)
+            or user_can_manage_group(request_user, tg)
+        )
     return user_can_view_alliance_rosters(
         request_user
     ) or user_can_view_group_roster(request_user, tg)
