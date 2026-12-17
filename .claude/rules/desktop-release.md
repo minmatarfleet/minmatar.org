@@ -42,7 +42,7 @@ Before bumping, make sure `desktop/README.md` describes what changed since the l
 
 ## Account settings are shared by every installed version
 
-Desktop settings live on the pilot's account (`/api/users/me/desktop-settings`, saved as a merge of the changed keys), not on the PC. Two PCs, or an installer and a portable exe, can run different app versions against the same keys at the same time. The keys and their shapes are listed in `desktop/src/main/settings_schema.js`: `locked`, `show_sneak`, `fade_on_right_click`, `window.<id>` (`enabled`, `bounds`, intel's `range`) and `fleet_reminders`.
+Desktop settings live on the pilot's account (`/api/users/me/desktop-settings`, saved as a merge of the changed keys), not on the PC. Two PCs, or an installer and a portable exe, can run different app versions against the same keys at the same time. The keys and their shapes are listed in `desktop/src/main/settings_schema.js`: `locked`, `show_sneak`, `fade_on_right_click`, `window.<id>` (`enabled`, `bounds`, intel's `range`, fc_weapon's `nudge`) and `fleet_reminders`.
 
 - **Never change the shape or meaning of an existing key or field.** For a new shape, use a new key name and have the new version read the old key as a fallback. Changing an existing key in place is a **major** version, because it breaks the pilot's other installs.
 - Adding a key or a field is fine (minor). Older versions ignore it.

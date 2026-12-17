@@ -19,6 +19,7 @@ Code map:
 | `capabilities/engine/fit.py` | EFT to typed items: modules, loadable ammo, required drones, kit |
 | `capabilities/engine/requirements.py` | Requirement rows per fitting (R1–R13, R17) |
 | `capabilities/engine/readiness.py` | One character against one fitting, and "train next" |
+| `capabilities/engine/weapon.py` | A fit's primary weapon, online gun count, cycle and reload times, and each ammo's reach and damage at All Skills V, for the desktop FC Weapon Timer |
 | `capabilities/services.py` | Loads inputs from the database and stores results |
 | `capabilities/tasks.py`, `signals.py` | When it all runs (§8) |
 
@@ -406,8 +407,32 @@ once: one character per account.
 
 ## 8. How heavy is it, and when does it run
 
-**Nothing here runs in a request**, and none of it is heavy. These are
-measured on MySQL with prod-scale data (51 fittings, about 3,400 characters,
+**Readiness and requirement recomputation never run in a request**: they
+stay in Celery, and none of it is heavy. Two lightweight, read-only endpoints
+do read the SDE snapshot (`current_sde()`) on demand in web workers, and cache
+their results in Redis:
+
+- `capabilities/skill_plan.py`, for `GET /api/fittings/{id}/skill-plan`.
+- `capabilities/engine/weapon.py`, for the FC Weapon Timer:
+  `GET /api/fleets/{fleet_id}/window/weapons` (the fleet's own fits),
+  `GET /api/fleets/window/weapon-fittings` and
+  `/api/fleets/window/weapon-fittings/{fitting_id}`. Only the timer reads
+  these: the desktop asks for a fleet's weapons once, when the FC turns the
+  timer on, and again only when the fleet's fits change, so the fleet window
+  poll never touches the SDE and a worker only loads it once an FC uses the
+  timer. The fleet's weapons are cached per fleet against the SDE build and
+  each fit's EFT, and a cached copy is checked against the build number
+  alone (`current_sde_build()`), without loading the snapshot. Within a
+  worker, the last 64 fits' weapons are kept on the snapshot, least recently
+  used evicted first.
+
+The snapshot costs about 37 MB per web worker and about 135 ms to load, once
+per worker lifetime and again after a new SDE build; after that a read takes
+about 0.9 ms. Only workers that serve a timer read with a cold cache load it,
+so at most about 300 MB in all on the app container (8 Gunicorn workers),
+and nothing while no FC uses the timer.
+
+The background work below is measured on MySQL with prod-scale data (51 fittings, about 3,400 characters,
 530k skill rows, a year of fleet seats):
 
 | Work | When | Measured |
@@ -580,9 +605,14 @@ Answered in round 2:
 3. **Admin.** Read-only lists for requirement sets (with the panel),
    readiness, capabilities, accounts, account links and SDE builds.
 4. **Tests** (`capabilities/tests/`).
-   - The golden checks and the fit check run on a real SDE subset:
-     `fixtures/sde_subset.json.gz`, every skill plus six doctrine fits. To
-     regenerate it: `python -m capabilities.tests.make_fixture <zip>`.
+   - The golden checks, the fit check and the desktop weapon timer's
+     weapon and ammo numbers run on a real SDE subset:
+     `fixtures/sde_subset.json.gz`, every skill plus the types in the
+     `fixtures/*.eft` fits (doctrine fits, large artillery and rapid light
+     missiles). To regenerate it: `python -m capabilities.tests.make_fixture
+     <zip>`, or `make_fixture.subset(current_sde().raw, fixture_names())`
+     from a loaded snapshot. A fit name that the SDE does not have raises
+     an error, unless it is listed in `make_fixture.UNRESOLVED`.
    - Services, triggers, account inference, SDE updates and the admin are
      covered too.
 5. **Not built yet:** UI, API endpoints and Readiness tribe cards.

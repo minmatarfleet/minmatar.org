@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const vm = require('vm')
-const { COMMANDS, id_of, fleet_key, fleet_ship, intel_range, window_toggle } = require('../src/main/ipc_commands')
+const { COMMANDS, id_of, fleet_key, fleet_ship, intel_range, window_toggle, weapon_pick } = require('../src/main/ipc_commands')
 
 const SRC = path.join(__dirname, '..', 'src')
 
@@ -93,5 +93,9 @@ test('ids, ship keys and other values from the windows', () => {
     assert.equal(intel_range(null), null)
     for (const bad of [undefined, 2.5, '5', {}]) assert.equal(intel_range(bad), undefined, String(bad))
     assert.deepEqual(window_toggle({ id: 'intel', enabled: true }), { id: 'intel', enabled: true })
-    for (const bad of [null, { id: 'intel', enabled: 'yes' }, { id: 3, enabled: true }, {}]) assert.equal(window_toggle(bad), null)
+    for (const bad of [null, { id: 'intel', enabled: 'yes' }, { id: 3, enabled: true }, {}]) assert.equal(window_toggle(bad), null)    // The FC Weapon Timer's pick: a fit key, or null for "Follow fleet doctrine".
+    assert.equal(weapon_pick('f:30'), 'f:30')
+    assert.equal(weapon_pick('m:3'), 'm:3')
+    assert.equal(weapon_pick(null), null)
+    for (const bad of [undefined, 'f:', 'x:1', 30, { key: 'f:30' }, '', 'f:1" onclick="']) assert.equal(weapon_pick(bad), undefined, String(bad))
 })

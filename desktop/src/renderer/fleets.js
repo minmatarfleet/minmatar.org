@@ -12,7 +12,9 @@ const TABS = ['fleet', 'upcoming', 'recent']
 
 let state = null                 // app state (the schedule, update status, pin)
 let fleet = null                 // fleet_window.js snapshot
-const ui = { tab: 'fleet', fc_view: 'overview', compact: window.innerHeight < COMPACT_HEIGHT }
+// weapon_timer: whether the FC Weapon Timer window is up (the switch on the FC's Doctrine heading); null
+// until the app says which windows it has.
+const ui = { tab: 'fleet', fc_view: 'overview', compact: window.innerHeight < COMPACT_HEIGHT, weapon_timer: null }
 let shown = null                 // what the body showed last: scroll resets when it changes
 
 // Rewrite a part only when its HTML changed: a poll with nothing new leaves the DOM (and its images) alone.
@@ -70,6 +72,9 @@ on_state(next => {
     state = next
     window.eve_window.apply(state)
     $('refresh').classList.toggle('is-loading', !!state.loading)
+    // Up: turned on, and not closed to the tray with its ×.
+    const timer = (state.windows || []).find(w => w.id === 'fc_weapon')
+    ui.weapon_timer = timer ? !!timer.enabled && !timer.hidden : null
     render()
 })
 
@@ -91,8 +96,12 @@ on_fleet(snapshot => {
 
 // One click handler for everything the views draw.
 document.addEventListener('click', event => {
-    const target = event.target.closest('[data-tab], [data-view], [data-open], [data-close], [data-fleet-command], [data-app-command]')
+    const target = event.target.closest('[data-tab], [data-view], [data-open], [data-close], [data-window-toggle], [data-fleet-command], [data-app-command]')
     if (!target || target.disabled) return
+    // Another window's switch (the FC Weapon Timer): the same command as its switch in Settings.
+    if (target.dataset.windowToggle) {
+        return send('window:set-enabled', { id: target.dataset.windowToggle, enabled: target.getAttribute('aria-pressed') !== 'true' })
+    }
     if (target.dataset.tab) return set_tab(target.dataset.tab)
     if (target.dataset.view) {
         ui.fc_view = target.dataset.view

@@ -4732,6 +4732,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/window/weapon-fittings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Weapon Fittings
+         * @description Every fitting in the catalog that has a weapon, by hull class then name, for the desktop FC Weapon Timer's fit picker. Names the fit, its hull and its weapon; the ammo and ranges of one fitting are at /window/weapon-fittings/{fitting_id}. Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_active_get_weapon_fittings_get_weapon_fittings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/window/weapon-fittings/{fitting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Weapon Fitting
+         * @description The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}": {
         parameters: {
             query?: never;
@@ -5788,6 +5828,26 @@ export interface paths {
          * @description Everything the desktop fleet window shows: the fleet, doctrine ships flying vs signed up, uncovered roles, kill totals and the caller's own characters. Only the fleet's FC gets the roster and the pilots that need attention. Sends an ETag; a matching If-None-Match gets 304.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_window_get_fleet_window"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/window/weapons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Window Weapons
+         * @description Every fit in the fleet's composition that has a weapon, mainline first, with its ammo, reach and cycle and reload times at skills V. The desktop FC Weapon Timer reads it once when the FC turns the timer on, and again only when the fleet's fits change; the fleet window poll does not carry it. The fleet's FC only (403 for anyone else). Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons"];
         put?: never;
         post?: never;
         delete?: never;
@@ -25782,6 +25842,22 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * FleetWindowCharge
+         * @description One ammo the doctrine weapon can load, from the fit or its cargo.
+         */
+        FleetWindowCharge: {
+            /** Damage Types */
+            damage_types: string[];
+            /** Falloff Km */
+            falloff_km: number;
+            /** Name */
+            name: string;
+            /** Optimal Km */
+            optimal_km: number;
+            /** Type Id */
+            type_id: number;
+        };
         /** FleetWindowCounts */
         FleetWindowCounts: {
             /** In Fleet */
@@ -26110,6 +26186,43 @@ export interface components {
             ship_type_id: number;
             /** Signed Up */
             signed_up: number;
+        };
+        /**
+         * FleetWindowWeaponResponse
+         * @description One fit's weapon, with every skill at V.
+         */
+        FleetWindowWeaponResponse: {
+            /** Charges */
+            charges: components["schemas"]["FleetWindowCharge"][];
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** Cycle S */
+            cycle_s: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Reload S */
+            reload_s: number;
+            /** Role */
+            role: string;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * FleetWindowWeaponsResponse
+         * @description The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons).
+         */
+        FleetWindowWeaponsResponse: {
+            /** Weapons */
+            weapons: components["schemas"]["FleetWindowWeaponResponse"][];
         };
         /** FormResponse */
         FormResponse: {
@@ -40216,6 +40329,36 @@ export interface components {
             destination_id: number;
         };
         /**
+         * WeaponFittingRow
+         * @description One catalog fitting that has a weapon.
+         */
+        WeaponFittingRow: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Ship Group */
+            ship_group: string;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** Weapon Name */
+            weapon_name: string;
+            /** Weapon Type Id */
+            weapon_type_id: number;
+        };
+        /**
+         * WeaponFittingsResponse
+         * @description The catalog fittings with a weapon, by hull class then name.
+         */
+        WeaponFittingsResponse: {
+            /** Fittings */
+            fittings: components["schemas"]["WeaponFittingRow"][];
+        };
+        /**
          * WeekObjectiveRowOut
          * @description One row of the week's objectives, as the website table and the
          *     desktop window draw it (campaigns/services/objectives.py).
@@ -52048,6 +52191,69 @@ export interface operations {
             };
         };
     };
+    fleets_endpoints_active_get_weapon_fittings_get_weapon_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeaponFittingsResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetWindowWeaponResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     fleets_endpoints_fleet_get_fleet_get_fleet: {
         parameters: {
             query?: never;
@@ -54369,6 +54575,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FleetWindowResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetWindowWeaponsResponse"];
                 };
             };
             /** @description Not Modified */

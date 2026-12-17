@@ -59,9 +59,9 @@ test('follows the chosen character, defaults to the last saved one, and falls ba
 
     const watcher = new EveWindowSettings({ local_app_data: root })
     watcher.poll()
-    assert.deepEqual(watcher.current, { transparency: 1, character_id: 222, found: false, badge_offset: null, ui_scale: 1 })
+    assert.deepEqual(watcher.current, { transparency: 1, character_id: 222, found: false, badge_offset: null, ui_scale: 1, ship_ui_offset: 0, ship_ui_top: false })
     watcher.set_character(111)
-    assert.deepEqual(watcher.current, { transparency: 0.3, character_id: 111, found: true, badge_offset: null, ui_scale: 1 })
+    assert.deepEqual(watcher.current, { transparency: 0.3, character_id: 111, found: true, badge_offset: null, ui_scale: 1, ship_ui_offset: 0, ship_ui_top: false })
 })
 
 test('background follows EVE transparency: more transparent setting -> lighter background', () => {
@@ -137,4 +137,92 @@ test('picks up a moved notification badge as soon as EVE rewrites the file', asy
         clearTimeout(timeout)
         watcher.stop()
     }
+})
+
+test('a new UI scale in core_public__.yaml alone, with the character files untouched, is picked up', () => {
+    const { root, dir } = fake_eve_install()
+    fs.writeFileSync(path.join(dir, 'core_char_111.dat'), settings_file(setting('windowTransparency', float64(0.5))))
+    const yaml = path.join(dir, 'core_public__.yaml')
+    const scale = n => `device:\r\n  UIScaleWindowed: [134366345551403519, ${n}]\r\n  WindowMode: [134366334128151575, 2]\r\n`
+    fs.writeFileSync(yaml, scale('1.0'))
+    const watcher = new EveWindowSettings({ local_app_data: root, poll_ms: 1e9 })
+    const seen = []
+    watcher.on('change', value => seen.push(value.ui_scale))
+    watcher.poll()
+    assert.equal(watcher.current.ui_scale, 1)
+    // EVE saves the new scale (seconds later: move the mtime on, as a kernel tick may not).
+    fs.writeFileSync(yaml, scale('0.9'))
+    const later = new Date(Date.now() + 2000)
+    fs.utimesSync(yaml, later, later)
+    watcher.poll()
+    assert.equal(watcher.current.ui_scale, 0.9)
+    assert.deepEqual(seen, [1, 0.9])
+    // Nothing new: no change, and no second read.
+    watcher.poll()
+    assert.deepEqual(seen, [1, 0.9])
+})
+
+// ---- the ship HUD's position, for the FC Weapon Timer's rack (ship_hud.js)
+
+const int16 = n => { const b = Buffer.alloc(3); b[0] = 0x05; b.writeInt16LE(n, 1); return b }
+const int32 = n => { const b = Buffer.alloc(5); b[0] = 0x04; b.writeInt32LE(n, 1); return b }
+
+test('numbers in every encoding EVE saves them in: negative floats, int8/16/32 and -1', () => {
+    const read = value => read_number_setting(settings_file(setting('shipuialignleftoffset', value)), 'shipuialignleftoffset')
+    assert.equal(read(float64(-489.0)), -489)
+    assert.equal(read(int16(-300)), -300)
+    assert.equal(read(int16(140)), 140)
+    assert.equal(read(int32(-70000)), -70000)
+    assert.equal(read(Buffer.from([0x06, 0xd6])), -42)      // int8
+    assert.equal(read(Buffer.from([0x07])), -1)
+    assert.equal(read(Buffer.from([0x08])), 0)
+    // An int16 without the (saved-at, value) tuple before it is not a setting.
+    const bare = Buffer.concat([int16(-300), Buffer.from([0x13, 21]), Buffer.from('shipuialignleftoffset')])
+    assert.equal(read_number_setting(bare, 'shipuialignleftoffset'), null)
+})
+
+test('booleans: True/False, or the 1/0 older settings hold, and null when absent', () => {
+    const { read_bool_setting } = require('../src/main/eve_settings')
+    const read = code => read_bool_setting(settings_file(setting('shipuialigntop', Buffer.from([code]))), 'shipuialigntop')
+    assert.equal(read(0x1f), true)
+    assert.equal(read(0x20), false)
+    assert.equal(read(0x09), true)
+    assert.equal(read(0x08), false)
+    assert.equal(read(0x0a), null)                          // not a boolean code
+    assert.equal(read_bool_setting(settings_file(setting('somethingElse', Buffer.from([0x1f]))), 'shipuialigntop'), null)
+    const bare = Buffer.concat([Buffer.from([0x1f, 0x13, 14]), Buffer.from('shipuialigntop')])
+    assert.equal(read_bool_setting(bare, 'shipuialigntop'), null)
+})
+
+test("the ship HUD's offset and top alignment: the character's own, else the account's core_user file", () => {
+    const { root, dir } = fake_eve_install()
+    const char = path.join(dir, 'core_char_111.dat')
+    const user = path.join(dir, 'core_user_5.dat')
+    const older_user = path.join(dir, 'core_user_4.dat')
+    // The character has neither: none at all reads as centred, at the bottom.
+    fs.writeFileSync(char, settings_file(setting('windowTransparency', float64(0.3))))
+    let watcher = new EveWindowSettings({ local_app_data: root })
+    watcher.poll()
+    assert.deepEqual([watcher.current.ship_ui_offset, watcher.current.ship_ui_top], [0, false])
+
+    // The account's newest core_user file fills both in (an older one is ignored).
+    fs.writeFileSync(older_user, settings_file(setting('shipuialignleftoffset', float64(99)), setting('shipuialigntop', Buffer.from([0x20]))))
+    fs.writeFileSync(user, settings_file(setting('shipuialignleftoffset', int16(-300)), setting('shipuialigntop', Buffer.from([0x1f]))))
+    fs.utimesSync(older_user, new Date(), new Date(Date.now() - 60_000))
+    watcher.poll()                                          // the user file changed: read again
+    assert.deepEqual([watcher.current.ship_ui_offset, watcher.current.ship_ui_top], [-300, true])
+    assert.equal(watcher.current.transparency, 0.3)
+
+    // The character's own setting wins for the key it has; the other still comes from the account.
+    fs.writeFileSync(char, settings_file(setting('shipuialignleftoffset', float64(-489.0))))
+    const later = new Date(Date.now() + 2000)
+    fs.utimesSync(char, later, later)
+    watcher = new EveWindowSettings({ local_app_data: root })
+    watcher.poll()
+    assert.deepEqual([watcher.current.ship_ui_offset, watcher.current.ship_ui_top], [-489, true])
+    fs.writeFileSync(char, settings_file(setting('shipuialignleftoffset', float64(-489.0)), setting('shipuialigntop', Buffer.from([0x20]))))
+    const latest = new Date(Date.now() + 4000)
+    fs.utimesSync(char, latest, latest)
+    watcher.poll()
+    assert.deepEqual([watcher.current.ship_ui_offset, watcher.current.ship_ui_top], [-489, false])
 })

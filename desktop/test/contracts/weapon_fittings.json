@@ -1,0 +1,24 @@
+{
+  "fittings": [
+    {
+      "fitting_id": 405,
+      "key": "f:405",
+      "name": "[FL33T] 0X Bifrost",
+      "ship_group": "",
+      "ship_name": "Bifrost",
+      "ship_type_id": 37480,
+      "weapon_name": "Rocket Launcher II",
+      "weapon_type_id": 10631
+    },
+    {
+      "fitting_id": 404,
+      "key": "f:404",
+      "name": "[FL33T] Pulse Apocalypse Navy Issue",
+      "ship_group": "Battleship",
+      "ship_name": "Apocalypse Navy Issue",
+      "ship_type_id": 17726,
+      "weapon_name": "Mega Pulse Laser II",
+      "weapon_type_id": 3057
+    }
+  ]
+}

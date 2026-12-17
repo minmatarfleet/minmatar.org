@@ -10,7 +10,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 @lru_cache(maxsize=1)
 def fixture_snapshot() -> dict:
-    """A real SDE subset (build 3646012): every skill plus the fixture fits."""
+    """A real SDE subset (its build is in ["build"]): every skill plus the
+    fixture fits."""
     with gzip.open(
         FIXTURES / "sde_subset.json.gz", "rt", encoding="utf8"
     ) as fh:

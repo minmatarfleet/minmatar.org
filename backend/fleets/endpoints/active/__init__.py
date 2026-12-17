@@ -18,6 +18,18 @@ from fleets.endpoints.active.get_my_fleets import (
     get_my_fleets,
     METHOD as get_my_fleets_method,
 )
+from fleets.endpoints.active.get_weapon_fitting import (
+    PATH as get_weapon_fitting_path,
+    ROUTE_SPEC as get_weapon_fitting_spec,
+    get_weapon_fitting,
+    METHOD as get_weapon_fitting_method,
+)
+from fleets.endpoints.active.get_weapon_fittings import (
+    PATH as get_weapon_fittings_path,
+    ROUTE_SPEC as get_weapon_fittings_spec,
+    get_weapon_fittings,
+    METHOD as get_weapon_fittings_method,
+)
 from fleets.endpoints.active.post_start_fleet_now import (
     PATH as post_start_fleet_now_path,
     ROUTE_SPEC as post_start_fleet_now_spec,
@@ -43,6 +55,18 @@ _ROUTES = (
         get_my_fleets_path,
         get_my_fleets_spec,
         get_my_fleets,
+    ),
+    (
+        get_weapon_fittings_method,
+        get_weapon_fittings_path,
+        get_weapon_fittings_spec,
+        get_weapon_fittings,
+    ),
+    (
+        get_weapon_fitting_method,
+        get_weapon_fitting_path,
+        get_weapon_fitting_spec,
+        get_weapon_fitting,
     ),
     (
         post_start_fleet_now_method,

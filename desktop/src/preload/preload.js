@@ -15,12 +15,14 @@ const COMMANDS = [
     'fleet:srp', 'fleet:dismiss-loss', 'fleet:done', 'fleet:destination', 'fleet:start', 'fleet:remind',
     'intel:focus', 'intel:paste-text', 'intel:kind', 'intel:edit', 'intel:share', 'intel:discard',
     'intel:open-report', 'intel:close-report', 'intel:copy-link', 'intel:open-site', 'intel:range',
+    'weapon:picker', 'weapon:pick', 'weapon:snap',
 ]
 
 contextBridge.exposeInMainWorld('minmatar', {
     on_state: fn => ipcRenderer.on('state', (event, state) => fn(state)),
     on_visibility: fn => ipcRenderer.on('visibility', (event, visible) => fn(visible)),
     on_fleet: fn => ipcRenderer.on('fleet', (event, snapshot) => fn(snapshot)),
+    on_weapon: fn => ipcRenderer.on('weapon', (event, view) => fn(view)),
     send: (command, value) => {
         if (COMMANDS.includes(command)) ipcRenderer.send(command, value)
     },

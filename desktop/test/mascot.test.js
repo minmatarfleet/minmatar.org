@@ -20,7 +20,7 @@ test('Sneak sits centred on top of the badge, following offset, scale and client
 })
 
 const fg = extra => ({ hwnd: '9', pid: 5, proc: 'chrome', cls: 'x', client: false, ...extra })
-const base = { helper_ready: true, own_pids: new Set([1]), active_client: { hwnd: '7', title: 'EVE - Kaleb Snowden', min: false } }
+const base = { helper_ready: true, own_pids: new Set([1]), active_client: { hwnd: '7', title: 'EVE - Kaleb Snowden', min: false, x: 0, y: 0, w: 1920, h: 1080 } }
 
 test('Sneak shows over a logged-in client, never on character select or without a client', () => {
     assert.equal(mascot_should_show({ ...base, foreground: fg({ client: true, title: 'EVE - Kaleb Snowden' }) }), true)

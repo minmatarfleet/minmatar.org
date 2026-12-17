@@ -8,7 +8,9 @@
 //   show_sneak             boolean: Sneak on EVE's notification badge          true
 //   fade_on_right_click    boolean: hide windows near a right-click menu       true
 //   window.<id>            { enabled?: boolean, bounds?: {x, y, width, height}  enabled: windows.js default_enabled
-//                            (DIPs), range?: integer jumps | null (intel) }
+//                            (DIPs), range?: integer jumps | null (intel),       (ids: fleets, campaigns, intel, fc_weapon)
+//                            nudge?: {x, y} | null (fc_weapon: its move off
+//                            EVE's high slots, in EVE UI units) }
 //   fleet_reminders        [{ id: fleet id, at: ISO start, title, where }]     []
 //
 // Rules (also in .claude/rules/desktop-release.md):
@@ -43,6 +45,13 @@ function read_bounds(value) {
     return [x, y, width, height].every(Number.isFinite) ? { x, y, width, height } : null
 }
 
+// The FC Weapon Timer's move away from EVE's high slots, in EVE UI units, else null (right above them).
+function read_nudge(value) {
+    if (!is_object(value)) return null
+    const { x, y } = value
+    return [x, y].every(Number.isFinite) ? { x, y } : null
+}
+
 // Intel's range: a whole number of jumps (never below 0), null for any distance, undefined for "not set".
 function read_range(value) {
     if (value === null) return null
@@ -56,6 +65,7 @@ function read_window(value, def) {
         enabled: typeof saved.enabled === 'boolean' ? saved.enabled : !!(def && def.default_enabled),
         bounds: read_bounds(saved.bounds),
         range: read_range(saved.range),
+        nudge: read_nudge(saved.nudge),
     }
 }
 
@@ -66,5 +76,5 @@ function read_reminders(value) {
 
 module.exports = {
     TOGGLES, WINDOW_PREFIX, REMINDERS_KEY,
-    read_toggle, window_key, stored_window, read_bounds, read_range, read_window, read_reminders,
+    read_toggle, window_key, stored_window, read_bounds, read_nudge, read_range, read_window, read_reminders,
 }

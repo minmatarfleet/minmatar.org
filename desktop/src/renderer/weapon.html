@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://images.evetech.net; style-src 'self'; script-src 'self'">
+<link rel="stylesheet" href="eve-window.css">
+<link rel="stylesheet" href="weapon.css">
+<title>FC Weapon Timer</title>
+</head>
+<body class="is-hidden is-locked">
+<!-- A row of gun slots just above EVE's high slots, with no window around it: no glass, no box. Only the
+     [data-interactive] controls take clicks; everything between and around them passes through to EVE. The
+     main process sizes the window from EVE's UI scale, so there is no resize grip. -->
+<section class="wp-rack" aria-label="FC Weapon Timer">
+    <div class="wp-strip" id="strip"></div>
+    <div class="wp-tray-anchor" id="tray"></div>
+    <div class="wp-readout" id="readout" aria-live="polite"></div>
+    <nav class="wp-controls">
+        <span class="wp-grip" data-interactive data-drag-handle title="Drag to move. Snap it back from the fit picker" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M4 2.5v7M8 2.5v7"/></svg></span>
+        <button class="eve-icon-button" id="lock" data-interactive data-command="lock:toggle" aria-label="Pin in place" aria-pressed="true" title="Pinned in place. Click to move">
+            <svg viewBox="0 0 12 12"><path d="M4.5 1.5h3l-.5 3 2 1.5H3l2-1.5zM6 6v4.5"/></svg>
+        </button>
+        <button class="eve-icon-button" data-interactive data-command="window:close" aria-label="Hide. Bring it back from the Fleets window, Settings or the tray" title="Hide (bring it back from the Fleets window, Settings or the tray)"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    </nav>
+</section>
+<script src="eve_window.js"></script>
+<script src="ui_helpers.js"></script>
+<script src="weapon_view.js"></script>
+<script src="weapon.js"></script>
+</body>
+</html>

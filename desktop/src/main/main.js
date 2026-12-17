@@ -9,18 +9,20 @@ const { ApiClient, ApiError, client_id, is_unauthorized, load_upcoming_fleets, l
 const { EveClients } = require('./eve_clients')
 const { Settings } = require('./settings')
 const { EveWindowSettings, character_id_for_name } = require('./eve_settings')
-const { overlay_should_show, mascot_should_show, is_logged_in_client, client_on_screen, hide_instantly } = require('./overlay_rules')
+const { overlay_should_show, mascot_should_show, is_logged_in_client, client_on_screen, hide_instantly, window_has_content, fc_live_fleet } = require('./overlay_rules')
 const { EveLogEngine } = require('./eve_logs')
 const { Updater, RELEASES_URL, is_portable } = require('./updater')
 const { OVERLAY_WINDOWS, window_def } = require('./windows')
 const { mascot_rect } = require('./mascot')
+const { weapon_rack_rect, nudge_from_drag, rack_row_rect } = require('./ship_hud')
 const { FleetWindow } = require('./fleet_window')
+const { WeaponFits, picker_bounds } = require('./weapon_fits')
 const { RouteFinder } = require('./route')
 const { IntelController, DEFAULT_RANGE: INTEL_DEFAULT_RANGE, REFRESH_MS: INTEL_REFRESH_MS } = require('./intel')
 const { ClipboardWatch } = require('./clipboard_watch')
 const { Poller, window_data_wanted } = require('./poller')
 const { MenuFade, intersects } = require('./menu_fade')
-const { COMMANDS, id_of, fleet_ship, intel_range, window_toggle } = require('./ipc_commands')
+const { COMMANDS, id_of, fleet_ship, intel_range, window_toggle, weapon_pick } = require('./ipc_commands')
 const { TOGGLES, read_toggle, window_key, stored_window, read_window } = require('./settings_schema')
 
 const config = load_config()
@@ -50,11 +52,12 @@ function diag(entry) {
 
 if (!app.requestSingleInstanceLock()) app.exit(0)   // already running: the first instance gets "second-instance" and shows itself
 
-let tokens, settings, api, eve, eve_window, eve_logs, updater, tray, fleet_window, intel
+let tokens, settings, api, eve, eve_window, eve_logs, updater, tray, fleet_window, intel, weapon_fits
 let LEGACY_SETTINGS_FILE = null
 let login_win = null
 let settings_win = null
 let mascot_win = null
+let picker_win = null            // the FC Weapon Timer's fit picker (toggle_picker)
 const overlays = new Map()       // window id -> BrowserWindow
 const hidden = new Set()         // overlay ids closed/minimised this session (the tray or Settings brings them back)
 let active_hwnd = null           // last logged-in EVE client that was in front (Sneak sits on its badge)
@@ -63,7 +66,8 @@ let reminder_timer = null
 let pollers = {}                 // window id -> Poller for that window's data (created at start-up)
 let intel_on = false             // the Intel window is enabled for the signed-in pilot
 let clipboard_watch = null       // spots a d-scan or Local copy while the Intel window is up (clipboard_watch.js)
-let fleet_snapshot = null        // what the Fleets window's fleet view shows (fleet_window.js), sent on its own channel
+let fleet_snapshot = null        // what the fleet views show (fleet_window.js), sent on its own channel to the windows.js fleet_data windows
+let weapon_view = null           // what the FC Weapon Timer and its picker show (weapon_fits.js view()), on its own channel
 let quitting = false
 let glass_ready = false
 const menu_fade = new MenuFade()
@@ -80,8 +84,8 @@ const state = {
     campaign_error: null,
     campaign_updated_at: null,
     // EVE's own settings for the character in front: Settings > Windows transparency (1.0 = default),
-    // notification badge offset, UI scale.
-    eve_window: { transparency: 1, character_id: null, found: false, badge_offset: null, ui_scale: 1 },
+    // notification badge offset, UI scale, and where the ship HUD sits (offset from centre, docked at the top).
+    eve_window: { transparency: 1, character_id: null, found: false, badge_offset: null, ui_scale: 1, ship_ui_offset: 0, ship_ui_top: false },
     // Character whose client is in front (or was last) and its solar system, from the log engine.
     location: null,
     update: { status: 'idle', version: null, percent: null, portable: false },
@@ -121,22 +125,55 @@ function base_window(options) {
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
     win.webContents.on('will-navigate', event => event.preventDefault())
     win.webContents.on('did-finish-load', () => {
-        if (glass_ready && win !== mascot_win) eve.apply_glass(win)
+        if (glass_ready) apply_frame(win)
         // A 'visibility' sent while the page was still loading is lost; re-send the current one.
         win.webContents.send('visibility', win.isVisible() && !fades.has(win))
-        if (overlay_id_of(win) === 'fleets') win.webContents.send('fleet', fleet_snapshot)
+        if (takes_fleet_data(overlay_id_of(win))) win.webContents.send('fleet', fleet_snapshot)
+        if (shows_weapon(win)) win.webContents.send('weapon', weapon_view)
         push_state()
     })
     return win
 }
 
+// Native acrylic glass goes on every window but Sneak and the overlays that draw their own see-through
+// controls (windows.js no_glass: the FC Weapon Timer's rack over the high slots).
+function wants_glass(win) {
+    if (!win || win === mascot_win) return false
+    const id = overlay_id_of(win)
+    return !(id && window_def(id)?.no_glass)
+}
+
+// Glass where it is wanted; the overlays without glass still lose the native caption (eve_clients.js
+// apply_no_glass). Sneak is left as it is.
+function apply_frame(win) {
+    if (!win || win === mascot_win) return
+    if (wants_glass(win)) eve.apply_glass(win)
+    else eve.apply_no_glass(win)
+}
+
 function all_windows() {
-    return [login_win, settings_win, mascot_win, ...overlays.values()].filter(w => w && !w.isDestroyed())
+    return [login_win, settings_win, mascot_win, picker_win, ...overlays.values()].filter(w => w && !w.isDestroyed())
 }
 
 function overlay_id_of(win) {
     for (const [id, w] of overlays) if (w === win) return id
     return null
+}
+
+// The windows that draw the fleet snapshot (windows.js fleet_data): Fleets and the FC Weapon Timer.
+function takes_fleet_data(id) {
+    const def = id && window_def(id)
+    return !!(def && def.fleet_data)
+}
+
+// The FC Weapon Timer and its picker draw the weapon view (weapon_fits.js).
+function shows_weapon(win) {
+    return !!win && (win === picker_win || win === overlays.get('fc_weapon'))
+}
+
+// A window with a `shows` rule (windows.js) is only on screen while it has something to show.
+function has_content(id) {
+    return window_has_content(window_def(id), fleet_snapshot)
 }
 
 // Every show/hide goes through these two so the window fades instead of popping. The page sits at
@@ -177,7 +214,10 @@ function conceal(win, { delay = 0, instant = false } = {}) {
 
 function on_screen_bounds(saved, def) {
     const area = screen.getPrimaryDisplay().workArea
-    const fallback = { ...def.size, x: area.x + area.width - def.size.width - 40, y: area.y + 80 }
+    // Top right, or (place: 'bottom') low in the middle, clear of the Fleets window's default spot.
+    const fallback = def.place === 'bottom'
+        ? { ...def.size, x: area.x + Math.round((area.width - def.size.width) / 2), y: area.y + area.height - def.size.height - 220 }
+        : { ...def.size, x: area.x + area.width - def.size.width - 40, y: area.y + 80 }
     if (!saved) return fallback
     const visible = screen.getAllDisplays().some(d => {
         const a = d.workArea
@@ -242,6 +282,8 @@ function create_overlay(def) {
     win.once('ready-to-show', () => update_overlay_visibility({ force: true }))
     const save_bounds = debounce(() => {
         if (win.isDestroyed()) return
+        // On EVE's ship HUD it keeps a nudge (drag:end), not bounds: those are only for when no client is up.
+        if (def.anchor === 'ship_hud' && hud_client()) return
         const bounds = win.getBounds()
         if (JSON.stringify(bounds) !== win.__placed) save_window(def.id, { bounds })
     }, 400)
@@ -252,10 +294,11 @@ function create_overlay(def) {
         event.preventDefault()   // × hides to the tray; Settings or the tray bring it back
         hidden.add(def.id)
         conceal(win)
+        sync_picker()
         update_polling()
         push_state()
     })
-    win.on('closed', () => { overlays.delete(def.id); update_polling() })
+    win.on('closed', () => { overlays.delete(def.id); sync_picker(); update_polling() })
     return win
 }
 
@@ -343,6 +386,7 @@ function stack_windows() {
 function update_overlay_visibility({ force = false } = {}) {
     update_mascot()
     if (!settings) return
+    update_hud_overlays()
     const stay = stays_with_eve()
     for (const win of overlays.values()) if (!win.isDestroyed()) set_topmost(win, !stay)
     if (helper_starting()) return
@@ -353,12 +397,16 @@ function update_overlay_visibility({ force = false } = {}) {
         own_pids: own_pids(),
     }
     const show = overlay_should_show({ ...rule, active_client: stack_client() })
-    const targets = [...overlays].filter(([id, win]) => !win.isDestroyed() && !hidden.has(id)).map(([, win]) => [win, show])
+    // A window with nothing to show (the FC Weapon Timer outside a live fleet you FC) stays off screen.
+    const targets = [...overlays].filter(([id, win]) => !win.isDestroyed() && !hidden.has(id)).map(([id, win]) => [win, has_content(id) ? show : false])
     // Settings stays above every app, so it still hides when another app comes in front of EVE. With no
     // client running it shows anyway: the tray opens it before the game is up.
     if (settings_win && !settings_win.isDestroyed() && settings_win.__wanted) {
         targets.push([settings_win, !eve.eve_running || overlay_should_show({ ...rule, active_client: null })])
     }
+    // The picker belongs to the FC Weapon Timer: it goes when the strip does, and (it stays above every app,
+    // like Settings) when another app comes in front of EVE.
+    if (picker_win && (!strip_up() || show === false || overlay_should_show({ ...rule, active_client: null }) === false)) close_picker()
     for (const [win, shown] of targets) {
         if (shown || (force && shown === null)) {
             reveal(win)
@@ -447,6 +495,104 @@ function update_mascot() {
     const raise = () => { reveal(win); stay ? stack_windows() : win.moveTop() }
     if (win.webContents.isLoading()) win.webContents.once('did-finish-load', raise)
     else raise()
+}
+
+// ---------------------------------------------------------------- FC Weapon Timer: on EVE's high slots
+
+// The client the rack sits on: the stack's client, while it is logged in and not minimised. null otherwise
+// (no helper, no client): the rack then stays where it was, and a move saves bounds like any window.
+function hud_client() {
+    if (!eve || !eve.ready) return null
+    const client = stack_client()
+    return client_on_screen(client) ? client : null
+}
+
+function hud_options() {
+    const ew = state.eve_window || {}
+    return { offset: ew.ship_ui_offset, top: ew.ship_ui_top === true, scale: ew.ui_scale }
+}
+
+// Windows anchored to the ship HUD (windows.js anchor 'ship_hud') sit just above EVE's High Slots 1-8
+// (ship_hud.js), sized by EVE's UI scale, plus the FC's own nudge. Run when the client moves or resizes
+// (eve 'change'), and when EVE's HUD settings or UI scale change (eve_window 'change'). place(), not
+// setBounds: following the client is not the pilot moving the window, so nothing is saved.
+function update_hud_overlays() {
+    if (!settings) return
+    for (const def of OVERLAY_WINDOWS) {
+        if (def.anchor !== 'ship_hud') continue
+        const nudged = !!window_saved(def.id).nudge
+        if (def.id === 'fc_weapon' && weapon_fits && !!weapon_fits.nudged !== nudged) weapon_fits.set_nudged(nudged)
+        const win = overlays.get(def.id)
+        const client = hud_client()
+        if (!win || win.isDestroyed() || !client || (drag && drag.win === win)) continue
+        const physical = weapon_rack_rect(client, { ...hud_options(), nudge: window_saved(def.id).nudge })
+        // null: convert with the DPI of the monitor the client is on, not the one the rack was on before.
+        const dip = screen.screenToDipRect(null, physical)
+        const bounds = { x: Math.round(dip.x), y: Math.round(dip.y), width: Math.max(64, Math.round(dip.width)), height: Math.max(32, Math.round(dip.height)) }
+        const at = win.getBounds()
+        if (['x', 'y', 'width', 'height'].every(k => at[k] === bounds[k])) continue
+        place(win, bounds)
+        if (def.id === 'fc_weapon') close_picker()   // it was lined up with where the rack was
+    }
+}
+
+// The FC let go of the unpinned rack: keep where they put it as a nudge from the high slots, in EVE UI
+// units, so it follows the HUD (and another PC's monitor layout) from there.
+// A press that never moved it saves nothing, and a drop within half a unit of the high slots is no nudge.
+function end_hud_drag(win, from) {
+    const id = overlay_id_of(win)
+    const client = hud_client()
+    if (!id || window_def(id)?.anchor !== 'ship_hud' || !client) return false
+    const bounds = win.getBounds()
+    if (from && bounds.x === from.x && bounds.y === from.y) return true
+    const nudge = nudge_from_drag(client, screen.dipToScreenRect(win, bounds), hud_options())
+    win.__placed = JSON.stringify(bounds)
+    save_window(id, { nudge: Math.abs(nudge.x) < 0.5 && Math.abs(nudge.y) < 0.5 ? null : nudge })
+    update_hud_overlays()
+    return true
+}
+
+// ---------------------------------------------------------------- FC Weapon Timer: the fit picker
+
+// The strip is up: turned on, not closed to the tray, and with something to show.
+function strip_up() {
+    const strip = overlays.get('fc_weapon')
+    return !!strip && !strip.isDestroyed() && !hidden.has('fc_weapon') && has_content('fc_weapon')
+}
+
+function close_picker() {
+    if (picker_win && !picker_win.isDestroyed()) picker_win.destroy()
+    picker_win = null
+}
+
+// The picker never outlives the strip it belongs to (closed to the tray, turned off, nothing to show).
+function sync_picker() {
+    if (picker_win && !strip_up()) close_picker()
+}
+
+// A small list above the strip (weapon_fits.js picker_bounds), opened and closed by the strip's hull badge.
+// Like Settings it never takes focus, so EVE stays the active window, and it stays above every app; it
+// closes when a fit is picked, on a second click on the badge, when the strip moves or goes, and when
+// another app comes in front of EVE (update_overlay_visibility).
+function toggle_picker() {
+    if (picker_win) return close_picker()
+    if (!strip_up()) return
+    const strip = overlays.get('fc_weapon').getBounds()
+    const area = screen.getDisplayNearestPoint({ x: strip.x, y: strip.y }).workArea
+    // Line up with the row of guns, not the whole window: most of it is see-through headroom for the menu.
+    const row = rack_row_rect(strip, { top: !!state.eve_window && state.eve_window.ship_ui_top === true })
+    const win = picker_win = base_window({ ...picker_bounds(row, area), ...OVERLAY_WINDOW, alwaysOnTop: true })
+    win.setAlwaysOnTop(true, 'screen-saver')
+    win.loadFile(path.join(RENDERER, 'weapon_picker.html'))
+    win.once('ready-to-show', () => { if (win === picker_win) { reveal(win); win.moveTop() } })
+    win.on('closed', () => { if (picker_win === win) picker_win = null })
+}
+
+function set_weapon_view(view) {
+    weapon_view = view
+    for (const win of [overlays.get('fc_weapon'), picker_win]) {
+        if (win && !win.isDestroyed() && !win.webContents.isLoading()) win.webContents.send('weapon', view)
+    }
 }
 
 // ---------------------------------------------------------------- Settings window
@@ -542,7 +688,10 @@ function window_wanted(id) {
 // Re-check every poller. Called whenever a window opens, closes or hides, EVE starts or stops, or the pilot changes.
 function update_polling() {
     if (!fleet_window) return
-    fleet_window.set_active(window_wanted('fleets'))   // the fleet views (fleet_window.js)
+    // The fleet views (fleet_window.js): while any window that draws them is open, so the FC Weapon Timer
+    // keeps up with the fleet when the Fleets window is closed.
+    fleet_window.set_active(OVERLAY_WINDOWS.some(def => def.fleet_data && window_wanted(def.id)))
+    weapon_fits.set_active(window_wanted('fc_weapon'))   // the fittings catalog is only read for the timer
     for (const poller of Object.values(pollers)) poller.sync()
     if (clipboard_watch) clipboard_watch.set_active(window_wanted('intel'))
 }
@@ -735,6 +884,8 @@ function sign_out(reason = null) {
     for (const poller of Object.values(pollers)) poller.reset()
     intel_on = false
     fleet_window.reset()
+    weapon_fits.reset()
+    close_picker()
     api.forget_cached()
     set_fleet_snapshot(null)
     intel.sign_out()
@@ -780,9 +931,15 @@ function update_location() {
 }
 
 function set_fleet_snapshot(snapshot) {
+    const shown = id => !!overlays.get(id) && has_content(id)
+    const before = OVERLAY_WINDOWS.map(def => shown(def.id))
     fleet_snapshot = snapshot
-    const win = overlays.get('fleets')
-    if (win && !win.isDestroyed() && !win.webContents.isLoading()) win.webContents.send('fleet', snapshot)
+    if (weapon_fits) weapon_fits.set_fleet(fc_live_fleet(snapshot))
+    for (const [id, win] of overlays) {
+        if (takes_fleet_data(id) && !win.isDestroyed() && !win.webContents.isLoading()) win.webContents.send('fleet', snapshot)
+    }
+    // A window that now has something to show (or no longer has) comes up or goes.
+    if (OVERLAY_WINDOWS.some((def, i) => shown(def.id) !== before[i])) update_overlay_visibility({ force: true })
 }
 
 function push_state() {
@@ -958,6 +1115,25 @@ on_command('intel:range', (event, value) => {
     save_window('intel', { range })
     intel.set_options({ range })
 })
+// The FC Weapon Timer: its hull badge opens and closes the picker, and a row in the picker picks a fit
+// (null: follow the fleet and the pilot's ship again). weapon_fits.js only takes a fit the picker is showing.
+on_command('weapon:picker', event => {
+    if (state.user && sender_window(event) === overlays.get('fc_weapon')) toggle_picker()
+})
+// "Snap back to high slots" in the picker: forget the FC's nudge and sit right above the high slots again.
+on_command('weapon:snap', event => {
+    const from = sender_window(event)
+    if (!state.user || !from || (from !== picker_win && from !== overlays.get('fc_weapon'))) return
+    close_picker()
+    save_window('fc_weapon', { nudge: null })
+    update_hud_overlays()
+})
+on_command('weapon:pick', (event, value) => {
+    const key = weapon_pick(value)
+    if (!state.user || key === undefined || sender_window(event) !== picker_win) return
+    weapon_fits.pick(key)
+    close_picker()
+})
 on_command('update:install', () => install_update())
 on_command('update:download', () => { if (state.update.status === 'available') shell.openExternal(RELEASES_URL) })
 on_command('update:check', () => updater && updater.check())
@@ -980,6 +1156,7 @@ on_command('window:minimize', event => {
     if (id) {
         hidden.add(id)   // overlays have no taskbar button: "minimise" hides until the tray or Settings brings it back
         conceal(win)
+        sync_picker()
         update_polling()
         push_state()
     } else if (win) {
@@ -1001,6 +1178,9 @@ let drag = null
 on_command('drag:start', (event, start) => {
     const win = sender_window(event)
     if (!win || toggle('locked') || !start || !['move', 'resize'].includes(start.kind)) return
+    // A window on the ship HUD takes its size from EVE's UI scale: it only moves.
+    if (start.kind === 'resize' && window_def(overlay_id_of(win))?.anchor === 'ship_hud') return
+    if (win === overlays.get('fc_weapon')) close_picker()   // it is anchored to where the strip was
     drag = { win, kind: start.kind, point: start.point, bounds: win.getBounds(), min: window_def(overlay_id_of(win))?.min_size || { width: 320, height: 220 } }
 })
 on_command('drag:move', (event, point) => {
@@ -1011,7 +1191,11 @@ on_command('drag:move', (event, point) => {
     if (drag.kind === 'move') drag.win.setBounds({ ...drag.bounds, x: drag.bounds.x + dx, y: drag.bounds.y + dy })
     else drag.win.setBounds({ ...drag.bounds, width: Math.max(drag.min.width, drag.bounds.width + dx), height: Math.max(drag.min.height, drag.bounds.height + dy) })
 })
-on_command('drag:end', () => { drag = null })
+on_command('drag:end', event => {
+    const ended = drag
+    drag = null
+    if (ended && !ended.win.isDestroyed() && ended.kind === 'move' && ended.win === sender_window(event)) end_hud_drag(ended.win, ended.bounds)
+})
 for (const command of COMMANDS) if (!registered.has(command)) throw new Error(`IPC command ${command} has no handler in main.js`)
 
 // ---------------------------------------------------------------- lifecycle
@@ -1051,6 +1235,9 @@ app.whenReady().then(async () => {
             ready: () => !!(settings && settings.loaded),
         },
     })
+    weapon_fits = new WeaponFits({ api })
+    weapon_fits.on('change', set_weapon_view)
+    weapon_fits.on('unauthorized', session_expired)
     fleet_window.on('change', set_fleet_snapshot)
     fleet_window.on('unauthorized', session_expired)
     intel = new IntelController({
@@ -1074,7 +1261,7 @@ app.whenReady().then(async () => {
     eve = new EveClients({ user_data_dir: user_data, client_procs: config.client_procs })
     eve.on('ready', () => {
         glass_ready = true
-        for (const win of all_windows()) if (win !== mascot_win) eve.apply_glass(win)
+        for (const win of all_windows()) apply_frame(win)
         push_state()
         update_overlay_visibility({ force: true })
         update_polling()
@@ -1105,6 +1292,7 @@ app.whenReady().then(async () => {
             state.eve_window = value
             diag({ t: 'eve-window-settings', ...value })
             update_mascot()
+            update_hud_overlays()
             push_state()
         })
         eve_window.start()
