@@ -435,7 +435,8 @@ def _place(entry: dict, *, found: list[int], solar_system_id: int, **kwargs):
         raise ZkillUnavailable(
             f"ESI {exc} budget spent system={solar_system_id}", found
         ) from exc
-    except requests.RequestException as exc:
+    except (requests.RequestException, ValueError) as exc:
+        # ValueError: ESI answered 2xx with a body that isn't JSON.
         raise ZkillUnavailable(
             f"ESI killmail {entry.get('killmail_id')}", found
         ) from exc

@@ -19,7 +19,7 @@ Pilots with `fleets.view` (Alliance, Associate and Militia by default; the websi
 
 Every ESI read spends the shared `killmail` budget (`eveonline/esi_budget.py`); when it runs out the build stops reading ESI. The numbers are in `docs/architecture/external-limits.md`. A pilot has at most 5 reports building, a report rebuilds at most every 10 minutes, and a build still running after 6 hours (the task's `expires`, or a lost worker) reads as failed so it can be rebuilt.
 
-The snapshot rows are the fleet battle report's format (`fleets.helpers.fights.battle`), stored on the report because the feed purges mails after 30 days. When zKillboard stops answering part way, or the ESI budget or a cap stops the build, the report is ready but marked `incomplete`, and the page asks for a rebuild.
+The snapshot rows are the fleet battle report's format (`fleets.helpers.fights.battle`), stored on the report because the feed purges mails after 30 days. When zKillboard stops answering part way, one system's zKill walk raises (a bad ESI body, a deadlock storing a mail: logged to Sentry), or the ESI budget or a cap stops the build, the report is ready from the mails the feed holds but marked `incomplete`, and the page asks for a rebuild. Only an error outside the walk (reading the feed, naming, the save) fails the build.
 
 ## Sides
 

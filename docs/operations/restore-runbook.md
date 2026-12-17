@@ -1,6 +1,6 @@
 # Restore runbook
 
-Step-by-step restore of the MariaDB databases to a point in time, and of the Plane Postgres database from a nightly dump. Read [backups.md](backups.md) first for how the backups are made.
+Step-by-step restore of the MariaDB databases to a point in time. Read [backups.md](backups.md) first for how the backups are made.
 
 **Never restore over production directly.** Every restore goes to an isolated instance first. Only validated, exported data is loaded into production, deliberately, by someone who knows what it replaces.
 
@@ -19,7 +19,7 @@ Step-by-step restore of the MariaDB databases to a point in time, and of the Pla
 
 ## Before you start
 
-- Use a machine you control that is **not** the production server, with MariaDB and Postgres client/server binaries of the same major versions as production, `age`, `zstd` (or the compressor the manifest lists) and an S3-compatible client.
+- Use a machine you control that is **not** the production server, with MariaDB client/server binaries of the same major version as production, `age`, `zstd` (or the compressor the manifest lists) and an S3-compatible client.
 - Make sure `<WORK>` has room for the decompressed dump plus the restored datadir.
 - Write down `<TARGET_TIME>` and why. For "undo a bad statement", the target is the statement itself; the binary log gives its exact position (see the variant below).
 - Keep the private key file on removable or encrypted storage. Do not copy it into `<WORK>`.
@@ -151,20 +151,6 @@ Unset the restore credential (`unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY`), 
 3. Replay up to, and not including, that event: step 7 with `--stop-position=<STOP_POS>`, passing the files up to and including the one that holds it.
 4. Validate, then export only the affected tables (step 9) and restore them into production.
 5. Optional, for DML only: `mariadb-binlog --flashback --start-position=<POS> --stop-position=<POS> <BINLOG_FILE>` produces statements that undo the logged row changes. Apply them to the side instance first and compare before using them anywhere else.
-
-## Plane Postgres
-
-Plane restores to a nightly dump; there is no point-in-time replay. After steps 1 to 3, start an isolated Postgres with its own data directory, listening on a local socket only:
-
-```bash
-initdb -D <WORK>/pg/data && pg_ctl -D <WORK>/pg/data -o "-c listen_addresses='' -k <WORK>/pg" start
-```
-
-```bash
-createdb -h <WORK>/pg <PLANE_DB> && pg_restore -h <WORK>/pg -d <PLANE_DB> --no-owner <WORK>/download/dump/<PLANE_DUMP_FILE>
-```
-
-(Use `psql -h <WORK>/pg -d <PLANE_DB> -f ...` instead if the dump is plain SQL.) Validate, export what is needed with `pg_dump`, then stop it with `pg_ctl -D <WORK>/pg/data stop` and clean up as in step 10.
 
 ## Validation checklist
 

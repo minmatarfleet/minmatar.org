@@ -127,6 +127,15 @@ def _pull_windows(windows, *, sleep_seconds: float) -> tuple[list[dict], bool]:
             except ZkillUnavailable as exc:
                 logger.warning("Battle report zKill unavailable: %s", exc)
                 complete = False
+            except Exception:  # pylint: disable=broad-exception-caught
+                # The walk only adds mails the feed lacks: one system's
+                # failure (a bad ESI body, a deadlock storing a mail) must
+                # not fail the report. It builds from the feed, marked
+                # incomplete, and Sentry still gets the error.
+                logger.exception(
+                    "Battle report zKill walk failed for system %s", system_id
+                )
+                complete = False
         rows += feed_window(systems, start, end)
     return rows, complete
 

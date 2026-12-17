@@ -9,10 +9,9 @@ Once a month, a key holder proves the backups can be restored by doing a real po
 - [ ] Download the dump and binary logs with the offline restore credential.
 - [ ] Decrypt with the offline private key and verify every file against its manifest.
 - [ ] Start an isolated MariaDB (`--no-defaults`, `--skip-networking`, its own datadir), load the dump and replay binary logs to the target.
-- [ ] Restore the Plane Postgres dump into an isolated Postgres.
 - [ ] Work through the runbook's validation checklist, including "no rows newer than the target time".
 - [ ] Note the end time and the total restore time.
-- [ ] Shut both instances down and destroy all decrypted data: downloads, decrypted files, datadirs and exports. Unset the restore credential and return the private key to offline storage.
+- [ ] Shut the instance down and destroy all decrypted data: downloads, decrypted files, datadirs and exports. Unset the restore credential and return the private key to offline storage.
 - [ ] Record the drill in the team's private operations log: date, who ran it, target time, restore time, and any problems.
 - [ ] Open an issue or pull request for anything that was wrong or unclear: a step in the runbook, a missing file, a slow step, a monitor that did not alert.
 
