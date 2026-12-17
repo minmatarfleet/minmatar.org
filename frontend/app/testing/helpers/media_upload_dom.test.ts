@@ -65,7 +65,7 @@ function choose(input: HTMLInputElement, files: File[]) {
 
 const shot = (name = 'a.png', type = 'image/png', bytes = 4) => new File([new Uint8Array(bytes)], name, { type })
 const status_text = () => document.querySelector('#media-submit-status')!.textContent
-const error_of = (id: string) => document.querySelector(`#${id}`)!.closest('.manage-field, div')!.querySelector('.manage-field__error')
+const error_of = (id: string) => document.querySelector(`#${id}`)!.closest('.manage-field, div')!.querySelector<HTMLElement>('.manage-field__error')
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 const TARGET = { key: 'k', url: 'https://bucket/k', content_type: 'image/png', size: 4 }
 
