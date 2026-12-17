@@ -116,6 +116,8 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |
 | `fittings.doctrine.propose` | `tribe_membership` | — | Readiness tribe group (`pulse.readiness`); the tier change permissions still grant it in the API |
 | `tech.ops` | `auth_group` | — | Technology Team auth group (no `on_leave` deny) |
+| `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
+| `agent.mcp.admin` | `auth_group` | — | none: superusers only, and `is_superuser` is also checked in code, so wiring never widens it; superusers pass every feature, so the admin kill switch is the real off switch (no `on_leave` deny) |
 | `alliance.health` | `staff` | `alliance.view_alliancehealth` | staff permission (no `on_leave` deny) |
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |

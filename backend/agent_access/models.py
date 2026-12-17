@@ -77,6 +77,18 @@ class AgentKey(models.Model):
     revoked_at = models.DateTimeField(null=True, blank=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
     last_used_ip = models.GenericIPAddressField(null=True, blank=True)
+    grant = models.OneToOneField(
+        "AgentGrant",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="admin_key",
+        editable=False,
+        help_text=(
+            "Set on the key a superuser's sign-in uses for the admin tools. "
+            "Its secret is never shown: it works only through that sign-in."
+        ),
+    )
 
     def __str__(self):
         return f"{self.name} ({self.key_prefix}…)"
@@ -401,3 +413,192 @@ class AgentRedditCall(models.Model):
             f"{self.tool} {self.path} by {self.key_id} "
             f"at {self.created_at:%Y-%m-%d %H:%M}"
         )
+
+
+# Pilot sign-in (OAuth 2.1 for MCP): docs/auth/agent-pilot-sign-in.md.
+
+SCOPE_PILOT = "pilot"
+SCOPE_ADMIN = "admin"
+
+
+class AgentPilotSettings(models.Model):
+    """Kill switches and limits for pilot sign-in. A single row (pk=1)."""
+
+    enabled = models.BooleanField(
+        default=False,
+        help_text=(
+            "Off: nobody can sign in, and every pilot token is refused. "
+            "Off until launch."
+        ),
+    )
+    admin_enabled = models.BooleanField(
+        default=False,
+        help_text=(
+            "Off: no admin-scope sign-ins, and turning it off revokes "
+            "every admin grant."
+        ),
+    )
+    calls_per_minute = models.PositiveIntegerField(
+        default=30, help_text="Per pilot, on the pilot endpoint."
+    )
+    calls_per_day = models.PositiveIntegerField(
+        default=1000, help_text="Per pilot, on the pilot endpoint."
+    )
+    refusals_to_revoke = models.PositiveIntegerField(
+        default=5,
+        help_text=(
+            "Refused tool calls within 10 minutes that revoke the grant."
+        ),
+    )
+
+    class Meta:
+        verbose_name = "Agent pilot sign-in settings"
+        verbose_name_plural = "Agent pilot sign-in settings"
+
+    def __str__(self):
+        return "Agent pilot sign-in settings"
+
+    @classmethod
+    def get(cls) -> "AgentPilotSettings":
+        row, _ = cls.objects.get_or_create(pk=1)
+        return row
+
+
+class AgentOAuthClient(models.Model):
+    """A client that registered itself (RFC 7591), e.g. Claude."""
+
+    client_id = models.CharField(max_length=64, unique=True)
+    name = models.CharField(max_length=100, blank=True)
+    redirect_uris = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Agent OAuth client"
+
+    def __str__(self):
+        return f"{self.name or 'client'} ({str(self.client_id)[:12]}…)"
+
+
+class AgentGrant(models.Model):
+    """One pilot's sign-in from one client: what they allowed, until when."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="agent_grants"
+    )
+    client = models.ForeignKey(
+        AgentOAuthClient, on_delete=models.CASCADE, related_name="grants"
+    )
+    scope = models.CharField(max_length=100)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_ip = models.GenericIPAddressField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoke_reason = models.CharField(max_length=200, blank=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    last_used_ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Agent sign-in"
+        indexes = [
+            models.Index(
+                fields=["user", "revoked_at"], name="agent_grant_user"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} via {self.client} ({self.scope})"
+
+    @property
+    def scopes(self) -> set[str]:
+        return set(self.scope.split())
+
+    @property
+    def is_admin(self) -> bool:
+        return SCOPE_ADMIN in self.scopes
+
+    @property
+    def is_active(self) -> bool:
+        return self.revoked_at is None and self.expires_at > timezone.now()
+
+
+class AgentAuthCode(models.Model):
+    """A single-use authorization code. Only its hash is stored."""
+
+    code_hash = models.CharField(max_length=64, unique=True)
+    client = models.ForeignKey(AgentOAuthClient, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    redirect_uri = models.CharField(max_length=500)
+    code_challenge = models.CharField(max_length=128)
+    scope = models.CharField(max_length=100)
+    resource = models.CharField(max_length=300)
+    created_ip = models.GenericIPAddressField(null=True, blank=True)
+    expires_at = models.DateTimeField()
+    used_at = models.DateTimeField(null=True, blank=True)
+    grant = models.ForeignKey(
+        AgentGrant,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="The grant this code became; a reused code revokes it.",
+    )
+
+
+class AgentToken(models.Model):
+    """An access or refresh token of a grant. Only its hash is stored."""
+
+    ACCESS = "access"
+    REFRESH = "refresh"
+
+    grant = models.ForeignKey(
+        AgentGrant, on_delete=models.CASCADE, related_name="tokens"
+    )
+    kind = models.CharField(
+        max_length=8, choices=[(ACCESS, "Access"), (REFRESH, "Refresh")]
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    used_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="A refresh token is spent when it is used; reuse revokes.",
+    )
+
+
+class AgentPilotCall(models.Model):
+    """One call on the pilot endpoint, allowed or refused."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="agent_pilot_calls"
+    )
+    grant = models.ForeignKey(
+        AgentGrant, null=True, on_delete=models.SET_NULL, related_name="calls"
+    )
+    tool = models.CharField(max_length=64)
+    arguments = models.JSONField(default=dict)
+    ok = models.BooleanField(default=False)
+    refused = models.BooleanField(
+        default=False,
+        help_text="Asked for a tool or resource the pilot may not use.",
+    )
+    error = models.CharField(max_length=300, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["user", "created_at"], name="agent_pilot_call_rate"
+            ),
+            models.Index(
+                fields=["grant", "refused", "created_at"],
+                name="agent_pilot_call_refused",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.tool} by {self.user_id} at {self.created_at:%Y-%m-%d %H:%M}"

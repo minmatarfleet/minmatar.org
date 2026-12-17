@@ -26,9 +26,11 @@ from authentication import UnauthorizedError
 from tech.testdata import setup_test_data
 from tech.router import router as tech_router
 
+from agent_access import oauth_views
 from agent_access.views import (
     esi_mcp_endpoint,
     mcp_endpoint,
+    pilot_mcp_endpoint,
     reddit_mcp_endpoint,
 )
 
@@ -160,6 +162,35 @@ urlpatterns = [
         "api/agent/reddit/mcp",
         reddit_mcp_endpoint,
         name="agent_reddit_mcp",
+    ),
+    path("api/agent/mcp", pilot_mcp_endpoint, name="agent_pilot_mcp"),
+    path(
+        ".well-known/oauth-protected-resource/api/agent/mcp",
+        oauth_views.protected_resource_metadata,
+        name="agent_oauth_resource_metadata",
+    ),
+    path(
+        ".well-known/oauth-protected-resource",
+        oauth_views.protected_resource_metadata,
+    ),
+    path(
+        ".well-known/oauth-authorization-server",
+        oauth_views.authorization_server_metadata,
+        name="agent_oauth_metadata",
+    ),
+    path(
+        "api/agent/oauth/register",
+        oauth_views.register,
+        name="agent_oauth_register",
+    ),
+    path(
+        "api/agent/oauth/authorize",
+        oauth_views.authorize,
+        name="agent_oauth_authorize",
+    ),
+    path("api/agent/oauth/token", oauth_views.token, name="agent_oauth_token"),
+    path(
+        "api/agent/oauth/revoke", oauth_views.revoke, name="agent_oauth_revoke"
     ),
     path("api/", api.urls),
     path("admin/login/", discord_login, name="discord_login_override"),
