@@ -173,7 +173,31 @@ export interface NewsletterReadingSection extends NewsletterSectionBase {
     books: { title: string; text: string; href: string; tag?: string }[]
 }
 
+/** One tribe group with a chief seat to fill. */
+export interface NewsletterOpenSeat {
+    group: string
+    /** The group's Members tab, where pilots volunteer. */
+    href: string
+    seats: ('USTZ' | 'EUTZ')[]
+    members: number
+    text: string
+}
+
+/** Tribe news, then every open chief seat, tribe by tribe. */
+export interface NewsletterRolesSection extends NewsletterSectionBase {
+    kind: 'roles'
+    lede?: string
+    items: NewsletterItem[]
+    seats_title: string
+    /** html */
+    seats_lede?: string
+    tribes: { name: string; groups: NewsletterOpenSeat[] }[]
+    callout?: NewsletterCallout
+    cta?: NewsletterCta
+}
+
 export type NewsletterSection =
+    | NewsletterRolesSection
     | NewsletterFeatureSection
     | NewsletterHitsSection
     | NewsletterRollupSection

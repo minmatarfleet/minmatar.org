@@ -364,6 +364,54 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
             </Flexblock>
         )}
 
+        {section.kind === 'roles' && (
+            <Flexblock gap="var(--space-m)">
+                {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
+                <ul class="[ nl-hits ]">
+                    {section.items.map((item) =>
+                        <li>
+                            <b>{item.title}</b>
+                            <span set:html={item.text} />
+                        </li>
+                    )}
+                </ul>
+                <Flexblock gap="var(--space-2xs)">
+                    <h3 class="[ nl-h3 ]">{section.seats_title}</h3>
+                    {section.seats_lede && <p set:html={section.seats_lede} />}
+                </Flexblock>
+                <div class="[ nl-seats ]">
+                    {section.tribes.map((tribe) =>
+                        <div class="[ nl-seats__tribe ]">
+                            <span class="[ nl-kicker ]">{tribe.name}</span>
+                            <ul>
+                                {tribe.groups.map((group) =>
+                                    <li>
+                                        <a class="[ nl-seats__group ]" href={resolve_href(group.href)}>{group.group}</a>
+                                        <span class="[ nl-seats__open ]">
+                                            {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
+                                        </span>
+                                        <span class="[ nl-seats__text ]">{group.text}</span>
+                                        <span class="[ nl-seats__members ]">{group.members} {group.members === 1 ? 'member' : 'members'}</span>
+                                    </li>
+                                )}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+                {section.callout &&
+                    <p class="[ nl-callout ]"><span class="[ nl-callout__tag ]">{section.callout.tag}</span><span set:html={section.callout.text} /></p>
+                }
+                {section.cta &&
+                    <div class="[ nl-cta ]">
+                        {cta_links(section.cta).map((link) =>
+                            <Button href={resolve_href(link.href)} new_tab={is_external(link.href)} size="sm" color={link.secondary ? 'transparent' : 'fleet-red'} class={link.secondary ? 'nl-btn--secondary' : undefined}>{link.label}</Button>
+                        )}
+                        {section.cta.note && <span class="[ nl-cta__note ]" set:html={section.cta.note} />}
+                    </div>
+                }
+            </Flexblock>
+        )}
+
         {section.kind === 'reading' && (
             <div class="[ nl-shelf ]">
                 {section.books.map((book) =>
@@ -993,6 +1041,68 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
 
     @media (max-width: 40rem) {
         .nl-fcs {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    /* Open chief seats, tribe by tribe */
+    .nl-seats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-m) var(--space-l);
+    }
+
+    .nl-seats__tribe {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2xs);
+
+        ul {
+            list-style: none;
+            margin-inline: 0;
+            padding: 0;
+        }
+
+        li {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: var(--space-3xs) var(--space-s);
+            align-items: baseline;
+            padding-block: var(--space-xs);
+            border-top: 1px solid var(--border-color-hover);
+        }
+    }
+
+    .nl-seats__group {
+        font-weight: 600;
+        color: var(--highlight);
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--fleet-red);
+        }
+    }
+
+    .nl-seats__open {
+        display: flex;
+        gap: var(--space-3xs);
+        justify-content: end;
+    }
+
+    .nl-seats__text {
+        font-size: var(--step--1);
+    }
+
+    .nl-seats__members {
+        font-size: var(--step--2);
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+
+    @media (max-width: 40rem) {
+        .nl-seats {
             grid-template-columns: minmax(0, 1fr);
         }
     }
