@@ -15,7 +15,12 @@ import factory
 from agent_access import oauth
 from agent_access.models import AgentPilotSettings
 from app.test import TestCase
-from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from eveonline.models import (
+    EveAlliance,
+    EveCharacter,
+    EveCorporation,
+    EvePlayer,
+)
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
@@ -93,6 +98,15 @@ class PilotTestCase(TestCase):
                 user=user,
                 corporation_id=corporation_id,
             )
+
+    def main_in(self, user, character_id, corporation_id):
+        """Give the user a main character in this corporation."""
+        character = self.character(user, character_id, corporation_id)
+        with factory.django.mute_signals(signals.pre_save, signals.post_save):
+            EvePlayer.objects.update_or_create(
+                user=user, defaults={"primary_character": character}
+            )
+        return character
 
     def corporation(self, corporation_id, alliance_id=FL33T, ceo=None):
         """A member corporation; `ceo` is a user whose character leads it."""

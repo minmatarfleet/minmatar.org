@@ -108,6 +108,34 @@ class ExecutorTest(PilotTestCase):
         ).json()
         self.assertEqual(result_text(reply), "Not a corporation you can see")
 
+    def test_a_director_of_the_executor_corporation_is_not_the_executor(self):
+        self.make_executor(self.executor_corp)
+        director = self.member("exec_director")
+        self.add_director(self.executor_corp, director, 9100)
+        token = self.sign_in(director)["access_token"]
+        self.assertNotIn("list_corporations", self.tool_names(token))
+        reply = self.call_tool(
+            token, "list_corporation_members", {"corporation_id": 98000200}
+        ).json()
+        self.assertEqual(result_text(reply), "Not a corporation you can see")
+
+    def test_executor_sees_one_row_per_person_elsewhere(self):
+        """For a corporation they don't lead, an executor gets what the
+        Members tab shows People team staff: no characters, no ISK."""
+        self.make_executor(self.executor_corp)
+        pilot = self.member("build_pilot")
+        self.main_in(pilot, 7001, 98000200)
+        token = self.sign_in(self.executor)["access_token"]
+        members = result(
+            self.call_tool(
+                token, "list_corporation_members", {"corporation_id": 98000200}
+            )
+        )["structuredContent"]["members"]
+        self.assertTrue(members)
+        for member in members:
+            self.assertTrue(member.get("characters_hidden"))
+            self.assertNotIn("buyback_isk_90d", member)
+
     def test_no_executor_until_esi_has_said_who(self):
         token = self.sign_in(self.executor)["access_token"]
         self.assertNotIn("list_corporations", self.tool_names(token))
@@ -146,43 +174,55 @@ class TaskContentTest(PilotTestCase):
         super().setUp()
         self.ceo = self.member("ceo")
         self.corp = self.corporation(98000001, ceo=self.ceo)
+        self.corporation(98000002, ceo=self.member("other_ceo"))
         self.trialist = self.member("trialist")
-        self.character(self.trialist, 5001, 98000001)
+        self.main_in(self.trialist, 5001, 98000001)
         self.promoted = self.member("promoted")
-        self.set_status(self.trialist, UserCommunityStatus.STATUS_TRIAL)
+        self.main_in(self.promoted, 5002, 98000001)
+        self.moved = self.member("moved")
+        self.main_in(self.moved, 5003, 98000002)
+        self.idle = self.member("idle")
+        self.main_in(self.idle, 5004, 98000001)
+        self.away = self.member("away")
+        self.main_in(self.away, 5005, 98000001)
+        for user in (self.trialist, self.moved):
+            self.set_status(user, UserCommunityStatus.STATUS_TRIAL)
         self.set_status(self.promoted, UserCommunityStatus.STATUS_ACTIVE)
-        trial_rows = [
-            {
-                "user_id": self.trialist.id,
-                "pilot": "T",
-                "corporation_id": 98000001,
-                "decision": "approve",
-                "reason": "ready",
-            },
-            {
-                "user_id": self.promoted.id,
-                "pilot": "P",
-                "corporation_id": 98000001,
-                "decision": "approve",
-                "reason": "ready",
-            },
-            {
-                "user_id": 999,
-                "pilot": "X",
-                "corporation_id": 98000002,
-                "decision": "fail",
-                "reason": "other corp",
-            },
-        ]
+        self.set_status(self.idle, UserCommunityStatus.STATUS_ACTIVE)
+        self.set_status(self.away, UserCommunityStatus.STATUS_ON_LEAVE)
+
+        def row(user, pilot, decision="approve", corporation_id=98000001):
+            return {
+                "user_id": user.id,
+                "pilot": pilot,
+                "corporation_id": corporation_id,
+                "decision": decision,
+                "reason": "r",
+            }
+
         AllianceHealthSnapshot.objects.create(
             payload={
                 "hygiene": {
-                    "trial": {"buckets": {"current": trial_rows}},
+                    "trial": {
+                        "buckets": {
+                            "current": [
+                                row(self.trialist, "T"),
+                                # Promoted since the snapshot.
+                                row(self.promoted, "P"),
+                                # Moved to another corporation since.
+                                row(self.moved, "MOVED"),
+                                row(self.idle, "X", "fail", 98000002),
+                            ]
+                        }
+                    },
                     "leave": {
                         "recommended": [
-                            {"pilot": "L", "corporation_id": 98000001},
-                            {"pilot": "M", "corporation_id": 98000002},
-                        ]
+                            row(self.idle, "IDLE"),
+                            # Already on leave since the snapshot.
+                            row(self.away, "AWAY"),
+                            row(self.moved, "MOVED"),
+                        ],
+                        "inactive": [row(self.away, "AWAY")],
                     },
                 }
             }
@@ -192,18 +232,23 @@ class TaskContentTest(PilotTestCase):
     def content(self, tool):
         return result(self.call_tool(self.token, tool))["structuredContent"]
 
-    def test_trial_tasks_are_this_corporations_current_trials(self):
+    def test_trial_tasks_are_current_trials_still_in_this_corporation(self):
         tasks = self.content("corp_trial_tasks")["tasks"]
         self.assertEqual(list(tasks), ["approve"])
         self.assertEqual(
             [p["pilot"] for p in tasks["approve"]["pilots"]], ["T"]
         )
 
-    def test_leave_tasks_are_this_corporations(self):
-        tasks = self.content("corp_leave_tasks")["tasks"]
+    def test_leave_tasks_follow_current_status_and_corporation(self):
+        content = self.content("corp_leave_tasks")
+        tasks = content["tasks"]
         self.assertEqual(
-            [p["pilot"] for p in tasks["recommended"]["pilots"]], ["L"]
+            [p["pilot"] for p in tasks["recommended"]["pilots"]], ["IDLE"]
         )
+        self.assertEqual(
+            [p["pilot"] for p in tasks["inactive"]["pilots"]], ["AWAY"]
+        )
+        self.assertEqual(content["on_leave_now"], 1)
 
     def test_application_tasks_list_pending_applications(self):
         EveCorporationApplication.objects.create(

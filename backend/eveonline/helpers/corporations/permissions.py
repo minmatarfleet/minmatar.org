@@ -179,3 +179,31 @@ def can_review_academy_graduation(
     return _is_academy(corporation) and can_promote_corporation_trials(
         user, corporation
     )
+
+
+def led_member_corporations(user: User):
+    """FL33T and BUILD corporations where the user is CEO or director, by
+    the same ownership rule as user_is_ceo and user_is_director."""
+    # Imported here: eveonline.helpers.alliances imports the ESI client.
+    from eveonline.helpers.alliances import (  # pylint: disable=import-outside-toplevel
+        member_corporations,
+    )
+
+    uid = user.id
+    return (
+        member_corporations()
+        .filter(owned_by_q(uid, "ceo__") | owned_by_q(uid, "directors__"))
+        .distinct()
+    )
+
+
+def user_is_executor_ceo(user: User) -> bool:
+    """CEO of FL33T's or BUILD's executor corporation, as ESI last said.
+
+    Not the People team's alliance-wide rights
+    (alliance.helpers.access.is_alliance_executor)."""
+    from eveonline.helpers.alliances import (  # pylint: disable=import-outside-toplevel
+        executor_corporations,
+    )
+
+    return executor_corporations().filter(owned_by_q(user.id, "ceo__")).exists()

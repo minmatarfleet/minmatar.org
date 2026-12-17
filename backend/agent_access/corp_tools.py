@@ -24,17 +24,18 @@ from eveonline.endpoints.corporations.get_corp_member_details import (
     corporation_members,
     member_details,
 )
-from eveonline.helpers.alliances import (
-    executor_corporations,
-    member_corporations,
+from eveonline.helpers.alliances import member_corporations
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_users,
 )
-from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.helpers.corporations.applications import (
     outstanding_applications,
 )
 from eveonline.helpers.corporations.permissions import (
     can_view_member_characters,
     can_view_member_economics,
+    led_member_corporations,
+    user_is_executor_ceo,
 )
 from eveonline.helpers.corporations.stats_cache import corporation_stats
 from eveonline.models import EveCharacter, EveCorporation
@@ -51,8 +52,7 @@ TRIAL_TASKS = {
 }
 LEAVE_TASKS = {
     "recommended": "Inactive: put on leave (CEO, Members tab)",
-    "restore": "Back from leave: restore to active",
-    "returning": "Active again while on leave",
+    "restore": "Active again while on leave: restore to active",
     "inactive": "On leave and still inactive",
 }
 
@@ -61,21 +61,11 @@ LEAVE_TASKS = {
 
 
 def led_corporations(user):
-    """Member corporations where the user is CEO or director."""
-    uid = user.id
-    return (
-        member_corporations()
-        .filter(owned_by_q(uid, "ceo__") | owned_by_q(uid, "directors__"))
-        .distinct()
-    )
+    return led_member_corporations(user)
 
 
 def is_executor(user) -> bool:
-    if user.is_superuser:
-        return True
-    return (
-        executor_corporations().filter(owned_by_q(user.id, "ceo__")).exists()
-    )
+    return user.is_superuser or user_is_executor_ceo(user)
 
 
 def leads_a_corporation(user) -> bool:
@@ -172,6 +162,17 @@ def _users_with_status(user_ids, status) -> set[int]:
     )
 
 
+def _still_in(corporation: EveCorporation, user_ids) -> set[int]:
+    """The users whose main character is in this corporation now. The
+    snapshot is up to an hour old: a pilot who moved since isn't shown."""
+    primaries = primary_characters_for_users(u for u in user_ids if u)
+    return {
+        uid
+        for uid, character in primaries.items()
+        if character.corporation_id == corporation.corporation_id
+    }
+
+
 def _snapshot() -> dict:
     return latest_payload() or {}
 
@@ -183,10 +184,11 @@ def trial_tasks(user, corporation: EveCorporation) -> dict:
         for r in current_trial_rows(_snapshot())
         if r.get("corporation_id") == cid
     ]
-    # The snapshot is hourly: drop pilots who are no longer on trial.
+    # The snapshot is hourly: only pilots still on trial, still here.
+    user_ids = {r.get("user_id") for r in rows}
     on_trial = _users_with_status(
-        {r.get("user_id") for r in rows}, UserCommunityStatus.STATUS_TRIAL
-    )
+        user_ids, UserCommunityStatus.STATUS_TRIAL
+    ) & _still_in(corporation, user_ids)
     tasks: dict[str, dict] = {}
     for row in rows:
         if row.get("user_id") not in on_trial:
@@ -222,18 +224,26 @@ def _trial_pilot(row: dict) -> dict:
 def leave_tasks(user, corporation: EveCorporation) -> dict:
     cid = corporation.corporation_id
     leave = (_snapshot().get("hygiene") or {}).get("leave") or {}
+    corporation_users = _corporation_user_ids(corporation)
+    on_leave = _users_with_status(
+        corporation_users, UserCommunityStatus.STATUS_ON_LEAVE
+    )
     tasks = {}
     for key, label in LEAVE_TASKS.items():
+        rows = [
+            r for r in leave.get(key) or [] if r.get("corporation_id") == cid
+        ]
+        here = _still_in(corporation, {r.get("user_id") for r in rows})
+        # Recommended: not on leave yet. Restore and inactive: on leave now.
+        wanted_on_leave = key != "recommended"
         pilots = [
             _leave_pilot(r)
-            for r in leave.get(key) or []
-            if r.get("corporation_id") == cid
+            for r in rows
+            if r.get("user_id") in here
+            and (r.get("user_id") in on_leave) == wanted_on_leave
         ]
         if pilots:
             tasks[key] = {"task": label, "pilots": pilots}
-    on_leave = _users_with_status(
-        _corporation_user_ids(corporation), UserCommunityStatus.STATUS_ON_LEAVE
-    )
     return {
         "corporation": _corporation_ref(corporation),
         "tasks": tasks,
