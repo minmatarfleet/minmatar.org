@@ -1,0 +1,277 @@
+"""Corporation tools for the pilot MCP (#3591, phase 2). Read-only.
+
+Who gets them is decided by the gates here, through `pilot.authorize()`:
+
+- Alliance executors (the CEO of FL33T's or BUILD's executor corporation, as
+  ESI last said) see every member corporation and any one's members.
+- CEOs and directors see their own corporation: members, trials, leave and
+  applications. The site's own rules decide what a row shows
+  (`can_view_member_characters`, `can_view_member_economics`).
+- Superusers pass every gate, as they do on the site.
+
+A tool's `corporation_id` is checked against the corporations the pilot may
+see on every call. Asking for one they may not see is refused, looks the same
+as one that doesn't exist, and counts toward revoking the sign-in.
+"""
+
+from __future__ import annotations
+
+from django.utils import timezone
+
+from alliance.helpers.hygiene import current_trial_rows
+from alliance.helpers.trial_report import latest_payload
+from eveonline.endpoints.corporations.get_corp_member_details import (
+    corporation_members,
+    member_details,
+)
+from eveonline.helpers.alliances import member_corporations
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_users,
+)
+from eveonline.helpers.corporations.applications import (
+    outstanding_applications,
+)
+from eveonline.helpers.corporations.permissions import (
+    can_view_member_characters,
+    can_view_member_economics,
+    led_member_corporations,
+    user_is_executor_ceo,
+)
+from eveonline.helpers.corporations.stats_cache import corporation_stats
+from eveonline.models import EveCharacter, EveCorporation
+from groups.models import UserCommunityStatus
+
+NOT_YOURS = "Not a corporation you can see"
+
+TRIAL_TASKS = {
+    "approve": "Ready to promote to active (Members tab, Promote)",
+    "nudge": "Check in: activity has dropped",
+    "fail": "Not meeting the trial: talk to them, or remove them",
+    "hold": "Hold: the record isn't clear yet",
+    "too_early": "Too early to judge",
+}
+LEAVE_TASKS = {
+    "recommended": "Inactive: put on leave (CEO, Members tab)",
+    "restore": "Active again while on leave: restore to active",
+    "inactive": "On leave and still inactive",
+}
+
+
+# Who leads what -------------------------------------------------------------
+
+
+def led_corporations(user):
+    return led_member_corporations(user)
+
+
+def is_executor(user) -> bool:
+    return user.is_superuser or user_is_executor_ceo(user)
+
+
+def leads_a_corporation(user) -> bool:
+    return user.is_superuser or led_corporations(user).exists()
+
+
+def visible_corporations(user, *, executor_sees_all: bool):
+    if user.is_superuser or (executor_sees_all and is_executor(user)):
+        return member_corporations()
+    return led_corporations(user)
+
+
+class CorporationChoice(Exception):
+    """The pilot needs to say which corporation (not a refusal)."""
+
+
+def pick_corporation(user, args, *, executor_sees_all: bool, refused):
+    """The corporation a call is about, if this pilot may see it."""
+    visible = visible_corporations(user, executor_sees_all=executor_sees_all)
+    raw = args.get("corporation_id")
+    if raw is None:
+        led = list(led_corporations(user)[:2])
+        if len(led) == 1:
+            return led[0]
+        raise CorporationChoice("Say which corporation: corporation_id")
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise CorporationChoice("corporation_id must be a number")
+    corporation = visible.filter(corporation_id=raw).first()
+    if corporation is None:
+        raise refused(NOT_YOURS)
+    return corporation
+
+
+# Tools ------------------------------------------------------------------------
+
+
+def _corporation_ref(corporation: EveCorporation) -> dict:
+    return {
+        "corporation_id": corporation.corporation_id,
+        "name": corporation.name,
+        "ticker": corporation.ticker,
+    }
+
+
+def list_corporations(user) -> dict:
+    corporations = (
+        member_corporations()
+        .select_related("alliance", "ceo")
+        .order_by("alliance__alliance_id", "name")
+    )
+    return {
+        "corporations": [
+            {
+                **_corporation_ref(c),
+                "alliance": c.alliance.ticker or c.alliance.name,
+                "member_count": c.member_count,
+                "ceo": c.ceo.character_name if c.ceo else None,
+                "trial": c.trial,
+                "recruiting": c.recruitment_active,
+            }
+            for c in corporations
+        ]
+    }
+
+
+def list_members(user, corporation: EveCorporation) -> dict:
+    rows = member_details(
+        corporation_members(corporation),
+        reveal_characters=can_view_member_characters(user, corporation),
+        stats=corporation_stats(corporation.corporation_id),
+        reveal_economics=can_view_member_economics(user, corporation),
+    )
+    return {
+        "corporation": _corporation_ref(corporation),
+        "members": [
+            row.model_dump(mode="json", exclude_none=True) for row in rows
+        ],
+    }
+
+
+def _corporation_user_ids(corporation: EveCorporation) -> set[int]:
+    return set(
+        EveCharacter.objects.filter(
+            corporation_id=corporation.corporation_id, user__isnull=False
+        ).values_list("user_id", flat=True)
+    )
+
+
+def _users_with_status(user_ids, status) -> set[int]:
+    return set(
+        UserCommunityStatus.objects.filter(
+            user_id__in=user_ids, status=status
+        ).values_list("user_id", flat=True)
+    )
+
+
+def _still_in(corporation: EveCorporation, user_ids) -> set[int]:
+    """The users whose main character is in this corporation now. The
+    snapshot is up to an hour old: a pilot who moved since isn't shown."""
+    primaries = primary_characters_for_users(u for u in user_ids if u)
+    return {
+        uid
+        for uid, character in primaries.items()
+        if character.corporation_id == corporation.corporation_id
+    }
+
+
+def _snapshot() -> dict:
+    return latest_payload() or {}
+
+
+def trial_tasks(user, corporation: EveCorporation) -> dict:
+    cid = corporation.corporation_id
+    rows = [
+        r
+        for r in current_trial_rows(_snapshot())
+        if r.get("corporation_id") == cid
+    ]
+    # The snapshot is hourly: only pilots still on trial, still here.
+    user_ids = {r.get("user_id") for r in rows}
+    on_trial = _users_with_status(
+        user_ids, UserCommunityStatus.STATUS_TRIAL
+    ) & _still_in(corporation, user_ids)
+    tasks: dict[str, dict] = {}
+    for row in rows:
+        if row.get("user_id") not in on_trial:
+            continue
+        decision = row.get("decision") or "hold"
+        task = tasks.setdefault(
+            decision,
+            {"task": TRIAL_TASKS.get(decision, decision), "pilots": []},
+        )
+        task["pilots"].append(_trial_pilot(row))
+    return {
+        "corporation": _corporation_ref(corporation),
+        "tasks": tasks,
+        "note": "From the hourly alliance health review. Promote on the site.",
+    }
+
+
+def _trial_pilot(row: dict) -> dict:
+    keep = (
+        "pilot",
+        "username",
+        "alliance_days",
+        "fleets",
+        "kills",
+        "kills_small",
+        "voice_hours",
+        "days_since_activity",
+        "reason",
+    )
+    return {k: row[k] for k in keep if k in row}
+
+
+def leave_tasks(user, corporation: EveCorporation) -> dict:
+    cid = corporation.corporation_id
+    leave = (_snapshot().get("hygiene") or {}).get("leave") or {}
+    corporation_users = _corporation_user_ids(corporation)
+    on_leave = _users_with_status(
+        corporation_users, UserCommunityStatus.STATUS_ON_LEAVE
+    )
+    tasks = {}
+    for key, label in LEAVE_TASKS.items():
+        rows = [
+            r for r in leave.get(key) or [] if r.get("corporation_id") == cid
+        ]
+        here = _still_in(corporation, {r.get("user_id") for r in rows})
+        # Recommended: not on leave yet. Restore and inactive: on leave now.
+        wanted_on_leave = key != "recommended"
+        pilots = [
+            _leave_pilot(r)
+            for r in rows
+            if r.get("user_id") in here
+            and (r.get("user_id") in on_leave) == wanted_on_leave
+        ]
+        if pilots:
+            tasks[key] = {"task": label, "pilots": pilots}
+    return {
+        "corporation": _corporation_ref(corporation),
+        "tasks": tasks,
+        "on_leave_now": len(_still_in(corporation, on_leave)),
+        "note": "From the hourly alliance health review. Change status on the site.",
+    }
+
+
+def _leave_pilot(row: dict) -> dict:
+    keep = ("pilot", "username", "fleets", "kills", "voice_hours", "reason")
+    return {k: row[k] for k in keep if k in row}
+
+
+def application_tasks(user, corporation: EveCorporation) -> dict:
+    now = timezone.now()
+    applications = []
+    for row in outstanding_applications(corporation.corporation_id):
+        created = row.get("created_at")
+        applications.append(
+            {
+                "application_id": row.get("application_id"),
+                "character_id": row.get("character_id"),
+                "character_name": row.get("character_name"),
+                "waiting_days": (now - created).days if created else None,
+            }
+        )
+    return {
+        "corporation": _corporation_ref(corporation),
+        "pending": applications,
+        "note": "Oldest first. Accept or reject on the site.",
+    }

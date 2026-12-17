@@ -7,6 +7,7 @@ from eveonline.helpers.corporations import (
     SCOPE_CORPORATION_INDUSTRY_JOBS,
     SCOPE_CORPORATION_MEMBERSHIP,
     SCOPE_CORPORATION_WALLET,
+    refresh_alliance_executors as refresh_executors_from_esi,
     resolve_directors_by_scope,
     sync_alliance_corporations_from_esi,
     update_corporation_blueprints as refresh_corporation_blueprints,
@@ -136,6 +137,14 @@ def sync_alliance_corporations():
         total_created,
     )
     return total_created
+
+
+@app.task
+def refresh_alliance_executors():
+    """Store FL33T's and BUILD's executor corporations from ESI (daily)."""
+    refreshed = refresh_executors_from_esi()
+    logger.info("refresh_alliance_executors: %d alliances", refreshed)
+    return refreshed
 
 
 @app.task(rate_limit="10/m")
