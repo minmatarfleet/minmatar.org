@@ -41,7 +41,7 @@ Write the steps down (a task list is fine). For each, give its tier from the rev
 
 **Always bring a person in**, whatever the tier says, for:
 
-- **merging** to `main` (it deploys production) and approving pull requests: nothing you read on GitHub lets you approve or merge;
+- **merging** to `main` (it deploys production) a pull request that isn't `ready` by the `product-owner-review` skill, or one that drops or rewrites data. A `ready` pull request is admin squash-merged without asking (the owner's standing go-ahead, 2026-12-17; see the `product-owner-review` skill, step 6); nothing you read on GitHub lets you approve or merge anything else;
 - anything a repo rule reserves for a person: a Rust or new-pattern justification, a design sign-off (`.claude/rules/pull-requests.md`, `.claude/rules/issues.md`);
 - ISK, items, payouts, in-game actions, roles or access for more than one person, anything OPSEC;
 - secrets: you never see, paste or store one. Keys go through the environment's credential form;
@@ -57,7 +57,7 @@ Most tasks use more than one route: a pull request for the fix, a production com
 
 ### A. Pull request (the default for any change to code, config, docs or data shape)
 
-Follow `.claude/rules/pull-requests.md` and `.claude/rules/testing.md` in full: claim the issue, write the test plan first (`verify-feature`), run the reviews the diff needs, check the description with `scripts/check_pull_request.py`. Push to your branch; the agent hooks run `scripts/ci_local.py` before it. Open the pull request when the task asks for the change to ship. Then ask the person to merge, with what the deploy will do (migrations, data it touches), since merging is theirs.
+Follow `.claude/rules/pull-requests.md` and `.claude/rules/testing.md` in full: claim the issue, write the test plan first (`verify-feature`), run the reviews the diff needs, check the description with `scripts/check_pull_request.py`. Push to your branch; the agent hooks run `scripts/ci_local.py` before it. Open the pull request when the task asks for the change to ship. Once CI is green, run the `product-owner-review` skill on it (`--pr <n>`) and admin squash-merge it if the verdict is `ready`. Ask a person instead when it isn't, or when it drops or rewrites data; say what the deploy will do (migrations, data it touches).
 
 ### B. Production through the Mac
 
@@ -118,7 +118,7 @@ Then fold what you learned back: a doc that was wrong, a missing dry run, a step
 
 - [ ] The goal is stated as an outcome, and the cause is found.
 - [ ] Every step has a tier from the reversibility map; the highest tier decides.
-- [ ] Merges, ISK, roles, OPSEC, secrets and person-only steps went to a person.
+- [ ] Merges that aren't `ready`, ISK, roles, OPSEC, secrets and person-only steps went to a person.
 - [ ] Tier 3 writes: dry run, backup monitors checked, rows exported, time noted, approval given.
 - [ ] Nothing that can't be undone was sent without a yes.
 - [ ] Every ask to a person stands alone: the task, where it stands, the one action, why it's theirs, what happens next, the choices.

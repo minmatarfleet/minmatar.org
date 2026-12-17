@@ -5,7 +5,7 @@ description: >-
   inventory, a plain-English summary of what each one really does, a full
   frontend and backend code review against the repo rules, flags for new
   architecture and oddities, change requests posted automatically, and a
-  ready-to-merge list that is squash-merged only after the owner says go.
+  squash-merge of every pull request that is ready, unless a person is needed.
   Use when asked to review all open PRs, triage the PR queue, do a product
   owner or PO review, find PRs ready to merge, request changes on open PRs,
   or merge the approved ones.
@@ -16,8 +16,10 @@ description: >-
 The owner can't read every diff, but every merge has to fit the wider system: the same patterns, the same rules,
 no slop. This skill reads the code for them, says in pilot terms what each pull request does, holds each one to
 the same bar as `backend-review`, `frontend-review` and `usability-review`, requests changes on its own, and hands
-back a short list of pull requests that are ready. **It merges nothing until the owner names the pull requests to
-merge.**
+back what it merged and what still needs a person. **The owner has given a standing go-ahead (2026-12-17): a
+pull request with a `ready` verdict is merged without asking again.** It stops for a person only when one is
+needed: an `owner-decision` or a human justification the template asks for. The standard merge is an admin
+squash-merge (step 6), so a missing approval on the owner's own pull request doesn't stop it.
 
 The rules are the repo's, not this skill's: `.claude/rules/`, `docs/frontend-design.md`, `docs/architecture/`
 and the three review skills. Where this skill and those documents disagree, the documents win: fix this skill.
@@ -30,9 +32,10 @@ and the three review skills. Where this skill and those documents disagree, the 
 - **Never run pull request code here.** No tests, `npm`, `manage.py` or scripts from a pull request's branch: CI
   runs them in isolation, and this skill reads CI's results. Read code with `git show <sha>:<path>` and
   `git diff`, never by checking the branch out into a working tree with hooks or dev servers.
-- **Nothing is merged, approved or closed without the owner's go-ahead** naming the pull requests. Requesting
-  changes is automatic (the owner asked for that); approving and merging are not.
-- **Never `--admin`**, never bypass branch protection, never force-push or edit a contributor's branch.
+- **Requesting changes, approving and merging `ready` pull requests are automatic** (the owner's standing
+  go-ahead). Closing a pull request, and anything `owner-decision`, still waits for the owner to name it.
+- **Merge with `--admin` only as step 6 says**, for a `ready` (or owner-approved) pull request whose CI is green.
+  Never force-push or edit a contributor's branch.
 - **One review per head.** Every review this skill posts ends with a marker
   `<!-- product-owner-review sha=<head sha> verdict=<verdict> -->`. A pull request whose current head already
   carries the marker is not reviewed or posted again (it shows as "this head" in the inventory).
@@ -110,7 +113,7 @@ inventory), post the same body with `--comment` instead. Inline comments are opt
 the same review with `gh api repos/minmatarfleet/minmatar.org/pulls/<n>/reviews` (`event: REQUEST_CHANGES`,
 `commit_id: <head sha>`) so the author gets one notification, not twenty.
 
-`owner-decision` and `ready` pull requests get **no** post yet. The owner decides first.
+`owner-decision` pull requests get **no** post: the owner decides first. `ready` pull requests go straight to step 6.
 
 ## 5. Report to the owner
 
@@ -131,12 +134,14 @@ Below the table:
   under a small title, unrelated changes riding along, generated files edited by hand, a contributor editing the
   review gates, two pull requests doing the same thing.
 
-Then ask which pull requests to merge. With many pull requests, publishing the report as a page is fine. The
+Then merge the `ready` ones (step 6) and add what merged, and what is left for a person, to the report. With many
+pull requests, publishing the report as a page is fine. The
 change requests are already on GitHub.
 
-## 6. Merge on the go-ahead
+## 6. Merge
 
-Only the pull requests the owner names. For each one, in order (lower stacked pull requests first):
+Every `ready` pull request, and any `owner-decision` the owner has approved. For each one, in order (lower stacked
+pull requests first):
 
 ```bash
 gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,isDraft,reviewDecision,statusCheckRollup
@@ -147,10 +152,14 @@ gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,isDraft,reviewDecisi
 2. CI is green, `mergeable` is `MERGEABLE` and it isn't a draft.
 3. When the author isn't you, approve first:
    `gh pr review <n> --approve --body "Product-owner review: ready. <!-- product-owner-review sha=<sha> verdict=approved -->"`.
-4. Squash-merge, pinned to the reviewed head:
-   `gh pr merge <n> --squash --match-head-commit <sha>`.
-5. When `mergeStateStatus` is `BLOCKED` only because your own pull request needs another person's approval,
-   don't merge it: say who has to approve.
+4. Admin squash-merge, pinned to the reviewed head. This is the standard merge (the owner's instruction,
+   2026-12-17): it goes through when the only thing blocking is the required review, which the owner's own pull
+   requests can't get from the owner.
+   `gh pr merge <n> --squash --admin --match-head-commit <sha>`
+   Where `gh pr merge` isn't available (REST-only sessions), the same merge is
+   `gh api -X PUT repos/minmatarfleet/minmatar.org/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`, which
+   uses the owner's bypass the same way.
+5. `--admin` gets past the review requirement only. Red CI, a conflict, a draft or a moved head still stop the merge.
 
 Report what was merged, what wasn't, and why. After a merge, pull requests stacked on it and pull requests that
 now conflict move back to step 1 on the next run.
@@ -162,4 +171,5 @@ now conflict move back to step 1 on the next run.
 - [ ] Every blocker and major was verified at its line before posting.
 - [ ] Change requests posted (comments on your own pull requests), each with the head marker.
 - [ ] Report shows ready, owner decisions, new architecture and oddities.
-- [ ] Nothing approved or merged without the owner naming it; every merge pinned with `--match-head-commit`.
+- [ ] Only `ready` (or owner-approved) pull requests merged, with green CI, by admin squash-merge pinned with
+  `--match-head-commit`.

@@ -24,7 +24,7 @@ When an action is in two tiers (a database change that also changes Discord role
 | A `manage.py` command's `--dry-run`, `celery_queues status`, `cron_monitors` without `--disable` | 0 | | |
 | A branch, a commit, a push to an agent branch, or a pull request | 1 | Close it, delete the branch | CI and the agent hooks gate it |
 | A comment on a pull request or issue | 1 | Edit or delete it | Public repository: no pilot data, no exploit details |
-| Merging to `main` | 2 | A revert pull request, which deploys again | Merging deploys production ([deploys.md](../architecture/deploys.md)), and migrations run before the new containers start. A person merges |
+| Merging to `main` | 2 | A revert pull request, which deploys again | Merging deploys production ([deploys.md](../architecture/deploys.md)), and migrations run before the new containers start. An agent admin squash-merges a pull request the `product-owner-review` skill finds `ready`, once CI is green; a person merges anything else, and any pull request whose migration drops or rewrites data |
 | A migration that adds a table or column | 2 | A later migration | Old code keeps running against it during the deploy |
 | A migration that drops or rewrites data (drop a column or table, a data migration that updates or deletes) | 3 | Restore the affected tables from backup | Two releases for a drop ([deploys.md](../architecture/deploys.md)) |
 | Enqueueing an idempotent Celery task (`.delay()`), re-running a sync | 2 | Runs again, or the next scheduled run corrects it | Deduped: a second `.delay()` of the same call is rejected |
