@@ -9,6 +9,7 @@ Deployment-specific values (storage location, credentials, keys, schedules, rete
 - **Databases**: every MariaDB database on the production database server.
 - **Service configuration**: the configuration the production services need to be rebuilt.
 - **Environment files**: the environment files the production services read at start-up.
+- **Fleet voice (Mumble)**: the Murmur server's SQLite database (registered users, channels, ACLs) and its generated config. The database is copied with SQLite's online backup while the server keeps running, and checked for integrity before it is archived. If this step fails, the rest of the nightly backup still uploads and the run reports a failure.
 
 Application code is not part of the backup: it is rebuilt from this repository.
 
@@ -16,7 +17,7 @@ Plane, the self-hosted issue tracker, was retired in December 2026 and is no lon
 
 ## How it works
 
-1. **Nightly logical dump.** Each night the job takes a consistent logical dump of every MariaDB database in a single transaction, so it takes no write locks and the site keeps running. The dump records the binary-log file and position it is consistent with, in its header. Service configuration and environment files are archived with it.
+1. **Nightly logical dump.** Each night the job takes a consistent logical dump of every MariaDB database in a single transaction, so it takes no write locks and the site keeps running. The dump records the binary-log file and position it is consistent with, in its header. Service configuration, environment files and the Mumble server data are archived with it, each as its own encrypted file.
 2. **Binary-log shipping.** MariaDB writes every change to its binary log. Closed binary-log files are shipped offsite frequently, between nightly dumps. A dump plus the binary logs written after it can rebuild the databases at any moment after the dump.
 3. **Client-side encryption.** Everything is compressed and then encrypted on the server with an asymmetric key ([age](https://age-encryption.org/)) before it leaves the machine. The server holds only the public key: it can encrypt new backups but cannot decrypt any of them. Each upload carries a manifest of checksums of its files.
 4. **Immutable offsite storage.** Encrypted files go to S3-compatible object storage in a bucket with object lock. A locked object cannot be changed or deleted by anyone, account owners included, until its retention period expires; old objects then age out automatically. The server's storage credential is write-only: it can upload, but not list, read or delete.

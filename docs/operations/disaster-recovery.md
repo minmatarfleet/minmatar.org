@@ -20,7 +20,7 @@ What to do during the incident itself is in [incident-response.md](incident-resp
 | Metabase (its own database in MariaDB) | 15 minutes (proposed) | 1 day (proposed) | 2 days (proposed) | Covered by the MariaDB backup |
 | Service configuration and env files | 24 hours (agreed) | 2 hours (agreed) | 48 hours (agreed) | Archived with the nightly backup |
 | Website, API, workers, bot (code) | None: rebuilt from this repository | 1 hour (revert and redeploy) | 48 hours (agreed) | Met: every deploy rebuilds from `main` |
-| Fleet voice (Mumble server data) | 24 hours (proposed) | 1 day (proposed) | 1 day (proposed) | **Not met**: the Murmur volume is not in the offsite backup |
+| Fleet voice (Mumble server data) | 24 hours (proposed) | 1 day (proposed) | 1 day (proposed) | Meets the RPO: the Murmur database and config are in the nightly offsite backup since December 2026. Restore not yet drilled |
 | Amamake hub | 24 hours (proposed) | 2 days (proposed) | 1 week (proposed) | **Not confirmed**: what it stores and whether it is backed up needs checking |
 | Redis (cache and Celery queue) | Not backed up, by design | Rebuilt on start | Rebuilt on start | Queued tasks are lost with it; scheduled tasks re-run |
 | Host setup (firewall, SSH, deploy gate, nginx sites, scheduled jobs) | Kept in the private notes | 2 hours (agreed) | 48 hours (agreed) | Documented in [production-host.md](production-host.md) and the private notes, never rehearsed |
@@ -52,7 +52,6 @@ Bring systems back in this order, so the parts pilots depend on most come first:
 
 Open work before these targets can be met. Each should become an issue or pull request with an owner.
 
-- **Mumble server data is not backed up offsite.** Add the Murmur volume to the nightly backup.
 - **The Amamake hub's data and backup aren't documented.** Find what it stores and add it to the backup if it matters.
 - **No full restore has been timed end to end**, and no host rebuild has been rehearsed. Record the restore time at each drill ([restore-drill.md](restore-drill.md)) and compare it with the RTO. Rehearse a rebuild on a scratch machine at least once a year.
 - **Nothing outside watches the host.** An outage can go unnoticed until pilots report it, which eats into every RTO. Add an outside uptime check and basic host alerts (disk, memory, load).
