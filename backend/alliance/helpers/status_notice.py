@@ -45,14 +45,19 @@ def notice_kind(from_status: str | None, to_status: str) -> str | None:
 def _corporation_for(
     target: User, corporation: EveCorporation | None
 ) -> EveCorporation | None:
-    if corporation is not None:
-        return corporation
+    """The pilot's own corp, whose CEO they message when they're back.
+
+    The Members tab that made the change can be another corp's: a superuser
+    or the People Team works from any tab. That corp is only used when the
+    pilot's own can't be found."""
     primary = user_primary_character(target)
-    if primary is None or not primary.corporation_id:
-        return None
-    return EveCorporation.objects.filter(
-        corporation_id=primary.corporation_id
-    ).first()
+    if primary is not None and primary.corporation_id:
+        own = EveCorporation.objects.filter(
+            corporation_id=primary.corporation_id
+        ).first()
+        if own is not None:
+            return own
+    return corporation
 
 
 def _url(kind: str, corporation: EveCorporation | None) -> str:

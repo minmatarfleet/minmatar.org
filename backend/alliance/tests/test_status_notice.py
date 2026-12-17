@@ -8,6 +8,7 @@ from alliance.helpers.status_notice import notice_kind, notify_status_change
 from alliance.tasks import apply_status_change
 from alliance.tests.test_bulk_status import (
     CORP_ID,
+    OTHER_CORP_ID,
     MembersTabTestCase,
     _discord_signals,
 )
@@ -83,6 +84,20 @@ class StatusNoticeTestCase(MembersTabTestCase):
         self.assertIn("message Boss", payload["body"])
         self.assertNotIn("trial", payload["body"])
         self.assertIn("/alliance/corporations/", payload["url"])
+
+    def test_leave_from_another_corps_tab_names_the_pilots_own_ceo(self):
+        other_ceo = self._pilot("otherceo", 3003, "Other Boss", OTHER_CORP_ID)
+        self.other.ceo = other_ceo.eveplayer.primary_character
+        self.other.save()
+        pilot = self._pilot(
+            "otherpilot", 4003, "Other Pilot", OTHER_CORP_ID, status="active"
+        )
+        # A superuser acting from FOSFO's Members tab.
+        apply_status_change(self.admin.pk, pilot.pk, "leave", CORP_ID)
+        payload = self._notice(pilot)
+        self.assertIn("You're on leave in OTHR", payload["body"])
+        self.assertIn("message Other Boss", payload["body"])
+        self.assertNotIn("FOSFO", payload["body"])
 
     def test_leave_from_trial_says_the_trial_is_paused(self):
         pilot = self._trial("trial", 4001, "Trial Pilot")
