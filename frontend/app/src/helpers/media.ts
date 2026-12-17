@@ -4,7 +4,7 @@ import type { TagColors } from '@dtypes/layout_components'
 export function media_status_color(status: string): TagColors {
     if (status === 'published') return 'green'
     if (['failed_check', 'denied', 'failed', 'discarded'].includes(status)) return 'fleet-red'
-    if (status === 'private') return 'fleet-yellow'
+    if (['private', 'drafted'].includes(status)) return 'fleet-yellow'
     return 'alliance-blue'
 }
 

@@ -46,8 +46,10 @@ describe('publishing API helpers', () => {
             [() => decide_submission('token', 5, 'deny', { note: 'Too dark' }), '/api/publishing/submissions/5/deny', 'POST', { note: 'Too dark' }],
             [() => get_publishing_setup('token'), '/api/publishing/setup', undefined],
             [() => test_setup_step('token', 'b2 storage'), '/api/publishing/setup/test/b2%20storage', 'POST'],
-            [() => save_publishing_channels('token', '1', '2'), '/api/publishing/setup/discord', 'PUT', { youtube_channel_id: '1', instagram_channel_id: '2' }],
+            [() => save_publishing_channels('token', '1', '2', '3'), '/api/publishing/setup/discord', 'PUT', { youtube_channel_id: '1', instagram_channel_id: '2', tiktok_channel_id: '3' }],
             [() => unlink_platform('token', 'instagram'), '/api/publishing/credentials/instagram', 'DELETE'],
+            [() => unlink_platform('token', 'tiktok'), '/api/publishing/credentials/tiktok', 'DELETE'],
+            [() => decide_submission('token', 6, 'posted', { url: 'https://www.tiktok.com/@a/video/1' }), '/api/publishing/submissions/6/posted', 'POST', { url: 'https://www.tiktok.com/@a/video/1' }],
         ]
         for (const [call, path, method, body] of calls) {
             await call()
@@ -66,6 +68,7 @@ describe('publishing API helpers', () => {
 
     test('the connect link carries the token, escaped', () => {
         expect(publishing_connect_url('https://api', 'youtube', 'a b')).toBe('https://api/api/publishing/connect/youtube?token=a%20b')
+        expect(publishing_connect_url('https://api', 'tiktok', 't')).toBe('https://api/api/publishing/connect/tiktok?token=t')
     })
 })
 

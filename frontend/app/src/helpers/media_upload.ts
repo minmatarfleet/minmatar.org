@@ -90,6 +90,7 @@ function put_file(target: UploadTarget, file: File, on_progress: (bytes: number)
  * again with the live spec; these catch a wrong file before it is sent. */
 export const FILE_LIMITS = {
     video:       { types: ['video/mp4', 'video/quicktime'], max_bytes: 5 * 1024 ** 3, max_files: 1 },
+    clip:        { types: ['video/mp4', 'video/quicktime'], max_bytes: 500 * 1024 ** 2, max_files: 1 },
     screenshots: { types: ['image/png', 'image/jpeg'], max_bytes: 30 * 1024 ** 2, max_files: 10 },
 } as const
 
@@ -97,7 +98,9 @@ export type FileProblem = '' | 'none' | 'too_many' | 'type' | 'size'
 
 /** What is wrong with the chosen files, if anything. */
 export function file_problem(kind: string, files: { type: string, size: number }[]): FileProblem {
-    const limits = kind === 'screenshots' ? FILE_LIMITS.screenshots : FILE_LIMITS.video
+    const limits = kind === 'screenshots' ? FILE_LIMITS.screenshots
+        : kind === 'clip' ? FILE_LIMITS.clip
+        : FILE_LIMITS.video
     if (!files.length) return 'none'
     if (files.length > limits.max_files) return 'too_many'
     if (files.some((file) => !(limits.types as readonly string[]).includes(file.type))) return 'type'

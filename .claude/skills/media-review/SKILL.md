@@ -1,8 +1,8 @@
 ---
 name: media-review
 description: >-
-  Review member videos and screenshots waiting for the alliance YouTube and
-  Instagram, through the site's media MCP tools (list_pending, get_submission,
+  Review member videos, screenshots and TikTok clips waiting for the alliance
+  YouTube, Instagram and TikTok, through the site's media MCP tools (list_pending, get_submission,
   get_media, add_review), and draft the title, description and tags or the
   caption in the house style. Use when asked to review pending media
   submissions, check a member's video or screenshots before a superuser
@@ -21,12 +21,13 @@ so in your notes.
 
 1. `list_pending`, then for each one without a review: `get_submission` and `get_media`.
 2. Check, and put one line per key in `checklist`: `pass`, or what is wrong.
-   - **spec**: the spec check passed, and the fit matches (a Short is vertical, a video is landscape).
+   - **spec**: the spec check passed, and the fit matches (a Short is vertical, a video is landscape, a TikTok clip
+     is vertical 9:16).
    - **frames**: sharp and well exposed after the resize; no long black or frozen stretches; no other channel's
      watermark; no CCP or EVE logo used as our branding; nothing that reads as official CCP content.
    - **personal_details**: no real-life name or face; no private channel, chat window, local list or fleet window
      that names people. The submitter owns OPSEC: this is a second look.
-   - **music** (videos): declared; outside music has its source and licence.
+   - **music** (videos and clips): declared; outside music has its source and licence.
    - **copy**: the title and description, or the caption, follow the house style below.
 3. `add_review` with a recommendation: `approve` when every line passes, `needs_changes` when the copy or a small
    thing should change, `deny` for anything in personal_details or frames that can't be fixed. Draft the copy even
@@ -41,6 +42,8 @@ so in your notes.
 - **Tags**: 3 to 8, for example `EVE Online`, `Minmatar`, `Faction Warfare`, the ships.
 - **Instagram caption**: one or two sentences, the credit, then the hashtags from the draft. At most 2,200
   characters and 30 hashtags.
+- **TikTok caption**: one short sentence that hooks in the first few words, the credit, then the hashtags from the
+  draft. At most 2,200 characters. The account holder pastes it in the TikTok app when posting the draft.
 
 ## Report back
 

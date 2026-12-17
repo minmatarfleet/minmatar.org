@@ -17,7 +17,7 @@ if (!can(gates, 'publishing.approve')) return HTTP_403_Forbidden()
 const connected = Astro.url.searchParams.get('connected') ?? ''
 const error_code = Astro.url.searchParams.get('error') ?? ''
 const KNOWN_ERRORS = ['state_mismatch', 'denied', 'not_allowed', 'link_failed']
-const banner = ['youtube', 'instagram'].includes(connected)
+const banner = ['youtube', 'instagram', 'tiktok'].includes(connected)
     ? t('media.setup.connected').replace('{platform}', t(t_key('media.platform.', connected)))
     : KNOWN_ERRORS.includes(error_code) ? t(t_key('media.setup.error_', error_code)) : null
 

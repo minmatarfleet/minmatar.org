@@ -68,6 +68,7 @@ describe('media helpers', () => {
         expect(media_status_color('denied')).toBe('fleet-red')
         expect(media_status_color('failed_check')).toBe('fleet-red')
         expect(media_status_color('private')).toBe('fleet-yellow')
+        expect(media_status_color('drafted')).toBe('fleet-yellow')
         expect(media_status_color('waiting')).toBe('alliance-blue')
     })
 })
@@ -85,6 +86,14 @@ describe('media file checks', () => {
         expect(file_problem('video', [{ type: 'video/webm', size: mb }])).toBe('type')
         expect(file_problem('video', [{ type: 'video/mp4', size: 5 * 1024 * mb + 1 }])).toBe('size')
         expect(file_problem('video', [{ type: 'video/mp4', size: mb }, { type: 'video/mp4', size: mb }])).toBe('too_many')
+    })
+
+    test('accepts one MP4 or MOV clip up to 500 MB', () => {
+        expect(file_problem('clip', [{ type: 'video/mp4', size: 500 * mb }])).toBe('')
+        expect(file_problem('clip', [{ type: 'video/quicktime', size: mb }])).toBe('')
+        expect(file_problem('clip', [{ type: 'video/mp4', size: 500 * mb + 1 }])).toBe('size')
+        expect(file_problem('clip', [{ type: 'image/png', size: mb }])).toBe('type')
+        expect(file_problem('clip', [{ type: 'video/mp4', size: mb }, { type: 'video/mp4', size: mb }])).toBe('too_many')
     })
 
     test('allows up to ten PNG or JPEG screenshots of 30 MB each', () => {
