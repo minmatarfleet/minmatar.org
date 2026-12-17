@@ -48,11 +48,20 @@ class EveCorporationApplication(models.Model):
         null=True,
     )
     discord_thread_id = models.BigIntegerField(blank=True, null=True)
+    # db_default: the release still running during a deploy inserts rows
+    # without these columns (docs/architecture/deploys.md).
     rejection_reason = models.CharField(
-        max_length=16, choices=REJECTION_REASON_CHOICES, blank=True
+        max_length=16,
+        choices=REJECTION_REASON_CHOICES,
+        blank=True,
+        default="",
+        db_default="",
     )
-    rejection_note = models.TextField(
-        max_length=REJECTION_NOTE_MAX_LENGTH, blank=True
+    rejection_note = models.CharField(
+        max_length=REJECTION_NOTE_MAX_LENGTH,
+        blank=True,
+        default="",
+        db_default="",
     )
     # Set by the transfer endpoint: the receiving corporation's recruiter
     # clock starts here (applications.nudges).
