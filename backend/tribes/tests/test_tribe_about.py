@@ -296,9 +296,7 @@ class CapitalsAboutTestCase(TestCase):
         hunters = TribeGroup.objects.create(
             tribe=combat, name="Fishermen", code="pulse.fishermen"
         )
-        requirement = TribeGroupRequirement.objects.create(
-            tribe_group=hunters
-        )
+        requirement = TribeGroupRequirement.objects.create(tribe_group=hunters)
         TribeGroupRequirementAssetType.objects.create(
             requirement=requirement, eve_type_id=MOROS
         )

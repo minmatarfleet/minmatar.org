@@ -145,9 +145,7 @@ class MoveTribeGroupsTestCase(TestCase):
             self.assertEqual(TribeGroup.objects.get(code=code).tribe, combat)
         membership.refresh_from_db()
         self.assertEqual(membership.tribe_group_id, self.dreads.pk)
-        self.assertEqual(
-            TribeGroupMembershipHistory.objects.count(), history
-        )
+        self.assertEqual(TribeGroupMembershipHistory.objects.count(), history)
         self.assertTrue(
             TribeExternalGuild.objects.filter(tribe_group=self.dreads).exists()
         )
@@ -240,7 +238,9 @@ class MoveTribeGroupsTestCase(TestCase):
         group_offer.refresh_from_db()
         tribe_offer.refresh_from_db()
         self.assertEqual(group_offer.tribe.slug, "combat")
-        self.assertEqual(group_offer.status, TribeChiefVolunteer.STATUS_PENDING)
+        self.assertEqual(
+            group_offer.status, TribeChiefVolunteer.STATUS_PENDING
+        )
         self.assertEqual(tribe_offer.status, TribeChiefVolunteer.STATUS_CLOSED)
 
     def test_refuses_before_writing(self):
