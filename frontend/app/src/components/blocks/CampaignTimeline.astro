@@ -1,0 +1,134 @@
+---
+/**
+ * The phases of a campaign, oldest first, as a line of dots in the
+ * Overview's briefing: the phases that led up to it, then the campaign
+ * itself on its own dates. The phase running now gets a red dot and a Now
+ * tag.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { CampaignPhase } from '@dtypes/api.minmatar.org'
+import { eve_clock, eve_day_short } from '@helpers/date'
+
+import Tag from '@components/blocks/Tag.astro'
+
+interface Props {
+    phases:             CampaignPhase[];
+    /** Defaults to the time of the request. */
+    now?:               Date;
+    [propName: string]: any;
+}
+
+const {
+    phases,
+    now = new Date(),
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const show_years = new Set(phases.flatMap((phase) => [phase.start_at, phase.end_at].map((at) => new Date(at).getUTCFullYear()))).size > 2
+const day = (at: string) => eve_day_short(lang, at, { year: show_years })
+const when = (phase: CampaignPhase) => phase.campaign_dates
+    ? `${day(phase.start_at)} · ${eve_clock(phase.start_at)} EVE – ${day(phase.end_at)} · ${eve_clock(phase.end_at)} EVE`
+    : `${day(phase.start_at)} – ${day(phase.end_at)}`
+const is_now = (phase: CampaignPhase) => new Date(phase.start_at) <= now && now < new Date(phase.end_at)
+---
+
+<ol class:list={['[ campaign-timeline ]', Astro.props.class]} {...attributes}>
+    {phases.map((phase) =>
+        <li class:list={['[ campaign-timeline__phase ]', { 'is-now': is_now(phase) }]}>
+            <span class="[ campaign-timeline__dot ]" aria-hidden="true"></span>
+            <p class="[ campaign-timeline__when ]">
+                <span>{when(phase)}</span>
+                {is_now(phase) && <Tag text={t('campaigns.timeline.now')} color="fleet-red" narrow={true} />}
+            </p>
+            <h4 class="[ campaign-timeline__title ]">{phase.title}</h4>
+            {phase.description && <p class="[ campaign-timeline__text ]">{phase.description}</p>}
+        </li>
+    )}
+</ol>
+
+<style lang="scss">
+    .campaign-timeline {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .campaign-timeline__phase {
+        position: relative;
+        padding-inline-start: var(--space-l);
+        padding-block-end: var(--space-m);
+
+        // The line to the next dot.
+        &::before {
+            content: "";
+            position: absolute;
+            inset-inline-start: calc(var(--space-2xs) - 0.5px);
+            inset-block: calc(var(--space-xs) + var(--space-3xs)) 0;
+            width: 1px;
+            background: var(--border-color);
+        }
+
+        &:last-child {
+            padding-block-end: 0;
+
+            &::before {
+                display: none;
+            }
+        }
+    }
+
+    .campaign-timeline__dot {
+        position: absolute;
+        inset-inline-start: 0;
+        inset-block-start: var(--space-3xs);
+        width: var(--space-xs);
+        height: var(--space-xs);
+        border-radius: 50%;
+        box-sizing: border-box;
+        border: 1px solid var(--border-color-hover);
+        background: var(--background);
+
+        .is-now & {
+            background: var(--fleet-red);
+            border-color: var(--fleet-red);
+            box-shadow: 0 0 0 var(--space-3xs) color-mix(in srgb, var(--fleet-red) var(--tint-medium), transparent);
+        }
+    }
+
+    .campaign-timeline__when {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+        font-family: var(--heading-font);
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-timeline__title {
+        margin: var(--space-3xs) 0 0;
+        font-family: var(--default-font);
+        font-size: var(--step-0);
+        font-weight: 600;
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--highlight);
+    }
+
+    .campaign-timeline__text {
+        margin: var(--space-3xs) 0 0;
+        font-size: var(--step--1);
+        color: var(--foreground);
+        max-width: 70ch;
+    }
+</style>

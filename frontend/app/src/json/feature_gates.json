@@ -148,6 +148,16 @@
             "legacy": { "perms": ["intel.add_intelreport"], "superuser": true },
             "note": "Paste a d-scan or Local on /dscan/."
         },
+        "intel.tasks": {
+            "feature": "intel.tasks",
+            "legacy": { "perms": ["intel.view_inteltask"], "superuser": true, "or_feature": true },
+            "note": "Intel tasks board: see, take and deliver. Scouts hold the feature through their tribe group, which no permission expresses."
+        },
+        "intel.tasks.manage": {
+            "feature": "intel.tasks.manage",
+            "legacy": { "superuser": true, "or_feature": true },
+            "note": "Post and cancel intel tasks and mark targets (fleet commanders). Strategic FCs pass through fleets.manage_any: see helpers/intel_tasks_access.ts."
+        },
         "structures.locations.manage": {
             "feature": "structures.locations.manage",
             "legacy": { "perms": ["eveonline.change_evelocation"], "superuser": true, "or_feature": true },
@@ -284,6 +294,15 @@
         "characters.lookup": {
             "feature": "characters.lookup",
             "legacy": { "perms": [], "superuser": true }
+        },
+        "publishing.submit": {
+            "feature": "publishing.submit",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "New with #3607: members of the Media Submitters group send videos and screenshots. No permission expresses it, so legacy mode reads the feature too."
+        },
+        "publishing.approve": {
+            "feature": "publishing.approve",
+            "legacy": { "perms": ["publishing.approve_submission"], "superuser": true }
         },
         "site.all_pages": {
             "feature": "site.all_pages",

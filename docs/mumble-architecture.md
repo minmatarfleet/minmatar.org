@@ -29,7 +29,7 @@ Worked out on read (`voice_record(character_id)`), never stored:
 |---|---|---|
 | Community | feature `voice.join` (Alliance, Associate) | Lobby, Open 1-2, and Fleet 1's subchannels (not its Command), with or without a fleet |
 | Fleet commander | feature `voice.commander` (`pulse.fleet-commanders`) | Commanders in every Mumble fleet branch |
-| Capitals on standby | active member of any active group of tribe `capitals` | `capitals` in every branch |
+| Capitals on standby | active member of an active capital group (`capitals.dreads`, `capitals.carriers`, `capitals.faxes`; `CAPITAL_GROUP_CODES`), whichever tribe holds it | `capitals` in every branch |
 | Campaign ally | a character, corporation or alliance listed as an ally of an active campaign (factions never count) | the same as Community, plus that campaign's fleet branches |
 | Personal exemption | an active `VoiceExemption` (Django admin: Voice → Voice exemptions), for one named pilot without standing access | the same as Community |
 | Voice admin | feature `voice.admin` (superusers) or a Strategic FC | `voiceadmin`: move, mute, kick anywhere |

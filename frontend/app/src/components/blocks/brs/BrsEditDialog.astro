@@ -1,0 +1,155 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BattleReport } from '@dtypes/api.minmatar.org'
+import { side_letter } from '@helpers/brs'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Select from '@components/blocks/Select.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+/**
+ * The creator's editor: title, description, who can open it, and the
+ * sides. Any number of sides, each named; every alliance or corporation
+ * in the fight picks its side from a list.
+ */
+interface Props {
+    report:             BattleReport;
+    action_url:         string;
+    target:             string;
+    [propName: string]: any;
+}
+
+const { report, action_url, target } = Astro.props
+
+const MAX_SIDES = 12
+const groups = report.sides
+    .flatMap(side => side.groups.map(group => ({ ...group, side: side.index })))
+    .sort((a, b) => b.pilots - a.pilots)
+const side_count = Math.max(1, report.sides.length)
+// Saved names only: an automatic name stays a placeholder, so saving the
+// title never pins the automatic split.
+const names = Array.from({ length: MAX_SIDES }, (_, index) =>
+    report.custom_sides ? report.sides[index]?.name ?? '' : '')
+const placeholders = Array.from({ length: MAX_SIDES }, (_, index) =>
+    report.sides[index]?.name || t('brs.sides.side').replace('{letter}', side_letter(index)))
+---
+
+<DialogButton size="sm" color="transparent" narrow={true} max_width="640px">
+    {t('brs.edit')}
+    <form
+        slot="dialog"
+        hx-post={`${action_url}&action=edit`}
+        hx-target={`#${target}`}
+        hx-swap="outerHTML"
+        x-on:submit="close_dialog(false)"
+        x-data={`{ count: ${side_count}, sides_changed: false }`}
+    >
+        <Flexblock gap="var(--space-m)">
+            <h3>{t('brs.edit')}</h3>
+            <label>
+                <span>{t('brs.form.title')}</span>
+                <Input name="title" value={report.title} maxlength="120" placeholder={t('brs.form.title_placeholder')} />
+            </label>
+            <label>
+                <span>{t('brs.form.description')}</span>
+                <Textarea name="description" maxlength="2000" rows="3">{report.description}</Textarea>
+            </label>
+            <label>
+                <span>{t('brs.form.visibility')}</span>
+                <Select name="visibility">
+                    <option value="public" selected={report.visibility === 'public'}>{t('brs.form.public')}</option>
+                    <option value="members" selected={report.visibility === 'members'}>{t('brs.form.members')}</option>
+                </Select>
+            </label>
+
+            <h4>{t('brs.sides.title')}</h4>
+            <input type="hidden" name="side_count" x-bind:value="count" />
+            <input type="hidden" name="sides_changed" x-bind:value="sides_changed ? '1' : ''" />
+            <Flexblock gap="var(--space-2xs)" x-on:input="sides_changed = true">
+                {names.map((name, index) => (
+                    <label class="[ brs-edit__side ]" x-show={`count > ${index}`}>
+                        <span aria-hidden="true">{side_letter(index)}</span>
+                        <span class="visually-hidden">{t('brs.sides.name')}</span>
+                        <Input
+                            name={`side_name_${index}`}
+                            value={name}
+                            maxlength="60"
+                            size="sm"
+                            placeholder={placeholders[index]}
+                        />
+                    </label>
+                ))}
+            </Flexblock>
+            <FlexInline>
+                <Button type="button" size="sm" color="transparent" x-show={`count < ${MAX_SIDES}`} x-on:click="count += 1; sides_changed = true">
+                    {t('brs.sides.add')}
+                </Button>
+            </FlexInline>
+
+            <ul class="[ brs-edit__groups ]" x-on:change="sides_changed = true">
+                {groups.map(group => (
+                    <li>
+                        <span>{group.name}</span>
+                        <Select name={`group_${group.id}`} size="sm" width="12rem">
+                            {names.map((_, index) => (
+                                <option value={index} selected={index === group.side} x-bind:hidden={`count <= ${index}`}>
+                                    {side_letter(index)}
+                                </option>
+                            ))}
+                        </Select>
+                    </li>
+                ))}
+            </ul>
+
+            <FlexInline justification="space-between">
+                {report.custom_sides ?
+                    <Button type="submit" size="sm" color="transparent" name="reset_sides" value="1">{t('brs.sides.reset')}</Button> :
+                    <span />
+                }
+                <Button type="submit" size="sm" color="green">{t('brs.form.save')}</Button>
+            </FlexInline>
+        </Flexblock>
+    </form>
+</DialogButton>
+
+<style lang="scss">
+    label {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .brs-edit__side {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-xs);
+
+        > span:first-child {
+            width: var(--space-m);
+            font-family: var(--heading-font);
+            color: var(--faded);
+        }
+    }
+
+    .brs-edit__groups {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 40vh;
+        overflow-y: auto;
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-s);
+            padding-block: var(--space-3xs);
+            border-block-end: 1px solid var(--border-color);
+        }
+    }
+</style>

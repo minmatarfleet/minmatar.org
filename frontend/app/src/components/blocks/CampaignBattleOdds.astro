@@ -1,0 +1,184 @@
+---
+/**
+ * The pilots cell of a battle row: "229 pilots outnumbered 2.7×" over a bar
+ * split blue (our side) and red (theirs) with each side's count, or "– v –"
+ * while a report's sides aren't known (its battle report has them).
+ * `compact` is the Compact view's "58 v 155".
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { our_share, pilot_odds } from '@helpers/campaign_battles'
+
+interface Props {
+    battle:             CampaignBattle;
+    compact?:           boolean;
+    [propName: string]: any;
+}
+
+const {
+    battle,
+    compact = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const known = battle.sides_known && (battle.our_pilot_count > 0 || battle.their_pilot_count > 0)
+const odds = pilot_odds(battle)
+const odds_text = odds.key === 'even'
+    ? t('campaigns.battles.odds.even')
+    : t(t_key('campaigns.battles.odds.', odds.key)).replace('~FACTOR', odds.factor.toLocaleString(lang))
+const share = our_share(battle)
+const sides_label = t('campaigns.battles.sides_versus')
+    .replace('~OURS', String(battle.our_pilot_count))
+    .replace('~THEIRS', String(battle.their_pilot_count))
+---
+
+{compact ?
+    <span class:list={['[ campaign-battle-odds campaign-battle-odds--compact ]', Astro.props.class]} aria-label={known ? sides_label : t('campaigns.battles.sides_unknown')} {...attributes}>
+        {known ?
+            <><b class="[ campaign-battle-odds__ours ]">{battle.our_pilot_count}</b> <span class="[ campaign-battle-odds__v ]">v</span> <b class="[ campaign-battle-odds__theirs ]">{battle.their_pilot_count}</b></>
+            : <span class="[ campaign-battle-odds__v ]">– v –</span>
+        }
+    </span>
+    :
+    <span class:list={['[ campaign-battle-odds ]', Astro.props.class]} {...attributes}>
+        <span class="[ campaign-battle-odds__line ]">
+            <span class="[ campaign-battle-odds__pilots ]"><b>{battle.pilot_count.toLocaleString(lang)}</b>{' '}{t('campaigns.battles.pilots')}</span>
+            {known && <span class:list={['[ campaign-battle-odds__factor ]', `campaign-battle-odds__factor--${odds.key}`]}>{odds_text}</span>}
+            {known && <span class="[ campaign-battle-odds__phone ]">· {battle.our_pilot_count} v {battle.their_pilot_count}</span>}
+        </span>
+        {known ?
+            <span class="[ campaign-battle-odds__bar ]" role="img" aria-label={sides_label}>
+                <b class="[ campaign-battle-odds__ours ]">{battle.our_pilot_count}</b>
+                <span class="[ campaign-battle-odds__track ]" style={`--share: ${share}%`}>
+                    <span class="[ campaign-battle-odds__blue ]"></span>
+                    <span class="[ campaign-battle-odds__red ]"></span>
+                </span>
+                <b class="[ campaign-battle-odds__theirs ]">{battle.their_pilot_count}</b>
+            </span>
+            :
+            <span class="[ campaign-battle-odds__v ]" aria-label={t('campaigns.battles.sides_unknown')}>– v –</span>
+        }
+    </span>
+}
+
+<style lang="scss">
+    .campaign-battle-odds {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+        font-size: var(--step--1);
+    }
+
+    .campaign-battle-odds__line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-xs);
+        font-size: var(--step--1);
+
+        b {
+            color: var(--highlight);
+            font-weight: 700;
+        }
+    }
+
+    .campaign-battle-odds__pilots {
+        color: var(--highlight);
+    }
+
+    .campaign-battle-odds__factor {
+        white-space: nowrap;
+    }
+
+    .campaign-battle-odds__factor {
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--faded);
+    }
+
+    .campaign-battle-odds__factor--outnumbered {
+        color: var(--fleet-red);
+    }
+
+    .campaign-battle-odds__factor--outnumbering {
+        color: var(--alliance-blue);
+    }
+
+    .campaign-battle-odds__bar {
+        display: grid;
+        /* Room for four digits each side, so the bars line up row to row. */
+        grid-template-columns: 4ch minmax(0, 1fr) 4ch;
+        align-items: center;
+        gap: var(--space-xs);
+        font-size: var(--step--1);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .campaign-battle-odds__track {
+        display: flex;
+        height: calc(var(--space-3xs) * 1.5);
+        gap: 2px;
+    }
+
+    .campaign-battle-odds__blue {
+        flex: 0 0 var(--share);
+        background: var(--alliance-blue);
+    }
+
+    .campaign-battle-odds__red {
+        flex: 1 1 auto;
+        background: var(--fleet-red);
+    }
+
+    .campaign-battle-odds__ours {
+        color: var(--alliance-blue);
+    }
+
+    .campaign-battle-odds__theirs {
+        color: var(--fleet-red);
+    }
+
+    .campaign-battle-odds__bar .campaign-battle-odds__theirs {
+        text-align: end;
+    }
+
+    .campaign-battle-odds__v {
+        color: var(--faded);
+    }
+
+    .campaign-battle-odds--compact {
+        flex-direction: row;
+        align-items: baseline;
+        gap: var(--space-3xs);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Phones show "229 pilots · 58 v 155" in place of the odds and the bar. */
+    .campaign-battle-odds__phone {
+        display: none;
+        color: var(--foreground);
+    }
+
+    @media (max-width: 48rem) {
+        .campaign-battle-odds__phone {
+            display: inline;
+        }
+
+        .campaign-battle-odds__factor,
+        .campaign-battle-odds__bar {
+            display: none;
+        }
+
+        .campaign-battle-odds__line {
+            justify-content: flex-end;
+            gap: 0 var(--space-3xs);
+        }
+    }
+
+</style>

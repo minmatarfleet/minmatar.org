@@ -1,5 +1,7 @@
 # Agent access to ESI
 
+Superusers can also reach these tools by signing in as themselves with the admin scope, instead of with a key: see [agent-pilot-sign-in.md](agent-pilot-sign-in.md).
+
 Claude (in cloud sessions, or Claude Code on a PC) calls EVE's ESI as a chosen character through an MCP endpoint
 on the backend, for impromptu debugging, reporting and testing. Character tokens never leave production: the agent
 holds the same **agent key** it uses for Discord (`docs/auth/agent-discord-access.md`), and the backend makes each

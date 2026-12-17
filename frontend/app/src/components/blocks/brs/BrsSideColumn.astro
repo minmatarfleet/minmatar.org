@@ -1,0 +1,59 @@
+---
+import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import { get_group_logo } from '@helpers/eve_image'
+import { side_color, top_group } from '@helpers/brs'
+
+/** A side's column in the Pilots and Ships views; shown when the side is compared. */
+interface Props {
+    side:               BattleReportSide;
+    [propName: string]: any;
+}
+
+const { side, ...attributes } = Astro.props
+delete attributes.class
+
+const group = top_group(side)
+---
+
+<section
+    class:list={['[ brs-column ]', Astro.props.class]}
+    style={`--side: ${side_color(side.index)}`}
+    x-show={`shown.includes(${side.index})`}
+    {...attributes}
+>
+    <h3 class="[ brs-column__head ]">
+        {group && <img src={get_group_logo(group.id, 32, group.kind)} alt="" width="24" height="24" loading="lazy" />}
+        <span>{side.name}</span>
+    </h3>
+    <slot />
+</section>
+
+<style lang="scss">
+    .brs-column {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .brs-column__head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        font-size: var(--step-0);
+        margin: 0;
+        padding-block-end: var(--space-2xs);
+        border-block-end: 2px solid var(--side);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+</style>

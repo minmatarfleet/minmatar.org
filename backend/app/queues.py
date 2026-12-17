@@ -106,6 +106,14 @@ QUEUES: dict[str, QueueSpec] = {
             dedupe_ttl_seconds=5 * 60,
         ),
         QueueSpec(
+            "media",
+            "Member media: spec checks and frame sheets (ffmpeg), YouTube "
+            "uploads, Instagram posts. Kept off community, so a multi-GB "
+            "upload never holds up Discord or groups work",
+            max_wait_seconds=30 * 60,
+            dedupe_ttl_seconds=60 * 60,
+        ),
+        QueueSpec(
             "community",
             "Discord, groups, tribes, applications, content and upkeep",
             max_wait_seconds=30 * 60,
@@ -123,6 +131,9 @@ FAST_TASKS = frozenset(
         # Discord outbox and notification delivery
         "discord.outbox.post_discord_message_task",
         "discord.outbox.send_discord_dm_task",
+        # A new or taken intel task: one Discord call, scouts and the asker
+        # are waiting, and the intel queue runs minutes of zKill work.
+        "intel.tasks.sync_intel_task_post",
         "notifications.tasks.deliver_notification",
         # Discord threads for something a pilot just did
         "applications.tasks.sync_application_thread_task",
@@ -168,6 +179,9 @@ ROUTES: dict[str, str] = {
     # the fleets queue's 30-second live ticks.
     "fleets.tasks.backfill_fleet_history": "intel",
     "intel.": "intel",
+    # A battle report build walks zKill for minutes, like the history
+    # backfill.
+    "battlereports.": "intel",
     "campaigns.": "campaigns",
     "eveonline.": "eveonline",
     "structures.": "eveonline",
@@ -199,6 +213,8 @@ ROUTES: dict[str, str] = {
     "timezones.": "community",
     "taskboard.": "community",
     "app.": "community",
+    "agent_access.": "community",
+    "publishing.": "media",
     "voice.": "voice",
     # Celery's built-ins (backend_cleanup, chord_unlock)
     "celery.": "community",

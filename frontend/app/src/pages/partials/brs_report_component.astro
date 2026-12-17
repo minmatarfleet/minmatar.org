@@ -1,0 +1,84 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_404_Not_Found, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+
+const slug = Astro.url.searchParams.get('slug') ?? ''
+if (!slug)
+    return HTTP_404_Not_Found()
+
+import type { Alert } from '@dtypes/layout_components'
+import type { BattleReport } from '@dtypes/api.minmatar.org'
+import { sides_from_form } from '@helpers/brs'
+import {
+    delete_battle_report,
+    get_battle_report,
+    patch_battle_report,
+    rebuild_battle_report,
+} from '@helpers/api.minmatar.org/brs'
+
+// GET re-renders the report (it polls while building). POST runs the
+// creator's edit, rebuild or delete, then re-renders it; a refused change
+// shows as an alert over the report as it was.
+let report: BattleReport | null = null
+let alert: Alert | false = false
+let fetch_error: Error | false = false
+
+if (Astro.request.method === 'POST') {
+    if (!auth_token)
+        return HTTP_403_Forbidden()
+    const action = Astro.url.searchParams.get('action')
+    try {
+        if (action === 'delete') {
+            await delete_battle_report(auth_token, slug)
+            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/brs/?mine=1') } })
+        }
+        if (action === 'rebuild')
+            report = await rebuild_battle_report(auth_token, slug)
+        else if (action === 'edit') {
+            const form = await Astro.request.formData()
+            report = await patch_battle_report(auth_token, slug, {
+                title: form.get('title')?.toString() ?? '',
+                description: form.get('description')?.toString() ?? '',
+                visibility: form.get('visibility')?.toString() ?? 'public',
+                ...(form.get('reset_sides') ? { reset_sides: true } :
+                    form.get('sides_changed') ? { sides: sides_from_form(form) } : {}),
+            })
+        } else
+            return HTTP_404_Not_Found()
+    } catch (error) {
+        const titles: Record<string, string> = { rebuild: t('brs.rebuild'), delete: t('brs.delete') }
+        alert = { title: titles[action ?? ''] ?? t('brs.edit'), content: error.message }
+    }
+}
+
+if (!report) {
+    try {
+        report = await get_battle_report(auth_token || null, slug)
+    } catch (error) {
+        if (error?.cause === 403) return HTTP_403_Forbidden()
+        fetch_error = error
+    }
+    if (!report && !fetch_error)
+        return HTTP_404_Not_Found()
+}
+
+const PARTIAL_URL = `${translatePath('/partials/brs_report_component')}?slug=${encodeURIComponent(slug)}`
+
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import BrsReport from '@components/blocks/brs/BrsReport.astro'
+---
+
+{alert && <ShowAlert alert={alert} />}
+{fetch_error ?
+    <div id="brs-report">
+        <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0, target: '#brs-report' }} />
+    </div>
+    :
+    <BrsReport report={report as BattleReport} />
+}

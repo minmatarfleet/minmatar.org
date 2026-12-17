@@ -4,7 +4,7 @@ Platform for Minmatar Fleet
 
 # Technical Architecture
 
-The [my.minmatar.org](https://my.minmatar.org/) site is built with a [JavaScript/Astro](https://astro.build/) front-end and a [Python/Django](https://www.djangoproject.com/) back-end. It is deployed as a set of [Docker](https://www.docker.com/) containers to a bare-metal cloud host using Docker Compose. The backend uses a MariaDB database, and there is also a Redis cache instance.
+The [my.minmatar.org](https://my.minmatar.org/) site is built with a [JavaScript/Astro](https://astro.build/) front-end and a [Python/Django](https://www.djangoproject.com/) back-end. It runs on a single dedicated server: the app, workers, Discord bot, Redis, Metabase and Mumble voice are [Docker](https://www.docker.com/) containers in `docker-compose-prod.yml`, behind a Traefik proxy (`edge`) and the host's nginx, and the MariaDB database runs on the host itself. [docs/operations/infrastructure-overview.md](docs/operations/infrastructure-overview.md) maps the whole system and its outside services; [docs/operations/production-host.md](docs/operations/production-host.md) shows what runs where on the server.
 
 Authentication is handled via single-sign-on with [Discord](https://discord.com/), and the site also integrates with the [Eve Swagger Interface](https://esi.evetech.net/ui/#/).
 
@@ -40,7 +40,7 @@ Use these when you only need part of the stack, or when debugging a single proce
 | --- | --- | --- |
 | MariaDB + Redis | repo root | `docker compose up -d` |
 | Django API | `backend/` | `pipenv run python manage.py runserver` |
-| Celery worker (all queues) | `backend/` | `pipenv run celery -A app worker -l info -Q celery,feed,intel,fleets,campaigns,eveonline,notifications_esi,market,industry,community,voice` |
+| Celery worker (all queues) | `backend/` | `pipenv run celery -A app worker -l info -Q celery,feed,intel,fleets,campaigns,eveonline,notifications_esi,market,industry,media,community,voice` |
 | Celery worker (one queue, e.g. the fast lane) | `backend/` | `pipenv run celery -A app worker -l info -Q celery` (queues: [docs/architecture/celery-queues.md](docs/architecture/celery-queues.md)) |
 | Celery Beat | `backend/` | `pipenv run celery -A app beat -l info` |
 | Discord bot | `bot/` | `pipenv run python main.py` |
@@ -58,11 +58,11 @@ Further setup: [Discord](docs/developer_discord_setup.md), [data seeding](docs/d
 | App | Where | Docs |
 | --- | --- | --- |
 | Desktop overlay (Electron, Windows) | `desktop/` | [desktop/README.md](desktop/README.md) |
-| Discord bot | `bot/` | Run it from `bot/` with `pipenv run python main.py` (see above) |
+| Discord bot | `bot/` | [bot/README.md](bot/README.md) |
 | Mobile (Expo proof of concept) | `mobile/` | [mobile/README.md](mobile/README.md) |
 | MCP servers for agents (Discord, Reddit, ...) | `mcps/` | [mcps/README.md](mcps/README.md) |
 
-Agent rules, skills and hooks live in `.claude/`; `.cursor/` is generated from it (`python3 scripts/sync_agent_config.py`). Run the CI checks your changes need with `python3 scripts/ci_local.py` ([docs/agent-ci-hooks.md](docs/agent-ci-hooks.md)); the agent hooks run it before every push and pull request.
+Agent rules, skills and hooks live in `.claude/`; `.cursor/` is generated from it (`python3 scripts/sync_agent_config.py`). Run the CI checks your changes need with `python3 scripts/ci_local.py` ([docs/agent-ci-hooks.md](docs/agent-ci-hooks.md)); it is optional, as GitHub CI runs every check on the pull request.
 
 # Prerequisites
 

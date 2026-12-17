@@ -90,6 +90,11 @@ def _settings(campaign: Campaign) -> dict:
         "coordinators": coordinators_out(campaign),
         "ally_fleet_audience_id": campaign.ally_fleet_audience_id,
         "ally_fleet_srp": campaign.ally_fleet_srp,
+        "phases": serializers.lead_up_phases(campaign),
+        "phase_title": campaign.phase_title,
+        "phase_description": campaign.phase_description,
+        "notice_title": campaign.notice_title,
+        "notice_md": campaign.notice_md,
         "doctrines": [
             {
                 "id": row.id,

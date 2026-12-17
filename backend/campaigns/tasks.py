@@ -38,6 +38,7 @@ from campaigns.services import (
     frontlines,
     names,
     plan,
+    theatre,
     sites,
     snapshots,
     stats,
@@ -96,7 +97,32 @@ def sweep_campaign_killmails(hours: int = 4) -> dict:
         battles.rebuild_counting_campaigns()
     except Exception:
         logger.exception("Battle rebuild failed after the sweep")
+    for campaign_id in (
+        _live_campaigns()
+        .filter(destruction_enabled=True)
+        .values_list("id", flat=True)
+    ):
+        refresh_campaign_active_pilots.delay(campaign_id)
     return result
+
+
+@app.task(exclusive=10 * 60, cooldown=25 * 60, expires=10 * 60)
+def refresh_campaign_active_pilots(campaign_id: int) -> dict:
+    """The Overview's active pilots for one campaign (``services/theatre.py``):
+    queued after each kill sweep, at most every 25 minutes, and when the
+    cache is cold. A month of mails per run, so never in a request."""
+    campaign = Campaign.objects.filter(id=campaign_id).first()
+    if campaign is None:
+        theatre.ACTIVE_PILOTS.release(campaign_id=campaign_id)
+        return {}
+    return theatre.refresh_active_pilots(campaign)
+
+
+@app.task(exclusive=10 * 60)
+def load_battle_systems(system_ids: list[int]) -> int:
+    """Load the solar systems battles name that the map lacks
+    (``battles.queue_missing_systems``)."""
+    return battles.load_systems(system_ids)
 
 
 @app.task(exclusive=30 * 60)

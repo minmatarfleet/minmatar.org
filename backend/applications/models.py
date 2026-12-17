@@ -9,6 +9,24 @@ from eveonline.models import EveCorporation
 class EveCorporationApplication(models.Model):
     """Corporation application model"""
 
+    # Why a reviewer rejected the application. Reviewers only: never put in
+    # the applicant's Discord thread or the applicant's own API view (#3539).
+    REJECTION_NO_REPLY = "no_reply"
+    REJECTION_REQUIREMENTS = "requirements"
+    REJECTION_NOT_A_FIT = "not_a_fit"
+    REJECTION_OTHER_CORP = "other_corp"
+    REJECTION_SECURITY = "security"
+    REJECTION_OTHER = "other"
+    REJECTION_REASON_CHOICES = [
+        (REJECTION_NO_REPLY, "Stopped replying"),
+        (REJECTION_REQUIREMENTS, "Doesn't meet our requirements"),
+        (REJECTION_NOT_A_FIT, "Not a fit for this corporation"),
+        (REJECTION_OTHER_CORP, "Better fit for another corporation"),
+        (REJECTION_SECURITY, "Security concern"),
+        (REJECTION_OTHER, "Other"),
+    ]
+    REJECTION_NOTE_MAX_LENGTH = 500
+
     status_choices = (
         ("pending", "Pending"),
         ("accepted", "Accepted"),
@@ -30,6 +48,21 @@ class EveCorporationApplication(models.Model):
         null=True,
     )
     discord_thread_id = models.BigIntegerField(blank=True, null=True)
+    # db_default: the release still running during a deploy inserts rows
+    # without these columns (docs/architecture/deploys.md).
+    rejection_reason = models.CharField(
+        max_length=16,
+        choices=REJECTION_REASON_CHOICES,
+        blank=True,
+        default="",
+        db_default="",
+    )
+    rejection_note = models.CharField(
+        max_length=REJECTION_NOTE_MAX_LENGTH,
+        blank=True,
+        default="",
+        db_default="",
+    )
     # Set by the transfer endpoint: the receiving corporation's recruiter
     # clock starts here (applications.nudges).
     transferred_at = models.DateTimeField(blank=True, null=True)

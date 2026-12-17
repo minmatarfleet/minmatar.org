@@ -51,6 +51,9 @@ CRON_MONITORED_SCHEDULES = (
     "[Campaigns] Generate daily orders",
     "[Market] Fetch Market Item History",
     "[Capabilities] Load new SDE builds",
+    "[Publishing] Reconcile uploads and posts",
+    "[Publishing] Delete leftover media files",
+    "[Publishing] Refresh the Instagram token",
 )
 
 # Character sync runs from one of two schedules depending on

@@ -486,6 +486,15 @@ class DiffCoverageTest(unittest.TestCase):
         self.assertIn("*/migrations/*", omit)
         self.assertIn("backend/eveonline/client.py", omit)
 
+    def test_coveragerc_omits_only_the_root_manage_py(self):
+        # Endpoint modules called manage.py (campaigns, learning, surveys)
+        # are measured; only the Django entry point is left out.
+        omit = self.cov.coveragerc_omit()
+        self.assertIn("backend/manage.py", omit)
+        self.assertNotIn("backend/./manage.py", omit)
+        rc = (self.cov.ROOT / "backend/.coveragerc").read_text()
+        self.assertNotIn("\n    manage.py\n", rc)
+
     def test_threshold(self):
         ok, lines = self.cov.report_area(
             "Backend", (7, 10, {"a.py": [1, 2, 3]}, []), 80, ""

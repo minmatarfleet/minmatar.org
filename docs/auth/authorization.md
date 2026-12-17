@@ -9,13 +9,27 @@ from groups.helpers.feature_access import can_use_feature, require_feature
 if can_use_feature(request.user, "fleets.view", fleet=fleet):
     ...
 
-# Ninja endpoint gate: returns (403, {"detail": "feature_denied", "feature": code}) or None
+# Ninja endpoint gate: returns None, or
+# (403, {"detail": "feature_denied", "feature": code, "reason": why})
 denied = require_feature(request.user, "tribes.apply", tribe_group=tribe_group)
 if denied:
     return denied
 ```
 
-Endpoints should use these helpers rather than `user.has_perm(...)`. To add a capability, register it and gate with `require_feature` (see [Gating a new endpoint](#gating-a-new-endpoint)).
+Endpoints should use these helpers rather than `user.has_perm(...)`.
+
+### Telling the pilot why
+
+Every `feature_denied` 403 carries a `reason` from `feature_denial_reason(user, code)`, so a pilot learns why the site refused them instead of seeing a bare error:
+
+| `reason` | When |
+|---|---|
+| `account_inactive` | The account is deactivated |
+| `on_leave`, `alumni` | The feature is paused for the pilot's community status (`deny_community_statuses`) |
+| `affiliation` | An affiliation-scoped feature the pilot's affiliation doesn't include |
+| `not_eligible` | Anything else: a tribe group, a chief seat, a permission, a fleet's audience |
+
+`ErrorResponse` (`app/errors.py`) has optional `feature` and `reason` fields, so endpoints that declare `403: ErrorResponse` keep them. A hand-built denial uses `feature_denied_body(user, code)` rather than writing the dict itself. On the site, the shared API client (`helpers/api.minmatar.org/client.ts`) turns the body into a sentence from `helpers/feature_denied.ts` (`feature_denied.*` in `ui.ts`); a body without a reason gets the `not_eligible` message. To add a capability, register it and gate with `require_feature` (see [Gating a new endpoint](#gating-a-new-endpoint)).
 
 ## Request lifecycle
 
@@ -102,7 +116,7 @@ Implementation: `backend/groups/helpers/feature_access.py`.
 
 Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]`). A matching `UserCommunityStatus` fails scope evaluation; the legacy permission fallback may still grant access. `tech.ops` uses an empty deny list so tech staff keep access while on leave.
 
-**Alumni** are former members who aren't coming back. Their corp's CEO (or a superuser) makes them alumni from the corp Members tab with a required write-up (what they did for the alliance, up to 1000 characters). The write-up is kept as the status history reason and sent to the pilot as a Discord DM (`alliance/helpers/status_change.py`). Like On Leave, alumni hold only the `Alumni` auth group (and its Discord role), not their affiliation group. Unlike On Leave:
+**Alumni** are former members who aren't coming back. Their corp's CEO (or a superuser) makes them alumni from the corp Members tab with a required write-up (what they did for the alliance, up to 1000 characters). The write-up is kept as the status history reason and sent to the pilot as a Discord DM (`alliance/helpers/status_change.py`). Promote, Put on leave and Take off leave from the Members tab also DM the pilot a short notice (`community.status_changed`, `alliance/helpers/status_notice.py`); the admin CSV upload and automatic affiliation changes do not. Like On Leave, alumni hold only the `Alumni` auth group (and its Discord role), not their affiliation group. Unlike On Leave:
 
 - the status survives leaving the alliance (`reconcile_community_status_for_affiliation` leaves it alone);
 - alumni are left out of the alliance health roster, so out of every health count and the trial/leave hygiene lists, and out of the corp page's community and fleet facts;

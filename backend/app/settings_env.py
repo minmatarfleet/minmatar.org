@@ -117,6 +117,11 @@ BROKER_URL = os.environ.get("BROKER_URL", "redis://localhost:6379/1")
 CELERYBEAT_SCHEDULER = "django_celery_beat.schedulers.DatabaseScheduler"
 
 WEB_LINK_URL = os.environ.get("WEB_LINK_URL", "https://my.minmatar.org")
+# The public origin of this API: the pilot MCP's OAuth issuer and resource
+# (agent_access/oauth.py, docs/auth/agent-pilot-sign-in.md).
+AGENT_MCP_BASE_URL = os.environ.get(
+    "AGENT_MCP_BASE_URL", "https://api.minmatar.org"
+)
 
 # Fleet voice (Mumble). The voice service reads access records from Redis
 # (VOICE_REDIS_URL, by default database 3 on the cache's Redis; see
@@ -235,3 +240,26 @@ NOTIFICATIONS_EVE_MAIL_RATE_PER_SECOND = float(
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_CONTACT = os.environ.get("VAPID_CONTACT", "")
+
+# Member media publishing (publishing/, docs/media/README.md). Every secret
+# stays in the environment; the setup page only says whether it is set.
+PUBLISHING_B2_ENDPOINT = env_str("PUBLISHING_B2_ENDPOINT")
+PUBLISHING_B2_REGION = env_str("PUBLISHING_B2_REGION")
+PUBLISHING_B2_KEY_ID = env_str("PUBLISHING_B2_KEY_ID")
+PUBLISHING_B2_APPLICATION_KEY = env_str("PUBLISHING_B2_APPLICATION_KEY")
+PUBLISHING_B2_BUCKET = env_str("PUBLISHING_B2_BUCKET")
+# Fernet keys, newest first, comma-separated (publishing/crypto.py).
+PUBLISHING_ENCRYPTION_KEYS = env_str("PUBLISHING_ENCRYPTION_KEYS")
+INSTAGRAM_APP_ID = env_str("INSTAGRAM_APP_ID")
+INSTAGRAM_APP_SECRET = env_str("INSTAGRAM_APP_SECRET")
+INSTAGRAM_GRAPH_VERSION = env_str("INSTAGRAM_GRAPH_VERSION", "v24.0")
+# Overrides for the media spec check (publishing/specs.py DEFAULT_SPEC); none in production.
+PUBLISHING_SPEC: dict = {}
+PUBLISHING_YOUTUBE_REDIRECT_URL = env_str(
+    "PUBLISHING_YOUTUBE_REDIRECT_URL",
+    f"{AGENT_MCP_BASE_URL}/api/publishing/youtube/callback",
+)
+PUBLISHING_INSTAGRAM_REDIRECT_URL = env_str(
+    "PUBLISHING_INSTAGRAM_REDIRECT_URL",
+    f"{AGENT_MCP_BASE_URL}/api/publishing/instagram/callback",
+)

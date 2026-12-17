@@ -24,7 +24,7 @@ from campaigns.models import (
 def delete_structure(request, slug: str, structure_id: int):
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_edit(request.user, campaign, "structures"):
-        return _denied()
+        return _denied(request.user)
     get_object_or_404(
         CampaignStructure, id=structure_id, campaign=campaign
     ).delete()

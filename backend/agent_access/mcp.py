@@ -130,15 +130,26 @@ def tool_result(request_id, output, error: str) -> dict:
             request_id,
             {"content": [{"type": "text", "text": error}], "isError": True},
         )
+    images = []
+    if isinstance(output, dict) and "_images" in output:
+        # Media tools return pictures the agent should see (frame sheets,
+        # the JPEGs Instagram would post) as (mime type, base64) pairs.
+        output = dict(output)
+        images = output.pop("_images") or []
+    content = [
+        {
+            "type": "text",
+            "text": json.dumps(output, ensure_ascii=False),
+        }
+    ]
+    content += [
+        {"type": "image", "mimeType": mime, "data": data}
+        for mime, data in images
+    ]
     return _result(
         request_id,
         {
-            "content": [
-                {
-                    "type": "text",
-                    "text": json.dumps(output, ensure_ascii=False),
-                }
-            ],
+            "content": content,
             "structuredContent": output,
             "isError": False,
         },

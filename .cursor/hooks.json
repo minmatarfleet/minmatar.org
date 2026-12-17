@@ -4,7 +4,7 @@
     "beforeShellExecution": [
       {
         "command": "python3 scripts/agent_hooks.py cursor pre-shell",
-        "timeout": 1800
+        "timeout": 120
       }
     ],
     "postToolUse": [

@@ -419,6 +419,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/brs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Battle Reports
+         * @description Newest first. ``mine`` lists the viewer's own, built or not; the
+         *     recent list holds ready reports the viewer may open.
+         */
+        get: operations["battlereports_endpoints_get_reports_get_battle_reports"];
+        put?: never;
+        /**
+         * Post Battle Report
+         * @description Pilots with ``fleets.view`` (Alliance, Associate and Militia by
+         *     default) create reports. The killmails are
+         *     pulled in the background; the link works straight away.
+         */
+        post: operations["battlereports_endpoints_post_report_post_battle_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/brs/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Battle Report
+         * @description Anyone opens a public report. A members-only one answers 403 to a
+         *     signed-out visitor and 404 to a signed-in non-member.
+         */
+        get: operations["battlereports_endpoints_get_report_get_battle_report"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Battle Report
+         * @description Soft delete: the link answers 404 from now on.
+         */
+        delete: operations["battlereports_endpoints_delete_report_delete_battle_report"];
+        options?: never;
+        head?: never;
+        /**
+         * Patch Battle Report
+         * @description The creator edits the report. ``sides`` replaces the saved sides
+         *     (any number, each named, groups moved between them); ``reset_sides``
+         *     goes back to the automatic split.
+         */
+        patch: operations["battlereports_endpoints_patch_report_patch_battle_report"];
+        trace?: never;
+    };
+    "/api/brs/{slug}/rebuild": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Battle Report Rebuild
+         * @description Late killmails are added; the mails already in the report, and the
+         *     sides the creator set, are kept. The report stays readable while it
+         *     rebuilds.
+         */
+        post: operations["battlereports_endpoints_post_rebuild_post_battle_report_rebuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/buyback/appraise": {
         parameters: {
             query?: never;
@@ -963,6 +1043,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/active-pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Active Pilots
+         * @description Pilots seen on a killmail in the campaign's scope in the last 30
+         *     days, per side and per party. Precomputed: ``ready`` is false until
+         *     the first count lands.
+         */
+        get: operations["campaigns_endpoints_get_active_pilots_get_campaign_active_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/areas": {
         parameters: {
             query?: never;
@@ -1030,7 +1132,17 @@ export interface paths {
         /**
          * Get Campaign Battles
          * @description The campaign's battles, newest first: fights found in the killfeed
-         *     and battle reports coordinators added.
+         *     (five or more pilots on each side) and battle reports coordinators
+         *     added. ``kind=kills`` lists our smaller fights instead.
+         *
+         *     Filters: ``show`` (``ours``, the default; ``third_party``: fights in the
+         *     campaign's area with no ally on any mail, never counted toward the war;
+         *     ``all``; the old ``third_party=true`` still means ``all``), ``size`` (a
+         *     tier by ISK we destroyed, and those above it), ``with_alliance`` (any of
+         *     these ally alliances; repeat it), ``system``, ``day`` (an EVE date),
+         *     ``npsi``, ``report`` and ``multi_system``. ``sort``: ``newest``,
+         *     ``isk`` (ISK we destroyed) or ``pilots``. Page with ``offset`` (as the
+         *     killmails endpoint does): a full page means there may be more.
          */
         get: operations["campaigns_endpoints_get_battles_get_campaign_battles"];
         put?: never;
@@ -1062,6 +1174,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/battles/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Battle Stats
+         * @description The Battles tab's header for the battles the same filters as
+         *     ``GET /{slug}/battles`` show: how many, ISK we destroyed and ISK of all
+         *     sides, our largest battles, ISK per EVE day (ours and third parties')
+         *     and, for each filter value, how many battles picking it would show.
+         *     Readable by whoever may read the list.
+         */
+        get: operations["campaigns_endpoints_get_battle_stats_get_campaign_battle_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/battles/{battle_id}": {
         parameters: {
             query?: never;
@@ -1077,6 +1213,30 @@ export interface paths {
          * @description Take an added battle report off. Feed battles can't be removed.
          */
         delete: operations["campaigns_endpoints_delete_battle_report_delete_campaign_battle_report"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/battles/{battle_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Campaign Battle Open Report
+         * @description The battle's /brs report, made from its systems and time the first
+         *     time a pilot opens it (201; it builds in the background, and its sides
+         *     are named from the campaign's parties when the killmails are in).
+         *     Making one takes what /brs takes (``fleets.view``); opening one that
+         *     exists takes only the Battles tab.
+         */
+        post: operations["campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1895,6 +2055,28 @@ export interface paths {
         };
         /** Get Sites */
         get: operations["campaigns_endpoints_public_get_sites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/structure-losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Campaign Structure Losses
+         * @description The newest structures a Hostile lost in the campaign's scope, and
+         *     whether our side or a third party killed it. Page with ``offset``: a
+         *     full page means there may be more.
+         */
+        get: operations["campaigns_endpoints_get_structure_losses_get_campaign_structure_losses"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7750,6 +7932,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intel/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open intel tasks and those done in the last 7 days */
+        get: operations["intel_endpoints_tasks_get_tasks_get_tasks"];
+        put?: never;
+        /** Create intel tasks */
+        post: operations["intel_endpoints_tasks_post_tasks_post_tasks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Intel tasks done per scout in a month */
+        get: operations["intel_endpoints_tasks_get_activity_get_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/{task_id}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take, hand back, finish or cancel an intel task */
+        post: operations["intel_endpoints_tasks_post_task_action_post_task_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intel/tasks/{task_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a note to an intel task you took */
+        post: operations["intel_endpoints_tasks_post_task_note_post_task_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/certificates": {
         parameters: {
             query?: never;
@@ -9385,6 +9636,261 @@ export interface paths {
         put?: never;
         /** Record that the authenticated user viewed a page section. */
         post: operations["page_progress_endpoints_post_section_read_post_section_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media submissions waiting for a superuser */
+        get: operations["publishing_endpoints_get_approvals_get_approvals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/connect/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Start signing in to YouTube or Instagram for publishing */
+        get: operations["publishing_endpoints_get_connect_get_connect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/credentials/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink the alliance's YouTube or Instagram upload sign-in */
+        delete: operations["publishing_endpoints_delete_credential_delete_credential"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publishing setup: each step and whether it is done */
+        get: operations["publishing_endpoints_get_setup_get_setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/setup/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the Discord channels for YouTube and Instagram posts */
+        put: operations["publishing_endpoints_put_setup_discord_put_setup_discord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/setup/test/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test one publishing setup step */
+        post: operations["publishing_endpoints_post_setup_test_post_setup_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the pilot may submit media, and what is open */
+        get: operations["publishing_endpoints_get_status_get_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a media submission; returns where to upload each file */
+        post: operations["publishing_endpoints_post_submission_post_submission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in pilot's media submissions */
+        get: operations["publishing_endpoints_get_my_submissions_get_my_submissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a media submission with its final copy */
+        post: operations["publishing_endpoints_post_approve_post_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deny a media submission */
+        post: operations["publishing_endpoints_post_deny_post_deny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard a private or failed YouTube post */
+        post: operations["publishing_endpoints_post_discard_post_discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/make-public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a private YouTube video public */
+        post: operations["publishing_endpoints_post_make_public_post_make_public"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed YouTube upload or Instagram post */
+        post: operations["publishing_endpoints_post_retry_post_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/uploaded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say a submission's files are uploaded, to start the check */
+        post: operations["publishing_endpoints_post_uploaded_post_uploaded"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11520,6 +12026,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/chief-volunteers/{volunteer_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw your own waiting offer to lead a seat. */
+        post: operations["tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/current": {
         parameters: {
             query?: never;
@@ -11994,7 +12517,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage). */
+        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_tribe_chief"];
         post?: never;
         delete?: never;
@@ -12130,7 +12653,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Swap the chief of a seat, or empty it (tribes.structure.manage). */
+        /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
         post?: never;
         delete?: never;
@@ -12604,6 +13127,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/universe/structures/{structure_id}/condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record the condition a structure was seen in */
+        put: operations["universe_endpoints_put_structure_condition_put_structure_condition"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/universe/structures/{structure_id}/confirm": {
         parameters: {
             query?: never;
@@ -12618,6 +13158,23 @@ export interface paths {
          * @description A pilot saw it still standing.
          */
         post: operations["universe_router_confirm_structure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/structures/{structure_id}/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put a structure on the hitlist, or take it off */
+        put: operations["universe_endpoints_put_structure_target_put_structure_target"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13916,6 +14473,110 @@ export interface components {
             /** Character Ids */
             character_ids: number[];
         };
+        /** ApprovalItemOut */
+        ApprovalItemOut: {
+            /** Ai Generated */
+            ai_generated: boolean;
+            /** Caption */
+            caption: string;
+            /** Chapters */
+            chapters: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Name */
+            credit_name: string;
+            /** Decision Note */
+            decision_note: string;
+            /**
+             * Draft Caption
+             * @default
+             */
+            draft_caption?: string;
+            /**
+             * Draft Description
+             * @default
+             */
+            draft_description?: string;
+            /**
+             * Draft Tags
+             * @default []
+             */
+            draft_tags?: string[];
+            /**
+             * Draft Title
+             * @default
+             */
+            draft_title?: string;
+            /** Fit Line */
+            fit_line: string;
+            /**
+             * Frame Sheet Url
+             * @default
+             */
+            frame_sheet_url?: string;
+            /** Id */
+            id: number;
+            /**
+             * Images
+             * @default []
+             */
+            images?: components["schemas"]["ImageOut"][];
+            /** Is Short */
+            is_short: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+            /** Music */
+            music: string;
+            /** Music Source */
+            music_source: string;
+            /** Original Link */
+            original_link: string;
+            /**
+             * Publishing Error
+             * @default
+             */
+            publishing_error?: string;
+            review?: components["schemas"]["ReviewOut"] | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source */
+            source: string;
+            /** Spec Problems */
+            spec_problems: string[];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submitter */
+            submitter: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Thumbnail Url
+             * @default
+             */
+            thumbnail_url?: string;
+            /** Title */
+            title: string;
+            /**
+             * Upload Percent
+             * @default 0
+             */
+            upload_percent?: number;
+            /**
+             * Video Url
+             * @default
+             */
+            video_url?: string;
+        };
         /**
          * AssetSummary
          * @description Summary of assets
@@ -14114,6 +14775,196 @@ export interface components {
             character_id: number;
             /** Character Name */
             character_name: string;
+        };
+        /** BattleReportCreateRequest */
+        BattleReportCreateRequest: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Fights
+             * @default []
+             */
+            fights?: components["schemas"]["BattleReportFightIn"][];
+            /**
+             * Killmails
+             * @default
+             */
+            killmails?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+            /**
+             * Visibility
+             * @default public
+             */
+            visibility?: string;
+        };
+        /** BattleReportFight */
+        BattleReportFight: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Systems */
+            systems: components["schemas"]["FleetBattleSystem"][];
+        };
+        /** BattleReportFightIn */
+        BattleReportFightIn: {
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Systems */
+            systems: number[];
+        };
+        /** BattleReportListItem */
+        BattleReportListItem: {
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Isk Destroyed */
+            isk_destroyed: number;
+            /** Killmail Count */
+            killmail_count: number;
+            /** Slug */
+            slug: string;
+            /** Started At */
+            started_at?: string | null;
+            /** Status */
+            status: string;
+            /** Systems */
+            systems: components["schemas"]["FleetBattleSystem"][];
+            /** Title */
+            title: string;
+            /** Visibility */
+            visibility: string;
+        };
+        /** BattleReportPatchRequest */
+        BattleReportPatchRequest: {
+            /** Description */
+            description?: string | null;
+            /**
+             * Reset Sides
+             * @default false
+             */
+            reset_sides?: boolean;
+            /** Sides */
+            sides?: components["schemas"]["BattleReportSideIn"][] | null;
+            /** Title */
+            title?: string | null;
+            /** Visibility */
+            visibility?: string | null;
+        };
+        /** BattleReportResponse */
+        BattleReportResponse: {
+            /** Activity */
+            activity: components["schemas"]["FleetBattleActivity"][];
+            /** Built At */
+            built_at?: string | null;
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By Name */
+            created_by_name: string;
+            /** Custom Sides */
+            custom_sides: boolean;
+            /** Description */
+            description: string;
+            /** End */
+            end?: string | null;
+            /** Error */
+            error: string;
+            /** Fights */
+            fights: components["schemas"]["BattleReportFight"][];
+            /** Incomplete */
+            incomplete: boolean;
+            /** Isk Destroyed */
+            isk_destroyed: number;
+            /** Killmail Ids */
+            killmail_ids: number;
+            /** Killmails */
+            killmails: components["schemas"]["FleetBattleKillmail"][];
+            /** Minutes */
+            minutes: number;
+            /** Pilots */
+            pilots: number;
+            /** Sides */
+            sides: components["schemas"]["BattleReportSide"][];
+            /** Slug */
+            slug: string;
+            /** Start */
+            start?: string | null;
+            /** Status */
+            status: string;
+            /** Systems */
+            systems: components["schemas"]["FleetBattleSystem"][];
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Visibility */
+            visibility: string;
+            /** Zkill Url */
+            zkill_url: string;
+        };
+        /** BattleReportSide */
+        BattleReportSide: {
+            /** Groups */
+            groups: components["schemas"]["FleetBattleGroup"][];
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Ours */
+            ours: boolean;
+            /** Pilots */
+            pilots: components["schemas"]["FleetBattlePilot"][];
+            totals: components["schemas"]["FleetBattleTotals"];
+        };
+        /** BattleReportSideIn */
+        BattleReportSideIn: {
+            /**
+             * Groups
+             * @default []
+             */
+            groups?: number[];
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
         };
         /** BlocDetailResponse */
         BlocDetailResponse: {
@@ -14906,6 +15757,63 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** CampaignActivePilotPartyOut */
+        CampaignActivePilotPartyOut: {
+            /** Party Id */
+            party_id: number;
+            /** Pilots */
+            pilots: number;
+        };
+        /**
+         * CampaignActivePilotsOut
+         * @description Distinct pilots on a killmail in the campaign's scope in the last
+         *     ``days`` days, killer or victim. Each pilot counts once per side and
+         *     for the party they flew for on the mail. ``ready`` is false while the
+         *     first count is still being made.
+         */
+        CampaignActivePilotsOut: {
+            /**
+             * Days
+             * @default 30
+             */
+            days?: number;
+            /**
+             * Parties
+             * @default []
+             */
+            parties?: components["schemas"]["CampaignActivePilotPartyOut"][];
+            /**
+             * Ready
+             * @default false
+             */
+            ready?: boolean;
+            /**
+             * @default {
+             *       "ally": 0,
+             *       "enemy": 0,
+             *       "third_party": 0
+             *     }
+             */
+            sides?: components["schemas"]["CampaignActivePilotsSidesOut"];
+        };
+        /** CampaignActivePilotsSidesOut */
+        CampaignActivePilotsSidesOut: {
+            /**
+             * Ally
+             * @default 0
+             */
+            ally?: number;
+            /**
+             * Enemy
+             * @default 0
+             */
+            enemy?: number;
+            /**
+             * Third Party
+             * @default 0
+             */
+            third_party?: number;
+        };
         /** CampaignAreaCreateRequest */
         CampaignAreaCreateRequest: {
             /** Constellation Id */
@@ -14956,13 +15864,142 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * CampaignBattleDayOut
+         * @description ISK destroyed on one EVE day, for the Battles tab's day strip.
+         */
+        CampaignBattleDayOut: {
+            /**
+             * Battles
+             * @default 0
+             */
+            battles?: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
+             * Isk Third Party
+             * @default 0
+             */
+            isk_third_party?: number;
+            /**
+             * Third Party Battles
+             * @default 0
+             */
+            third_party_battles?: number;
+        };
+        /** CampaignBattleFacetAllianceOut */
+        CampaignBattleFacetAllianceOut: {
+            /** Alliance Id */
+            alliance_id: number;
+            /**
+             * Count
+             * @default 0
+             */
+            count?: number;
+            /** Name */
+            name: string;
+            /**
+             * Ticker
+             * @default
+             */
+            ticker?: string;
+        };
+        /** CampaignBattleFacetSystemOut */
+        CampaignBattleFacetSystemOut: {
+            /**
+             * Count
+             * @default 0
+             */
+            count?: number;
+            /** Solar System Id */
+            solar_system_id: number;
+            /** Solar System Name */
+            solar_system_name: string;
+        };
+        /**
+         * CampaignBattleFacetsOut
+         * @description How many battles each filter value would show, every other filter
+         *     applied.
+         */
+        CampaignBattleFacetsOut: {
+            /**
+             * Alliances
+             * @default []
+             */
+            alliances?: components["schemas"]["CampaignBattleFacetAllianceOut"][];
+            /**
+             * Multi System
+             * @default 0
+             */
+            multi_system?: number;
+            /**
+             * Npsi
+             * @default 0
+             */
+            npsi?: number;
+            /**
+             * Report
+             * @default 0
+             */
+            report?: number;
+            /**
+             * Show
+             * @default {}
+             */
+            show?: {
+                [key: string]: number;
+            };
+            /**
+             * Size
+             * @default {}
+             */
+            size?: {
+                [key: string]: number;
+            };
+            /**
+             * Systems
+             * @default []
+             */
+            systems?: components["schemas"]["CampaignBattleFacetSystemOut"][];
+        };
+        /**
+         * CampaignBattleHourLinkOut
+         * @description br.evetools' related page for one system around one hour.
+         */
+        CampaignBattleHourLinkOut: {
+            /**
+             * Hour
+             * Format: date-time
+             */
+            hour: string;
+            /** Url */
+            url: string;
+        };
         /** CampaignBattleOut */
         CampaignBattleOut: {
+            /**
+             * Allied Count
+             * @default 0
+             */
+            allied_count?: number;
             /**
              * Allies
              * @default []
              */
             allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /**
+             * Battle Report Slug
+             * @default
+             */
+            battle_report_slug?: string;
             /**
              * Brtools Links
              * @default []
@@ -14988,15 +16025,42 @@ export interface components {
              */
             isk_destroyed?: number;
             /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
              * Killmail Count
              * @default 0
              */
             killmail_count?: number;
             /**
+             * Kind
+             * @default battle
+             * @enum {string}
+             */
+            kind?: "battle" | "kills";
+            /**
+             * Mixed Sides
+             * @default false
+             */
+            mixed_sides?: boolean;
+            near_battle?: components["schemas"]["CampaignNearBattleOut"] | null;
+            /**
+             * Npsi
+             * @default false
+             */
+            npsi?: boolean;
+            /**
              * Other System Names
              * @default []
              */
             other_system_names?: string[];
+            /**
+             * Our Pilot Count
+             * @default 0
+             */
+            our_pilot_count?: number;
             /**
              * Pilot Count
              * @default 0
@@ -15012,6 +16076,17 @@ export interface components {
              * @default
              */
             report_url?: string;
+            /**
+             * Sides Known
+             * @default true
+             */
+            sides_known?: boolean;
+            /**
+             * Size
+             * @default small
+             * @enum {string}
+             */
+            size?: "small" | "medium" | "large" | "huge";
             /** Solar System Id */
             solar_system_id?: number | null;
             /**
@@ -15031,11 +16106,84 @@ export interface components {
              * @default []
              */
             systems?: components["schemas"]["CampaignBattleSystemOut"][];
+            /**
+             * Their Pilot Count
+             * @default 0
+             */
+            their_pilot_count?: number;
+            /**
+             * Third Party
+             * @default false
+             */
+            third_party?: boolean;
+            /**
+             * Undisclosed Phase
+             * @default false
+             */
+            undisclosed_phase?: boolean;
+        };
+        /**
+         * CampaignBattleReportLinkOut
+         * @description A campaign battle's /brs report: its slug and build status
+         *     (pending while the killmails are pulled, then ready or failed).
+         */
+        CampaignBattleReportLinkOut: {
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
         };
         /** CampaignBattleReportRequest */
         CampaignBattleReportRequest: {
             /** Url */
             url: string;
+        };
+        /**
+         * CampaignBattleStatsOut
+         * @description The Battles tab's header for the battles the filters show.
+         */
+        CampaignBattleStatsOut: {
+            /**
+             * Battles
+             * @default 0
+             */
+            battles?: number;
+            /**
+             * Days
+             * @default []
+             */
+            days?: components["schemas"]["CampaignBattleDayOut"][];
+            facets: components["schemas"]["CampaignBattleFacetsOut"];
+            /**
+             * Isk All
+             * @default 0
+             */
+            isk_all?: number;
+            /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
+             * Largest
+             * @default []
+             */
+            largest?: components["schemas"]["CampaignBattleOut"][];
+            /**
+             * Third Party Battles
+             * @default 0
+             */
+            third_party_battles?: number;
+            /**
+             * Undisclosed Battles
+             * @default 0
+             */
+            undisclosed_battles?: number;
+            /**
+             * Undisclosed Isk Ours
+             * @default 0
+             */
+            undisclosed_isk_ours?: number;
         };
         /**
          * CampaignBattleSystemOut
@@ -15052,11 +16200,23 @@ export interface components {
              * @default
              */
             brtools_url?: string;
+            /** Ended At */
+            ended_at?: string | null;
             /**
              * Isk Destroyed
              * @default 0
              */
             isk_destroyed?: number;
+            /**
+             * Isk Ours
+             * @default 0
+             */
+            isk_ours?: number;
+            /**
+             * Links
+             * @default []
+             */
+            links?: components["schemas"]["CampaignBattleHourLinkOut"][];
             /** Solar System Id */
             solar_system_id: number;
             /** Solar System Name */
@@ -15448,12 +16608,27 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Notice Md
+             * @default
+             */
+            notice_md?: string;
+            /**
+             * Notice Title
+             * @default
+             */
+            notice_title?: string;
+            /**
              * Parties
              * @default []
              */
             parties?: components["schemas"]["CampaignPartyOut"][];
             /** Paused At */
             paused_at?: string | null;
+            /**
+             * Phases
+             * @default []
+             */
+            phases?: components["schemas"]["CampaignPhaseOut"][];
             /** Pinned Post Id */
             pinned_post_id?: number | null;
             /**
@@ -15861,6 +17036,21 @@ export interface components {
             undisclosed?: boolean;
         };
         /**
+         * CampaignNearBattleOut
+         * @description Our battle beside a third party's: same system, same time.
+         */
+        CampaignNearBattleOut: {
+            /**
+             * Allies
+             * @default []
+             */
+            allies?: components["schemas"]["CampaignSideAllianceOut"][];
+            /** Id */
+            id: number;
+            /** Started At */
+            started_at?: string | null;
+        };
+        /**
          * CampaignOverlay
          * @description The desktop app's Campaigns window.
          *
@@ -16068,6 +17258,16 @@ export interface components {
             features?: components["schemas"]["CampaignFeaturesPatch"] | null;
             /** Name */
             name?: string | null;
+            /** Notice Md */
+            notice_md?: string | null;
+            /** Notice Title */
+            notice_title?: string | null;
+            /** Phase Description */
+            phase_description?: string | null;
+            /** Phase Title */
+            phase_title?: string | null;
+            /** Phases */
+            phases?: components["schemas"]["CampaignPhaseIn"][] | null;
             /** Start At */
             start_at?: string | null;
             /** Status */
@@ -16122,6 +17322,58 @@ export interface components {
              * @default
              */
             corporation_name?: string;
+        };
+        /**
+         * CampaignPhaseIn
+         * @description A phase that led up to the campaign, as Settings saves it.
+         */
+        CampaignPhaseIn: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CampaignPhaseOut
+         * @description One step of the Overview's timeline. The last one is the campaign
+         *     itself (campaign_dates), on the campaign's own start and end.
+         */
+        CampaignPhaseOut: {
+            /**
+             * Campaign Dates
+             * @default false
+             */
+            campaign_dates?: boolean;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /** Title */
+            title: string;
         };
         /** CampaignPinRequest */
         CampaignPinRequest: {
@@ -16407,8 +17659,33 @@ export interface components {
             kind: string;
             /** Name */
             name: string;
+            /**
+             * Notice Md
+             * @default
+             */
+            notice_md?: string;
+            /**
+             * Notice Title
+             * @default
+             */
+            notice_title?: string;
             /** Parties */
             parties: components["schemas"]["CampaignPartyOut"][];
+            /**
+             * Phase Description
+             * @default
+             */
+            phase_description?: string;
+            /**
+             * Phase Title
+             * @default
+             */
+            phase_title?: string;
+            /**
+             * Phases
+             * @default []
+             */
+            phases?: components["schemas"]["CampaignPhaseOut"][];
             /**
              * Public Key
              * @default
@@ -16448,6 +17725,57 @@ export interface components {
              * @default
              */
             ticker?: string;
+        };
+        /**
+         * CampaignStructureLossOut
+         * @description A structure a Hostile lost in the campaign's scope.
+         */
+        CampaignStructureLossOut: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Alliance Ticker
+             * @default
+             */
+            alliance_ticker?: string;
+            /**
+             * Isk Value
+             * @default 0
+             */
+            isk_value?: number;
+            /**
+             * Killed By
+             * @enum {string}
+             */
+            killed_by: "us" | "third_party";
+            /** Killmail Id */
+            killmail_id: number;
+            /**
+             * Killmail Time
+             * Format: date-time
+             */
+            killmail_time: string;
+            /** Solar System Id */
+            solar_system_id: number;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /**
+             * Type Name
+             * @default
+             */
+            type_name?: string;
+            /** Zkillboard Url */
+            zkillboard_url: string;
         };
         /** CampaignStructureOut */
         CampaignStructureOut: {
@@ -16800,6 +18128,11 @@ export interface components {
             fleet_commander: components["schemas"]["CandidateFleetCommanderResponse"];
             /** Id */
             id: number;
+            /**
+             * In Fleet
+             * @default false
+             */
+            in_fleet?: boolean;
             /** Objective */
             objective: string;
             /**
@@ -17455,6 +18788,29 @@ export interface components {
              */
             start_time: string;
         };
+        /** CopyIn */
+        CopyIn: {
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags?: string[];
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
         /**
          * CorporationAbout
          * @description Cached About-tab rollups; mains only, never alts.
@@ -17601,6 +18957,10 @@ export interface components {
             description: string;
             /** Discord Thread */
             discord_thread: number | null;
+            /** Rejection Note */
+            rejection_note?: string | null;
+            /** Rejection Reason */
+            rejection_reason?: string | null;
             /** Status */
             status: string;
             /**
@@ -19217,6 +20577,8 @@ export interface components {
              * @default
              */
             system?: string;
+            /** Task Id */
+            task_id?: number | null;
             /** Text */
             text: string;
         };
@@ -19237,6 +20599,40 @@ export interface components {
              */
             is_corp_ship?: boolean;
         };
+        /** CreateTasksRequest */
+        CreateTasksRequest: {
+            /**
+             * Constellation
+             * @default
+             */
+            constellation?: string;
+            /**
+             * Instructions
+             * @default
+             */
+            instructions?: string;
+            /** Kind */
+            kind: string;
+            /** Structure Id */
+            structure_id?: number | null;
+            /**
+             * System Names
+             * @default []
+             */
+            system_names?: string[];
+            /**
+             * Urgency
+             * @default normal
+             */
+            urgency?: string;
+        };
+        /** CreateTasksResponse */
+        CreateTasksResponse: {
+            /** Posted To Discord */
+            posted_to_discord: boolean;
+            /** Tasks */
+            tasks: components["schemas"]["TaskSchema"][];
+        };
         /** CreateVoiceTrackingRequest */
         CreateVoiceTrackingRequest: {
             /** Channel Id */
@@ -19247,6 +20643,51 @@ export interface components {
             minutes: number;
             /** Usernames */
             usernames: string[];
+        };
+        /**
+         * CreatedTimerResponse
+         * @description POST /timers. With a task_id, ``task_linked`` says whether the task
+         *     took the timer; it is saved either way.
+         */
+        CreatedTimerResponse: {
+            /** Alliance Name */
+            alliance_name?: string | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by?: number | null;
+            /** Fitting */
+            fitting?: string | null;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Structure Id */
+            structure_id?: number | null;
+            /** System Name */
+            system_name: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Updated By */
+            updated_by?: number | null;
         };
         /** CreatorAccountSchema */
         CreatorAccountSchema: {
@@ -19526,6 +20967,97 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** DeliveredStructure */
+        DeliveredStructure: {
+            /**
+             * Affiliated Alliance Name
+             * @default
+             */
+            affiliated_alliance_name?: string;
+            /**
+             * Alliance Name
+             * @default
+             */
+            alliance_name?: string;
+            /**
+             * Can Change Visibility
+             * @default false
+             */
+            can_change_visibility?: boolean;
+            /**
+             * Condition
+             * @default
+             * @enum {string}
+             */
+            condition?: "" | "reinforced" | "low_power" | "abandoned";
+            /** Condition At */
+            condition_at?: string | null;
+            condition_by?: components["schemas"]["PilotRef"] | null;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Corporation Name
+             * @default
+             */
+            corporation_name?: string;
+            /** Esi Structure Id */
+            esi_structure_id?: number | null;
+            /** Fitting */
+            fitting?: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Is Target
+             * @default false
+             */
+            is_target?: boolean;
+            /** Last Confirmed At */
+            last_confirmed_at?: string | null;
+            last_confirmed_by?: components["schemas"]["PilotRef"] | null;
+            /** Moon Id */
+            moon_id?: number | null;
+            /** Moon Label */
+            moon_label?: string | null;
+            /** Name */
+            name: string;
+            /** Reinforce Hour */
+            reinforce_hour?: number | null;
+            /** Reported At */
+            reported_at?: string | null;
+            reported_by?: components["schemas"]["PilotRef"] | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "esi" | "reported";
+            /** State */
+            state: string;
+            /** State Timer End */
+            state_timer_end?: string | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /**
+             * Target Note
+             * @default
+             */
+            target_note?: string;
+            /** Targeted At */
+            targeted_at?: string | null;
+            targeted_by?: components["schemas"]["PilotRef"] | null;
+            /** Task Linked */
+            task_linked?: boolean | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "alliance" | "corporation" | "private";
+        };
         /** DeliveryFeedbackRequest */
         DeliveryFeedbackRequest: {
             /**
@@ -19726,6 +21258,19 @@ export interface components {
             name: string;
             /** Type */
             type: string;
+        };
+        /** DiscordChannelsIn */
+        DiscordChannelsIn: {
+            /**
+             * Instagram Channel Id
+             * @default
+             */
+            instagram_channel_id?: string;
+            /**
+             * Youtube Channel Id
+             * @default
+             */
+            youtube_channel_id?: string;
         };
         /** DiscordChiefActionRequest */
         DiscordChiefActionRequest: {
@@ -20514,6 +22059,13 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** DoneOut */
+        DoneOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+        };
         /** EnlistRequest */
         EnlistRequest: {
             /**
@@ -20626,8 +22178,12 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
+            /** Feature */
+            feature?: string | null;
             /** Id */
             id?: string | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** EveCategoryResponse */
         EveCategoryResponse: {
@@ -21843,6 +23399,8 @@ export interface components {
         EveStructureTimerAlreadyReportedResponse: {
             /** Detail */
             detail: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
             timer?: components["schemas"]["EveStructureTimerResponse"] | null;
         };
         /**
@@ -21885,6 +23443,8 @@ export interface components {
             state: components["schemas"]["EveStructureState"];
             /** Structure Name */
             structure_name?: string;
+            /** Task Id */
+            task_id?: number | null;
             /**
              * Timer
              * Format: date-time
@@ -22286,6 +23846,18 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DiffLineResponse"][];
+        };
+        /** FileIn */
+        FileIn: {
+            /**
+             * Alt Text
+             * @default
+             */
+            alt_text?: string;
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
         };
         /** FittingAddRequest */
         FittingAddRequest: {
@@ -25689,6 +27261,26 @@ export interface components {
             ready: boolean;
             /** Ship Type Id */
             ship_type_id: number;
+        };
+        /** ImageOut */
+        ImageOut: {
+            /** Alt Text */
+            alt_text: string;
+            /** Height */
+            height: number;
+            /** Position */
+            position: number;
+            /** Rendered Height */
+            rendered_height: number;
+            /** Rendered Width */
+            rendered_width: number;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+            /** Width */
+            width: number;
         };
         /** ImageSchema */
         ImageSchema: {
@@ -29874,6 +31466,14 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** NoteIn */
+        NoteIn: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
         /** NotificationTypeSchema */
         NotificationTypeSchema: {
             /** Channels */
@@ -33380,6 +34980,23 @@ export interface components {
             character_id: number;
         };
         /**
+         * RejectCorporationApplicationRequest
+         * @description Why the reviewer rejected it. Stored for reviewers only: the
+         *     applicant's Discord notice and own view never show it.
+         */
+        RejectCorporationApplicationRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "no_reply" | "requirements" | "not_a_fit" | "other_corp" | "security" | "other";
+        };
+        /**
          * RepairAnalysis
          * @description Analysis of repairs to another ship
          */
@@ -33840,6 +35457,32 @@ export interface components {
             campaign_id: number;
             /** Segment Key */
             segment_key: string;
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /** By */
+            by: string;
+            /** Caption */
+            caption: string;
+            /** Checklist */
+            checklist: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Notes */
+            notes: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Tags */
+            tags: string[];
+            /** Title */
+            title: string;
         };
         /** ReviewRequest */
         ReviewRequest: {
@@ -34576,6 +36219,15 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        /** ScoutActivitySchema */
+        ScoutActivitySchema: {
+            /** Character Id */
+            character_id: number | null;
+            /** Done */
+            done: number;
+            /** Name */
+            name: string;
+        };
         /** ScoutClickRequest */
         ScoutClickRequest: {
             /**
@@ -34909,6 +36561,97 @@ export interface components {
             system: string;
             /** Target */
             target: number;
+        };
+        /** SetupOut */
+        SetupOut: {
+            /** Cors Rules */
+            cors_rules: {
+                [key: string]: unknown;
+            }[];
+            /** Encryption Key Command */
+            encryption_key_command: string;
+            /** Instagram Discord Channel Id */
+            instagram_discord_channel_id: string;
+            /** Instagram Redirect Url */
+            instagram_redirect_url: string;
+            /** Lifecycle Rules */
+            lifecycle_rules: {
+                [key: string]: unknown;
+            }[];
+            /** Ready */
+            ready: boolean;
+            /** Steps */
+            steps: components["schemas"]["SetupStepOut"][];
+            /** Youtube Discord Channel Id */
+            youtube_discord_channel_id: string;
+            /** Youtube Redirect Url */
+            youtube_redirect_url: string;
+        };
+        /** SetupStepOut */
+        SetupStepOut: {
+            /**
+             * Action Url
+             * @default
+             */
+            action_url?: string;
+            /**
+             * Checks
+             * @default []
+             */
+            checks?: string[];
+            /** Detail */
+            detail: string;
+            /** Done */
+            done: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Testable
+             * @default false
+             */
+            testable?: boolean;
+            /** Title */
+            title: string;
+        };
+        /** SetupTestOut */
+        SetupTestOut: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Step */
+            step: string;
+        };
+        /** SharedReportResponse */
+        SharedReportResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Kind */
+            kind: string;
+            /** Note */
+            note: string;
+            previous?: components["schemas"]["PreviousLocalSchema"] | null;
+            /** Raw */
+            raw: string;
+            /** Report Id */
+            report_id: string;
+            /** Reporter Name */
+            reporter_name: string;
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+            /** Summary Line */
+            summary_line: string;
+            /** System Id */
+            system_id: number | null;
+            /** System Name */
+            system_name: string;
+            /** Task Linked */
+            task_linked?: boolean | null;
         };
         /** ShipAsset */
         ShipAsset: {
@@ -35359,6 +37102,27 @@ export interface components {
             /** Type Ids */
             type_ids?: number[] | null;
         };
+        /** StatusOut */
+        StatusOut: {
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Credit Name */
+            credit_name: string;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Screenshots Closed */
+            screenshots_closed: string;
+            /** Terms Text */
+            terms_text: string;
+            /** Terms Version */
+            terms_version: string;
+            /** Used Today */
+            used_today: number;
+            /** Video Closed */
+            video_closed: string;
+        };
         /** StopInvitesResponse */
         StopInvitesResponse: {
             /** Stopped */
@@ -35416,6 +37180,16 @@ export interface components {
             timer_at?: string | null;
             /** Timer State */
             timer_state?: string | null;
+        };
+        /** StructureConditionRequest */
+        StructureConditionRequest: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "" | "reinforced" | "low_power" | "abandoned";
+            /** Task Id */
+            task_id?: number | null;
         };
         /** StructureMatchRequest */
         StructureMatchRequest: {
@@ -35543,6 +37317,8 @@ export interface components {
             structure_id?: number | null;
             /** System Name */
             system_name: string;
+            /** Task Id */
+            task_id?: number | null;
             /** Type Id */
             type_id: number;
         };
@@ -35553,6 +37329,8 @@ export interface components {
              * @constant
              */
             status: "recorded";
+            /** Task Linked */
+            task_linked?: boolean | null;
         };
         /**
          * StructureResponse
@@ -35570,6 +37348,133 @@ export interface components {
             name: string;
             /** Type */
             type: string;
+        };
+        /** StructureTargetRequest */
+        StructureTargetRequest: {
+            /** Is Target */
+            is_target: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** SubmissionCreatedOut */
+        SubmissionCreatedOut: {
+            /** Id */
+            id: number;
+            /** Uploads */
+            uploads: components["schemas"]["UploadTargetOut"][];
+        };
+        /** SubmissionIn */
+        SubmissionIn: {
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms?: boolean;
+            /**
+             * Ai Generated
+             * @default false
+             */
+            ai_generated?: boolean;
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Chapters
+             * @default
+             */
+            chapters?: string;
+            /**
+             * Credit Name
+             * @default
+             */
+            credit_name?: string;
+            /** Files */
+            files: components["schemas"]["FileIn"][];
+            /** Kind */
+            kind: string;
+            /**
+             * Music
+             * @default none
+             */
+            music?: string;
+            /**
+             * Music Source
+             * @default
+             */
+            music_source?: string;
+            /**
+             * Original Link
+             * @default
+             */
+            original_link?: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** SubmissionOut */
+        SubmissionOut: {
+            /** Ai Generated */
+            ai_generated: boolean;
+            /** Caption */
+            caption: string;
+            /** Chapters */
+            chapters: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Name */
+            credit_name: string;
+            /** Decision Note */
+            decision_note: string;
+            /** Fit Line */
+            fit_line: string;
+            /** Id */
+            id: number;
+            /** Is Short */
+            is_short: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+            /** Music */
+            music: string;
+            /** Music Source */
+            music_source: string;
+            /** Original Link */
+            original_link: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source */
+            source: string;
+            /** Spec Problems */
+            spec_problems: string[];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submitter */
+            submitter: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** SubmitError */
         SubmitError: {
@@ -35786,6 +37691,18 @@ export interface components {
             /** Past Fleets */
             past_fleets: components["schemas"]["PastTargetFleet"][];
         };
+        /**
+         * TaskAction
+         * @enum {string}
+         */
+        TaskAction: "take" | "hand_back" | "done" | "cancel";
+        /** TaskActivityResponse */
+        TaskActivityResponse: {
+            /** Month */
+            month: string;
+            /** Scouts */
+            scouts: components["schemas"]["ScoutActivitySchema"][];
+        };
         /** TaskCommentRequest */
         TaskCommentRequest: {
             /** Body */
@@ -35841,6 +37758,26 @@ export interface components {
              * @default this_week
              */
             when?: string;
+        };
+        /** TaskDeliverySchema */
+        TaskDeliverySchema: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string | null;
+            /** Note */
+            note: string;
+            /** Report Id */
+            report_id: string | null;
+            structure: components["schemas"]["TaskStructureSchema"] | null;
+            timer: components["schemas"]["TaskTimerSchema"] | null;
         };
         /** TaskDetailResponse */
         TaskDetailResponse: {
@@ -35907,6 +37844,22 @@ export interface components {
             weight: string;
             /** When */
             when: string;
+        };
+        /** TaskListResponse */
+        TaskListResponse: {
+            /** Can Manage */
+            can_manage: boolean;
+            /** Can Take */
+            can_take: boolean;
+            /** Done */
+            done: components["schemas"]["TaskSchema"][];
+            /** Open */
+            open: components["schemas"]["TaskSchema"][];
+        };
+        /** TaskNoteRequest */
+        TaskNoteRequest: {
+            /** Note */
+            note: string;
         };
         /** TaskPreferencesPatch */
         TaskPreferencesPatch: {
@@ -36021,6 +37974,80 @@ export interface components {
             weight: string;
             /** When */
             when: string;
+        };
+        /** TaskSchema */
+        TaskSchema: {
+            /** Claim Lapses At */
+            claim_lapses_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Deliveries */
+            deliveries: components["schemas"]["TaskDeliverySchema"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Hidden Structure */
+            hidden_structure: boolean;
+            /** Id */
+            id: number;
+            /** Instructions */
+            instructions: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            structure: components["schemas"]["TaskStructureSchema"] | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** Taken By */
+            taken_by: string | null;
+            /** Taken By Me */
+            taken_by_me: boolean;
+            /** Urgency */
+            urgency: string;
+        };
+        /** TaskStructureSchema */
+        TaskStructureSchema: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "" | "reinforced" | "low_power" | "abandoned";
+            /** Id */
+            id: number;
+            /** Is Target */
+            is_target: boolean;
+            /** Name */
+            name: string;
+            /** Target Note */
+            target_note: string;
+            /** Type Name */
+            type_name: string;
+        };
+        /** TaskTimerSchema */
+        TaskTimerSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
         };
         /** TeamDetailResponse */
         TeamDetailResponse: {
@@ -36921,6 +38948,11 @@ export interface components {
             is_open?: boolean;
             /** Label */
             label: string;
+            /**
+             * Offer Count
+             * @default 0
+             */
+            offer_count?: number;
             /** Region */
             region: string;
         };
@@ -36968,6 +39000,8 @@ export interface components {
             freight_contract_alerts?: boolean | null;
             /** Freight Daily Summary */
             freight_daily_summary?: boolean | null;
+            /** Intel Task Alerts */
+            intel_task_alerts?: boolean | null;
             post_policy?: components["schemas"]["PublishingPolicy"] | null;
             /** Post Publisher Character Ids */
             post_publisher_character_ids?: number[] | null;
@@ -37025,6 +39059,16 @@ export interface components {
             freight_notifications_available?: boolean;
             /** Group Id */
             group_id: number;
+            /**
+             * Intel Task Alerts
+             * @default false
+             */
+            intel_task_alerts?: boolean;
+            /**
+             * Intel Task Alerts Available
+             * @default false
+             */
+            intel_task_alerts_available?: boolean;
             post_policy: components["schemas"]["PublishingPolicy"];
             /** Post Publishers */
             post_publishers: components["schemas"]["PublisherSchema"][];
@@ -37208,16 +39252,30 @@ export interface components {
              */
             can_schedule_fleets?: boolean;
             /**
+             * Can Seat Chief
+             * @default false
+             */
+            can_seat_chief?: boolean;
+            /**
              * Can Set Chief
              * @default false
              */
             can_set_chief?: boolean;
+            /**
+             * Can Volunteer Chief
+             * @default false
+             */
+            can_volunteer_chief?: boolean;
             chief?: components["schemas"]["CharacterRefSchema"] | null;
             /**
              * Chief Is Interim
              * @default false
              */
             chief_is_interim?: boolean;
+            /** Chief Offer Id */
+            chief_offer_id?: number | null;
+            /** Chief Volunteer From */
+            chief_volunteer_from?: string | null;
             /**
              * Chiefs
              * @default []
@@ -37602,6 +39660,15 @@ export interface components {
              * @default false
              */
             can_change_visibility?: boolean;
+            /**
+             * Condition
+             * @default
+             * @enum {string}
+             */
+            condition?: "" | "reinforced" | "low_power" | "abandoned";
+            /** Condition At */
+            condition_at?: string | null;
+            condition_by?: components["schemas"]["PilotRef"] | null;
             /** Corporation Id */
             corporation_id?: number | null;
             /**
@@ -37615,6 +39682,11 @@ export interface components {
             fitting?: string | null;
             /** Id */
             id: number;
+            /**
+             * Is Target
+             * @default false
+             */
+            is_target?: boolean;
             /** Last Confirmed At */
             last_confirmed_at?: string | null;
             last_confirmed_by?: components["schemas"]["PilotRef"] | null;
@@ -37642,6 +39714,14 @@ export interface components {
             system_id: number;
             /** System Name */
             system_name: string;
+            /**
+             * Target Note
+             * @default
+             */
+            target_note?: string;
+            /** Targeted At */
+            targeted_at?: string | null;
+            targeted_by?: components["schemas"]["PilotRef"] | null;
             /** Type Id */
             type_id: number;
             /** Type Name */
@@ -37845,6 +39925,17 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "approved" | "rejected" | "withdrawn";
+        };
+        /** UploadTargetOut */
+        UploadTargetOut: {
+            /** Content Type */
+            content_type: string;
+            /** Key */
+            key: string;
+            /** Size */
+            size: number;
+            /** Url */
+            url: string;
         };
         /** UpsertFittingBuyLineRequest */
         UpsertFittingBuyLineRequest: {
@@ -38811,7 +40902,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectCorporationApplicationRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -39705,6 +41800,262 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_get_reports_get_battle_reports: {
+        parameters: {
+            query?: {
+                mine?: boolean;
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportListItem"][];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_post_report_post_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BattleReportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportListItem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_get_report_get_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_delete_report_delete_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_patch_report_patch_battle_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BattleReportPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    battlereports_endpoints_post_rebuild_post_battle_report_rebuild: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BattleReportResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -40804,6 +43155,44 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_active_pilots_get_campaign_active_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignActivePilotsOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_manage_create_area: {
         parameters: {
             query?: never;
@@ -40933,6 +43322,18 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                offset?: number;
+                kind?: "battle" | "kills";
+                third_party?: boolean;
+                show?: ("ours" | "third_party" | "all") | null;
+                size?: "all" | "small" | "medium" | "large" | "huge";
+                with_alliance?: number[];
+                system?: number | null;
+                day?: string | null;
+                npsi?: boolean;
+                report?: boolean;
+                multi_system?: boolean;
+                sort?: "newest" | "isk" | "pilots";
             };
             header?: never;
             path: {
@@ -41020,6 +43421,56 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_battle_stats_get_campaign_battle_stats: {
+        parameters: {
+            query?: {
+                kind?: "battle" | "kills";
+                third_party?: boolean;
+                show?: ("ours" | "third_party" | "all") | null;
+                size?: "all" | "small" | "medium" | "large" | "huge";
+                with_alliance?: number[];
+                system?: number | null;
+                day?: string | null;
+                npsi?: boolean;
+                report?: boolean;
+                multi_system?: boolean;
+                sort?: "newest" | "isk" | "pilots";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleStatsOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     campaigns_endpoints_delete_battle_report_delete_campaign_battle_report: {
         parameters: {
             query?: never;
@@ -41054,6 +43505,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                battle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleReportLinkOut"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignBattleReportLinkOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
@@ -43064,6 +45581,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_get_structure_losses_get_campaign_structure_losses: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignStructureLossOut"][];
                 };
             };
             /** @description Forbidden */
@@ -56899,7 +59457,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReportResponse"];
+                    "application/json": components["schemas"]["SharedReportResponse"];
                 };
             };
             /** @description Bad Request */
@@ -57004,6 +59562,256 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_get_tasks_get_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskListResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_tasks_post_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTasksRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateTasksResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_get_activity_get_activity: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskActivityResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_task_action_post_task_action: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+                action: "take" | "hand_back" | "done" | "cancel";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    intel_endpoints_tasks_post_task_note_post_task_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -61401,6 +64209,661 @@ export interface operations {
             };
         };
     };
+    publishing_endpoints_get_approvals_get_approvals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalItemOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_connect_get_connect: {
+        parameters: {
+            query?: {
+                token?: string | null;
+            };
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_delete_credential_delete_credential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupTestOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_setup_get_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_put_setup_discord_put_setup_discord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordChannelsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_setup_test_post_setup_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupTestOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_status_get_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_submission_post_submission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionCreatedOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_my_submissions_get_my_submissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"][];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_approve_post_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_deny_post_deny: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_discard_post_discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_make_public_post_make_public: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_retry_post_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_uploaded_post_uploaded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     recruitment_router_get_corporation_forum_post: {
         parameters: {
             query?: never;
@@ -63650,7 +67113,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EveStructureTimerResponse"];
+                    "application/json": components["schemas"]["CreatedTimerResponse"];
                 };
             };
             /** @description Bad Request */
@@ -66469,6 +69932,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                tribe_group_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -66487,6 +69951,17 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -66714,6 +70189,72 @@ export interface operations {
                 "application/json": components["schemas"]["DiscordChiefActionRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChiefVolunteerSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                volunteer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -70290,7 +73831,7 @@ export interface operations {
             };
         };
     };
-    universe_router_confirm_structure: {
+    universe_endpoints_put_structure_condition_put_structure_condition: {
         parameters: {
             query?: never;
             header?: never;
@@ -70299,7 +73840,97 @@ export interface operations {
             };
             cookie?: never;
         };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureConditionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveredStructure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_router_confirm_structure: {
+        parameters: {
+            query?: {
+                task_id?: number | null;
+            };
+            header?: never;
+            path: {
+                structure_id: number;
+            };
+            cookie?: never;
+        };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveredStructure"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_put_structure_target_put_structure_target: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                structure_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StructureTargetRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

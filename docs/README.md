@@ -4,7 +4,7 @@ Every document under `docs/`, with its status. **Current** describes the code on
 
 When a plan ships, change its status here to historical and give it a header saying what shipped and what changed (see `docs/archive/plans/` for examples).
 
-Other entry points: the [root README](../README.md) (local setup, quickstart), [backend/README.md](../backend/README.md), [frontend/app/README.md](../frontend/app/README.md), [desktop/README.md](../desktop/README.md), [mobile/README.md](../mobile/README.md), [mcps/README.md](../mcps/README.md), [backend/campaigns/README.md](../backend/campaigns/README.md). Agent rules live in `.claude/rules/` (the source of truth; `.cursor/` is generated from it by `scripts/sync_agent_config.py`). Pull requests follow `.github/pull_request_template.md` (the issue they close or refer to, frontend, usability, backend and architecture reviews, Rust and new-pattern justifications, docs, the test plan), checked by `scripts/check_pull_request.py` and `scripts/verify_test_plan.py`; see `.claude/rules/pull-requests.md`. Issues use the forms in `.github/ISSUE_TEMPLATE/` and the type labels in `.github/labels.json`; significant features need a design or a person's sign-off (`scripts/check_issue.py`, `.claude/rules/issues.md`).
+Other entry points: the [root README](../README.md) (local setup, quickstart), [backend/README.md](../backend/README.md), [frontend/app/README.md](../frontend/app/README.md), [desktop/README.md](../desktop/README.md), [mobile/README.md](../mobile/README.md), [mcps/README.md](../mcps/README.md), [bot/README.md](../bot/README.md), [backend/campaigns/README.md](../backend/campaigns/README.md). Agent rules live in `.claude/rules/` (the source of truth; `.cursor/` is generated from it by `scripts/sync_agent_config.py`). Pull requests follow `.github/pull_request_template.md` (the issue they close or refer to, frontend, usability, backend and architecture reviews, Rust and new-pattern justifications, docs, the test plan), checked by `scripts/check_pull_request.py` and `scripts/verify_test_plan.py`; see `.claude/rules/pull-requests.md`. Issues use the forms in `.github/ISSUE_TEMPLATE/` and the type labels in `.github/labels.json`; significant features need a design or a person's sign-off (`scripts/check_issue.py`, `.claude/rules/issues.md`).
 
 ## Development setup
 
@@ -13,7 +13,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [developer_discord_setup.md](developer_discord_setup.md) | current | Discord application and test server for local development |
 | [developer_data_seeding.md](developer_data_seeding.md) | current | Seeding a dev database: users, roles, pilot features, reference data |
 | [runtime-profiles.md](runtime-profiles.md) | current | How the app runs locally vs in production |
-| [agent-ci-hooks.md](agent-ci-hooks.md) | current | `scripts/ci_local.py` (the CI checks a diff needs, run locally) and the Claude/Cursor hooks that run it before a push or pull request |
+| [agent-ci-hooks.md](agent-ci-hooks.md) | current | `scripts/ci_local.py` (the CI checks a diff needs, run locally) and the Claude/Cursor hooks (PR and issue checklists, issue claims, per-file lint) |
 | [testing/verification.md](testing/verification.md) | current | Showing a change works: the pull request's test plan, new tests that fail on the base branch, changed-line coverage, regression rules, where each check runs |
 | [testing/e2e.md](testing/e2e.md) | current | End-to-end tests: the seeded stack, personas, the smoke matrix, feature specs, CI and nightly runs |
 
@@ -27,6 +27,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |
+| [intel/tasks.md](intel/tasks.md) | current | Intel scouting tasks: flow, access, claim and task limits, Discord posts, structure hitlist and condition, admin setup |
 | [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [architecture/character-sync.md](architecture/character-sync.md) | current | Character ESI sync: per-section intervals and audiences, the paced scheduler, freshness tracking, the fanout/shadow/scheduled rollout |
@@ -34,6 +35,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/cached-aggregates.md](architecture/cached-aggregates.md) | current | Heavy aggregates: computed by Celery, read from the cache (`CachedRollup`), Redis-tolerant |
 | [mumble-architecture.md](mumble-architecture.md) | current | Fleet voice on Mumble: access rules, leases, sign-in, the voice service and its Redis contract |
 | [campaigns/ally-fleets.md](campaigns/ally-fleets.md) | current | Allied FCs scheduling fleets for a campaign: who may, pings, live audience, auto-cancel, SRP |
+| [campaigns/timeline.md](campaigns/timeline.md) | current | The Overview's timeline of phases and the first-visit notice, set in Settings › Basics |
 | [architecture/monitoring.md](architecture/monitoring.md) | current | Website error monitoring: the browser Sentry tunnel (`/api/relay`), what the SDK filters and why, the opaque user id |
 | [architecture/deploys.md](architecture/deploys.md) | current | Production deploys without downtime: `docker rollout`, the Traefik `edge` proxy, healthchecks, migration rules |
 | [architecture/nav-click-latency-plan.md](architecture/nav-click-latency-plan.md) | current | Faster nav clicks: gates cache, parallel backend calls, Campaigns and Fleets skeletons, and what was measured |
@@ -44,6 +46,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [industry/planner-facilities.md](industry/planner-facilities.md) | current | Planner facilities from reported structures and their scanned fits: bonuses, taxes, FW bonus, which structure runs a job |
 | [capabilities/capability-engine-design.md](capabilities/capability-engine-design.md) | current | Character capability engine: computed skill requirements per doctrine fitting, the fit check, readiness, accounts, SDE updates |
 | [fleet-ships-and-refits.md](fleet-ships-and-refits.md) | current | Fleet ship lists, refits and in-game fittings |
+| [fleets/battle-reports.md](fleets/battle-reports.md) | current | Battle reports at /brs: sources, limits, the build, named sides, API |
 | [fleets/fleet-on-alt.md](fleets/fleet-on-alt.md) | current | Running a fleet on an alt: the start finds the boss character, the main stays the FC, public pages show only the alt |
 | [fleets/invite-rsvp.md](fleets/invite-rsvp.md) | current | Answering a fleet invite: I'm available / I'm not available buttons, the 10-minute sign-up link with no login, High/Medium/Low confidence |
 | [fleets/mining-tracking.md](fleets/mining-tracking.md) | current | Mining fleets: Track mining, per-stint ESI ledger readings (start, every 15 minutes, end), results per pilot on the Mining tab |
@@ -53,9 +56,11 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/tribe-publishing.md](tribes/tribe-publishing.md) | current | Tribe groups publishing posts, fleets and Discord events: rules, data, permissions, API |
 | [tribes/group-fleet-roundup.md](tribes/group-fleet-roundup.md) | current | Daily 5-day roundup of a group's fleets, and forwarding group fleet posts to a corporation's own Discord |
 | [tribes/tribe-invitations.md](tribes/tribe-invitations.md) | current | Chiefs inviting pilots to a tribe group: Discord DM, join without review, API |
-| [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, Help wanted, volunteers the executor appoints |
+| [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, chief seats on the Members tab, the 30-day rule, volunteers the executor appoints |
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
+| [tribes/moving-groups.md](tribes/moving-groups.md) | current | Moving groups to another tribe (move_tribe_groups): what stays on the group, tribe roles, the Combat move, undoing it |
 | [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
+| [applications/rejection-reasons.md](applications/rejection-reasons.md) | current | Corporation applications: why a reviewer denied one, recruiters only; the applicant's notice points to other corporations |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |
 | [exits/exit-flow-plan.md](exits/exit-flow-plan.md) | historical | Corporation exit flow (#3198): the build plan |
@@ -83,16 +88,27 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [auth/discord-groups-verification.md](auth/discord-groups-verification.md) | current | Live Discord sync verification playbook |
 | [auth/agent-discord-access.md](auth/agent-discord-access.md) | current | Claude reading and posting in Discord through the backend's MCP endpoint: keys, tools, post targets, audit |
 | [auth/agent-esi-access.md](auth/agent-esi-access.md) | current | Claude calling ESI as any character (or granted ones) through the backend's MCP endpoint: grants, tools, limits, audit |
+| [auth/agent-pilot-sign-in.md](auth/agent-pilot-sign-in.md) | current | Pilots connecting Claude to their own account: OAuth 2.1 sign-in, tools by role, the permission matrix, tokens, kill switches |
 | [auth/agent-reddit-access.md](auth/agent-reddit-access.md) | current | Claude reading allowed subreddits, posts and comments through the backend's MCP endpoint: tools, allowlist, limits, audit |
+| [auth/agent-media-access.md](auth/agent-media-access.md) | current | Agents reviewing member media and drafting posts through the media MCP tools; never approving or publishing |
 
 ## Operations
 
 | Document | Status | About |
 | --- | --- | --- |
+| [operations/infrastructure-overview.md](operations/infrastructure-overview.md) | current | The system on one page: the sites pilots reach, the layers on the host, the outside services we depend on and what breaks when each is down |
+| [operations/production-host.md](operations/production-host.md) | current | What runs on the production server and where: nginx, `edge`, the Compose services, the host MariaDB, the deploy gate, host scheduled jobs, monitoring, rebuild order |
+| [operations/maintenance.md](operations/maintenance.md) | current | Routine upkeep: what runs on its own, weekly, monthly and quarterly checks, reboots, image pinning and upgrades |
+| [operations/access-and-secrets.md](operations/access-and-secrets.md) | current | Access by role, where each kind of secret lives, rotation, and the offboarding checklist |
 | [operations/backups.md](operations/backups.md) | current | Database backups and point-in-time recovery: what is protected, how it works, monitoring, limits, who holds the keys |
-| [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, Plane Postgres, validation checklist |
+| [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, validation checklist |
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
+| [operations/reversibility.md](operations/reversibility.md) | current | What each production action takes to undo (read, re-sync, restore, never), and when a person has to approve; used by the `task-handoff` skill |
+| [operations/incident-response.md](operations/incident-response.md) | current | Incident response: severities, roles, the steps from noticing to review, and first moves for the incidents we expect |
+| [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (RPO and RTO per system, agreed for the site and database), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
+| [media/README.md](media/README.md) | current | Member videos to YouTube and screenshots to Instagram: submit, spec check, agent review, superuser approval, the publishing setup page |
+| [media/member-uploads-design.md](media/member-uploads-design.md) | historical | The design behind member media publishing: quality gates, retention, ownership, cost, risks |
 
 ## Desktop app
 

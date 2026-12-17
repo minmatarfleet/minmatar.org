@@ -1,7 +1,7 @@
 import { expect, userEvent, within, waitFor } from 'storybook/test'
 import CandidateFleetCard from '@components/blocks/CandidateFleetCard.astro'
 import {
-    candidate_fleet, candidate_fleet_training, candidate_fleet_no_objective, candidate_fleet_long_fc,
+    candidate_fleet, candidate_fleet_training, candidate_fleet_no_objective, candidate_fleet_long_fc, candidate_fleet_in_fleet,
 } from '../../../fixtures/features/fleets'
 
 // Entrance animations (up to ~1s of delay plus duration) start at opacity 0, so wait for them to settle before asserting visibility.
@@ -16,8 +16,8 @@ export default {
         docs: {
             description: {
                 component: [
-                    'One fleet the pilot could have died in, offered by the SRP wizard once a killmail is pasted (`/srp/`, through KillmailBreakdown). The card shows the fleet type as a corner icon, the FC with corporation, the start time and an Objective button that opens the fleet objective. Clicking the card loads the SRP form for that fleet into the wizard.',
-                    'The scenarios show a strategic fleet with an objective, a training fleet, a fleet with no objective, a long FC name, and the click that opens the SRP form.',
+                    'One fleet the pilot could have died in, offered by the SRP wizard once a killmail is pasted (`/srp/`, through KillmailBreakdown). The card shows the fleet type as a corner icon, the FC with corporation, the start time and an Objective button that opens the fleet objective. Clicking the card loads the SRP form for that fleet into the wizard. A fleet the pilot\'s account was tracked in is tagged "You were in this fleet" and listed first.',
+                    'The scenarios show a strategic fleet with an objective, a training fleet, a fleet with no objective, a long FC name, a fleet the pilot was in, and the click that opens the SRP form.',
                 ].join('\n\n'),
             },
         },
@@ -40,6 +40,7 @@ export const StrategicWithObjective = {
         const canvas = within(canvasElement)
         await settle(() => expect(canvas.getByRole('heading', { name: /Fleet 9390/ })).toBeVisible())
         await settle(() => expect(canvas.getByText("Kel'dar Atram")).toBeVisible())
+        await expect(canvas.queryByText('You were in this fleet')).toBeNull()
         await expect(canvasElement.querySelector('[data-tippy-content="Strategic fleet"]')).not.toBeNull()
         // The Objective button fades in on card hover (opacity 0 until then), so it is in the DOM but not visible here.
         await expect(canvas.getByRole('button', { name: 'Objective' })).toBeInTheDocument()
@@ -62,6 +63,13 @@ export const NoObjective = {
         const canvas = within(canvasElement)
         await expect(canvas.queryByRole('button', { name: 'Objective' })).toBeNull()
         await settle(() => expect(canvas.getByRole('heading', { name: /Fleet 9394/ })).toBeVisible())
+    },
+}
+
+export const PilotWasInFleet = {
+    args: { fleet: candidate_fleet_in_fleet },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await settle(() => expect(within(canvasElement).getByText('You were in this fleet')).toBeVisible())
     },
 }
 

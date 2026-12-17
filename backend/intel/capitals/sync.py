@@ -85,10 +85,18 @@ def _increment(run_: _Run, target: CapitalTarget, today: date) -> bool:
     Progress is saved month by month: a gap longer than one run's budget
     carries on instead of starting over. A first of the month in
     ``synced_on`` means the month before is done, so a run that stops there
-    doesn't read it again instead of this one.
+    doesn't read it again instead of this one. A first of this month may
+    also be a full run on the 1st, so the month before is read again, after
+    this one.
     """
     this_month = today.replace(day=1)
     synced = target.synced_on
+    if synced == this_month:
+        if not run_.attempt(read_month, target, this_month):
+            return False
+        target.synced_on = today
+        target.save(update_fields=["synced_on"])
+        return run_.attempt(read_month, target, previous_month(this_month))
     if synced and synced.day == 1:
         month = synced
     else:

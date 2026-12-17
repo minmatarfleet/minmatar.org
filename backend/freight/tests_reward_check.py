@@ -362,6 +362,9 @@ class RewardCheckApiTests(RewardCheckBase):
         public_data = patch("eveonline.signals.update_character_public_data")
         public_data.start()
         self.addCleanup(public_data.stop)
+        # An earlier test's feature cache could expire between the warm-up
+        # and the counted request: start each test with an empty one.
+        clear_feature_cache()
         self.addCleanup(clear_feature_cache)
         self.hauler = User.objects.create(username="hauler")
         make_hauler(self.hauler)

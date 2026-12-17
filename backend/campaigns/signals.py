@@ -18,7 +18,9 @@ And keeps the campaign's deployment theater in the feed current
 
 And cancels an allied FC's pending fleets once they can't host them: their
 FC role is removed (the Discord sync included) or the campaign is over
-(``fleets.helpers.ally_fleets.cancel_orphaned_ally_fleets``).
+(``fleets.helpers.ally_fleets.cancel_orphaned_ally_fleets``), and refreshes
+the alliance #schedule when a campaign's status or disclosure changes, since
+allied fleets without an audience are listed there only while it runs.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ import logging
 from django.db import transaction
 from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 from campaigns.helpers import ensure_default_arc, fill_system_name_from_feed
 from campaigns.models import (
@@ -217,6 +220,44 @@ def role_member_removed(sender, instance: CampaignRoleMember, **kwargs):
     )
     if campaign_id is not None:
         _cancel_orphaned_after_commit(campaign_id)
+
+
+@receiver(
+    pre_save, sender=Campaign, dispatch_uid="campaigns_schedule_fields_before"
+)
+def remember_schedule_fields(sender, instance: Campaign, **kwargs):
+    instance.schedule_fields_before = (
+        Campaign.objects.filter(pk=instance.pk)
+        .values_list("status", "undisclosed")
+        .first()
+        if instance.pk
+        else None
+    )
+
+
+@receiver(
+    post_save, sender=Campaign, dispatch_uid="campaigns_alliance_schedule"
+)
+def campaign_alliance_schedule(sender, instance: Campaign, created, **kwargs):
+    """Allied fleets without an audience are on the alliance #schedule only
+    while their campaign runs and is disclosed
+    (``fleets.helpers.ally_fleets.on_schedule_without_audience``): refresh
+    it when the status or disclosure changes."""
+    before = getattr(instance, "schedule_fields_before", None)
+    if created or before is None:
+        return
+    if tuple(before) == (instance.status, instance.undisclosed):
+        return
+    if instance.ally_fleet_audience_id is not None:
+        return
+    if not EveFleet.objects.filter(
+        campaign=instance, ally_fleet=True, start_time__gte=timezone.now()
+    ).exists():
+        return
+    # pylint: disable-next=import-outside-toplevel
+    from fleets.tasks import queue_fleet_schedule_refresh
+
+    queue_fleet_schedule_refresh()
 
 
 @receiver(

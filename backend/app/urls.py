@@ -26,9 +26,12 @@ from authentication import UnauthorizedError
 from tech.testdata import setup_test_data
 from tech.router import router as tech_router
 
+from agent_access import oauth_views
 from agent_access.views import (
     esi_mcp_endpoint,
     mcp_endpoint,
+    media_mcp_endpoint,
+    pilot_mcp_endpoint,
     reddit_mcp_endpoint,
 )
 
@@ -58,6 +61,7 @@ from referrals.router import router as referrals_router
 from reminders.router import router as reminders_router
 from srp.router import router as srp_router
 from structures.router import router as structures_router
+from universe.endpoints import router as universe_structures_router
 from universe.router import router as universe_router
 from users.router import router as users_router
 from users.eve_views import eve_mobile_sso_complete
@@ -72,11 +76,13 @@ from reddit.router import router as reddit_router
 from recruitment.router import router as recruitment_router
 from surveys.router import router as surveys_router
 from campaigns.router import router as campaigns_router
+from battlereports.router import router as battlereports_router
 from capabilities.endpoints import router as training_router
 from intel.router import router as intel_router
 from manage_hub.router import router as manage_router
 from taskboard.router import router as tasks_router
 from exits.router import router as exits_router
+from publishing.endpoints import router as publishing_router
 from esi_health.router import router as esi_health_router
 
 api = NinjaAPI(title="Minmatar Fleet API", version="1.0.0")
@@ -96,6 +102,7 @@ api.add_router("blog", posts_router)
 api.add_router("combatlog", combatlog_router)
 api.add_router("moons", moons_router)
 api.add_router("universe/", universe_router)
+api.add_router("universe/structures", universe_structures_router)
 api.add_router("moon_paste", moons_paste_router)
 api.add_router("market", market_router)
 api.add_router("industry", industry_router)
@@ -116,11 +123,13 @@ api.add_router("reddit", reddit_router)
 api.add_router("recruitment", recruitment_router)
 api.add_router("surveys", surveys_router)
 api.add_router("campaigns", campaigns_router)
+api.add_router("brs", battlereports_router)
 api.add_router("training", training_router)
 api.add_router("intel", intel_router)
 api.add_router("manage", manage_router)
 api.add_router("tasks", tasks_router)
 api.add_router("exits", exits_router)
+api.add_router("publishing", publishing_router)
 api.add_router("voice", voice_router)
 api.add_router("esi-health", esi_health_router)
 
@@ -156,6 +165,40 @@ urlpatterns = [
         "api/agent/reddit/mcp",
         reddit_mcp_endpoint,
         name="agent_reddit_mcp",
+    ),
+    path(
+        "api/agent/media/mcp",
+        media_mcp_endpoint,
+        name="agent_media_mcp",
+    ),
+    path("api/agent/mcp", pilot_mcp_endpoint, name="agent_pilot_mcp"),
+    path(
+        ".well-known/oauth-protected-resource/api/agent/mcp",
+        oauth_views.protected_resource_metadata,
+        name="agent_oauth_resource_metadata",
+    ),
+    path(
+        ".well-known/oauth-protected-resource",
+        oauth_views.protected_resource_metadata,
+    ),
+    path(
+        ".well-known/oauth-authorization-server",
+        oauth_views.authorization_server_metadata,
+        name="agent_oauth_metadata",
+    ),
+    path(
+        "api/agent/oauth/register",
+        oauth_views.register,
+        name="agent_oauth_register",
+    ),
+    path(
+        "api/agent/oauth/authorize",
+        oauth_views.authorize,
+        name="agent_oauth_authorize",
+    ),
+    path("api/agent/oauth/token", oauth_views.token, name="agent_oauth_token"),
+    path(
+        "api/agent/oauth/revoke", oauth_views.revoke, name="agent_oauth_revoke"
     ),
     path("api/", api.urls),
     path("admin/login/", discord_login, name="discord_login_override"),

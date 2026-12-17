@@ -33,7 +33,7 @@ def get_coordination(request, slug: str, guild_id: str = ""):
         return denied
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     server_id = int(guild_id) if guild_id.isdigit() else None
     if server_id and not coordination.is_bot_server(server_id):
         server_id = None

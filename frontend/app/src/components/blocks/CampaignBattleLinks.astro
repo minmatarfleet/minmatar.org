@@ -1,0 +1,74 @@
+---
+/**
+ * A battle row's links: "View ›" opens its /brs battle report, made from
+ * the battle's systems and time the first time anyone opens it (with sides
+ * named from the campaign's parties), and, on a coordinator's report,
+ * Remove.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { battle_report_path, remove_report_dialog_call } from '@helpers/campaign_battles'
+
+interface Props {
+    battle:             CampaignBattle;
+    campaign_slug:      string;
+    partial_url?:       string;
+    target?:            string;
+    [propName: string]: any;
+}
+
+const {
+    battle,
+    campaign_slug,
+    partial_url = '',
+    target = '',
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<span class:list={['[ campaign-battle-links ]', Astro.props.class]} {...attributes}>
+    <a
+        class="[ campaign-battle-links__view ]"
+        href={translatePath(battle_report_path(battle, campaign_slug))}
+        aria-label={t('campaigns.battles.view_report_label').replace('~NAME', battle.solar_system_name || t('campaigns.battles.report'))}
+    >{t('campaigns.battles.view_report')}</a>
+    {partial_url && battle.can_remove &&
+        <Button type="button" size="sm" color="transparent" narrow
+            x-data="{}"
+            x-on:click.prevent={remove_report_dialog_call(battle, t, partial_url, target)}
+        >{t('campaigns.battles.remove')}</Button>
+    }
+</span>
+
+<style lang="scss">
+    .campaign-battle-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-3xs) var(--space-2xs);
+    }
+
+    .campaign-battle-links__view {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--space-m);
+        color: var(--foreground);
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        white-space: nowrap;
+        text-decoration: none;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
+            text-decoration: underline;
+        }
+    }
+</style>

@@ -26,7 +26,7 @@ def draft_commander_order(request, slug: str):
     """Write the order from the week plan and keep it as a draft."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     campaign.commander_order_text = plan.draft_commander_order(campaign)
     campaign.commander_order_set_at = timezone.now()
     campaign.commander_order_is_draft = True

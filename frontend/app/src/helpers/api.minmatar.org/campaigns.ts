@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignWar, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleReportLink, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -136,10 +136,79 @@ export async function get_campaign_war(slug:string, access_token:string | false 
     })
 }
 
-export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50) {
-    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?limit=${limit}`, {
+/** The Battles tab's filters, as `GET /battles` and `GET /battles/stats` take them. */
+export type CampaignBattleFilters = {
+    /** "battle" (the default): five or more pilots a side; "kills": our smaller fights. */
+    kind?:          CampaignBattle['kind'];
+    /** "ours" (the default), "third_party" (never counted) or "all". */
+    show?:          'ours' | 'third_party' | 'all';
+    /** A tier by ISK we destroyed and those above it. */
+    size?:          'all' | 'small' | 'medium' | 'large' | 'huge';
+    /** Fought with any of these ally alliances. */
+    with_alliance?: number[];
+    system?:        number | null;
+    /** An EVE date, YYYY-MM-DD. */
+    day?:           string | null;
+    npsi?:          boolean;
+    report?:        boolean;
+    multi_system?:  boolean;
+    sort?:          'newest' | 'isk' | 'pilots';
+}
+
+type CampaignBattlesQuery = CampaignBattleFilters & {
+    /** Also list third parties' fights in the campaign's area (the old `show=all`). */
+    third_party?:   boolean;
+    /** Rows to skip: a full page means there may be more. */
+    offset?:        number;
+}
+
+/** The query string for `filters`, leaving out the API's defaults. */
+export function battle_filter_params(filters: CampaignBattleFilters, params = new URLSearchParams()): URLSearchParams {
+    if (filters.kind && filters.kind !== 'battle') params.set('kind', filters.kind)
+    if (filters.show && filters.show !== 'ours') params.set('show', filters.show)
+    if (filters.size && filters.size !== 'all') params.set('size', filters.size)
+    for (const alliance_id of filters.with_alliance ?? []) params.append('with_alliance', String(alliance_id))
+    if (filters.system) params.set('system', String(filters.system))
+    if (filters.day) params.set('day', filters.day)
+    if (filters.npsi) params.set('npsi', 'true')
+    if (filters.report) params.set('report', 'true')
+    if (filters.multi_system) params.set('multi_system', 'true')
+    if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
+    return params
+}
+
+/** Without `query` the API's defaults: battles only, ours only, the first page. */
+export async function get_campaign_battles(slug:string, access_token:string | false = false, limit:number = 50, query:CampaignBattlesQuery = {}) {
+    const params = battle_filter_params(query, new URLSearchParams({ limit: String(limit) }))
+    if (query.third_party && !query.show) params.set('show', 'all')
+    if (query.offset) params.set('offset', String(query.offset))
+    return await api_request<CampaignBattle[]>(`${API_ENDPOINT}/${slug}/battles?${params}`, {
         token: access_token,
         error: 'Error fetching campaign battles',
+    })
+}
+
+/** The Battles tab's header for the battles `filters` show: counts, ISK, largest, per day and facets. */
+export async function get_campaign_battle_stats(slug:string, access_token:string | false = false, filters:CampaignBattleFilters = {}) {
+    return await api_request<CampaignBattleStats>(`${API_ENDPOINT}/${slug}/battles/stats?${battle_filter_params(filters)}`, {
+        token: access_token,
+        error: 'Error fetching campaign battle stats',
+    })
+}
+
+export async function get_campaign_structure_losses(slug:string, access_token:string | false = false, limit:number = 3, offset:number = 0) {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (offset) params.set('offset', String(offset))
+    return await api_request<CampaignStructureLoss[]>(`${API_ENDPOINT}/${slug}/structure-losses?${params}`, {
+        token: access_token,
+        error: 'Error fetching campaign structure losses',
+    })
+}
+
+export async function get_campaign_active_pilots(slug:string, access_token:string | false = false) {
+    return await api_request<CampaignActivePilots>(`${API_ENDPOINT}/${slug}/active-pilots`, {
+        token: access_token,
+        error: 'Error fetching campaign active pilots',
     })
 }
 
@@ -149,6 +218,18 @@ export async function add_campaign_battle_report(slug:string, access_token:strin
         token: access_token,
         body: { url },
         error: 'Error adding campaign battle report',
+    })
+}
+
+/**
+ * A battle's /brs report: made from the battle's systems and time on first
+ * open. Throws with cause 403 when it doesn't exist yet and the pilot may not
+ * make reports, 404 for a battle not in the campaign.
+ */
+export async function open_campaign_battle_report(slug:string, access_token:string, battle_id:number) {
+    return await api_request<CampaignBattleReportLink>(`${API_ENDPOINT}/${slug}/battles/${battle_id}/report`, {
+        method: 'POST',
+        token: access_token,
     })
 }
 

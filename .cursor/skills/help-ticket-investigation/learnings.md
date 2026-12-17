@@ -25,6 +25,48 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-17 — Closing rule: close when truly solved, never early
+
+**Category:** pulse.technology (one ticket closed on the maintainer's word)
+**Verdict:** closed
+**Discord:** closing notice only
+
+**Symptom vs cause:** A tribe-access ticket had its explanation and auto-close notice, then a maintainer posted a message with no text (a reply to a message the bot can't see). The loop treated it as a new post and left the ticket open for a day waiting on a decision. The maintainer confirmed it should close and asked for a clear rule.
+**Durable rule:** close when all four "truly solved" checks hold (delivered, nothing pending on a person, the opener is done, not flagged); an empty message from a maintainer doesn't reset the clock. The auto-close notice promises 24 hours, so close at 24, not earlier.
+**Skill update:** added "Closing: only when truly solved" under Discord reply.
+
+## 2026-12-17 — Hourly triage: corp Reddit posts not seen; SRP refused on a coalition-run fleet
+
+**Category:** pulse.technology (three tickets; one follow-up had no text and got no reply)
+**Verdict:** clarify (Reddit, pending the opener's answers); needs-decision (SRP)
+**Discord:** facts and questions in the Reddit thread; issue link in the SRP thread; both with the auto-close notice
+**PR:** skill-only
+**Symptom vs cause:** (1) A corp said its Reddit recruitment posts were being removed. The alliance account's posts for that corp stopped appearing in the subreddit in mid-November while other corps' December posts were up; whether its slots posted, reminded the CEO or never came up needs the `RedditPost` rows. (2) A maintainer added that the refused late joiner's fleet was run by a coalition FC. Fleet members are read with the boss's ESI token, so a boss the site has no token for freezes the member list and refuses every later joiner (#3599).
+**Durable rule:** Read Reddit itself (reddit MCP) before the site's rotation records, and check whether the corp's title and text have changed recently: unchanged posts are the maintainer's leading suspect for removals. For not-in-fleet SRP refusals, ask who held fleet boss.
+**Gap:** no `production_readonly` alias again (no pipenv or read-only credentials in the scheduled environment), so no ticket bodies, Reddit slot rows or fleet rows were read.
+**Skill update:** added the Reddit-posts-not-seen row; extended the SRP not-in-fleet row with the boss-token case.
+
+## 2026-12-16 — Morning triage: tribe access after a corp move; SRP refused for a late joiner
+
+**Category:** pulse.technology (two tickets; the maintainer's note-to-self ticket skipped)
+**Verdict:** clarify (both)
+**Discord:** explanation in each thread, with the auto-close notice
+**PR:** skill-only
+**Symptom vs cause:** (1) A pilot lost a tribe group after changing corps. Offboard inactivates open memberships whenever the account loses `tribes.apply`; a direct move between FL33T/BUILD corps keeps them, but time outside (NPC corp, or a corp not yet in the alliance) drops them for good. Applying again resets the row to pending. (2) A pilot who joined a fleet late and died soon after was refused SRP as not in fleet. Members are read only while the fleet instance is open, every 30 seconds; a late joiner can miss every read.
+**Durable rule:** A lost tribe membership after a corp move is re-applied, not restored. A late-join SRP refusal has no form override; send the pilot to the FC or SRP team, and ask whether full-fight pilots were refused too before suspecting tracking.
+**Gap:** this run had no `production_readonly` alias (no pipenv or read-only credentials in the environment), so neither account nor fleet could be checked; both replies said so and asked the opener to report back.
+**Skill update:** added the tribe-access-after-corp-move row; extended the SRP not-in-fleet row with the late-join cases.
+
+## 2026-12-14 — Morning triage: voice picker vs Discord servers list
+
+**Category:** pulse.technology (follow-up on the 2026-12-13 voice options ticket; the maintainer's note-to-self ticket with active collaborators skipped)
+**Verdict:** clarify
+**Discord:** one reply explaining where the picker's choices come from and how an admin adds the other server, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** After the auto-close notice, a maintainer asked in-thread why the faction warfare Discord server, which is in the Discord servers table, isn't in the fleet Voice picker. The picker reads only active `FleetVoiceOption` rows (`GET /fleets/voice-options`); `DiscordGuild` rows are never consulted. An admin adds a `discord` option with that server's `discord_guild_id` and invite `link`; `voice_channels()` then lists its voice channels and `ping_voice()` links them across servers. Production data was not reachable this run (no read-only credentials, no pipenv); none was needed.
+**Durable rule:** a "why isn't X in this list" question from a maintainer is a clarify: name the model the list really reads and the admin row that adds X.
+**Skill update:** fleet voice options row now says `DiscordGuild` rows don't feed the picker and a guild id works across servers.
+
 ## 2026-12-13 — Morning triage: fleet voice options
 
 **Category:** pulse.technology (one new ticket; non-technology tickets and the maintainer's note-to-self skipped)
@@ -657,7 +699,7 @@ do not duplicate it — one clarifying clause at most.
 **Discord:** fix + PR URL
 **PR:** fix+skill
 **Symptom vs cause:** A group roster listed primary characters to every alliance member. Decision: a per-group flag. Members and managers see names; everyone else sees a count of blurred placeholders.
-**Durable rule:** `TribeGroup.roster_hidden`. Do not return names in the roster, showcase, or group-chief payload for viewers who fail `user_can_view_group_roster`.
+**Durable rule:** `TribeGroup.roster_hidden`. Do not return names in the roster or showcase for viewers who fail `user_can_view_group_roster`. (Changed Dec 2026 by the alliance leader's decision: the group's chiefs are always named, so pilots know who to ask.)
 **Skill update:** rewrote the hide-roster row.
 
 ## 2026-09-30 — Open technology threads (batch)

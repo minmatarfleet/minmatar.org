@@ -711,6 +711,9 @@ export interface CorporationApplicationDetails {
     created_at:     Date;
     updated_at:     Date;
     characters:     Character[];
+    /** Reviewers only; null for the applicant and for undecided applications (#3539). */
+    rejection_reason?: string | null;
+    rejection_note?:   string | null;
 }
 
 export interface Character {
@@ -968,6 +971,10 @@ export interface FleetUsers {
 }
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
+// A new timer or a delivered structure also says whether its intel task took it.
+export type CreatedStructureTimer = ApiResponse<'CreatedTimerResponse'>
+export type DeliveredStructure = ApiResponse<'DeliveredStructure'>
+export type UniverseStructureReported = ApiResponse<'StructureReportResponse'>
 export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
 export type StructurePing = ApiResponse<'EveStructurePingResponse'>
@@ -2505,6 +2512,11 @@ export interface CampaignDetail {
     standing_fleet_boss:        string | null;
     features:                   CampaignFeatures;
     paused_at:                  string | null;
+    /** The Overview's timeline, oldest first (empty: the plain dates). Absent from older backends. */
+    phases?:                    CampaignPhase[];
+    /** The notice the Overview shows each visitor once (empty: none). */
+    notice_title?:              string;
+    notice_md?:                 string;
 }
 
 export interface CampaignWeekTarget {
@@ -2849,6 +2861,7 @@ export type IntelReport = Omit<ApiResponse<'ReportResponse'>, 'kind' | 'summary'
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
 }
+export type IntelSharedReport = IntelReport & Pick<ApiResponse<'SharedReportResponse'>, 'task_linked'>
 export type IntelPreview = Omit<ApiResponse<'PreviewResponse'>, 'kind' | 'summary'> & {
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
@@ -3011,12 +3024,19 @@ export type CampaignTimer = ApiResponse<'CampaignTimerOut'>
 export type CampaignWar = ApiResponse<'CampaignWarOut'>
 export type CampaignSideAlliance = ApiResponse<'CampaignSideAllianceOut'>
 export type CampaignBattle = ApiResponse<'CampaignBattleOut'>
+export type CampaignBattleReportLink = ApiResponse<'CampaignBattleReportLinkOut'>
+export type CampaignBattleStats = ApiResponse<'CampaignBattleStatsOut'>
+export type CampaignBattleDay = ApiResponse<'CampaignBattleDayOut'>
+export type CampaignStructureLoss = ApiResponse<'CampaignStructureLossOut'>
+export type CampaignActivePilots = ApiResponse<'CampaignActivePilotsOut'>
 export type CampaignSettingsSystem = ApiResponse<'SettingsSystemOut'>
 export type CampaignCreate = ApiRequest<'CampaignCreateRequest'>
 export type CampaignSettingsPatch = ApiRequest<'CampaignPatchRequest'>
 export type CampaignPayoutCodes = ApiResponse<'PayoutCodesOut'>
 export type CampaignPayoutCode = ApiResponse<'PayoutCodeOut'>
 export type CampaignPayoutCodePut = ApiRequest<'PayoutCodeRequest'>
+export type CampaignPhase = ApiResponse<'CampaignPhaseOut'>
+export type CampaignPhaseInput = ApiRequest<'CampaignPhaseIn'>
 
 // Manage hub (/api/manage)
 export type ManageSummary = ApiResponse<'ManageSummaryResponse'>
@@ -3112,6 +3132,17 @@ export type StagingLocation = ApiResponse<'StagingLocation'>
 export type Stagings = ApiResponse<'Stagings'>
 export type StructureLocationUsers = ApiResponse<'LocationUsers'>
 export type UniverseStructure = ApiResponse<'UniverseStructure'>
+export type UniverseStructureTarget = ApiRequest<'StructureTargetRequest'>
+export type UniverseStructureCondition = ApiRequest<'StructureConditionRequest'>
+/** The intel tasks board (/intel/tasks/). */
+export type IntelTask = ApiResponse<'TaskSchema'>
+export type IntelTaskList = ApiResponse<'TaskListResponse'>
+export type IntelTaskDelivery = ApiResponse<'TaskDeliverySchema'>
+export type IntelTaskAction = ApiRequest<'TaskAction'>
+export type IntelTaskCreate = ApiRequest<'CreateTasksRequest'>
+export type IntelTaskCreated = ApiResponse<'CreateTasksResponse'>
+export type IntelTaskActivity = ApiResponse<'TaskActivityResponse'>
+
 export type UniverseStructureList = ApiResponse<'UniverseStructureList'>
 export type UniverseStructureMatch = ApiResponse<'StructureMatchResponse'>
 export type UniverseStructureReport = ApiRequest<'StructureReportRequest'>
@@ -3144,3 +3175,24 @@ export type CapitalTarget = ApiResponse<'TargetSchema'>
 export type CapitalPilotList = ApiResponse<'PilotListResponse'>
 export type CapitalPilot = ApiResponse<'PilotSchema'>
 export type CapitalCheck = ApiResponse<'CheckResponse'>
+
+// Battle reports at /brs (#3570).
+export type BattleReport = ApiResponse<'BattleReportResponse'>
+export type BattleReportSide = ApiResponse<'BattleReportSide'>
+export type BattleReportListItem = ApiResponse<'BattleReportListItem'>
+export type BattleReportCreate = ApiRequest<'BattleReportCreateRequest'>
+export type BattleReportPatch = ApiRequest<'BattleReportPatchRequest'>
+
+// Member media publishing (#3607): /api/publishing
+export type PublishingStatus = ApiResponse<'StatusOut'>
+export type PublishingSubmissionRequest = ApiRequest<'SubmissionIn'>
+export type PublishingSubmissionCreated = ApiResponse<'SubmissionCreatedOut'>
+export type PublishingUploadTarget = ApiResponse<'UploadTargetOut'>
+export type PublishingSubmission = ApiResponse<'SubmissionOut'>
+export type PublishingApprovalItem = ApiResponse<'ApprovalItemOut'>
+export type PublishingReview = ApiResponse<'ReviewOut'>
+export type PublishingCopy = ApiRequest<'CopyIn'>
+export type PublishingDone = ApiResponse<'DoneOut'>
+export type PublishingSetup = ApiResponse<'SetupOut'>
+export type PublishingSetupStep = ApiResponse<'SetupStepOut'>
+export type PublishingSetupTest = ApiResponse<'SetupTestOut'>

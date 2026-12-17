@@ -83,18 +83,10 @@ class PullRequestBodyTest(unittest.TestCase):
 class GateTest(unittest.TestCase):
     def setUp(self):
         self.hooks = _load("agent_hooks")
-        self.ci = mock.patch.object(
-            self.hooks, "_ci", return_value=(False, "FAIL backend-tests")
-        )
         self.body = mock.patch.object(
             self.hooks, "_check_body", return_value=(True, "")
         )
-        self.plan = mock.patch.object(
-            self.hooks, "_verify_plan", return_value=(True, "")
-        )
-        self.ci_mock = self.ci.start()
         self.body_mock = self.body.start()
-        self.plan_mock = self.plan.start()
         self.addCleanup(mock.patch.stopall)
 
     def gate(self, command):
@@ -109,66 +101,47 @@ class GateTest(unittest.TestCase):
             "gh pr edit 12 --add-label bug",
         ):
             self.assertIsNone(self.gate(command), command)
-        self.ci_mock.assert_not_called()
 
-    def test_push_runs_ci_and_blocks_on_failure(self):
-        reason = self.gate("cd backend && git push -u origin HEAD")
-        self.assertIn("FAIL backend-tests", reason)
-        self.ci_mock.assert_called_once()
-
-    def test_deleting_a_branch_is_not_gated(self):
-        self.assertIsNone(self.gate("git push origin --delete old-branch"))
-        self.assertIsNone(self.gate("git push origin :old-branch"))
-
-    def test_skip_marker(self):
-        self.assertIsNone(self.gate("CI_LOCAL_SKIP=1 git push"))
+    def test_push_is_not_gated(self):
+        # GitHub runs CI on the pull request; pushing never waits on it.
+        with mock.patch.object(self.hooks.subprocess, "run") as run:
+            for command in (
+                "git push -u origin HEAD",
+                "cd backend && git push",
+                "git -C /tmp push origin HEAD",
+            ):
+                self.assertIsNone(self.gate(command), command)
+            run.assert_not_called()
 
     def test_heredoc_text_is_not_a_command(self):
         command = HEREDOC_CREATE.replace("gh pr create", "gh pr edit 5")
-        self.ci_mock.return_value = (True, "")
         mock.patch.object(self.hooks, "_is_draft", return_value=False).start()
         self.assertIsNone(self.gate(command))
-        self.ci_mock.assert_not_called()
         self.body_mock.assert_called_once()
 
-    def test_create_checks_body_and_ci_once(self):
-        self.ci_mock.return_value = (True, "")
+    def test_push_and_create_checks_only_the_body(self):
         self.body_mock.return_value = (False, "- Frontend review missing")
         reason = self.gate("git push -u origin HEAD && " + HEREDOC_CREATE)
         self.assertIn("Frontend review missing", reason)
-        self.ci_mock.assert_called_once()
+        self.assertNotIn("CI checks", reason)
 
     def test_each_filtered_hook_checks_only_its_kind(self):
-        command = "git push -u origin HEAD && " + HEREDOC_CREATE
+        command = HEREDOC_CREATE + " && gh issue create -t x --body y"
         self.body_mock.return_value = (False, "- Frontend review missing")
-        push = self.hooks.gate(command, REPO, "push")
-        self.assertIn("FAIL backend-tests", push)
-        self.assertNotIn("Frontend review", push)
-        self.ci_mock.reset_mock()
         pr = self.hooks.gate(command, REPO, "pr")
         self.assertIn("Frontend review missing", pr)
-        self.ci_mock.assert_not_called()
-        self.assertIsNone(self.hooks.gate(command, REPO, "issue"))
+        self.assertNotIn("type label", pr)
+        issue = self.hooks.gate(command, REPO, "issue")
+        self.assertIn("type label", issue)
+        self.assertNotIn("Frontend review", issue)
 
     def test_create_checks_only_the_body(self):
+        # The test plan runs in GitHub CI (verification.yml), not here.
+        self.assertFalse(hasattr(self.hooks, "_verify_plan"))
         self.assertIsNone(self.gate(HEREDOC_CREATE))
-        self.ci_mock.assert_not_called()
         self.body_mock.assert_called_once()
 
-    def test_create_runs_the_test_plan_after_the_checklist_passes(self):
-        self.plan_mock.return_value = (False, "`x.tests.T.test_a` fails")
-        reason = self.gate(HEREDOC_CREATE)
-        self.assertIn("The test plan doesn't hold", reason)
-        self.assertIn("fails", reason)
-        self.plan_mock.assert_called_once()
-
-    def test_a_failing_checklist_skips_the_test_plan_run(self):
-        self.body_mock.return_value = (False, "- Frontend review missing")
-        self.gate(HEREDOC_CREATE)
-        self.plan_mock.assert_not_called()
-
     def test_create_without_a_readable_body_is_blocked(self):
-        self.ci_mock.return_value = (True, "")
         self.assertIn("--body-file", self.gate("gh pr create --fill"))
 
     def test_editing_a_draft_skips_the_body(self):
@@ -178,12 +151,10 @@ class GateTest(unittest.TestCase):
 
     def test_ready_undo_is_not_gated(self):
         self.assertIsNone(self.gate("gh pr ready 5 --undo"))
-        self.ci_mock.assert_not_called()
 
     def test_issue_create_needs_a_type_label(self):
         reason = self.gate("gh issue create -t 'Thing' --body 'Fix the thing'")
         self.assertIn("type label", reason)
-        self.ci_mock.assert_not_called()
         self.assertIsNone(
             self.gate("gh issue create -t 'Thing' -l bug --body 'Broken'")
         )
@@ -212,7 +183,6 @@ class GateTest(unittest.TestCase):
         )
 
     def test_draft_skips_the_body(self):
-        self.ci_mock.return_value = (True, "")
         self.assertIsNone(self.gate("gh pr create --draft --fill"))
         self.body_mock.assert_not_called()
 
@@ -295,14 +265,16 @@ class ClientOutputTest(unittest.TestCase):
 
     def test_claude_blocks_with_exit_2(self):
         code, _, err = self.run_main(
-            "claude", "pre-shell", {"tool_input": {"command": "git push"}}
+            "claude",
+            "pre-shell",
+            {"tool_input": {"command": "gh pr create --fill"}},
         )
         self.assertEqual(code, 2)
         self.assertIn("blocked because", err)
 
     def test_cursor_denies_with_json(self):
         code, out, _ = self.run_main(
-            "cursor", "pre-shell", {"command": "git push"}
+            "cursor", "pre-shell", {"command": "gh pr create --fill"}
         )
         self.assertEqual(code, 0)
         reply = json.loads(out)
@@ -433,7 +405,7 @@ class CursorHooksTest(unittest.TestCase):
             [
                 {
                     "command": "python3 scripts/agent_hooks.py cursor pre-shell",
-                    "timeout": 1800,
+                    "timeout": 120,
                 }
             ],
         )
@@ -443,9 +415,7 @@ class CursorHooksTest(unittest.TestCase):
         (group,) = settings["hooks"]["PreToolUse"]
         for hook in group["hooks"]:
             self.assertTrue(hook["if"].startswith("Bash("), hook)
-            self.assertIn(
-                hook["command"].rsplit(" ", 1)[1], ("push", "pr", "issue")
-            )
+            self.assertIn(hook["command"].rsplit(" ", 1)[1], ("pr", "issue"))
 
 
 PARALLEL_FAILURE = """Preserving test database for alias 'default'...

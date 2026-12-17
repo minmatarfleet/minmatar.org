@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { BATTLE_QUERY_KEYS } from '@helpers/campaign_battles'
 const { t, translatePath } = i18n(Astro.url)
 
 import type {
@@ -92,6 +93,9 @@ const tab_label = (tab:string) => tab === 'settings'
         ? t('campaigns.discord.your_servers')
         : tab === 'roles'
         ? t('campaigns.roles.tab')
+        // The Battles panel reads "Activity"; beside it the kill feed tab keeps its own name.
+        : tab === 'activity' && TABS.includes('battles')
+        ? t('campaigns.killfeed.title')
         : t(`campaigns.tabs.${tab}` as 'campaigns.tabs.systems')
 const default_tab = TABS[0]
 const show_systems_tab = TABS.includes('systems')
@@ -103,7 +107,11 @@ const TIMERS_PARTIAL_URL = translatePath(`/partials/campaign_timers_component?sl
 const PEOPLE_PARTIAL_URL = translatePath(`/partials/campaign_people_component?slug=${encodeURIComponent(campaign.slug)}`)
 const ROLES_PARTIAL_URL = translatePath(`/partials/campaign_roles_component?slug=${encodeURIComponent(campaign.slug)}`)
 const DISCORD_PARTIAL_URL = translatePath(`/partials/campaign_discord_component?slug=${encodeURIComponent(campaign.slug)}`)
-const BATTLES_PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(campaign.slug)}`)
+// The Battles tab's view and filters ride in the page URL, so a shared link opens the same list.
+const battles_query = new URLSearchParams()
+for (const key of BATTLE_QUERY_KEYS)
+    for (const value of Astro.url.searchParams.getAll(key)) battles_query.append(key, value)
+const BATTLES_PARTIAL_URL = translatePath(`/partials/campaign_battles_component?slug=${encodeURIComponent(campaign.slug)}${battles_query.size ? `&${battles_query}` : ''}`)
 const FLEETS_PARTIAL_URL = translatePath(`/partials/campaign_fleets_component?campaign_id=${campaign.id}`)
 /** Fleets still to run (or running) sit above the history, which only lists finished ones. */
 const upcoming_fleets = fleets.filter((fleet) => fleet.is_live || fleet.status === 'pending')
@@ -160,7 +168,7 @@ const { auth_token } = get_request_user(Astro)
         tabs={TABS.map((tab) => ({ id: tab, label: tab_label(tab) }))}
         aria_label={t('campaigns.tabs.label')}
         id_prefix="campaign"
-        hash_aliases={{ 'campaign-system-': 'systems' }}
+        hash_aliases={{ 'campaign-system-': 'systems', 'battles-': 'battles' }}
     >
         {TABS.includes('overview') &&
             <SectionTabPanel id="overview" id_prefix="campaign" is_default={default_tab === 'overview'}>
@@ -274,7 +282,15 @@ const { auth_token } = get_request_user(Astro)
         {TABS.includes('battles') &&
             <SectionTabPanel id="battles" id_prefix="campaign" is_default={default_tab === 'battles'}>
                 <ComponentBlock padding_inline='var(--space-m)' padding_block='var(--space-m)'>
-                    <LazyPartial url={BATTLES_PARTIAL_URL} trigger="reveal">
+                    {/* The partial puts "How do we get these numbers?" in its toolbar. */}
+                    {/* The Overview's "All structures" opens #battles-structures: Activity with Structures selected.
+                        Once the panel has loaded, that link clicks the Structures filter instead. */}
+                    <LazyPartial
+                        url={BATTLES_PARTIAL_URL}
+                        trigger="reveal"
+                        hx-vals={`js:{kind: window.location.hash === '#battles-structures' ? 'structures' : 'battle'}`}
+                        hx-disinherit="hx-target hx-vals"
+                    >
                         <p class="[ campaign-panel-label ]">{t('campaigns.battles.loading')}</p>
                     </LazyPartial>
                 </ComponentBlock>

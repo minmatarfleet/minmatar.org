@@ -34,6 +34,9 @@ name, so without this a new group could pick up an unrelated role (a
 leadership or FC role) and hand it to everyone added to it. A rename may
 keep its own role's name with a different case.
 
+To move groups from one tribe to another, keeping their members, codes
+and roles, see [moving-groups.md](moving-groups.md).
+
 Auth group names are global, so the names of tribes and groups are unique
 across all tribes: two tribes can't both have a "Logistics" group. Name
 the second one after its tribe ("Capitals Logistics").
@@ -51,7 +54,7 @@ shows the controls. Each opens a dialog (`TribeStructureButton`) that posts to
 `/partials/tribe_structure_component`, which sends the pilot to the changed
 page, or shows the API's reason inside the dialog.
 
-- `/alliance/tribes/`: **New tribe**, and links to the archived tribes.
+- Tasks › Settings › **Tribes** (`/tasks/settings/tribes/`): **New tribe**, and links to the archived tribes. The public catalog (`/alliance/tribes/`) has no controls.
 - A tribe page: **Rename**, **New group** and **Archive** (or **Restore** on an
   archived tribe, tagged Archived), plus links to its archived groups.
 - A group page: **Rename** and **Archive** (or **Restore**).

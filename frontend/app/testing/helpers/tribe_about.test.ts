@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TribeAboutGroup, TribeGroupAbout } from '@dtypes/api.minmatar.org'
 import {
+    PULSE_ORDER,
     SUPPLY_FLOW,
     TRIBE_ABOUT_STAGES,
     group_about_vitals,
@@ -26,6 +27,25 @@ function group(code: string, name: string, totals: Record<string, number> = {}, 
 }
 
 describe('tribe About helpers', () => {
+    it('orders Pulse by the groups it still holds', () => {
+        // Readiness, Fleet Commanders and Fishermen left Pulse (Combat, Support).
+        expect(PULSE_ORDER).toEqual([
+            'pulse.technology',
+            'pulse.thinkspeak',
+            'pulse.tournaments',
+            'pulse.fanfest',
+        ])
+    })
+
+    it('gives the Support groups a line on the About page', () => {
+        for (const code of ['intel.scouts', 'support.diplomacy', 'support.structures']) {
+            const stage = TRIBE_ABOUT_STAGES[code]
+            expect(stage, code).toBeTruthy()
+            expect(stage.value({}), code).toBe('')
+        }
+        expect(TRIBE_ABOUT_STAGES['support.structures'].verb).toBe('tribes.about.verb.anchored')
+    })
+
     it('puts Supply groups in the order work moves down the line', () => {
         const groups = [
             group('supply.market', 'Market'),

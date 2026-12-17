@@ -322,6 +322,23 @@ class Campaign(models.Model):
         blank=True,
         related_name="+",
     )
+    # The Overview's timeline (docs/campaigns/timeline.md): the phases that
+    # led up to the campaign, each {title, description, start_at, end_at}
+    # with ISO date-times, then the campaign's own phase, which always runs
+    # on start_at and end_at.
+    phases = models.JSONField(default=list, db_default=[], blank=True)
+    phase_title = models.CharField(
+        max_length=120, blank=True, default="", db_default=""
+    )
+    phase_description = models.CharField(
+        max_length=300, blank=True, default="", db_default=""
+    )
+    # A notice the Overview shows each visitor once, until they dismiss it.
+    # Empty: no notice.
+    notice_title = models.CharField(
+        max_length=120, blank=True, default="", db_default=""
+    )
+    notice_md = models.TextField(blank=True, default="", db_default="")
     commander_order_text = models.CharField(
         max_length=280, blank=True, default=""
     )
@@ -1928,6 +1945,13 @@ class BattleSource(models.TextChoices):
     REPORT = "report", "Added battle report"
 
 
+class BattleKind(models.TextChoices):
+    # Five or more pilots on each side.
+    BATTLE = "battle", "Battle"
+    # Everything smaller: shown under "Kills", never counted as a battle.
+    KILLS = "kills", "Kills"
+
+
 class BattleReportStatus(models.TextChoices):
     PENDING = "pending", "Pending"
     IMPORTED = "imported", "Imported"
@@ -1967,7 +1991,47 @@ class CampaignBattle(models.Model):
     isk_destroyed = models.BigIntegerField(default=0)
     # Ally alliances with a pilot on it, most killmails first.
     ally_alliance_ids = models.JSONField(default=list, blank=True)
+    # A battle has ``BATTLE_MIN_SIDE`` pilots on each side
+    # (``battles.split_sides``); smaller fights are kills.
+    kind = models.CharField(
+        max_length=8, choices=BattleKind.choices, default=BattleKind.BATTLE
+    )
+    # Pilots on our side (or, in a third-party fight, the bigger side) and
+    # on the side they fought.
+    our_pilot_count = models.PositiveIntegerField(default=0)
+    their_pilot_count = models.PositiveIntegerField(default=0)
+    # Our side was mostly pilots outside the campaign's ally parties: an
+    # NPSI fleet with a few of ours in it.
+    npsi = models.BooleanField(default=False)
+    # No ally on any of its mails: listed, never counted toward the war.
+    third_party = models.BooleanField(default=False)
+    # ISK of the ships our side killed (``SideOutcome.DESTROYED``);
+    # ``isk_destroyed`` is everything that died, both sides.
+    isk_ours = models.BigIntegerField(default=0, db_default=0)
+    # Not a clean two-sided fight: a campaign third party's pilot is on its
+    # mails, an enemy pilot flew on our side, or allies shot allies.
+    mixed_sides = models.BooleanField(default=False, db_default=False)
+    # Pilots on our side from the campaign's ally parties (NPSI: "X of Y").
+    allied_count = models.PositiveIntegerField(default=0, db_default=0)
+    # A third party's battle: our battle beside it (same system, within
+    # ``battles.BATTLE_GAP``).
+    near_battle = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     report_url = models.CharField(max_length=500, blank=True, default="")
+    # Its /brs report, made the first time a pilot opens it
+    # (``services/battle_report_link.py``).
+    battle_report = models.ForeignKey(
+        "battlereports.BattleReport",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="campaign_battles",
+    )
     report_status = models.CharField(
         max_length=16,
         choices=BattleReportStatus.choices,
@@ -2034,6 +2098,21 @@ class CampaignSideKillmail(models.Model):
     ally_alliance_ids = models.JSONField(default=list, blank=True)
     # Every player on the mail, for a battle's pilot count.
     character_ids = models.JSONField(default=list, blank=True)
+    # Every player on the mail with who they flew for then:
+    # [character_id, corporation_id, alliance_id, faction_id], 0 for none.
+    # The Overview's active pilots per side and party read it.
+    pilots = models.JSONField(default=list, blank=True)
+    victim_ship_type_id = models.BigIntegerField(null=True, blank=True)
+    # An Upwell structure, customs office or starbase died.
+    is_structure = models.BooleanField(default=False)
+    # Who stood where, so a rebuild can tell the sides apart after the
+    # feed has purged the raw mail (``battles.split_sides``).
+    victim_character_id = models.BigIntegerField(null=True, blank=True)
+    attacker_character_ids = models.JSONField(default=list, blank=True)
+    # Characters on the mail whose party is an ally.
+    ally_character_ids = models.JSONField(default=list, blank=True)
+    # False on mails recorded before the fields above existed.
+    participants_recorded = models.BooleanField(default=False)
     # Counted only because a battle report brought it in.
     from_report = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -2049,6 +2128,10 @@ class CampaignSideKillmail(models.Model):
         indexes = [
             models.Index(fields=["campaign", "killmail_time"]),
             models.Index(fields=["campaign", "outcome"]),
+            models.Index(
+                fields=["campaign", "is_structure", "killmail_time"],
+                name="campaign_side_km_structure",
+            ),
         ]
 
     def __str__(self) -> str:

@@ -1,0 +1,96 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import Grid from '@components/compositions/Grid.astro'
+
+/** Every pilot on each compared side, with the ships they flew; a lost ship links to its killmail. */
+interface Props {
+    sides:              BattleReportSide[];
+    [propName: string]: any;
+}
+
+const { sides, ...attributes } = Astro.props
+delete attributes.class
+
+const kills_label = (count: number) => t('brs.kills').replace('{count}', count.toString())
+---
+
+<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="20rem" column_gap="var(--space-l)" {...attributes}>
+    {sides.map(side => (
+        <BrsSideColumn side={side}>
+            <ul class="[ brs-pilots ]">
+                {side.pilots.map(pilot => (
+                    <li class="[ brs-pilots__row ]">
+                        <img src={get_player_icon(pilot.character_id, 64)} alt="" width="32" height="32" loading="lazy" />
+                        <span class="[ brs-pilots__name ]">{pilot.name}</span>
+                        <span class="[ brs-pilots__ships ]">
+                            {pilot.ships.map(ship => {
+                                const icon = ship.type_id ?
+                                    <img src={get_item_icon(ship.type_id, 32)} alt={ship.name} title={ship.name} width="24" height="24" loading="lazy" /> :
+                                    <span>{ship.name}</span>
+                                return ship.lost && ship.killmail_id ?
+                                    <a class="[ brs-pilots__lost ]" href={`https://zkillboard.com/kill/${ship.killmail_id}/`} target="_blank" rel="noopener">{icon}</a> :
+                                    icon
+                            })}
+                        </span>
+                        {pilot.kills > 0 && <span class="[ brs-pilots__kills ]">{kills_label(pilot.kills)}</span>}
+                    </li>
+                ))}
+            </ul>
+        </BrsSideColumn>
+    ))}
+</Grid>
+
+<style lang="scss">
+    .brs-pilots {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .brs-pilots__row {
+        display: grid;
+        grid-template-columns: var(--space-l) minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: var(--space-xs);
+        padding-block: var(--space-3xs);
+        border-block-end: 1px solid var(--border-color);
+
+        > img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+    }
+
+    .brs-pilots__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brs-pilots__ships {
+        display: flex;
+        gap: var(--space-3xs);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .brs-pilots__lost {
+        outline: 2px solid var(--fleet-red);
+        outline-offset: -2px;
+        line-height: 0;
+    }
+
+    .brs-pilots__kills {
+        color: var(--faded);
+        font-size: var(--step--1);
+        white-space: nowrap;
+    }
+</style>

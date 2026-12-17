@@ -2181,6 +2181,194 @@
         "title": "ApplyToGroupRequest",
         "type": "object"
       },
+      "ApprovalItemOut": {
+        "properties": {
+          "ai_generated": {
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "title": "Chapters",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "draft_caption": {
+            "default": "",
+            "title": "Draft Caption",
+            "type": "string"
+          },
+          "draft_description": {
+            "default": "",
+            "title": "Draft Description",
+            "type": "string"
+          },
+          "draft_tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Tags",
+            "type": "array"
+          },
+          "draft_title": {
+            "default": "",
+            "title": "Draft Title",
+            "type": "string"
+          },
+          "fit_line": {
+            "title": "Fit Line",
+            "type": "string"
+          },
+          "frame_sheet_url": {
+            "default": "",
+            "title": "Frame Sheet Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "is_short": {
+            "title": "Is Short",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "music": {
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "title": "Original Link",
+            "type": "string"
+          },
+          "publishing_error": {
+            "default": "",
+            "title": "Publishing Error",
+            "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spec_problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spec Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "submitter": {
+            "title": "Submitter",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "default": "",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "upload_percent": {
+            "default": 0,
+            "title": "Upload Percent",
+            "type": "integer"
+          },
+          "video_url": {
+            "default": "",
+            "title": "Video Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "status",
+          "status_label",
+          "title",
+          "summary",
+          "caption",
+          "chapters",
+          "credit_name",
+          "original_link",
+          "music",
+          "music_source",
+          "ai_generated",
+          "fit_line",
+          "spec_problems",
+          "is_short",
+          "size_bytes",
+          "decision_note",
+          "created_at",
+          "submitter"
+        ],
+        "title": "ApprovalItemOut",
+        "type": "object"
+      },
       "AssetSummary": {
         "description": "Summary of assets",
         "properties": {
@@ -2646,6 +2834,469 @@
           "character_name"
         ],
         "title": "BasicCharacterResponse",
+        "type": "object"
+      },
+      "BattleReportCreateRequest": {
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "fights": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BattleReportFightIn"
+            },
+            "title": "Fights",
+            "type": "array"
+          },
+          "killmails": {
+            "default": "",
+            "title": "Killmails",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "visibility": {
+            "default": "public",
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "title": "BattleReportCreateRequest",
+        "type": "object"
+      },
+      "BattleReportFight": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "systems",
+          "start",
+          "end"
+        ],
+        "title": "BattleReportFight",
+        "type": "object"
+      },
+      "BattleReportFightIn": {
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "systems",
+          "start",
+          "end"
+        ],
+        "title": "BattleReportFightIn",
+        "type": "object"
+      },
+      "BattleReportListItem": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "isk_destroyed": {
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "killmail_count": {
+            "title": "Killmail Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "status",
+          "visibility",
+          "killmail_count",
+          "isk_destroyed",
+          "systems",
+          "created_by_name",
+          "created_at",
+          "can_manage"
+        ],
+        "title": "BattleReportListItem",
+        "type": "object"
+      },
+      "BattleReportPatchRequest": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "reset_sides": {
+            "default": false,
+            "title": "Reset Sides",
+            "type": "boolean"
+          },
+          "sides": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BattleReportSideIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sides"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          }
+        },
+        "title": "BattleReportPatchRequest",
+        "type": "object"
+      },
+      "BattleReportResponse": {
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleActivity"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "built_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built At"
+          },
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_name": {
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "custom_sides": {
+            "title": "Custom Sides",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "fights": {
+            "items": {
+              "$ref": "#/components/schemas/BattleReportFight"
+            },
+            "title": "Fights",
+            "type": "array"
+          },
+          "incomplete": {
+            "title": "Incomplete",
+            "type": "boolean"
+          },
+          "isk_destroyed": {
+            "title": "Isk Destroyed",
+            "type": "integer"
+          },
+          "killmail_ids": {
+            "title": "Killmail Ids",
+            "type": "integer"
+          },
+          "killmails": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleKillmail"
+            },
+            "title": "Killmails",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/BattleReportSide"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "systems": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleSystem"
+            },
+            "title": "Systems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          },
+          "zkill_url": {
+            "title": "Zkill Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "description",
+          "visibility",
+          "status",
+          "error",
+          "incomplete",
+          "created_by_name",
+          "created_at",
+          "can_manage",
+          "fights",
+          "url",
+          "killmail_ids",
+          "minutes",
+          "pilots",
+          "isk_destroyed",
+          "systems",
+          "custom_sides",
+          "sides",
+          "killmails",
+          "activity",
+          "zkill_url"
+        ],
+        "title": "BattleReportResponse",
+        "type": "object"
+      },
+      "BattleReportSide": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattleGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ours": {
+            "title": "Ours",
+            "type": "boolean"
+          },
+          "pilots": {
+            "items": {
+              "$ref": "#/components/schemas/FleetBattlePilot"
+            },
+            "title": "Pilots",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/FleetBattleTotals"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "ours",
+          "totals",
+          "groups",
+          "pilots"
+        ],
+        "title": "BattleReportSide",
+        "type": "object"
+      },
+      "BattleReportSideIn": {
+        "properties": {
+          "groups": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "BattleReportSideIn",
         "type": "object"
       },
       "BlocDetailResponse": {
@@ -4810,6 +5461,82 @@
         "title": "BuybackUsedInProduct",
         "type": "object"
       },
+      "CampaignActivePilotPartyOut": {
+        "properties": {
+          "party_id": {
+            "title": "Party Id",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_id",
+          "pilots"
+        ],
+        "title": "CampaignActivePilotPartyOut",
+        "type": "object"
+      },
+      "CampaignActivePilotsOut": {
+        "description": "Distinct pilots on a killmail in the campaign's scope in the last\n``days`` days, killer or victim. Each pilot counts once per side and\nfor the party they flew for on the mail. ``ready`` is false while the\nfirst count is still being made.",
+        "properties": {
+          "days": {
+            "default": 30,
+            "title": "Days",
+            "type": "integer"
+          },
+          "parties": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignActivePilotPartyOut"
+            },
+            "title": "Parties",
+            "type": "array"
+          },
+          "ready": {
+            "default": false,
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "sides": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignActivePilotsSidesOut"
+              }
+            ],
+            "default": {
+              "ally": 0,
+              "enemy": 0,
+              "third_party": 0
+            }
+          }
+        },
+        "title": "CampaignActivePilotsOut",
+        "type": "object"
+      },
+      "CampaignActivePilotsSidesOut": {
+        "properties": {
+          "ally": {
+            "default": 0,
+            "title": "Ally",
+            "type": "integer"
+          },
+          "enemy": {
+            "default": 0,
+            "title": "Enemy",
+            "type": "integer"
+          },
+          "third_party": {
+            "default": 0,
+            "title": "Third Party",
+            "type": "integer"
+          }
+        },
+        "title": "CampaignActivePilotsSidesOut",
+        "type": "object"
+      },
       "CampaignAreaCreateRequest": {
         "properties": {
           "constellation_id": {
@@ -4956,8 +5683,173 @@
         "title": "CampaignBattleBrtoolsLinkOut",
         "type": "object"
       },
+      "CampaignBattleDayOut": {
+        "description": "ISK destroyed on one EVE day, for the Battles tab's day strip.",
+        "properties": {
+          "battles": {
+            "default": 0,
+            "title": "Battles",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
+          "isk_third_party": {
+            "default": 0,
+            "title": "Isk Third Party",
+            "type": "integer"
+          },
+          "third_party_battles": {
+            "default": 0,
+            "title": "Third Party Battles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "CampaignBattleDayOut",
+        "type": "object"
+      },
+      "CampaignBattleFacetAllianceOut": {
+        "properties": {
+          "alliance_id": {
+            "title": "Alliance Id",
+            "type": "integer"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ticker": {
+            "default": "",
+            "title": "Ticker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alliance_id",
+          "name"
+        ],
+        "title": "CampaignBattleFacetAllianceOut",
+        "type": "object"
+      },
+      "CampaignBattleFacetSystemOut": {
+        "properties": {
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "solar_system_id",
+          "solar_system_name"
+        ],
+        "title": "CampaignBattleFacetSystemOut",
+        "type": "object"
+      },
+      "CampaignBattleFacetsOut": {
+        "description": "How many battles each filter value would show, every other filter\napplied.",
+        "properties": {
+          "alliances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleFacetAllianceOut"
+            },
+            "title": "Alliances",
+            "type": "array"
+          },
+          "multi_system": {
+            "default": 0,
+            "title": "Multi System",
+            "type": "integer"
+          },
+          "npsi": {
+            "default": 0,
+            "title": "Npsi",
+            "type": "integer"
+          },
+          "report": {
+            "default": 0,
+            "title": "Report",
+            "type": "integer"
+          },
+          "show": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Show",
+            "type": "object"
+          },
+          "size": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Size",
+            "type": "object"
+          },
+          "systems": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleFacetSystemOut"
+            },
+            "title": "Systems",
+            "type": "array"
+          }
+        },
+        "title": "CampaignBattleFacetsOut",
+        "type": "object"
+      },
+      "CampaignBattleHourLinkOut": {
+        "description": "br.evetools' related page for one system around one hour.",
+        "properties": {
+          "hour": {
+            "format": "date-time",
+            "title": "Hour",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hour",
+          "url"
+        ],
+        "title": "CampaignBattleHourLinkOut",
+        "type": "object"
+      },
       "CampaignBattleOut": {
         "properties": {
+          "allied_count": {
+            "default": 0,
+            "title": "Allied Count",
+            "type": "integer"
+          },
           "allies": {
             "default": [],
             "items": {
@@ -4965,6 +5857,11 @@
             },
             "title": "Allies",
             "type": "array"
+          },
+          "battle_report_slug": {
+            "default": "",
+            "title": "Battle Report Slug",
+            "type": "string"
           },
           "brtools_links": {
             "default": [],
@@ -5005,10 +5902,44 @@
             "title": "Isk Destroyed",
             "type": "integer"
           },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
           "killmail_count": {
             "default": 0,
             "title": "Killmail Count",
             "type": "integer"
+          },
+          "kind": {
+            "default": "battle",
+            "enum": [
+              "battle",
+              "kills"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mixed_sides": {
+            "default": false,
+            "title": "Mixed Sides",
+            "type": "boolean"
+          },
+          "near_battle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CampaignNearBattleOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "npsi": {
+            "default": false,
+            "title": "Npsi",
+            "type": "boolean"
           },
           "other_system_names": {
             "default": [],
@@ -5017,6 +5948,11 @@
             },
             "title": "Other System Names",
             "type": "array"
+          },
+          "our_pilot_count": {
+            "default": 0,
+            "title": "Our Pilot Count",
+            "type": "integer"
           },
           "pilot_count": {
             "default": 0,
@@ -5031,6 +5967,22 @@
           "report_url": {
             "default": "",
             "title": "Report Url",
+            "type": "string"
+          },
+          "sides_known": {
+            "default": true,
+            "title": "Sides Known",
+            "type": "boolean"
+          },
+          "size": {
+            "default": "small",
+            "enum": [
+              "small",
+              "medium",
+              "large",
+              "huge"
+            ],
+            "title": "Size",
             "type": "string"
           },
           "solar_system_id": {
@@ -5076,6 +6028,21 @@
             },
             "title": "Systems",
             "type": "array"
+          },
+          "their_pilot_count": {
+            "default": 0,
+            "title": "Their Pilot Count",
+            "type": "integer"
+          },
+          "third_party": {
+            "default": false,
+            "title": "Third Party",
+            "type": "boolean"
+          },
+          "undisclosed_phase": {
+            "default": false,
+            "title": "Undisclosed Phase",
+            "type": "boolean"
           }
         },
         "required": [
@@ -5083,6 +6050,25 @@
           "source"
         ],
         "title": "CampaignBattleOut",
+        "type": "object"
+      },
+      "CampaignBattleReportLinkOut": {
+        "description": "A campaign battle's /brs report: its slug and build status\n(pending while the killmails are pulled, then ready or failed).",
+        "properties": {
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "status"
+        ],
+        "title": "CampaignBattleReportLinkOut",
         "type": "object"
       },
       "CampaignBattleReportRequest": {
@@ -5097,6 +6083,65 @@
           "url"
         ],
         "title": "CampaignBattleReportRequest",
+        "type": "object"
+      },
+      "CampaignBattleStatsOut": {
+        "description": "The Battles tab's header for the battles the filters show.",
+        "properties": {
+          "battles": {
+            "default": 0,
+            "title": "Battles",
+            "type": "integer"
+          },
+          "days": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "facets": {
+            "$ref": "#/components/schemas/CampaignBattleFacetsOut"
+          },
+          "isk_all": {
+            "default": 0,
+            "title": "Isk All",
+            "type": "integer"
+          },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
+          "largest": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleOut"
+            },
+            "title": "Largest",
+            "type": "array"
+          },
+          "third_party_battles": {
+            "default": 0,
+            "title": "Third Party Battles",
+            "type": "integer"
+          },
+          "undisclosed_battles": {
+            "default": 0,
+            "title": "Undisclosed Battles",
+            "type": "integer"
+          },
+          "undisclosed_isk_ours": {
+            "default": 0,
+            "title": "Undisclosed Isk Ours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "facets"
+        ],
+        "title": "CampaignBattleStatsOut",
         "type": "object"
       },
       "CampaignBattleSystemOut": {
@@ -5115,10 +6160,35 @@
             "title": "Brtools Url",
             "type": "string"
           },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
           "isk_destroyed": {
             "default": 0,
             "title": "Isk Destroyed",
             "type": "integer"
+          },
+          "isk_ours": {
+            "default": 0,
+            "title": "Isk Ours",
+            "type": "integer"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBattleHourLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
           },
           "solar_system_id": {
             "title": "Solar System Id",
@@ -5860,6 +6930,16 @@
             "title": "Name",
             "type": "string"
           },
+          "notice_md": {
+            "default": "",
+            "title": "Notice Md",
+            "type": "string"
+          },
+          "notice_title": {
+            "default": "",
+            "title": "Notice Title",
+            "type": "string"
+          },
           "parties": {
             "default": [],
             "items": {
@@ -5879,6 +6959,14 @@
               }
             ],
             "title": "Paused At"
+          },
+          "phases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPhaseOut"
+            },
+            "title": "Phases",
+            "type": "array"
           },
           "pinned_post_id": {
             "anyOf": [
@@ -6664,6 +7752,40 @@
         "title": "CampaignListItem",
         "type": "object"
       },
+      "CampaignNearBattleOut": {
+        "description": "Our battle beside a third party's: same system, same time.",
+        "properties": {
+          "allies": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignSideAllianceOut"
+            },
+            "title": "Allies",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CampaignNearBattleOut",
+        "type": "object"
+      },
       "CampaignOverlay": {
         "description": "The desktop app's Campaigns window.\n\n``campaign`` is the shape every installed version reads: the pilot's\nlive campaign. ``campaigns`` (added later) lists every live campaign.",
         "properties": {
@@ -7175,6 +8297,69 @@
             ],
             "title": "Name"
           },
+          "notice_md": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Md"
+          },
+          "notice_title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Title"
+          },
+          "phase_description": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Description"
+          },
+          "phase_title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase Title"
+          },
+          "phases": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/CampaignPhaseIn"
+                },
+                "maxItems": 12,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phases"
+          },
           "start_at": {
             "anyOf": [
               {
@@ -7303,6 +8488,76 @@
           "character_name"
         ],
         "title": "CampaignPerson",
+        "type": "object"
+      },
+      "CampaignPhaseIn": {
+        "description": "A phase that led up to the campaign, as Settings saves it.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Description",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "start_at",
+          "end_at"
+        ],
+        "title": "CampaignPhaseIn",
+        "type": "object"
+      },
+      "CampaignPhaseOut": {
+        "description": "One step of the Overview's timeline. The last one is the campaign\nitself (campaign_dates), on the campaign's own start and end.",
+        "properties": {
+          "campaign_dates": {
+            "default": false,
+            "title": "Campaign Dates",
+            "type": "boolean"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "start_at": {
+            "format": "date-time",
+            "title": "Start At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "start_at",
+          "end_at"
+        ],
+        "title": "CampaignPhaseOut",
         "type": "object"
       },
       "CampaignPinRequest": {
@@ -7857,11 +9112,39 @@
             "title": "Name",
             "type": "string"
           },
+          "notice_md": {
+            "default": "",
+            "title": "Notice Md",
+            "type": "string"
+          },
+          "notice_title": {
+            "default": "",
+            "title": "Notice Title",
+            "type": "string"
+          },
           "parties": {
             "items": {
               "$ref": "#/components/schemas/CampaignPartyOut"
             },
             "title": "Parties",
+            "type": "array"
+          },
+          "phase_description": {
+            "default": "",
+            "title": "Phase Description",
+            "type": "string"
+          },
+          "phase_title": {
+            "default": "",
+            "title": "Phase Title",
+            "type": "string"
+          },
+          "phases": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignPhaseOut"
+            },
+            "title": "Phases",
             "type": "array"
           },
           "public_key": {
@@ -7956,6 +9239,92 @@
           "name"
         ],
         "title": "CampaignSideAllianceOut",
+        "type": "object"
+      },
+      "CampaignStructureLossOut": {
+        "description": "A structure a Hostile lost in the campaign's scope.",
+        "properties": {
+          "alliance_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Id"
+          },
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "alliance_ticker": {
+            "default": "",
+            "title": "Alliance Ticker",
+            "type": "string"
+          },
+          "isk_value": {
+            "default": 0,
+            "title": "Isk Value",
+            "type": "integer"
+          },
+          "killed_by": {
+            "enum": [
+              "us",
+              "third_party"
+            ],
+            "title": "Killed By",
+            "type": "string"
+          },
+          "killmail_id": {
+            "title": "Killmail Id",
+            "type": "integer"
+          },
+          "killmail_time": {
+            "format": "date-time",
+            "title": "Killmail Time",
+            "type": "string"
+          },
+          "solar_system_id": {
+            "title": "Solar System Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "type_name": {
+            "default": "",
+            "title": "Type Name",
+            "type": "string"
+          },
+          "zkillboard_url": {
+            "title": "Zkillboard Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "killmail_id",
+          "killmail_time",
+          "solar_system_id",
+          "killed_by",
+          "zkillboard_url"
+        ],
+        "title": "CampaignStructureLossOut",
         "type": "object"
       },
       "CampaignStructureOut": {
@@ -8687,6 +10056,11 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "in_fleet": {
+            "default": false,
+            "title": "In Fleet",
+            "type": "boolean"
           },
           "objective": {
             "title": "Objective",
@@ -10163,6 +11537,35 @@
         "title": "CopyEveFleetRequest",
         "type": "object"
       },
+      "CopyIn": {
+        "properties": {
+          "caption": {
+            "default": "",
+            "title": "Caption",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "CopyIn",
+        "type": "object"
+      },
       "CorporationAbout": {
         "description": "Cached About-tab rollups; mains only, never alts.",
         "properties": {
@@ -10607,6 +12010,28 @@
               }
             ],
             "title": "Discord Thread"
+          },
+          "rejection_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Note"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
           },
           "status": {
             "title": "Status",
@@ -14783,6 +16208,17 @@
             "title": "System",
             "type": "string"
           },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -14848,6 +16284,74 @@
         "title": "CreateSrpRequest",
         "type": "object"
       },
+      "CreateTasksRequest": {
+        "properties": {
+          "constellation": {
+            "default": "",
+            "title": "Constellation",
+            "type": "string"
+          },
+          "instructions": {
+            "default": "",
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "structure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Id"
+          },
+          "system_names": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "System Names",
+            "type": "array"
+          },
+          "urgency": {
+            "default": "normal",
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "CreateTasksRequest",
+        "type": "object"
+      },
+      "CreateTasksResponse": {
+        "properties": {
+          "posted_to_discord": {
+            "title": "Posted To Discord",
+            "type": "boolean"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchema"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tasks",
+          "posted_to_discord"
+        ],
+        "title": "CreateTasksResponse",
+        "type": "object"
+      },
       "CreateVoiceTrackingRequest": {
         "properties": {
           "channel_id": {
@@ -14877,6 +16381,152 @@
           "usernames"
         ],
         "title": "CreateVoiceTrackingRequest",
+        "type": "object"
+      },
+      "CreatedTimerResponse": {
+        "description": "POST /timers. With a task_id, ``task_linked`` says whether the task\ntook the timer; it is saved either way.",
+        "properties": {
+          "alliance_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Name"
+          },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "structure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structure Id"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          },
+          "timer": {
+            "format": "date-time",
+            "title": "Timer",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "type",
+          "timer",
+          "created_at",
+          "system_name"
+        ],
+        "title": "CreatedTimerResponse",
         "type": "object"
       },
       "CreatorAccountSchema": {
@@ -15470,6 +17120,286 @@
         "title": "DeleteStatus",
         "type": "object"
       },
+      "DeliveredStructure": {
+        "properties": {
+          "affiliated_alliance_name": {
+            "default": "",
+            "title": "Affiliated Alliance Name",
+            "type": "string"
+          },
+          "alliance_name": {
+            "default": "",
+            "title": "Alliance Name",
+            "type": "string"
+          },
+          "can_change_visibility": {
+            "default": false,
+            "title": "Can Change Visibility",
+            "type": "boolean"
+          },
+          "condition": {
+            "default": "",
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "condition_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition At"
+          },
+          "condition_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "default": "",
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "esi_structure_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esi Structure Id"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_target": {
+            "default": false,
+            "title": "Is Target",
+            "type": "boolean"
+          },
+          "last_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Confirmed At"
+          },
+          "last_confirmed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moon_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Id"
+          },
+          "moon_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moon Label"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reinforce_hour": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reinforce Hour"
+          },
+          "reported_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported At"
+          },
+          "reported_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "enum": [
+              "esi",
+              "reported"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "state_timer_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Timer End"
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "target_note": {
+            "default": "",
+            "title": "Target Note",
+            "type": "string"
+          },
+          "targeted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targeted At"
+          },
+          "targeted_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          },
+          "visibility": {
+            "enum": [
+              "alliance",
+              "corporation",
+              "private"
+            ],
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type_id",
+          "type_name",
+          "system_id",
+          "system_name",
+          "state",
+          "visibility",
+          "source"
+        ],
+        "title": "DeliveredStructure",
+        "type": "object"
+      },
       "DeliveryFeedbackRequest": {
         "properties": {
           "comment": {
@@ -15994,6 +17924,22 @@
           "type"
         ],
         "title": "DiscordChannelSchema",
+        "type": "object"
+      },
+      "DiscordChannelsIn": {
+        "properties": {
+          "instagram_channel_id": {
+            "default": "",
+            "title": "Instagram Channel Id",
+            "type": "string"
+          },
+          "youtube_channel_id": {
+            "default": "",
+            "title": "Youtube Channel Id",
+            "type": "string"
+          }
+        },
+        "title": "DiscordChannelsIn",
         "type": "object"
       },
       "DiscordChiefActionRequest": {
@@ -17887,6 +19833,24 @@
         "title": "DoctrineShipResponse",
         "type": "object"
       },
+      "DoneOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "DoneOut",
+        "type": "object"
+      },
       "EnlistRequest": {
         "properties": {
           "digest_hour": {
@@ -18194,6 +20158,17 @@
             "title": "Detail",
             "type": "string"
           },
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature"
+          },
           "id": {
             "anyOf": [
               {
@@ -18204,6 +20179,17 @@
               }
             ],
             "title": "Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "required": [
@@ -21411,6 +23397,17 @@
             "title": "Detail",
             "type": "string"
           },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          },
           "timer": {
             "anyOf": [
               {
@@ -21576,6 +23573,17 @@
           "structure_name": {
             "title": "Structure Name",
             "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
           },
           "timer": {
             "format": "date-time",
@@ -22640,6 +24648,29 @@
           "lines"
         ],
         "title": "FieldDiffResponse",
+        "type": "object"
+      },
+      "FileIn": {
+        "properties": {
+          "alt_text": {
+            "default": "",
+            "title": "Alt Text",
+            "type": "string"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_type",
+          "size"
+        ],
+        "title": "FileIn",
         "type": "object"
       },
       "FittingAddRequest": {
@@ -31208,6 +33239,49 @@
           "days"
         ],
         "title": "HullReadinessResponse",
+        "type": "object"
+      },
+      "ImageOut": {
+        "properties": {
+          "alt_text": {
+            "title": "Alt Text",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "rendered_height": {
+            "title": "Rendered Height",
+            "type": "integer"
+          },
+          "rendered_width": {
+            "title": "Rendered Width",
+            "type": "integer"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "width",
+          "height",
+          "rendered_width",
+          "rendered_height",
+          "alt_text"
+        ],
+        "title": "ImageOut",
         "type": "object"
       },
       "ImageSchema": {
@@ -42163,6 +44237,17 @@
         "title": "NestedBreakdownNode",
         "type": "object"
       },
+      "NoteIn": {
+        "properties": {
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "NoteIn",
+        "type": "object"
+      },
       "NotificationTypeSchema": {
         "properties": {
           "channels": {
@@ -50951,6 +53036,34 @@
         "title": "RefreshAvailableCharacterRequest",
         "type": "object"
       },
+      "RejectCorporationApplicationRequest": {
+        "description": "Why the reviewer rejected it. Stored for reviewers only: the\napplicant's Discord notice and own view never show it.",
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "no_reply",
+              "requirements",
+              "not_a_fit",
+              "other_corp",
+              "security",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RejectCorporationApplicationRequest",
+        "type": "object"
+      },
       "RepairAnalysis": {
         "description": "Analysis of repairs to another ship",
         "properties": {
@@ -51908,6 +54021,64 @@
           "segment_key"
         ],
         "title": "ResultsSchema",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "checklist": {
+            "additionalProperties": true,
+            "title": "Checklist",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recommendation",
+          "checklist",
+          "notes",
+          "title",
+          "description",
+          "tags",
+          "caption",
+          "by",
+          "created_at"
+        ],
+        "title": "ReviewOut",
         "type": "object"
       },
       "ReviewRequest": {
@@ -53598,6 +55769,36 @@
         "title": "ScopeRolloutResponse",
         "type": "object"
       },
+      "ScoutActivitySchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "character_id",
+          "done"
+        ],
+        "title": "ScoutActivitySchema",
+        "type": "object"
+      },
       "ScoutClickRequest": {
         "properties": {
           "client_ip": {
@@ -54527,6 +56728,227 @@
           "proposed"
         ],
         "title": "SettingsWeekTargetOut",
+        "type": "object"
+      },
+      "SetupOut": {
+        "properties": {
+          "cors_rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cors Rules",
+            "type": "array"
+          },
+          "encryption_key_command": {
+            "title": "Encryption Key Command",
+            "type": "string"
+          },
+          "instagram_discord_channel_id": {
+            "title": "Instagram Discord Channel Id",
+            "type": "string"
+          },
+          "instagram_redirect_url": {
+            "title": "Instagram Redirect Url",
+            "type": "string"
+          },
+          "lifecycle_rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Lifecycle Rules",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/SetupStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "youtube_discord_channel_id": {
+            "title": "Youtube Discord Channel Id",
+            "type": "string"
+          },
+          "youtube_redirect_url": {
+            "title": "Youtube Redirect Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "steps",
+          "ready",
+          "youtube_redirect_url",
+          "instagram_redirect_url",
+          "cors_rules",
+          "lifecycle_rules",
+          "encryption_key_command",
+          "youtube_discord_channel_id",
+          "instagram_discord_channel_id"
+        ],
+        "title": "SetupOut",
+        "type": "object"
+      },
+      "SetupStepOut": {
+        "properties": {
+          "action_url": {
+            "default": "",
+            "title": "Action Url",
+            "type": "string"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "testable": {
+            "default": false,
+            "title": "Testable",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "done",
+          "detail"
+        ],
+        "title": "SetupStepOut",
+        "type": "object"
+      },
+      "SetupTestOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "ok",
+          "detail"
+        ],
+        "title": "SetupTestOut",
+        "type": "object"
+      },
+      "SharedReportResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousLocalSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "raw": {
+            "title": "Raw",
+            "type": "string"
+          },
+          "report_id": {
+            "title": "Report Id",
+            "type": "string"
+          },
+          "reporter_name": {
+            "title": "Reporter Name",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          },
+          "summary_line": {
+            "title": "Summary Line",
+            "type": "string"
+          },
+          "system_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Id"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
+          }
+        },
+        "required": [
+          "report_id",
+          "kind",
+          "system_id",
+          "system_name",
+          "reporter_name",
+          "note",
+          "created_at",
+          "summary_line",
+          "summary",
+          "raw"
+        ],
+        "title": "SharedReportResponse",
         "type": "object"
       },
       "ShipAsset": {
@@ -55674,6 +58096,59 @@
         "title": "StartJitaCheckRequest",
         "type": "object"
       },
+      "StatusOut": {
+        "properties": {
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "daily_limit": {
+            "title": "Daily Limit",
+            "type": "integer"
+          },
+          "screenshots_closed": {
+            "title": "Screenshots Closed",
+            "type": "string"
+          },
+          "terms_text": {
+            "title": "Terms Text",
+            "type": "string"
+          },
+          "terms_version": {
+            "title": "Terms Version",
+            "type": "string"
+          },
+          "used_today": {
+            "title": "Used Today",
+            "type": "integer"
+          },
+          "video_closed": {
+            "title": "Video Closed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "can_submit",
+          "can_approve",
+          "video_closed",
+          "screenshots_closed",
+          "daily_limit",
+          "used_today",
+          "credit_name",
+          "terms_version",
+          "terms_text"
+        ],
+        "title": "StatusOut",
+        "type": "object"
+      },
       "StopInvitesResponse": {
         "properties": {
           "stopped": {
@@ -55825,6 +58300,36 @@
           "system_name"
         ],
         "title": "StructureAttachRequest",
+        "type": "object"
+      },
+      "StructureConditionRequest": {
+        "properties": {
+          "condition": {
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          }
+        },
+        "required": [
+          "condition"
+        ],
+        "title": "StructureConditionRequest",
         "type": "object"
       },
       "StructureMatchRequest": {
@@ -56122,6 +58627,17 @@
             "title": "System Name",
             "type": "string"
           },
+          "task_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -56140,6 +58656,17 @@
             "const": "recorded",
             "title": "Status",
             "type": "string"
+          },
+          "task_linked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Linked"
           }
         },
         "required": [
@@ -56176,6 +58703,239 @@
           "fuel_expires"
         ],
         "title": "StructureResponse",
+        "type": "object"
+      },
+      "StructureTargetRequest": {
+        "properties": {
+          "is_target": {
+            "title": "Is Target",
+            "type": "boolean"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "is_target"
+        ],
+        "title": "StructureTargetRequest",
+        "type": "object"
+      },
+      "SubmissionCreatedOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/UploadTargetOut"
+            },
+            "title": "Uploads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "uploads"
+        ],
+        "title": "SubmissionCreatedOut",
+        "type": "object"
+      },
+      "SubmissionIn": {
+        "properties": {
+          "accept_terms": {
+            "default": false,
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
+          "ai_generated": {
+            "default": false,
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "default": "",
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "default": "",
+            "title": "Chapters",
+            "type": "string"
+          },
+          "credit_name": {
+            "default": "",
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileIn"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "music": {
+            "default": "none",
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "default": "",
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "default": "",
+            "title": "Original Link",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "files"
+        ],
+        "title": "SubmissionIn",
+        "type": "object"
+      },
+      "SubmissionOut": {
+        "properties": {
+          "ai_generated": {
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "title": "Chapters",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "fit_line": {
+            "title": "Fit Line",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_short": {
+            "title": "Is Short",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "music": {
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "title": "Original Link",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spec_problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spec Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "submitter": {
+            "title": "Submitter",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "status",
+          "status_label",
+          "title",
+          "summary",
+          "caption",
+          "chapters",
+          "credit_name",
+          "original_link",
+          "music",
+          "music_source",
+          "ai_generated",
+          "fit_line",
+          "spec_problems",
+          "is_short",
+          "size_bytes",
+          "decision_note",
+          "created_at",
+          "submitter"
+        ],
+        "title": "SubmissionOut",
         "type": "object"
       },
       "SubmitError": {
@@ -56724,6 +59484,37 @@
         "title": "TargetSuggestionsResponse",
         "type": "object"
       },
+      "TaskAction": {
+        "enum": [
+          "take",
+          "hand_back",
+          "done",
+          "cancel"
+        ],
+        "title": "TaskAction",
+        "type": "string"
+      },
+      "TaskActivityResponse": {
+        "properties": {
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "scouts": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutActivitySchema"
+            },
+            "title": "Scouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "month",
+          "scouts"
+        ],
+        "title": "TaskActivityResponse",
+        "type": "object"
+      },
       "TaskCommentRequest": {
         "properties": {
           "body": {
@@ -56860,6 +59651,88 @@
           "title"
         ],
         "title": "TaskCreateRequest",
+        "type": "object"
+      },
+      "TaskDeliverySchema": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Id"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskStructureSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskTimerSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "by",
+          "at",
+          "note",
+          "label",
+          "structure",
+          "report_id",
+          "timer"
+        ],
+        "title": "TaskDeliverySchema",
         "type": "object"
       },
       "TaskDetailResponse": {
@@ -57088,6 +59961,53 @@
           "comments"
         ],
         "title": "TaskDetailResponse",
+        "type": "object"
+      },
+      "TaskListResponse": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "can_take": {
+            "title": "Can Take",
+            "type": "boolean"
+          },
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchema"
+            },
+            "title": "Done",
+            "type": "array"
+          },
+          "open": {
+            "items": {
+              "$ref": "#/components/schemas/TaskSchema"
+            },
+            "title": "Open",
+            "type": "array"
+          }
+        },
+        "required": [
+          "open",
+          "done",
+          "can_manage",
+          "can_take"
+        ],
+        "title": "TaskListResponse",
+        "type": "object"
+      },
+      "TaskNoteRequest": {
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "TaskNoteRequest",
         "type": "object"
       },
       "TaskPreferencesPatch": {
@@ -57456,6 +60376,204 @@
           "actions"
         ],
         "title": "TaskResponse",
+        "type": "object"
+      },
+      "TaskSchema": {
+        "properties": {
+          "claim_lapses_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim Lapses At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "deliveries": {
+            "items": {
+              "$ref": "#/components/schemas/TaskDeliverySchema"
+            },
+            "title": "Deliveries",
+            "type": "array"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "hidden_structure": {
+            "title": "Hidden Structure",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "structure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskStructureSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "system_id": {
+            "title": "System Id",
+            "type": "integer"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "taken_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken By"
+          },
+          "taken_by_me": {
+            "title": "Taken By Me",
+            "type": "boolean"
+          },
+          "urgency": {
+            "title": "Urgency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "system_id",
+          "system_name",
+          "structure",
+          "hidden_structure",
+          "instructions",
+          "urgency",
+          "status",
+          "created_by",
+          "taken_by",
+          "taken_by_me",
+          "created_at",
+          "expires_at",
+          "deliveries"
+        ],
+        "title": "TaskSchema",
+        "type": "object"
+      },
+      "TaskStructureSchema": {
+        "properties": {
+          "condition": {
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_target": {
+            "title": "Is Target",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "target_note": {
+            "title": "Target Note",
+            "type": "string"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type_name",
+          "is_target",
+          "target_note",
+          "condition"
+        ],
+        "title": "TaskStructureSchema",
+        "type": "object"
+      },
+      "TaskTimerSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "timer": {
+            "format": "date-time",
+            "title": "Timer",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state",
+          "type",
+          "timer"
+        ],
+        "title": "TaskTimerSchema",
         "type": "object"
       },
       "TeamDetailResponse": {
@@ -59648,6 +62766,11 @@
             "title": "Label",
             "type": "string"
           },
+          "offer_count": {
+            "default": 0,
+            "title": "Offer Count",
+            "type": "integer"
+          },
           "region": {
             "title": "Region",
             "type": "string"
@@ -59831,6 +62954,17 @@
             ],
             "title": "Freight Daily Summary"
           },
+          "intel_task_alerts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intel Task Alerts"
+          },
           "post_policy": {
             "anyOf": [
               {
@@ -59996,6 +63130,16 @@
           "group_id": {
             "title": "Group Id",
             "type": "integer"
+          },
+          "intel_task_alerts": {
+            "default": false,
+            "title": "Intel Task Alerts",
+            "type": "boolean"
+          },
+          "intel_task_alerts_available": {
+            "default": false,
+            "title": "Intel Task Alerts Available",
+            "type": "boolean"
           },
           "post_policy": {
             "$ref": "#/components/schemas/PublishingPolicy"
@@ -60375,9 +63519,19 @@
             "title": "Can Schedule Fleets",
             "type": "boolean"
           },
+          "can_seat_chief": {
+            "default": false,
+            "title": "Can Seat Chief",
+            "type": "boolean"
+          },
           "can_set_chief": {
             "default": false,
             "title": "Can Set Chief",
+            "type": "boolean"
+          },
+          "can_volunteer_chief": {
+            "default": false,
+            "title": "Can Volunteer Chief",
             "type": "boolean"
           },
           "chief": {
@@ -60394,6 +63548,28 @@
             "default": false,
             "title": "Chief Is Interim",
             "type": "boolean"
+          },
+          "chief_offer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chief Offer Id"
+          },
+          "chief_volunteer_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chief Volunteer From"
           },
           "chiefs": {
             "default": [],
@@ -61160,6 +64336,39 @@
             "title": "Can Change Visibility",
             "type": "boolean"
           },
+          "condition": {
+            "default": "",
+            "enum": [
+              "",
+              "reinforced",
+              "low_power",
+              "abandoned"
+            ],
+            "title": "Condition",
+            "type": "string"
+          },
+          "condition_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Condition At"
+          },
+          "condition_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "corporation_id": {
             "anyOf": [
               {
@@ -61201,6 +64410,11 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "is_target": {
+            "default": false,
+            "title": "Is Target",
+            "type": "boolean"
           },
           "last_confirmed_at": {
             "anyOf": [
@@ -61314,6 +64528,33 @@
           "system_name": {
             "title": "System Name",
             "type": "string"
+          },
+          "target_note": {
+            "default": "",
+            "title": "Target Note",
+            "type": "string"
+          },
+          "targeted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targeted At"
+          },
+          "targeted_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PilotRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "type_id": {
             "title": "Type Id",
@@ -62014,6 +65255,34 @@
           "status"
         ],
         "title": "UpdateSrpRequest",
+        "type": "object"
+      },
+      "UploadTargetOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "url",
+          "content_type",
+          "size"
+        ],
+        "title": "UploadTargetOut",
         "type": "object"
       },
       "UpsertFittingBuyLineRequest": {
@@ -64163,6 +67432,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectCorporationApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -65559,6 +68838,396 @@
         "summary": "What merging a tag into another would do, in post counts",
         "tags": [
           "Posts"
+        ]
+      }
+    },
+    "/api/brs": {
+      "get": {
+        "description": "Newest first. ``mine`` lists the viewer's own, built or not; the\nrecent list holds ready reports the viewer may open.",
+        "operationId": "battlereports_endpoints_get_reports_get_battle_reports",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "mine",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Mine",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BattleReportListItem"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Get Battle Reports",
+        "tags": [
+          "Battle reports"
+        ]
+      },
+      "post": {
+        "description": "Pilots with ``fleets.view`` (Alliance, Associate and Militia by\ndefault) create reports. The killmails are\npulled in the background; the link works straight away.",
+        "operationId": "battlereports_endpoints_post_report_post_battle_report",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleReportCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportListItem"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      }
+    },
+    "/api/brs/{slug}": {
+      "delete": {
+        "description": "Soft delete: the link answers 404 from now on.",
+        "operationId": "battlereports_endpoints_delete_report_delete_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      },
+      "get": {
+        "description": "Anyone opens a public report. A members-only one answers 403 to a\nsigned-out visitor and 404 to a signed-in non-member.",
+        "operationId": "battlereports_endpoints_get_report_get_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
+        "summary": "Get Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      },
+      "patch": {
+        "description": "The creator edits the report. ``sides`` replaces the saved sides\n(any number, each named, groups moved between them); ``reset_sides``\ngoes back to the automatic split.",
+        "operationId": "battlereports_endpoints_patch_report_patch_battle_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleReportPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Patch Battle Report",
+        "tags": [
+          "Battle reports"
+        ]
+      }
+    },
+    "/api/brs/{slug}/rebuild": {
+      "post": {
+        "description": "Late killmails are added; the mails already in the report, and the\nsides the creator set, are kept. The report stays readable while it\nrebuilds.",
+        "operationId": "battlereports_endpoints_post_rebuild_post_battle_report_rebuild",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Battle Report Rebuild",
+        "tags": [
+          "Battle reports"
         ]
       }
     },
@@ -67156,6 +70825,57 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/active-pilots": {
+      "get": {
+        "description": "Pilots seen on a killmail in the campaign's scope in the last 30\ndays, per side and per party. Precomputed: ``ready`` is false until\nthe first count lands.",
+        "operationId": "campaigns_endpoints_get_active_pilots_get_campaign_active_pilots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignActivePilotsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Active Pilots",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/areas": {
       "post": {
         "description": "Add a constellation or region ops theater (guidance only).",
@@ -67352,7 +71072,7 @@
     },
     "/api/campaigns/{slug}/battles": {
       "get": {
-        "description": "The campaign's battles, newest first: fights found in the killfeed\nand battle reports coordinators added.",
+        "description": "The campaign's battles, newest first: fights found in the killfeed\n(five or more pilots on each side) and battle reports coordinators\nadded. ``kind=kills`` lists our smaller fights instead.\n\nFilters: ``show`` (``ours``, the default; ``third_party``: fights in the\ncampaign's area with no ally on any mail, never counted toward the war;\n``all``; the old ``third_party=true`` still means ``all``), ``size`` (a\ntier by ISK we destroyed, and those above it), ``with_alliance`` (any of\nthese ally alliances; repeat it), ``system``, ``day`` (an EVE date),\n``npsi``, ``report`` and ``multi_system``. ``sort``: ``newest``,\n``isk`` (ISK we destroyed) or ``pilots``. Page with ``offset`` (as the\nkillmails endpoint does): a full page means there may be more.",
         "operationId": "campaigns_endpoints_get_battles_get_campaign_battles",
         "parameters": [
           {
@@ -67372,6 +71092,168 @@
               "default": 50,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "battle",
+              "enum": [
+                "battle",
+                "kills"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "third_party",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Third Party",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ours",
+                    "third_party",
+                    "all"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Show"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "small",
+                "medium",
+                "large",
+                "huge"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "with_alliance",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "title": "With Alliance",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "system",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "System"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "npsi",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Npsi",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Report",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "multi_system",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Multi System",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "isk",
+                "pilots"
+              ],
+              "title": "Sort",
+              "type": "string"
             }
           }
         ],
@@ -67486,6 +71368,209 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/battles/stats": {
+      "get": {
+        "description": "The Battles tab's header for the battles the same filters as\n``GET /{slug}/battles`` show: how many, ISK we destroyed and ISK of all\nsides, our largest battles, ISK per EVE day (ours and third parties')\nand, for each filter value, how many battles picking it would show.\nReadable by whoever may read the list.",
+        "operationId": "campaigns_endpoints_get_battle_stats_get_campaign_battle_stats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "battle",
+              "enum": [
+                "battle",
+                "kills"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "third_party",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Third Party",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ours",
+                    "third_party",
+                    "all"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Show"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "small",
+                "medium",
+                "large",
+                "huge"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "with_alliance",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "integer"
+              },
+              "title": "With Alliance",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "system",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "System"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "npsi",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Npsi",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "report",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Report",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "multi_system",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Multi System",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "newest",
+              "enum": [
+                "newest",
+                "isk",
+                "pilots"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleStatsOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Battle Stats",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/battles/{battle_id}": {
       "delete": {
         "description": "Take an added battle report off. Feed battles can't be removed.",
@@ -67534,6 +71619,96 @@
           }
         ],
         "summary": "Delete Campaign Battle Report",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/battles/{battle_id}/report": {
+      "post": {
+        "description": "The battle's /brs report, made from its systems and time the first\ntime a pilot opens it (201; it builds in the background, and its sides\nare named from the campaign's parties when the killmails are in).\nMaking one takes what /brs takes (``fleets.view``); opening one that\nexists takes only the Battles tab.",
+        "operationId": "campaigns_endpoints_post_battle_open_report_post_campaign_battle_open_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "battle_id",
+            "required": true,
+            "schema": {
+              "title": "Battle Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleReportLinkOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignBattleReportLinkOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Campaign Battle Open Report",
         "tags": [
           "Campaigns"
         ]
@@ -70608,6 +74783,81 @@
           }
         ],
         "summary": "Get Sites",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/structure-losses": {
+      "get": {
+        "description": "The newest structures a Hostile lost in the campaign's scope, and\nwhether our side or a third party killed it. Page with ``offset``: a\nfull page means there may be more.",
+        "operationId": "campaigns_endpoints_get_structure_losses_get_campaign_structure_losses",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignStructureLossOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Get Campaign Structure Losses",
         "tags": [
           "Campaigns"
         ]
@@ -91423,7 +95673,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/SharedReportResponse"
                 }
               }
             },
@@ -91581,6 +95831,360 @@
         ],
         "summary": "One shared d-scan or Local report",
         "tags": [
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks": {
+      "get": {
+        "operationId": "intel_endpoints_tasks_get_tasks_get_tasks",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Open intel tasks and those done in the last 7 days",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      },
+      "post": {
+        "operationId": "intel_endpoints_tasks_post_tasks_post_tasks",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTasksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateTasksResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Create intel tasks",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks/activity": {
+      "get": {
+        "operationId": "intel_endpoints_tasks_get_activity_get_activity",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Month",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskActivityResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Intel tasks done per scout in a month",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks/{task_id}/actions/{action}": {
+      "post": {
+        "operationId": "intel_endpoints_tasks_post_task_action_post_task_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action",
+            "required": true,
+            "schema": {
+              "enum": [
+                "take",
+                "hand_back",
+                "done",
+                "cancel"
+              ],
+              "title": "TaskAction",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Take, hand back, finish or cancel an intel task",
+        "tags": [
+          "Intel",
+          "Intel"
+        ]
+      }
+    },
+    "/api/intel/tasks/{task_id}/notes": {
+      "post": {
+        "operationId": "intel_endpoints_tasks_post_task_note_post_task_note",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskNoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a note to an intel task you took",
+        "tags": [
+          "Intel",
           "Intel"
         ]
       }
@@ -98085,6 +102689,925 @@
         ]
       }
     },
+    "/api/publishing/approvals": {
+      "get": {
+        "operationId": "publishing_endpoints_get_approvals_get_approvals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalItemOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Media submissions waiting for a superuser",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/connect/{platform}": {
+      "get": {
+        "operationId": "publishing_endpoints_get_connect_get_connect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "title": "Platform",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Start signing in to YouTube or Instagram for publishing",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/credentials/{platform}": {
+      "delete": {
+        "operationId": "publishing_endpoints_delete_credential_delete_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupTestOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Unlink the alliance's YouTube or Instagram upload sign-in",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/setup": {
+      "get": {
+        "operationId": "publishing_endpoints_get_setup_get_setup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Publishing setup: each step and whether it is done",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/setup/discord": {
+      "put": {
+        "operationId": "publishing_endpoints_put_setup_discord_put_setup_discord",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordChannelsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set the Discord channels for YouTube and Instagram posts",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/setup/test/{step}": {
+      "post": {
+        "operationId": "publishing_endpoints_post_setup_test_post_setup_test",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "step",
+            "required": true,
+            "schema": {
+              "title": "Step",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupTestOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Test one publishing setup step",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/status": {
+      "get": {
+        "operationId": "publishing_endpoints_get_status_get_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether the pilot may submit media, and what is open",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions": {
+      "post": {
+        "operationId": "publishing_endpoints_post_submission_post_submission",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionCreatedOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Start a media submission; returns where to upload each file",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/mine": {
+      "get": {
+        "operationId": "publishing_endpoints_get_my_submissions_get_my_submissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubmissionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The signed-in pilot's media submissions",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/approve": {
+      "post": {
+        "operationId": "publishing_endpoints_post_approve_post_approve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Approve a media submission with its final copy",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/deny": {
+      "post": {
+        "operationId": "publishing_endpoints_post_deny_post_deny",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Deny a media submission",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/discard": {
+      "post": {
+        "operationId": "publishing_endpoints_post_discard_post_discard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Discard a private or failed YouTube post",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/make-public": {
+      "post": {
+        "operationId": "publishing_endpoints_post_make_public_post_make_public",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a private YouTube video public",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/retry": {
+      "post": {
+        "operationId": "publishing_endpoints_post_retry_post_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Retry a failed YouTube upload or Instagram post",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/uploaded": {
+      "post": {
+        "operationId": "publishing_endpoints_post_uploaded_post_uploaded",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Say a submission's files are uploaded, to start the check",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
     "/api/recruitment/corporations/{corporation_id}/forum-post": {
       "delete": {
         "operationId": "recruitment_router_delete_corporation_forum_post",
@@ -101432,7 +106955,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EveStructureTimerResponse"
+                  "$ref": "#/components/schemas/CreatedTimerResponse"
                 }
               }
             },
@@ -105709,6 +111232,22 @@
               "title": "Q",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "tribe_group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tribe Group Id"
+            }
           }
         ],
         "responses": {
@@ -105737,6 +111276,18 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -106109,6 +111660,92 @@
           }
         ],
         "summary": "Not now, from the executor's Discord DM (bot).",
+        "tags": [
+          "Tribes - Chiefs",
+          "Tribes - Chiefs"
+        ]
+      }
+    },
+    "/api/tribes/chief-volunteers/{volunteer_id}/withdraw": {
+      "post": {
+        "operationId": "tribes_endpoints_chief_volunteers_post_withdraw_post_chief_volunteer_withdraw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "volunteer_id",
+            "required": true,
+            "schema": {
+              "title": "Volunteer Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChiefVolunteerSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Withdraw your own waiting offer to lead a seat.",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -108536,7 +114173,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage).",
+        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat).",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -109470,7 +115107,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage).",
+        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat).",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -111657,6 +117294,74 @@
         ]
       }
     },
+    "/api/universe/structures/{structure_id}/condition": {
+      "put": {
+        "operationId": "universe_endpoints_put_structure_condition_put_structure_condition",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "structure_id",
+            "required": true,
+            "schema": {
+              "title": "Structure Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureConditionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveredStructure"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Record the condition a structure was seen in",
+        "tags": [
+          "Universe",
+          "Universe"
+        ]
+      }
+    },
     "/api/universe/structures/{structure_id}/confirm": {
       "post": {
         "description": "A pilot saw it still standing.",
@@ -111670,8 +117375,91 @@
               "title": "Structure Id",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "task_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task Id"
+            }
           }
         ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeliveredStructure"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Confirm Structure",
+        "tags": [
+          "Universe"
+        ]
+      }
+    },
+    "/api/universe/structures/{structure_id}/target": {
+      "put": {
+        "operationId": "universe_endpoints_put_structure_target_put_structure_target",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "structure_id",
+            "required": true,
+            "schema": {
+              "title": "Structure Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructureTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -111709,8 +117497,9 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Confirm Structure",
+        "summary": "Put a structure on the hitlist, or take it off",
         "tags": [
+          "Universe",
           "Universe"
         ]
       }

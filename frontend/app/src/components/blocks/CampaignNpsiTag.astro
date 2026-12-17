@@ -1,0 +1,36 @@
+---
+/**
+ * A battle's NPSI tag: our side was mostly pilots outside the campaign's
+ * allies. Its tooltip says how many of our side were allied.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    battle:             CampaignBattle;
+    short?:             boolean;
+    [propName: string]: any;
+}
+
+const { battle, short = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const title = t('campaigns.battles.npsi_allied')
+    .replace('~ALLIED', String(battle.allied_count))
+    .replace('~TOTAL', String(battle.our_pilot_count))
+
+import Tag from '@components/blocks/Tag.astro'
+---
+
+<span class:list={['[ campaign-npsi-tag ]', Astro.props.class]} tabindex="0" data-tippy-content={title} {...attributes}>
+    <Tag text={t(t_key(short ? 'campaigns.battles.tag_short.' : 'campaigns.battles.tag.', 'npsi'))} title={title} color="militia-purple" narrow />
+</span>
+
+<style lang="scss">
+    .campaign-npsi-tag {
+        display: inline-flex;
+    }
+</style>

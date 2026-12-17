@@ -1,6 +1,6 @@
 # Local CI and agent hooks
 
-CI runs every check on every pull request, which is slow to learn from: a missed check costs a push, a wait and another push. `scripts/ci_local.py` runs the same checks locally, but only the ones this branch's changes need. Claude Code and Cursor run it for agents through hooks, before work leaves the machine.
+GitHub CI runs every check on every pull request, and that is the gate: agents push, watch the pull request and fix what fails. `scripts/ci_local.py` runs the same checks locally, but only the ones this branch's changes need, for anyone who wants a faster answer before pushing; no hook runs it, because waiting on it before every push held work up longer than CI did. The hooks keep to checks that take a second or two: the pull request and issue checklists, issue claims and per-file lint.
 
 ## `scripts/ci_local.py`
 
@@ -36,10 +36,10 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
 
 `scripts/agent_hooks.py` holds both hooks, for both clients. They are registered in `.claude/settings.json`, and `scripts/sync_agent_config.py` generates `.cursor/hooks.json` from it (edit the Claude file, then run the sync).
 
-- **Before a shell command** (Claude `PreToolUse` on Bash, Cursor `beforeShellExecution`). Claude starts the hook only for the commands it checks: each handler has an `if` filter (`Bash(git push*)`, `Bash(git -C *)`, `Bash(gh pr *)`, `Bash(gh issue create*)`) and passes its kind (`push`, `pr`, `issue`), so a compound `git push && gh pr create` is checked once per part. Cursor has no `if`, so `sync_agent_config.py` turns these into one unfiltered hook that checks every kind:
-  - `git push` runs `ci_local.py`. Deleting a branch, pushing tags and dry runs are not checked.
-  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description, then `scripts/verify_test_plan.py` on its test plan, not the other CI checks: the push before them already ran those. Drafts skip the description, as CI does.
-  - `gh pr edit --body ...` checks only the description and its test plan, and not on a draft.
+- **Before a shell command** (Claude `PreToolUse` on Bash, Cursor `beforeShellExecution`). Claude starts the hook only for the commands it checks: each handler has an `if` filter (`Bash(gh pr *)`, `Bash(gh issue create*)`) and passes its kind (`pr`, `issue`), so a compound `gh pr create && gh issue create` is checked once per part. Cursor has no `if`, so `sync_agent_config.py` turns these into one unfiltered hook that checks every kind:
+  - `git push` is not checked. CI on the pull request runs the checks and the test plan (`.github/workflows/verification.yml`).
+  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description. Drafts skip it, as CI does.
+  - `gh pr edit --body ...` checks the description, and not on a draft.
   - `gh issue create` runs `scripts/check_issue.py` on its `--label`s and body: at least one type label from `.github/labels.json`, and for a significant feature a design link or a person's sign-off (`.claude/rules/issues.md`). `--web` isn't checked; the browser form sets the labels.
   - A failure blocks the command and tells the agent what failed.
   - The hook reads the description from `--body-file`, from a heredoc (`--body "$(cat <<'EOF' ...)"`) or from a quoted `--body`. When it can't read it, it asks for `--body-file`.
@@ -51,9 +51,7 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
 - **After a file edit** (Claude `PostToolUse` on Edit/Write, Cursor `postToolUse` on Write): a backend `.py` file is formatted with black, silently, and a backend or bot `.py` file is checked with flake8 (`bot/` isn't black-formatted). Only flake8 errors go back to the agent. The hook doesn't tell it to re-read a reformatted file: Claude Code notices the change and asks for a re-read only when the next edit needs one.
 - **After a website file edit** (a `.astro`, `.ts`, `.js`, `.mjs`, `.scss` or `.css` file under `frontend/app/src/`): `frontend/app/testing/conventions/check_files.ts` checks that file against the convention rules of `testing/conventions/rules.ts` (design tokens, Rust components, layout, accessibility and usability copy) and their `baseline.json`, the same ratchet `npm run test` runs. A rule the file breaks goes back to the agent with its reason and lines, so it is fixed while the file is open instead of at push time. It takes well under a second, says nothing when the file passes, and skips rules that need the whole tree (`unused_i18n_key`). Without `node_modules` it is skipped.
 
-Hook output goes into the agent's context, so it is kept short: nothing on success, the last 40 lines of a failing check (with the path to its full log), and one line when a virtualenv or pipenv is missing.
-
-To push without the checks (for a person, not an agent), prefix the command with `CI_LOCAL_SKIP=1`.
+Hook output goes into the agent's context, so it is kept short: nothing on success, and only the failing lines otherwise.
 
 Cursor documents hooks for cloud agents too, from the repo's `.cursor/hooks.json`. Its `afterFileEdit` event can't send anything back to the agent, so the edit hook uses `postToolUse`.
 

@@ -86,7 +86,9 @@ export async function get_application_by_id(access_token:string, corporation_id:
         description: api_application.description,
         created_at: api_application.created_at,
         updated_at: api_application.updated_at,
-        alts: api_application.characters.filter( (i) => i.character_id !== character?.character_id )
+        alts: api_application.characters.filter( (i) => i.character_id !== character?.character_id ),
+        rejection_reason: api_application.rejection_reason ?? null,
+        rejection_note: api_application.rejection_note ?? null,
     } as ApplicationDetail
 }
 

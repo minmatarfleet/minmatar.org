@@ -8,7 +8,7 @@ How background work is split across queues and workers, the rules every task fol
 | --- | --- | --- | --- | --- |
 | `celery` (default) | Fast lane: critical, user-facing work that finishes in seconds | `celery` | 2 × 4 | 1 min |
 | `feed` | zKillboard feed: live poll, rollups, clusters, affiliations | `celery-feed` | 1 × 4 | 2 min |
-| `intel` | Intel affiliation database: sightings, zKill investigations; capital intel (every 10 minutes, about 5 of them); also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets` | `celery-intel` | 1 × 2 | 30 min |
+| `intel` | Intel affiliation database: sightings, zKill investigations; capital intel (every 10 minutes, about 5 of them); also the admin's fleet history backfill (`fleets.tasks.backfill_fleet_history`), a long zKill walk kept off `fleets`, and battle report builds (`battlereports.`, `/brs`) | `celery-intel` | 1 × 2 | 30 min |
 | `fleets` | Fleet tracking, implants, NPSI calendars, fleet reports | `celery-fleets` | 1 × 4 | 2 min |
 | `campaigns` | FW campaigns: sweeps, polls, stats, lifecycle | `celery-campaigns` | 1 × 4 | 15 min |
 | `eveonline` | ESI sync for characters, corporations, structures, tokens, SDE | `celery-eveonline` | 4 × 4 | 30 min |
@@ -17,6 +17,7 @@ How background work is split across queues and workers, the rules every task fol
 | `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 × 2 | 30 min |
 | `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 × 4 | 30 min |
 | `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 × 2 | 1 min |
+| `media` | Member media publishing (`publishing.`): spec checks with ffmpeg and Pillow, resumable YouTube uploads, Instagram posts, retention sweeps ([media/README.md](../media/README.md)) | `celery-media` (built with ffmpeg, 2 GB) | 1 × 3 (one slot stays free for checks and the reconciler while two uploads run) | 60 min (a YouTube upload runs up to 40 minutes a turn) |
 
 Worker services are defined in `docker-compose-prod.yml`. Every one sets `--concurrency`: left unset, Celery starts one child per host CPU (12 on the production host), and each child loads the whole Django app (about 235 MB), so 16 workers held about 190 processes and 25 GB before running anything. To give a backed-up queue more room, raise its replicas or concurrency.
 
@@ -42,7 +43,7 @@ The default queue is reserved for work where a delay is a visible failure. A tas
 - **It finishes in seconds:** one Discord or notification call, a small DB write. No ESI sync, no loops over characters or corporations.
 - **It never fans out:** it doesn't queue more tasks.
 
-Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
+Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, intel task posts (sent again within the same run if a task changed meanwhile), order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
 
 ### Adding a feature queue
 

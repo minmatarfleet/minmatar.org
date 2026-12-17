@@ -6,6 +6,7 @@ from django.dispatch import receiver
 
 from eveonline.helpers.characters.mining import mining_ledger_read
 from eveonline.models import EveCharacter
+from fleets.helpers.ally_fleets import on_schedule_without_audience
 from fleets.models import EveFleet, EveFleetShipVolunteer
 from fleets.tasks import queue_fleet_schedule_refresh
 
@@ -27,7 +28,7 @@ def fleet_on_schedule_message(fleet: EveFleet) -> bool:
     # An allied fleet's is its campaign's, read live.
     audience = fleet.effective_audience
     if audience is None:
-        return False
+        return on_schedule_without_audience(fleet)
     return bool(audience.add_to_schedule)
 
 

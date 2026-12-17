@@ -178,7 +178,7 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             timestamp=own.start_time,
             killmail_id=1,
             victim_character=SimpleNamespace(
-                character_id=1, character_name="Pilot"
+                character_id=1, character_name="Pilot", user_id=None
             ),
             ship=SimpleNamespace(id=1, name="Rifter"),
         )

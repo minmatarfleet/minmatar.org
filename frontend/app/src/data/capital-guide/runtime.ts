@@ -1,5 +1,6 @@
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
-import { get_tribe, get_tribe_group } from '@helpers/api.minmatar.org/tribes'
+import { get_tribe, get_tribe_group, get_tribe_groups, get_tribes } from '@helpers/api.minmatar.org/tribes'
+import { find_group_tribe_id } from '@helpers/tribe_group_home'
 import type { Fitting, TribeCharacterRef } from '@dtypes/api.minmatar.org'
 import {
     CAPITALS_TRIBE_ID,
@@ -28,15 +29,14 @@ export type CapitalGuideRuntime = {
 export async function load_capital_guide_runtime(
     options: CapitalGuideRuntimeOptions,
 ): Promise<CapitalGuideRuntime> {
-    const tribe_id = options.tribe_id ?? CAPITALS_TRIBE_ID
-
-    const [fittings_result, tribe_result] = await Promise.all([
+    const [fittings_result, tribe_id] = await Promise.all([
         get_fittings().catch(() => [] as Fitting[]),
-        Promise.all([
-            get_tribe(tribe_id),
-            get_tribe_group(tribe_id, options.group_id),
-        ]).catch(() => null),
+        capital_group_tribe_id(options),
     ])
+    const tribe_result = await Promise.all([
+        get_tribe(tribe_id),
+        get_tribe_group(tribe_id, options.group_id),
+    ]).catch(() => null)
 
     const capitals_tribe = tribe_result?.[0] ?? null
     const group = tribe_result?.[1] ?? null
@@ -50,8 +50,16 @@ export async function load_capital_guide_runtime(
             teach_topic: options.teach_topic,
             tribe_name: capitals_tribe?.name ?? options.tribe_name_fallback,
             group_name: group?.name ?? options.group_name_fallback,
-            tribe_href: options.translate_path(capitals_tribe_path(tribe_id)),
+            tribe_href: options.translate_path(capitals_tribe_path(capitals_tribe?.slug)),
             group_href: options.translate_path(capitals_group_path(options.group_id, tribe_id)),
         }),
     }
+}
+
+/** The tribe the capital group sits in now: the capital groups moved from
+ * Capitals to Combat, keeping their ids (docs/tribes/moving-groups.md). */
+async function capital_group_tribe_id(options: CapitalGuideRuntimeOptions): Promise<number> {
+    if (options.tribe_id !== undefined) return options.tribe_id
+    const found = await find_group_tribe_id(options.group_id, get_tribes, (id) => get_tribe_groups(id))
+    return found ?? CAPITALS_TRIBE_ID
 }

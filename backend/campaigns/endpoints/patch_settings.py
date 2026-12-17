@@ -88,6 +88,34 @@ def _apply_ally_fleets(
     return None
 
 
+def _apply_timeline(campaign: Campaign, payload, fields: list) -> str:
+    """The lead-up phases (the whole list), the campaign's own phase and
+    the first-visit notice. Returns an error message, or "" when fine."""
+    if payload.phases is not None:
+        for phase in payload.phases:
+            if phase.end_at <= phase.start_at:
+                return f"{phase.title}: the end must be after the start."
+        campaign.phases = [
+            {
+                "title": phase.title.strip(),
+                "description": phase.description.strip(),
+                "start_at": phase.start_at.isoformat(),
+                "end_at": phase.end_at.isoformat(),
+            }
+            for phase in sorted(payload.phases, key=lambda p: p.start_at)
+        ]
+        fields.append("phases")
+    for name in ("phase_title", "phase_description", "notice_title"):
+        value = getattr(payload, name)
+        if value is not None:
+            setattr(campaign, name, value.strip())
+            fields.append(name)
+    if payload.notice_md is not None:
+        campaign.notice_md = payload.notice_md.strip()
+        fields.append("notice_md")
+    return ""
+
+
 # Not "/{slug}": ninja pins a path's position at its first registration, and
 # that pattern has to stay behind /entities and /overlay in public.py.
 @router.patch(
@@ -104,7 +132,7 @@ def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
     draft and live."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     if payload.status is not None and payload.status not in (
         CampaignStatus.values
@@ -134,7 +162,9 @@ def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
             if value is not None:
                 setattr(campaign, feature_field(feature), value)
                 fields.append(feature_field(feature))
-    error = _apply_disclosure(campaign, payload, fields)
+    error = _apply_disclosure(campaign, payload, fields) or _apply_timeline(
+        campaign, payload, fields
+    )
     if error:
         return 400, {"detail": error}
     refused = _apply_ally_fleets(campaign, payload, fields, request.user)

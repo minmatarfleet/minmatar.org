@@ -8,8 +8,9 @@ export const DREADS_GROUP_NAME = 'Dreads'
 export const CARRIERS_GROUP_NAME = 'Carriers'
 export const FAXES_GROUP_NAME = 'Faxes'
 
-export function capitals_tribe_path(tribe_id: number = CAPITALS_TRIBE_ID): string {
-    return `/alliance/tribes/?tribe=capitals`
+/** The tribes list filtered to the tribe holding the capital groups. */
+export function capitals_tribe_path(tribe_slug: string = 'capitals'): string {
+    return `/alliance/tribes/?tribe=${encodeURIComponent(tribe_slug)}`
 }
 
 export function capitals_group_path(

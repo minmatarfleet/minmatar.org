@@ -205,6 +205,13 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Corporations] Refresh alliance executors",
+        {
+            "task": "eveonline.tasks.corporations.refresh_alliance_executors",
+            "schedule": crontab(minute=17, hour=5),
+        },
+    ),
+    (
         "[Corporations] Update Corporations",
         {
             "task": "eveonline.tasks.corporations.update_corporations",
@@ -670,6 +677,14 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Misc] Clean up agent sign-ins",
+        {
+            # Expired codes and tokens, clients that never signed anyone in.
+            "task": "agent_access.tasks.clean_up_agent_sign_ins",
+            "schedule": crontab(minute=40, hour=4),
+        },
+    ),
+    (
         "[Misc] Reddit scheduled post",
         {
             # Each post has its own day and time; this delivers the due ones.
@@ -839,6 +854,14 @@ CELERYBEAT_INTEL = [
         },
     ),
     (
+        "[Intel] Lapse intel tasks",
+        {
+            "task": "intel.tasks.lapse_intel_tasks",
+            "schedule": schedule(timedelta(minutes=15)),
+            "options": {"expire_seconds": 15 * 60},
+        },
+    ),
+    (
         "[Intel] Gather capital pilots",
         {
             "task": "intel.tasks.sync_capital_intel",
@@ -997,6 +1020,64 @@ CELERYBEAT_QUEUES = [
     ),
 ]
 
+# Member media publishing (publishing/, docs/media/README.md)
+CELERYBEAT_PUBLISHING = [
+    (
+        "[Publishing] Reconcile uploads and posts",
+        {
+            # Resumes YouTube uploads and Instagram posts a deploy or a
+            # killed worker left half done; never starts a second one.
+            "task": "publishing.tasks.reconcile_publishing",
+            "schedule": crontab(minute="*/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Publishing] Check YouTube processing",
+        {
+            "task": "publishing.tasks.check_youtube_processing",
+            "schedule": crontab(minute="3-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Publishing] Media worker heartbeat",
+        {
+            "task": "publishing.tasks.media_worker_heartbeat",
+            "schedule": crontab(minute="*/5"),
+            "options": {"expire_seconds": 5 * 60},
+        },
+    ),
+    (
+        "[Publishing] Remind superusers",
+        {
+            "task": "publishing.tasks.remind_superusers",
+            "schedule": crontab(minute=5, hour=17),
+        },
+    ),
+    (
+        "[Publishing] Close submissions waiting 30 days",
+        {
+            "task": "publishing.tasks.auto_deny_stale",
+            "schedule": crontab(minute=25, hour=4),
+        },
+    ),
+    (
+        "[Publishing] Delete leftover media files",
+        {
+            "task": "publishing.tasks.sweep_orphan_files",
+            "schedule": crontab(minute=45, hour=4),
+        },
+    ),
+    (
+        "[Publishing] Refresh the Instagram token",
+        {
+            "task": "publishing.tasks.refresh_instagram_token",
+            "schedule": crontab(minute=15, hour=5, day_of_week=1),
+        },
+    ),
+]
+
 CELERYBEAT_SCHEDULE = dict(
     CELERYBEAT_QUEUES
     + CELERYBEAT_MARKET
@@ -1014,4 +1095,5 @@ CELERYBEAT_SCHEDULE = dict(
     + CELERYBEAT_CAMPAIGNS
     + CELERYBEAT_CAPABILITIES
     + CELERYBEAT_OTHER
+    + CELERYBEAT_PUBLISHING
 )

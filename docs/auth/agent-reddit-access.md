@@ -1,5 +1,7 @@
 # Agent access to Reddit
 
+Superusers can also reach these tools by signing in as themselves with the admin scope, instead of with a key: see [agent-pilot-sign-in.md](agent-pilot-sign-in.md).
+
 Claude (in cloud sessions, or Claude Code on a PC) reads Reddit through an MCP endpoint on the backend, for the
 recruitment scout and similar work. The alliance Reddit credentials (`REDDIT_CLIENT_ID`, `REDDIT_SECRET`,
 `REDDIT_USERNAME`, `REDDIT_PASSWORD`) never leave production: the agent holds the same **agent key** it uses for

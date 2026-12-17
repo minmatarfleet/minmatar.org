@@ -1,0 +1,59 @@
+---
+/**
+ * A battle's tags on the Battles tab, in the order `battle_tags` gives:
+ * Not us (a third party's battle: listed, never counted), "next to our
+ * fight" and NPSI, whose tooltip says how many of our side were allied.
+ * `short` is the Compact view's wording; the list shows NPSI beside the
+ * system instead (`without_npsi`).
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CampaignBattle } from '@dtypes/api.minmatar.org'
+import { battle_tags, type BattleTag } from '@helpers/campaign_battles'
+
+interface Props {
+    battle:             CampaignBattle;
+    short?:             boolean;
+    without_npsi?:      boolean;
+    [propName: string]: any;
+}
+
+const {
+    battle,
+    short = false,
+    without_npsi = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const tags = battle_tags(battle).filter((tag) => !(without_npsi && tag === 'npsi'))
+const label = (tag: BattleTag) => t(short ? t_key('campaigns.battles.tag_short.', tag) : t_key('campaigns.battles.tag.', tag))
+
+import CampaignNpsiTag from '@components/blocks/CampaignNpsiTag.astro'
+import Tag from '@components/blocks/Tag.astro'
+---
+
+{tags.length > 0 &&
+    <span class:list={['[ campaign-battle-tags ]', Astro.props.class]} {...attributes}>
+        {tags.map((tag) =>
+            tag === 'npsi' ?
+                <CampaignNpsiTag battle={battle} short={short} />
+            : tag === 'not_us' ?
+                <Tag text={label(tag)} title={t('campaigns.battles.not_us_title')} variant="outline" text_color="var(--faded)" narrow />
+            :
+                <Tag text={label(tag)} color="alliance-blue" variant="outline" narrow />
+        )}
+    </span>
+}
+
+<style lang="scss">
+    .campaign-battle-tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs);
+    }
+
+</style>

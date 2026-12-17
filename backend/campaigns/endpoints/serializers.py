@@ -286,7 +286,45 @@ def public_detail(campaign: Campaign, user=None) -> dict:
         "parties": [party_out(row) for row in campaign.parties.all()],
         "features": campaign.features,
         "paused_at": campaign.paused_at,
+        "phases": timeline_out(campaign),
+        "notice_title": campaign.notice_title,
+        "notice_md": campaign.notice_md,
     }
+
+
+def lead_up_phases(campaign: Campaign) -> list[dict]:
+    """The phases before the campaign, as stored, oldest first."""
+    return sorted(
+        (
+            {
+                "title": row.get("title", ""),
+                "description": row.get("description", ""),
+                "start_at": row.get("start_at"),
+                "end_at": row.get("end_at"),
+                "campaign_dates": False,
+            }
+            for row in campaign.phases or []
+        ),
+        key=lambda row: row["start_at"] or "",
+    )
+
+
+def timeline_out(campaign: Campaign) -> list[dict]:
+    """The Overview's timeline: the lead-up phases, then the campaign's own
+    phase on its start and end. Empty when no lead-up phase and no phase
+    title is set, so the Overview keeps its plain dates."""
+    phases = lead_up_phases(campaign)
+    if not phases and not campaign.phase_title:
+        return []
+    return phases + [
+        {
+            "title": campaign.phase_title or campaign.name,
+            "description": campaign.phase_description,
+            "start_at": campaign.start_at,
+            "end_at": campaign.end_at,
+            "campaign_dates": True,
+        }
+    ]
 
 
 def area_out(area) -> dict:
