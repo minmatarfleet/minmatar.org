@@ -3182,3 +3182,17 @@ export type BattleReportSide = ApiResponse<'BattleReportSide'>
 export type BattleReportListItem = ApiResponse<'BattleReportListItem'>
 export type BattleReportCreate = ApiRequest<'BattleReportCreateRequest'>
 export type BattleReportPatch = ApiRequest<'BattleReportPatchRequest'>
+
+// Member media publishing (#3607): /api/publishing
+export type PublishingStatus = ApiResponse<'StatusOut'>
+export type PublishingSubmissionRequest = ApiRequest<'SubmissionIn'>
+export type PublishingSubmissionCreated = ApiResponse<'SubmissionCreatedOut'>
+export type PublishingUploadTarget = ApiResponse<'UploadTargetOut'>
+export type PublishingSubmission = ApiResponse<'SubmissionOut'>
+export type PublishingApprovalItem = ApiResponse<'ApprovalItemOut'>
+export type PublishingReview = ApiResponse<'ReviewOut'>
+export type PublishingCopy = ApiRequest<'CopyIn'>
+export type PublishingDone = ApiResponse<'DoneOut'>
+export type PublishingSetup = ApiResponse<'SetupOut'>
+export type PublishingSetupStep = ApiResponse<'SetupStepOut'>
+export type PublishingSetupTest = ApiResponse<'SetupTestOut'>

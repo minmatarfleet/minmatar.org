@@ -108,6 +108,9 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     // Survey managers read results too (owner decision, 2026-12-07).
     'surveys.results.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('surveys.change_surveycampaign'),
     'campaigns.coordination': (is_superuser) => is_superuser,
+    // New gates (#3607): submit also reads the feature (or_feature).
+    'publishing.submit': (is_superuser) => is_superuser,
+    'publishing.approve': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('publishing.approve_submission'),
     'learning.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('learning.change_certificate'),
     'skillsets.manage': (is_superuser, user_permissions) => is_superuser
