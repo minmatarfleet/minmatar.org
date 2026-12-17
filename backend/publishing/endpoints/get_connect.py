@@ -8,7 +8,7 @@ from django.shortcuts import redirect
 from app.errors import ErrorResponse
 from authentication import AuthOptional
 from creators.router import _connect_user  # pylint: disable=protected-access
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import require_feature
 from publishing import oauth_flow
 
 PATH = "/connect/{platform}"
@@ -24,8 +24,9 @@ def get_connect(request, platform: str, token: Optional[str] = None):
     user = _connect_user(request, token)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")
-    if not can_use_feature(user, oauth_flow.APPROVE):
-        return 403, ErrorResponse(detail="feature_denied")
+    denied = require_feature(user, oauth_flow.APPROVE)
+    if denied:
+        return denied
     try:
         return redirect(oauth_flow.begin(request, platform, user))
     except ValueError as e:
