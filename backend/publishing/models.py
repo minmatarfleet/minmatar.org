@@ -1,0 +1,407 @@
+"""Member and agent media for the alliance's YouTube and Instagram.
+
+docs/media/member-uploads-design.md has the design; docs/media/README.md how
+it runs. A submission's files live in a private B2 bucket only until the
+post is public (or the submission is denied); the rows stay, so the site
+still knows who made which post.
+"""
+
+from __future__ import annotations
+
+from django.contrib.auth.models import User
+from django.db import models
+from django.utils import timezone
+
+
+class SubmissionKind(models.TextChoices):
+    VIDEO = "video", "Video (YouTube)"
+    SCREENSHOTS = "screenshots", "Screenshots (Instagram)"
+
+
+class SubmissionSource(models.TextChoices):
+    MEMBER = "member", "Member upload"
+    AGENT = "agent", "Agent draft"
+
+
+class SubmissionStatus(models.TextChoices):
+    UPLOADING = "uploading", "Uploading"
+    CHECKING = "checking", "Checking"
+    FAILED_CHECK = "failed_check", "Failed the spec check"
+    WAITING = "waiting", "Waiting for approval"
+    DENIED = "denied", "Denied"
+    PUBLISHING = "publishing", "Publishing"
+    PRIVATE = "private", "Private on YouTube"
+    PUBLISHED = "published", "Published"
+    DISCARDED = "discarded", "Discarded"
+    FAILED = "failed", "Publishing failed"
+
+
+OPEN_STATUSES = (
+    SubmissionStatus.UPLOADING,
+    SubmissionStatus.CHECKING,
+    SubmissionStatus.WAITING,
+    SubmissionStatus.PUBLISHING,
+    SubmissionStatus.PRIVATE,
+    SubmissionStatus.FAILED,
+)
+
+
+class Music(models.TextChoices):
+    NONE = "none", "No music"
+    EVE = "eve", "EVE's own audio"
+    LICENSED = "licensed", "Outside music, licensed"
+
+
+class Submission(models.Model):
+    kind = models.CharField(max_length=16, choices=SubmissionKind.choices)
+    source = models.CharField(
+        max_length=16,
+        choices=SubmissionSource.choices,
+        default=SubmissionSource.MEMBER,
+    )
+    submitter = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="media_submissions",
+        help_text="The member who sent it, or the pilot whose agent did.",
+    )
+    agent_key = models.ForeignKey(
+        "agent_access.AgentKey",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The service key that drafted it, for agent drafts.",
+    )
+    title = models.CharField(max_length=100, blank=True)
+    summary = models.CharField(max_length=500, blank=True)
+    caption = models.CharField(max_length=2200, blank=True)
+    chapters = models.TextField(blank=True)
+    credit_name = models.CharField(max_length=100, blank=True)
+    original_link = models.URLField(blank=True)
+    music = models.CharField(
+        max_length=16, choices=Music.choices, default=Music.NONE
+    )
+    music_source = models.CharField(max_length=300, blank=True)
+    ai_generated = models.BooleanField(default=False)
+    terms_version = models.CharField(max_length=16, blank=True)
+
+    # Video: one object. Screenshots: SubmissionImage rows.
+    object_key = models.CharField(max_length=200, blank=True)
+    content_type = models.CharField(max_length=64, blank=True)
+    size_bytes = models.BigIntegerField(default=0)
+    source_urls = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Agent drafts: the links the media was fetched from.",
+    )
+    probe = models.JSONField(default=dict, blank=True)
+    spec_problems = models.JSONField(default=list, blank=True)
+    fit_line = models.CharField(max_length=200, blank=True)
+    is_short = models.BooleanField(default=False)
+    thumbnail_key = models.CharField(max_length=200, blank=True)
+    frame_sheet_key = models.CharField(max_length=200, blank=True)
+
+    status = models.CharField(
+        max_length=16,
+        choices=SubmissionStatus.choices,
+        default=SubmissionStatus.UPLOADING,
+        db_index=True,
+    )
+    decided_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=500, blank=True)
+    auto_deny_warned_at = models.DateTimeField(null=True, blank=True)
+    files_deleted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        permissions = [
+            (
+                "approve_submission",
+                "Approve, deny and publish media submissions",
+            )
+        ]
+
+    def __str__(self):
+        name = self.title or str(self.caption)[:40] or f"#{self.pk}"
+        return f"{self.get_kind_display()}: {name}"
+
+    @property
+    def display_title(self) -> str:
+        return self.title or str(self.caption)[:80] or f"Submission {self.pk}"
+
+
+class SubmissionImage(models.Model):
+    submission = models.ForeignKey(
+        Submission, on_delete=models.CASCADE, related_name="images"
+    )
+    position = models.PositiveSmallIntegerField()
+    original_key = models.CharField(max_length=200)
+    rendered_key = models.CharField(max_length=200, blank=True)
+    content_type = models.CharField(max_length=64, blank=True)
+    size_bytes = models.BigIntegerField(default=0)
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    rendered_width = models.PositiveIntegerField(default=0)
+    rendered_height = models.PositiveIntegerField(default=0)
+    rendered_size = models.PositiveIntegerField(default=0)
+    alt_text = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        ordering = ["submission", "position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["submission", "position"],
+                name="publishing_image_position_unique",
+            )
+        ]
+
+
+class Recommendation(models.TextChoices):
+    APPROVE = "approve", "Approve"
+    DENY = "deny", "Deny"
+    NEEDS_CHANGES = "needs_changes", "Needs changes"
+
+
+class AgentReview(models.Model):
+    """An agent's (or a person's) review. It changes nothing public."""
+
+    submission = models.ForeignKey(
+        Submission, on_delete=models.CASCADE, related_name="reviews"
+    )
+    agent_key = models.ForeignKey(
+        "agent_access.AgentKey",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    reviewer = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    recommendation = models.CharField(
+        max_length=16, choices=Recommendation.choices
+    )
+    checklist = models.JSONField(default=dict, blank=True)
+    notes = models.TextField(blank=True)
+    title = models.CharField(max_length=100, blank=True)
+    description = models.TextField(blank=True)
+    tags = models.JSONField(default=list, blank=True)
+    caption = models.CharField(max_length=2200, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class YouTubeStatus(models.TextChoices):
+    UPLOADING = "uploading", "Uploading"
+    PROCESSING = "processing", "Processing on YouTube"
+    PRIVATE = "private", "Private, ready to check"
+    PUBLIC = "public", "Public"
+    DISCARDED = "discarded", "Discarded"
+    FAILED = "failed", "Failed"
+
+
+class YouTubePost(models.Model):
+    submission = models.OneToOneField(
+        Submission, on_delete=models.CASCADE, related_name="youtube_post"
+    )
+    title = models.CharField(max_length=100)
+    description = models.TextField(max_length=5000, blank=True)
+    tags = models.JSONField(default=list, blank=True)
+    contains_synthetic_media = models.BooleanField(default=False)
+    approved_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    approved_at = models.DateTimeField(default=timezone.now)
+    # The resumable upload: a retry always continues this session.
+    session_uri = models.TextField(blank=True)
+    bytes_sent = models.BigIntegerField(default=0)
+    total_bytes = models.BigIntegerField(default=0)
+    video_id = models.CharField(max_length=32, blank=True)
+    status = models.CharField(
+        max_length=16,
+        choices=YouTubeStatus.choices,
+        default=YouTubeStatus.UPLOADING,
+    )
+    processing_status = models.CharField(max_length=32, blank=True)
+    last_error = models.CharField(max_length=500, blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+    made_public_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    made_public_at = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def url(self) -> str:
+        if not self.video_id:
+            return ""
+        return f"https://www.youtube.com/watch?v={self.video_id}"
+
+
+class InstagramStatus(models.TextChoices):
+    PENDING = "pending", "Waiting to post"
+    CONTAINERS = "containers", "Containers made"
+    PUBLISHED = "published", "Published"
+    FAILED = "failed", "Failed"
+
+
+class InstagramPost(models.Model):
+    submission = models.OneToOneField(
+        Submission, on_delete=models.CASCADE, related_name="instagram_post"
+    )
+    caption = models.CharField(max_length=2200)
+    approved_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    approved_at = models.DateTimeField(default=timezone.now)
+    # Saved before publishing, so a retry publishes these, never new ones.
+    container_ids = models.JSONField(default=list, blank=True)
+    carousel_container_id = models.CharField(max_length=64, blank=True)
+    containers_created_at = models.DateTimeField(null=True, blank=True)
+    media_id = models.CharField(max_length=64, blank=True)
+    permalink = models.URLField(blank=True)
+    status = models.CharField(
+        max_length=16,
+        choices=InstagramStatus.choices,
+        default=InstagramStatus.PENDING,
+    )
+    last_error = models.CharField(max_length=500, blank=True)
+    attempts = models.PositiveIntegerField(default=0)
+    published_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class Platform(models.TextChoices):
+    YOUTUBE = "youtube", "YouTube"
+    INSTAGRAM = "instagram", "Instagram"
+
+
+class PublishingCredential(models.Model):
+    """The alliance's upload sign-in for one platform, encrypted at rest
+    (publishing.crypto). Separate from the read-only creators link."""
+
+    platform = models.CharField(
+        max_length=16, choices=Platform.choices, unique=True
+    )
+    account_id = models.CharField(max_length=64)
+    account_name = models.CharField(max_length=200, blank=True)
+    access_token_encrypted = models.TextField(blank=True)
+    refresh_token_encrypted = models.TextField(blank=True)
+    token_expires_at = models.DateTimeField(null=True, blank=True)
+    scopes = models.JSONField(default=list, blank=True)
+    linked_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    linked_at = models.DateTimeField(default=timezone.now)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=500, blank=True)
+    last_error_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.get_platform_display()}: {self.account_name}"
+
+
+DEFAULT_DESCRIPTION_TEMPLATE = (
+    "{summary}\n\n"
+    "Created by {credit} for Minmatar Fleet{original}\n\n"
+    "{chapters}"
+    "Join us: {site}\n\n"
+    "{hashtags}\n\n"
+    "{notice}"
+)
+DEFAULT_CAPTION_TEMPLATE = (
+    "{caption}\n\n"
+    "Shot by {credit} for Minmatar Fleet{ai}\n"
+    "Join us: link in bio\n\n"
+    "{hashtags}\n\n"
+    "{notice}"
+)
+DEFAULT_NOTICE = (
+    "Fan-made content by {credit} for Minmatar Fleet. Not affiliated with or "
+    "endorsed by Fenris Creations. EVE Online® is a trademark of Fenris "
+    "Creations."
+)
+TERMS_VERSION = "2026-12-17"
+TERMS_TEXT = (
+    "You assign to Minmatar Fleet all your rights in this video or these "
+    "screenshots (your edit, composition, framing, commentary and any "
+    "original music), and we'll credit you as {credit} when we post it. EVE "
+    "Online footage and assets belong to Fenris Creations and are used under "
+    "its Content Creation Terms. You confirm you made this, that its music is "
+    "yours, EVE's, or licensed for this use, and that nothing in it breaks "
+    "OPSEC."
+)
+
+
+class PublishingSettings(models.Model):
+    """One row (pk=1): channels, templates and limits superusers change."""
+
+    instagram_discord_channel_id = models.CharField(
+        max_length=32,
+        blank=True,
+        help_text="Where new Instagram posts are announced. Blank: not shared.",
+    )
+    daily_submissions = models.PositiveSmallIntegerField(
+        default=5, help_text="Per submitter, in a rolling 24 hours."
+    )
+    youtube_hashtags = models.CharField(
+        max_length=300, default="#EVEOnline #Minmatar #FactionWarfare"
+    )
+    instagram_hashtags = models.CharField(
+        max_length=300,
+        default="#EVEOnline #Minmatar #FactionWarfare #EVEscreenshots",
+    )
+    description_template = models.TextField(
+        default=DEFAULT_DESCRIPTION_TEMPLATE
+    )
+    caption_template = models.TextField(default=DEFAULT_CAPTION_TEMPLATE)
+    notice = models.TextField(default=DEFAULT_NOTICE)
+    arrivals_notified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        help_text="Superusers were last told about new arrivals then.",
+    )
+
+    class Meta:
+        verbose_name = "Publishing settings"
+        verbose_name_plural = "Publishing settings"
+
+    def __str__(self):
+        return "Publishing settings"
+
+    @classmethod
+    def get(cls) -> "PublishingSettings":
+        row, _ = cls.objects.get_or_create(pk=1)
+        return row
+
+
+class SubmitterQuota(models.Model):
+    """A row per submitter, locked while counting their last 24 hours, so
+    two uploads at once can't both get past the limit."""
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, related_name="+"
+    )

@@ -30,6 +30,7 @@ from agent_access import oauth_views
 from agent_access.views import (
     esi_mcp_endpoint,
     mcp_endpoint,
+    media_mcp_endpoint,
     pilot_mcp_endpoint,
     reddit_mcp_endpoint,
 )
@@ -81,6 +82,7 @@ from intel.router import router as intel_router
 from manage_hub.router import router as manage_router
 from taskboard.router import router as tasks_router
 from exits.router import router as exits_router
+from publishing.endpoints import router as publishing_router
 from esi_health.router import router as esi_health_router
 
 api = NinjaAPI(title="Minmatar Fleet API", version="1.0.0")
@@ -127,6 +129,7 @@ api.add_router("intel", intel_router)
 api.add_router("manage", manage_router)
 api.add_router("tasks", tasks_router)
 api.add_router("exits", exits_router)
+api.add_router("publishing", publishing_router)
 api.add_router("voice", voice_router)
 api.add_router("esi-health", esi_health_router)
 
@@ -162,6 +165,11 @@ urlpatterns = [
         "api/agent/reddit/mcp",
         reddit_mcp_endpoint,
         name="agent_reddit_mcp",
+    ),
+    path(
+        "api/agent/media/mcp",
+        media_mcp_endpoint,
+        name="agent_media_mcp",
     ),
     path("api/agent/mcp", pilot_mcp_endpoint, name="agent_pilot_mcp"),
     path(

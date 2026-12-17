@@ -1,0 +1,620 @@
+"""A submission's life: upload slots, the checks, decisions and publishing.
+
+Endpoints and MCP tools call these; anything that talks to B2, YouTube or
+Instagram runs in `publishing.tasks` (never in a web request).
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import socket
+from dataclasses import dataclass
+from datetime import timedelta
+from urllib.parse import urlsplit
+
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.utils import timezone
+
+from app.links import site_url
+from discord.outbox import on_commit_enqueue
+from notifications.service import notify_user, notify_users
+from notifications.types.publishing import QUEUE_KEY, SUBMISSION_KEY
+from publishing import crypto, specs, storage
+from publishing.models import (
+    TERMS_VERSION,
+    InstagramPost,
+    Music,
+    Platform,
+    PublishingCredential,
+    PublishingSettings,
+    Submission,
+    SubmissionImage,
+    SubmissionKind,
+    SubmissionSource,
+    SubmissionStatus,
+    SubmitterQuota,
+    YouTubePost,
+)
+
+SUBMIT_PATH = "/media/submit/"
+MY_SUBMISSIONS_PATH = "/media/submissions/"
+APPROVALS_PATH = "/media/approvals/"
+SETUP_PATH = "/media/setup/"
+AUTO_DENY_AFTER = timedelta(days=30)
+AUTO_DENY_WARNING = timedelta(days=23)
+AGENT_DRAFTS_PER_DAY = 20
+
+
+class SubmissionError(Exception):
+    def __init__(self, message: str, status: int = 400):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+# Readiness ----------------------------------------------------------------
+
+
+def platform_for(kind: str) -> str:
+    if kind == SubmissionKind.VIDEO:
+        return Platform.YOUTUBE
+    return Platform.INSTAGRAM
+
+
+def open_for(kind: str) -> str:
+    """ "" when this kind can be submitted, else why not (cheap: no network)."""
+    if not storage.configured():
+        return "Storage isn't set up yet."
+    if not crypto.is_configured():
+        return "The encryption key isn't set yet."
+    platform = platform_for(kind)
+    if not PublishingCredential.objects.filter(platform=platform).exists():
+        return f"{Platform(platform).label} isn't linked yet."
+    return ""
+
+
+# Creating -------------------------------------------------------------------
+
+
+@dataclass
+class UploadTarget:
+    key: str
+    url: str
+    content_type: str
+    size: int
+
+
+def _check_files(kind: str, files: list[dict]) -> None:
+    s = specs.spec()
+    if kind == SubmissionKind.VIDEO:
+        if len(files) != 1:
+            raise SubmissionError("Send one video file.")
+        f = files[0]
+        if f["content_type"] not in specs.VIDEO_TYPES:
+            raise SubmissionError("The video must be MP4 or MOV.")
+        if not 0 < f["size"] <= s["video_max_bytes"]:
+            raise SubmissionError("The video must be 5 GB or less.")
+        return
+    if not 1 <= len(files) <= s["images_max"]:
+        raise SubmissionError("Send 1 to 10 screenshots.")
+    for f in files:
+        if f["content_type"] not in specs.IMAGE_TYPES:
+            raise SubmissionError("Screenshots must be PNG or JPEG.")
+        if not 0 < f["size"] <= s["image_max_bytes"]:
+            raise SubmissionError("Each screenshot must be 30 MB or less.")
+
+
+def _check_details(kind: str, details: dict) -> None:
+    if kind == SubmissionKind.VIDEO:
+        if not (details.get("title") or "").strip():
+            raise SubmissionError("Give the video a title.")
+        if not (details.get("summary") or "").strip():
+            raise SubmissionError("Add a one-sentence summary.")
+        music = details.get("music") or Music.NONE
+        if music not in Music.values:
+            raise SubmissionError("Say what music the video has.")
+        if (
+            music == Music.LICENSED
+            and not (details.get("music_source") or "").strip()
+        ):
+            raise SubmissionError(
+                "Outside music needs its source and licence."
+            )
+    elif not (details.get("caption") or "").strip():
+        raise SubmissionError("Add a one-sentence caption.")
+    link = (details.get("original_link") or "").strip()
+    if link and urlsplit(link).scheme not in ("http", "https"):
+        raise SubmissionError("The original link must be a web address.")
+
+
+def _within_quota(user: User) -> None:
+    limit = PublishingSettings.get().daily_submissions
+    SubmitterQuota.objects.get_or_create(user=user)
+    # Lock the submitter's row while counting, so two uploads at once can't
+    # both get through.
+    SubmitterQuota.objects.select_for_update().get(user=user)
+    since = timezone.now() - timedelta(hours=24)
+    used = Submission.objects.filter(
+        submitter=user, created_at__gte=since
+    ).count()
+    if used >= limit:
+        raise SubmissionError(
+            f"You've sent {limit} in the last 24 hours, the most allowed.",
+            status=429,
+        )
+
+
+def _new_submission(kind, source, details, **extra) -> Submission:
+    return Submission.objects.create(
+        kind=kind,
+        source=source,
+        title=(details.get("title") or "").strip()[:100],
+        summary=(details.get("summary") or "").strip()[:500],
+        caption=(details.get("caption") or "").strip()[:2200],
+        chapters=(details.get("chapters") or "").strip()[:5000],
+        credit_name=(details.get("credit_name") or "").strip()[:100],
+        original_link=(details.get("original_link") or "").strip()[:200],
+        music=details.get("music") or Music.NONE,
+        music_source=(details.get("music_source") or "").strip()[:300],
+        ai_generated=bool(details.get("ai_generated")),
+        terms_version=TERMS_VERSION,
+        **extra,
+    )
+
+
+@transaction.atomic
+def create_member_submission(
+    user: User, kind: str, files: list[dict], details: dict
+) -> tuple[Submission, list[UploadTarget]]:
+    """Make the row and the presigned PUTs the browser uploads to.
+
+    `files` is [{"content_type", "size", "alt_text"}] in order."""
+    if kind not in SubmissionKind.values:
+        raise SubmissionError("Choose a video or screenshots.")
+    closed = open_for(kind)
+    if closed:
+        raise SubmissionError(f"Submissions are closed: {closed}", 503)
+    if not details.get("accept_terms"):
+        raise SubmissionError("Tick the submission terms.")
+    _check_files(kind, files)
+    _check_details(kind, details)
+    _within_quota(user)
+    if not (details.get("credit_name") or "").strip():
+        details = {**details, "credit_name": _main_character_name(user)}
+    submission = _new_submission(
+        kind, SubmissionSource.MEMBER, details, submitter=user
+    )
+    bucket = storage.storage()
+    targets = []
+    if kind == SubmissionKind.VIDEO:
+        f = files[0]
+        key = storage.new_key(
+            f"incoming/{submission.pk}", specs.VIDEO_TYPES[f["content_type"]]
+        )
+        submission.object_key = key
+        submission.content_type = f["content_type"]
+        submission.size_bytes = f["size"]
+        submission.save(
+            update_fields=["object_key", "content_type", "size_bytes"]
+        )
+        targets.append(
+            UploadTarget(
+                key,
+                bucket.presign_put(key, f["content_type"], f["size"]),
+                f["content_type"],
+                f["size"],
+            )
+        )
+    else:
+        for position, f in enumerate(files):
+            key = storage.new_key(
+                f"incoming/{submission.pk}",
+                specs.IMAGE_TYPES[f["content_type"]],
+            )
+            SubmissionImage.objects.create(
+                submission=submission,
+                position=position,
+                original_key=key,
+                content_type=f["content_type"],
+                size_bytes=f["size"],
+                alt_text=(f.get("alt_text") or "").strip()[:1000],
+            )
+            targets.append(
+                UploadTarget(
+                    key,
+                    bucket.presign_put(key, f["content_type"], f["size"]),
+                    f["content_type"],
+                    f["size"],
+                )
+            )
+    return submission, targets
+
+
+def _main_character_name(user: User) -> str:
+    # pylint: disable=import-outside-toplevel
+    from eveonline.helpers.characters.characters import user_primary_character
+
+    character = user_primary_character(user)
+    return character.character_name if character else user.username
+
+
+def mark_uploaded(submission: Submission, user: User) -> None:
+    """The browser says every file is in the bucket: check them."""
+    if submission.submitter_id != user.pk:
+        raise SubmissionError("Not your submission.", 404)
+    if submission.status != SubmissionStatus.UPLOADING:
+        raise SubmissionError("This submission was already sent.", 409)
+    _start_check(submission)
+
+
+def _start_check(submission: Submission) -> None:
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import check_submission
+
+    Submission.objects.filter(pk=submission.pk).update(
+        status=SubmissionStatus.CHECKING
+    )
+    on_commit_enqueue(check_submission, (submission.pk,))
+
+
+def _private_address(host: str) -> bool:
+    try:
+        infos = socket.getaddrinfo(host, 443)
+    except OSError:
+        return True
+    for info in infos:
+        address = ipaddress.ip_address(info[4][0])
+        if not address.is_global:
+            return True
+    return False
+
+
+def check_source_url(url: str) -> str:
+    """Agents give media by link. Only public HTTPS hosts."""
+    parts = urlsplit(url or "")
+    if parts.scheme != "https" or not parts.hostname:
+        raise SubmissionError(f"Not an https link: {url[:100]}")
+    if _private_address(parts.hostname):
+        raise SubmissionError(f"That host isn't public: {parts.hostname}")
+    return url
+
+
+@transaction.atomic
+def create_agent_draft(
+    kind: str,
+    media_urls: list[str],
+    details: dict,
+    *,
+    user: User | None = None,
+    agent_key=None,
+) -> Submission:
+    """An agent's draft post. The media is fetched into the bucket by a
+    task, checked like a member's, and waits for a superuser."""
+    if kind not in SubmissionKind.values:
+        raise SubmissionError("kind must be video or screenshots")
+    closed = open_for(kind)
+    if closed:
+        raise SubmissionError(f"Submissions are closed: {closed}", 503)
+    count = len(media_urls or [])
+    if kind == SubmissionKind.VIDEO and count != 1:
+        raise SubmissionError("A video draft takes one media_url")
+    if kind == SubmissionKind.SCREENSHOTS and not 1 <= count <= 10:
+        raise SubmissionError("A screenshot draft takes 1 to 10 media_urls")
+    for url in media_urls:
+        check_source_url(url)
+    if not (details.get("credit_name") or "").strip():
+        raise SubmissionError("credit_name is required (who made it)")
+    _check_details(kind, details)
+    since = timezone.now() - timedelta(hours=24)
+    recent = Submission.objects.filter(
+        source=SubmissionSource.AGENT, created_at__gte=since
+    )
+    recent = (
+        recent.filter(submitter=user)
+        if user
+        else recent.filter(agent_key=agent_key)
+    )
+    if recent.count() >= AGENT_DRAFTS_PER_DAY:
+        raise SubmissionError("Too many drafts in the last 24 hours", 429)
+    submission = _new_submission(
+        kind,
+        SubmissionSource.AGENT,
+        details,
+        submitter=user,
+        agent_key=agent_key,
+        source_urls=list(media_urls),
+    )
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import fetch_agent_media
+
+    on_commit_enqueue(fetch_agent_media, (submission.pk,))
+    return submission
+
+
+# Copy ---------------------------------------------------------------------
+
+
+def _credit(submission: Submission) -> str:
+    return submission.credit_name or "a Minmatar Fleet pilot"
+
+
+def default_description(submission: Submission) -> str:
+    settings_row = PublishingSettings.get()
+    credit = _credit(submission)
+    original = (
+        f", original: {submission.original_link}"
+        if submission.original_link
+        else ""
+    )
+    chapters = (
+        f"{submission.chapters.strip()}\n\n" if submission.chapters else ""
+    )
+    return settings_row.description_template.format(
+        summary=submission.summary,
+        credit=credit,
+        original=original,
+        chapters=chapters,
+        site=site_url(),
+        hashtags=settings_row.youtube_hashtags,
+        notice=settings_row.notice.format(credit=credit),
+    ).strip()[:5000]
+
+
+def default_caption(submission: Submission) -> str:
+    settings_row = PublishingSettings.get()
+    credit = _credit(submission)
+    ai = ", AI-altered" if submission.ai_generated else ""
+    return settings_row.caption_template.format(
+        caption=submission.caption,
+        credit=credit,
+        ai=ai,
+        hashtags=settings_row.instagram_hashtags,
+        notice=settings_row.notice.format(credit=credit),
+    ).strip()[:2200]
+
+
+def latest_review(submission: Submission):
+    return submission.reviews.order_by("-created_at", "-id").first()
+
+
+def draft_copy(submission: Submission) -> dict:
+    """What the approval form starts from: the newest review's copy, else
+    the templates."""
+    review = latest_review(submission)
+    if submission.kind == SubmissionKind.VIDEO:
+        return {
+            "title": (
+                review.title if review and review.title else submission.title
+            ),
+            "description": (
+                review.description
+                if review and review.description
+                else default_description(submission)
+            ),
+            "tags": list(review.tags) if review and review.tags else [],
+            "caption": "",
+        }
+    return {
+        "title": "",
+        "description": "",
+        "tags": [],
+        "caption": (
+            review.caption
+            if review and review.caption
+            else default_caption(submission)
+        ),
+    }
+
+
+# Decisions ------------------------------------------------------------------
+
+
+def _locked(submission_id: int) -> Submission:
+    submission = (
+        Submission.objects.select_for_update().filter(pk=submission_id).first()
+    )
+    if submission is None:
+        raise SubmissionError("Submission not found.", 404)
+    return submission
+
+
+@transaction.atomic
+def approve(submission_id: int, user: User, copy: dict) -> Submission:
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import post_instagram, upload_youtube
+
+    submission = _locked(submission_id)
+    if submission.status != SubmissionStatus.WAITING:
+        raise SubmissionError("This submission isn't waiting.", 409)
+    if open_for(submission.kind):
+        raise SubmissionError(open_for(submission.kind), 503)
+    now = timezone.now()
+    if submission.kind == SubmissionKind.VIDEO:
+        title = (copy.get("title") or "").strip()
+        if not title or len(title) > 100:
+            raise SubmissionError("The title must be 1 to 100 characters.")
+        if "<" in title or ">" in title:
+            raise SubmissionError("YouTube titles can't contain < or >.")
+        YouTubePost.objects.create(
+            submission=submission,
+            title=title,
+            description=(copy.get("description") or "").strip()[:5000],
+            tags=[
+                t.strip()[:100] for t in copy.get("tags") or [] if t.strip()
+            ][:30],
+            contains_synthetic_media=submission.ai_generated,
+            approved_by=user,
+            approved_at=now,
+            total_bytes=submission.size_bytes,
+        )
+        on_commit_enqueue(upload_youtube, (submission.pk,))
+    else:
+        caption = (copy.get("caption") or "").strip()
+        if not caption or len(caption) > 2200:
+            raise SubmissionError("The caption must be 1 to 2,200 characters.")
+        if caption.count("#") > 30:
+            raise SubmissionError("Instagram allows at most 30 hashtags.")
+        InstagramPost.objects.create(
+            submission=submission,
+            caption=caption,
+            approved_by=user,
+            approved_at=now,
+        )
+        on_commit_enqueue(post_instagram, (submission.pk,))
+    submission.status = SubmissionStatus.PUBLISHING
+    submission.decided_by = user
+    submission.decided_at = now
+    submission.save(
+        update_fields=["status", "decided_by", "decided_at", "updated_at"]
+    )
+    return submission
+
+
+@transaction.atomic
+def deny(submission_id: int, user: User | None, note: str) -> Submission:
+    note = (note or "").strip()
+    if not note:
+        raise SubmissionError("Say why, for the submitter.")
+    submission = _locked(submission_id)
+    if submission.status not in (
+        SubmissionStatus.WAITING,
+        SubmissionStatus.CHECKING,
+        SubmissionStatus.UPLOADING,
+    ):
+        raise SubmissionError("This submission can't be denied now.", 409)
+    submission.status = SubmissionStatus.DENIED
+    submission.decided_by = user
+    submission.decided_at = timezone.now()
+    submission.decision_note = note[:500]
+    submission.save(
+        update_fields=[
+            "status",
+            "decided_by",
+            "decided_at",
+            "decision_note",
+            "updated_at",
+        ]
+    )
+    delete_files_later(submission)
+    tell_submitter(
+        submission,
+        "Your submission was denied",
+        f"{submission.display_title}: {note}",
+    )
+    return submission
+
+
+@transaction.atomic
+def request_make_public(submission_id: int, user: User) -> Submission:
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import make_youtube_public
+
+    submission = _locked(submission_id)
+    if submission.status != SubmissionStatus.PRIVATE:
+        raise SubmissionError("The video isn't private and ready.", 409)
+    post = submission.youtube_post
+    post.made_public_by = user
+    post.save(update_fields=["made_public_by", "updated_at"])
+    submission.status = SubmissionStatus.PUBLISHING
+    submission.save(update_fields=["status", "updated_at"])
+    on_commit_enqueue(make_youtube_public, (submission.pk,))
+    return submission
+
+
+@transaction.atomic
+def request_discard(submission_id: int, user: User, note: str) -> Submission:
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import discard_youtube
+
+    note = (note or "").strip()
+    if not note:
+        raise SubmissionError("Say why, for the submitter.")
+    submission = _locked(submission_id)
+    if submission.status not in (
+        SubmissionStatus.PRIVATE,
+        SubmissionStatus.FAILED,
+    ):
+        raise SubmissionError(
+            "Only a private or failed post is discarded.", 409
+        )
+    submission.decided_by = user
+    submission.decision_note = note[:500]
+    submission.status = SubmissionStatus.DISCARDED
+    submission.save(
+        update_fields=["decided_by", "decision_note", "status", "updated_at"]
+    )
+    on_commit_enqueue(discard_youtube, (submission.pk,))
+    return submission
+
+
+@transaction.atomic
+def retry_publishing(submission_id: int) -> Submission:
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import post_instagram, upload_youtube
+
+    submission = _locked(submission_id)
+    if submission.status != SubmissionStatus.FAILED:
+        raise SubmissionError("Only a failed post is retried.", 409)
+    submission.status = SubmissionStatus.PUBLISHING
+    submission.save(update_fields=["status", "updated_at"])
+    if submission.kind == SubmissionKind.VIDEO:
+        YouTubePost.objects.filter(submission=submission).update(
+            status="uploading", last_error=""
+        )
+        on_commit_enqueue(upload_youtube, (submission.pk,))
+    else:
+        InstagramPost.objects.filter(submission=submission).update(
+            status="pending", last_error=""
+        )
+        on_commit_enqueue(post_instagram, (submission.pk,))
+    return submission
+
+
+# Files and messages ---------------------------------------------------------
+
+
+def file_keys(submission: Submission) -> list[str]:
+    keys = [
+        submission.object_key,
+        submission.thumbnail_key,
+        submission.frame_sheet_key,
+    ]
+    for image in submission.images.all():
+        keys += [image.original_key, image.rendered_key]
+    return [k for k in keys if k]
+
+
+def delete_files_later(submission: Submission) -> None:
+    # pylint: disable=import-outside-toplevel
+    from publishing.tasks import delete_submission_files
+
+    on_commit_enqueue(delete_submission_files, (submission.pk,))
+
+
+def tell_submitter(submission: Submission, title: str, message: str) -> None:
+    if submission.submitter_id is None:
+        return
+    notify_user(
+        submission.submitter,
+        SUBMISSION_KEY,
+        {
+            "title": title,
+            "message": message,
+            "url": site_url(MY_SUBMISSIONS_PATH),
+        },
+        idempotency_key=f"publishing:{submission.pk}:{title}",
+    )
+
+
+def superusers():
+    return User.objects.filter(is_superuser=True, is_active=True)
+
+
+def tell_superusers(title: str, message: str, key: str) -> None:
+    notify_users(
+        superusers(),
+        QUEUE_KEY,
+        {"title": title, "message": message, "url": site_url(APPROVALS_PATH)},
+        idempotency_key=key,
+    )
