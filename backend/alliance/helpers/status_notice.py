@@ -15,6 +15,7 @@ from django.contrib.auth.models import User
 
 from app.links import site_url, upcoming_fleets_url
 from discord.models import DiscordUser
+from eveonline.helpers.alliances import alliance_corporations
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCorporation
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
@@ -45,14 +46,22 @@ def notice_kind(from_status: str | None, to_status: str) -> str | None:
 def _corporation_for(
     target: User, corporation: EveCorporation | None
 ) -> EveCorporation | None:
-    if corporation is not None:
-        return corporation
+    """The pilot's own corp, whose CEO they message when they're back.
+
+    The Members tab that made the change can be another corp's: a superuser
+    or the People Team works from any tab. That corp is only used when the
+    pilot's main isn't in an alliance corp (no main, or a main outside the
+    alliance whose alt the tab's corp holds)."""
     primary = user_primary_character(target)
-    if primary is None or not primary.corporation_id:
-        return None
-    return EveCorporation.objects.filter(
-        corporation_id=primary.corporation_id
-    ).first()
+    if primary is not None and primary.corporation_id:
+        own = (
+            alliance_corporations()
+            .filter(corporation_id=primary.corporation_id)
+            .first()
+        )
+        if own is not None:
+            return own
+    return corporation
 
 
 def _url(kind: str, corporation: EveCorporation | None) -> str:
