@@ -72,8 +72,14 @@ class ActingChief:
 
 
 def group_seats(tribe_group: TribeGroup) -> list[TribeGroupChief]:
-    """The group's filled seats in US, EU order (uses a prefetch)."""
-    seats = list(tribe_group.chief_seats.all())
+    """The group's filled seats in US, EU order (uses a prefetch).
+
+    A seat in a retired region (AU, written by old code during a deploy)
+    is left out.
+    """
+    seats = [
+        seat for seat in tribe_group.chief_seats.all() if seat.region in REGIONS
+    ]
     seats.sort(key=lambda seat: REGIONS.index(seat.region))
     return seats
 

@@ -37,6 +37,13 @@ class RemoveAuChiefSeatMigrationTests(TransactionTestCase):
             region="AU",
             user_id=self.au_volunteer.pk,
         )
+        self.old_offer = volunteer.objects.create(
+            tribe=t,
+            tribe_group=self.group,
+            region="AU",
+            user_id=self.au.pk,
+            status="declined",
+        )
         self.eu_offer = volunteer.objects.create(
             tribe=t,
             tribe_group=self.group,
@@ -61,9 +68,16 @@ class RemoveAuChiefSeatMigrationTests(TransactionTestCase):
             [("US", self.us.pk)],
         )
 
-    def test_au_offers_lose_their_region(self):
+    def test_a_pending_au_offer_moves_to_a_free_seat(self):
         volunteer = self.apps.get_model("tribes", "TribeChiefVolunteer")
-        self.assertEqual(volunteer.objects.get(pk=self.offer.pk).region, "")
+        # US is taken, so EU.
+        self.assertEqual(volunteer.objects.get(pk=self.offer.pk).region, "EU")
         self.assertEqual(
             volunteer.objects.get(pk=self.eu_offer.pk).region, "EU"
+        )
+
+    def test_decided_au_offers_lose_their_region(self):
+        volunteer = self.apps.get_model("tribes", "TribeChiefVolunteer")
+        self.assertEqual(
+            volunteer.objects.get(pk=self.old_offer.pk).region, ""
         )

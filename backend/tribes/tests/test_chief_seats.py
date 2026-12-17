@@ -323,6 +323,20 @@ class ChiefSeatApiTests(TestCase):
         self.assertEqual(seats["EU"]["label"], "EUTZ")
         self.assertFalse(seats["EU"]["is_open"])
 
+    def test_a_leftover_au_seat_is_left_out(self):
+        # Old code can write one between the migration and the rollout.
+        TribeGroupChief.objects.create(
+            tribe_group=self.group,
+            region="AU",
+            user=_pilot("aussie", 94004),
+        )
+        response = self.client.get(
+            f"/api/tribes/{self.tribe.pk}/groups/{self.group.pk}"
+        )
+        self.assertEqual(response.status_code, 200)
+        regions = [seat["region"] for seat in response.json()["chiefs"]]
+        self.assertEqual(regions, ["US", "EU"])
+
     def test_superuser_sets_a_seat_over_the_api(self):
         pilot = _pilot("berlin", 94003)
         response = self.client.put(
