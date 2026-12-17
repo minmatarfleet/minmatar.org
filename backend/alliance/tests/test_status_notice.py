@@ -13,6 +13,7 @@ from alliance.tests.test_bulk_status import (
     _discord_signals,
 )
 from app.testing import make_token
+from eveonline.models import EveCorporation
 from groups.helpers import (
     process_bulk_community_status_row,
     reconcile_community_status_for_affiliation,
@@ -106,8 +107,11 @@ class StatusNoticeTestCase(MembersTabTestCase):
         self.assertIn("Your OTHR trial is over", payload["body"])
 
     def test_main_outside_the_alliance_falls_back_to_the_tabs_corp(self):
-        # The main sits in a corp the site doesn't hold as an alliance corp;
-        # the notice names the corp whose tab made the change.
+        # The main sits in a corp the site tracks but that isn't in the
+        # alliance; the notice names the corp whose tab made the change.
+        EveCorporation.objects.create(
+            corporation_id=98000099, name="Outside Corp", ticker="OUTS"
+        )
         pilot = self._pilot(
             "outsider", 4005, "Outside Main", 98000099, status="active"
         )
@@ -115,6 +119,7 @@ class StatusNoticeTestCase(MembersTabTestCase):
         payload = self._notice(pilot)
         self.assertIn("You're on leave in FOSFO", payload["body"])
         self.assertIn("message Boss", payload["body"])
+        self.assertNotIn("OUTS", payload["body"])
 
     def test_leave_from_trial_says_the_trial_is_paused(self):
         pilot = self._trial("trial", 4001, "Trial Pilot")

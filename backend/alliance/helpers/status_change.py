@@ -205,7 +205,8 @@ def change_community_status(
 ) -> StatusChangeResult:
     """Apply ``action`` to ``target`` and tell them. ``corporation`` is the
     corp whose Members tab made the change; the pilot's notice names their
-    own corp and CEO, and falls back to it only when their own is unknown."""
+    own alliance corp and CEO, and falls back to it only when their main
+    isn't in an alliance corp."""
     if action not in ACTIONS:
         return StatusChangeResult(
             400, error="action must be promote, leave, alumni, or restore"
