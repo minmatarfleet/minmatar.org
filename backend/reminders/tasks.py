@@ -6,6 +6,7 @@ from django.conf import settings
 
 from app.celery import app
 from discord.client import DiscordClient
+from industry.order_summary import has_active_orders
 from reminders.industry_daily_summary import (
     build_industry_daily_summary_message,
 )
@@ -41,6 +42,10 @@ def send_industry_daily_summary():
         logger.info(
             "DISCORD_INDUSTRY_CHANNEL_ID unset or 0; skipping industry summary"
         )
+        return
+    if not has_active_orders():
+        # No active orders means no unassigned items either: nothing to say.
+        logger.info("No active industry orders; skipping industry summary")
         return
     message = build_industry_daily_summary_message()
     try:
