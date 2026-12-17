@@ -11,7 +11,6 @@ from functools import lru_cache
 
 from django.core.cache import cache
 from django.http import HttpResponse
-from eveuniverse.models import EveSolarSystem
 from ninja import Router, Schema
 
 from app.errors import ErrorResponse
@@ -24,9 +23,10 @@ from intel.endpoints.affiliations import (
     blocs_router,
     entities_router,
 )
+from intel.endpoints.tasks import tasks_router
 from intel.endpoints.capitals import capitals_router
 from intel.models import IntelReport
-from intel.services.fixtures import load_map, system_ids_by_name
+from intel.services.fixtures import load_map
 from intel.services.local import HOSTILE, summarize_local
 from intel.services.paste import DSCAN, LOCAL, PasteError, parse
 from intel.services.recent import (
@@ -37,11 +37,14 @@ from intel.services.recent import (
 )
 from intel.services.ships import summarize_dscan
 from intel.services.system_from_scan import system_from_scan
+from intel.services.systems import resolve_system
+from intel.services.tasks import link_delivery
 
 router = Router(tags=["Intel"])
 router.add_router("affiliations", affiliations_router)
 router.add_router("blocs", blocs_router)
 router.add_router("entities", entities_router)
+router.add_router("tasks", tasks_router)
 router.add_router("capitals", capitals_router)
 
 VIEW_FEATURE = "intel.view"
@@ -65,6 +68,8 @@ class CreateReportRequest(PasteRequest):
     # Which of your characters is reporting (the one whose client is in
     # front); anything else falls back to your primary character.
     character_name: str | None = None
+    # The intel task this scan is for, if any.
+    task_id: int | None = None
 
 
 class PreviewResponse(Schema):
@@ -132,19 +137,10 @@ class ReportResponse(Schema):
     previous: PreviousLocalSchema | None = None
 
 
-def _resolve_system(name: str) -> tuple[int, str] | None:
-    name = " ".join((name or "").split())
-    if not name:
-        return None
-    system_id = system_ids_by_name().get(name.lower())
-    if system_id:
-        return system_id, load_map()["systems"][str(system_id)]
-    row = (
-        EveSolarSystem.objects.filter(name__iexact=name)
-        .values_list("id", "name")
-        .first()
-    )
-    return (int(row[0]), row[1]) if row else None
+class SharedReportResponse(ReportResponse):
+    # Only for a report shared for a task: False when it was saved but the
+    # task couldn't take it.
+    task_linked: bool | None = None
 
 
 def _reporter_name(user, character_name: str | None) -> str:
@@ -257,7 +253,7 @@ def preview_report(request, payload: PasteRequest):
     summary="Share a d-scan or Local paste to the intel sheet",
     auth=AuthBearer(),
     response={
-        200: ReportResponse,
+        200: SharedReportResponse,
         400: ErrorResponse,
         403: ErrorResponse,
         429: ErrorResponse,
@@ -270,7 +266,7 @@ def create_report(request, payload: CreateReportRequest):
         kind, entries = parse(payload.text, payload.kind)
     except PasteError as err:
         return 400, ErrorResponse(detail=str(err))
-    system = _resolve_system(payload.system)
+    system = resolve_system(payload.system)
     if system is None and not payload.system.strip() and kind == DSCAN:
         system = system_from_scan(entries)
     if system is None:
@@ -291,7 +287,11 @@ def create_report(request, payload: CreateReportRequest):
         summary=_summarize(kind, entries),
     )
     invalidate_recent()
-    return _report_response(report)
+    delivery = link_delivery(request.user, payload.task_id, report=report)
+    return SharedReportResponse(
+        **_report_response(report).dict(),
+        task_linked=None if payload.task_id is None else delivery is not None,
+    )
 
 
 @router.get(

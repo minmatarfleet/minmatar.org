@@ -66,7 +66,7 @@ class HelpSettingsTestCase(TestCase):
         self.assertEqual(
             ["First", "Second"], [c["title"] for c in data["categories"]]
         )
-        self.assertEqual("Technology", data["tribe_groups"][0]["name"])
+        self.assertIn("Technology", [g["name"] for g in data["tribe_groups"]])
         self.assertEqual("555", data["panel"]["channel_id"])
 
     def test_create_makes_a_unique_code_and_goes_last(self):

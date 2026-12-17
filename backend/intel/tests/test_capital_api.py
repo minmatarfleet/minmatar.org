@@ -257,10 +257,12 @@ class CapitalApiTests(TestCase):
         self.assertIsNone(self.target.stopped_at)
 
     def test_an_intel_scout_may_look(self, _):
-        tribe = Tribe.objects.create(slug="intel", name="Intel")
-        group = TribeGroup.objects.create(
-            tribe=tribe, code="intel.scouts", name="Scouts"
-        )
+        tribe = Tribe.objects.get_or_create(
+            slug="intel", defaults={"name": "Intel"}
+        )[0]
+        group = TribeGroup.objects.get_or_create(
+            code="intel.scouts", defaults={"tribe": tribe, "name": "Scouts"}
+        )[0]
         call_command("sync_pilot_features", verbosity=0)
         TribeGroupMembership.objects.create(
             user=self.pilot,
