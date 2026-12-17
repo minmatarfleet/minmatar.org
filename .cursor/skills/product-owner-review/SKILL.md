@@ -33,8 +33,8 @@ and the three review skills. Where this skill and those documents disagree, the 
 - **Nothing is merged, approved or closed without the owner's go-ahead** naming the pull requests (the owner's own
   pull requests on a scheduled run are the exception: see "Scheduled runs"). Requesting
   changes is automatic (the owner asked for that); approving and merging are not.
-- **Never `--admin`**, never bypass branch protection (beyond the owner's own review bypass on their own pull
-  requests, "Scheduled runs"), never force-push or edit a contributor's branch.
+- **Never `--admin`** and never bypass branch protection, except on the owner's own pull requests, which are
+  squash-merged with admin rights (the owner asked for this; "Scheduled runs"). Never never force-push or edit a contributor's branch.
 - **One review per head.** Every review this skill posts ends with a marker
   `<!-- product-owner-review sha=<head sha> verdict=<verdict> -->`. A pull request whose current head already
   carries the marker is not reviewed or posted again (it shows as "this head" in the inventory).
@@ -170,9 +170,11 @@ A scheduled task can run this skill unattended (no owner in the conversation). I
 - **The owner's own pull requests** (author `bearthatcares`, `own: true` in the inventory; the owner asked on
   2026-12-17 for these to be fixed and merged often): instead of commenting, fix them on their branch. Merge
   `main` into the head on a conflict (never rebase or force-push), fix red CI at its root cause, and do small
-  review asks. When one is `ready` on its current head and its CI is green on that head, squash-merge it pinned to
-  that head (step 6, items 1, 2 and 4). The owner's branch-protection review bypass lets their own pull request
-  merge without a second approver; that is the only bypass, and only for their pull requests. An
+  review asks. When one is `ready` on its current head and its CI is green on that head, squash-merge it with
+  admin rights, pinned to that head (step 6, items 1, 2 and 4): the owner's account bypasses the review
+  requirement, so the REST merge (`PUT pulls/<n>/merge`, `merge_method=squash`, `sha=<head>`) is the admin merge
+  (`gh pr merge --squash --admin --match-head-commit <sha>` where GraphQL works). That admin merge is for the
+  owner's own pull requests only. An
   `owner-decision` verdict (new app, dependency, top-level folder, desktop release, review-gate change ...) is
   never merged unattended: flag it.
 - **Flag the owner only when something needs them:** an `owner-decision`, another person's pull request newly
