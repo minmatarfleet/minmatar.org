@@ -265,7 +265,9 @@ class ClientOutputTest(unittest.TestCase):
 
     def test_claude_blocks_with_exit_2(self):
         code, _, err = self.run_main(
-            "claude", "pre-shell", {"tool_input": {"command": "gh pr create --fill"}}
+            "claude",
+            "pre-shell",
+            {"tool_input": {"command": "gh pr create --fill"}},
         )
         self.assertEqual(code, 2)
         self.assertIn("blocked because", err)
@@ -413,9 +415,7 @@ class CursorHooksTest(unittest.TestCase):
         (group,) = settings["hooks"]["PreToolUse"]
         for hook in group["hooks"]:
             self.assertTrue(hook["if"].startswith("Bash("), hook)
-            self.assertIn(
-                hook["command"].rsplit(" ", 1)[1], ("pr", "issue")
-            )
+            self.assertIn(hook["command"].rsplit(" ", 1)[1], ("pr", "issue"))
 
 
 PARALLEL_FAILURE = """Preserving test database for alias 'default'...
