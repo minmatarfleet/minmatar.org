@@ -41,7 +41,7 @@ def put_coordination(
         return denied
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     server_id = _snowflake(payload.guild_id) or coordination.guild_id(campaign)
     if not server_id or not coordination.is_bot_server(server_id):

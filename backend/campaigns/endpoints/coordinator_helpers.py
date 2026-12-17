@@ -12,7 +12,7 @@ from campaigns.models import Campaign
 def _managed(request, slug: str):
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return None, _denied()
+        return None, _denied(request.user)
     return campaign, None
 
 

@@ -8,11 +8,14 @@
  * - throw an `Error` whose `cause` is the HTTP status (ErrorRefetch reads it
  *   to tell a failed request from a timeout) and whose message is the
  *   backend's `detail`, or `HTTP error! Status — <status>` when it sent none;
+ *   a `feature_denied` 403 becomes a sentence saying why (On Leave, alumni,
+ *   ...) from `helpers/feature_denied.ts`;
  * - keep backend URLs out of the message (they are logged instead);
  * - prefix every error with `<error>: ` when an `error` label is given, so
  *   callers keep their `Error fetching fleet: ...` style messages.
  */
 import { parse_error_message } from '@helpers/string'
+import { feature_denied_body_message } from '@helpers/feature_denied'
 import { start_api_timing } from '@helpers/api_timing'
 
 export type ApiToken = string | false | null | undefined
@@ -75,7 +78,7 @@ export async function response_error_message(response:Response) {
 
     try {
         const parsed = await response.json()
-        detail = format_response_detail(parsed?.detail)
+        detail = feature_denied_body_message(parsed) ?? format_response_detail(parsed?.detail)
     } catch (_) {
         detail = null
     }

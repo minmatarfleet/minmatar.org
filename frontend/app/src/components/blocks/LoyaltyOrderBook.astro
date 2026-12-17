@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 import type { LoyaltyCurrency, LoyaltyMarketOrder } from '@dtypes/api.minmatar.org'
 import { number_thousand_separator } from '@helpers/numbers'
+import { status_denied_messages as build_status_denied_messages } from '@helpers/feature_denied'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
@@ -17,6 +18,8 @@ import { SEND_LP_HOURS, initially_expanded } from '@helpers/loyalty_desk'
 import EmptyState from '@components/blocks/EmptyState.astro'
 
 const { t, translatePath } = i18n(Astro.url)
+// A pilot paused by their status hears why, not the loyalty role message.
+const status_denied_messages = build_status_denied_messages()
 
 interface Props {
     orders: LoyaltyMarketOrder[]
@@ -227,12 +230,17 @@ import OptionCard from '@components/blocks/OptionCard.astro'
         },
         async show_response_error(response, fallback) {
             let detail = fallback
+            let reason = ''
             try {
                 const data = await response.json()
                 if (typeof data.detail === 'string') detail = data.detail
+                if (typeof data.reason === 'string') reason = data.reason
             } catch (e) {}
             const normalized = String(detail).toLowerCase()
-            if (normalized === 'feature_denied') {
+            const status_messages = ${JSON.stringify(status_denied_messages)}
+            if (normalized === 'feature_denied' && status_messages[reason]) {
+                detail = status_messages[reason]
+            } else if (normalized === 'feature_denied') {
                 detail = this.form_side === 'buy'
                     ? ${JSON.stringify(t('industry.loyalty.feature_denied_buy'))}
                     : ${JSON.stringify(t('industry.loyalty.feature_denied'))}
