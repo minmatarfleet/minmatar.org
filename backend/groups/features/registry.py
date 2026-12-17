@@ -537,6 +537,24 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         staff_permission="intel.change_intelaffiliation",
         legacy_permission="intel.change_intelaffiliation",
     ),
+    "intel.tasks": FeatureDefinition(
+        code="intel.tasks",
+        label="Work on intel tasks",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description="See, take and deliver intel scouting tasks.",
+        legacy_permission="intel.view_inteltask",
+        default_tribe_group_codes=_tribe_codes("intel.scouts"),
+    ),
+    "intel.tasks.manage": FeatureDefinition(
+        code="intel.tasks.manage",
+        label="Post intel tasks",
+        scope=FeatureScope.TRIBE_MEMBERSHIP,
+        description=(
+            "Post and cancel intel scouting tasks, and mark structures for "
+            "the hitlist."
+        ),
+        default_tribe_group_codes=_tribe_codes("pulse.fleet-commanders"),
+    ),
     "intel.capitals": FeatureDefinition(
         code="intel.capitals",
         label="View capital intel",

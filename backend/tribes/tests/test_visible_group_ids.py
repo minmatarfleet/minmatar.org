@@ -9,7 +9,12 @@ from eveonline.models import EveCharacter
 from groups.helpers.feature_access import clear_feature_cache, feature_batch
 from tribes.helpers.permissions import user_can_manage_group
 from tribes.helpers.publishing import visible_group_ids
-from tribes.models import Tribe, TribeGroupChief, TribeGroupMembership
+from tribes.models import (
+    Tribe,
+    TribeGroup,
+    TribeGroupChief,
+    TribeGroupMembership,
+)
 from tribes.tests.publishing_fixtures import (
     add_member,
     make_tribe_group,
@@ -43,7 +48,10 @@ class VisibleGroupIdsTests(TestCase):
             role_id=None,
             group_channel_id=None,
         )
+        # Seeded by a migration; its tribe has no chief.
+        self.scouts = TribeGroup.objects.get(code="intel.scouts")
         self.everything = {
+            self.scouts.pk,
             self.dreads.pk,
             self.carriers.pk,
             self.mining.pk,
@@ -111,7 +119,8 @@ class VisibleGroupIdsTests(TestCase):
         executor = self._executor()
 
         self.assertEqual(
-            visible_group_ids(executor), {self.dreads.pk, self.carriers.pk}
+            visible_group_ids(executor),
+            {self.dreads.pk, self.carriers.pk, self.scouts.pk},
         )
         self.assertTrue(user_can_manage_group(executor, self.dreads))
         self.assertFalse(user_can_manage_group(executor, self.mining))
@@ -127,7 +136,8 @@ class VisibleGroupIdsTests(TestCase):
         executor = self._executor()
 
         self.assertEqual(
-            visible_group_ids(executor), {self.dreads.pk, self.carriers.pk}
+            visible_group_ids(executor),
+            {self.dreads.pk, self.carriers.pk, self.scouts.pk},
         )
         self.assertTrue(user_can_manage_group(executor, self.dreads))
 

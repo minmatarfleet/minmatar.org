@@ -159,6 +159,13 @@ class TribeGroup(models.Model):
             "contracts to the group's Discord channel."
         ),
     )
+    # Intel task posts. Only the intel group (INTEL_SCOUTS_CODE) can turn
+    # them on.
+    intel_task_alerts = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Post intel tasks to the group's Discord channel.",
+    )
     roundup_enabled = models.BooleanField(
         default=False,
         db_default=False,

@@ -17,7 +17,6 @@ Host-specific values (addresses, accounts, keys, firewall rules, bucket names) a
 | `voice-murmur`, `voice-auth` | Compose services | `voice.minmatar.org`, Mumble port 64738 | [mumble-architecture.md](../mumble-architecture.md) |
 | `metabase` | Compose service | `metabase.minmatar.org` through nginx (`127.0.0.1:3000`) | `docker-compose-prod.yml` |
 | MariaDB | Host system service, with ProxySQL in front | Host and Docker networks only, port 3306 | Host config; backups in [backups.md](backups.md) |
-| Plane | Separate Compose project (deprecated, being removed) | `issues.minmatar.org` | Not in this repository |
 | Amamake hub | Separate Node app run by systemd | `amamake.minmatar.org` | Not in this repository |
 
 Notes:
@@ -35,7 +34,9 @@ Notes:
    - `status`: print the last failure reason that `scripts/deploy.sh` wrote, which the workflow posts to Discord.
 4. `scripts/deploy.sh` builds, migrates and rolls out as described in [deploys.md](../architecture/deploys.md).
 
-The gate script lives only on the host. If the host is rebuilt, it has to be recreated from the private notes before deploys work again.
+The Amamake hub deploys the same way: its deploy account's key is limited to its own forced-command gate, which accepts only uploads into the account's incoming folder and the release command, and logs and refuses anything else. That account has no interactive shell, port forwarding or other sudo rights.
+
+The gate scripts live only on the host. If the host is rebuilt, it has to be recreated from the private notes before deploys work again.
 
 ## Scheduled jobs on the host
 
@@ -65,7 +66,7 @@ The pieces a rebuild needs, in order. Values come from the private notes.
 
 1. The operating system, Docker with the Compose plugin, nginx, certbot and MariaDB.
 2. The firewall rules and SSH configuration.
-3. The deploy account, its restricted key and the deploy gate.
+3. The deploy accounts (website and Amamake hub), their restricted keys and the deploy gates.
 4. The repository checkout, the env files (`.env`, `bot/.env`, `frontend/.env`), and the nginx sites.
 5. The database, restored as in [restore-runbook.md](restore-runbook.md).
 6. A first `scripts/deploy.sh` run, which starts the whole stack.

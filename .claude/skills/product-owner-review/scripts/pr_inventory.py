@@ -53,8 +53,91 @@ def run(cmd: list[str], check: bool = True) -> str:
     return result.stdout
 
 
-def gh_json(args: list[str]):
-    return json.loads(run(["gh", *args]))
+def gh_json(path: str):
+    """One GitHub REST call. REST only: GraphQL (`gh pr list/view`) is refused in
+    Claude Code cloud sessions, including scheduled runs of this skill."""
+    return json.loads(run(["gh", "api", "-X", "GET", path]))
+
+
+def gh_pages(path: str) -> list:
+    """Every page of a REST list. `--paginate` can stop after the first page, so
+    page by hand."""
+    sep = "&" if "?" in path else "?"
+    items: list = []
+    page = 1
+    while True:
+        batch = gh_json(f"{path}{sep}per_page=100&page={page}")
+        if isinstance(batch, dict):  # check-runs wraps its list
+            batch = batch.get("check_runs", [])
+        items.extend(batch)
+        if len(batch) < 100:
+            return items
+        page += 1
+
+
+CLOSING = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)", re.I)
+MERGEABLE = {True: "MERGEABLE", False: "CONFLICTING", None: "UNKNOWN"}
+
+
+def review_decision(reviews: list[dict]) -> str | None:
+    """GitHub's reviewDecision from the REST reviews: each reviewer's latest
+    approve or change request counts."""
+    latest: dict[str, str] = {}
+    for r in reviews:
+        if r["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+            latest[r["author"]["login"]] = r["state"]
+    states = set(latest.values())
+    if "CHANGES_REQUESTED" in states:
+        return "CHANGES_REQUESTED"
+    if "APPROVED" in states:
+        return "APPROVED"
+    return None
+
+
+def pull_request(n: int) -> dict:
+    """One pull request in the shape `gh pr view --json` gave, from REST."""
+    pr = gh_json(f"repos/{{owner}}/{{repo}}/pulls/{n}")
+    sha = pr["head"]["sha"]
+    reviews = [
+        {"author": {"login": (r.get("user") or {}).get("login")}, "body": r.get("body") or "",
+         "state": r.get("state"), "submittedAt": r.get("submitted_at") or ""}
+        for r in gh_pages(f"repos/{{owner}}/{{repo}}/pulls/{n}/reviews")
+    ]
+    comments = [
+        {"author": {"login": (c.get("user") or {}).get("login")}, "body": c.get("body") or "",
+         "createdAt": c.get("created_at") or ""}
+        for c in gh_pages(f"repos/{{owner}}/{{repo}}/issues/{n}/comments")
+    ]
+    rollup = [
+        {"name": c["name"], "status": (c.get("status") or "").upper(),
+         "conclusion": (c.get("conclusion") or "").upper() or None}
+        for c in gh_pages(f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs")
+    ] + [
+        {"context": s["context"], "state": s["state"].upper()}
+        for s in gh_json(f"repos/{{owner}}/{{repo}}/commits/{sha}/status").get("statuses", [])
+    ]
+    return {
+        "number": pr["number"],
+        "title": pr["title"],
+        "author": {"login": pr["user"]["login"]},
+        "isDraft": pr["draft"],
+        "url": pr["html_url"],
+        "headRefName": pr["head"]["ref"],
+        "headRefOid": sha,
+        "baseRefName": pr["base"]["ref"],
+        "additions": pr["additions"],
+        "deletions": pr["deletions"],
+        "changedFiles": pr["changed_files"],
+        "mergeable": MERGEABLE.get(pr.get("mergeable"), "UNKNOWN"),
+        "mergeStateStatus": (pr.get("mergeable_state") or "unknown").upper(),
+        "reviewDecision": review_decision(reviews),
+        "updatedAt": pr["updated_at"],
+        "createdAt": pr["created_at"],
+        "closingIssuesReferences": [{"number": int(i)} for i in CLOSING.findall(pr.get("body") or "")],
+        "statusCheckRollup": rollup,
+        "reviews": reviews,
+        "comments": comments,
+    }
 
 
 def area_of(path: str) -> str:
@@ -170,17 +253,15 @@ def last_po_review(reviews: list[dict], comments: list[dict], me: str) -> dict |
 def inventory(numbers: list[int]) -> list[dict]:
     me = run(["gh", "api", "user", "--jq", ".login"]).strip()
     run(["git", "fetch", "-q", "origin", "main"])
-    fields = "number,title,author,isDraft,url,headRefName,headRefOid,baseRefName,additions,deletions,changedFiles,mergeable,mergeStateStatus,reviewDecision,updatedAt,createdAt,labels,closingIssuesReferences"
-    if numbers:
-        prs = [gh_json(["pr", "view", str(n), "--json", fields]) for n in numbers]
-    else:
-        prs = gh_json(["pr", "list", "--state", "open", "--limit", "100", "--json", fields])
+    if not numbers:
+        numbers = [p["number"] for p in gh_pages("repos/{owner}/{repo}/pulls?state=open")]
+    prs = [pull_request(n) for n in numbers]
     out = []
     for pr in sorted(prs, key=lambda p: p["number"]):
         n = pr["number"]
         ref = REF.format(n=n)
         run(["git", "fetch", "-q", "--force", "origin", f"pull/{n}/head:{ref}"])
-        detail = gh_json(["pr", "view", str(n), "--json", "statusCheckRollup,reviews,comments"])
+        detail = pr
         status = [
             (parts[0], parts[-1])  # renames list old and new path; keep the new one
             for parts in (

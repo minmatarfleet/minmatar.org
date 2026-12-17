@@ -27,6 +27,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |
+| [intel/tasks.md](intel/tasks.md) | current | Intel scouting tasks: flow, access, claim and task limits, Discord posts, structure hitlist and condition, admin setup |
 | [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [architecture/character-sync.md](architecture/character-sync.md) | current | Character ESI sync: per-section intervals and audiences, the paced scheduler, freshness tracking, the fanout/shadow/scheduled rollout |
@@ -57,6 +58,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/tribe-invitations.md](tribes/tribe-invitations.md) | current | Chiefs inviting pilots to a tribe group: Discord DM, join without review, API |
 | [tribes/interim-chiefs.md](tribes/interim-chiefs.md) | current | Chiefless tribes and groups: interim chief fallback, chief seats on the Members tab, the 30-day rule, volunteers the executor appoints |
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
+| [tribes/moving-groups.md](tribes/moving-groups.md) | current | Moving groups to another tribe (move_tribe_groups): what stays on the group, tribe roles, the Combat move, undoing it |
 | [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |
@@ -96,6 +98,8 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, validation checklist |
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
 | [operations/reversibility.md](operations/reversibility.md) | current | What each production action takes to undo (read, re-sync, restore, never), and when a person has to approve; used by the `task-handoff` skill |
+| [operations/incident-response.md](operations/incident-response.md) | current | Incident response: severities, roles, the steps from noticing to review, and first moves for the incidents we expect |
+| [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (RPO and RTO per system, agreed for the site and database), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
 
 ## Desktop app

@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { can_manage_intel_tasks } from '@helpers/intel_tasks_access'
 import { join, relative } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -94,6 +95,9 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'intel.affiliations': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.change_intelaffiliation'),
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),
+    // New gates: legacy mode also reads the feature (or_feature).
+    'intel.tasks': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_inteltask'),
+    'intel.tasks.manage': (is_superuser) => is_superuser,
     'structures.locations.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('eveonline.change_evelocation'),
     'applications.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('applications.change_evecorporationapplication'),
     'characters.view_staff': (is_superuser, user_permissions) => !(!is_superuser && !user_permissions.includes('eveonline.view_evecharacter')),
@@ -171,6 +175,18 @@ describe('gates manifest', () => {
         const member = context({ features: ['market.fitting_buy_orders.create'] })
         expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)
         expect(can(context({}), 'market.fitting_buy_orders.create')).toBe(false)
+
+        const scout = context({ features: ['intel.tasks'] })
+        expect(can(scout, 'intel.tasks')).toBe(true)
+        expect(can(scout, 'intel.tasks.manage')).toBe(false)
+
+        const commander = context({ features: ['intel.tasks.manage'] })
+        expect(can(commander, 'intel.tasks.manage')).toBe(true)
+        expect(can_manage_intel_tasks(commander)).toBe(true)
+        const strategic = context({ features: ['fleets.manage_any'], legacy_permissions: ['fleets.manage_any_fleet'] })
+        expect(can_manage_intel_tasks(strategic)).toBe(true)
+        expect(can_manage_intel_tasks(scout)).toBe(false)
+        expect(can(context({}), 'intel.tasks')).toBe(false)
 
         const fc = context({ features: ['intel.capitals'] })
         expect(can(fc, 'intel.capitals')).toBe(true)

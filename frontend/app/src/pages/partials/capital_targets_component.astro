@@ -55,7 +55,7 @@ const progress = (target: (typeof targets)[number]) => {
         return target.partial ? t('capital_intel.targets.pilots_loading') : t('capital_intel.targets.complete')
 
     return target.history_cursor ?
-        `${t('capital_intel.targets.back_to')} ${month_label(target.history_cursor)}` :
+        `${t('capital_intel.targets.back_to')} ${month_label(lang, target.history_cursor)}` :
         t('capital_intel.targets.waiting')
 }
 
