@@ -37,7 +37,7 @@ describe('tribe About helpers', () => {
         ])
     })
 
-    it('gives Support\'s new groups a line on the About page', () => {
+    it('gives the Support groups a line on the About page', () => {
         for (const code of ['intel.scouts', 'support.diplomacy', 'support.structures']) {
             const stage = TRIBE_ABOUT_STAGES[code]
             expect(stage, code).toBeTruthy()

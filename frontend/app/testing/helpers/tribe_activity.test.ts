@@ -20,7 +20,7 @@ const NEW_GROUPS = [
 ]
 
 describe('tribe activity specs', () => {
-    it('shows Support\'s new groups as coming soon, with what each will measure', () => {
+    it('shows the Support groups as coming soon, with what each will measure', () => {
         for (const code of ['intel.scouts', 'support.diplomacy', 'support.structures']) {
             const spec = TRIBE_ACTIVITY_BY_CODE[code]
             expect(spec?.coming_soon, code).toBe(true)
