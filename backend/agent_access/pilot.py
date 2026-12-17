@@ -32,7 +32,7 @@ from django.utils import timezone
 
 from eveonline.models import EveCharacter
 
-from . import mcp, oauth
+from . import corp_tools, mcp, oauth
 from .esi_tools import ESI
 from .mcp import Server
 from .models import (
@@ -105,6 +105,20 @@ def admin_only(principal: Principal) -> bool:
     return principal.is_admin
 
 
+def alliance_executor(principal: Principal) -> bool:
+    """CEO of FL33T's or BUILD's executor corporation (or a superuser)."""
+    return corp_tools.is_executor(principal.user)
+
+
+def corporation_leader(principal: Principal) -> bool:
+    """CEO or director of a member corporation (or a superuser)."""
+    return corp_tools.leads_a_corporation(principal.user)
+
+
+def leader_or_executor(principal: Principal) -> bool:
+    return corporation_leader(principal) or alliance_executor(principal)
+
+
 # Pilot tools ------------------------------------------------------------
 
 
@@ -153,6 +167,31 @@ def _local_tool(name, description, properties, required, gate, handler):
     return PilotTool(name=name, definition=definition, gate=gate, run=run)
 
 
+def _corporation_tool(handler, *, executor_sees_all: bool):
+    """A handler for one corporation the pilot may see, picked per call."""
+
+    def run(principal: Principal, args: dict, meta: dict):
+        try:
+            corporation = corp_tools.pick_corporation(
+                principal.user,
+                args,
+                executor_sees_all=executor_sees_all,
+                refused=Refused,
+            )
+        except corp_tools.CorporationChoice as e:
+            return None, str(e)
+        return handler(principal.user, corporation), ""
+
+    return run
+
+
+CORPORATION_ID = {
+    "corporation_id": {
+        "type": "integer",
+        "description": "The corporation. Optional if you lead only one.",
+    }
+}
+
 PILOT_TOOLS = [
     _local_tool(
         "whoami",
@@ -162,6 +201,56 @@ PILOT_TOOLS = [
         [],
         everyone,
         _whoami,
+    ),
+    _local_tool(
+        "list_corporations",
+        "Every corporation in FL33T and BUILD: name, ticker, alliance, "
+        "member count, CEO, and whether it is recruiting.",
+        {},
+        [],
+        alliance_executor,
+        lambda principal, args, meta: (
+            corp_tools.list_corporations(principal.user),
+            "",
+        ),
+    ),
+    _local_tool(
+        "list_corporation_members",
+        "One corporation's members as its Members tab shows them to you: "
+        "status (trial, active, on leave), join date, activity, timezone.",
+        CORPORATION_ID,
+        [],
+        leader_or_executor,
+        _corporation_tool(corp_tools.list_members, executor_sees_all=True),
+    ),
+    _local_tool(
+        "corp_trial_tasks",
+        "Your corporation's trial members grouped by what to do next "
+        "(promote, check in, hold, too early), with their activity.",
+        CORPORATION_ID,
+        [],
+        corporation_leader,
+        _corporation_tool(corp_tools.trial_tasks, executor_sees_all=False),
+    ),
+    _local_tool(
+        "corp_leave_tasks",
+        "Your corporation's leave work: inactive members to put on leave, "
+        "and members on leave who are back or still away.",
+        CORPORATION_ID,
+        [],
+        corporation_leader,
+        _corporation_tool(corp_tools.leave_tasks, executor_sees_all=False),
+    ),
+    _local_tool(
+        "corp_application_tasks",
+        "Your corporation's pending applications, oldest first, with how "
+        "long each has waited.",
+        CORPORATION_ID,
+        [],
+        corporation_leader,
+        _corporation_tool(
+            corp_tools.application_tasks, executor_sees_all=False
+        ),
     ),
 ]
 
