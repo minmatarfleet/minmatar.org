@@ -2,9 +2,9 @@
 The fittings catalog's weapons, for the desktop FC Weapon Timer.
 
 The timer shows a fit's weapon and how far each ammo it carries reaches. A
-fleet's own fits ride on its fleet window (`weapons`); these two reads let
-the FC pick any other catalog fitting, for a fleet without a doctrine or a
-ship that is not in it.
+fleet's own fits come from GET /{fleet_id}/window/weapons
+(fleet_window.fleet_weapons); these two reads let the FC pick any other
+catalog fitting, for a fleet without a doctrine or a ship that is not in it.
 
 - The index names every catalog fitting that has a weapon. It only parses
   the fits and is cached until a fitting or the static data changes.
