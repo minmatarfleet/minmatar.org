@@ -367,13 +367,8 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         {section.kind === 'roles' && (
             <Flexblock gap="var(--space-m)">
                 {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
-                <ul class="[ nl-hits ]">
-                    {section.items.map((item) =>
-                        <li>
-                            <b>{item.title}</b>
-                            <span set:html={item.text} />
-                        </li>
-                    )}
+                <ul class="[ nl-list nl-changelog ]">
+                    {section.items.map((item) => <li><b>{item.title}</b> <span set:html={item.text} /></li>)}
                 </ul>
                 <Flexblock gap="var(--space-2xs)">
                     <h3 class="[ nl-h3 ]">{section.seats_title}</h3>
@@ -1043,6 +1038,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         .nl-fcs {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    .nl-changelog {
+        display: grid;
+        gap: var(--space-2xs);
+        max-width: var(--max-landing-width);
     }
 
     /* Open chief seats, tribe by tribe */
