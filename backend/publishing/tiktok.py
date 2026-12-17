@@ -10,7 +10,8 @@ The upload is a chunked FILE_UPLOAD read from B2 in ranges. The publish_id
 is saved before the first chunk, and a retry asks TikTok about that
 publish_id first, so a clip TikTok already has is never sent again.
 
-Access tokens last hours and refresh tokens about a year; a refresh
+Access tokens last hours and refresh tokens 180 days to a year (each
+answer says which; without one we assume the shorter); a refresh
 returns a new refresh token and the old one stops working, so a refresh
 runs under a row lock and stores both.
 """
@@ -61,6 +62,11 @@ class TikTokError(Exception):
         super().__init__(message)
         self.retry = retry
         self.code = code
+
+
+# TikTok's docs give 180 days and a year; assume the shorter when an
+# answer leaves refresh_expires_in out, so the warning comes early.
+REFRESH_FALLBACK_SECONDS = 180 * 86400
 
 
 def http(method: str, url: str, **kwargs) -> requests.Response:
@@ -163,7 +169,7 @@ def link(code: str, user) -> PublishingCredential:
         user=user,
     )
     credential.refresh_expires_at = _expiry(
-        tokens.get("refresh_expires_in"), 180 * 86400
+        tokens.get("refresh_expires_in"), REFRESH_FALLBACK_SECONDS
     )
     credential.save(update_fields=["refresh_expires_at"])
     return credential
@@ -215,7 +221,7 @@ def _store_tokens(credential: PublishingCredential, tokens: dict) -> None:
             tokens["refresh_token"]
         )
         credential.refresh_expires_at = _expiry(
-            tokens.get("refresh_expires_in"), 180 * 86400
+            tokens.get("refresh_expires_in"), REFRESH_FALLBACK_SECONDS
         )
     credential.save(
         update_fields=[

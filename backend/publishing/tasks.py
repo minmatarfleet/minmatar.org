@@ -751,12 +751,10 @@ def upload_tiktok(submission_id: int):
     post.attempts += 1
     post.save(update_fields=["attempts", "updated_at"])
     try:
-        if _tiktok_has_it(post):
-            done = True
-        else:
+        if not _tiktok_has_it(post):
             if not tiktok.upload_fresh(post):
                 tiktok.start_upload(post)
-            done = tiktok.upload_chunks(
+            tiktok.upload_chunks(
                 post,
                 storage.storage(),
                 submission.object_key,
@@ -786,8 +784,6 @@ def upload_tiktok(submission_id: int):
     ) as e:
         _publishing_failed(submission, post, str(e))
         return "error"
-    if not done:
-        return "continuing"
     post.status = TikTokStatus.PROCESSING
     post.bytes_sent = post.total_bytes
     post.uploaded_at = timezone.now()

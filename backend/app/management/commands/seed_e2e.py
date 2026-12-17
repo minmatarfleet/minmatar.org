@@ -241,7 +241,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight_route()
         seed_capital_intel()
-        seed_media(member)
+        seed_media()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):
@@ -378,7 +378,7 @@ def seed_capital_intel():
         )
 
 
-def seed_media(member: User):
+def seed_media():
     """TikTok clips on /media/approvals/: one waiting for a decision, two in
     the TikTok drafts waiting for their post's link. Agent drafts (no
     submitter), so marking one posted sends no Discord DM in the stack."""
@@ -392,7 +392,6 @@ def seed_media(member: User):
         TikTokStatus,
     )
 
-    del member  # the clips credit the member pilot by name only
     Submission.objects.create(
         kind=SubmissionKind.CLIP,
         source=SubmissionSource.AGENT,

@@ -1087,8 +1087,8 @@ CELERYBEAT_PUBLISHING = [
     (
         "[Publishing] Refresh the TikTok token",
         {
-            # TikTok access tokens last hours; the refresh token about a
-            # year, and a warning goes out two weeks before it ends.
+            # TikTok access tokens last hours; the refresh token 180 days
+            # to a year, and a warning goes out two weeks before it ends.
             "task": "publishing.tasks.refresh_tiktok_token",
             "schedule": crontab(minute=35, hour=5),
         },

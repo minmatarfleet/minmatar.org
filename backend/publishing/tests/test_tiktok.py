@@ -712,7 +712,7 @@ class TikTokUploadTests(PublishingTestMixin, TestCase):
         post.refresh_from_db()
         self.assertEqual(post.status, TikTokStatus.FAILED)
 
-    def test_retry_after_a_failure_starts_a_new_upload(self):
+    def test_a_retry_keeps_the_publish_id(self):
         post = self._processing()
         TikTokPost.objects.filter(pk=post.pk).update(
             status=TikTokStatus.FAILED, attempts=20
