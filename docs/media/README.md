@@ -74,10 +74,14 @@ Open `/media/setup/` as a superuser. Each step says what is missing. The person-
    screen to In production. Then press **Connect** and sign in as the channel's owner.
    *Differs from the design:* `force-ssl` is needed as well as `upload`, because `upload` alone can't change a video's
    privacy or delete it.
-5. **Instagram.** Switch the account to professional, create a Meta app with "Instagram API with Instagram Login",
-   add the account to the app's roles, and add the redirect URI the page shows. The maintainer sets `INSTAGRAM_APP_ID`
-   and `INSTAGRAM_APP_SECRET`. Press **Connect** and sign in. The long-lived token is refreshed weekly
-   (`refresh_instagram_token`).
+5. **Instagram.** Switch the account to professional. Create a Meta app in a business portfolio with the Instagram API
+   use case: new apps only offer **API setup with Unified login** (Facebook Login for Business with a configuration;
+   "API setup with Instagram login" is gone, and its app IDs get "Invalid platform app"). Add the redirect URL the page
+   shows to the configuration (its token type must be "System-user access token"; a user token ends within hours
+   and is refused), and the account under "Generate access tokens". The maintainer sets `INSTAGRAM_APP_ID`
+   and `INSTAGRAM_APP_SECRET` (App settings, Basic) and `INSTAGRAM_CONFIG_ID` (the configuration's ID). Press
+   **Connect**, sign in and choose only the alliance account. The token belongs to the business portfolio and has no
+   refresh; `refresh_instagram_token` checks it weekly and tells superusers when it needs linking again.
 6. **Discord channels.** Type the channel IDs for YouTube and Instagram announcements and press Save. The YouTube one
    is the official channel's creator account channel (`docs/creators/official-accounts.md`).
 7. **Submitters.** Put the Thinkspeak Media submitter rank's members in the `Media Submitters` group, or wire another
@@ -98,7 +102,7 @@ The redirect URLs default to `{AGENT_MCP_BASE_URL}/api/publishing/{youtube|insta
 | `remind_superusers` | daily 17:05 | One DM while anything waits |
 | `auto_deny_stale` | daily 04:25 | Warns at 23 days, denies at 30 |
 | `sweep_orphan_files` | daily 04:45 | Deletes files no open submission uses, after 30 days (cron monitored) |
-| `refresh_instagram_token` | Mondays 05:15 | Keeps the Instagram sign-in alive (cron monitored) |
+| `refresh_instagram_token` | Mondays 05:15 | Checks the Instagram sign-in still works (cron monitored) |
 
 A stuck upload: Try again on the approvals page, or check `Submission.publishing_error` in the admin. A video
 uploaded twice can't happen: the session URI is saved on the `YouTubePost` row before any bytes are sent, and the

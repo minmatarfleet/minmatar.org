@@ -1,11 +1,18 @@
-"""Instagram: link the account (Instagram Login), post single images and
-carousels, keep the 60-day token fresh.
+"""Instagram: link the account (Unified login), post single images and
+carousels.
 
-The Instagram API with Instagram Login (`graph.instagram.com`) needs no
-Facebook Page. Instagram fetches each JPEG itself, from a one-hour signed
-B2 link. A post is made in two steps: containers (one per image, plus a
-carousel container), then `media_publish`. The container ids are saved on
-the `InstagramPost` before publishing, and `publish` checks the container's
+Meta apps made since late 2026 only offer the Instagram API with Unified
+login: Facebook Login for Business with a configuration (`config_id`), on
+`graph.facebook.com`. The configuration holds the permissions, so the
+sign-in sends no scopes. The code comes back as a business system user
+token owned by the business portfolio; it lasts as long as the
+configuration says (usually forever) and has no refresh, so the weekly task
+only checks it still reads the account. No Facebook Page is needed.
+
+Instagram fetches each JPEG itself, from a one-hour signed B2 link. A post
+is made in two steps: containers (one per image, plus a carousel
+container), then `media_publish`. The container ids are saved on the
+`InstagramPost` before publishing, and `publish` checks the container's
 status first, so a retry never posts twice. Containers expire after 24
 hours: an older set is thrown away and made again.
 
@@ -25,12 +32,14 @@ from publishing import credentials
 from publishing.crypto import EncryptionNotConfigured
 from publishing.models import InstagramPost, Platform
 
-AUTHORIZE_URL = "https://www.instagram.com/oauth/authorize"
-TOKEN_URL = "https://api.instagram.com/oauth/access_token"
-GRAPH = "https://graph.instagram.com"
-SCOPES = ("instagram_business_basic", "instagram_business_content_publish")
+DIALOG = "https://www.facebook.com"
+GRAPH = "https://graph.facebook.com"
+# What a configuration made for publishing grants (recorded, not sent).
+SCOPES = ("instagram_basic", "instagram_content_publish")
 TIMEOUT = 30
 CONTAINER_LIFETIME = timedelta(hours=23)
+# The weekly check warns this long before a sign-in with an end date ends.
+EXPIRY_WARNING = timedelta(days=14)
 
 
 class InstagramError(Exception):
@@ -46,7 +55,11 @@ def http(method: str, url: str, **kwargs) -> requests.Response:
 
 
 def configured() -> bool:
-    return bool(settings.INSTAGRAM_APP_ID and settings.INSTAGRAM_APP_SECRET)
+    return bool(
+        settings.INSTAGRAM_APP_ID
+        and settings.INSTAGRAM_APP_SECRET
+        and settings.INSTAGRAM_CONFIG_ID
+    )
 
 
 def redirect_url() -> str:
@@ -60,12 +73,15 @@ def _versioned(path: str) -> str:
 def authorize_url(state: str) -> str:
     params = {
         "client_id": settings.INSTAGRAM_APP_ID,
+        "config_id": settings.INSTAGRAM_CONFIG_ID,
         "redirect_uri": redirect_url(),
         "response_type": "code",
-        "scope": ",".join(SCOPES),
         "state": state,
     }
-    return f"{AUTHORIZE_URL}?{urlencode(params)}"
+    return (
+        f"{DIALOG}/{settings.INSTAGRAM_GRAPH_VERSION}/dialog/oauth?"
+        f"{urlencode(params)}"
+    )
 
 
 def _reason(reply: requests.Response) -> str:
@@ -93,46 +109,60 @@ def _call(method: str, url: str, **kwargs) -> dict:
 
 
 def _expiry(body: dict):
-    seconds = int(body.get("expires_in") or 60 * 24 * 3600)
+    """When the token ends, or None for one that doesn't (expires_in 0 or
+    missing)."""
+    seconds = int(body.get("expires_in") or 0)
+    if seconds <= 0:
+        return None
     return timezone.now() + timedelta(seconds=seconds)
 
 
 def link(code: str, user):
-    """Exchange the sign-in code for a long-lived token and store it."""
-    short = _call(
-        "POST",
-        TOKEN_URL,
-        data={
+    """Exchange the sign-in code for the token and store the one Instagram
+    account it was given."""
+    body = _call(
+        "GET",
+        _versioned("/oauth/access_token"),
+        params={
             "client_id": settings.INSTAGRAM_APP_ID,
             "client_secret": settings.INSTAGRAM_APP_SECRET,
-            "grant_type": "authorization_code",
             "redirect_uri": redirect_url(),
             "code": code,
         },
     )
-    granted = short.get("permissions") or []
-    if isinstance(granted, str):
-        granted = granted.split(",")
-    if granted and any(s not in granted for s in SCOPES):
-        raise InstagramError("Allow every permission Instagram asks for")
-    long_lived = _call(
+    token = body["access_token"]
+    expires_at = _expiry(body)
+    if expires_at and expires_at - timezone.now() < EXPIRY_WARNING:
+        # A configuration set to "User access token" gives one that ends
+        # within hours: posting would fail soon after linking.
+        raise InstagramError(
+            "The sign-in gave a short-lived token; set the configuration's "
+            "token type to System-user access token"
+        )
+    accounts = _call(
         "GET",
-        f"{GRAPH}/access_token",
-        params={
-            "grant_type": "ig_exchange_token",
-            "client_secret": settings.INSTAGRAM_APP_SECRET,
-            "access_token": short["access_token"],
-        },
-    )
-    token = long_lived["access_token"]
-    me = _me(token)
+        _versioned("/me/assigned_instagram_accounts"),
+        params={"fields": "id,username", "limit": 100},
+        headers=_auth(token),
+    ).get("data", [])
+    if not accounts:
+        raise InstagramError(
+            "The sign-in gave no Instagram account; choose the alliance "
+            "account when Meta asks"
+        )
+    if len(accounts) > 1:
+        raise InstagramError(
+            f"The sign-in gave {len(accounts)} Instagram accounts; choose "
+            "only the alliance account"
+        )
+    account = accounts[0]
     return credentials.save(
         Platform.INSTAGRAM,
-        account_id=str(me.get("user_id") or me.get("id")),
-        account_name=me.get("username", ""),
+        account_id=str(account["id"]),
+        account_name=account.get("username", ""),
         access=token,
-        expires_at=_expiry(long_lived),
-        scopes=list(granted or SCOPES),
+        expires_at=expires_at,
+        scopes=list(SCOPES),
         user=user,
     )
 
@@ -141,11 +171,11 @@ def _auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _me(token: str) -> dict:
+def _account(account_id: str, token: str) -> dict:
     return _call(
         "GET",
-        _versioned("/me"),
-        params={"fields": "user_id,username"},
+        _versioned(f"/{account_id}"),
+        params={"fields": "id,username"},
         headers=_auth(token),
     )
 
@@ -162,32 +192,32 @@ def _token():
     return credential, credentials.access_token(credential)
 
 
-def refresh_token() -> None:
-    """Extend the 60-day token. Run weekly; Instagram refuses a refresh in
-    the token's first day."""
+def check_token() -> None:
+    """Weekly: the token still reads the account, and doesn't end within
+    two weeks. A system user token can't be refreshed, only linked again."""
     credential, token = _token()
     try:
-        body = _call(
-            "GET",
-            f"{GRAPH}/refresh_access_token",
-            params={"grant_type": "ig_refresh_token", "access_token": token},
-        )
+        _account(credential.account_id, token)
+        ends = credential.token_expires_at
+        if ends and ends - timezone.now() < EXPIRY_WARNING:
+            raise InstagramError(
+                f"The Instagram sign-in ends on {ends:%Y-%m-%d}"
+            )
     except InstagramError as e:
         credentials.mark_error(credential, str(e))
         raise
-    credentials.store_access(credential, body["access_token"], _expiry(body))
     credentials.mark_ok(credential)
 
 
 def test_connection() -> str:
     try:
         credential, token = _token()
-        me = _me(token)
+        account = _account(credential.account_id, token)
     except (InstagramError, credentials.NotLinked) as e:
         return str(e)
     except EncryptionNotConfigured as e:
         return str(e)
-    if str(me.get("user_id") or me.get("id")) != credential.account_id:
+    if str(account.get("id")) != credential.account_id:
         return "The token now reads a different account; link it again"
     credentials.mark_ok(credential)
     return ""

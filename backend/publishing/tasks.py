@@ -807,19 +807,20 @@ def sweep_orphan_files():
 
 @app.task(exclusive=60 * 60)
 def refresh_instagram_token():
+    """Weekly check that the Instagram sign-in still works (Unified login
+    tokens can't be refreshed; a failing one is linked again)."""
     try:
-        instagram.refresh_token()
+        instagram.check_token()
     except NotLinked:
         return "not linked"
     except (instagram.InstagramError, EncryptionNotConfigured) as e:
         service.tell_superusers(
-            "The Instagram sign-in couldn't be refreshed",
-            f"{e}. Link Instagram again on the publishing setup page before "
-            "it expires.",
+            "The Instagram sign-in needs linking again",
+            f"{e}. Press Connect under Instagram on the publishing setup page.",
             f"publishing:ig-refresh:{timezone.now():%Y%m%d}",
         )
         raise
-    return "refreshed"
+    return "ok"
 
 
 @app.task(expires=5 * 60)
