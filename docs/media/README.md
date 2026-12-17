@@ -77,7 +77,8 @@ Open `/media/setup/` as a superuser. Each step says what is missing. The person-
 5. **Instagram.** Switch the account to professional. Create a Meta app in a business portfolio with the Instagram API
    use case: new apps only offer **API setup with Unified login** (Facebook Login for Business with a configuration;
    "API setup with Instagram login" is gone, and its app IDs get "Invalid platform app"). Add the redirect URL the page
-   shows to the configuration, and the account under "Generate access tokens". The maintainer sets `INSTAGRAM_APP_ID`
+   shows to the configuration (its token type must be "System-user access token"; a user token ends within hours
+   and is refused), and the account under "Generate access tokens". The maintainer sets `INSTAGRAM_APP_ID`
    and `INSTAGRAM_APP_SECRET` (App settings, Basic) and `INSTAGRAM_CONFIG_ID` (the configuration's ID). Press
    **Connect**, sign in and choose only the alliance account. The token belongs to the business portfolio and has no
    refresh; `refresh_instagram_token` checks it weekly and tells superusers when it needs linking again.

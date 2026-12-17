@@ -138,7 +138,8 @@ def steps() -> list[dict]:
     instagram_prereqs = [
         "Instagram: switch @minmatarfleet to a professional account.",
         "Meta: an app in a business portfolio with the Instagram API use "
-        "case, API setup with Unified login; add the account in step 2.",
+        "case, API setup with Unified login, a configuration whose token is "
+        "a System-user access token; add the account in step 2.",
         f"Add {instagram.redirect_url()} as the configuration's redirect URL.",
         "Production: set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET (App "
         "settings, Basic) and INSTAGRAM_CONFIG_ID"

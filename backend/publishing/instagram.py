@@ -131,6 +131,14 @@ def link(code: str, user):
         },
     )
     token = body["access_token"]
+    expires_at = _expiry(body)
+    if expires_at and expires_at - timezone.now() < EXPIRY_WARNING:
+        # A configuration set to "User access token" gives one that ends
+        # within hours: posting would fail soon after linking.
+        raise InstagramError(
+            "The sign-in gave a short-lived token; set the configuration's "
+            "token type to System-user access token"
+        )
     accounts = _call(
         "GET",
         _versioned("/me/assigned_instagram_accounts"),
@@ -153,7 +161,7 @@ def link(code: str, user):
         account_id=str(account["id"]),
         account_name=account.get("username", ""),
         access=token,
-        expires_at=_expiry(body),
+        expires_at=expires_at,
         scopes=list(SCOPES),
         user=user,
     )

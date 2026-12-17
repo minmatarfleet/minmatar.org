@@ -557,10 +557,18 @@ class InstagramUnifiedLoginTests(PublishingTestMixin, TestCase):
             fake.calls[1][2]["headers"], {"Authorization": "Bearer suat"}
         )
 
-    def test_a_token_with_an_end_date_keeps_it(self):
-        self._sign_in([{"id": "1784", "username": "x"}], expires_in=3600)
+    def test_a_token_with_a_distant_end_date_keeps_it(self):
+        self._sign_in(
+            [{"id": "1784", "username": "x"}], expires_in=60 * 24 * 3600
+        )
         credential = instagram.link("code", self.superuser)
         self.assertIsNotNone(credential.token_expires_at)
+
+    def test_a_short_lived_user_token_is_refused(self):
+        self._sign_in([{"id": "1784", "username": "x"}], expires_in=3600)
+        with self.assertRaisesMessage(instagram.InstagramError, "short-lived"):
+            instagram.link("code", self.superuser)
+        self.assertFalse(PublishingCredential.objects.exists())
 
     def test_no_account_given_is_refused(self):
         self._sign_in([])

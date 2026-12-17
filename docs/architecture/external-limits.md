@@ -75,9 +75,10 @@ Rules:
   Videos over 15 minutes need the channel verified by phone. The rest of the Google project's 10,000 units a day is
   shared with the creators app's hourly channel sync; publishing adds well under 100 units a post (a `videos.list` every
   10 minutes while YouTube processes it, then one 50-unit update or delete).
-- **Instagram API**: 50 or 100 posts a day per account (Meta's page gives both [verify]; a carousel counts as one).
-  Containers expire after 24 hours; the site treats them as expired at 23 and makes new ones. The long-lived token
-  lasts 60 days and is refreshed weekly.
+- **Instagram API** (Unified login, Graph API on `graph.facebook.com`): 50 or 100 posts a day per account (Meta's page
+  gives both [verify]; a carousel counts as one). Containers expire after 24 hours; the site treats them as expired at
+  23 and makes new ones. The business system user token has no refresh and usually no end date;
+  `refresh_instagram_token` checks it weekly (one call) and warns 14 days before any end date.
 - **Host bandwidth and disk**: a 5 GB video is streamed in ranges (never written whole to disk), so the media worker's
   memory stays flat; the host's upload speed sets how long a big upload takes.
 
