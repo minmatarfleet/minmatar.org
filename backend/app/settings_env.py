@@ -255,6 +255,9 @@ INSTAGRAM_APP_SECRET = env_str("INSTAGRAM_APP_SECRET")
 # Unified login: the configuration made under the app's Instagram use case.
 INSTAGRAM_CONFIG_ID = env_str("INSTAGRAM_CONFIG_ID")
 INSTAGRAM_GRAPH_VERSION = env_str("INSTAGRAM_GRAPH_VERSION", "v27.0")
+# TikTok for Developers app (Login Kit and the Content Posting API).
+TIKTOK_CLIENT_KEY = env_str("TIKTOK_CLIENT_KEY")
+TIKTOK_CLIENT_SECRET = env_str("TIKTOK_CLIENT_SECRET")
 # Overrides for the media spec check (publishing/specs.py DEFAULT_SPEC); none in production.
 PUBLISHING_SPEC: dict = {}
 PUBLISHING_YOUTUBE_REDIRECT_URL = env_str(
@@ -264,4 +267,8 @@ PUBLISHING_YOUTUBE_REDIRECT_URL = env_str(
 PUBLISHING_INSTAGRAM_REDIRECT_URL = env_str(
     "PUBLISHING_INSTAGRAM_REDIRECT_URL",
     f"{AGENT_MCP_BASE_URL}/api/publishing/instagram/callback",
+)
+PUBLISHING_TIKTOK_REDIRECT_URL = env_str(
+    "PUBLISHING_TIKTOK_REDIRECT_URL",
+    f"{AGENT_MCP_BASE_URL}/api/publishing/tiktok/callback",
 )

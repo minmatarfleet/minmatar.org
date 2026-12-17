@@ -39,6 +39,7 @@ def get_status(request):
         "can_approve": can_use_feature(user, APPROVE),
         "video_closed": service.open_for(SubmissionKind.VIDEO),
         "screenshots_closed": service.open_for(SubmissionKind.SCREENSHOTS),
+        "clip_closed": service.open_for(SubmissionKind.CLIP),
         "daily_limit": PublishingSettings.get().daily_submissions,
         "used_today": used,
         "credit_name": credit,

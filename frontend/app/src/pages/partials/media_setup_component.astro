@@ -17,14 +17,14 @@ import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import type { PublishingSetup } from '@dtypes/api.minmatar.org'
 
 // The superuser publishing setup: each step's state, Test buttons, Connect
-// for YouTube and Instagram, and the Discord channels. Secrets are never
+// for YouTube, Instagram and TikTok, and the Discord channels. Secrets are never
 // shown or typed here; the maintainer sets them in production.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'publishing.approve')) return HTTP_403_Forbidden()
 
 const PANEL_URL = translatePath('/partials/media_setup_component/')
-const PLATFORMS = ['youtube', 'instagram'] as const
+const PLATFORMS = ['youtube', 'instagram', 'tiktok'] as const
 
 let notice: string | null = null
 let error: string | null = null
@@ -38,7 +38,7 @@ if (Astro.request.method === 'POST') {
             if (result?.ok) notice = result.detail
             else error = result?.detail ?? t('media.setup.test_failed')
         } else if (action === 'channels') {
-            await save_publishing_channels(auth_token, text('youtube_channel_id'), text('instagram_channel_id'))
+            await save_publishing_channels(auth_token, text('youtube_channel_id'), text('instagram_channel_id'), text('tiktok_channel_id'))
             notice = t('media.setup.channels_saved')
         } else if (action === 'unlink' && (PLATFORMS as readonly string[]).includes(text('platform'))) {
             await unlink_platform(auth_token, text('platform') as typeof PLATFORMS[number])
@@ -119,6 +119,9 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                                         </ManageField>
                                         <ManageField label={t('media.setup.instagram_channel')} for="media-instagram-channel">
                                             <Input id="media-instagram-channel" name="instagram_channel_id" inputmode="numeric" size="sm" value={setup.instagram_discord_channel_id} />
+                                        </ManageField>
+                                        <ManageField label={t('media.setup.tiktok_channel')} for="media-tiktok-channel">
+                                            <Input id="media-tiktok-channel" name="tiktok_channel_id" inputmode="numeric" size="sm" value={setup.tiktok_discord_channel_id} />
                                         </ManageField>
                                     </div>
                                     <FlexInline>

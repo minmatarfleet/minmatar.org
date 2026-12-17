@@ -1,4 +1,4 @@
-"""GET "/connect/{platform}" - start linking YouTube or Instagram. The
+"""GET "/connect/{platform}" - start linking YouTube, Instagram or TikTok. The
 browser opens it with ?token= (the pilot's JWT), like the creators connect."""
 
 from typing import Optional
@@ -16,7 +16,7 @@ METHOD = "get"
 ROUTE_SPEC = {
     "response": {400: ErrorResponse, 401: ErrorResponse, 403: ErrorResponse},
     "auth": AuthOptional(),
-    "summary": "Start signing in to YouTube or Instagram for publishing",
+    "summary": "Start signing in to YouTube, Instagram or TikTok for publishing",
 }
 
 

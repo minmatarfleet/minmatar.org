@@ -9666,7 +9666,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Start signing in to YouTube or Instagram for publishing */
+        /** Start signing in to YouTube, Instagram or TikTok for publishing */
         get: operations["publishing_endpoints_get_connect_get_connect"];
         put?: never;
         post?: never;
@@ -9686,7 +9686,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Unlink the alliance's YouTube or Instagram upload sign-in */
+        /** Unlink the alliance's YouTube, Instagram or TikTok upload sign-in */
         delete: operations["publishing_endpoints_delete_credential_delete_credential"];
         options?: never;
         head?: never;
@@ -9718,7 +9718,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the Discord channels for YouTube and Instagram posts */
+        /** Set the Discord channels for YouTube, Instagram and TikTok posts */
         put: operations["publishing_endpoints_put_setup_discord_put_setup_discord"];
         post?: never;
         delete?: never;
@@ -9838,7 +9838,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Discard a private or failed YouTube post */
+        /** Discard a private YouTube post, a TikTok draft or a failed post */
         post: operations["publishing_endpoints_post_discard_post_discard"];
         delete?: never;
         options?: never;
@@ -9857,6 +9857,23 @@ export interface paths {
         put?: never;
         /** Make a private YouTube video public */
         post: operations["publishing_endpoints_post_make_public_post_make_public"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/posted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a TikTok draft as posted, with the post's link */
+        post: operations["publishing_endpoints_post_posted_post_posted"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14524,6 +14541,8 @@ export interface components {
              * @default []
              */
             images?: components["schemas"]["ImageOut"][];
+            /** In Drafts At */
+            in_drafts_at?: string | null;
             /** Is Short */
             is_short: boolean;
             /** Kind */
@@ -14539,6 +14558,11 @@ export interface components {
             music_source: string;
             /** Original Link */
             original_link: string;
+            /**
+             * Post Caption
+             * @default
+             */
+            post_caption?: string;
             /**
              * Publishing Error
              * @default
@@ -21266,6 +21290,11 @@ export interface components {
              * @default
              */
             instagram_channel_id?: string;
+            /**
+             * Tiktok Channel Id
+             * @default
+             */
+            tiktok_channel_id?: string;
             /**
              * Youtube Channel Id
              * @default
@@ -33200,6 +33229,14 @@ export interface components {
              */
             words?: string[];
         };
+        /** PostedIn */
+        PostedIn: {
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+        };
         /** PreferenceUpdateItem */
         PreferenceUpdateItem: {
             /** Channel */
@@ -36582,6 +36619,10 @@ export interface components {
             ready: boolean;
             /** Steps */
             steps: components["schemas"]["SetupStepOut"][];
+            /** Tiktok Discord Channel Id */
+            tiktok_discord_channel_id: string;
+            /** Tiktok Redirect Url */
+            tiktok_redirect_url: string;
             /** Youtube Discord Channel Id */
             youtube_discord_channel_id: string;
             /** Youtube Redirect Url */
@@ -37108,6 +37149,8 @@ export interface components {
             can_approve: boolean;
             /** Can Submit */
             can_submit: boolean;
+            /** Clip Closed */
+            clip_closed: string;
             /** Credit Name */
             credit_name: string;
             /** Daily Limit */
@@ -64735,6 +64778,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_posted_post_posted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostedIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

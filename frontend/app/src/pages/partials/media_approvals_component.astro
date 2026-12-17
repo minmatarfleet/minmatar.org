@@ -1,6 +1,6 @@
 ---
 import { i18n, t_key } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -11,16 +11,18 @@ import { destructive_confirm_attributes, confirm_attributes } from '@helpers/con
 import { safe_href } from '@helpers/safe_html'
 import { escape_html } from '@helpers/string'
 import { media_status_color, parse_tags } from '@helpers/media'
+import { format_date_short } from '@helpers/date'
 import type { PublishingApprovalItem } from '@dtypes/api.minmatar.org'
 
-// GET lists what is waiting, publishing, private or failed. POST runs one
-// decision (action, id) and answers the list with a notice.
+// GET lists what is waiting, publishing, private, in the TikTok drafts or
+// failed. POST runs one decision (action, id) and answers the list with a
+// notice.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'publishing.approve')) return HTTP_403_Forbidden()
 
 const PARTIAL_URL = translatePath('/partials/media_approvals_component/')
-const ACTIONS: ApprovalAction[] = ['approve', 'deny', 'make-public', 'discard', 'retry']
+const ACTIONS: ApprovalAction[] = ['approve', 'deny', 'make-public', 'discard', 'retry', 'posted']
 
 let notice: string | null = null
 let error: string | null = null
@@ -32,7 +34,9 @@ if (Astro.request.method === 'POST') {
     if (!ACTIONS.includes(action) || !(id > 0)) return HTTP_400_Bad_Request()
     const body = action === 'approve'
         ? { title: text('title'), description: text('description'), tags: parse_tags(text('tags')), caption: text('caption') }
-        : ['deny', 'discard'].includes(action) ? { note: text('note') } : null
+        : ['deny', 'discard'].includes(action) ? { note: text('note') }
+        : action === 'posted' ? { url: text('url') }
+        : null
     try {
         await decide_submission(auth_token, id, action, body)
         notice = t(t_key('media.approvals.done_', action.replace('-', '_')))
@@ -55,6 +59,12 @@ const CHECKS = ['spec', 'frames', 'personal_details', 'music', 'copy']
 let NOTE_N = 0
 
 const name_of = (item: PublishingApprovalItem) => item.draft_title || item.title || item.caption || `#${item.id}`
+const drafted_on = (item: PublishingApprovalItem) => item.in_drafts_at ? format_date_short(lang, item.in_drafts_at) : ''
+const APPROVE_CONFIRM = {
+    screenshots: { label: 'media.approvals.approve_post', text: 'media.approvals.approve_post_text' },
+    clip: { label: 'media.approvals.approve_clip', text: 'media.approvals.approve_clip_text' },
+} as const
+const approve_confirm = (kind: string) => APPROVE_CONFIRM[kind as keyof typeof APPROVE_CONFIRM]
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -96,7 +106,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         </small>
                         {item.fit_line && <p>{item.fit_line}</p>}
 
-                        {item.kind === 'video' ?
+                        {item.kind !== 'screenshots' ?
                             <Flexblock gap="var(--space-2xs)">
                                 {item.video_url && <video class="[ media-approvals__video ]" controls preload="none" src={item.video_url} poster={item.thumbnail_url || undefined}></video>}
                                 {item.frame_sheet_url && <img class="[ media-approvals__sheet ]" src={item.frame_sheet_url} alt={t('media.approvals.frame_sheet')} loading="lazy" />}
@@ -134,7 +144,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                     hx-target="#media-approvals"
                                     hx-swap="outerHTML"
                                     hx-disabled-elt="find button"
-                                    {...(item.kind === 'screenshots' ? confirm_attributes({ title: t('media.approvals.approve_post'), content: escape_html(t('media.approvals.approve_post_text')), accept_label: t('media.approvals.approve_post'), cancel_label: t('cancel') }) : {})}
+                                    {...(approve_confirm(item.kind) ? confirm_attributes({ title: t(approve_confirm(item.kind).label), content: escape_html(t(approve_confirm(item.kind).text)), accept_label: t(approve_confirm(item.kind).label), cancel_label: t('cancel') }) : {})}
                                 >
                                     <input type="hidden" name="action" value="approve" />
                                     <input type="hidden" name="id" value={item.id} />
@@ -152,13 +162,15 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                 </ManageField>
                                             </div>
                                             :
-                                            <ManageField label={t('media.approvals.ig_caption')} for={`media-${item.id}-caption`}>
+                                            <ManageField label={item.kind === 'clip' ? t('media.approvals.tt_caption') : t('media.approvals.ig_caption')} for={`media-${item.id}-caption`}>
                                                 <Textarea id={`media-${item.id}-caption`} name="caption" rows="6" maxlength="2200">{item.draft_caption}</Textarea>
                                             </ManageField>
                                         }
                                         <FlexInline>
                                             <Button variant="primary" size="sm" type="submit">
-                                                {item.kind === 'video' ? t('media.approvals.approve_video') : t('media.approvals.approve_post')}
+                                                {item.kind === 'video' ? t('media.approvals.approve_video')
+                                                    : item.kind === 'clip' ? t('media.approvals.approve_clip')
+                                                    : t('media.approvals.approve_post')}
                                             </Button>
                                         </FlexInline>
                                     </Flexblock>
@@ -183,7 +195,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         }
 
                         {item.status === 'publishing' &&
-                            <p>{t('media.approvals.publishing').replace('{percent}', String(item.upload_percent))}</p>
+                            <p>{t(item.kind === 'clip' ? 'media.approvals.uploading_tiktok' : 'media.approvals.publishing').replace('{percent}', String(item.upload_percent))}</p>
                         }
 
                         {item.status === 'private' &&
@@ -212,6 +224,47 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                             <Input id={`media-${item.id}-note-${NOTE_N - 1}`} name="note" size="sm" width="24rem" maxlength="1000" required />
                                         </ManageField>
                                         <Button variant="danger" size="sm" type="submit">{t('media.approvals.discard')}</Button>
+                                    </FlexInline>
+                                </form>
+                            </Flexblock>
+                        }
+
+                        {item.status === 'drafted' &&
+                            <Flexblock gap="var(--space-s)">
+                                <p>{item.in_drafts_at && `${t('media.approvals.drafted_since').replace('{date}', drafted_on(item))} `}{t('media.approvals.drafted')}</p>
+                                <Flexblock gap="var(--space-2xs)" x-data={`{ copied: false, labels: ${JSON.stringify([t('media.approvals.copy_caption'), t('media.approvals.copied')])} }`}>
+                                    <ManageField label={t('media.approvals.post_caption')} for={`media-${item.id}-post-caption`}>
+                                        <Textarea id={`media-${item.id}-post-caption`} rows="5" readonly x-ref="caption">{item.post_caption}</Textarea>
+                                    </ManageField>
+                                    <FlexInline>
+                                        <Button size="sm" type="button" x-on:click="navigator.clipboard.writeText($refs.caption.value).then(() => copied = true)">
+                                            <span x-text="labels[copied ? 1 : 0]">{t('media.approvals.copy_caption')}</span>
+                                        </Button>
+                                    </FlexInline>
+                                </Flexblock>
+                                <form hx-post={PARTIAL_URL} hx-target="#media-approvals" hx-swap="outerHTML" hx-disabled-elt="find button">
+                                    <input type="hidden" name="action" value="posted" />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <FlexInline>
+                                        <ManageField label={t('media.approvals.post_link')} for={`media-${item.id}-url`}>
+                                            <Input id={`media-${item.id}-url`} name="url" type="url" size="sm" width="24rem" maxlength="500" placeholder="https://www.tiktok.com/@…" required />
+                                        </ManageField>
+                                        <Button size="sm" type="submit">{t('media.approvals.mark_posted')}</Button>
+                                    </FlexInline>
+                                </form>
+                                <form
+                                    hx-post={PARTIAL_URL}
+                                    hx-target="#media-approvals"
+                                    hx-swap="outerHTML"
+                                    {...destructive_confirm_attributes({ action_label: t('media.approvals.not_posting'), target: name_of(item), consequence: t('media.approvals.not_posting_text') })}
+                                >
+                                    <input type="hidden" name="action" value="discard" />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <FlexInline>
+                                        <ManageField label={t('media.approvals.note')} for={`media-${item.id}-note-${NOTE_N++}`}>
+                                            <Input id={`media-${item.id}-note-${NOTE_N - 1}`} name="note" size="sm" width="24rem" maxlength="1000" required />
+                                        </ManageField>
+                                        <Button variant="danger" size="sm" type="submit">{t('media.approvals.not_posting')}</Button>
                                     </FlexInline>
                                 </form>
                             </Flexblock>

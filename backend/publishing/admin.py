@@ -10,6 +10,7 @@ from publishing.models import (
     PublishingSettings,
     Submission,
     SubmissionImage,
+    TikTokPost,
     YouTubePost,
 )
 
@@ -102,6 +103,22 @@ class InstagramPostAdmin(admin.ModelAdmin):
         return False
 
 
+@admin.register(TikTokPost)
+class TikTokPostAdmin(admin.ModelAdmin):
+    list_display = (
+        "submission",
+        "status",
+        "tiktok_status",
+        "in_drafts_at",
+        "posted_url",
+    )
+    list_filter = ("status",)
+    exclude = ("upload_url",)
+
+    def has_add_permission(self, request):
+        return False
+
+
 @admin.register(PublishingCredential)
 class PublishingCredentialAdmin(admin.ModelAdmin):
     list_display = (
@@ -119,6 +136,7 @@ class PublishingCredentialAdmin(admin.ModelAdmin):
         "account_id",
         "account_name",
         "token_expires_at",
+        "refresh_expires_at",
         "scopes",
         "linked_by",
         "linked_at",

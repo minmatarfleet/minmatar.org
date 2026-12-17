@@ -1,4 +1,4 @@
-"""Linking YouTube and Instagram by signing in on Google's and Meta's pages.
+"""Linking YouTube, Instagram and TikTok by signing in on their own pages.
 
 The setup page sends the browser to /api/publishing/connect/<platform>
 with the pilot's token; the platform sends it back to the callback, which
@@ -14,7 +14,7 @@ from django.contrib.auth.models import User
 
 from app.links import site_url
 from groups.helpers.feature_access import can_use_feature
-from publishing import instagram, youtube
+from publishing import instagram, tiktok, youtube
 from publishing.credentials import NotLinked
 from publishing.crypto import EncryptionNotConfigured
 from publishing.models import Platform
@@ -42,6 +42,8 @@ def begin(request, platform: str, user) -> str:
         raise ValueError("unknown_platform")
     if platform == Platform.INSTAGRAM and not instagram.configured():
         raise ValueError("instagram_app_not_set")
+    if platform == Platform.TIKTOK and not tiktok.configured():
+        raise ValueError("tiktok_app_not_set")
     state = secrets.token_urlsafe(24)
     request.session[STATE_KEY] = state
     request.session[PLATFORM_KEY] = platform
@@ -49,6 +51,8 @@ def begin(request, platform: str, user) -> str:
     request.session.modified = True
     if platform == Platform.YOUTUBE:
         return youtube.authorize_url(state)
+    if platform == Platform.TIKTOK:
+        return tiktok.authorize_url(state)
     return instagram.authorize_url(state)
 
 
@@ -71,11 +75,14 @@ def finish(request, platform: str, code, state, error):
     try:
         if platform == Platform.YOUTUBE:
             youtube.link(code, user)
+        elif platform == Platform.TIKTOK:
+            tiktok.link(code, user)
         else:
             instagram.link(code, user)
     except (
         youtube.YouTubeError,
         instagram.InstagramError,
+        tiktok.TikTokError,
         EncryptionNotConfigured,
         NotLinked,
     ) as e:

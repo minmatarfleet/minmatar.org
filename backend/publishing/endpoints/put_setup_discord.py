@@ -11,7 +11,7 @@ METHOD = "put"
 ROUTE_SPEC = {
     "response": {200: SetupOut, 400: ErrorResponse, 403: ErrorResponse},
     "auth": AuthBearer(),
-    "summary": "Set the Discord channels for YouTube and Instagram posts",
+    "summary": "Set the Discord channels for YouTube, Instagram and TikTok posts",
 }
 
 
@@ -23,6 +23,7 @@ def put_setup_discord(request, payload: DiscordChannelsIn):
         setup.set_discord_channels(
             payload.youtube_channel_id.strip(),
             payload.instagram_channel_id.strip(),
+            payload.tiktok_channel_id.strip(),
         )
     except ValueError as e:
         return 400, ErrorResponse(detail=str(e))

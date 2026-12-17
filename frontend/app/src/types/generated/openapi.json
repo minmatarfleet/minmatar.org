@@ -2252,6 +2252,18 @@
             "title": "Images",
             "type": "array"
           },
+          "in_drafts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Drafts At"
+          },
           "is_short": {
             "title": "Is Short",
             "type": "boolean"
@@ -2275,6 +2287,11 @@
           },
           "original_link": {
             "title": "Original Link",
+            "type": "string"
+          },
+          "post_caption": {
+            "default": "",
+            "title": "Post Caption",
             "type": "string"
           },
           "publishing_error": {
@@ -17931,6 +17948,11 @@
           "instagram_channel_id": {
             "default": "",
             "title": "Instagram Channel Id",
+            "type": "string"
+          },
+          "tiktok_channel_id": {
+            "default": "",
+            "title": "Tiktok Channel Id",
             "type": "string"
           },
           "youtube_channel_id": {
@@ -48660,6 +48682,17 @@
         "title": "PostSettingsErrorResponse",
         "type": "object"
       },
+      "PostedIn": {
+        "properties": {
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "PostedIn",
+        "type": "object"
+      },
       "PreferenceUpdateItem": {
         "properties": {
           "channel": {
@@ -56771,6 +56804,14 @@
             "title": "Steps",
             "type": "array"
           },
+          "tiktok_discord_channel_id": {
+            "title": "Tiktok Discord Channel Id",
+            "type": "string"
+          },
+          "tiktok_redirect_url": {
+            "title": "Tiktok Redirect Url",
+            "type": "string"
+          },
           "youtube_discord_channel_id": {
             "title": "Youtube Discord Channel Id",
             "type": "string"
@@ -56785,11 +56826,13 @@
           "ready",
           "youtube_redirect_url",
           "instagram_redirect_url",
+          "tiktok_redirect_url",
           "cors_rules",
           "lifecycle_rules",
           "encryption_key_command",
           "youtube_discord_channel_id",
-          "instagram_discord_channel_id"
+          "instagram_discord_channel_id",
+          "tiktok_discord_channel_id"
         ],
         "title": "SetupOut",
         "type": "object"
@@ -58106,6 +58149,10 @@
             "title": "Can Submit",
             "type": "boolean"
           },
+          "clip_closed": {
+            "title": "Clip Closed",
+            "type": "string"
+          },
           "credit_name": {
             "title": "Credit Name",
             "type": "string"
@@ -58140,6 +58187,7 @@
           "can_approve",
           "video_closed",
           "screenshots_closed",
+          "clip_closed",
           "daily_limit",
           "used_today",
           "credit_name",
@@ -102797,7 +102845,7 @@
             "AuthOptional": []
           }
         ],
-        "summary": "Start signing in to YouTube or Instagram for publishing",
+        "summary": "Start signing in to YouTube, Instagram or TikTok for publishing",
         "tags": [
           "Publishing"
         ]
@@ -102854,7 +102902,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Unlink the alliance's YouTube or Instagram upload sign-in",
+        "summary": "Unlink the alliance's YouTube, Instagram or TikTok upload sign-in",
         "tags": [
           "Publishing"
         ]
@@ -102948,7 +102996,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Set the Discord channels for YouTube and Instagram posts",
+        "summary": "Set the Discord channels for YouTube, Instagram and TikTok posts",
         "tags": [
           "Publishing"
         ]
@@ -103401,7 +103449,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Discard a private or failed YouTube post",
+        "summary": "Discard a private YouTube post, a TikTok draft or a failed post",
         "tags": [
           "Publishing"
         ]
@@ -103469,6 +103517,93 @@
           }
         ],
         "summary": "Make a private YouTube video public",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/posted": {
+      "post": {
+        "operationId": "publishing_endpoints_post_posted_post_posted",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Mark a TikTok draft as posted, with the post's link",
         "tags": [
           "Publishing"
         ]

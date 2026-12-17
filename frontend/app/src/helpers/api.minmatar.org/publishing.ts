@@ -48,14 +48,17 @@ export async function get_approvals(access_token: string) {
     })
 }
 
-export type ApprovalAction = 'approve' | 'deny' | 'make-public' | 'discard' | 'retry'
+export type ApprovalAction = 'approve' | 'deny' | 'make-public' | 'discard' | 'retry' | 'posted'
 
-/** One approver decision. approve takes the final copy; deny and discard a note. */
+export type PublishingPlatform = 'youtube' | 'instagram' | 'tiktok'
+
+/** One approver decision. approve takes the final copy; deny and discard a
+ * note; posted the TikTok post's link. */
 export async function decide_submission(
     access_token: string,
     submission_id: number,
     action: ApprovalAction,
-    body: PublishingCopy | { note: string } | null = null,
+    body: PublishingCopy | { note: string } | { url: string } | null = null,
 ) {
     return await api_request<PublishingDone>(`${API_ENDPOINT}/submissions/${submission_id}/${action}`, {
         method: 'POST',
@@ -77,22 +80,27 @@ export async function test_setup_step(access_token: string, step: string) {
     })
 }
 
-export async function save_publishing_channels(access_token: string, youtube_channel_id: string, instagram_channel_id: string) {
+export async function save_publishing_channels(
+    access_token: string,
+    youtube_channel_id: string,
+    instagram_channel_id: string,
+    tiktok_channel_id: string,
+) {
     return await api_request<PublishingSetup>(`${API_ENDPOINT}/setup/discord`, {
         method: 'PUT',
         token: access_token,
-        body: { youtube_channel_id, instagram_channel_id },
+        body: { youtube_channel_id, instagram_channel_id, tiktok_channel_id },
     })
 }
 
-export async function unlink_platform(access_token: string, platform: 'youtube' | 'instagram') {
+export async function unlink_platform(access_token: string, platform: PublishingPlatform) {
     return await api_request<PublishingSetupTest>(`${API_ENDPOINT}/credentials/${platform}`, {
         method: 'DELETE',
         token: access_token,
     })
 }
 
-/** Browser-navigation URL that starts signing in to YouTube or Instagram. */
-export function publishing_connect_url(api_url: string, platform: 'youtube' | 'instagram', access_token: string) {
+/** Browser-navigation URL that starts signing in to YouTube, Instagram or TikTok. */
+export function publishing_connect_url(api_url: string, platform: PublishingPlatform, access_token: string) {
     return `${api_url}/api/publishing/connect/${platform}?token=${encodeURIComponent(access_token)}`
 }

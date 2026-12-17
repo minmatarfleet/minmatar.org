@@ -16,7 +16,10 @@ if (!can(gates, 'publishing.submit')) return HTTP_403_Forbidden()
 
 // The form posts nothing here: the script below starts the submission
 // through /api/media and uploads the files straight to the bucket.
-const kind = Astro.url.searchParams.get('kind') === 'screenshots' ? 'screenshots' : 'video'
+const KINDS = ['video', 'clip', 'screenshots'] as const
+type Kind = typeof KINDS[number]
+const asked = Astro.url.searchParams.get('kind') ?? ''
+const kind: Kind = (KINDS as readonly string[]).includes(asked) ? asked as Kind : 'video'
 
 let status: PublishingStatus | null = null
 let fetch_error: string | null = null
@@ -26,11 +29,14 @@ try {
     fetch_error = (error as Error).message
 }
 
-const closed = status ? (kind === 'video' ? status.video_closed : status.screenshots_closed) : ''
+const closed = status
+    ? { video: status.video_closed, clip: status.clip_closed, screenshots: status.screenshots_closed }[kind]
+    : ''
 const used_up = !!status && status.used_today >= status.daily_limit
 const page_title = t('media.submit.title')
 const tabs = [
     { id: 'video', label: t('media.kind.video'), href: translatePath('/media/submit/?kind=video') },
+    { id: 'clip', label: t('media.kind.clip'), href: translatePath('/media/submit/?kind=clip') },
     { id: 'screenshots', label: t('media.kind.screenshots'), href: translatePath('/media/submit/?kind=screenshots') },
 ]
 const terms = status?.terms_text ?? ''
@@ -97,6 +103,10 @@ import Progress from '@components/blocks/Progress.astro'
                                     <ManageField label={t('media.submit.video_file')} hint={t('media.submit.video_hint')} for="media-files">
                                         <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
                                     </ManageField>
+                                : kind === 'clip' ?
+                                    <ManageField label={t('media.submit.clip_file')} hint={t('media.submit.clip_hint')} for="media-files">
+                                        <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
+                                    </ManageField>
                                     :
                                     <ManageField label={t('media.submit.screenshot_files')} hint={t('media.submit.screenshot_hint')} for="media-files">
                                         <Input id="media-files" name="files" type="file" accept="image/png,image/jpeg" multiple required />
@@ -115,15 +125,11 @@ import Progress from '@components/blocks/Progress.astro'
                                     <ManageField label={t('media.submit.chapters')} hint={t('media.submit.chapters_hint')} for="media-chapters">
                                         <Textarea id="media-chapters" name="chapters" rows="3" maxlength="2000"></Textarea>
                                     </ManageField>
-                                    <ManageField label={t('media.submit.music')} for="media-music">
-                                        <Select id="media-music" name="music" x-model="music">
-                                            <option value="none">{t('media.music.none')}</option>
-                                            <option value="eve">{t('media.music.eve')}</option>
-                                            <option value="licensed">{t('media.music.licensed')}</option>
-                                        </Select>
-                                    </ManageField>
-                                    <ManageField label={t('media.submit.music_source')} hint={t('media.submit.music_source_hint')} for="media-music-source" x-show="music === 'licensed'" x-cloak>
-                                        <Input id="media-music-source" name="music_source" maxlength="500" x-bind:required="music === 'licensed'" x-bind:disabled="music !== 'licensed'" />
+                                </div>
+                                : kind === 'clip' ?
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.caption')} hint={t('media.submit.clip_caption_hint')} for="media-caption">
+                                        <Input id="media-caption" name="caption" maxlength="300" required />
                                     </ManageField>
                                 </div>
                                 :
@@ -133,6 +139,21 @@ import Progress from '@components/blocks/Progress.astro'
                                     </ManageField>
                                     <ManageField label={t('media.submit.alt_text')} hint={t('media.submit.alt_text_hint')} for="media-alt">
                                         <Textarea id="media-alt" name="alt_text" rows="3" maxlength="10000"></Textarea>
+                                    </ManageField>
+                                </div>
+                            }
+
+                            {kind !== 'screenshots' &&
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.music')} for="media-music">
+                                        <Select id="media-music" name="music" x-model="music">
+                                            <option value="none">{t('media.music.none')}</option>
+                                            <option value="eve">{t('media.music.eve')}</option>
+                                            <option value="licensed">{t('media.music.licensed')}</option>
+                                        </Select>
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.music_source')} hint={t('media.submit.music_source_hint')} for="media-music-source" x-show="music === 'licensed'" x-cloak>
+                                        <Input id="media-music-source" name="music_source" maxlength="500" x-bind:required="music === 'licensed'" x-bind:disabled="music !== 'licensed'" />
                                     </ManageField>
                                 </div>
                             }

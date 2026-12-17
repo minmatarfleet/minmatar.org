@@ -54,6 +54,7 @@ CRON_MONITORED_SCHEDULES = (
     "[Publishing] Reconcile uploads and posts",
     "[Publishing] Delete leftover media files",
     "[Publishing] Refresh the Instagram token",
+    "[Publishing] Refresh the TikTok token",
 )
 
 # Character sync runs from one of two schedules depending on

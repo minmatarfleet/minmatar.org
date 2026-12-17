@@ -1,8 +1,9 @@
 """Media worker tasks (the `media` queue, the `celery-media` service).
 
-Everything that reads files or talks to B2, YouTube or Instagram runs
-here. Each task is safe to run twice: a retry continues the saved YouTube
-session or publishes the saved Instagram containers, never a second post.
+Everything that reads files or talks to B2, YouTube, Instagram or TikTok
+runs here. Each task is safe to run twice: a retry continues the saved
+YouTube session, publishes the saved Instagram containers or asks TikTok
+about the saved upload, never a second post.
 """
 
 from __future__ import annotations
@@ -20,7 +21,15 @@ from app.cache import cache_set
 from app.celery import app
 from app.links import site_url
 from discord.outbox import on_commit_enqueue, queue_channel_message
-from publishing import instagram, probe, service, specs, storage, youtube
+from publishing import (
+    instagram,
+    probe,
+    service,
+    specs,
+    storage,
+    tiktok,
+    youtube,
+)
 from publishing.credentials import NotLinked
 from publishing.crypto import EncryptionNotConfigured
 from publishing.models import (
@@ -33,6 +42,8 @@ from publishing.models import (
     SubmissionKind,
     SubmissionSource,
     SubmissionStatus,
+    TikTokPost,
+    TikTokStatus,
     YouTubePost,
     YouTubeStatus,
 )
@@ -45,6 +56,9 @@ UPLOAD_BUDGET_SECONDS = 40 * 60
 FETCH_TIMEOUT = 60
 MAX_UPLOAD_ATTEMPTS = 20
 MAX_INSTAGRAM_ATTEMPTS = 10
+MAX_TIKTOK_ATTEMPTS = 20
+TIKTOK_PROCESSING_LIMIT = timedelta(hours=24)
+STALE_DRAFT_AFTER = timedelta(days=14)
 
 
 # Gate 2: the spec check ----------------------------------------------------
@@ -88,7 +102,12 @@ def _check_video(submission: Submission, bucket) -> None:
         return
     url = bucket.presign_get(submission.object_key)
     data = probe.probe(url)
-    result = specs.check_video(data, size)
+    check = (
+        specs.check_clip
+        if submission.kind == SubmissionKind.CLIP
+        else specs.check_video
+    )
+    result = check(data, size)
     submission.probe = {
         "format": data.get("format", {}),
         "streams": data.get("streams", []),
@@ -205,10 +224,10 @@ def check_submission(submission_id: int):
         return submission.status
     bucket = storage.storage()
     try:
-        if submission.kind == SubmissionKind.VIDEO:
-            _check_video(submission, bucket)
-        else:
+        if submission.kind == SubmissionKind.SCREENSHOTS:
             _check_screenshots(submission, bucket)
+        else:
+            _check_video(submission, bucket)
     except (probe.ProbeError, storage.StorageError) as e:
         _fail_check(submission, [str(e)], f"Doesn't fit: {e}")
     except SoftTimeLimitExceeded:
@@ -262,13 +281,19 @@ def fetch_agent_media(submission_id: int):
     bucket = storage.storage()
     s = specs.spec()
     try:
-        if submission.kind == SubmissionKind.VIDEO:
+        if submission.kind != SubmissionKind.SCREENSHOTS:
             key = storage.new_key(f"incoming/{submission.pk}", "video")
             content_type, size = _fetch_into_bucket(
                 submission.source_urls[0],
                 key,
                 specs.VIDEO_TYPES,
-                s["video_max_bytes"],
+                s[
+                    (
+                        "clip_max_bytes"
+                        if submission.kind == SubmissionKind.CLIP
+                        else "video_max_bytes"
+                    )
+                ],
                 bucket,
             )
             Submission.objects.filter(pk=submission.pk).update(
@@ -330,6 +355,12 @@ def _queue_summary() -> str:
     if private.exists():
         parts.append(
             f"{private.count()} private on YouTube, waiting to be made public."
+        )
+    drafted = Submission.objects.filter(status=SubmissionStatus.DRAFTED)
+    if drafted.exists():
+        parts.append(
+            f"{drafted.count()} in the TikTok drafts, waiting to be posted "
+            "from the app."
         )
     return " ".join(parts)
 
@@ -576,11 +607,10 @@ def discard_youtube(submission_id: int):
     delete_submission_files.delay(submission.pk)
     service.tell_submitter(
         submission,
-        (
-            "Your video wasn't published"
-            if submission.kind == SubmissionKind.VIDEO
-            else "Your screenshots weren't posted"
-        ),
+        {
+            SubmissionKind.VIDEO: "Your video wasn't published",
+            SubmissionKind.CLIP: "Your clip wasn't posted",
+        }.get(submission.kind, "Your screenshots weren't posted"),
         f"{submission.display_title}: {submission.decision_note}",
     )
     return "discarded"
@@ -670,6 +700,226 @@ def post_instagram(submission_id: int):
     return post.media_id
 
 
+# TikTok -----------------------------------------------------------------------
+
+
+def _tiktok_has_it(post: TikTokPost) -> bool:
+    """Ask TikTok about the saved upload before sending anything again: a
+    worker killed after the last chunk must not make a second draft. Also
+    moves the post on to what TikTok says it holds."""
+    if not post.publish_id:
+        return False
+    try:
+        state = tiktok.fetch_status(post.publish_id)
+    except tiktok.TikTokError as e:
+        if e.retry:
+            raise
+        state = {}  # TikTok doesn't know it: the upload never finished.
+    status = state.get("status", "")
+    if status in (tiktok.SEND_TO_USER_INBOX, tiktok.PUBLISH_COMPLETE):
+        return True
+    if status == tiktok.PROCESSING_UPLOAD and "uploaded_bytes" in state:
+        uploaded = int(state.get("uploaded_bytes") or 0)
+        if uploaded >= post.total_bytes:
+            return True
+        if post.chunk_size:
+            # Resume where TikTok is, not where this row last saved.
+            post.bytes_sent = (uploaded // post.chunk_size) * post.chunk_size
+    elif status != tiktok.PROCESSING_UPLOAD:
+        # Failed or unknown: never send chunks into it; start a new one.
+        post.upload_url = ""
+        post.bytes_sent = 0
+    return False
+
+
+@app.task(exclusive=60 * 60, soft_time_limit=50 * 60, time_limit=55 * 60)
+def upload_tiktok(submission_id: int):
+    """Send an approved clip to the TikTok account's drafts."""
+    post = (
+        TikTokPost.objects.select_related("submission")
+        .filter(submission_id=submission_id, status=TikTokStatus.UPLOADING)
+        .first()
+    )
+    if post is None or post.submission.status != SubmissionStatus.PUBLISHING:
+        return "nothing to do"
+    submission = post.submission
+    if post.attempts >= MAX_TIKTOK_ATTEMPTS:
+        _publishing_failed(
+            submission, post, post.last_error or "Too many upload attempts."
+        )
+        return "error"
+    post.attempts += 1
+    post.save(update_fields=["attempts", "updated_at"])
+    try:
+        if not _tiktok_has_it(post):
+            if not tiktok.upload_fresh(post):
+                tiktok.start_upload(post)
+            tiktok.upload_chunks(
+                post,
+                storage.storage(),
+                submission.object_key,
+                submission.content_type,
+            )
+    except tiktok.TikTokError as e:
+        fields = ["last_error", "updated_at"]
+        if e.code == tiktok.TOO_MANY_DRAFTS:
+            # TikTok's 24-hour draft cap: waiting isn't a failed attempt.
+            post.attempts -= 1
+            fields.append("attempts")
+        if e.code == "restart":
+            # TikTok lost the upload or its URL expired: start a new one.
+            post.upload_url = ""
+            post.bytes_sent = 0
+            fields += ["upload_url", "bytes_sent"]
+        post.last_error = str(e)[:500]
+        post.save(update_fields=fields)
+        if not e.retry or post.attempts >= MAX_TIKTOK_ATTEMPTS:
+            _publishing_failed(submission, post, str(e))
+        return "error"
+    except (
+        NotLinked,
+        EncryptionNotConfigured,
+        storage.StorageError,
+        storage.StorageNotConfigured,
+    ) as e:
+        _publishing_failed(submission, post, str(e))
+        return "error"
+    post.status = TikTokStatus.PROCESSING
+    post.bytes_sent = post.total_bytes
+    post.uploaded_at = timezone.now()
+    post.last_error = ""
+    post.save(
+        update_fields=[
+            "status",
+            "bytes_sent",
+            "uploaded_at",
+            "last_error",
+            "updated_at",
+        ]
+    )
+    return post.publish_id
+
+
+def _now_in_drafts(post: TikTokPost) -> None:
+    now = timezone.now()
+    moved = Submission.objects.filter(
+        pk=post.submission_id, status=SubmissionStatus.PUBLISHING
+    ).update(status=SubmissionStatus.DRAFTED, updated_at=now)
+    if moved:
+        post.status = TikTokStatus.IN_DRAFTS
+        post.in_drafts_at = now
+        post.save(
+            update_fields=[
+                "status",
+                "tiktok_status",
+                "in_drafts_at",
+                "updated_at",
+            ]
+        )
+        # TikTok has the file: the bucket's copy goes.
+        delete_submission_files.delay(post.submission_id)
+        service.tell_superusers(
+            "A clip is in the TikTok drafts",
+            f"{post.submission.display_title}: post it from the TikTok app "
+            "with the caption on the approvals page, then paste its link "
+            "there.",
+            f"publishing:drafted:{post.submission_id}",
+        )
+
+
+def _processing_too_long(post: TikTokPost) -> bool:
+    started = post.uploaded_at or post.updated_at
+    return timezone.now() - started > TIKTOK_PROCESSING_LIMIT
+
+
+@app.task(exclusive=10 * 60)
+def check_tiktok_status():
+    """Uploaded clips TikTok is processing: once in the drafts, a superuser
+    posts it from the app."""
+    done = 0
+    for post in TikTokPost.objects.select_related("submission").filter(
+        status=TikTokStatus.PROCESSING
+    ):
+        try:
+            state = tiktok.fetch_status(post.publish_id)
+        except (tiktok.TikTokError, NotLinked, EncryptionNotConfigured) as e:
+            logger.warning("TikTok status check failed: %s", e)
+            if _processing_too_long(post):
+                _publishing_failed(
+                    post.submission, post, f"TikTok status unknown: {e}"
+                )
+            continue
+        status = state.get("status", "")
+        post.tiktok_status = status[:32]
+        if status in (tiktok.SEND_TO_USER_INBOX, tiktok.PUBLISH_COMPLETE):
+            _now_in_drafts(post)
+            done += 1
+        elif status == tiktok.FAILED:
+            post.save(update_fields=["tiktok_status", "updated_at"])
+            _publishing_failed(
+                post.submission,
+                post,
+                f"TikTok failed the clip ({state.get('fail_reason') or 'no reason given'})",
+            )
+        elif _processing_too_long(post):
+            post.save(update_fields=["tiktok_status"])
+            _publishing_failed(
+                post.submission, post, "TikTok never finished processing it"
+            )
+        else:
+            post.save(update_fields=["tiktok_status"])
+    return done
+
+
+@app.task(exclusive=60 * 60)
+def refresh_tiktok_token():
+    """Daily: new tokens, and a warning before the refresh token ends."""
+    try:
+        credential = tiktok.refresh(force=True)
+    except NotLinked:
+        return "not linked"
+    except (tiktok.TikTokError, EncryptionNotConfigured) as e:
+        if getattr(e, "retry", False):
+            raise  # TikTok was down; tomorrow's run or the next upload retries.
+        service.tell_superusers(
+            "The TikTok sign-in needs linking again",
+            f"{e}. Press Connect under TikTok on the publishing setup page.",
+            f"publishing:tt-refresh:{timezone.now():%Y%m%d}",
+        )
+        raise
+    if tiktok.refresh_ends_soon(credential):
+        service.tell_superusers(
+            "Link TikTok again soon",
+            "The TikTok sign-in ends on "
+            f"{credential.refresh_expires_at:%d %b %Y}. Press Connect under "
+            "TikTok on the publishing setup page before then.",
+            f"publishing:tt-ending:{credential.refresh_expires_at:%Y%m%d}",
+        )
+    return "ok"
+
+
+@app.task(exclusive=60 * 60)
+def flag_stale_tiktok_drafts():
+    """Drafts nobody posted in 14 days: superusers hear once."""
+    now = timezone.now()
+    flagged = 0
+    for post in TikTokPost.objects.select_related("submission").filter(
+        status=TikTokStatus.IN_DRAFTS,
+        submission__status=SubmissionStatus.DRAFTED,
+        in_drafts_at__lt=now - STALE_DRAFT_AFTER,
+        stale_flagged_at__isnull=True,
+    ):
+        TikTokPost.objects.filter(pk=post.pk).update(stale_flagged_at=now)
+        service.tell_superusers(
+            "A TikTok draft has waited 14 days",
+            f"{post.submission.display_title}: post it from the TikTok app "
+            "and paste its link, or press Not posting it.",
+            f"publishing:tt-stale:{post.submission_id}",
+        )
+        flagged += 1
+    return flagged
+
+
 # Upkeep -----------------------------------------------------------------------
 
 
@@ -691,6 +941,20 @@ def reconcile_publishing():
         updated_at__lt=stale,
     ).values_list("submission_id", flat=True):
         post_instagram.delay(submission_id)
+        queued += 1
+    for submission_id in (
+        TikTokPost.objects.filter(
+            status=TikTokStatus.UPLOADING,
+            submission__status=SubmissionStatus.PUBLISHING,
+            updated_at__lt=stale,
+        )
+        # At TikTok's draft cap: try hourly, not every 10 minutes.
+        .exclude(
+            last_error__contains=tiktok.DRAFT_CAP_MESSAGE,
+            updated_at__gt=timezone.now() - timedelta(hours=1),
+        ).values_list("submission_id", flat=True)
+    ):
+        upload_tiktok.delay(submission_id)
         queued += 1
     for submission_id in Submission.objects.filter(
         status=SubmissionStatus.CHECKING, updated_at__lt=stale

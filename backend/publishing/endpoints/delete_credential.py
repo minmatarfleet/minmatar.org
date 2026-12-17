@@ -1,4 +1,4 @@
-"""DELETE "/credentials/{platform}" - unlink YouTube or Instagram."""
+"""DELETE "/credentials/{platform}" - unlink YouTube, Instagram or TikTok."""
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
@@ -11,7 +11,7 @@ METHOD = "delete"
 ROUTE_SPEC = {
     "response": {200: SetupTestOut, 403: ErrorResponse, 404: ErrorResponse},
     "auth": AuthBearer(),
-    "summary": "Unlink the alliance's YouTube or Instagram upload sign-in",
+    "summary": "Unlink the alliance's YouTube, Instagram or TikTok upload sign-in",
 }
 
 

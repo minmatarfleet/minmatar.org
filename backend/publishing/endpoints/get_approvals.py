@@ -1,5 +1,6 @@
 """GET "/approvals" - what superusers decide on: waiting, publishing,
-private on YouTube and failed submissions, oldest first."""
+private on YouTube, in the TikTok drafts and failed submissions, oldest
+first."""
 
 from typing import List
 
@@ -23,6 +24,7 @@ SHOWN = (
     SubmissionStatus.WAITING,
     SubmissionStatus.PUBLISHING,
     SubmissionStatus.PRIVATE,
+    SubmissionStatus.DRAFTED,
     SubmissionStatus.FAILED,
 )
 
@@ -34,7 +36,11 @@ def get_approvals(request):
     rows = (
         Submission.objects.filter(status__in=SHOWN)
         .select_related(
-            "submitter", "agent_key", "youtube_post", "instagram_post"
+            "submitter",
+            "agent_key",
+            "youtube_post",
+            "instagram_post",
+            "tiktok_post",
         )
         .prefetch_related("images", "reviews__agent_key", "reviews__reviewer")
         .order_by("created_at", "id")[:50]
