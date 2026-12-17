@@ -1,0 +1,98 @@
+import type {
+    PublishingApprovalItem,
+    PublishingCopy,
+    PublishingDone,
+    PublishingSetup,
+    PublishingSetupTest,
+    PublishingStatus,
+    PublishingSubmission,
+    PublishingSubmissionCreated,
+    PublishingSubmissionRequest,
+} from '@dtypes/api.minmatar.org'
+import { api_request } from '@helpers/api.minmatar.org/client'
+
+// Member media publishing (#3607). A refused action throws with the API's
+// sentence as its message and the status as its cause.
+const API_ENDPOINT = `${import.meta.env.API_URL}/api/publishing`
+
+export async function get_publishing_status(access_token: string) {
+    return await api_request<PublishingStatus>(`${API_ENDPOINT}/status`, {
+        token: access_token,
+    })
+}
+
+export async function create_submission(access_token: string, payload: PublishingSubmissionRequest) {
+    return await api_request<PublishingSubmissionCreated>(`${API_ENDPOINT}/submissions`, {
+        method: 'POST',
+        token: access_token,
+        body: payload,
+    })
+}
+
+export async function mark_uploaded(access_token: string, submission_id: number) {
+    return await api_request<PublishingDone>(`${API_ENDPOINT}/submissions/${submission_id}/uploaded`, {
+        method: 'POST',
+        token: access_token,
+    })
+}
+
+export async function get_my_submissions(access_token: string) {
+    return await api_request<PublishingSubmission[]>(`${API_ENDPOINT}/submissions/mine`, {
+        token: access_token,
+    })
+}
+
+export async function get_approvals(access_token: string) {
+    return await api_request<PublishingApprovalItem[]>(`${API_ENDPOINT}/approvals`, {
+        token: access_token,
+    })
+}
+
+export type ApprovalAction = 'approve' | 'deny' | 'make-public' | 'discard' | 'retry'
+
+/** One approver decision. approve takes the final copy; deny and discard a note. */
+export async function decide_submission(
+    access_token: string,
+    submission_id: number,
+    action: ApprovalAction,
+    body: PublishingCopy | { note: string } | null = null,
+) {
+    return await api_request<PublishingDone>(`${API_ENDPOINT}/submissions/${submission_id}/${action}`, {
+        method: 'POST',
+        token: access_token,
+        ...(body && { body: body }),
+    })
+}
+
+export async function get_publishing_setup(access_token: string) {
+    return await api_request<PublishingSetup>(`${API_ENDPOINT}/setup`, {
+        token: access_token,
+    })
+}
+
+export async function test_setup_step(access_token: string, step: string) {
+    return await api_request<PublishingSetupTest>(`${API_ENDPOINT}/setup/test/${encodeURIComponent(step)}`, {
+        method: 'POST',
+        token: access_token,
+    })
+}
+
+export async function save_publishing_channels(access_token: string, youtube_channel_id: string, instagram_channel_id: string) {
+    return await api_request<PublishingSetup>(`${API_ENDPOINT}/setup/discord`, {
+        method: 'PUT',
+        token: access_token,
+        body: { youtube_channel_id, instagram_channel_id },
+    })
+}
+
+export async function unlink_platform(access_token: string, platform: 'youtube' | 'instagram') {
+    return await api_request<PublishingSetupTest>(`${API_ENDPOINT}/credentials/${platform}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** Browser-navigation URL that starts signing in to YouTube or Instagram. */
+export function publishing_connect_url(api_url: string, platform: 'youtube' | 'instagram', access_token: string) {
+    return `${api_url}/api/publishing/connect/${platform}?token=${encodeURIComponent(access_token)}`
+}

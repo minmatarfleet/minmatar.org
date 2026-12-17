@@ -16,6 +16,7 @@
         { "key": "post_tags", "group": "content", "path": "/alliance/propaganda/tags/", "gate": "posts.tags.manage" },
         { "key": "reddit", "group": "content", "path": "/alliance/reddit-review/", "gate": "reddit.approvals.manage" },
         { "key": "creators", "group": "content", "path": "/creators/manage/", "gate": "creators.moderate" },
+        { "key": "media", "group": "content", "path": "/media/approvals/", "gate": "publishing.approve" },
         { "key": "guides", "group": "learning", "path": "/learning/manage/#guides", "gate": "learning.manage" },
         { "key": "certificates", "group": "learning", "path": "/learning/manage/#certificates", "gate": "learning.manage" },
         { "key": "onboarding", "group": "learning", "path": "/learning/manage/#onboarding", "gate": "learning.manage" },

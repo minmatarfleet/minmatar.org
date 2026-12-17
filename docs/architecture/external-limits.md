@@ -65,6 +65,22 @@ Rules:
 
 - **Operator-run only.** `manage.py cron_monitors` (`backend/app/management/commands/cron_monitors.py`) is the only caller: one list request per 100 monitors and one request per orphaned monitor it changes, by hand, with a 30-second timeout. Nothing calls the Sentry API from a request or a task. It needs `SENTRY_AUTH_TOKEN` ([celery-queues.md](celery-queues.md#cron-monitors)).
 
+## Media publishing (B2, YouTube, Instagram)
+
+- **Backblaze B2**: the media worker reads a video once for the spec check, once for the frame sheet and once for the
+  YouTube upload; cost and API-call terms are in [the design](../media/member-uploads-design.md), section 11. Signed links last 10 minutes (an hour for
+  Instagram's fetch). Deletes are version-aware, so a deleted file is gone, not hidden.
+- **YouTube Data API**: since June 2026 uploads have their own bucket of 100 a day [verify]; the alliance makes a few
+  a week. Uploads go in 32 MB chunks, each run sending for at most 40 minutes, and resume from the saved session.
+  Videos over 15 minutes need the channel verified by phone. The rest of the Google project's 10,000 units a day is
+  shared with the creators app's hourly channel sync; publishing adds well under 100 units a post (a `videos.list` every
+  10 minutes while YouTube processes it, then one 50-unit update or delete).
+- **Instagram API**: 50 or 100 posts a day per account (Meta's page gives both [verify]; a carousel counts as one).
+  Containers expire after 24 hours; the site treats them as expired at 23 and makes new ones. The long-lived token
+  lasts 60 days and is refreshed weekly.
+- **Host bandwidth and disk**: a 5 GB video is streamed in ranges (never written whole to disk), so the media worker's
+  memory stays flat; the host's upload speed sets how long a big upload takes.
+
 ## Our infrastructure
 
 - **Celery workers are finite.** Each queue has its own service in `docker-compose-prod.yml`, with fixed replicas and `--concurrency` (for example `eveonline`: 4 replicas × 4). A task that takes a minute and runs for every member ties up that queue for `members ÷ (replicas × concurrency)` minutes. Estimate it, and put long work on its feature's queue, never the fast lane ([celery-queues.md](celery-queues.md)).

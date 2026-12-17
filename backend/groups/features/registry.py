@@ -446,6 +446,30 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         deny_community_statuses=(),
     ),
+    "publishing.submit": FeatureDefinition(
+        code="publishing.submit",
+        label="Submit media for the alliance's socials",
+        scope=FeatureScope.AUTH_GROUP,
+        description=(
+            "Send finished videos (YouTube) and screenshots (Instagram) for "
+            "review. Wire the Thinkspeak Media submitter rank's group "
+            "(docs/media/README.md)."
+        ),
+        default_auth_group_names=_aff("Media Submitters"),
+    ),
+    "publishing.approve": FeatureDefinition(
+        code="publishing.approve",
+        label="Approve and publish media",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Approve, deny and publish media submissions, and set up "
+            "publishing (YouTube, Instagram, storage). Superusers; nobody "
+            "else gets the permission."
+        ),
+        staff_permission="publishing.approve_submission",
+        legacy_permission="publishing.approve_submission",
+        deny_community_statuses=(),
+    ),
     "alliance.health": FeatureDefinition(
         code="alliance.health",
         label="View alliance health",

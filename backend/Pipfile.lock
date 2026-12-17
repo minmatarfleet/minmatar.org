@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "860172eeeb8b200a86f9ca61c332cf6f4854ddea075e4f1c0ce92c057bb9cb87"
+            "sha256": "ee74c4aee527dd96616af3a2f5259032302713f0b0b8173e537ca684bf6fdacd"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -273,6 +273,23 @@
             "index": "pypi",
             "markers": "python_version >= '3.10'",
             "version": "==26.5.1"
+        },
+        "boto3": {
+            "hashes": [
+                "sha256:a9d1eca32d65f654be98d89f4713c402ae663dd0687b229e4ac98b0de9ce1106",
+                "sha256:d657bb4ad994863fe4887b0be689d1c68f269d8c5794a5c18dca8994eca1b350"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.10'",
+            "version": "==1.45.2"
+        },
+        "botocore": {
+            "hashes": [
+                "sha256:5e4592401f31ea60f9bca621af15c6d1bf51e15c014ddef5f906e93298b4a8c6",
+                "sha256:6c9f7b49c613e695b5f1be5616b58f109978acbe3b6d9deba7ca073c02846e76"
+            ],
+            "markers": "python_version >= '3.10'",
+            "version": "==1.45.2"
         },
         "brotli": {
             "hashes": [
@@ -2116,6 +2133,14 @@
             ],
             "markers": "python_version >= '3.6' and python_version < '4'",
             "version": "==4.9.1"
+        },
+        "s3transfer": {
+            "hashes": [
+                "sha256:5a95b3b2406d40a141aaecc970015a4121fa7a34f6645284066cae069d1fa0e3",
+                "sha256:9c2dbe1969cf080cbe1da01a99e96875c790dd4c98cfcc87b6f78a88b7b1d34b"
+            ],
+            "markers": "python_version >= '3.10'",
+            "version": "==0.19.4"
         },
         "sentry-sdk": {
             "extras": [

@@ -39,6 +39,10 @@
         { "path": "/manage/", "expect": { "admin": 200 } },
         { "path": "/surveys/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/voice/", "expect": { "anonymous": 200, "outsider": 200, "member": 200 } },
+        { "path": "/media/submit/", "expect": { "anonymous": 200, "outsider": 403, "member": 403, "admin": 200 }, "phone": "admin" },
+        { "path": "/media/submissions/", "expect": { "member": 403, "admin": 200 } },
+        { "path": "/media/approvals/", "expect": { "member": 403, "admin": 200 }, "phone": "admin" },
+        { "path": "/media/setup/", "expect": { "member": 403, "admin": 200 }, "phone": "admin" },
         { "path": "/brand/", "expect": { "anonymous": 200 } }
     ]
 }

@@ -15,6 +15,8 @@ from .models import (
     AgentEsiCharacter,
     AgentEsiSettings,
     AgentKey,
+    AgentMediaCall,
+    AgentMediaSettings,
     AgentRedditCall,
     AgentRedditSettings,
 )
@@ -28,6 +30,7 @@ class AgentKeyAdmin(admin.ModelAdmin):
         "can_write",
         "can_send_dms",
         "can_use_esi",
+        "can_review_media",
         "esi_all_characters",
         "active",
         "expires_at",
@@ -227,6 +230,46 @@ class AgentRedditCallAdmin(admin.ModelAdmin):
     )
     list_filter = ("tool", "ok", "subreddit", "key")
     search_fields = ("path", "error")
+    date_hierarchy = "created_at"
+    list_select_related = ("key",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AgentMediaSettings)
+class AgentMediaSettingsAdmin(admin.ModelAdmin):
+    list_display = (
+        "__str__",
+        "enabled",
+        "writes_enabled",
+        "calls_per_minute",
+    )
+
+    def has_add_permission(self, request):
+        return not AgentMediaSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(AgentMediaCall)
+class AgentMediaCallAdmin(admin.ModelAdmin):
+    list_display = (
+        "created_at",
+        "key",
+        "tool",
+        "is_write",
+        "submission_id",
+        "ok",
+        "error",
+        "ip",
+    )
+    list_filter = ("tool", "ok", "is_write", "key")
+    search_fields = ("error",)
     date_hierarchy = "created_at"
     list_select_related = ("key",)
 
