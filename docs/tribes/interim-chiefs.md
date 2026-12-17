@@ -95,8 +95,8 @@ meaning: the real chief, or null.
 
 | Field | Meaning |
 |---|---|
-| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open or hidden), `is_open`, `has_volunteered` |
-| `acting_chief` | Who the page shows as chief. Null if nobody, or if a hidden roster hides the group's own chief (a stand-in is always named) |
+| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open), `is_open`, `has_volunteered` |
+| `acting_chief` | Who the page shows as chief. Null if nobody. A hidden roster hides the members, never the chief |
 | `chief_is_interim` | The seat is open: show Help wanted |
 | `can_appoint_chief` | The viewer is the executor |
 | `has_volunteered` | The viewer has a pending offer for this seat |

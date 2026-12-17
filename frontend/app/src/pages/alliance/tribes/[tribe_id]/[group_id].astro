@@ -49,8 +49,11 @@ import {
     get_discord_channels,
     get_my_invitations,
     get_group_ranks,
+    get_tribes,
+    get_tribe_groups,
 } from '@helpers/api.minmatar.org/tribes'
 import { open_invitation_for_group } from '@helpers/tribe_invitations'
+import { find_group_tribe_id, moved_group_path } from '@helpers/tribe_group_home'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { TRIBE_ACTIVITY_BY_CODE } from '@helpers/tribe_activity'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
@@ -155,6 +158,17 @@ try {
     }
 } catch (error) {
     fetch_group_error = error as Error
+}
+
+if (fetch_group_error || !tribe_group) {
+    // A group that moved tribe keeps its id: send old links to its new home.
+    const home = await find_group_tribe_id(
+        group_id,
+        get_tribes,
+        (id) => get_tribe_groups(id, auth_token),
+    )
+    const moved = moved_group_path(tribe_id, home, group_id)
+    if (moved) return Astro.redirect(translatePath(moved) + Astro.url.search, 302)
 }
 
 if (!fetch_group_error && !tribe_group)

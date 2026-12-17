@@ -18,7 +18,7 @@ from tribes.endpoints.groups.schemas import (
     TribeGroupSchema,
 )
 from tribes.endpoints.serialization import user_to_character_ref
-from tribes.helpers import user_can_manage_group, user_can_view_group_roster
+from tribes.helpers import user_can_manage_group
 from tribes.helpers.chief_regions import LABELS as REGION_LABELS, REGIONS
 from tribes.helpers.chiefs import (
     ChiefResolver,
@@ -54,7 +54,7 @@ def _pending_region(request_user, tg: TribeGroup) -> str | None:
 
 
 def serialize_chief_seats(
-    tg: TribeGroup, show_identities: bool, pending_region: str | None = None
+    tg: TribeGroup, pending_region: str | None = None
 ) -> list[TribeGroupChiefSeatSchema]:
     """Every timezone seat, US, EU, AU, filled or open."""
     by_region = {seat.region: seat for seat in group_seats(tg)}
@@ -65,9 +65,11 @@ def serialize_chief_seats(
             TribeGroupChiefSeatSchema(
                 region=region,
                 label=REGION_LABELS[region],
+                # Chiefs are public even on a hidden roster: pilots need
+                # to know who to ask. Only the members stay hidden.
                 chief=(
                     user_to_character_ref(seat.user)
-                    if seat is not None and show_identities
+                    if seat is not None
                     else None
                 ),
                 is_open=seat is None,
@@ -195,24 +197,15 @@ def serialize_tribe_group(
         member_count = TribeGroupMembership.objects.filter(
             tribe_group=tg, status=TribeGroupMembership.STATUS_ACTIVE
         ).count()
-    show_identities = not tg.roster_hidden or (
-        request_user is not None
-        and user_can_view_group_roster(request_user, tg)
-    )
     resolver = resolver or ChiefResolver()
     acting = resolver.for_group(tg)
+    # A hidden roster hides the members, never the chief.
     chief_ref = (
         user_to_character_ref(acting.user)
-        if acting.user and not acting.is_interim and show_identities
+        if acting.user and not acting.is_interim
         else None
     )
-    # A hidden roster hides the group's own chief; a stand-in (tribe chief
-    # or executor) is public on the tribe page anyway.
-    acting_ref = (
-        user_to_character_ref(acting.user)
-        if acting.user and (show_identities or acting.is_interim)
-        else None
-    )
+    acting_ref = user_to_character_ref(acting.user) if acting.user else None
     can_apply = False
     can_manage = False
     can_appoint_chief = False
@@ -241,7 +234,7 @@ def serialize_tribe_group(
         content=tg.content or "",
         discord_channel_id=tg.discord_channel_id,
         chief=chief_ref,
-        chiefs=serialize_chief_seats(tg, show_identities, pending_region),
+        chiefs=serialize_chief_seats(tg, pending_region),
         acting_chief=acting_ref,
         chief_is_interim=acting.is_interim,
         can_appoint_chief=can_appoint_chief,
