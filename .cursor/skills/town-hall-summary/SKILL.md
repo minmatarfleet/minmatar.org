@@ -1,6 +1,6 @@
 ---
 name: town-hall-summary
-description: Generate alliance town hall summaries from tribe catalog report bindings. Use when the user asks for town hall data, tribe slide metrics, town_hall_report output, production town hall analysis, or summaries by Capitals/Supply/Pulse groups.
+description: Generate alliance town hall summaries from tribe catalog report bindings. Use when the user asks for town hall data, tribe slide metrics, town_hall_report output, production town hall analysis, or summaries by Combat/Supply/Pulse groups.
 ---
 
 # Town Hall Summary
@@ -10,7 +10,7 @@ Generate slide-ready summaries from **`town_hall_report`** and the report API. M
 ## When to use
 
 - User asks for town hall numbers, tribe summaries, or "what can we infer" for the last 30 days
-- Preparing Capitals / Supply / Pulse slides
+- Preparing Combat / Supply / Pulse slides
 - Comparing production data without SSH (local + `production_readonly`)
 
 Also read **`debug-production-readonly-db`** when querying prod from the dev machine.
@@ -63,17 +63,20 @@ pipenv run python manage.py town_hall_report \
 
 | Tribe | Code | Automated metric |
 |-------|------|------------------|
-| Capitals | `capitals.dreads`, `capitals.carriers`, `capitals.faxes` | Kills, losses, fleet ops (qualifying hulls); top 5 by kills |
+| Combat | `capitals.dreads`, `capitals.carriers`, `capitals.faxes` | Kills, losses, fleet ops (qualifying hulls); top 5 by kills |
 | Supply | `supply.mining` | Volume m³ + ore ISK; top 5 (alliance default) |
 | Supply | `supply.planetary-interaction` | Gross PI ISK; top 5 roster |
 | Supply | `supply.production` | Delivered/committed units + margin; top 5 by delivered margin. Ranks are Capital Production and Subcapital Production |
 | Supply | `supply.freighters` | Program totals only (contracts, ISK, m³, completion hours) |
-| Pulse | `pulse.fleet-commanders` | Fleets led; top 5 alliance-wide |
+| Combat | `pulse.fleet-commanders` | Fleets led; top 5 alliance-wide |
 
 **Manual (narrative only — no query data):**
 
 - Supply: `supply.market`, `supply.loyalty-points`
-- Pulse: `pulse.technology`, `pulse.thinkspeak`, `pulse.readiness`, `pulse.tournaments`
+- Combat: `pulse.readiness`, `pulse.tournaments`, `pulse.fishermen`
+- Pulse: `pulse.technology`, `pulse.thinkspeak`, `pulse.fanfest`
+
+Codes keep their old prefix: the capital and fleet groups moved to the Combat tribe in December 2026 (docs/tribes/moving-groups.md), and town hall output groups them by their tribe now.
 
 Manual groups return `manual: true` and a message; note them in **Slide readiness**, do not invent numbers.
 

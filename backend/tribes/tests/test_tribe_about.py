@@ -287,6 +287,29 @@ class CapitalsAboutTestCase(TestCase):
         self.assertIsNotNone(about["capitals"])
         self.assertIsNone(about["supply"])
 
+    def test_capital_line_follows_capital_groups_into_another_tribe(self):
+        combat = Tribe.objects.create(name="Combat", slug="combat")
+        self.dreads.tribe = combat
+        self.dreads.save()
+        # A hunting group with a hull requirement of its own stays off the
+        # capital line.
+        hunters = TribeGroup.objects.create(
+            tribe=combat, name="Fishermen", code="pulse.fishermen"
+        )
+        requirement = TribeGroupRequirement.objects.create(
+            tribe_group=hunters
+        )
+        TribeGroupRequirementAssetType.objects.create(
+            requirement=requirement, eve_type_id=MOROS
+        )
+
+        about = compute_tribe_about(combat)
+
+        self.assertIsNotNone(about["capitals"])
+        codes = [entry["code"] for entry in about["capitals"]["hangar"]]
+        self.assertEqual(codes, ["capitals.dreads"])
+        self.assertIsNone(compute_tribe_about(self.tribe)["capitals"])
+
     def test_group_about_tells_the_group_year(self):
         about = compute_group_about(self.dreads)
 

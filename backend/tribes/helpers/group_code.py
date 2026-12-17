@@ -45,3 +45,13 @@ def ensure_unique_tribe_group_code(tribe_group) -> str:
 
     tribe_group.code = code
     return code
+
+
+# The capital hull groups. Capitals voice and the capital line on a tribe's
+# page follow these codes, not the tribe they sit in, so they keep working
+# when the groups move tribe.
+CAPITAL_GROUP_CODES = (
+    "capitals.dreads",
+    "capitals.carriers",
+    "capitals.faxes",
+)

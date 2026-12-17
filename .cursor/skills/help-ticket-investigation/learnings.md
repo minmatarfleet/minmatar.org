@@ -678,7 +678,7 @@ do not duplicate it — one clarifying clause at most.
 **Discord:** fix + PR URL
 **PR:** fix+skill
 **Symptom vs cause:** A group roster listed primary characters to every alliance member. Decision: a per-group flag. Members and managers see names; everyone else sees a count of blurred placeholders.
-**Durable rule:** `TribeGroup.roster_hidden`. Do not return names in the roster, showcase, or group-chief payload for viewers who fail `user_can_view_group_roster`.
+**Durable rule:** `TribeGroup.roster_hidden`. Do not return names in the roster or showcase for viewers who fail `user_can_view_group_roster`. (Changed Dec 2026 by the alliance leader's decision: the group's chiefs are always named, so pilots know who to ask.)
 **Skill update:** rewrote the hide-roster row.
 
 ## 2026-09-30 — Open technology threads (batch)

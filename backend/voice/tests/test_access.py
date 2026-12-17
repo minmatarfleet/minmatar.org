@@ -16,7 +16,13 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.models import UserCommunityStatus
 from eveonline.models import EveCorporation
 from voice import channels
-from voice.access import REASON_BANNED, REASON_NO_ACCESS, voice_record
+from tribes.models import Tribe, TribeGroup
+from voice.access import (
+    REASON_BANNED,
+    REASON_NO_ACCESS,
+    standing_access,
+    voice_record,
+)
 from voice.models import VoiceBan, VoiceGrant, VoiceIdentity
 from voice.tests.helpers import VoiceTestCase
 
@@ -209,6 +215,30 @@ class FleetAccessTest(VoiceTestCase):
         )
         # Placement never reveals capitals.
         self.assertEqual(branch.placement, channels.MAINLINE)
+
+    def test_capital_pilot_keeps_capitals_after_group_moves_tribe(self):
+        user, character = self.pilot("moved dread pilot", "Alliance")
+        self.join(self.capitals_group, user)
+        combat = Tribe.objects.create(name="Combat", slug="combat")
+        self.capitals_group.tribe = combat
+        self.capitals_group.save()
+        self.fc_group.tribe = combat
+        self.fc_group.save()
+        self.assertTrue(standing_access(user)["capitals"])
+        self.lease(self.fleet_)
+        branch = voice_record(character.character_id).branches["1"]
+        self.assertIn(channels.GROUP_CAPITALS, branch.groups)
+
+    def test_non_capital_group_in_same_tribe_gets_no_capitals(self):
+        combat = Tribe.objects.create(name="Combat", slug="combat")
+        self.capitals_group.tribe = combat
+        self.capitals_group.save()
+        fishermen = TribeGroup.objects.create(
+            tribe=combat, name="Fishermen", code="pulse.fishermen"
+        )
+        user, _ = self.pilot("hunter", "Alliance")
+        self.join(fishermen, user)
+        self.assertFalse(standing_access(user)["capitals"])
 
     def test_placement_logistics_then_wing_mapping_then_mainline(self):
         lease = self.lease(self.fleet_)
