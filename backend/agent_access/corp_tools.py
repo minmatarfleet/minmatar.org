@@ -247,7 +247,7 @@ def leave_tasks(user, corporation: EveCorporation) -> dict:
     return {
         "corporation": _corporation_ref(corporation),
         "tasks": tasks,
-        "on_leave_now": len(on_leave),
+        "on_leave_now": len(_still_in(corporation, on_leave)),
         "note": "From the hourly alliance health review. Change status on the site.",
     }
 

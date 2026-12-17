@@ -7,6 +7,7 @@ from eveonline.helpers.corporations import (
     SCOPE_CORPORATION_INDUSTRY_JOBS,
     SCOPE_CORPORATION_MEMBERSHIP,
     SCOPE_CORPORATION_WALLET,
+    refresh_alliance_executors as refresh_executors_from_esi,
     resolve_directors_by_scope,
     sync_alliance_corporations_from_esi,
     update_corporation_blueprints as refresh_corporation_blueprints,
@@ -16,10 +17,7 @@ from eveonline.helpers.corporations import (
     update_corporation_populate as refresh_corporation_populate,
     update_corporation_wallet_journal as refresh_corporation_wallet_journal,
 )
-from eveonline.helpers.alliances import (
-    member_corporations,
-    refresh_alliance_executors as refresh_executors_from_esi,
-)
+from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.standings import (
     SCOPE_CORPORATION_STANDINGS,
     update_corporation_standings,

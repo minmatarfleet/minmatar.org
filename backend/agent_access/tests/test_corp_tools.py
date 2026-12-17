@@ -7,7 +7,7 @@ from alliance.models import AllianceHealthSnapshot
 from agent_access.models import AgentGrant, AgentPilotCall
 from agent_access.tests.pilot_helpers import BUILD, PilotTestCase
 from applications.models import EveCorporationApplication
-from eveonline.helpers.alliances import refresh_alliance_executors
+from eveonline.helpers.corporations.update import refresh_alliance_executors
 from eveonline.models import EveAlliance
 from groups.models import UserCommunityStatus
 
@@ -144,7 +144,9 @@ class ExecutorTest(PilotTestCase):
         response = mock.Mock()
         response.success.return_value = True
         response.results.return_value = {"executor_corporation_id": 98000100}
-        with mock.patch("eveonline.helpers.alliances.EsiClient") as client:
+        with mock.patch(
+            "eveonline.helpers.corporations.update.EsiClient"
+        ) as client:
             client.return_value.get_alliance.return_value = response
             self.assertEqual(refresh_alliance_executors(), 2)
         self.assertEqual(
@@ -158,7 +160,9 @@ class ExecutorTest(PilotTestCase):
         self.make_executor(self.executor_corp)
         response = mock.Mock(response_code=502)
         response.success.return_value = False
-        with mock.patch("eveonline.helpers.alliances.EsiClient") as client:
+        with mock.patch(
+            "eveonline.helpers.corporations.update.EsiClient"
+        ) as client:
             client.return_value.get_alliance.return_value = response
             self.assertEqual(refresh_alliance_executors(), 0)
         self.assertEqual(

@@ -2,6 +2,10 @@
 
 from django.contrib.auth.models import User
 
+from eveonline.helpers.alliances import (
+    executor_corporations,
+    member_corporations,
+)
 from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers import PEOPLE_TEAM, TECH_TEAM, user_in_team
@@ -184,10 +188,6 @@ def can_review_academy_graduation(
 def led_member_corporations(user: User):
     """FL33T and BUILD corporations where the user is CEO or director, by
     the same ownership rule as user_is_ceo and user_is_director."""
-    # Imported here: eveonline.helpers.alliances imports the ESI client.
-    from eveonline.helpers.alliances import (  # pylint: disable=import-outside-toplevel
-        member_corporations,
-    )
 
     uid = user.id
     return (
@@ -202,8 +202,7 @@ def user_is_executor_ceo(user: User) -> bool:
 
     Not the People team's alliance-wide rights
     (alliance.helpers.access.is_alliance_executor)."""
-    from eveonline.helpers.alliances import (  # pylint: disable=import-outside-toplevel
-        executor_corporations,
-    )
 
-    return executor_corporations().filter(owned_by_q(user.id, "ceo__")).exists()
+    return (
+        executor_corporations().filter(owned_by_q(user.id, "ceo__")).exists()
+    )

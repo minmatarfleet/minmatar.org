@@ -104,7 +104,11 @@ class PilotTestCase(TestCase):
         character = self.character(user, character_id, corporation_id)
         with factory.django.mute_signals(signals.pre_save, signals.post_save):
             EvePlayer.objects.update_or_create(
-                user=user, defaults={"primary_character": character}
+                user=user,
+                defaults={
+                    "primary_character": character,
+                    "nickname": user.username,
+                },
             )
         return character
 

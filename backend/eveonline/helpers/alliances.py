@@ -12,17 +12,12 @@ There are three legitimate scopes; pick one explicitly at each call site.
   for syncing and for "our pilots" data sweeps (structures, assets, losses).
 """
 
-import logging
-
-from eveonline.client import EsiClient
 from eveonline.constants import (
     FL33T_MEMBER_ALLIANCE_IDS,
     HOLDING_CORPORATION_TICKER,
     MINMATAR_FLEET_ALLIANCE_ID,
 )
 from eveonline.models import EveAlliance, EveCorporation
-
-logger = logging.getLogger(__name__)
 
 
 def member_alliance_ids() -> frozenset[int]:
@@ -50,31 +45,6 @@ def alliance_corporations(*, include_holding_corporation: bool = True):
     if not include_holding_corporation:
         corporations = corporations.exclude(ticker=HOLDING_CORPORATION_TICKER)
     return corporations
-
-
-def refresh_alliance_executors() -> int:
-    """Store each member alliance's executor corporation from ESI.
-
-    One public ESI call per member alliance. On an ESI error the stored
-    value is kept; returns how many alliances were refreshed."""
-    refreshed = 0
-    for alliance in EveAlliance.objects.filter(
-        alliance_id__in=FL33T_MEMBER_ALLIANCE_IDS
-    ):
-        response = EsiClient(None).get_alliance(alliance.alliance_id)
-        if not response.success():
-            logger.warning(
-                "ESI error %s getting the executor of alliance %s",
-                response.response_code,
-                alliance.alliance_id,
-            )
-            continue
-        executor = (response.results() or {}).get("executor_corporation_id")
-        EveAlliance.objects.filter(pk=alliance.pk).update(
-            executor_corporation_id=executor
-        )
-        refreshed += 1
-    return refreshed
 
 
 def executor_corporations():
