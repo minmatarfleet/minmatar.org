@@ -2938,7 +2938,7 @@ export const ui = {
         'industry.orders.create.error': 'Could not create order.',
         'industry.orders.create.produced_only_note': 'Only produced supply-chain catalog items can be ordered.',
         'industry.orders.create.fitting_included': 'Fitting included',
-        'industry.orders.create.fitting_help': 'The builder delivers each {hull} fitted with this fit: every module, loaded charge, drone and cargo item. The price above is for the hull only.',
+        'industry.orders.create.fitting_help': 'The builder delivers each {hull} fitted with this fit: every module, loaded charge, drone and cargo item. The line is priced as the hull only.',
         'industry.orders.create.fitting_label': 'Fit in EFT format',
         'industry.orders.create.fitting_placeholder': '[{hull}, My fit]',
         'industry.orders.fitting_included': 'Fitting included',

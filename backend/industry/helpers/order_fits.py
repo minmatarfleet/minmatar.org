@@ -59,7 +59,9 @@ def _items(eft: str) -> List[tuple]:
     """``(kind, name, quantity)`` for every item in the block but the hull."""
     out = []
     for item in parse_eft_items(eft):
-        out.append(("stacked" if item.stacked else "module", item.name, item.quantity))
+        out.append(
+            ("stacked" if item.stacked else "module", item.name, item.quantity)
+        )
         if item.charge:
             # A loaded charge is cargo: the builder hands it in.
             out.append(("cargo", item.charge, 1))

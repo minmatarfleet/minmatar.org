@@ -251,7 +251,9 @@ class FittingOrderApiTests(FittingOrderBase):
         self.assertEqual(line["eve_type_name"], "Fit Test Hull")
         fitting = line["fitting"]
         self.assertEqual(fitting["fit_name"], "Brawler Prime")
-        self.assertTrue(fitting["eft"].startswith("[Fit Test Hull, Brawler Prime]"))
+        self.assertTrue(
+            fitting["eft"].startswith("[Fit Test Hull, Brawler Prime]")
+        )
         self.assertAlmostEqual(fitting["volume_m3"], FIT_M3, places=2)
         contents = {
             (c["group"], c["eve_type_name"]): c["quantity"]

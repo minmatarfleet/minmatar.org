@@ -9,6 +9,7 @@ import type {
     ProductInsights,
     ProductOrderLine,
     ProductRunningJob,
+    OrderFitting,
 } from '@dtypes/api.minmatar.org'
 import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
@@ -690,3 +691,48 @@ export const cargo_no_amounts: CargoItem[] = [
     { id: 28668, name: 'Nanite Repair Paste' },
     { id: 587, name: 'Rifter' },
 ]
+
+// ---------------------------------------------------------------------------
+// Order fittings: OrderFitting ("Fitting included" on an order line, #3557)
+
+const fleet_rifter_eft = [
+    '[Rifter, Fleet Rifter]',
+    'Gyrostabilizer II',
+    'Damage Control II',
+    '',
+    '5MN Microwarpdrive II',
+    'Warp Scrambler II',
+    '',
+    '200mm AutoCannon II, Barrage S',
+    '200mm AutoCannon II, Barrage S',
+    '200mm AutoCannon II, Barrage S',
+    '',
+    'Hobgoblin II x2',
+    '',
+    'Nanite Repair Paste x50',
+].join('\n')
+
+/** A full fitting: modules, a loaded charge (counted as cargo), drones and cargo. */
+export const order_fitting_full: OrderFitting = {
+    fit_name: 'Fleet Rifter',
+    eft: fleet_rifter_eft,
+    volume_m3: 52.5,
+    contents: [
+        { eve_type_id: 519, eve_type_name: 'Gyrostabilizer II', quantity: 1, group: 'module' },
+        { eve_type_id: 2048, eve_type_name: 'Damage Control II', quantity: 1, group: 'module' },
+        { eve_type_id: 440, eve_type_name: '5MN Microwarpdrive II', quantity: 1, group: 'module' },
+        { eve_type_id: 448, eve_type_name: 'Warp Scrambler II', quantity: 1, group: 'module' },
+        { eve_type_id: 2889, eve_type_name: '200mm AutoCannon II', quantity: 3, group: 'module' },
+        { eve_type_id: 2456, eve_type_name: 'Hobgoblin II', quantity: 2, group: 'drone' },
+        { eve_type_id: 12625, eve_type_name: 'Barrage S', quantity: 3, group: 'cargo' },
+        { eve_type_id: 28668, eve_type_name: 'Nanite Repair Paste', quantity: 50, group: 'cargo' },
+    ],
+}
+
+/** Modules only: no drone or cargo group is shown. */
+export const order_fitting_modules_only: OrderFitting = {
+    fit_name: '',
+    eft: '[Rifter]\nDamage Control II',
+    volume_m3: 5,
+    contents: [{ eve_type_id: 2048, eve_type_name: 'Damage Control II', quantity: 1, group: 'module' }],
+}

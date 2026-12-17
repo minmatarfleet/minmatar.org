@@ -87,6 +87,9 @@ test("each order line has a Fitting included box with a place to paste the fit",
   expect(html).toContain('x-model="line.fitting_included"');
   expect(html).toContain('x-model="line.fit_eft"');
   expect(html).toContain("data-fit-eft");
+  // The fit has its own field, which the totals partial's GET leaves out of its URL.
+  expect(html).toContain('name="fits_json" x-bind:value="fits_json()"');
+  expect(html).toContain('hx-params="not fits_json"');
 });
 
 test("Fitting included sends the fit with the hull line, and a blank fit is left out", async () => {
@@ -103,9 +106,10 @@ test("Fitting included sends the fit with the hull line, and a blank fit is left
         character_id: "9",
         contract_to: "Builder",
         items_json: JSON.stringify([
-          { eve_type_id: 644, quantity: 3, fit_eft: eft },
-          { eve_type_id: 645, quantity: 1, fit_eft: "   " },
+          { eve_type_id: 644, quantity: 3 },
+          { eve_type_id: 645, quantity: 1 },
         ]),
+        fits_json: JSON.stringify({ 644: eft, 645: "   " }),
       }),
       headers: { "content-type": "application/x-www-form-urlencoded" },
     }),

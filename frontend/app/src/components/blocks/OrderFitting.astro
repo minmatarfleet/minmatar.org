@@ -36,6 +36,7 @@ const can_order_fitting = jita_order && can(await get_gates(Astro), 'market.fitt
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
+import Grid from '@components/compositions/Grid.astro';
 import ItemBadge from '@components/blocks/ItemBadge.astro';
 import Button from '@components/blocks/Button.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
@@ -67,9 +68,9 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
                 {groups.map(group =>
                     <Flexblock gap='var(--space-3xs)'>
                         <small class="[ order-fitting__group ]">{t(`industry.orders.fit_group_${group.group}`)}</small>
-                        <ul class="[ order-fitting__list ]">
+                        <Grid min_item_width="15rem" row_gap="var(--space-3xs)" column_gap="var(--space-s)" role="list" class="[ order-fitting__list ]">
                             {group.rows.map(row =>
-                                <li>
+                                <div role="listitem">
                                     <ItemBadge
                                         item_name={row.eve_type_name}
                                         type_id={row.eve_type_id}
@@ -77,9 +78,9 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
                                     >
                                         <small>× {number_thousand_separator(row.quantity, lang)}</small>
                                     </ItemBadge>
-                                </li>
+                                </div>
                             )}
-                        </ul>
+                        </Grid>
                     </Flexblock>
                 )}
             </Flexblock>
@@ -102,14 +103,5 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 
     .order-fitting__groups {
         margin-top: var(--space-xs);
-    }
-
-    .order-fitting__list {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-        gap: var(--space-3xs) var(--space-s);
-        list-style: none;
-        padding: 0;
-        margin: 0;
     }
 </style>

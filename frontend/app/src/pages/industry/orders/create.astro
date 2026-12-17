@@ -145,15 +145,19 @@ if (Astro.request.method === 'POST') {
 
         const raw_items = String(form.get('items_json') ?? '[]')
         const parsed = JSON.parse(raw_items) as CreateOrderItemInput[]
+        // "Fitting included": the EFT the builder fits each hull with, by type
+        // id. It has its own field so the totals partial's GET leaves it out.
+        const raw_fits = JSON.parse(String(form.get('fits_json') ?? '{}'))
+        const fits: Record<string, unknown> = raw_fits && typeof raw_fits === 'object' ? raw_fits : {}
         submitted_items = (Array.isArray(parsed) ? parsed : [])
-            .map((row) => ({
-                eve_type_id: Number(row.eve_type_id),
-                quantity: clamp_order_quantity(row.quantity),
-                // "Fitting included": the EFT the builder fits each hull with.
-                ...(typeof row.fit_eft === 'string' && row.fit_eft.trim()
-                    ? { fit_eft: row.fit_eft }
-                    : {}),
-            }))
+            .map((row) => {
+                const fit_eft = fits[String(row.eve_type_id)]
+                return {
+                    eve_type_id: Number(row.eve_type_id),
+                    quantity: clamp_order_quantity(row.quantity),
+                    ...(typeof fit_eft === 'string' && fit_eft.trim() ? { fit_eft } : {}),
+                }
+            })
             .filter((row) => row.eve_type_id > 0)
             .map((row) => {
                 // The line's pricing partial posts its own basis and margin.
@@ -377,12 +381,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 line.quantity = Math.min(Math.max(1, parseInt(value, 10) || 1), this.max_quantity)
                             },
                             items_json() {
-                                return JSON.stringify(this.lines.map(line => {
-                                    const row = { eve_type_id: line.eve_type_id, quantity: line.quantity }
+                                return JSON.stringify(this.lines.map(line => ({ eve_type_id: line.eve_type_id, quantity: line.quantity })))
+                            },
+                            fits_json() {
+                                const fits = {}
+                                for (const line of this.lines)
                                     if (line.fitting_included && line.fit_eft.trim())
-                                        row.fit_eft = line.fit_eft
-                                    return row
-                                }))
+                                        fits[line.eve_type_id] = line.fit_eft
+                                return JSON.stringify(fits)
                             },
                         }`}
                     >
@@ -627,7 +633,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     x-text="remove_label"
                                                 ></StylessButton>
                                             </div>
-                                            <Flexblock gap="var(--space-2xs)" class="[ create-order-form__fitting ]">
+                                            <!-- The fit doesn't change the hull's price: keep its changes from re-pricing the line. -->
+                                            <Flexblock gap="var(--space-2xs)" class="[ create-order-form__fitting ]" x-on:change.stop>
                                                 <RadioCheckInput
                                                     type="checkbox"
                                                     x-model="line.fitting_included"
@@ -676,12 +683,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </Flexblock>
 
                             <input type="hidden" name="items_json" x-bind:value="items_json()" />
+                            <input type="hidden" name="fits_json" x-bind:value="fits_json()" />
 
                             <div
                                 class="[ create-order-form__totals ]"
                                 hx-get={totals_partial}
                                 hx-trigger="load delay:500ms, change from:closest form delay:400ms, order-lines-changed from:closest form delay:400ms"
                                 hx-include="closest form"
+                                hx-params="not fits_json"
                                 hx-target="this"
                                 hx-swap="innerHTML"
                                 x-show="lines.length > 0"
