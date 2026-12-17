@@ -386,6 +386,8 @@ class ClaudeAiAdminTest(PilotTestCase):
             LOOPBACK,
             "http://localhost:8123/callback",
             "http://[::1]:8123/callback",
+            "http://LOCALHOST:8123/callback",
+            "http://127.0.0.1/callback",
         ):
             with self.subTest(uri=uri):
                 self.assertTrue(oauth.is_loopback_redirect(uri))
@@ -396,6 +398,7 @@ class ClaudeAiAdminTest(PilotTestCase):
             "http://127.0.0.1.example.com/callback",
             "http://user@127.0.0.1:8123/callback",
             "http://127.0.0.1:8123/callback?to=claude.ai",
+            "http://127.0.0.1:8123/callback#claude.ai",
             None,
         ):
             with self.subTest(uri=uri):
