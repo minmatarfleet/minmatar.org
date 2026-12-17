@@ -25,7 +25,7 @@ def publish_commander_order(request, slug: str):
     """Clear the draft flag so pilots see the order."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     if not campaign.commander_order_text.strip():
         return 400, {"detail": "the order is empty"}
     campaign.commander_order_is_draft = False

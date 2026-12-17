@@ -23,7 +23,7 @@ def map_role(request, slug: str, kind: str, payload: schemas.CampaignRoleMap):
     if denied:
         return denied
     if not manager:
-        return _denied()
+        return _denied(request.user)
     if kind not in role_service.KINDS:
         return 400, {"detail": "Unknown role."}
     role = next(

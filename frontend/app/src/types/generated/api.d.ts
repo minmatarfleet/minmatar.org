@@ -21716,8 +21716,12 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
+            /** Feature */
+            feature?: string | null;
             /** Id */
             id?: string | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** EveCategoryResponse */
         EveCategoryResponse: {

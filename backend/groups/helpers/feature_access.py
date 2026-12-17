@@ -16,6 +16,12 @@ from groups.models import PilotFeature, UserAffiliation, UserCommunityStatus
 from tribes.models import TribeGroup, TribeGroupMembership
 
 FEATURE_DENIED_DETAIL = "feature_denied"
+
+# Why can_use_feature said no, sent as ``reason`` next to
+# FEATURE_DENIED_DETAIL so the site can tell the pilot what to do.
+DENIAL_ACCOUNT_INACTIVE = "account_inactive"
+DENIAL_AFFILIATION = "affiliation"
+DENIAL_NOT_ELIGIBLE = "not_eligible"
 _CACHE_TTL_SECONDS = 30
 
 
@@ -537,6 +543,46 @@ def can_use_feature(
     return False
 
 
+def feature_denial_reason(user, code: str) -> str:
+    """Why ``user`` may not use ``code``, for a pilot-facing message.
+
+    Call it after ``can_use_feature`` said no. The first matching cause
+    wins, in the order ``can_use_feature`` checks them:
+
+    - ``account_inactive``: the account is deactivated.
+    - ``on_leave`` / ``alumni`` (the community status itself): the feature
+      is paused for that status.
+    - ``affiliation``: an affiliation-scoped feature the pilot's
+      affiliation (or lack of one) doesn't include.
+    - ``not_eligible``: anything else (a tribe group, a chief seat, a
+      permission, a fleet's audience).
+    """
+    if user is None or isinstance(user, AnonymousUser):
+        return DENIAL_NOT_ELIGIBLE
+    if not user.is_active:
+        return DENIAL_ACCOUNT_INACTIVE
+    feature = _get_feature(code)
+    if feature is None:
+        return DENIAL_NOT_ELIGIBLE
+    if _community_status_blocks_scope(feature, user):
+        return user_community_status(user)
+    if feature.scope in (
+        FeatureScope.AFFILIATION,
+        FeatureScope.RESOURCE_MATCH,
+    ) and not _evaluate_affiliation(feature, user):
+        return DENIAL_AFFILIATION
+    return DENIAL_NOT_ELIGIBLE
+
+
+def feature_denied_body(user, code: str) -> dict:
+    """The 403 body for a feature ``user`` may not use."""
+    return {
+        "detail": FEATURE_DENIED_DETAIL,
+        "feature": code,
+        "reason": feature_denial_reason(user, code),
+    }
+
+
 def require_feature(
     user,
     code: str,
@@ -556,7 +602,7 @@ def require_feature(
         allow_legacy=allow_legacy,
     ):
         return None
-    return 403, {"detail": FEATURE_DENIED_DETAIL, "feature": code}
+    return 403, feature_denied_body(user, code)
 
 
 def check_feature(request, code: str, **context):

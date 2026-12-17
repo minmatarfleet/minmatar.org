@@ -29,7 +29,7 @@ def _campaign(request, slug: str):
     campaign = get_object_or_404(Campaign, slug=slug)
     manager = _can_manage(request.user, campaign)
     if not manager and not role_service.kinds_for(request.user, campaign):
-        return campaign, None, _denied()
+        return campaign, None, _denied(request.user)
     return campaign, manager, None
 
 

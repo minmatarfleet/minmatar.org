@@ -33,7 +33,11 @@ from campaigns.services import structures as structure_service
 from eveonline.models import EveAlliance, EveCorporation
 from eveuniverse.models import EveSolarSystem
 from feed.models import FeedMonitoredSystem
-from groups.helpers.feature_access import can_use_feature, require_feature
+from groups.helpers.feature_access import (
+    can_use_feature,
+    feature_denied_body,
+    require_feature,
+)
 from structures.helpers import get_skyhook_details, get_structure_details
 from structures.models import EveStructureTimer
 
@@ -78,8 +82,8 @@ def _can_scout(user, campaign: Campaign) -> bool:
     return can_use_feature(user, SCOUT_FEATURE)
 
 
-def _denied():
-    return 403, {"detail": "feature_denied", "feature": MANAGE_FEATURE}
+def _denied(user):
+    return 403, feature_denied_body(user, MANAGE_FEATURE)
 
 
 NOT_ENEMY = (
@@ -214,7 +218,7 @@ def patch_system(
     """Mark a system as an FW objective or ops theater, and nudge goal/role."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     system = get_object_or_404(CampaignSystem, id=system_id, campaign=campaign)
     update_fields: list[str] = []
     if payload.is_fw_objective is not None:
@@ -255,7 +259,7 @@ def create_area(
     """Add a constellation or region ops theater (guidance only)."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     if payload.scope == AreaScope.CONSTELLATION:
         if not payload.constellation_id:
@@ -310,7 +314,7 @@ def create_area(
 def delete_area(request, slug: str, area_id: int):
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     area = get_object_or_404(CampaignArea, id=area_id, campaign=campaign)
     area.delete()
     return {"deleted": True}
@@ -325,7 +329,7 @@ def propose_week(request, slug: str):
     """Re-run this week's proposal. Accepted targets are left alone."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     proposed = plan.propose_week(campaign)
     plan.update_week_progress(campaign)
     return {"proposed": proposed}
@@ -342,7 +346,7 @@ def accept_week_target(
     """Accept the proposal, or nudge the number. One click either way."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     row = get_object_or_404(
         CampaignWeekTarget, id=target_id, campaign_system__campaign=campaign
@@ -384,7 +388,7 @@ def set_commander_order(
     """The one line above today's orders, when a human writes it."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     campaign.commander_order_text = payload.text
     campaign.commander_order_set_at = timezone.now()
     campaign.commander_order_is_draft = False
@@ -446,7 +450,7 @@ def attach_structure(
     """Add a structure under recon. Grows the theater to its system."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_scout(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     name = payload.name
     system_name = payload.system_name
@@ -531,7 +535,7 @@ def attach_structure_timer(
     """Link an existing EveStructureTimer to this campaign."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_edit(request.user, campaign, "timers"):
-        return _denied()
+        return _denied(request.user)
 
     try:
         timer = EveStructureTimer.objects.get(id=payload.timer_id)
@@ -572,7 +576,7 @@ def attach_party(request, slug: str, payload: schemas.PartyAttachRequest):
     """Add an enemy or ally party (character, corp, alliance, or faction)."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_edit(request.user, campaign, "sides"):
-        return _denied()
+        return _denied(request.user)
 
     if payload.kind not in PartyKind.values:
         return 400, {"detail": f"unknown party kind: {payload.kind}"}

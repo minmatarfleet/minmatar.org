@@ -24,7 +24,7 @@ def sync_roles(request, slug: str):
     if denied:
         return denied
     if not _can_edit(request.user, campaign, "roles"):
-        return _denied()
+        return _denied(request.user)
     try:
         role_service.sync(campaign)
     except role_service.RoleError as error:

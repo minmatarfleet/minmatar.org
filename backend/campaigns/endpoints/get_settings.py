@@ -26,5 +26,5 @@ def get_settings(request, slug: str):
     """Everything an operator edits on one campaign, in one read."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     return _settings(campaign)
