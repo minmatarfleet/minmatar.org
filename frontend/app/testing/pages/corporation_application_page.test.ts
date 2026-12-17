@@ -24,6 +24,11 @@ vi.mock('@helpers/api.eveonline/corporations', async (original) => ({
     ...(await original<typeof import('@helpers/api.eveonline/corporations')>()),
     get_corporation_by_id: (...args: unknown[]) => get_esi_corporation(...args),
 }))
+const reject_corporation_applications = vi.fn()
+vi.mock('@helpers/api.minmatar.org/applications', async (original) => ({
+    ...(await original<typeof import('@helpers/api.minmatar.org/applications')>()),
+    reject_corporation_applications: (...args: unknown[]) => reject_corporation_applications(...args),
+}))
 vi.mock('@helpers/api.minmatar.org/exits', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/exits')>()),
     get_application_history: async () => null,
@@ -55,6 +60,7 @@ beforeEach(() => {
     get_application_by_id.mockReset()
     get_corporation_by_id.mockReset()
     get_esi_corporation.mockReset()
+    reject_corporation_applications.mockReset()
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -135,4 +141,65 @@ test('the application partial follows the API too', async () => {
 
     get_application_by_id.mockRejectedValue(api_error(403))
     expect((await render_page(Partial, partial_url)).status).toBe(403)
+})
+
+// Rejection reasons (#3539): reviewers see why; the dialog's reason goes to the API.
+const PARTIAL_URL = `http://localhost/partials/corporation_application_component/?corporation=${encodeURIComponent(
+    JSON.stringify({ id: 98000001, name: 'Rattini Tribe' }),
+)}&application_id=7`
+
+test('a reviewer sees why a rejected application was denied', async () => {
+    get_application_by_id.mockResolvedValue({
+        ...APPLICATION,
+        status: 'rejected',
+        rejection_reason: 'no_reply',
+        rejection_note: 'Went quiet after day two.',
+    })
+
+    const html = await (await render_page(Partial, PARTIAL_URL)).text()
+
+    expect(html).toContain('Why it was denied')
+    expect(html).toContain('Stopped replying')
+    expect(html).toContain('Went quiet after day two.')
+})
+
+test('no reason from the API (the applicant, or an old rejection) shows no reason block', async () => {
+    get_application_by_id.mockResolvedValue({ ...APPLICATION, status: 'rejected', rejection_reason: null, rejection_note: null })
+
+    const html = await (await render_page(Partial, PARTIAL_URL)).text()
+
+    expect(html).not.toContain('Why it was denied')
+})
+
+async function post_deny(data: string | null) {
+    const container = await AstroContainer.create()
+    const body = new FormData()
+    if (data !== null)
+        body.set('data', data)
+    return container.renderToResponse(Partial, {
+        request: new Request(`${PARTIAL_URL}&action=deny`, { method: 'POST', headers: { cookie: AUTH }, body }),
+    })
+}
+
+test('denying sends the picked reason and note to the API', async () => {
+    get_application_by_id.mockResolvedValue({ ...APPLICATION, status: 'rejected' })
+
+    const response = await post_deny(JSON.stringify({ reason: 'requirements', note: ' Needs 50m SP ' }))
+
+    expect(response.status).toBe(200)
+    expect(reject_corporation_applications).toHaveBeenCalledOnce()
+    expect(reject_corporation_applications.mock.calls[0].slice(1)).toEqual([
+        98000001,
+        7,
+        { reason: 'requirements', note: 'Needs 50m SP' },
+    ])
+})
+
+test('denying without a reason never reaches the API and says why', async () => {
+    get_application_by_id.mockResolvedValue(APPLICATION)
+
+    const html = await (await post_deny(null)).text()
+
+    expect(reject_corporation_applications).not.toHaveBeenCalled()
+    expect(html).toContain('Pick a reason to deny this application.')
 })

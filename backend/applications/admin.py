@@ -18,9 +18,10 @@ class CorpApplicationAdmin(admin.ModelAdmin):
         "user__username",
         "corporation_id",
         "status",
+        "rejection_reason",
         "nudges_paused_until",
     ]
-    list_filter = ["status"]
+    list_filter = ["status", "rejection_reason"]
     search_fields = ["user__username", "corporation_id"]
 
 

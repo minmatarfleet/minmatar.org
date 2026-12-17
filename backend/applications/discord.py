@@ -178,11 +178,20 @@ def notify_application_joined(application) -> None:
     discord.close_thread(channel_id=application.discord_thread_id)
 
 
-def notify_application_rejected(application) -> None:
-    message = (
-        ":bangbang: Your application has been rejected, "
-        "please contact your recruiter for more information"
+def application_rejected_message() -> str:
+    """The applicant reads this in their thread. It never carries the
+    reviewer's rejection reason or note (#3539), and points them to the
+    other corporations so a no here isn't a no from the alliance."""
+    return (
+        ":bangbang: Your application wasn't accepted this time.\n"
+        "Another corporation in the alliance may suit you better: "
+        f"[find one that fits]({site_url('/alliance/corporations/list/')}) "
+        "and apply there."
     )
+
+
+def notify_application_rejected(application) -> None:
+    message = application_rejected_message()
     discord.create_message(
         channel_id=application.discord_thread_id, message=message
     )
