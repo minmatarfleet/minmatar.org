@@ -55,7 +55,7 @@ def create_support_tribe(apps, schema_editor):
         )
     elif not support.description:
         support.description = SUPPORT["description"]
-        support.save(update_fields=["description"])
+        support.save(update_fields=["description", "updated_at"])
 
     left_behind = set()
     for code in MOVED_IN:
