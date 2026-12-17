@@ -4557,7 +4557,6 @@ export const ui = {
         'tribes.structure.slug_hint': "Used in links and reports. It can't be changed later.",
         'tribes.structure.description': 'Short description (optional)',
         'tribes.structure.archived': 'Archived',
-        'tribes.structure.archived_tribes': 'Archived tribes',
         'tribes.structure.archived_groups': 'Archived groups',
         'tribes.structure.failed': "That didn't work. Try again in a minute.",
         'tribes.chief.swap_title': 'Change the chief of {seat}',
