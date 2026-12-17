@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { Tribe, TribeGroup } from '@dtypes/api.minmatar.org'
-import { asks_to_volunteer, help_wanted_props } from '@helpers/tribe_chiefs'
+import { chief_notice_labels, chief_seat_cards, help_wanted_props } from '@helpers/tribe_chiefs'
 
 const faye = { character_id: 2120834555, character_name: 'Faye Vaelent' }
 const bear = { character_id: 634915984, character_name: 'BearThatCares' }
@@ -73,18 +73,80 @@ describe('help_wanted_props', () => {
     })
 })
 
-describe('asks_to_volunteer', () => {
-    test('a signed-in pilot who may not join the group is not asked to lead it', () => {
-        expect(asks_to_volunteer(group({ can_apply: false }), true, false)).toBe(false)
-        expect(help_wanted_props(tribe(), group({ can_apply: false })).can_volunteer).toBe(false)
+const jarek = { character_id: 2130001, character_name: 'Jarek Vollan' }
+
+// Dreads: USTZ seated, EUTZ and AUTZ open.
+const seats = (overrides: Partial<TribeGroup> = {}) => group({
+    name: 'Dreads',
+    chief_is_interim: false,
+    chiefs: [
+        { region: 'US', label: 'USTZ', chief: jarek, is_open: false, has_volunteered: false, offer_count: 0 },
+        { region: 'EU', label: 'EUTZ', chief: null, is_open: true, has_volunteered: false, offer_count: 1 },
+        { region: 'AU', label: 'AUTZ', chief: null, is_open: true, has_volunteered: false, offer_count: 0 },
+    ],
+    ...overrides,
+})
+
+describe('chief_seat_cards', () => {
+    test('a non-member sees only the seated chiefs', () => {
+        const cards = chief_seat_cards(seats())
+        expect(cards.map((card) => card.label)).toEqual(['USTZ'])
+        expect(cards[0]).toMatchObject({ chief: jarek, action: 'none' })
     })
 
-    test('a pilot who may join the group is asked to lead it', () => {
-        expect(asks_to_volunteer(group({ can_apply: true }), true, false)).toBe(true)
-        expect(help_wanted_props(tribe(), group({ can_apply: true })).can_volunteer).toBe(true)
+    test('a member of 30 days gets a Volunteer on each open seat', () => {
+        const cards = chief_seat_cards(seats({ is_member: true, can_volunteer_chief: true }))
+        expect(cards.map((card) => [card.label, card.action])).toEqual([
+            ['USTZ', 'none'], ['EUTZ', 'volunteer'], ['AUTZ', 'volunteer'],
+        ])
     })
 
-    test('signed-out viewers still see the log-in button', () => {
-        expect(asks_to_volunteer(group({ can_apply: false }), false, false)).toBe(true)
+    test('a newer member sees the seats locked until their date', () => {
+        const from = '2027-01-09T10:00:00+00:00'
+        const cards = chief_seat_cards(seats({ is_member: true, chief_volunteer_from: from }))
+        expect(cards[1]).toMatchObject({ action: 'locked', volunteer_from: from })
+    })
+
+    test('a volunteer sees their offer waiting on that seat', () => {
+        const group_ = seats({ is_member: true, chief_offer_id: 5 })
+        group_.chiefs[1].has_volunteered = true
+        const cards = chief_seat_cards(group_)
+        expect(cards[1].action).toBe('waiting')
+        expect(cards[2].action).toBe('none')
+    })
+
+    test('the tribe chief appoints open seats, changes filled ones and sees offers', () => {
+        const cards = chief_seat_cards(seats({ can_seat_chief: true }))
+        expect(cards.map((card) => card.action)).toEqual(['change', 'appoint', 'appoint'])
+        expect(cards[1].offer_count).toBe(1)
+    })
+
+    test('a hidden roster leaves out seated chiefs it does not name', () => {
+        const group_ = seats({ is_member: true })
+        group_.chiefs[0].chief = null
+        expect(chief_seat_cards(group_).map((card) => card.label)).toEqual(['EUTZ', 'AUTZ'])
+    })
+})
+
+describe('chief_notice_labels', () => {
+    test('members are told which timezones are open', () => {
+        expect(chief_notice_labels(seats({ is_member: true }))).toEqual(['EUTZ', 'AUTZ'])
+    })
+
+    test('nobody else sees the notice', () => {
+        expect(chief_notice_labels(seats())).toBeNull()
+        expect(chief_notice_labels(null)).toBeNull()
+    })
+
+    test('no notice once every seat is filled', () => {
+        const full = seats({ is_member: true })
+        full.chiefs = full.chiefs.map((seat) => ({ ...seat, chief: jarek, is_open: false }))
+        expect(chief_notice_labels(full)).toBeNull()
+    })
+
+    test('a seat the member already offered for drops out of the notice', () => {
+        const offered = seats({ is_member: true })
+        offered.chiefs = offered.chiefs.map((seat) => ({ ...seat, has_volunteered: seat.region === 'EU' }))
+        expect(chief_notice_labels(offered)).toEqual(['AUTZ'])
     })
 })

@@ -1,4 +1,5 @@
-"""Chief volunteers: pilots offer to lead an open seat; the executor decides."""
+"""Chief volunteers: pilots offer to lead an open seat (and may withdraw);
+the executor decides."""
 
 from ninja import Router
 
@@ -15,6 +16,9 @@ from tribes.endpoints.chief_volunteers.post_discord_appoint import (
 from tribes.endpoints.chief_volunteers.post_discord_decline import (
     router as post_discord_decline_router,
 )
+from tribes.endpoints.chief_volunteers.post_withdraw import (
+    router as post_withdraw_router,
+)
 from tribes.endpoints.chief_volunteers.seat_volunteers import (
     GET_ROUTE_SPEC,
     PATH as SEAT_PATH,
@@ -30,6 +34,7 @@ router.add_router("", post_appoint_router)
 router.add_router("", post_decline_router)
 router.add_router("", post_discord_appoint_router)
 router.add_router("", post_discord_decline_router)
+router.add_router("", post_withdraw_router)
 router.get(SEAT_PATH, **GET_ROUTE_SPEC)(get_chief_volunteers)
 router.post(SEAT_PATH, **POST_ROUTE_SPEC)(post_chief_volunteer)
 

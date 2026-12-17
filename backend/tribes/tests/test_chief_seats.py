@@ -7,6 +7,7 @@ fill or empty any seat.
 """
 
 import importlib
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
@@ -40,6 +41,7 @@ from tribes.models import (
     TribeChiefVolunteer,
     TribeGroup,
     TribeGroupChief,
+    TribeGroupMembership,
 )
 
 EXECUTOR_CHARACTER_ID = 634915984
@@ -60,6 +62,18 @@ def setUpModule():
     django_signals.post_save.disconnect(
         group_post_save, sender=Group, dispatch_uid="group_post_save"
     )
+
+
+def _veteran(user, *groups, days=40):
+    """An active member of each group for ``days`` (chiefs need 30)."""
+    since = timezone.now() - timedelta(days=days)
+    for group in groups:
+        TribeGroupMembership.objects.create(
+            user=user,
+            tribe_group=group,
+            status=TribeGroupMembership.STATUS_ACTIVE,
+            approved_at=since,
+        )
 
 
 def _pilot(username, character_id, home=None):
@@ -127,6 +141,13 @@ class ChiefSeatTests(TestCase):
         TribeGroupChief.objects.create(
             tribe_group=self.group, region="EU", user=self.eu_chief
         )
+        for pilot in (
+            self.us_chief,
+            self.eu_chief,
+            self.au_pilot,
+            self.eu_pilot,
+        ):
+            _veteran(pilot, self.group)
 
     def _regions(self):
         return dict(
