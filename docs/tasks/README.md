@@ -48,6 +48,8 @@ The Tasks Settings tab is the old Manage hub (`/manage/` redirects there), plus 
 - **Automatic tasks** (`/tasks/settings/rules/`): turn a rule on or off and set its timers. Turning a rule off cancels its open tasks.
 - **Weekly DM** (`/tasks/settings/weekly/`): the day and hour the weekly list goes out.
 
+The **Tribes** screen (`/tasks/settings/tribes/`, People group, `tribes.structure.manage`) creates a tribe and lists the archived ones, each linking to its page to restore it.
+
 ## Discord messages
 
 Every task DM is **opt-in**. Discord and Eve mail start off for all three, and a pilot turns each on in **Tasks › Settings** (every pilot has the tab; managers also see the Manage screens below their own settings). The same switches show on Account › Notifications. `taskboard/messages.py` sends them through the notifications app (`notifications/types/tasks.py`):
