@@ -96,6 +96,8 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [operations/restore-runbook.md](operations/restore-runbook.md) | current | Step-by-step restore to an isolated instance, the dropped-table variant, validation checklist |
 | [operations/restore-drill.md](operations/restore-drill.md) | current | The monthly restore drill checklist |
 | [operations/reversibility.md](operations/reversibility.md) | current | What each production action takes to undo (read, re-sync, restore, never), and when a person has to approve; used by the `task-handoff` skill |
+| [operations/incident-response.md](operations/incident-response.md) | current | Incident response: severities, roles, the steps from noticing to review, and first moves for the incidents we expect |
+| [operations/disaster-recovery.md](operations/disaster-recovery.md) | current | Disaster recovery targets (proposed RPO and RTO per system), recovery order after losing the host, and the gaps to close |
 | [creators/official-accounts.md](creators/official-accounts.md) | current | Linking the alliance's own YouTube, Twitch and Reddit accounts (superusers, Django admin) |
 
 ## Desktop app

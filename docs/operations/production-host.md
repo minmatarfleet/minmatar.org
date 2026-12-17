@@ -17,7 +17,6 @@ Host-specific values (addresses, accounts, keys, firewall rules, bucket names) a
 | `voice-murmur`, `voice-auth` | Compose services | `voice.minmatar.org`, Mumble port 64738 | [mumble-architecture.md](../mumble-architecture.md) |
 | `metabase` | Compose service | `metabase.minmatar.org` through nginx (`127.0.0.1:3000`) | `docker-compose-prod.yml` |
 | MariaDB | Host system service, with ProxySQL in front | Host and Docker networks only, port 3306 | Host config; backups in [backups.md](backups.md) |
-| Plane | Separate Compose project (deprecated, being removed) | `issues.minmatar.org` | Not in this repository |
 | Amamake hub | Separate Node app run by systemd | `amamake.minmatar.org` | Not in this repository |
 
 Notes:
