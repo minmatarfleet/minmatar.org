@@ -25,7 +25,7 @@ export const YC128_12: NewsletterIssue = {
     share_image: `${IMG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
     period_label: 'December YC 128',
-    dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus open chief seats across the tribes.',
+    dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus 17 chief seats looking for pilots.',
     lead_video: {
         kicker: 'Watch first',
         title: 'The war town hall',
