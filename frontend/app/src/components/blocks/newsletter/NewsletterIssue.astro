@@ -5,8 +5,10 @@ const { translatePath } = i18n(Astro.url)
 import type {
     NewsletterIssue,
     NewsletterCta,
+    NewsletterFc,
     NewsletterFigure,
     NewsletterItem,
+    NewsletterRollupSection,
     NewsletterVideo,
 } from '@/data/newsletter/types'
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
@@ -35,6 +37,9 @@ type CtaLink = NewsletterCta['links'][number]
 const cta_links = (cta?: NewsletterCta): CtaLink[] => cta?.links ?? []
 const figure_list = (figures?: NewsletterFigure[]): NewsletterFigure[] => figures ?? []
 const item_list = (items?: NewsletterItem[]): NewsletterItem[] => items ?? []
+/** The FC list as groups: the section's own groups, or one untitled group of every FC. */
+const fc_groups = (section: NewsletterRollupSection): { title?: string; fcs: NewsletterFc[] }[] =>
+    section.fc_groups?.filter((group) => group.fcs.length > 0) ?? [{ fcs: section.fcs ?? [] }]
 // Portrait screenshots get a narrower column so one image doesn't fill the screen.
 const is_tall = (figure: NewsletterFigure): boolean => figure.height > figure.width * 1.05
 
@@ -233,17 +238,22 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     )}
                 </ol>
                 <h3 class="[ nl-h3 ]">{section.fcs_title}</h3>
-                <ul class="[ nl-fcs ]">
-                    {section.fcs.map((fc) =>
-                        <li class:list={['[ nl-fc ]', { 'nl-fc--new': fc.first_fleets }]}>
-                            <img src={get_player_icon(fc.character_id, 64)} width="44" height="44" alt="" loading="lazy" />
-                            <div>
-                                <b>{fc.character_name}</b>
-                                <span>{fc.fleets} {fc.fleets === 1 ? 'fleet' : 'fleets'}{fc.first_fleets && <> · <span class="[ nl-fc__new ]">{fc.fleets === 1 ? 'first fleet' : 'first fleets'}</span></>}</span>
-                            </div>
-                        </li>
-                    )}
-                </ul>
+                {fc_groups(section).map((group) =>
+                    <div class="[ nl-fc-group ]">
+                        {group.title && <h4 class="[ nl-fc-group__title ]">{group.title}</h4>}
+                        <ul class="[ nl-fcs ]">
+                            {group.fcs.map((fc) =>
+                                <li class:list={['[ nl-fc ]', { 'nl-fc--new': fc.first_fleets }]}>
+                                    <img src={get_player_icon(fc.character_id, 64)} width="44" height="44" alt="" loading="lazy" />
+                                    <div>
+                                        <b>{fc.character_name}</b>
+                                        <span>{fc.fleets} {fc.fleets === 1 ? 'fleet' : 'fleets'}{fc.first_fleets && <> · <span class="[ nl-fc__new ]">{fc.fleets === 1 ? 'first fleet' : 'first fleets'}</span></>}</span>
+                                    </div>
+                                </li>
+                            )}
+                        </ul>
+                    </div>
+                )}
                 {section.welcome &&
                     <p class="[ nl-callout ]"><span class="[ nl-callout__tag ]">{section.welcome.tag}</span><span set:html={section.welcome.text} /></p>
                 }
@@ -282,6 +292,37 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     </div>
                 </Flexblock>
             </div>
+        )}
+
+        {section.kind === 'features' && (
+            <Flexblock gap="var(--space-m)">
+                {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
+                <div class="[ nl-feature-blocks ]">
+                    {section.blocks.map((block) =>
+                        <div class="[ nl-panel nl-feature-block ]">
+                            <Flexblock gap="var(--space-3xs)">
+                                <span class="[ nl-kicker ]">{block.kicker}</span>
+                                <h3 class="[ nl-h3 ]">{block.title}</h3>
+                            </Flexblock>
+                            <ul class="[ nl-hits ]">
+                                {block.items.map((item) =>
+                                    <li>
+                                        <b>{item.title}</b>
+                                        <span set:html={item.text} />
+                                    </li>
+                                )}
+                            </ul>
+                            {block.cta &&
+                                <div class="[ nl-cta ]">
+                                    {cta_links(block.cta).map((link) =>
+                                        <Button href={resolve_href(link.href)} new_tab={is_external(link.href)} size="sm" color={link.secondary ? 'transparent' : 'fleet-red'} class={link.secondary ? 'nl-btn--secondary' : undefined}>{link.label}</Button>
+                                    )}
+                                </div>
+                            }
+                        </div>
+                    )}
+                </div>
+            </Flexblock>
         )}
 
         {section.kind === 'hits' && (
@@ -597,6 +638,16 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         border-top: 2px solid var(--border-color-hover);
     }
 
+    .nl-feature-blocks {
+        display: grid;
+        gap: var(--space-s);
+    }
+
+    .nl-feature-block.nl-panel {
+        max-width: none;
+        gap: var(--space-2xs);
+    }
+
     .nl-panel {
         display: grid;
         gap: var(--space-xs);
@@ -638,6 +689,18 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     }
 
     .nl-pilot,
+    .nl-fc-group + .nl-fc-group {
+        margin-top: var(--space-s);
+    }
+
+    .nl-fc-group__title {
+        margin: 0 0 var(--space-2xs);
+        font-size: var(--step--1);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
     .nl-fc {
         display: flex;
         align-items: center;

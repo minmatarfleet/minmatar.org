@@ -101,6 +101,12 @@ export interface NewsletterFc {
     first_fleets: boolean
 }
 
+/** FCs who led one kind of fleet, e.g. strategic fleets or a tribe's fleets. */
+export interface NewsletterFcGroup {
+    title: string
+    fcs: NewsletterFc[]
+}
+
 export interface NewsletterOrder {
     /** One ship line of an industry order. */
     type_id: number
@@ -158,7 +164,9 @@ export interface NewsletterRollupSection extends NewsletterSectionBase {
     nights_title: string
     nights: NewsletterNight[]
     fcs_title: string
-    fcs: NewsletterFc[]
+    /** One list of FCs, or `fc_groups` to list them by the kind of fleet they led. */
+    fcs?: NewsletterFc[]
+    fc_groups?: NewsletterFcGroup[]
     welcome?: NewsletterCallout
     cta?: NewsletterCta
 }
@@ -195,8 +203,24 @@ export interface NewsletterRolesSection extends NewsletterSectionBase {
     cta?: NewsletterCta
 }
 
+/** One feature inside a features section: a subheading, a few briefs and a button. */
+export interface NewsletterFeatureBlock {
+    kicker: string
+    title: string
+    items: NewsletterItem[]
+    cta?: NewsletterCta
+}
+
+/** Every new feature in one contained section, so the issue doesn't run on as one section per feature. */
+export interface NewsletterFeaturesSection extends NewsletterSectionBase {
+    kind: 'features'
+    lede?: string
+    blocks: NewsletterFeatureBlock[]
+}
+
 export type NewsletterSection =
     | NewsletterRolesSection
+    | NewsletterFeaturesSection
     | NewsletterFeatureSection
     | NewsletterHitsSection
     | NewsletterRollupSection
