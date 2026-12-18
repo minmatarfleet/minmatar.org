@@ -1,5 +1,4 @@
 import type {
-    PublishingApprovalItem,
     PublishingCopy,
     PublishingDone,
     PublishingSetup,
@@ -47,12 +46,6 @@ export async function get_my_submissions(access_token: string) {
     })
 }
 
-export async function get_approvals(access_token: string) {
-    return await api_request<PublishingApprovalItem[]>(`${API_ENDPOINT}/approvals`, {
-        token: access_token,
-    })
-}
-
 export async function get_stories(access_token: string) {
     return await api_request<PublishingStory[]>(`${API_ENDPOINT}/stories`, {
         token: access_token,
@@ -90,7 +83,7 @@ export async function get_out(access_token: string) {
     })
 }
 
-export type ApprovalAction = 'approve' | 'deny' | 'make-public' | 'discard' | 'retry' | 'posted'
+export type ApprovalAction = 'make-public' | 'discard' | 'retry' | 'posted'
 
 export type PublishingPlatform = 'youtube' | 'instagram' | 'tiktok'
 

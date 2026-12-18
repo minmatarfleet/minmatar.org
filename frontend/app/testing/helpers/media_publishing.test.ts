@@ -61,3 +61,17 @@ describe('publishing helpers', () => {
         expect(body.channels).toEqual([])
     })
 })
+
+describe('shorts', () => {
+    test('a Short is one vertical video of 300 MB at most, for Instagram Reels', async () => {
+        const { file_problem } = await import('@helpers/media_upload')
+        expect(file_problem('short', [{ type: 'video/mp4', size: 300 * 1024 ** 2 }])).toBe('')
+        expect(file_problem('short', [{ type: 'video/mp4', size: 301 * 1024 ** 2 }])).toBe('size')
+        expect(file_problem('short', [{ type: 'image/png', size: 10 }])).toBe('type')
+        expect(file_problem('clip', [{ type: 'video/mp4', size: 400 * 1024 ** 2 }])).toBe('')
+    })
+
+    test('a Reel is an Instagram channel', () => {
+        expect(kind_platform('reel')).toBe('instagram')
+    })
+})

@@ -14,7 +14,6 @@ vi.mock('@helpers/request_user', () => ({ get_request_user: () => ({ auth_token:
 import {
     create_submission,
     decide_submission,
-    get_approvals,
     get_my_submissions,
     get_publishing_setup,
     get_publishing_status,
@@ -46,8 +45,7 @@ describe('publishing API helpers', () => {
             [() => create_submission('token', { kind: 'video' } as never), '/api/publishing/submissions', 'POST', { kind: 'video' }],
             [() => mark_uploaded('token', 4), '/api/publishing/submissions/4/uploaded', 'POST'],
             [() => get_my_submissions('token'), '/api/publishing/submissions/mine', undefined],
-            [() => get_approvals('token'), '/api/publishing/approvals', undefined],
-            [() => decide_submission('token', 5, 'deny', { note: 'Too dark' }), '/api/publishing/submissions/5/deny', 'POST', { note: 'Too dark' }],
+            [() => decide_submission('token', 5, 'discard', { note: 'Too dark' }), '/api/publishing/submissions/5/discard', 'POST', { note: 'Too dark' }],
             [() => get_publishing_setup('token'), '/api/publishing/setup', undefined],
             [() => test_setup_step('token', 'b2 storage'), '/api/publishing/setup/test/b2%20storage', 'POST'],
             [() => save_publishing_channels('token', '1', '2', '3'), '/api/publishing/setup/discord', 'PUT', { youtube_channel_id: '1', instagram_channel_id: '2', tiktok_channel_id: '3', news_channel_id: null }],

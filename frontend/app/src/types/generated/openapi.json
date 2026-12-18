@@ -58450,6 +58450,17 @@
             "title": "Screenshots Closed",
             "type": "string"
           },
+          "short_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Short Channels",
+            "type": "array"
+          },
+          "short_closed": {
+            "title": "Short Closed",
+            "type": "string"
+          },
           "terms_text": {
             "title": "Terms Text",
             "type": "string"
@@ -58473,6 +58484,8 @@
           "video_closed",
           "screenshots_closed",
           "clip_closed",
+          "short_closed",
+          "short_channels",
           "daily_limit",
           "used_today",
           "credit_name",

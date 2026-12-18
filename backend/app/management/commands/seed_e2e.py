@@ -379,8 +379,8 @@ def seed_capital_intel():
 
 
 def seed_media():
-    """Stories on /media/approvals/: one waiting for approval (a TikTok clip
-    and a Discord #news post, proposed for two days from now), and two
+    """Stories on /media/approvals/: one waiting for approval (a TikTok clip,
+    an Instagram Reel and a Discord #news post, proposed for two days from now), and two
     approved clips in the TikTok drafts waiting for their post's link.
     Agent drafts (no submitter), so marking one posted sends no Discord DM
     in the stack."""
@@ -414,6 +414,16 @@ def seed_media():
         credit_name="Member Pilot",
         music="eve",
         fit_line="Fits: TikTok clip, 1080p60, 0:42.",
+        status=SubmissionStatus.WAITING,
+    )
+    Submission.objects.create(
+        story=story,
+        kind=SubmissionKind.REEL,
+        source=SubmissionSource.AGENT,
+        caption="Rifter knife fight in Amamake",
+        credit_name="Member Pilot",
+        music="eve",
+        fit_line="Fits: Instagram Reel, 1080p60, 0:42.",
         status=SubmissionStatus.WAITING,
     )
     for caption in ("Slasher kites a Punisher", "Wolf solo in Huola"):

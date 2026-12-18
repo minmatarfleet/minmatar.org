@@ -43,6 +43,8 @@ Rules:
 - **DMs are paced cluster-wide**: a Redis token bucket at `NOTIFICATIONS_DISCORD_DM_RATE_PER_SECOND` (2 tokens a second by default), and a DM costs 2 (open the channel, then send), so about one DM a second. A fan-out spaces its sends with `paced_spacing` in `backend/notifications/rate_limit.py`. 500 DMs take about 12 minutes; say so in the design.
 - **Post once; don't edit in a loop.** Editing a message on every poll spends a per-channel limit and gets the bot throttled. Intel and capital pings post once and are never edited. Intel task posts (`backend/intel/tasks.py`) are edited when one of their tasks changes status. A first post is retried by the 15-minute lapse run only after a failure that created no message (429, 503, connection never made), while the batch has an open task.
 - **Application stall nudges** (`backend/applications/nudges.py`, [stall-nudges.md](../applications/stall-nudges.md)) read two endpoints per pending application thread each hour (about 15 threads, 30 reads) and post at most one message per thread per run, each step once per quiet stretch.
+- **Publishing #news posts** (#3654): one channel post per approved story, sent by `publish_due` through the outbox
+  at the story's time, never edited. With no #news channel set it isn't sent, and approvers are told once.
 - **Role changes are per member.** Syncing a role across 1,000 members is 1,000 calls; run it as a paced task, never in a request.
 
 ## zKillboard
@@ -78,7 +80,9 @@ Rules:
 - **Instagram API** (Unified login, Graph API on `graph.facebook.com`): 50 or 100 posts a day per account (Meta's page
   gives both [verify]; a carousel counts as one). Containers expire after 24 hours; the site treats them as expired at
   23 and makes new ones. The business system user token has no refresh and usually no end date;
-  `refresh_instagram_token` checks it weekly (one call) and warns 14 days before any end date.
+  `refresh_instagram_token` checks it weekly (one call) and warns 14 days before any end date. A Reel (`media_type`
+  `REELS`, from a signed link to the file) is one post: Instagram fetches the video itself (at most 300 MB, 15 minutes,
+  1920 px wide, AAC audio), and the reconciler publishes the container once its `status_code` is `FINISHED`.
 - **TikTok Content Posting API** (draft uploads, scope `video.upload`, needs TikTok's app review but not the
   direct-post audit): at most 5 unposted drafts per account in any 24 hours (`spam_risk_too_many_pending_share`; the
   upload waits and the reconciler tries again), 6 upload starts and 30 status checks a minute per token. Chunks are 5
@@ -86,7 +90,10 @@ Rules:
   most 500 MB in one run, and checks status once per clip every 10 minutes. Access tokens last hours and refresh
   tokens about a year (TikTok's page gives 2 hours and 180 days in prose and 24 hours and 365 days in its examples
   [verify]); the site reads both from each answer. A refresh issues a new refresh token and ends the old one, so it
-  runs under a row lock.
+  runs under a row lock. Scheduled clips start uploading at their slot, so several on one slot can meet the 5-drafts
+  limit; they wait and the reconciler retries.
+- **Scheduled posts** (`publish_due`, every 5 minutes): a few small indexed queries a run and one row lock per post
+  that is due. A video with a slot uploads at approval and goes public at its time with one 50-unit update.
 - **Host bandwidth and disk**: a 5 GB video is streamed in ranges (never written whole to disk), so the media worker's
   memory stays flat; the host's upload speed sets how long a big upload takes.
 

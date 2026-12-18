@@ -623,3 +623,172 @@ class StoryEndpointTests(StoryTestMixin, TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["news_discord_channel_id"], "777")
+
+
+class ReviewFixTests(StoryTestMixin, TestCase):
+    """What the reviews of #3654 found: races at the slot, the #news post
+    with no channel, the schedule's out marks, stories that never close."""
+
+    def _approve(self, **over):
+        stories.approve(self.story.pk, self.superuser, self.payload(**over))
+
+    def _later(self):
+        return timezone.now() + SOON + timedelta(minutes=1)
+
+    def test_a_post_moved_after_publish_due_read_it_waits(self):
+        self._approve()
+        later = self._later()
+        with mock.patch("publishing.stories.timezone.now", return_value=later):
+            due = list(stories.due_submissions(later))
+        self.assertIn(self.shots.pk, due)
+        stories.move(
+            self.story.pk, self.superuser, timezone.now() + timedelta(days=2)
+        )
+        with mock.patch(
+            "publishing.stories.timezone.now", return_value=later
+        ), mock.patch.object(tasks.post_instagram, "apply_async") as post:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertFalse(stories.start_due_submission(self.shots.pk))
+        post.assert_not_called()
+
+    def test_a_video_pulled_back_after_publish_due_read_it_stays_private(self):
+        self._approve()
+        YouTubePost.objects.update(status=YouTubeStatus.PRIVATE)
+        Submission.objects.filter(pk=self.video.pk).update(
+            status=SubmissionStatus.PRIVATE
+        )
+        stories.pull_back(self.story.pk, self.superuser)
+        with mock.patch(
+            "publishing.stories.timezone.now", return_value=self._later()
+        ):
+            self.assertFalse(stories.start_due_video(self.video.pk))
+        self.video.refresh_from_db()
+        self.assertEqual(self.video.status, SubmissionStatus.PRIVATE)
+
+    def test_a_pulled_back_news_post_isnt_sent(self):
+        self._approve()
+        stories.pull_back(self.story.pk, self.superuser)
+        with mock.patch(
+            "publishing.stories.timezone.now", return_value=self._later()
+        ), mock.patch("discord.outbox.queue_channel_message") as news:
+            self.assertFalse(stories.send_due_discord(self.story.pk))
+        news.assert_not_called()
+
+    def test_no_news_channel_tells_approvers_and_doesnt_mark_it_sent(self):
+        self._approve()
+        PublishingSettings.objects.update(news_discord_channel_id="")
+        with mock.patch(
+            "publishing.stories.timezone.now", return_value=self._later()
+        ), mock.patch(
+            "discord.outbox.queue_channel_message"
+        ) as news, mock.patch.object(
+            service, "tell_approvers"
+        ) as told:
+            self.assertFalse(stories.send_due_discord(self.story.pk))
+        news.assert_not_called()
+        told.assert_called_once()
+        self.story.refresh_from_db()
+        self.assertIsNone(self.story.discord_sent_at)
+        self.assertIsNone(self.story.discord_scheduled_for)
+
+    def test_a_failed_scheduled_make_public_waits_instead_of_looping(self):
+        self._approve()
+        post = YouTubePost.objects.get(submission=self.video)
+        post.status = YouTubeStatus.PRIVATE
+        post.video_id = "abc"
+        post.save()
+        Submission.objects.filter(pk=self.video.pk).update(
+            status=SubmissionStatus.PUBLISHING
+        )
+        with mock.patch(
+            "publishing.tasks.youtube.make_public",
+            side_effect=tasks.youtube.YouTubeError("quota"),
+        ), mock.patch.object(service, "tell_approvers"):
+            self.assertEqual(tasks.make_youtube_public(self.video.pk), "error")
+        post.refresh_from_db()
+        self.assertIsNone(post.publish_at)
+        self.assertEqual(
+            list(stories.due_videos(timezone.now() + timedelta(days=9))), []
+        )
+
+    def test_the_schedule_marks_out_only_what_went_out(self):
+        clip = self.channel(SubmissionKind.CLIP, caption="Cope")
+        when = timezone.now() + timedelta(hours=1)
+        Submission.objects.filter(pk=clip.pk).update(
+            status=SubmissionStatus.DRAFTED, scheduled_for=when
+        )
+        self.story.status = StoryStatus.APPROVED
+        self.story.discord_text = ""
+        self.story.save()
+        week = stories.schedule(stories.week_start(when.date()))
+        entries = [e for d in week["days"] for e in d["entries"]]
+        self.assertEqual(len(entries), 1)
+        self.assertFalse(entries[0]["out"])
+        self.assertFalse(entries[0]["can_move"])
+
+    def test_pull_back_with_discord_left_out_doesnt_reopen_an_empty_story(
+        self,
+    ):
+        channels = [
+            {"id": self.video.pk, "include": False},
+            {"id": self.shots.pk, "include": True, "caption": "Out."},
+        ]
+        self._approve(channels=channels, discord={"include": False})
+        Submission.objects.filter(pk=self.shots.pk).update(
+            status=SubmissionStatus.PUBLISHED
+        )
+        with self.assertRaises(service.SubmissionError):
+            stories.pull_back(self.story.pk, self.superuser)
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, StoryStatus.APPROVED)
+
+    def test_denying_the_last_channel_closes_the_story(self):
+        self.story.discord_text = ""
+        self.story.save()
+        service.deny(self.video.pk, self.superuser, "No")
+        stories.settle(self.story.pk)
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, StoryStatus.OPEN)
+        service.deny(self.shots.pk, self.superuser, "No")
+        stories.settle(self.story.pk)
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, StoryStatus.SENT_BACK)
+
+    def test_auto_deny_closes_the_story_and_stale_news_only_stories(self):
+        old = timezone.now() - timedelta(days=31)
+        Submission.objects.filter(story=self.story).update(created_at=old)
+        Story.objects.filter(pk=self.story.pk).update(created_at=old)
+        news_only = Story.objects.create(
+            title="News only", discord_text="Hello", created_by=self.superuser
+        )
+        Story.objects.filter(pk=news_only.pk).update(created_at=old)
+        with mock.patch.object(service, "tell_submitter"):
+            tasks.auto_deny_stale()
+        self.story.refresh_from_db()
+        news_only.refresh_from_db()
+        self.assertEqual(self.story.status, StoryStatus.SENT_BACK)
+        self.assertEqual(news_only.status, StoryStatus.SENT_BACK)
+        self.assertEqual(stories.queue(), [])
+
+    def test_a_submission_made_without_a_story_reaches_the_queue(self):
+        orphan = Submission.objects.create(
+            kind=SubmissionKind.SCREENSHOTS,
+            source=SubmissionSource.MEMBER,
+            submitter=self.superuser,
+            status=SubmissionStatus.WAITING,
+            caption="Made by the old code",
+        )
+        with mock.patch.object(tasks.post_instagram, "apply_async"):
+            tasks.publish_due()
+        orphan.refresh_from_db()
+        self.assertIsNotNone(orphan.story)
+        self.assertEqual(orphan.story.status, StoryStatus.OPEN)
+        self.assertIn(
+            orphan.story_id, [story["id"] for story in stories.queue()]
+        )
+
+    def test_the_queue_skips_a_story_with_a_channel_still_checking(self):
+        Submission.objects.filter(pk=self.shots.pk).update(
+            status=SubmissionStatus.CHECKING
+        )
+        self.assertEqual(stories.queue(), [])

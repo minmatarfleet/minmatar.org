@@ -13,6 +13,7 @@ from datetime import date, datetime, time, timedelta, timezone as dt_timezone
 
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
 
 from publishing import service
@@ -294,14 +295,127 @@ def pull_back(story_id: int, user: User) -> Story:
     YouTubePost.objects.filter(submission__story=story).exclude(
         status__in=[YouTubeStatus.PUBLIC, YouTubeStatus.DISCARDED]
     ).update(publish_at=None)
-    if not story.discord_sent_at:
+    discord_pending = bool(
+        story.discord_scheduled_for and not story.discord_sent_at
+    )
+    if discord_pending:
         story.discord_scheduled_for = None
-    if reopened or (story.discord_text and not story.discord_sent_at):
+    if reopened or discord_pending:
         story.status = StoryStatus.OPEN
     story.private_first = True
     story.human_touches += 1
     story.save()
     return story
+
+
+# Keeping a story's status in step ------------------------------------------
+
+DECIDED = (
+    SubmissionStatus.SCHEDULED,
+    SubmissionStatus.PUBLISHING,
+    SubmissionStatus.PRIVATE,
+    SubmissionStatus.DRAFTED,
+    SubmissionStatus.PUBLISHED,
+)
+UNDECIDED = (
+    SubmissionStatus.UPLOADING,
+    SubmissionStatus.CHECKING,
+    SubmissionStatus.WAITING,
+)
+CLOSED_NOTE = "Closed: nothing in it was approved."
+
+
+def settle(story_id: int | None) -> None:
+    """After a decision on one channel outside a story approval (the
+    per-submission endpoints, auto-deny): once no channel waits, the story
+    is approved when any channel was, else closed."""
+    if not story_id:
+        return
+    with transaction.atomic():
+        story = (
+            Story.objects.select_for_update()
+            .filter(pk=story_id, status=StoryStatus.OPEN)
+            .first()
+        )
+        if story is None:
+            return
+        statuses = set(story.submissions.values_list("status", flat=True))
+        if not statuses or statuses & set(UNDECIDED):
+            return
+        now = timezone.now()
+        if statuses & set(DECIDED):
+            story.status = StoryStatus.APPROVED
+            decided = (
+                story.submissions.filter(status__in=DECIDED)
+                .exclude(decided_by=None)
+                .order_by("-decided_at")
+                .first()
+            )
+            story.approved_by = decided.decided_by if decided else None
+            story.approved_at = now
+        else:
+            story.status = StoryStatus.SENT_BACK
+            story.sent_back_note = CLOSED_NOTE
+            story.sent_back_at = now
+        story.save()
+
+
+def close_stale(before: datetime) -> int:
+    """Close open stories older than `before` that have nothing left to
+    decide (a #news-only story nobody approved, every channel failed its
+    check), so the queue doesn't keep them forever."""
+    stale = (
+        Story.objects.filter(status=StoryStatus.OPEN, created_at__lt=before)
+        .exclude(submissions__status__in=UNDECIDED)
+        .distinct()
+    )
+    return stale.update(
+        status=StoryStatus.SENT_BACK,
+        sent_back_note=CLOSED_NOTE,
+        sent_back_at=timezone.now(),
+    )
+
+
+def adopt_orphans() -> int:
+    """Give a story to each submission made without one (by the code
+    still serving while migration 0004 ran), so it reaches the queue."""
+    adopted = 0
+    for submission in Submission.objects.filter(story__isnull=True)[:200]:
+        with transaction.atomic():
+            locked = (
+                Submission.objects.select_for_update()
+                .filter(pk=submission.pk, story__isnull=True)
+                .first()
+            )
+            if locked is None:
+                continue
+            # As migration 0004 maps them.
+            decided = locked.status in DECIDED + (
+                SubmissionStatus.DISCARDED,
+                SubmissionStatus.FAILED,
+            )
+            story = Story.objects.create(
+                title=(
+                    locked.title
+                    or str(locked.caption)[:80]
+                    or f"Submission {locked.pk}"
+                )[:200],
+                source=locked.source,
+                created_by=locked.submitter,
+                agent_key=locked.agent_key,
+                status=StoryStatus.APPROVED if decided else StoryStatus.OPEN,
+                approved_by=locked.decided_by if decided else None,
+                approved_at=locked.decided_at if decided else None,
+            )
+            locked.story = story
+            locked.save(update_fields=["story", "updated_at"])
+            if locked.status in (
+                SubmissionStatus.DENIED,
+                SubmissionStatus.FAILED_CHECK,
+            ):
+                settle(story.pk)
+            adopted += 1
+    return adopted
 
 
 # Due work (publish_due) -------------------------------------------------------
@@ -338,7 +452,11 @@ def start_due_submission(submission_id: int) -> bool:
 
     submission = (
         Submission.objects.select_for_update()
-        .filter(pk=submission_id, status=SubmissionStatus.SCHEDULED)
+        .filter(
+            pk=submission_id,
+            status=SubmissionStatus.SCHEDULED,
+            scheduled_for__lte=timezone.now(),
+        )
         .first()
     )
     if submission is None:
@@ -363,7 +481,11 @@ def start_due_video(submission_id: int) -> bool:
 
     submission = (
         Submission.objects.select_for_update()
-        .filter(pk=submission_id, status=SubmissionStatus.PRIVATE)
+        .filter(
+            pk=submission_id,
+            status=SubmissionStatus.PRIVATE,
+            youtube_post__publish_at__lte=timezone.now(),
+        )
         .first()
     )
     if submission is None:
@@ -385,16 +507,31 @@ def send_due_discord(story_id: int) -> bool:
 
     story = (
         Story.objects.select_for_update()
-        .filter(pk=story_id, discord_sent_at__isnull=True)
+        .filter(
+            pk=story_id,
+            status=StoryStatus.APPROVED,
+            discord_sent_at__isnull=True,
+            discord_scheduled_for__lte=timezone.now(),
+        )
         .first()
     )
     if story is None or not story.discord_text:
         return False
     channel = PublishingSettings.get().news_discord_channel_id.strip()
+    if not channel:
+        # The #news channel was cleared after approval: don't mark it sent.
+        # Clear the slot so it isn't picked up every run, and say so once.
+        story.discord_scheduled_for = None
+        story.save(update_fields=["discord_scheduled_for", "updated_at"])
+        service.tell_approvers(
+            "A #news post wasn't sent",
+            f"“{story.title}” didn't go to Discord: no #news channel is set "
+            "up. Set one on the setup page, then post it by hand.",
+            key=f"publishing:news-unset:{story.pk}",
+        )
+        return False
     story.discord_sent_at = timezone.now()
     story.save(update_fields=["discord_sent_at", "updated_at"])
-    if not channel:
-        return False
     queue_channel_message(
         channel,
         message=story.discord_text,
@@ -468,18 +605,23 @@ def queue() -> list[dict]:
 
     bucket = storage.storage() if storage.configured() else None
     settings_row = PublishingSettings.get()
-    found = []
-    for story in _with_channels(
-        Story.objects.filter(status=StoryStatus.OPEN).order_by(
-            "created_at", "id"
+    channels = Submission.objects.filter(story=OuterRef("pk"))
+    ready = (
+        Story.objects.filter(status=StoryStatus.OPEN)
+        .filter(
+            Exists(channels.filter(status=SubmissionStatus.WAITING))
+            | ~Q(discord_text="")
         )
-    ):
-        subs = list(story.submissions.all())
-        if any(s.status in BUSY for s in subs):
-            continue
-        waiting = [s for s in subs if s.status == SubmissionStatus.WAITING]
-        if not waiting and not story.discord_text:
-            continue
+        .exclude(Exists(channels.filter(status__in=BUSY)))
+        .order_by("created_at", "id")[:50]
+    )
+    found = []
+    for story in _with_channels(ready):
+        waiting = [
+            s
+            for s in story.submissions.all()
+            if s.status == SubmissionStatus.WAITING
+        ]
         found.append(
             {
                 **_story_head(story),
@@ -489,8 +631,6 @@ def queue() -> list[dict]:
                 ],
             }
         )
-        if len(found) >= 50:
-            break
     return found
 
 
@@ -509,7 +649,13 @@ def schedule(start: date) -> dict:
     last = first + timedelta(days=7)
     entries: dict[tuple[int, date], dict] = {}
 
-    def add(story: Story, platform: str, when: datetime, is_out: bool):
+    def add(
+        story: Story,
+        platform: str,
+        when: datetime,
+        is_out: bool,
+        movable: bool,
+    ):
         key = (story.pk, when.date())
         entry = entries.setdefault(
             key,
@@ -527,12 +673,13 @@ def schedule(start: date) -> dict:
         if platform not in entry["platforms"]:
             entry["platforms"].append(platform)
         entry["out"] = entry["out"] and is_out
-        entry["can_move"] = entry["can_move"] or not is_out
+        entry["can_move"] = entry["can_move"] or movable
 
     platform_of = {
         SubmissionKind.VIDEO: "youtube",
         SubmissionKind.SCREENSHOTS: "instagram",
         SubmissionKind.CLIP: "tiktok",
+        SubmissionKind.REEL: "instagram",
     }
     for submission in Submission.objects.select_related(
         "story", "youtube_post"
@@ -548,14 +695,21 @@ def schedule(start: date) -> dict:
             SubmissionStatus.PUBLISHED,
         ),
     ):
-        when = _channel_time(submission) or submission.scheduled_for
+        # Bucket by the slot the filter matched, so a row never lands
+        # outside the week it was found in.
         post = getattr(submission, "youtube_post", None)
-        pending = submission.status == SubmissionStatus.SCHEDULED or (
+        movable = submission.status == SubmissionStatus.SCHEDULED or (
             post is not None
             and post.publish_at is not None
             and post.status != YouTubeStatus.PUBLIC
         )
-        add(submission.story, platform_of[submission.kind], when, not pending)
+        add(
+            submission.story,
+            platform_of[submission.kind],
+            submission.scheduled_for,
+            submission.status == SubmissionStatus.PUBLISHED,
+            movable,
+        )
     for story in Story.objects.filter(
         status=StoryStatus.APPROVED,
         discord_scheduled_for__gte=first,
@@ -566,6 +720,7 @@ def schedule(start: date) -> dict:
             "discord",
             story.discord_scheduled_for,
             story.discord_sent_at is not None,
+            story.discord_sent_at is None,
         )
     rows = list(entries.values())
     for post in (
@@ -605,6 +760,7 @@ def _channel_link(submission: Submission) -> dict:
         SubmissionKind.VIDEO: "youtube",
         SubmissionKind.SCREENSHOTS: "instagram",
         SubmissionKind.CLIP: "tiktok",
+        SubmissionKind.REEL: "instagram",
     }[submission.kind]
     return {
         "platform": platform,

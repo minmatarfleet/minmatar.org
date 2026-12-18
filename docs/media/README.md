@@ -1,4 +1,4 @@
-# Member media: videos to YouTube, screenshots to Instagram, clips to TikTok
+# Member media: videos and Shorts to YouTube, screenshots and Reels to Instagram, clips to TikTok
 
 Trusted members send finished videos, screenshots and vertical clips on the site. Each one is checked against the specs,
 can be reviewed by an agent, and is published only when a person approves it (a superuser or a Media Editor). Since
@@ -15,10 +15,23 @@ now.
 
 | Page | Who | What |
 | --- | --- | --- |
-| `/media/submit/` | `publishing.submit` (the Media Submitters group) | Choose video, TikTok clip or screenshots, fill in the details, tick the terms, and the browser uploads the files straight to the bucket with a progress bar |
+| `/media/submit/` | `publishing.submit` (the Media Submitters group) | Choose video, Short (YouTube Shorts, TikTok and Instagram Reels from one upload), TikTok clip or screenshots, fill in the details, tick the terms, and the browser uploads the files straight to the bucket with a progress bar |
 | `/media/submissions/` | The same | What you sent and where each one is: checking, waiting, denied with the note, published with the link |
 | `/media/approvals/` (Publishing) | `publishing.approve` (superusers and the Media Editors group) | Three tabs. **To approve**: the queue of stories and one story with every channel's version side by side: a switch to leave a channel out, its time (EVE time), its copy, the agent's review and Instagram link warnings; then Approve and schedule, or Send back with a note. **Schedule**: the week (EVE time) with each story's channels per day and the Reddit rotation; a story's slot can be moved (its channels keep their spacing) or pulled back to To approve until it goes out. **Out**: what needs a hand (Make public or Discard a private video, the TikTok drafts' caption to copy and Mark as posted, Try again) and what went out, with each channel's link and how many times a person had to step in. Also in the Manage hub under Content |
 | `/media/setup/` | `publishing.setup` (superusers) | The publishing setup: each step's state, Test buttons, Connect for YouTube, Instagram and TikTok, the Discord channels. Secrets are never shown or typed here |
+
+## Shorts
+
+A **Short** is one vertical 9:16 video of 3 seconds to 3 minutes, up to 300 MB, that goes out as a YouTube Short, a
+TikTok and an Instagram Reel. On `/media/submit/?kind=short` a member uploads it once with a YouTube title and a
+caption; the site makes one story with a channel for each platform that is linked (`video`, `clip` and `reel`), which
+share the file. Each channel gets its own spec check (`specs.check_video`, `check_clip`, `check_reel`), and the file is
+deleted only once no channel of the Short still needs it (`service.file_still_used`). It counts once against the daily
+limit. An agent drafts a Short as a story with three `draft_post` calls (kinds `video`, `clip` and `reel`) from the
+same link.
+
+A **Reel** (`SubmissionKind.REEL`) posts to Instagram as `media_type=REELS` from a signed link to the file, shared to
+the feed too. Instagram fetches it and the reconciler publishes it once the container is `FINISHED`.
 
 ## Stories
 
@@ -34,7 +47,12 @@ channels with `draft_post`; a member's upload gets a story of its own. `publishi
   drafts it again as a new story.
 - **Move** shifts every pending time by the same amount; **Pull back** returns what hasn't gone out to To approve.
 - `publish_due` (every 5 minutes) starts the scheduled channels whose time has come and sends the due Discord posts
-  through the outbox.
+  through the outbox. Each claim checks the time again under a row lock, so a story moved or pulled back just before
+  is left alone. A failed scheduled Make public clears the slot and waits for a person. It also gives a story to any
+  submission made without one (during the deploy).
+- **Closing:** a story whose channels were all decided one by one (Approve or Deny on one submission, the 30-day
+  auto-deny) is approved or closed with them (`stories.settle`); an open story older than 30 days with nothing left to
+  decide is closed (`close_stale`).
 
 `human_touches` counts each time a person had to do more than approve: an edit to the copy, a move, a pull back,
 Make public, Try again, Mark as posted. The Out tab shows it, so we can see whether the agents' drafts need less help.

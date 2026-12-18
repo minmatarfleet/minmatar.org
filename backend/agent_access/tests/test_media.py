@@ -300,7 +300,6 @@ class StoryToolTests(MediaToolReadAndRefusalTests):
         )
 
     def test_draft_story_then_a_channel_joins_it(self):
-
         result = self._draft_story()
         self.assertFalse(result["isError"], result)
         story_id = result["structuredContent"]["story_id"]
@@ -322,6 +321,19 @@ class StoryToolTests(MediaToolReadAndRefusalTests):
             )
         self.assertFalse(posted["isError"], posted)
         self.assertEqual(posted["structuredContent"]["story_id"], story_id)
+
+    def test_draft_story_has_a_daily_limit(self):
+        with mock.patch("publishing.service.AGENT_DRAFTS_PER_DAY", 2):
+            self.assertFalse(self._draft_story()["isError"])
+            self.assertFalse(self._draft_story()["isError"])
+            self.assertIn(
+                "Too many",
+                self._refused(
+                    "draft_story",
+                    title="Third",
+                    proposed_for="2099-01-02T13:00",
+                ),
+            )
 
     def test_draft_story_refuses_a_past_time_and_a_bad_link(self):
         self.assertIn(

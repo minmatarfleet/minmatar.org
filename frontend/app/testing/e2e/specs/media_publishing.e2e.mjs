@@ -4,6 +4,16 @@
 
 import { assert, test } from '../harness.mjs'
 
+// Before the send-back test, which empties the queue.
+for (const tab of ['approve', 'schedule', 'out']) {
+    test(`the ${tab} tab fits a phone`, async ({ visit }) => {
+        const { page } = await visit('admin', `/media/approvals/#${tab}`, { width: 'phone', expect_status: 200 })
+        await page.locator(`#publishing-panel-${tab} [id^="media-"]`).first().waitFor()
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        assert.ok(overflow <= 1, `the page scrolls sideways by ${overflow}px`)
+    })
+}
+
 test('a superuser sends a story back to its agent with a note', async ({ visit }) => {
     // Approving needs linked accounts and storage, which the stack doesn't
     // have; publishing.tests.test_stories covers approve and the schedule.
@@ -42,11 +52,9 @@ test('the submit page has a TikTok clip tab', async ({ visit }) => {
     await page.getByRole('link', { name: 'TikTok clip' }).waitFor()
 })
 
-for (const tab of ['approve', 'schedule', 'out']) {
-    test(`the ${tab} tab fits a phone`, async ({ visit }) => {
-        const { page } = await visit('admin', `/media/approvals/#${tab}`, { width: 'phone', expect_status: 200 })
-        await page.locator(`#publishing-panel-${tab} [id^="media-"]`).first().waitFor()
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-        assert.ok(overflow <= 1, `the page scrolls sideways by ${overflow}px`)
-    })
-}
+test('the submit page takes a Short for YouTube, TikTok and Reels', async ({ visit }) => {
+    // The stack links no platform, so the form says what is missing.
+    const { page } = await visit('admin', '/media/submit/?kind=short', { expect_status: 200 })
+    await page.getByRole('link', { name: 'Short', exact: true }).waitFor()
+    await page.getByText('Submissions are closed').waitFor()
+})

@@ -17,6 +17,13 @@ class SubmissionKind(models.TextChoices):
     VIDEO = "video", "Video (YouTube)"
     SCREENSHOTS = "screenshots", "Screenshots (Instagram)"
     CLIP = "clip", "Vertical clip (TikTok)"
+    REEL = "reel", "Vertical clip (Instagram Reels)"
+
+
+# One upload that goes out as a YouTube Short, a TikTok and a Reel (#3654).
+SHORT = "short"
+# Kinds whose file is one video.
+MOVING_KINDS = (SubmissionKind.VIDEO, SubmissionKind.CLIP, SubmissionKind.REEL)
 
 
 class SubmissionSource(models.TextChoices):

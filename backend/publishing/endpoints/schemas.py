@@ -112,6 +112,8 @@ class StatusOut(Schema):
     video_closed: str
     screenshots_closed: str
     clip_closed: str
+    short_closed: str
+    short_channels: List[str]
     daily_limit: int
     used_today: int
     credit_name: str

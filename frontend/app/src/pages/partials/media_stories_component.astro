@@ -7,7 +7,7 @@ import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
 import { get_stories, decide_story } from '@helpers/api.minmatar.org/publishing'
 import type { StoryAction } from '@helpers/api.minmatar.org/publishing'
-import { confirm_attributes } from '@helpers/confirm_dialog'
+import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { safe_href } from '@helpers/safe_html'
 import { escape_html } from '@helpers/string'
 import { eve_input_value, kind_platform, story_approval } from '@helpers/media'
@@ -127,12 +127,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             hx-target="#media-stories"
                             hx-swap="outerHTML"
                             hx-disabled-elt="find button[type=submit]"
-                            {...confirm_attributes({ title: t('media.publishing.approve'), content: escape_html(t('media.publishing.approve_text')), accept_label: t('media.publishing.approve'), cancel_label: t('cancel') })}
+                            {...confirm_attributes({ title: t('media.publishing.approve'), content: escape_html(t('media.publishing.approve_text').replace('{title}', story.title)), accept_label: t('media.publishing.approve'), cancel_label: t('cancel') })}
                         >
                             <input type="hidden" name="action" value="approve" />
                             <input type="hidden" name="id" value={story.id} />
                             <Flexblock gap="var(--space-s)">
-                                <Grid min_item_width="20rem" column_gap="var(--space-s)" row_gap="var(--space-s)">
+                                <small>{t('media.publishing.eve_time')}</small>
+                                <Grid min_item_width="24rem" column_gap="var(--space-s)" row_gap="var(--space-s)">
                                     {story.channels.map((channel) =>
                                         <ComponentBlock>
                                             <input type="hidden" name="channel" value={channel.id} />
@@ -141,7 +142,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                     <Tag text={t(t_key('media.platform.', kind_platform(channel.kind)))} color="alliance-blue" />
                                                     <Switch name={`include-${channel.id}`} checked={true} aria-label={t('media.publishing.include').replace('{channel}', t(t_key('media.platform.', kind_platform(channel.kind))))} />
                                                 </FlexInline>
-                                                <ManageField label={t('media.publishing.goes_out')} hint={t('media.publishing.eve_time')} for={`at-${channel.id}`}>
+                                                <ManageField label={t('media.publishing.goes_out')} for={`at-${channel.id}`}>
                                                     <Input id={`at-${channel.id}`} name={`at-${channel.id}`} type="datetime-local" size="sm" value={default_at(channel)} />
                                                 </ManageField>
 
@@ -205,7 +206,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                     <Tag text={t('media.platform.discord')} color="alliance-blue" />
                                                     <Switch name="include-discord" checked={true} aria-label={t('media.publishing.include').replace('{channel}', t('media.platform.discord'))} />
                                                 </FlexInline>
-                                                <ManageField label={t('media.publishing.goes_out')} hint={t('media.publishing.eve_time')} for="at-discord">
+                                                <ManageField label={t('media.publishing.goes_out')} for="at-discord">
                                                     <Input id="at-discord" name="at-discord" type="datetime-local" size="sm" value={eve_input_value(story.proposed_for)} />
                                                 </ManageField>
                                                 <ManageField label={t('media.publishing.discord_text')} for="discord-text">
@@ -230,7 +231,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             hx-target="#media-stories"
                             hx-swap="outerHTML"
                             hx-disabled-elt="find button"
-                            {...confirm_attributes({ title: t('media.publishing.send_back'), content: escape_html(t('media.publishing.send_back_text')), accept_label: t('media.publishing.send_back'), cancel_label: t('cancel') })}
+                            {...destructive_confirm_attributes({ action_label: t('media.publishing.send_back'), target: story.title, consequence: t('media.publishing.send_back_text') })}
                         >
                             <input type="hidden" name="action" value="send-back" />
                             <input type="hidden" name="id" value={story.id} />

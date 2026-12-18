@@ -331,6 +331,26 @@ class CreatorPostImportTestCase(TestCase):
         self.assertEqual(to_import, [video])
         self.assertEqual(skipped[0].skip_reason, "existing_title")
 
+    def test_two_untitled_posts_in_one_run_both_import(self):
+        first, second = (
+            ImportCandidate(
+                provider=CreatorProvider.REDDIT,
+                external_id=post_id,
+                title="",
+                url=f"https://reddit.com/r/Eve/comments/{post_id}/",
+                published_at=_published(),
+                suggested_tag="Videos",
+                content=f"A post {post_id}",
+                seo_description="",
+                author_username=self.user.username,
+            )
+            for post_id in ("1aaaa", "1bbbb")
+        )
+        to_import, _ = partition_candidates(
+            [first, second], posts=EvePost.objects.none()
+        )
+        self.assertEqual(to_import, [first, second])
+
     def test_a_retitled_reddit_post_of_the_same_video_imports_once(self):
         video = ImportCandidate(
             provider=CreatorProvider.YOUTUBE,

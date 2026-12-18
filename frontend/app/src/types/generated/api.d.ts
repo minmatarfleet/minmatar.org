@@ -37376,6 +37376,10 @@ export interface components {
             daily_limit: number;
             /** Screenshots Closed */
             screenshots_closed: string;
+            /** Short Channels */
+            short_channels: string[];
+            /** Short Closed */
+            short_closed: string;
             /** Terms Text */
             terms_text: string;
             /** Terms Version */

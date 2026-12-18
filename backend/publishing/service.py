@@ -36,6 +36,9 @@ from publishing.models import (
     SubmissionKind,
     SubmissionSource,
     SubmissionStatus,
+    MOVING_KINDS,
+    OPEN_STATUSES,
+    SHORT,
     SubmitterQuota,
     TikTokPost,
     TikTokStatus,
@@ -75,6 +78,8 @@ def open_for(kind: str) -> str:
         return "Storage isn't set up yet."
     if not crypto.is_configured():
         return "The encryption key isn't set yet."
+    if kind == SHORT:
+        return "" if short_kinds() else "No platform is linked yet."
     platform = platform_for(kind)
     if not PublishingCredential.objects.filter(platform=platform).exists():
         return f"{Platform(platform).label} isn't linked yet."
@@ -103,14 +108,20 @@ def _check_files(kind: str, files: list[dict]) -> None:
         if not 0 < f["size"] <= s["video_max_bytes"]:
             raise SubmissionError("The video must be 5 GB or less.")
         return
-    if kind == SubmissionKind.CLIP:
+    if kind in (SubmissionKind.CLIP, SubmissionKind.REEL, SHORT):
         if len(files) != 1:
             raise SubmissionError("Send one clip.")
         f = files[0]
         if f["content_type"] not in specs.VIDEO_TYPES:
             raise SubmissionError("The clip must be MP4 or MOV.")
-        if not 0 < f["size"] <= s["clip_max_bytes"]:
-            raise SubmissionError("The clip must be 500 MB or less.")
+        # A Short goes to Instagram too, which takes 300 MB at most.
+        limit, words = (
+            (s["clip_max_bytes"], "500 MB")
+            if kind == SubmissionKind.CLIP
+            else (s["reel_max_bytes"], "300 MB")
+        )
+        if not 0 < f["size"] <= limit:
+            raise SubmissionError(f"The clip must be {words} or less.")
         return
     if not 1 <= len(files) <= s["images_max"]:
         raise SubmissionError("Send 1 to 10 screenshots.")
@@ -129,7 +140,9 @@ def _check_details(kind: str, details: dict) -> None:
             raise SubmissionError("Add a one-sentence summary.")
     elif not (details.get("caption") or "").strip():
         raise SubmissionError("Add a one-sentence caption.")
-    if kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP):
+    if kind == SHORT and not (details.get("title") or "").strip():
+        raise SubmissionError("Give the short a title for YouTube.")
+    if kind in MOVING_KINDS + (SHORT,):
         music = details.get("music") or Music.NONE
         if music not in Music.values:
             raise SubmissionError("Say what music the video has.")
@@ -156,9 +169,13 @@ def _within_quota(user: User) -> None:
     # both get through.
     SubmitterQuota.objects.select_for_update().get(user=user)
     since = timezone.now() - timedelta(hours=24)
-    used = Submission.objects.filter(
-        submitter=user, created_at__gte=since
-    ).count()
+    # A Short is one upload however many channels it goes to.
+    used = (
+        Submission.objects.filter(submitter=user, created_at__gte=since)
+        .values("story_id")
+        .distinct()
+        .count()
+    )
     if used >= limit:
         raise SubmissionError(
             f"You've sent {limit} in the last 24 hours, the most allowed.",
@@ -205,8 +222,10 @@ def create_member_submission(
     """Make the row and the presigned PUTs the browser uploads to.
 
     `files` is [{"content_type", "size", "alt_text"}] in order."""
-    if kind not in SubmissionKind.values:
-        raise SubmissionError("Choose a video, a clip or screenshots.")
+    if kind not in SubmissionKind.values and kind != SHORT:
+        raise SubmissionError(
+            "Choose a video, a short, a clip or screenshots."
+        )
     closed = open_for(kind)
     if closed:
         raise SubmissionError(f"Submissions are closed: {closed}", 503)
@@ -217,12 +236,14 @@ def create_member_submission(
     _within_quota(user)
     if not (details.get("credit_name") or "").strip():
         details = {**details, "credit_name": _main_character_name(user)}
+    if kind == SHORT:
+        return _create_member_short(user, files[0], details)
     submission = _new_submission(
         kind, SubmissionSource.MEMBER, details, submitter=user
     )
     bucket = storage.storage()
     targets = []
-    if kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP):
+    if kind in MOVING_KINDS:
         f = files[0]
         key = storage.new_key(
             f"incoming/{submission.pk}", specs.VIDEO_TYPES[f["content_type"]]
@@ -266,6 +287,69 @@ def create_member_submission(
     return submission, targets
 
 
+def short_kinds() -> list[str]:
+    """The channels a Short goes to: each whose platform is linked."""
+    return [
+        kind
+        for kind in (
+            SubmissionKind.VIDEO,
+            SubmissionKind.CLIP,
+            SubmissionKind.REEL,
+        )
+        if not open_for(kind)
+    ]
+
+
+def _create_member_short(
+    user: User, f: dict, details: dict
+) -> tuple[Submission, list[UploadTarget]]:
+    """One vertical upload, one story, a channel per linked platform: a
+    YouTube Short, a TikTok and an Instagram Reel. The channels share the
+    file, which is deleted once none of them needs it."""
+    kinds = short_kinds()
+    title = (details.get("title") or details.get("caption") or "").strip()
+    story = Story.objects.create(
+        title=title[:200] or "Untitled short",
+        source=SubmissionSource.MEMBER,
+        created_by=user,
+    )
+    first = None
+    key = ""
+    for kind in kinds:
+        submission = _new_submission(
+            kind,
+            SubmissionSource.MEMBER,
+            {
+                **details,
+                "title": title[:100] if kind == SubmissionKind.VIDEO else "",
+                "summary": details.get("summary") or details.get("caption"),
+            },
+            story=story,
+            submitter=user,
+        )
+        if first is None:
+            first = submission
+            key = storage.new_key(
+                f"incoming/{submission.pk}",
+                specs.VIDEO_TYPES[f["content_type"]],
+            )
+        Submission.objects.filter(pk=submission.pk).update(
+            object_key=key,
+            content_type=f["content_type"],
+            size_bytes=f["size"],
+        )
+    first.refresh_from_db()
+    bucket = storage.storage()
+    return first, [
+        UploadTarget(
+            key,
+            bucket.presign_put(key, f["content_type"], f["size"]),
+            f["content_type"],
+            f["size"],
+        )
+    ]
+
+
 def _main_character_name(user: User) -> str:
     # pylint: disable=import-outside-toplevel
     from eveonline.helpers.characters.characters import user_primary_character
@@ -281,6 +365,14 @@ def mark_uploaded(submission: Submission, user: User) -> None:
     if submission.status != SubmissionStatus.UPLOADING:
         raise SubmissionError("This submission was already sent.", 409)
     _start_check(submission)
+    # A Short's other channels share the file: check them too.
+    if submission.story_id and submission.object_key:
+        for sibling in Submission.objects.filter(
+            story_id=submission.story_id,
+            object_key=submission.object_key,
+            status=SubmissionStatus.UPLOADING,
+        ).exclude(pk=submission.pk):
+            _start_check(sibling)
 
 
 def _start_check(submission: Submission) -> None:
@@ -330,12 +422,12 @@ def create_agent_draft(
     task, checked like a member's, and waits for an approver. With
     `story_id` it is one channel's version of that story."""
     if kind not in SubmissionKind.values:
-        raise SubmissionError("kind must be video, clip or screenshots")
+        raise SubmissionError("kind must be video, clip, reel or screenshots")
     closed = open_for(kind)
     if closed:
         raise SubmissionError(f"Submissions are closed: {closed}", 503)
     count = len(media_urls or [])
-    if kind in (SubmissionKind.VIDEO, SubmissionKind.CLIP) and count != 1:
+    if kind in MOVING_KINDS and count != 1:
         raise SubmissionError(f"A {kind} draft takes one media_url")
     if kind == SubmissionKind.SCREENSHOTS and not 1 <= count <= 10:
         raise SubmissionError("A screenshot draft takes 1 to 10 media_urls")
@@ -783,6 +875,16 @@ def file_keys(submission: Submission) -> list[str]:
     for image in submission.images.all():
         keys += [image.original_key, image.rendered_key]
     return [k for k in keys if k]
+
+
+def file_still_used(submission: Submission) -> bool:
+    """Another channel of the same Short still needs this upload."""
+    return (
+        Submission.objects.filter(object_key=submission.object_key)
+        .exclude(pk=submission.pk)
+        .filter(status__in=OPEN_STATUSES)
+        .exists()
+    )
 
 
 def delete_files_later(submission: Submission) -> None:

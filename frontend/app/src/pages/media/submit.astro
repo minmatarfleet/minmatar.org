@@ -16,7 +16,7 @@ if (!can(gates, 'publishing.submit')) return HTTP_403_Forbidden()
 
 // The form posts nothing here: the script below starts the submission
 // through /api/media and uploads the files straight to the bucket.
-const KINDS = ['video', 'clip', 'screenshots'] as const
+const KINDS = ['video', 'short', 'clip', 'screenshots'] as const
 type Kind = typeof KINDS[number]
 const asked = Astro.url.searchParams.get('kind') ?? ''
 const kind: Kind = (KINDS as readonly string[]).includes(asked) ? asked as Kind : 'video'
@@ -30,12 +30,13 @@ try {
 }
 
 const closed = status
-    ? { video: status.video_closed, clip: status.clip_closed, screenshots: status.screenshots_closed }[kind]
+    ? { video: status.video_closed, short: status.short_closed, clip: status.clip_closed, screenshots: status.screenshots_closed }[kind]
     : ''
 const used_up = !!status && status.used_today >= status.daily_limit
 const page_title = t('media.submit.title')
 const tabs = [
     { id: 'video', label: t('media.kind.video'), href: translatePath('/media/submit/?kind=video') },
+    { id: 'short', label: t('media.kind.short'), href: translatePath('/media/submit/?kind=short') },
     { id: 'clip', label: t('media.kind.clip'), href: translatePath('/media/submit/?kind=clip') },
     { id: 'screenshots', label: t('media.kind.screenshots'), href: translatePath('/media/submit/?kind=screenshots') },
 ]
@@ -103,6 +104,10 @@ import Progress from '@components/blocks/Progress.astro'
                                     <ManageField label={t('media.submit.video_file')} hint={t('media.submit.video_hint')} for="media-files">
                                         <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
                                     </ManageField>
+                                : kind === 'short' ?
+                                    <ManageField label={t('media.submit.short_file')} hint={t('media.submit.short_hint')} for="media-files">
+                                        <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
+                                    </ManageField>
                                 : kind === 'clip' ?
                                     <ManageField label={t('media.submit.clip_file')} hint={t('media.submit.clip_hint')} for="media-files">
                                         <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
@@ -124,6 +129,15 @@ import Progress from '@components/blocks/Progress.astro'
                                     </ManageField>
                                     <ManageField label={t('media.submit.chapters')} hint={t('media.submit.chapters_hint')} for="media-chapters">
                                         <Textarea id="media-chapters" name="chapters" rows="3" maxlength="2000"></Textarea>
+                                    </ManageField>
+                                </div>
+                                : kind === 'short' ?
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.short_title')} for="media-title">
+                                        <Input id="media-title" name="title" maxlength="100" required />
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.caption')} hint={t('media.submit.short_caption_hint')} for="media-caption">
+                                        <Input id="media-caption" name="caption" maxlength="300" required />
                                     </ManageField>
                                 </div>
                                 : kind === 'clip' ?

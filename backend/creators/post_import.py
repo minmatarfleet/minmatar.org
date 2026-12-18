@@ -647,7 +647,8 @@ def partition_candidates(
         to_import.append(candidate)
         # Later candidates in this run are checked against this one too: a
         # video and the Reddit post sharing it arrive in the same run.
-        titles.add(_norm_title(candidate.title))
+        if _norm_title(candidate.title):
+            titles.add(_norm_title(candidate.title))
         youtube_ids.update(YOUTUBE_ID_RE.findall(candidate.content or ""))
         if candidate.provider == CreatorProvider.YOUTUBE:
             youtube_ids.add(candidate.external_id)

@@ -102,11 +102,10 @@ def _check_video(submission: Submission, bucket) -> None:
         return
     url = bucket.presign_get(submission.object_key)
     data = probe.probe(url)
-    check = (
-        specs.check_clip
-        if submission.kind == SubmissionKind.CLIP
-        else specs.check_video
-    )
+    check = {
+        SubmissionKind.CLIP: specs.check_clip,
+        SubmissionKind.REEL: specs.check_reel,
+    }.get(submission.kind, specs.check_video)
     result = check(data, size)
     submission.probe = {
         "format": data.get("format", {}),
@@ -288,11 +287,10 @@ def fetch_agent_media(submission_id: int):
                 key,
                 specs.VIDEO_TYPES,
                 s[
-                    (
-                        "clip_max_bytes"
-                        if submission.kind == SubmissionKind.CLIP
-                        else "video_max_bytes"
-                    )
+                    {
+                        SubmissionKind.CLIP: "clip_max_bytes",
+                        SubmissionKind.REEL: "reel_max_bytes",
+                    }.get(submission.kind, "video_max_bytes")
                 ],
                 bucket,
             )
@@ -553,7 +551,10 @@ def make_youtube_public(submission_id: int):
         youtube.make_public(post)
     except (youtube.YouTubeError, NotLinked, EncryptionNotConfigured) as e:
         post.last_error = str(e)[:500]
-        post.save(update_fields=["last_error", "updated_at"])
+        # A scheduled slot doesn't retry by itself every run: the video
+        # waits, private, for Make public.
+        post.publish_at = None
+        post.save(update_fields=["last_error", "publish_at", "updated_at"])
         Submission.objects.filter(pk=submission.pk).update(
             status=SubmissionStatus.PRIVATE
         )
@@ -616,6 +617,7 @@ def discard_youtube(submission_id: int):
         {
             SubmissionKind.VIDEO: "Your video wasn't published",
             SubmissionKind.CLIP: "Your clip wasn't posted",
+            SubmissionKind.REEL: "Your Reel wasn't posted",
         }.get(submission.kind, "Your screenshots weren't posted"),
         f"{submission.display_title}: {submission.decision_note}",
     )
@@ -650,7 +652,17 @@ def post_instagram(submission_id: int):
         state = "expired"
         if post.container_ids:
             state = instagram.publish_container(post)
-        if state == "expired":
+        if state == "expired" and submission.kind == SubmissionKind.REEL:
+            instagram.make_reel_container(
+                post,
+                bucket.presign_get(
+                    submission.object_key, storage.INSTAGRAM_GET_SECONDS
+                ),
+            )
+            post.status = InstagramStatus.CONTAINERS
+            post.save(update_fields=["status", "updated_at"])
+            state = instagram.publish_container(post)
+        elif state == "expired":
             images = [
                 {
                     "url": bucket.presign_get(
@@ -700,7 +712,11 @@ def post_instagram(submission_id: int):
         )
     service.tell_submitter(
         submission,
-        "Your screenshots are on the alliance's Instagram",
+        (
+            "Your Reel is on the alliance's Instagram"
+            if submission.kind == SubmissionKind.REEL
+            else "Your screenshots are on the alliance's Instagram"
+        ),
         f"{submission.display_title}: {link}",
     )
     return post.media_id
@@ -938,6 +954,7 @@ def publish_due():
     # pylint: disable=import-outside-toplevel
     from publishing import stories
 
+    stories.adopt_orphans()
     now = timezone.now()
     sent = 0
     for submission_id in list(stories.due_submissions(now)):
@@ -1031,6 +1048,9 @@ def delete_submission_files(submission_id: int):
         return 0
     bucket = storage.storage()
     keys = service.file_keys(submission)
+    if submission.object_key and service.file_still_used(submission):
+        # A Short's other channels still need the upload.
+        keys.remove(submission.object_key)
     for key in keys:
         bucket.delete(key)
     Submission.objects.filter(pk=submission.pk).update(
@@ -1041,7 +1061,11 @@ def delete_submission_files(submission_id: int):
 
 @app.task(exclusive=60 * 60)
 def auto_deny_stale():
-    """Waiting 30 days: denied, with a warning a week before."""
+    """Waiting 30 days: denied, with a warning a week before. A story left
+    with nothing to decide closes too."""
+    # pylint: disable=import-outside-toplevel
+    from publishing import stories
+
     now = timezone.now()
     denied = 0
     for submission in Submission.objects.filter(
@@ -1058,6 +1082,8 @@ def auto_deny_stale():
             denied += 1
         except service.SubmissionError:
             continue
+        stories.settle(submission.story_id)
+    stories.close_stale(now - service.AUTO_DENY_AFTER)
     warn = Submission.objects.filter(
         status=SubmissionStatus.WAITING,
         created_at__lt=now - service.AUTO_DENY_WARNING,

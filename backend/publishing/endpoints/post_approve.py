@@ -3,7 +3,7 @@ private, screenshots post to Instagram at once."""
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from publishing import service
+from publishing import service, stories
 from publishing.endpoints.common import denied_approve
 from publishing.endpoints.schemas import CopyIn, DoneOut
 
@@ -31,6 +31,8 @@ def post_approve(request, submission_id: int, payload: CopyIn):
         submission = service.approve(
             submission_id, request.user, payload.dict()
         )
+        # The story moves on once none of its channels waits (#3654).
+        stories.settle(submission.story_id)
     except service.SubmissionError as e:
         return e.status, ErrorResponse(detail=e.message)
     return 200, {"id": submission.pk, "status": submission.status}

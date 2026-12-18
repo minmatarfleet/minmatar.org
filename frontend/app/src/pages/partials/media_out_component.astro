@@ -83,6 +83,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             {notice && <p role="status">{notice}</p>}
             {error && <p role="alert" class="[ media-out__error ]">{error}</p>}
 
+            {items.length > 0 && <h3 class="[ media-out__heading ]">{t('media.publishing.needs_you')}</h3>}
             {items.map((item) =>
                 <ComponentBlock
                     id={`media-item-${item.id}`}
@@ -211,9 +212,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                 </ComponentBlock>
             )}
 
-            {stories.length === 0 && items.length === 0 ?
+            {stories.length === 0 && items.length === 0 &&
                 <EmptyState title={t('media.publishing.out_empty')} />
-            :
+            }
+            {stories.length > 0 && <h3 class="[ media-out__heading ]">{t('media.publishing.went_out_heading')}</h3>}
+            {stories.length > 0 &&
                 <ul class="[ media-out__list ]">
                     {stories.map((story) =>
                         <li class="[ media-out__story ]">
@@ -261,6 +264,11 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
             inline-size: 100%;
             block-size: auto;
         }
+    }
+
+    .media-out__heading {
+        margin: 0;
+        font-size: var(--step-0);
     }
 
     .media-out__list {
