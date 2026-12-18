@@ -10327,6 +10327,7 @@ export const ui = {
         'media.approvals.note': 'Note for the submitter',
         'media.approvals.publishing': 'Uploading to YouTube: {percent}%.',
         'media.approvals.posting_instagram': 'Posting to Instagram.',
+        'media.approvals.publishing_other': 'Publishing.',
         'media.approvals.watch_private': 'Watch the private video',
         'media.approvals.make_public': 'Make public',
         'media.approvals.make_public_text': 'Everyone can watch it, and Discord announces it.',

@@ -523,6 +523,14 @@ def _byline(part, at: str, key: str, text_key: str, limit: int) -> dict:
     return out
 
 
+def _flag(value, name: str) -> bool:
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise ToolRefused(f"{name} must be true or false")
+    return value
+
+
 def _fields(fields, at: str) -> list:
     if not isinstance(fields, list) or len(fields) > MAX_EMBED_FIELDS:
         raise ToolRefused(
@@ -537,7 +545,7 @@ def _fields(fields, at: str) -> list:
             {
                 "name": _text(item.get("name"), f"{name}.name", 256, True),
                 "value": _text(item.get("value"), f"{name}.value", 1024, True),
-                "inline": bool(item.get("inline")),
+                "inline": _flag(item.get("inline"), f"{name}.inline"),
             }
         )
     return out

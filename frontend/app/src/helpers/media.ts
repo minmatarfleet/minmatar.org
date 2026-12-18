@@ -14,8 +14,9 @@ export function parse_tags(text: string): string[] {
 }
 
 /** The ui.ts key for a submission that is publishing: each kind goes to its own platform. */
-export function publishing_label_key(kind: string): 'media.approvals.uploading_tiktok' | 'media.approvals.publishing' | 'media.approvals.posting_instagram' {
+export function publishing_label_key(kind: string) {
     if (kind === 'clip') return 'media.approvals.uploading_tiktok'
     if (kind === 'video') return 'media.approvals.publishing'
-    return 'media.approvals.posting_instagram'
+    if (kind === 'screenshots') return 'media.approvals.posting_instagram'
+    return 'media.approvals.publishing_other'
 }

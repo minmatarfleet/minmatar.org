@@ -110,5 +110,6 @@ describe('publishing label', () => {
         expect(publishing_label_key('video')).toBe('media.approvals.publishing')
         expect(publishing_label_key('clip')).toBe('media.approvals.uploading_tiktok')
         expect(publishing_label_key('screenshots')).toBe('media.approvals.posting_instagram')
+        expect(publishing_label_key('podcast')).toBe('media.approvals.publishing_other')
     })
 })

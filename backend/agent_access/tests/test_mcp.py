@@ -383,6 +383,12 @@ class EmbedTests(McpTestCase):
             [{"title": "T", "timestamp": "yesterday"}],
             [{"title": "T", "footer": {"icon_url": "https://x"}}],
             [{"title": "T", "fields": [{"name": "n"}]}],
+            [
+                {
+                    "title": "T",
+                    "fields": [{"name": "n", "value": "v", "inline": "false"}],
+                }
+            ],
             [{"title": "T"}] * 11,
             [{"description": "x" * 4000}, {"description": "x" * 2001}],
         ):
