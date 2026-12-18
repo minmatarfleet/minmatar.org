@@ -44,15 +44,7 @@ export const YC128_12: NewsletterIssue = {
             toc_label: 'War',
             kicker: 'Campaigns',
             title: 'Second Providence War',
-            lede: 'We’re at war in Providence, beside Obsidian Front, Cryonic Origin and CAMELOT. Got an hour? Join whatever fleet is up. Every one counts.',
-            panel: {
-                title: 'From the front',
-                paragraphs: [
-                    '<b>5 Dec · The “mining” op.</b> 230 battleships escorted a Rorqual with no mining modules. <a href="https://www.reddit.com/r/Eve/comments/1ydqa94/aar_amarr_empire_uses_local_pirates_to_gank/">AAR</a> · <a href="https://br.evetools.org/br/6b145b3e53036709f52b9209">BR</a>',
-                    '<b>12 Dec · Zero seconds.</b> We paused the 9-F0B2 Athanor at zero and killed it. It cost us two capitals. <a href="https://www.reddit.com/r/Eve/comments/1yjz7gk/aar_outnumbered_21_minmatar_pauses_athanor_with_0/">AAR</a> · <a href="https://br.evetools.org/br/6b1db84fad0887097bcb2b6e">BR</a>',
-                    'We lost the ISK both nights. We’d fly them again.',
-                ],
-            },
+            lede: 'We’re at war in Providence, beside Obsidian Front, Cryonic Origin and CAMELOT. Two big nights so far: the “mining” op on 5 Dec and Zero seconds on 12 Dec. Got an hour? Join whatever fleet is up.',
             figures: [
                 {
                     src: `${IMG}/campaign.webp`,
@@ -66,6 +58,8 @@ export const YC128_12: NewsletterIssue = {
             cta: {
                 links: [
                     { label: 'Open the campaign', href: CAMPAIGN_URL },
+                    { label: '5 Dec AAR', href: 'https://www.reddit.com/r/Eve/comments/1ydqa94/aar_amarr_empire_uses_local_pirates_to_gank/', secondary: true },
+                    { label: '12 Dec AAR', href: 'https://www.reddit.com/r/Eve/comments/1yjz7gk/aar_outnumbered_21_minmatar_pauses_athanor_with_0/', secondary: true },
                     { label: 'Watch the declaration', href: DECLARATION_URL, secondary: true },
                 ],
             },
