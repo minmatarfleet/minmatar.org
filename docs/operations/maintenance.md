@@ -48,7 +48,7 @@ Every image in `docker-compose-prod.yml` is pinned to a version, never `latest`,
 | Image or package | Pinned to | Notes |
 | --- | --- | --- |
 | `metabase/metabase` | `v0.65.6.3` | The version production ran when the pin was added (December 2026). Metabase migrates its own database on upgrade, so take a backup first and upgrade one release at a time |
-| `redis` | `6.0.9-alpine` | **Past end of life**: Redis 6 no longer gets security fixes. It is only reachable inside the Compose network, which limits the risk. The upgrade to a supported release is #3620 |
+| `redis` | `7.4.12-alpine` | Celery broker (db 1), Django cache (db 2) and voice-auth (db 3). Upgraded from the end-of-life `6.0.9-alpine` in #3620; the data volume is kept, so the new version loads the existing `dump.rdb`. Copy the RDB before an upgrade and drain the Celery queues first |
 | `traefik` (`edge`) | `v3.7.14` | Read the release notes for routing changes before upgrading; a broken `edge` takes the site down |
 | `mumblevoip/mumble-server` | `v1.5.939` | Fleet voice. Check the Ice interface the voice service uses still matches before upgrading ([mumble-architecture.md](../mumble-architecture.md)) |
 | Docker engine | Held in apt | Upgraded on its own, in its own window, with the previous packages kept so it can be rolled back. One change per window |
