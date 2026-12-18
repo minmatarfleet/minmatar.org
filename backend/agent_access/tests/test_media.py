@@ -4,6 +4,7 @@ import json
 from unittest import mock
 
 from django.test import TestCase
+from django.utils import timezone
 
 from agent_access import media_tools
 from agent_access.keys import create_key
@@ -11,6 +12,8 @@ from agent_access.models import AgentMediaCall, AgentMediaSettings
 from publishing.models import (
     AgentReview,
     Platform,
+    Story,
+    StoryStatus,
     Submission,
     SubmissionKind,
     SubmissionStatus,
@@ -297,7 +300,6 @@ class StoryToolTests(MediaToolReadAndRefusalTests):
         )
 
     def test_draft_story_then_a_channel_joins_it(self):
-        from publishing.models import Story
 
         result = self._draft_story()
         self.assertFalse(result["isError"], result)
@@ -340,7 +342,6 @@ class StoryToolTests(MediaToolReadAndRefusalTests):
         self.assertIn("title", self._refused("draft_story", title=" "))
 
     def test_another_keys_story_is_refused(self):
-        from publishing.models import Story
 
         story = Story.objects.create(title="Not yours")
         with mock.patch(
@@ -357,9 +358,6 @@ class StoryToolTests(MediaToolReadAndRefusalTests):
         self.assertIn("No such story", text)
 
     def test_list_schedule_shows_stories_sent_back_with_the_note(self):
-        from django.utils import timezone
-
-        from publishing.models import Story, StoryStatus
 
         Story.objects.create(
             title="Siege green",

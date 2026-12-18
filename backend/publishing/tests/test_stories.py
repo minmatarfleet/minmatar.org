@@ -7,7 +7,9 @@ from django.contrib.auth.models import Group, User
 from django.test import TestCase
 from django.utils import timezone
 
-from groups.helpers.feature_access import clear_feature_cache
+from app.testing import auth_headers
+from eveonline.models import EveCorporation
+from groups.helpers.feature_access import can_use_feature, clear_feature_cache
 from publishing import service, stories, tasks
 from publishing.models import (
     InstagramPost,
@@ -24,6 +26,7 @@ from publishing.models import (
     YouTubeStatus,
 )
 from publishing.tests.helpers import PublishingTestMixin
+from reddit.models import RedditPost, RedditPostTemplate
 
 SOON = timedelta(hours=2)
 
@@ -391,8 +394,6 @@ class ViewTests(StoryTestMixin, TestCase):
         self.assertFalse(stories.copy_warnings("video", "https://x"))
 
     def test_the_week_shows_stories_and_the_reddit_rotation(self):
-        from eveonline.models import EveCorporation
-        from reddit.models import RedditPost, RedditPostTemplate
 
         monday = date(2026, 12, 14)
         saturday = datetime(2026, 12, 19, 13, tzinfo=dt_timezone.utc)
@@ -445,7 +446,9 @@ class ViewTests(StoryTestMixin, TestCase):
             status=SubmissionStatus.FAILED
         )
         result = stories.out()
-        links = {l["platform"]: l for l in result["stories"][0]["links"]}
+        links = {
+            link["platform"]: link for link in result["stories"][0]["links"]
+        }
         self.assertEqual(
             links["youtube"]["url"], "https://www.youtube.com/watch?v=abc"
         )
@@ -527,7 +530,6 @@ class EditorTests(StoryTestMixin, TestCase):
         self.assertNotIn("submitter", names)
 
     def test_editors_approve_but_dont_set_up(self):
-        from groups.helpers.feature_access import can_use_feature
 
         self.assertTrue(can_use_feature(self.editor, "publishing.approve"))
         self.assertFalse(can_use_feature(self.editor, "publishing.setup"))
@@ -544,7 +546,6 @@ class StoryEndpointTests(StoryTestMixin, TestCase):
         clear_feature_cache()
 
     def _post(self, path, body, user):
-        from app.testing import auth_headers
 
         return self.client.post(
             f"{self.API}{path}",
@@ -554,7 +555,6 @@ class StoryEndpointTests(StoryTestMixin, TestCase):
         )
 
     def _get(self, path, user):
-        from app.testing import auth_headers
 
         return self.client.get(f"{self.API}{path}", **auth_headers(user))
 
@@ -614,7 +614,6 @@ class StoryEndpointTests(StoryTestMixin, TestCase):
         self.assertEqual(self._get("/setup", self.superuser).status_code, 200)
 
     def test_the_news_channel_is_saved_on_setup(self):
-        from app.testing import auth_headers
 
         response = self.client.put(
             f"{self.API}/setup/discord",

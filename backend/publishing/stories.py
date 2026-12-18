@@ -418,10 +418,12 @@ def _channel_out(submission: Submission, bucket, settings_row) -> dict:
     # pylint: disable=import-outside-toplevel
     from publishing.views import with_media
 
-    out = with_media(submission, bucket, settings_row)
-    out["scheduled_for"] = submission.scheduled_for
-    out["warnings"] = copy_warnings(submission.kind, out["draft_caption"])
-    return out
+    channel = with_media(submission, bucket, settings_row)
+    channel["scheduled_for"] = submission.scheduled_for
+    channel["warnings"] = copy_warnings(
+        submission.kind, channel["draft_caption"]
+    )
+    return channel
 
 
 def _story_head(story: Story) -> dict:
@@ -466,7 +468,7 @@ def queue() -> list[dict]:
 
     bucket = storage.storage() if storage.configured() else None
     settings_row = PublishingSettings.get()
-    out = []
+    found = []
     for story in _with_channels(
         Story.objects.filter(status=StoryStatus.OPEN).order_by(
             "created_at", "id"
@@ -478,7 +480,7 @@ def queue() -> list[dict]:
         waiting = [s for s in subs if s.status == SubmissionStatus.WAITING]
         if not waiting and not story.discord_text:
             continue
-        out.append(
+        found.append(
             {
                 **_story_head(story),
                 "channels": [
@@ -487,9 +489,9 @@ def queue() -> list[dict]:
                 ],
             }
         )
-        if len(out) >= 50:
+        if len(found) >= 50:
             break
-    return out
+    return found
 
 
 def week_start(day: date | None) -> date:
