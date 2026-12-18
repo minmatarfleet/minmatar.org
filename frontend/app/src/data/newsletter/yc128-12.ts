@@ -227,6 +227,39 @@ export const YC128_12: NewsletterIssue = {
             cta: { links: [{ label: 'Browse past fleets', href: '/fleets/history/' }] },
         },
         {
+            kind: 'features',
+            id: 'roadmap',
+            toc_label: 'Roadmap',
+            kicker: 'Roadmap',
+            title: 'What we’re building next',
+            lede: 'What the site team is working on now, and what comes after it. No dates: each one ships when it’s ready.',
+            blocks: [
+                {
+                    kicker: 'In the works',
+                    title: 'Being built now',
+                    items: [
+                        { title: 'Order a whole fit', text: 'Paste a fit on an industry order and get the ship built fitted.' },
+                        { title: 'Volley caller', text: 'Tells artillery fleets when to fire, Split or All per wing.' },
+                        { title: 'One path for Discord pings', text: 'Fleets, timers and intel reach every server the same way, allied fleets on #schedule too.' },
+                        { title: 'Claude with your own login', text: 'Use the alliance’s Claude tools as yourself, with only what your roles allow.' },
+                    ],
+                },
+                {
+                    kicker: 'Up next',
+                    title: 'Queued after that',
+                    items: [
+                        { title: 'Structure fits', text: 'Standard fits for Astrahus, Fortizar, Athanor and the rest in the fittings library.' },
+                        { title: 'Militia and no-comms fleets', text: 'Pick militia comms, or no comms, when you schedule a fleet.' },
+                        { title: 'Corp Discord invites', text: 'CEOs invite members missing from their corp Discord with one bot message.' },
+                        { title: 'Allied timers', text: 'Allies in a campaign post their timers straight to the site.' },
+                        { title: 'Truer build costs', text: 'Real refinery taxes, a freight toggle and a Jita profit line in the planner.' },
+                        { title: 'SRP on coalition fleets', text: 'Your loss still counts when a coalition FC holds fleet boss.' },
+                    ],
+                    cta: { links: [{ label: 'Tell us what to build', href: HELP_URL }] },
+                },
+            ],
+        },
+        {
             kind: 'feature',
             id: 'help',
             toc_label: 'Help',
