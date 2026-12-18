@@ -59615,10 +59615,15 @@
           "needs_you": {
             "title": "Needs You",
             "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "integer"
           }
         },
         "required": [
-          "needs_you"
+          "needs_you",
+          "open"
         ],
         "title": "TaskCountResponse",
         "type": "object"
@@ -108789,7 +108794,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "How many open tasks need the signed-in pilot",
+        "summary": "How many open tasks the signed-in pilot has, and how many need them",
         "tags": [
           "Tasks"
         ]

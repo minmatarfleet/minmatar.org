@@ -28,7 +28,7 @@ To add a rule, write a `collect_*` function that returns `Item`s and add a `Rule
 
 ## Rules that keep it light
 
-- **Needs you or suggestion.** Only needs-you tasks count: in the Neocom badge, the masthead, and leaders' views. Suggestions sit under "When you have a minute", have "Not now", and stop asking after 30 days (`sweep`). A pilot can bring one back from "Stopped asking".
+- **Needs you or suggestion.** Only needs-you tasks count in the masthead and leaders' views. The Neocom badge counts every open task the pilot holds (suggestions too, unless they hid them): yellow when one needs them, quiet when only suggestions are open. Snoozed tasks and team work up for grabs never count. Suggestions sit under "When you have a minute", have "Not now", and stop asking after 30 days (`sweep`). A pilot can bring one back from "Stopped asking".
 - **The pilot is in control.** Snooze a week, hand an assigned or taken task back, hide suggestions, and pause everything (Account › Notifications). The On Leave and Alumni community statuses also pause tasks. Paused, On Leave and alumni pilots are left out of every leader count.
 - **Shared work is up for grabs.** A team task belongs to nobody until someone takes it, so it never lands on everyone. A taken task with no activity for 14 days goes back to the team (`claim_expires_days`, set per rule). Emptying a rule's day box in Settings clears it back to its default.
 - **Dates only when they are real.** New tasks default to "This week" or "No rush"; a date is opt-in. A task that waits on another shows "Waiting on …" instead of a date.

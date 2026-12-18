@@ -18,7 +18,8 @@ from django.db import models
 class Weight(models.TextChoices):
     # Someone is waiting on the pilot. Counts in the badge and leader views.
     NEEDS_YOU = "needs_you", "Needs you"
-    # Optional. Never counted, never shown to leaders by name.
+    # Optional. Counts only in the pilot's own Neocom badge; never shown
+    # to leaders by name.
     SUGGESTION = "suggestion", "Suggestion"
 
 

@@ -105,7 +105,10 @@ class MyTasksResponse(Schema):
 
 
 class TaskCountResponse(Schema):
+    # Someone is waiting on the pilot (the badge turns yellow).
     needs_you: int
+    # Every open task the pilot holds: needs-you plus shown suggestions.
+    open: int
 
 
 class TaskCreateRequest(Schema):

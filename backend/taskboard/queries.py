@@ -266,18 +266,41 @@ def my_tasks(user) -> dict:
     }
 
 
+def _open_mine(user):
+    now = timezone.now()
+    return Task.objects.filter(user=user, status=Task.STATUS_OPEN).filter(
+        Q(snoozed_until__isnull=True) | Q(snoozed_until__lte=now)
+    )
+
+
 def needs_you_count(user) -> int:
-    """The Neocom count: open tasks that need this pilot, not snoozed."""
+    """Open tasks that need this pilot, not snoozed."""
     if is_paused(user):
         return 0
-    now = timezone.now()
-    return (
-        Task.objects.filter(
-            user=user, status=Task.STATUS_OPEN, weight=Weight.NEEDS_YOU
-        )
-        .filter(Q(snoozed_until__isnull=True) | Q(snoozed_until__lte=now))
-        .count()
+    return _open_mine(user).filter(weight=Weight.NEEDS_YOU).count()
+
+
+def task_count(user) -> dict:
+    """The Neocom badge: every open task the pilot holds, not snoozed.
+
+    Suggestions count in ``open`` unless the pilot hid them; ``needs_you``
+    says whether someone is waiting (the badge turns yellow). Team work up
+    for grabs is nobody's yet, so it never counts. Paused pilots see none.
+    """
+    if is_paused(user):
+        return {"needs_you": 0, "open": 0}
+    prefs = TaskPreferences.objects.filter(user=user).first()
+    mine = _open_mine(user)
+    if prefs and not prefs.show_suggestions:
+        mine = mine.filter(weight=Weight.NEEDS_YOU)
+    counts = dict(
+        mine.values_list("weight").annotate(n=Count("id")).order_by()
     )
+    needs_you = counts.get(Weight.NEEDS_YOU, 0)
+    return {
+        "needs_you": needs_you,
+        "open": needs_you + counts.get(Weight.SUGGESTION, 0),
+    }
 
 
 def task_detail(user, task: Task) -> dict:
