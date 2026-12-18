@@ -364,6 +364,50 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
             </Flexblock>
         )}
 
+        {section.kind === 'roles' && (
+            <Flexblock gap="var(--space-m)">
+                {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
+                <div class="[ nl-changelog ]">
+                    {section.changes.map((change) =>
+                        <div class="[ nl-changelog__group ]">
+                            <b>{change.title}</b>
+                            <ul class="[ nl-list ]">
+                                {change.items.map((item) => <li set:html={item} />)}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+                <Flexblock gap="var(--space-2xs)">
+                    <h3 class="[ nl-h3 ]">{section.seats_title}</h3>
+                    {section.seats_lede && <p set:html={section.seats_lede} />}
+                </Flexblock>
+                {section.tribes.some((tribe) => tribe.groups.some((group) => group.seats.length > 1)) &&
+                    <div class="[ nl-seat-cards ]">
+                            {section.tribes.flatMap((tribe) => tribe.groups.filter((group) => group.seats.length > 1).map((group) =>
+                                <a class="[ nl-seat-card ]" href={resolve_href(group.href)}>
+                                    <span class="[ nl-seat-card__tribe ]">{tribe.name}</span>
+                                    <span class="[ nl-h3 ]">{group.group}</span>
+                                    <span class="[ nl-seats__open ]">
+                                        {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
+                                    </span>
+                                </a>
+                            ))}
+                    </div>
+                }
+                {section.callout &&
+                    <p class="[ nl-callout ]"><span class="[ nl-callout__tag ]">{section.callout.tag}</span><span set:html={section.callout.text} /></p>
+                }
+                {section.cta &&
+                    <div class="[ nl-cta ]">
+                        {cta_links(section.cta).map((link) =>
+                            <Button href={resolve_href(link.href)} new_tab={is_external(link.href)} size="sm" color={link.secondary ? 'transparent' : 'fleet-red'} class={link.secondary ? 'nl-btn--secondary' : undefined}>{link.label}</Button>
+                        )}
+                        {section.cta.note && <span class="[ nl-cta__note ]" set:html={section.cta.note} />}
+                    </div>
+                }
+            </Flexblock>
+        )}
+
         {section.kind === 'reading' && (
             <div class="[ nl-shelf ]">
                 {section.books.map((book) =>
@@ -703,6 +747,20 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         max-width: none;
     }
 
+    /* A panel with no list beside it spans the row, its paragraphs side by side */
+    .nl-split:has(> .nl-split__panel):not(:has(> .nl-split__list)) {
+        grid-template-columns: minmax(0, 1fr);
+
+        .nl-split__panel {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-xs) var(--space-l);
+        }
+
+        .nl-split__panel > :is(h3, p:last-child:nth-child(even)) {
+            grid-column: 1 / -1;
+        }
+    }
+
     .nl-split .nl-split__shot {
         max-width: none;
     }
@@ -826,8 +884,15 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
+    /* Three briefs (steps) sit in one row */
+    .nl-hits:has(> li:nth-child(3):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     @media (max-width: 40rem) {
-        .nl-hits {
+        .nl-hits,
+        .nl-hits:has(> li:nth-child(3):last-child),
+        .nl-split:has(> .nl-split__panel):not(:has(> .nl-split__list)) .nl-split__panel {
             grid-template-columns: minmax(0, 1fr);
         }
     }
@@ -997,6 +1062,79 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
+    /* Tribe changelog: one block per tribe, four across on desktop */
+    .nl-changelog {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-s) var(--space-l);
+        margin-bottom: var(--space-s);
+    }
+
+    .nl-changelog__group {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2xs);
+        padding-top: var(--space-xs);
+        border-top: 1px solid var(--border-color-hover);
+
+        > b {
+            color: var(--highlight);
+        }
+
+        ul {
+            display: grid;
+            gap: var(--space-3xs);
+            font-size: var(--step--1);
+        }
+    }
+
+    /* Groups with both chief seats open: cards first, three across */
+    .nl-seat-cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-s);
+    }
+
+    .nl-seat-card {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        background: var(--component-background);
+        border-top: 3px solid var(--fleet-red);
+        color: var(--foreground);
+        text-decoration: none;
+        transition: border-color var(--fast-transition);
+
+        &:hover,
+        &:focus-visible {
+            border-top-color: var(--highlight);
+        }
+
+        .nl-seats__open {
+            justify-content: start;
+        }
+    }
+
+    .nl-seat-card__tribe {
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
+    @media (max-width: 40rem) {
+        .nl-seat-cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .nl-seats__open {
+        display: flex;
+        gap: var(--space-3xs);
+        justify-content: end;
+    }
+
     /* Orders: one card per ship, two per row */
     .nl-orders {
         display: grid;
@@ -1126,6 +1264,10 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         gap: var(--space-s);
     }
 
+    .nl-shelf:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .nl-book {
         display: grid;
         align-content: start;
@@ -1144,7 +1286,8 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     }
 
     @media (max-width: 46rem) {
-        .nl-shelf {
+        .nl-shelf,
+        .nl-shelf:has(> :nth-child(4):last-child) {
             grid-template-columns: minmax(0, 1fr);
         }
     }
