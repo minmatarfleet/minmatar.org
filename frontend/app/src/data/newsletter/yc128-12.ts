@@ -25,7 +25,7 @@ export const YC128_12: NewsletterIssue = {
     share_image: `${IMG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
     period_label: 'December YC 128',
-    dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus 17 chief seats looking for pilots.',
+    dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus open chief seats across the tribes.',
     lead_video: {
         kicker: 'Watch first',
         title: 'The war town hall',
@@ -48,9 +48,9 @@ export const YC128_12: NewsletterIssue = {
             figures: [
                 {
                     src: `${IMG}/campaign.webp`,
-                    width: 1440,
-                    height: 760,
-                    alt: 'The Second Providence War campaign Overview: destruction, recent structure kills and active pilots for each side.',
+                    width: 1304,
+                    height: 864,
+                    alt: 'The Second Providence War campaign Overview: 241.0B ISK destroyed over 1283 kills, 136.9B lost over 791 losses, 64% efficiency across 52 battles.',
                     caption: 'Every kill from the start date, counted the same way for both sides.',
                     wide: true,
                 },
@@ -77,7 +77,7 @@ export const YC128_12: NewsletterIssue = {
                 { title: 'Pulse', items: ['Fanfest → Pulse'] },
             ],
             seats_title: 'Help wanted',
-            seats_lede: 'These tribes are looking for chiefs!',
+            seats_lede: 'These groups are looking for chiefs!',
             tribes: [
                 {
                     name: 'Combat',
