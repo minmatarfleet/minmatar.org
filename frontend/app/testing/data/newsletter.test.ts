@@ -23,11 +23,12 @@ function local_images(issue: NewsletterIssue): string[] {
 }
 
 describe('newsletter issue registry', () => {
-    it('lists yc128-11 as the latest issue', () => {
-        expect(get_latest_issue().slug).toBe('yc128-11')
+    it('lists yc128-12 as the latest issue', () => {
+        expect(get_latest_issue().slug).toBe('yc128-12')
         expect(get_issue('yc128-10')?.permalink_path).toBe('/newsletter/yc128-10/')
         expect(get_issue('yc128-11')?.permalink_path).toBe('/newsletter/yc128-11/')
-        expect(ISSUES).toHaveLength(2)
+        expect(get_issue('yc128-12')?.permalink_path).toBe('/newsletter/yc128-12/')
+        expect(ISSUES).toHaveLength(3)
     })
 
     it('returns undefined for an unknown slug', () => {
@@ -47,9 +48,37 @@ describe('newsletter issue content', () => {
         }
     })
 
-    it.each(ISSUES.map((issue) => [issue.slug, issue] as const))('%s keeps two-column brief lists even', (_slug, issue) => {
+    it.each(ISSUES.map((issue) => [issue.slug, issue] as const))('%s keeps brief lists in full rows', (_slug, issue) => {
+        // Two columns, or exactly three in one row.
         for (const section of issue.sections) {
-            if (section.kind === 'hits') expect(section.items.length % 2, section.id).toBe(0)
+            if (section.kind === 'hits') expect(section.items.length % 2 === 0 || section.items.length === 3, section.id).toBe(true)
         }
+    })
+})
+
+describe('newsletter open chief seats', () => {
+    const roles = ISSUES.flatMap((issue) => issue.sections.filter((section) => section.kind === 'roles').map((section) => [issue, section] as const))
+
+    it('the December issue has a tribes section', () => {
+        expect(roles.map(([issue]) => issue.slug)).toContain('yc128-12')
+    })
+
+    it.each(roles.map(([issue, section]) => [issue.slug, issue, section] as const))('%s counts the same open seats in its dek as in its tribes section', (_slug, issue, section) => {
+        const open = section.tribes.flatMap((tribe) => tribe.groups).reduce((sum, group) => sum + group.seats.length, 0)
+        expect(issue.dek).toContain(`${open} chief seats`)
+    })
+
+    it.each(roles.map(([issue, section]) => [issue.slug, section] as const))('%s lists each group once, with one or two different seats, linked to its Members tab', (_slug, section) => {
+        const groups = section.tribes.flatMap((tribe) => tribe.groups)
+        expect(new Set(groups.map((group) => group.group)).size).toBe(groups.length)
+        for (const group of groups) {
+            expect(group.seats.length, group.group).toBeGreaterThan(0)
+            expect(new Set(group.seats).size, group.group).toBe(group.seats.length)
+            expect(group.href, group.group).toMatch(/^\/alliance\/tribes\/\d+\/\d+\/members\/$/)
+        }
+    })
+
+    it.each(roles.map(([issue, section]) => [issue.slug, section] as const))('%s has no empty changelog block', (_slug, section) => {
+        for (const change of section.changes) expect(change.items.length, change.title).toBeGreaterThan(0)
     })
 })
