@@ -367,9 +367,16 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         {section.kind === 'roles' && (
             <Flexblock gap="var(--space-m)">
                 {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
-                <ul class="[ nl-list nl-changelog ]">
-                    {section.items.map((item) => <li><b>{item.title}</b> <span set:html={item.text} /></li>)}
-                </ul>
+                <div class="[ nl-changelog ]">
+                    {section.changes.map((change) =>
+                        <div class="[ nl-changelog__group ]">
+                            <b>{change.title}</b>
+                            <ul class="[ nl-list ]">
+                                {change.items.map((item) => <li set:html={item} />)}
+                            </ul>
+                        </div>
+                    )}
+                </div>
                 <Flexblock gap="var(--space-2xs)">
                     <h3 class="[ nl-h3 ]">{section.seats_title}</h3>
                     {section.seats_lede && <p set:html={section.seats_lede} />}
@@ -1059,10 +1066,30 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
+    /* Tribe changelog: one block per tribe, four across on desktop */
     .nl-changelog {
         display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-s) var(--space-l);
+        margin-bottom: var(--space-s);
+    }
+
+    .nl-changelog__group {
+        display: grid;
+        align-content: start;
         gap: var(--space-2xs);
-        max-width: var(--max-landing-width);
+        padding-top: var(--space-xs);
+        border-top: 1px solid var(--border-color-hover);
+
+        > b {
+            color: var(--highlight);
+        }
+
+        ul {
+            display: grid;
+            gap: var(--space-3xs);
+            font-size: var(--step--1);
+        }
     }
 
     /* Open chief seats, tribe by tribe */

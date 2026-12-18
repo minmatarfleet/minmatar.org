@@ -185,7 +185,8 @@ export interface NewsletterOpenSeat {
 export interface NewsletterRolesSection extends NewsletterSectionBase {
     kind: 'roles'
     lede?: string
-    items: NewsletterItem[]
+    /** The changelog, one block per tribe (or "Every group"), each a short list. */
+    changes: { title: string; items: string[] }[]
     seats_title: string
     /** html */
     seats_lede?: string
