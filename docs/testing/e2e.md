@@ -36,7 +36,7 @@ The data: the alliance and a member corporation, the Homebase staging, a doctrin
 
 ## What every page load checks
 
-`harness.mjs` `visit(persona, path, { width, expect_status })` opens the page and records:
+`harness.mjs` `visit(persona, path, { width, expect_status, token_fix })` opens the page and records (it snoozes the "Your tokens need updating" dialog, which would otherwise cover every page for the seeded pilots, unless `token_fix: true`):
 
 - the HTTP status (any 4xx/5xx unless it is the expected one);
 - a page cut off mid-render (no `</html>`: a component threw after the page started streaming);

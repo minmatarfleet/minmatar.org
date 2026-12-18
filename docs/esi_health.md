@@ -1,6 +1,6 @@
 # ESI health
 
-Which characters we can't read from EVE, who can fix it, and how hard we ask. Backend: the `esi_health` app (`/api/esi-health`), the `reauth_character`, `update_scopes`, `corp_director_token` and `corp_unlinked` task rules (`taskboard/rules.py`). Frontend: Manage › ESI health (`/manage/esi-health/`, the `esi_health_component` partial), the re-add block on Account › Characters (`EsiReaddBlock`), the Members tab's Re-add chip and director token warning, and the broken-main banner on the fleet schedule.
+Which characters we can't read from EVE, who can fix it, and how hard we ask. Backend: the `esi_health` app (`/api/esi-health`), the `reauth_character`, `update_scopes`, `corp_director_token` and `corp_unlinked` task rules (`taskboard/rules.py`). Frontend: Manage › ESI health (`/manage/esi-health/`, the `esi_health_component` partial), the re-add block on Account › Characters (`EsiReaddBlock`), the token dialog on every page (`token_fix_component`), the Members tab's Re-add chip and director token warning, and the broken-main banner on the fleet schedule.
 
 ## Needs re-adding
 
@@ -34,6 +34,15 @@ On 2026-11-24 Basic gained seven read-only scopes in one go (corporation roles, 
 On 2026-12-18 Basic gained the pilot's own wallet, structure access lists, activities and owned structures, and took character contracts and orders from Market; loyalty points moved from Basic to Faction Warfare; Fleet Commander gained character contacts (temporary standings); Executor gained alliance contacts and its own mail (no pilot's mail is ever asked for). The new Basic scopes share one label (`0005_seed_wallet_and_contacts_labels`): "A newer login adds your wallet, contracts and structures"; the Fleet Commander ones read "contacts".
 
 Seeded (`0002_seed_scope_rollouts`): structure search in Basic, not asked (only structure search uses it, and 664 of 824 tokens predate it); corporation projects in Director, required.
+
+## The token dialog
+
+Every page loads `/partials/token_fix_component/` for a signed-in pilot (`Viewport`). When any of their characters needs re-adding (`SUSPENDED`) or a newer login (`SCOPES_OUTDATED`), it opens "Your tokens need updating" in the persistent modal: one row per character with its own Fix link (EVE's login for that character; one login each, so there is no "fix all"), and a panel recommending 2FA on the EVE account, linking EVE's authenticator guide. A pilot who ticks "My accounts already have 2FA" doesn't see that panel again in this browser (`token_fix_has_2fa`).
+
+- Closing it, any way, sets the `token_fix_snoozed` cookie for a day: no dialog and no fetch until it expires.
+- Nothing to fix sets `token_fix_ok` for an hour, so the next pages skip the fetch.
+- A Fix comes back to the page it was clicked on with `?token_fix=1`, which opens it whatever the cookies say: with what is left, or "All tokens fixed" once nothing is.
+- The e2e harness sets `token_fix_snoozed` for every persona (the seeded characters have no token); `visit(..., { token_fix: true })` turns the dialog on.
 
 ## Discord messages
 
