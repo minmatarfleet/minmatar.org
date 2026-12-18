@@ -15,7 +15,7 @@ ESI access for chosen characters: `docs/auth/agent-esi-access.md`. They also rea
 | Tools | Rule |
 | --- | --- |
 | `list_servers`, `list_channels`, `get_channel_info`, `list_active_threads`, `list_archived_threads`, `read_messages`, `get_message`, `get_attachment`, `search_members`, `get_member`, `list_roles` | Reads, on every server the bot is in, except blocked servers and channels |
-| `send_message`, `add_reaction` | Writes: only in a channel with a post target or a #help ticket thread, with a key that may write, within the rate limits |
+| `send_message`, `add_reaction` | Writes: only in a channel with a post target or a #help ticket thread, with a key that may write, within the rate limits. A superuser's admin sign-in ([agent-pilot-sign-in.md](agent-pilot-sign-in.md)) may post in every channel of a server that has any post target, read blocks still applying. `send_message` takes text (2000 characters), embeds (up to 10: title, description, url, color, timestamp, author, footer, image, thumbnail, fields; Discord's limits), or both |
 | `close_help_ticket` | A write, under the same rules, for #help ticket threads only: posts a closing notice with the reason, archives and locks the thread, and marks its `HelpTicket` closed (like the ticket's Close button) |
 | `find_corporation_ceo` | A read: the CEO of a FL33T or BUILD corporation (name, ticker or id), and whether they linked Discord on the site. Reads the site's corporations, never ESI. An ambiguous name or ticker is refused with the candidates |
 | `send_direct_message` | A write: a DM to a member who linked Discord on the site, with any key that may write (see below) |
