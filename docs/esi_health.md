@@ -40,6 +40,7 @@ Seeded (`0002_seed_scope_rollouts`): structure search in Basic, not asked (only 
 Every page loads `/partials/token_fix_component/` for a signed-in pilot (`Viewport`). When any of their characters needs re-adding (`SUSPENDED`) or a newer login (`SCOPES_OUTDATED`), it opens "Your tokens need updating" in the persistent modal: one row per character with its own Fix link (EVE's login for that character; one login each, so there is no "fix all"), and a panel recommending 2FA on the EVE account, linking EVE's authenticator guide. A pilot who ticks "My accounts already have 2FA" doesn't see that panel again in this browser (`token_fix_has_2fa`).
 
 - Closing it, any way, sets the `token_fix_snoozed` cookie for a day: no dialog and no fetch until it expires.
+- The dialog keeps one height however many characters a pilot has (at most the screen's height less a margin): the heading and "Remind me tomorrow" stay put and the list and the 2FA panel scroll between them. The persistent modal is thin, so the dialog pads itself.
 - Nothing to fix sets `token_fix_ok` for an hour, so the next pages skip the fetch.
 - A Fix comes back to the page it was clicked on with `?token_fix=1`, which opens it whatever the cookies say: with what is left, or "All tokens fixed" once nothing is.
 - The e2e harness sets `token_fix_snoozed` for every persona (the seeded characters have no token); `visit(..., { token_fix: true })` turns the dialog on.
