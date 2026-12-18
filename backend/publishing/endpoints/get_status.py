@@ -12,6 +12,7 @@ from publishing.endpoints.schemas import StatusOut
 from publishing.models import (
     TERMS_TEXT,
     TERMS_VERSION,
+    SHORT,
     PublishingSettings,
     Submission,
     SubmissionKind,
@@ -28,9 +29,16 @@ ROUTE_SPEC = {
 
 def get_status(request):
     user = request.user
-    used = Submission.objects.filter(
-        submitter=user, created_at__gte=timezone.now() - timedelta(hours=24)
-    ).count()
+    # Counted as the quota counts: a Short is one upload.
+    used = (
+        Submission.objects.filter(
+            submitter=user,
+            created_at__gte=timezone.now() - timedelta(hours=24),
+        )
+        .values("story_id")
+        .distinct()
+        .count()
+    )
     credit = service._main_character_name(  # pylint: disable=protected-access
         user
     )
@@ -40,6 +48,8 @@ def get_status(request):
         "video_closed": service.open_for(SubmissionKind.VIDEO),
         "screenshots_closed": service.open_for(SubmissionKind.SCREENSHOTS),
         "clip_closed": service.open_for(SubmissionKind.CLIP),
+        "short_closed": service.open_for(SHORT),
+        "short_channels": service.short_kinds(),
         "daily_limit": PublishingSettings.get().daily_submissions,
         "used_today": used,
         "credit_name": credit,

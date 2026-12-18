@@ -17950,6 +17950,17 @@
             "title": "Instagram Channel Id",
             "type": "string"
           },
+          "news_channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "News Channel Id"
+          },
           "tiktok_channel_id": {
             "default": "",
             "title": "Tiktok Channel Id",
@@ -45864,6 +45875,178 @@
         "title": "OreRefineYieldSchema",
         "type": "object"
       },
+      "OutLinkOut": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "platform",
+          "status",
+          "status_label",
+          "url"
+        ],
+        "title": "OutLinkOut",
+        "type": "object"
+      },
+      "OutOut": {
+        "properties": {
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalItemOut"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
+          "stories": {
+            "items": {
+              "$ref": "#/components/schemas/OutStoryOut"
+            },
+            "title": "Stories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "attention",
+          "stories"
+        ],
+        "title": "OutOut",
+        "type": "object"
+      },
+      "OutStoryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discord_scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Scheduled For"
+          },
+          "discord_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Sent At"
+          },
+          "discord_text": {
+            "title": "Discord Text",
+            "type": "string"
+          },
+          "human_touches": {
+            "title": "Human Touches",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/OutLinkOut"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "origin_link": {
+            "title": "Origin Link",
+            "type": "string"
+          },
+          "origin_note": {
+            "title": "Origin Note",
+            "type": "string"
+          },
+          "private_first": {
+            "title": "Private First",
+            "type": "boolean"
+          },
+          "proposed_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed For"
+          },
+          "sent_back_note": {
+            "title": "Sent Back Note",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "origin_note",
+          "origin_link",
+          "source",
+          "status",
+          "discord_text",
+          "private_first",
+          "human_touches",
+          "sent_back_note",
+          "created_at",
+          "links"
+        ],
+        "title": "OutStoryOut",
+        "type": "object"
+      },
       "PageAckRequest": {
         "properties": {
           "page_title": {
@@ -55730,6 +55913,103 @@
         "title": "ScheduleChange",
         "type": "object"
       },
+      "ScheduleDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "entries"
+        ],
+        "title": "ScheduleDayOut",
+        "type": "object"
+      },
+      "ScheduleEntryOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "can_move": {
+            "title": "Can Move",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "out": {
+            "title": "Out",
+            "type": "boolean"
+          },
+          "platforms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "at",
+          "platforms",
+          "out",
+          "can_move"
+        ],
+        "title": "ScheduleEntryOut",
+        "type": "object"
+      },
+      "ScheduleOut": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "days"
+        ],
+        "title": "ScheduleOut",
+        "type": "object"
+      },
       "ScopeRolloutPatch": {
         "properties": {
           "mode": {
@@ -56793,6 +57073,10 @@
             "title": "Lifecycle Rules",
             "type": "array"
           },
+          "news_discord_channel_id": {
+            "title": "News Discord Channel Id",
+            "type": "string"
+          },
           "ready": {
             "title": "Ready",
             "type": "boolean"
@@ -56832,7 +57116,8 @@
           "encryption_key_command",
           "youtube_discord_channel_id",
           "instagram_discord_channel_id",
-          "tiktok_discord_channel_id"
+          "tiktok_discord_channel_id",
+          "news_discord_channel_id"
         ],
         "title": "SetupOut",
         "type": "object"
@@ -58165,6 +58450,17 @@
             "title": "Screenshots Closed",
             "type": "string"
           },
+          "short_channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Short Channels",
+            "type": "array"
+          },
+          "short_closed": {
+            "title": "Short Closed",
+            "type": "string"
+          },
           "terms_text": {
             "title": "Terms Text",
             "type": "string"
@@ -58188,6 +58484,8 @@
           "video_closed",
           "screenshots_closed",
           "clip_closed",
+          "short_closed",
+          "short_channels",
           "daily_limit",
           "used_today",
           "credit_name",
@@ -58208,6 +58506,481 @@
           "stopped"
         ],
         "title": "StopInvitesResponse",
+        "type": "object"
+      },
+      "StoryApproveIn": {
+        "properties": {
+          "channels": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StoryChannelIn"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "discord": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoryDiscordIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "private_first": {
+            "default": false,
+            "title": "Private First",
+            "type": "boolean"
+          }
+        },
+        "title": "StoryApproveIn",
+        "type": "object"
+      },
+      "StoryChannelIn": {
+        "properties": {
+          "caption": {
+            "default": "",
+            "title": "Caption",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "include": {
+            "default": true,
+            "title": "Include",
+            "type": "boolean"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "StoryChannelIn",
+        "type": "object"
+      },
+      "StoryChannelOut": {
+        "properties": {
+          "ai_generated": {
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "title": "Chapters",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "draft_caption": {
+            "default": "",
+            "title": "Draft Caption",
+            "type": "string"
+          },
+          "draft_description": {
+            "default": "",
+            "title": "Draft Description",
+            "type": "string"
+          },
+          "draft_tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Tags",
+            "type": "array"
+          },
+          "draft_title": {
+            "default": "",
+            "title": "Draft Title",
+            "type": "string"
+          },
+          "fit_line": {
+            "title": "Fit Line",
+            "type": "string"
+          },
+          "frame_sheet_url": {
+            "default": "",
+            "title": "Frame Sheet Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "in_drafts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Drafts At"
+          },
+          "is_short": {
+            "title": "Is Short",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "music": {
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "title": "Original Link",
+            "type": "string"
+          },
+          "post_caption": {
+            "default": "",
+            "title": "Post Caption",
+            "type": "string"
+          },
+          "publishing_error": {
+            "default": "",
+            "title": "Publishing Error",
+            "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spec_problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spec Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "submitter": {
+            "title": "Submitter",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "default": "",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "upload_percent": {
+            "default": 0,
+            "title": "Upload Percent",
+            "type": "integer"
+          },
+          "video_url": {
+            "default": "",
+            "title": "Video Url",
+            "type": "string"
+          },
+          "warnings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "status",
+          "status_label",
+          "title",
+          "summary",
+          "caption",
+          "chapters",
+          "credit_name",
+          "original_link",
+          "music",
+          "music_source",
+          "ai_generated",
+          "fit_line",
+          "spec_problems",
+          "is_short",
+          "size_bytes",
+          "decision_note",
+          "created_at",
+          "submitter"
+        ],
+        "title": "StoryChannelOut",
+        "type": "object"
+      },
+      "StoryDiscordIn": {
+        "properties": {
+          "include": {
+            "default": false,
+            "title": "Include",
+            "type": "boolean"
+          },
+          "scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scheduled For"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "StoryDiscordIn",
+        "type": "object"
+      },
+      "StoryDoneOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "StoryDoneOut",
+        "type": "object"
+      },
+      "StoryMoveIn": {
+        "properties": {
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scheduled_for"
+        ],
+        "title": "StoryMoveIn",
+        "type": "object"
+      },
+      "StoryOut": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/StoryChannelOut"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discord_scheduled_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Scheduled For"
+          },
+          "discord_sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Sent At"
+          },
+          "discord_text": {
+            "title": "Discord Text",
+            "type": "string"
+          },
+          "human_touches": {
+            "title": "Human Touches",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "origin_link": {
+            "title": "Origin Link",
+            "type": "string"
+          },
+          "origin_note": {
+            "title": "Origin Note",
+            "type": "string"
+          },
+          "private_first": {
+            "title": "Private First",
+            "type": "boolean"
+          },
+          "proposed_for": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed For"
+          },
+          "sent_back_note": {
+            "title": "Sent Back Note",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "origin_note",
+          "origin_link",
+          "source",
+          "status",
+          "discord_text",
+          "private_first",
+          "human_touches",
+          "sent_back_note",
+          "created_at",
+          "channels"
+        ],
+        "title": "StoryOut",
         "type": "object"
       },
       "StructureAttachRequest": {
@@ -102913,6 +103686,98 @@
         ]
       }
     },
+    "/api/publishing/out": {
+      "get": {
+        "operationId": "publishing_endpoints_get_out_get_out",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "What went out, and what still needs a person",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/schedule": {
+      "get": {
+        "operationId": "publishing_endpoints_get_schedule_get_schedule",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Week"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The publishing schedule for one week",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
     "/api/publishing/setup": {
       "get": {
         "operationId": "publishing_endpoints_get_setup_get_setup",
@@ -103001,7 +103866,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Set the Discord channels for YouTube, Instagram and TikTok posts",
+        "summary": "Set the Discord channels for YouTube, Instagram, TikTok and #news posts",
         "tags": [
           "Publishing"
         ]
@@ -103076,6 +103941,385 @@
           }
         ],
         "summary": "Whether the pilot may submit media, and what is open",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/stories": {
+      "get": {
+        "operationId": "publishing_endpoints_get_stories_get_stories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StoryOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Stories waiting for approval, with each channel's version",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/stories/{story_id}/approve": {
+      "post": {
+        "operationId": "publishing_endpoints_post_story_approve_post_story_approve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "title": "Story Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryDoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Approve and schedule a story",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/stories/{story_id}/move": {
+      "post": {
+        "operationId": "publishing_endpoints_post_story_move_post_story_move",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "title": "Story Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryDoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Move a scheduled story to another time",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/stories/{story_id}/pull-back": {
+      "post": {
+        "operationId": "publishing_endpoints_post_story_pull_back_post_story_pull_back",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "title": "Story Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryDoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Pull back a scheduled story",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/stories/{story_id}/send-back": {
+      "post": {
+        "operationId": "publishing_endpoints_post_story_send_back_post_story_send_back",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "story_id",
+            "required": true,
+            "schema": {
+              "title": "Story Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryDoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Send a story back with a note",
         "tags": [
           "Publishing"
         ]

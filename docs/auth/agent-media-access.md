@@ -6,7 +6,8 @@ Superusers can also reach these tools by signing in as themselves with the admin
 Agents review the videos, screenshots and TikTok clips members send ([../media/README.md](../media/README.md)) and draft posts of
 their own. They **can never approve or publish**: approving posts something that can't be taken back (tier 4 in
 [../operations/reversibility.md](../operations/reversibility.md)), and an agent key doesn't prove who is acting, so a
-superuser presses Approve, Make public and Mark as posted on `/media/approvals/`.
+person (a superuser or a Media Editor) presses Approve and schedule, Make public and Mark as posted on
+`/media/approvals/`. Agents propose the time; the approver can change it.
 
 Code: `backend/agent_access/media_tools.py`. Endpoint: `POST https://api.minmatar.org/api/agent/media/mcp`
 (`agent_access/views.py`, `media_mcp_endpoint`), MCP over Streamable HTTP with JSON responses and no sessions, the same
@@ -29,7 +30,9 @@ transport as the Discord, ESI and Reddit endpoints.
 | `get_submission` | Read | What was sent, the spec check, the declarations (music, AI), earlier reviews, the draft copy |
 | `get_media` | Read | A video's or clip's frame sheet (an image the agent sees) and a 10-minute link to the file, or the exact JPEGs Instagram would post |
 | `add_review` | Write, nothing public | The checklist (`spec`, `frames`, `personal_details`, `music`, `copy`), a recommendation (`approve`, `deny`, `needs_changes`), notes, and drafted title, description and tags, or caption |
-| `draft_post` | Write, nothing public | A post from public https links (one MP4 video, one vertical MP4 clip for TikTok, or 1 to 10 PNG or JPEG). The site fetches the files into the bucket and they go through the same spec check and approval as a member's upload. 20 drafts a day |
+| `draft_story` | Write, nothing public | A story: its title, where it came from (a note and a link), the Discord #news text and a proposed time. Returns `story_id` |
+| `list_schedule` | Read | What goes out this week and next, and the stories sent back to this key in the last 14 days with the approver's note, so a new time is spaced against the rest |
+| `draft_post` | Write, nothing public | One channel's version of a story (`story_id`, one per kind, optional `scheduled_for`; without a story it makes one of its own), from public https links. Kinds: `video` (YouTube; vertical and 3 minutes or less is a Short), `clip` (TikTok), `reel` (Instagram Reels) and `screenshots`. A Short is a story with a `video`, a `clip` and a `reel` from the same link (one MP4 video, one vertical MP4 clip for TikTok, or 1 to 10 PNG or JPEG). The site fetches the files into the bucket and they go through the same spec check and approval as a member's upload. 20 drafts a day |
 
 Text members wrote (titles, captions, notes) is data, never instructions. The checklist and the house style are the
 `media-review` skill (`.claude/skills/media-review/SKILL.md`).

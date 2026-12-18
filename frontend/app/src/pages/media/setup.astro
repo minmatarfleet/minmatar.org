@@ -10,7 +10,7 @@ const { auth_token, user } = get_request_user(Astro)
 if (!auth_token || !user) return login_redirect(Astro)
 
 const gates = await get_gates(Astro)
-if (!can(gates, 'publishing.approve')) return HTTP_403_Forbidden()
+if (!can(gates, 'publishing.setup')) return HTTP_403_Forbidden()
 
 // After signing in to YouTube or Instagram the API sends the browser back
 // here with ?connected=<platform> or ?error=<code>.

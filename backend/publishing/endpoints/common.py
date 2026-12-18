@@ -6,6 +6,7 @@ from groups.helpers.feature_access import require_feature
 
 SUBMIT = "publishing.submit"
 APPROVE = "publishing.approve"
+SETUP = "publishing.setup"
 
 
 def denied_submit(user):
@@ -14,3 +15,7 @@ def denied_submit(user):
 
 def denied_approve(user):
     return require_feature(user, APPROVE)
+
+
+def denied_setup(user):
+    return require_feature(user, SETUP)

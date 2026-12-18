@@ -1033,6 +1033,15 @@ CELERYBEAT_PUBLISHING = [
         },
     ),
     (
+        "[Publishing] Send scheduled posts",
+        {
+            # Approved stories go out at their slots (publishing/stories.py).
+            "task": "publishing.tasks.publish_due",
+            "schedule": crontab(minute="*/5"),
+            "options": {"expire_seconds": 5 * 60},
+        },
+    ),
+    (
         "[Publishing] Check YouTube processing",
         {
             "task": "publishing.tasks.check_youtube_processing",

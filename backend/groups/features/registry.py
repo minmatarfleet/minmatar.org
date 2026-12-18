@@ -462,12 +462,24 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         label="Approve and publish media",
         scope=FeatureScope.STAFF,
         description=(
-            "Approve, deny and publish media submissions, and set up "
-            "publishing (YouTube, Instagram, storage). Superusers; nobody "
-            "else gets the permission."
+            "Approve, schedule, send back and publish stories. Superusers "
+            "and the Media Editors group, which holds the permission."
         ),
         staff_permission="publishing.approve_submission",
         legacy_permission="publishing.approve_submission",
+        deny_community_statuses=(),
+    ),
+    "publishing.setup": FeatureDefinition(
+        code="publishing.setup",
+        label="Set up publishing",
+        scope=FeatureScope.STAFF,
+        description=(
+            "The publishing setup page: sign-ins to YouTube, Instagram and "
+            "TikTok, storage, Discord channels. Superusers; nobody else gets "
+            "the permission."
+        ),
+        staff_permission="publishing.manage_setup",
+        legacy_permission="publishing.manage_setup",
         deny_community_statuses=(),
     ),
     "alliance.health": FeatureDefinition(

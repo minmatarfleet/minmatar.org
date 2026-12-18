@@ -2,7 +2,7 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from publishing import service
+from publishing import service, stories
 from publishing.endpoints.common import denied_approve
 from publishing.endpoints.schemas import DoneOut, NoteIn
 
@@ -27,6 +27,8 @@ def post_deny(request, submission_id: int, payload: NoteIn):
         return denied
     try:
         submission = service.deny(submission_id, request.user, payload.note)
+        # The story moves on once none of its channels waits (#3654).
+        stories.settle(submission.story_id)
     except service.SubmissionError as e:
         return e.status, ErrorResponse(detail=e.message)
     return 200, {"id": submission.pk, "status": submission.status}

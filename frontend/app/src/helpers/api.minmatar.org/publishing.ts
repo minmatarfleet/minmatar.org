@@ -1,5 +1,4 @@
 import type {
-    PublishingApprovalItem,
     PublishingCopy,
     PublishingDone,
     PublishingSetup,
@@ -8,6 +7,11 @@ import type {
     PublishingSubmission,
     PublishingSubmissionCreated,
     PublishingSubmissionRequest,
+    PublishingStory,
+    PublishingStoryApproval,
+    PublishingStoryDone,
+    PublishingSchedule,
+    PublishingOut,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -42,13 +46,44 @@ export async function get_my_submissions(access_token: string) {
     })
 }
 
-export async function get_approvals(access_token: string) {
-    return await api_request<PublishingApprovalItem[]>(`${API_ENDPOINT}/approvals`, {
+export async function get_stories(access_token: string) {
+    return await api_request<PublishingStory[]>(`${API_ENDPOINT}/stories`, {
         token: access_token,
     })
 }
 
-export type ApprovalAction = 'approve' | 'deny' | 'make-public' | 'discard' | 'retry' | 'posted'
+export type StoryAction = 'approve' | 'send-back' | 'move' | 'pull-back'
+
+/** One decision on a whole story (#3654). approve takes every channel's
+ * switch, time and copy; send-back a note; move the new time. */
+export async function decide_story(
+    access_token: string,
+    story_id: number,
+    action: StoryAction,
+    body: PublishingStoryApproval | { note: string } | { scheduled_for: string } | null = null,
+) {
+    return await api_request<PublishingStoryDone>(`${API_ENDPOINT}/stories/${story_id}/${action}`, {
+        method: 'POST',
+        token: access_token,
+        ...(body && { body: body }),
+    })
+}
+
+/** One week from Monday `week` (YYYY-MM-DD, EVE time); this week without it. */
+export async function get_schedule(access_token: string, week: string | null = null) {
+    const query = week ? `?week=${encodeURIComponent(week)}` : ''
+    return await api_request<PublishingSchedule>(`${API_ENDPOINT}/schedule${query}`, {
+        token: access_token,
+    })
+}
+
+export async function get_out(access_token: string) {
+    return await api_request<PublishingOut>(`${API_ENDPOINT}/out`, {
+        token: access_token,
+    })
+}
+
+export type ApprovalAction = 'make-public' | 'discard' | 'retry' | 'posted'
 
 export type PublishingPlatform = 'youtube' | 'instagram' | 'tiktok'
 
@@ -85,11 +120,12 @@ export async function save_publishing_channels(
     youtube_channel_id: string,
     instagram_channel_id: string,
     tiktok_channel_id: string,
+    news_channel_id: string | null = null,
 ) {
     return await api_request<PublishingSetup>(`${API_ENDPOINT}/setup/discord`, {
         method: 'PUT',
         token: access_token,
-        body: { youtube_channel_id, instagram_channel_id, tiktok_channel_id },
+        body: { youtube_channel_id, instagram_channel_id, tiktok_channel_id, news_channel_id },
     })
 }
 

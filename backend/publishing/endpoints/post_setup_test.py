@@ -4,7 +4,7 @@ encryption, youtube, instagram). One short call to the service."""
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from publishing import setup
-from publishing.endpoints.common import denied_approve
+from publishing.endpoints.common import denied_setup
 from publishing.endpoints.schemas import SetupTestOut
 
 PATH = "/setup/test/{step}"
@@ -17,7 +17,7 @@ ROUTE_SPEC = {
 
 
 def post_setup_test(request, step: str):
-    denied = denied_approve(request.user)
+    denied = denied_setup(request.user)
     if denied:
         return denied
     ok, detail = setup.run_test(step)

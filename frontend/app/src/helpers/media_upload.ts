@@ -91,6 +91,8 @@ function put_file(target: UploadTarget, file: File, on_progress: (bytes: number)
 export const FILE_LIMITS = {
     video:       { types: ['video/mp4', 'video/quicktime'], max_bytes: 5 * 1024 ** 3, max_files: 1 },
     clip:        { types: ['video/mp4', 'video/quicktime'], max_bytes: 500 * 1024 ** 2, max_files: 1 },
+    // A Short goes to Instagram Reels too, which takes 300 MB at most.
+    short:       { types: ['video/mp4', 'video/quicktime'], max_bytes: 300 * 1024 ** 2, max_files: 1 },
     screenshots: { types: ['image/png', 'image/jpeg'], max_bytes: 30 * 1024 ** 2, max_files: 10 },
 } as const
 
@@ -100,6 +102,7 @@ export type FileProblem = '' | 'none' | 'too_many' | 'type' | 'size'
 export function file_problem(kind: string, files: { type: string, size: number }[]): FileProblem {
     const limits = kind === 'screenshots' ? FILE_LIMITS.screenshots
         : kind === 'clip' ? FILE_LIMITS.clip
+        : kind === 'short' ? FILE_LIMITS.short
         : FILE_LIMITS.video
     if (!files.length) return 'none'
     if (files.length > limits.max_files) return 'too_many'

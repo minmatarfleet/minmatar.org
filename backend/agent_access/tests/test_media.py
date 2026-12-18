@@ -4,6 +4,7 @@ import json
 from unittest import mock
 
 from django.test import TestCase
+from django.utils import timezone
 
 from agent_access import media_tools
 from agent_access.keys import create_key
@@ -11,6 +12,8 @@ from agent_access.models import AgentMediaCall, AgentMediaSettings
 from publishing.models import (
     AgentReview,
     Platform,
+    Story,
+    StoryStatus,
     Submission,
     SubmissionKind,
     SubmissionStatus,
@@ -63,6 +66,8 @@ class MediaToolTests(PublishingTestMixin, TestCase):
                 "get_media",
                 "add_review",
                 "draft_post",
+                "draft_story",
+                "list_schedule",
             },
         )
 
@@ -280,3 +285,99 @@ class MediaToolReadAndRefusalTests(MediaToolTests):
                 "get_submission", submission_id=self.submission.pk
             )
         self.assertEqual(text, "Internal error")
+
+
+class StoryToolTests(MediaToolReadAndRefusalTests):
+    """draft_story, draft_post into a story, and list_schedule (#3654)."""
+
+    def _draft_story(self, **arguments):
+        return self._result(
+            "draft_story",
+            title="Athanor paused with 0 seconds left",
+            discord_text="New AAR: https://my.minmatar.org/x",
+            proposed_for="2099-01-02T13:00",
+            **arguments,
+        )
+
+    def test_draft_story_then_a_channel_joins_it(self):
+        result = self._draft_story()
+        self.assertFalse(result["isError"], result)
+        story_id = result["structuredContent"]["story_id"]
+        story = Story.objects.get(pk=story_id)
+        self.assertEqual(story.agent_key, self.key)
+        self.assertEqual(
+            story.proposed_for.isoformat(), "2099-01-02T13:00:00+00:00"
+        )
+        with mock.patch(
+            "publishing.service._private_address", return_value=False
+        ):
+            posted = self._result(
+                "draft_post",
+                kind="screenshots",
+                media_urls=["https://cdn.example/1.png"],
+                credit_name="Pilot",
+                caption="Outnumbered",
+                story_id=story_id,
+            )
+        self.assertFalse(posted["isError"], posted)
+        self.assertEqual(posted["structuredContent"]["story_id"], story_id)
+
+    def test_draft_story_has_a_daily_limit(self):
+        with mock.patch("publishing.service.AGENT_DRAFTS_PER_DAY", 2):
+            self.assertFalse(self._draft_story()["isError"])
+            self.assertFalse(self._draft_story()["isError"])
+            self.assertIn(
+                "Too many",
+                self._refused(
+                    "draft_story",
+                    title="Third",
+                    proposed_for="2099-01-02T13:00",
+                ),
+            )
+
+    def test_draft_story_refuses_a_past_time_and_a_bad_link(self):
+        self.assertIn(
+            "future",
+            self._refused(
+                "draft_story", title="Old", proposed_for="2020-01-01T00:00"
+            ),
+        )
+        self.assertIn(
+            "https",
+            self._refused(
+                "draft_story", title="Old", origin_link="http://x.example"
+            ),
+        )
+        self.assertIn(
+            "ISO", self._refused("draft_story", title="T", proposed_for="soon")
+        )
+        self.assertIn("title", self._refused("draft_story", title=" "))
+
+    def test_another_keys_story_is_refused(self):
+
+        story = Story.objects.create(title="Not yours")
+        with mock.patch(
+            "publishing.service._private_address", return_value=False
+        ):
+            text = self._refused(
+                "draft_post",
+                kind="screenshots",
+                media_urls=["https://cdn.example/1.png"],
+                credit_name="Pilot",
+                caption="x",
+                story_id=story.pk,
+            )
+        self.assertIn("No such story", text)
+
+    def test_list_schedule_shows_stories_sent_back_with_the_note(self):
+
+        Story.objects.create(
+            title="Siege green",
+            agent_key=self.key,
+            status=StoryStatus.SENT_BACK,
+            sent_back_note="Lead with the timer",
+            sent_back_at=timezone.now(),
+        )
+        out = self._result("list_schedule")["structuredContent"]
+        self.assertEqual(out["sent_back"][0]["note"], "Lead with the timer")
+        self.assertEqual(out["scheduled"], [])

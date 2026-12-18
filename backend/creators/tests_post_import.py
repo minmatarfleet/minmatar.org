@@ -301,6 +301,85 @@ class CreatorPostImportTestCase(TestCase):
         reasons = {c.skip_reason for c in skipped}
         self.assertEqual(reasons, {"existing_youtube", "existing_title"})
 
+    def test_a_video_and_its_reddit_post_in_one_run_import_once(self):
+        video = ImportCandidate(
+            provider=CreatorProvider.YOUTUBE,
+            external_id="SK0jimasEuc",
+            title="Battle of Amamake II",
+            url="https://www.youtube.com/watch?v=SK0jimasEuc",
+            published_at=_published(),
+            suggested_tag="Videos",
+            content=youtube_post_content("SK0jimasEuc"),
+            seo_description="Amamake",
+            author_username=self.user.username,
+        )
+        reddit = ImportCandidate(
+            provider=CreatorProvider.REDDIT,
+            external_id="1abcd",
+            title="Battle of Amamake II",
+            url="https://www.youtube.com/watch?v=SK0jimasEuc",
+            published_at=_published(),
+            suggested_tag="Videos",
+            content=youtube_post_content("SK0jimasEuc")
+            + "\n\n[Posted on Reddit](https://reddit.com/r/Eve/comments/1abcd/)\n",
+            seo_description="Amamake",
+            author_username=self.user.username,
+        )
+        to_import, skipped = partition_candidates(
+            [video, reddit], posts=EvePost.objects.none()
+        )
+        self.assertEqual(to_import, [video])
+        self.assertEqual(skipped[0].skip_reason, "existing_title")
+
+    def test_two_untitled_posts_in_one_run_both_import(self):
+        first, second = (
+            ImportCandidate(
+                provider=CreatorProvider.REDDIT,
+                external_id=post_id,
+                title="",
+                url=f"https://reddit.com/r/Eve/comments/{post_id}/",
+                published_at=_published(),
+                suggested_tag="Videos",
+                content=f"A post {post_id}",
+                seo_description="",
+                author_username=self.user.username,
+            )
+            for post_id in ("1aaaa", "1bbbb")
+        )
+        to_import, _ = partition_candidates(
+            [first, second], posts=EvePost.objects.none()
+        )
+        self.assertEqual(to_import, [first, second])
+
+    def test_a_retitled_reddit_post_of_the_same_video_imports_once(self):
+        video = ImportCandidate(
+            provider=CreatorProvider.YOUTUBE,
+            external_id="SK0jimasEuc",
+            title="The Cope | EVE Online",
+            url="https://www.youtube.com/watch?v=SK0jimasEuc",
+            published_at=_published(),
+            suggested_tag="Videos",
+            content=youtube_post_content("SK0jimasEuc"),
+            seo_description="Cope",
+            author_username=self.user.username,
+        )
+        reddit = ImportCandidate(
+            provider=CreatorProvider.REDDIT,
+            external_id="1efgh",
+            title="We made a video about the cope",
+            url="https://www.youtube.com/watch?v=SK0jimasEuc",
+            published_at=_published(),
+            suggested_tag="Videos",
+            content=youtube_post_content("SK0jimasEuc"),
+            seo_description="Cope",
+            author_username=self.user.username,
+        )
+        to_import, skipped = partition_candidates(
+            [reddit, video], posts=EvePost.objects.none()
+        )
+        self.assertEqual(to_import, [reddit])
+        self.assertEqual(skipped[0].skip_reason, "existing_youtube")
+
     def test_apply_imports_writes_tagged_post_with_source_date(self):
         EveTag.objects.create(tag="Propaganda")
         published = _published()

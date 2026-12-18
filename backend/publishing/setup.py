@@ -162,7 +162,8 @@ def steps() -> list[dict]:
     discord_detail = (
         f"YouTube videos: {official or 'not announced'}. "
         f"Instagram posts: {row.instagram_discord_channel_id or 'not announced'}. "
-        f"TikTok posts: {row.tiktok_discord_channel_id or 'not announced'}."
+        f"TikTok posts: {row.tiktok_discord_channel_id or 'not announced'}. "
+        f"Stories' #news versions: {row.news_discord_channel_id or 'off'}."
     )
     return [
         _step(
@@ -205,6 +206,7 @@ def steps() -> list[dict]:
                 official
                 or row.instagram_discord_channel_id
                 or row.tiktok_discord_channel_id
+                or row.news_discord_channel_id
             ),
             discord_detail,
         ),
@@ -238,6 +240,7 @@ def page() -> dict:
         "youtube_discord_channel_id": _official_youtube_channel(),
         "instagram_discord_channel_id": row.instagram_discord_channel_id,
         "tiktok_discord_channel_id": row.tiktok_discord_channel_id,
+        "news_discord_channel_id": row.news_discord_channel_id,
     }
 
 
@@ -267,20 +270,30 @@ def set_discord_channels(
     youtube_channel_id: str,
     instagram_channel_id: str,
     tiktok_channel_id: str = "",
+    news_channel_id: str | None = None,
 ):
+    """news_channel_id None leaves the #news channel as it is."""
     # pylint: disable=import-outside-toplevel
     from publishing.tasks import _official_youtube_account
 
-    for value in (youtube_channel_id, instagram_channel_id, tiktok_channel_id):
+    for value in (
+        youtube_channel_id,
+        instagram_channel_id,
+        tiktok_channel_id,
+        news_channel_id,
+    ):
         if value and not value.isdigit():
             raise ValueError("A Discord channel id is a number")
     row = PublishingSettings.get()
     row.instagram_discord_channel_id = instagram_channel_id
     row.tiktok_discord_channel_id = tiktok_channel_id
+    if news_channel_id is not None:
+        row.news_discord_channel_id = news_channel_id
     row.save(
         update_fields=[
             "instagram_discord_channel_id",
             "tiktok_discord_channel_id",
+            "news_discord_channel_id",
         ]
     )
     account = _official_youtube_account()

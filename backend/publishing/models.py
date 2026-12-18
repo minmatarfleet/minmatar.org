@@ -17,6 +17,13 @@ class SubmissionKind(models.TextChoices):
     VIDEO = "video", "Video (YouTube)"
     SCREENSHOTS = "screenshots", "Screenshots (Instagram)"
     CLIP = "clip", "Vertical clip (TikTok)"
+    REEL = "reel", "Vertical clip (Instagram Reels)"
+
+
+# One upload that goes out as a YouTube Short, a TikTok and a Reel (#3654).
+SHORT = "short"
+# Kinds whose file is one video.
+MOVING_KINDS = (SubmissionKind.VIDEO, SubmissionKind.CLIP, SubmissionKind.REEL)
 
 
 class SubmissionSource(models.TextChoices):
@@ -30,6 +37,7 @@ class SubmissionStatus(models.TextChoices):
     FAILED_CHECK = "failed_check", "Failed the spec check"
     WAITING = "waiting", "Waiting for approval"
     DENIED = "denied", "Denied"
+    SCHEDULED = "scheduled", "Scheduled"
     PUBLISHING = "publishing", "Publishing"
     PRIVATE = "private", "Private on YouTube"
     DRAFTED = "drafted", "In TikTok drafts"
@@ -42,6 +50,7 @@ OPEN_STATUSES = (
     SubmissionStatus.UPLOADING,
     SubmissionStatus.CHECKING,
     SubmissionStatus.WAITING,
+    SubmissionStatus.SCHEDULED,
     SubmissionStatus.PUBLISHING,
     SubmissionStatus.PRIVATE,
     SubmissionStatus.DRAFTED,
@@ -55,8 +64,105 @@ class Music(models.TextChoices):
     LICENSED = "licensed", "Outside music, licensed"
 
 
+class StoryStatus(models.TextChoices):
+    OPEN = "open", "To approve"
+    APPROVED = "approved", "Approved"
+    SENT_BACK = "sent_back", "Sent back"
+
+
+class Story(models.Model):
+    """One story and every channel's version of it: the submissions (YouTube,
+    Instagram, TikTok) and a Discord #news announcement. One approval covers
+    every channel and its time (docs/media/README.md, "Stories")."""
+
+    title = models.CharField(max_length=200)
+    origin_note = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Where the story came from, e.g. 'From the AAR, 13 Dec'.",
+    )
+    origin_link = models.URLField(blank=True)
+    source = models.CharField(
+        max_length=16,
+        choices=SubmissionSource.choices,
+        default=SubmissionSource.MEMBER,
+    )
+    created_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="The member, or the pilot whose agent drafted it.",
+    )
+    agent_key = models.ForeignKey(
+        "agent_access.AgentKey",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    proposed_for = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="The agent's proposed time; channels without one use it.",
+    )
+    discord_text = models.CharField(max_length=1800, blank=True)
+    discord_scheduled_for = models.DateTimeField(null=True, blank=True)
+    discord_sent_at = models.DateTimeField(null=True, blank=True)
+    private_first = models.BooleanField(
+        default=False,
+        help_text="Its video waits private for someone to press Make public.",
+    )
+    status = models.CharField(
+        max_length=16,
+        choices=StoryStatus.choices,
+        default=StoryStatus.OPEN,
+        db_index=True,
+    )
+    approved_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
+    sent_back_note = models.CharField(max_length=500, blank=True)
+    sent_back_at = models.DateTimeField(null=True, blank=True)
+    human_touches = models.PositiveSmallIntegerField(
+        default=0,
+        help_text=(
+            "People's actions besides Approve or Send back: edits, moves, "
+            "pull backs, Make public, Mark as posted, Try again."
+        ),
+    )
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+        verbose_name_plural = "stories"
+
+    def __str__(self):
+        return str(self.title)
+
+
 class Submission(models.Model):
     kind = models.CharField(max_length=16, choices=SubmissionKind.choices)
+    story = models.ForeignKey(
+        Story,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="submissions",
+    )
+    scheduled_for = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+        help_text="When it goes out: proposed by the agent, set on approval.",
+    )
     source = models.CharField(
         max_length=16,
         choices=SubmissionSource.choices,
@@ -135,7 +241,8 @@ class Submission(models.Model):
             (
                 "approve_submission",
                 "Approve, deny and publish media submissions",
-            )
+            ),
+            ("manage_setup", "Set up publishing (sign-ins, storage)"),
         ]
 
     def __str__(self):
@@ -257,6 +364,11 @@ class YouTubePost(models.Model):
         related_name="+",
     )
     made_public_at = models.DateTimeField(null=True, blank=True)
+    publish_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Goes public by itself then; blank waits for Make public.",
+    )
 
     @property
     def url(self) -> str:
@@ -436,6 +548,11 @@ class PublishingSettings(models.Model):
         max_length=32,
         blank=True,
         help_text="Where new TikTok posts are announced. Blank: not shared.",
+    )
+    news_discord_channel_id = models.CharField(
+        max_length=32,
+        blank=True,
+        help_text="Where stories' Discord versions post (#news). Blank: off.",
     )
     daily_submissions = models.PositiveSmallIntegerField(
         default=5, help_text="Per submitter, in a rolling 24 hours."

@@ -111,6 +111,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     // New gates (#3607): submit also reads the feature (or_feature).
     'publishing.submit': (is_superuser) => is_superuser,
     'publishing.approve': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('publishing.approve_submission'),
+    // Setup is its own gate (#3654): editors approve but don't connect accounts.
+    'publishing.setup': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('publishing.manage_setup'),
     'learning.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('learning.change_certificate'),
     'skillsets.manage': (is_superuser, user_permissions) => is_superuser

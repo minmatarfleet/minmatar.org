@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 STATE_KEY = "publishing_oauth_state"
 PLATFORM_KEY = "publishing_oauth_platform"
 USER_KEY = "publishing_oauth_user"
-APPROVE = "publishing.approve"
+SETUP = "publishing.setup"
 
 
 def setup_url(**query) -> str:
@@ -70,7 +70,7 @@ def finish(request, platform: str, code, state, error):
     if not code or not expected or state != expected or asked != platform:
         return back(error="state_mismatch")
     user = User.objects.filter(pk=user_id, is_active=True).first()
-    if user is None or not can_use_feature(user, APPROVE):
+    if user is None or not can_use_feature(user, SETUP):
         return back(error="not_allowed")
     try:
         if platform == Platform.YOUTUBE:

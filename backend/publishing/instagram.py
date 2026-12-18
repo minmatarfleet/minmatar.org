@@ -285,6 +285,34 @@ def make_containers(post: InstagramPost, images: list[dict]) -> None:
     )
 
 
+def make_reel_container(post: InstagramPost, video_url: str) -> None:
+    """One REELS container from the video's link, shared to the feed too.
+    Instagram fetches the file itself; publish_container waits for it."""
+    credential, token = _token()
+    body = _call(
+        "POST",
+        _versioned(f"/{credential.account_id}/media"),
+        data={
+            "media_type": "REELS",
+            "video_url": video_url,
+            "caption": post.caption,
+            "share_to_feed": "true",
+        },
+        headers=_auth(token),
+    )
+    post.container_ids = [body["id"]]
+    post.carousel_container_id = ""
+    post.containers_created_at = timezone.now()
+    post.save(
+        update_fields=[
+            "container_ids",
+            "carousel_container_id",
+            "containers_created_at",
+            "updated_at",
+        ]
+    )
+
+
 def publish_container(post: InstagramPost) -> str:
     """Publish the saved container once. Returns the state:
     "published", "waiting" (Instagram is still fetching), or "expired"
@@ -312,7 +340,7 @@ def publish_container(post: InstagramPost) -> str:
     if state == "EXPIRED" or old:
         return "expired"
     if state == "ERROR":
-        raise InstagramError("Instagram couldn't read an image")
+        raise InstagramError("Instagram couldn't read the image or video")
     if state != "FINISHED":
         return "waiting"
     body = _call(

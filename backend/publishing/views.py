@@ -129,7 +129,7 @@ def with_media(submission: Submission, bucket=None, settings_row=None) -> dict:
         error = yt.last_error
         if yt.total_bytes:
             percent = int(100 * yt.bytes_sent / yt.total_bytes)
-    elif submission.kind == SubmissionKind.SCREENSHOTS:
+    elif submission.kind in (SubmissionKind.SCREENSHOTS, SubmissionKind.REEL):
         ig = getattr(submission, "instagram_post", None)
         error = ig.last_error if ig else ""
     tt = (

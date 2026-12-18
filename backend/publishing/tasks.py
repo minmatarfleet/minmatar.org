@@ -84,6 +84,11 @@ def _fail_check(submission: Submission, problems: list[str], fit: str):
     if not moved:
         return
     submission.status = SubmissionStatus.FAILED_CHECK
+    # pylint: disable-next=import-outside-toplevel
+    from publishing.stories import settle
+
+    # Its siblings may all be decided now (a Short whose Reel failed).
+    transaction.on_commit(lambda: settle(submission.story_id))
     service.tell_submitter(
         submission,
         "Your submission didn't pass the check",
@@ -102,11 +107,10 @@ def _check_video(submission: Submission, bucket) -> None:
         return
     url = bucket.presign_get(submission.object_key)
     data = probe.probe(url)
-    check = (
-        specs.check_clip
-        if submission.kind == SubmissionKind.CLIP
-        else specs.check_video
-    )
+    check = {
+        SubmissionKind.CLIP: specs.check_clip,
+        SubmissionKind.REEL: specs.check_reel,
+    }.get(submission.kind, specs.check_video)
     result = check(data, size)
     submission.probe = {
         "format": data.get("format", {}),
@@ -288,11 +292,10 @@ def fetch_agent_media(submission_id: int):
                 key,
                 specs.VIDEO_TYPES,
                 s[
-                    (
-                        "clip_max_bytes"
-                        if submission.kind == SubmissionKind.CLIP
-                        else "video_max_bytes"
-                    )
+                    {
+                        SubmissionKind.CLIP: "clip_max_bytes",
+                        SubmissionKind.REEL: "reel_max_bytes",
+                    }.get(submission.kind, "video_max_bytes")
                 ],
                 bucket,
             )
@@ -379,7 +382,7 @@ def notify_new_arrivals():
     )
     if not new:
         return 0
-    service.tell_superusers(
+    service.tell_approvers(
         f"{new} new media submission{'s' if new != 1 else ''} to review",
         _queue_summary(),
         f"publishing:arrivals:{now:%Y%m%d%H%M}",
@@ -392,7 +395,7 @@ def remind_superusers():
     summary = _queue_summary()
     if not summary:
         return False
-    service.tell_superusers(
+    service.tell_approvers(
         "Media waiting for you",
         summary,
         f"publishing:daily:{timezone.now():%Y%m%d}",
@@ -410,7 +413,7 @@ def _publishing_failed(submission: Submission, post, error: str) -> None:
     Submission.objects.filter(pk=submission.pk).update(
         status=SubmissionStatus.FAILED
     )
-    service.tell_superusers(
+    service.tell_approvers(
         "Publishing failed",
         f"{submission.display_title}: {error}. Retry or discard it on the "
         "approvals page.",
@@ -502,13 +505,19 @@ def check_youtube_processing():
             Submission.objects.filter(pk=post.submission_id).update(
                 status=SubmissionStatus.PRIVATE
             )
-            service.tell_superusers(
+            done += 1
+            if post.publish_at:
+                # publish_due makes it public at its slot; nobody checks it.
+                post.save(
+                    update_fields=["processing_status", "status", "updated_at"]
+                )
+                continue
+            service.tell_approvers(
                 "A video is private on YouTube, ready to check",
                 f"{post.submission.display_title}: watch it, check YouTube "
                 f"Studio for copyright claims, then make it public. {post.url}",
                 f"publishing:private:{post.submission_id}",
             )
-            done += 1
         elif state in (
             "failed",
             "rejected",
@@ -547,11 +556,14 @@ def make_youtube_public(submission_id: int):
         youtube.make_public(post)
     except (youtube.YouTubeError, NotLinked, EncryptionNotConfigured) as e:
         post.last_error = str(e)[:500]
-        post.save(update_fields=["last_error", "updated_at"])
+        # A scheduled slot doesn't retry by itself every run: the video
+        # waits, private, for Make public.
+        post.publish_at = None
+        post.save(update_fields=["last_error", "publish_at", "updated_at"])
         Submission.objects.filter(pk=submission.pk).update(
             status=SubmissionStatus.PRIVATE
         )
-        service.tell_superusers(
+        service.tell_approvers(
             "Couldn't make a video public",
             f"{submission.display_title}: {e}",
             f"publishing:public-failed:{submission.pk}:{timezone.now():%H%M}",
@@ -610,6 +622,7 @@ def discard_youtube(submission_id: int):
         {
             SubmissionKind.VIDEO: "Your video wasn't published",
             SubmissionKind.CLIP: "Your clip wasn't posted",
+            SubmissionKind.REEL: "Your Reel wasn't posted",
         }.get(submission.kind, "Your screenshots weren't posted"),
         f"{submission.display_title}: {submission.decision_note}",
     )
@@ -644,7 +657,17 @@ def post_instagram(submission_id: int):
         state = "expired"
         if post.container_ids:
             state = instagram.publish_container(post)
-        if state == "expired":
+        if state == "expired" and submission.kind == SubmissionKind.REEL:
+            instagram.make_reel_container(
+                post,
+                bucket.presign_get(
+                    submission.object_key, storage.INSTAGRAM_GET_SECONDS
+                ),
+            )
+            post.status = InstagramStatus.CONTAINERS
+            post.save(update_fields=["status", "updated_at"])
+            state = instagram.publish_container(post)
+        elif state == "expired":
             images = [
                 {
                     "url": bucket.presign_get(
@@ -694,7 +717,11 @@ def post_instagram(submission_id: int):
         )
     service.tell_submitter(
         submission,
-        "Your screenshots are on the alliance's Instagram",
+        (
+            "Your Reel is on the alliance's Instagram"
+            if submission.kind == SubmissionKind.REEL
+            else "Your screenshots are on the alliance's Instagram"
+        ),
         f"{submission.display_title}: {link}",
     )
     return post.media_id
@@ -818,7 +845,7 @@ def _now_in_drafts(post: TikTokPost) -> None:
         )
         # TikTok has the file: the bucket's copy goes.
         delete_submission_files.delay(post.submission_id)
-        service.tell_superusers(
+        service.tell_approvers(
             "A clip is in the TikTok drafts",
             f"{post.submission.display_title}: post it from the TikTok app "
             "with the caption on the approvals page, then paste its link "
@@ -910,7 +937,7 @@ def flag_stale_tiktok_drafts():
         stale_flagged_at__isnull=True,
     ):
         TikTokPost.objects.filter(pk=post.pk).update(stale_flagged_at=now)
-        service.tell_superusers(
+        service.tell_approvers(
             "A TikTok draft has waited 14 days",
             f"{post.submission.display_title}: post it from the TikTok app "
             "and paste its link, or press Not posting it.",
@@ -918,6 +945,30 @@ def flag_stale_tiktok_drafts():
         )
         flagged += 1
     return flagged
+
+
+# Stories ----------------------------------------------------------------------
+
+
+@app.task(exclusive=4 * 60)
+def publish_due():
+    """Send what an approved story scheduled for now or earlier: Instagram
+    posts and TikTok drafts start, processed videos go public, and the
+    #news version posts. Each is claimed under a row lock, so a second run
+    never sends one twice."""
+    # pylint: disable=import-outside-toplevel
+    from publishing import stories
+
+    stories.adopt_orphans()
+    now = timezone.now()
+    sent = 0
+    for submission_id in list(stories.due_submissions(now)):
+        sent += stories.start_due_submission(submission_id)
+    for submission_id in list(stories.due_videos(now)):
+        sent += stories.start_due_video(submission_id)
+    for story_id in list(stories.due_discord(now)):
+        sent += stories.send_due_discord(story_id)
+    return sent
 
 
 # Upkeep -----------------------------------------------------------------------
@@ -1002,6 +1053,9 @@ def delete_submission_files(submission_id: int):
         return 0
     bucket = storage.storage()
     keys = service.file_keys(submission)
+    if submission.object_key and service.file_still_used(submission):
+        # A Short's other channels still need the upload.
+        keys.remove(submission.object_key)
     for key in keys:
         bucket.delete(key)
     Submission.objects.filter(pk=submission.pk).update(
@@ -1012,7 +1066,11 @@ def delete_submission_files(submission_id: int):
 
 @app.task(exclusive=60 * 60)
 def auto_deny_stale():
-    """Waiting 30 days: denied, with a warning a week before."""
+    """Waiting 30 days: denied, with a warning a week before. A story left
+    with nothing to decide closes too."""
+    # pylint: disable=import-outside-toplevel
+    from publishing import stories
+
     now = timezone.now()
     denied = 0
     for submission in Submission.objects.filter(
@@ -1029,6 +1087,8 @@ def auto_deny_stale():
             denied += 1
         except service.SubmissionError:
             continue
+        stories.settle(submission.story_id)
+    stories.close_stale(now - service.AUTO_DENY_AFTER)
     warn = Submission.objects.filter(
         status=SubmissionStatus.WAITING,
         created_at__lt=now - service.AUTO_DENY_WARNING,
@@ -1044,7 +1104,7 @@ def auto_deny_stale():
                 "Your submission closes in a week",
                 f"{submission.display_title} is still waiting for a decision.",
             )
-        service.tell_superusers(
+        service.tell_approvers(
             "A submission closes in a week",
             f"{submission.display_title} has waited 23 days.",
             f"publishing:warn:{submission.pk}",

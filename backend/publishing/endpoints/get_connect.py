@@ -24,7 +24,7 @@ def get_connect(request, platform: str, token: Optional[str] = None):
     user = _connect_user(request, token)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")
-    denied = require_feature(user, oauth_flow.APPROVE)
+    denied = require_feature(user, oauth_flow.SETUP)
     if denied:
         return denied
     try:

@@ -37,6 +37,11 @@ DEFAULT_SPEC = {
     "clip_min_seconds": 3,
     "clip_max_seconds": 180,
     "clip_min_width": 720,
+    # Instagram Reels (Graph API): up to 300 MB, 15 minutes, 1920 px wide,
+    # 23-60 fps, AAC audio when there is any.
+    "reel_max_bytes": 300 * 1024**2,
+    "reel_max_seconds": 15 * 60,
+    "reel_max_width": 1920,
     "image_max_bytes": 30 * 1024**2,
     "image_min_long_side": 1920,
     "image_min_ratio": 0.8,  # 4:5
@@ -240,11 +245,49 @@ def check_video(probe: dict, size_bytes: int) -> VideoCheck:
     return result
 
 
-def check_clip(probe: dict, size_bytes: int) -> VideoCheck:
+def check_reel(probe: dict, size_bytes: int) -> VideoCheck:
+    """Gate 2 for an Instagram Reel: what a TikTok clip needs, within
+    Instagram's limits (300 MB, 1920 px wide, AAC audio if any)."""
+    s = spec()
+    result = check_clip(probe, size_bytes, label="Instagram Reel")
+    result.problems = [
+        p
+        for p in result.problems
+        if "500 MB" not in p and "3 minutes" not in p
+    ]
+    if size_bytes > s["reel_max_bytes"]:
+        result.problems.append("the file is larger than 300 MB.")
+    if result.seconds > s["reel_max_seconds"]:
+        result.problems.append(
+            f"a Reel is at most 15 minutes; this one is {_clock(result.seconds)}."
+        )
+    if result.width > s["reel_max_width"]:
+        result.problems.append(
+            f"{result.width}×{result.height} is wider than 1920 px."
+        )
+    audio = next(
+        (
+            x
+            for x in probe.get("streams") or []
+            if x.get("codec_type") == "audio"
+        ),
+        None,
+    )
+    if audio is not None and audio.get("codec_name") != "aac":
+        result.problems.append(
+            f"the audio is {audio.get('codec_name') or 'an unknown codec'}, "
+            "not AAC."
+        )
+    return result
+
+
+def check_clip(
+    probe: dict, size_bytes: int, label: str = "TikTok clip"
+) -> VideoCheck:
     """Gate 2 for a TikTok clip: vertical 9:16, 3 seconds to 3 minutes.
     TikTok takes any audio (or none), so only the picture is checked."""
     s = spec()
-    result = VideoCheck(label="TikTok clip", is_short=True)
+    result = VideoCheck(label=label, is_short=True)
     fmt = probe.get("format") or {}
     streams = probe.get("streams") or []
     video = next((x for x in streams if x.get("codec_type") == "video"), None)

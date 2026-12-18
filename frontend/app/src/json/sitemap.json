@@ -702,7 +702,7 @@
         "description": "page_finder.media_setup.description",
         "keywords": ["socials", "youtube", "instagram", "publishing", "connect"],
         "permissions": {
-            "gate": "publishing.approve"
+            "gate": "publishing.setup"
         }
     },
     {

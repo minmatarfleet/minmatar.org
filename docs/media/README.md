@@ -1,8 +1,10 @@
-# Member media: videos to YouTube, screenshots to Instagram, clips to TikTok
+# Member media: videos and Shorts to YouTube, screenshots and Reels to Instagram, clips to TikTok
 
 Trusted members send finished videos, screenshots and vertical clips on the site. Each one is checked against the specs,
-can be reviewed by an agent, and is published only when a superuser approves it. Videos go to the alliance YouTube
-channel as **private** first; a superuser watches the processed video and then makes it public. Screenshots post to the
+can be reviewed by an agent, and is published only when a person approves it (a superuser or a Media Editor). Since
+#3654 every post belongs to a **story**: one approval covers each channel's version (YouTube, Instagram, TikTok and a
+Discord #news post) and the time each goes out. Videos upload to the alliance YouTube channel as **private** and go
+public at their time by themselves, or wait for Make public when the approver keeps them private first. Screenshots post to the
 alliance Instagram as one image or a carousel of up to 10. Clips go to the **drafts** of the alliance TikTok account;
 the account holder posts them from the TikTok app and a superuser pastes the post's link on the site (#3632).
 
@@ -13,16 +15,54 @@ now.
 
 | Page | Who | What |
 | --- | --- | --- |
-| `/media/submit/` | `publishing.submit` (the Media Submitters group) | Choose video, TikTok clip or screenshots, fill in the details, tick the terms, and the browser uploads the files straight to the bucket with a progress bar |
+| `/media/submit/` | `publishing.submit` (the Media Submitters group) | Choose video, Short (YouTube Shorts, TikTok and Instagram Reels from one upload), TikTok clip or screenshots, fill in the details, tick the terms, and the browser uploads the files straight to the bucket with a progress bar |
 | `/media/submissions/` | The same | What you sent and where each one is: checking, waiting, denied with the note, published with the link |
-| `/media/approvals/` | `publishing.approve` (superusers) | Watch the video or see the exact JPEGs, read the agent's review, edit the title, description and tags or the caption, then Upload as private, Post to Instagram, Send to TikTok drafts or Deny. Private videos get Make public or Discard; clips in the TikTok drafts show the caption to copy, then Mark as posted (with the post's link) or Not posting it; failed posts get Try again. Also in the Manage hub under Content |
-| `/media/setup/` | Superusers | The publishing setup: each step's state, Test buttons, Connect for YouTube, Instagram and TikTok, the Discord channels. Secrets are never shown or typed here |
+| `/media/approvals/` (Publishing) | `publishing.approve` (superusers and the Media Editors group) | Three tabs. **To approve**: the queue of stories and one story with every channel's version side by side: a switch to leave a channel out, its time (EVE time), its copy, the agent's review and Instagram link warnings; then Approve and schedule, or Send back with a note. **Schedule**: the week (EVE time) with each story's channels per day and the Reddit rotation; a story's slot can be moved (its channels keep their spacing) or pulled back to To approve until it goes out. **Out**: what needs a hand (Make public or Discard a private video, the TikTok drafts' caption to copy and Mark as posted, Try again) and what went out, with each channel's link and how many times a person had to step in. Also in the Manage hub under Content |
+| `/media/setup/` | `publishing.setup` (superusers) | The publishing setup: each step's state, Test buttons, Connect for YouTube, Instagram and TikTok, the Discord channels. Secrets are never shown or typed here |
+
+## Shorts
+
+A **Short** is one vertical 9:16 video of 3 seconds to 3 minutes, up to 300 MB, that goes out as a YouTube Short, a
+TikTok and an Instagram Reel. On `/media/submit/?kind=short` a member uploads it once with a YouTube title and a
+caption; the site makes one story with a channel for each platform that is linked (`video`, `clip` and `reel`), which
+share the file. Each channel gets its own spec check (`specs.check_video`, `check_clip`, `check_reel`), and the file is
+deleted only once no channel of the Short still needs it (`service.file_still_used`). It counts once against the daily
+limit. An agent drafts a Short as a story with three `draft_post` calls (kinds `video`, `clip` and `reel`) from the
+same link.
+
+A **Reel** (`SubmissionKind.REEL`) posts to Instagram as `media_type=REELS` from a signed link to the file, shared to
+the feed too. Instagram fetches it and the reconciler publishes it once the container is `FINISHED`.
+
+## Stories
+
+A `Story` holds the title, where it came from (`origin_note`, `origin_link`), the Discord #news text and its time,
+and the submissions that are its channel versions (one per kind). Agents make stories with `draft_story` and add
+channels with `draft_post`; a member's upload gets a story of its own. `publishing/stories.py` holds the decisions:
+
+- **Approve** (`approve`) names every waiting channel: on with its time and copy, or off (that channel is discarded and
+  its files deleted). A channel with a future time becomes **scheduled**; one due now starts at once. Videos always
+  upload now: as private with `publish_at` set (YouTube makes it public at the time), or private first with no
+  `publish_at`. The Discord post needs `PublishingSettings.news_discord_channel_id` (the setup page).
+- **Send back** (`send_back`) denies the story's channels with the note; the agent sees it in `list_schedule` and
+  drafts it again as a new story.
+- **Move** shifts every pending time by the same amount; **Pull back** returns what hasn't gone out to To approve.
+- `publish_due` (every 5 minutes) starts the scheduled channels whose time has come and sends the due Discord posts
+  through the outbox. Each claim checks the time again under a row lock, so a story moved or pulled back just before
+  is left alone. A failed scheduled Make public clears the slot and waits for a person. It also gives a story to any
+  submission made without one (during the deploy).
+- **Closing:** a story whose channels were all decided one by one (Approve or Deny on one submission, the 30-day
+  auto-deny) is approved or closed with them (`stories.settle`); an open story older than 30 days with nothing left to
+  decide is closed (`close_stale`).
+
+`human_touches` counts each time a person had to do more than approve: an edit to the copy, a move, a pull back,
+Make public, Try again, Mark as posted. The Out tab shows it, so we can see whether the agents' drafts need less help.
 
 ## How a submission moves
 
 ```text
 uploading -> checking -> waiting -> publishing -> private -> published     (video)
                      \-> failed_check   \-> denied          \-> discarded
+          waiting -> scheduled -> publishing -> published                  (screenshots, clips: approved for later)
           waiting -> publishing -> published                               (screenshots)
                                 \-> failed (Try again)
           waiting -> publishing -> drafted -> published                    (clip: Mark as posted)
@@ -38,7 +78,7 @@ uploading -> checking -> waiting -> publishing -> private -> published     (vide
    24 to 60 fps, H.264 or HEVC, up to 500 MB; audio optional), Pillow for screenshots (16:9-ish, 1080p or more), then a frame sheet for videos
    and 1440 px sRGB JPEGs under 8 MB for Instagram. A failure deletes the files at once and tells the submitter which
    line failed. The specs are `publishing/specs.py` `DEFAULT_SPEC`, overridable with the `PUBLISHING_SPEC` setting.
-3. **Waiting.** Superusers get one Discord DM 15 minutes after the first arrival (batched), and a daily reminder
+3. **Waiting.** Approvers (superusers and Media Editors) get one Discord DM 15 minutes after the first arrival (batched), and a daily reminder
    while anything waits. An agent may add a review (below). After 30 days a waiting submission is denied
    automatically (with a warning at 23).
 4. **Approve.** Video: a resumable upload to YouTube as private, in 32 MB chunks, resumed across runs from the session
@@ -63,9 +103,16 @@ uploading -> checking -> waiting -> publishing -> private -> published     (vide
 The submitter gets a DM at each decision (`notifications/types/publishing.py`). Instagram and TikTok posts are
 announced in their Discord channels through the outbox.
 
+## Who approves
+
+The **Media Editors** group (made by migration `0004_story_backfill_and_groups`) has `publishing.approve_submission`:
+its members approve, schedule, move and pull back stories. Setup (`publishing.setup`, `publishing.manage_setup`) and
+the sign-in warnings stay with superusers. The **Media Submitters** group is made by the same migration and wired to
+`publishing.submit` by `sync_pilot_features`.
+
 ## Agents
 
-Agents review and draft; they can never approve or publish. Tools and keys: [agent-media-access.md](../auth/agent-media-access.md).
+Agents review, draft and propose times; they can never approve or publish. Tools and keys: [agent-media-access.md](../auth/agent-media-access.md).
 The checklist they follow is the `media-review` skill (`.claude/skills/media-review/SKILL.md`).
 
 ## Setting it up
@@ -126,6 +173,7 @@ The redirect URLs default to `{AGENT_MCP_BASE_URL}/api/publishing/{youtube|insta
 | `check_tiktok_status` | every 10 min | Moves an uploaded clip to In TikTok drafts, or fails it with TikTok's reason |
 | `refresh_tiktok_token` | daily 05:35 | New TikTok tokens; warns 14 days before the sign-in ends (cron monitored) |
 | `flag_stale_tiktok_drafts` | daily 16:10 | Tells superusers once about a draft left 14 days |
+| `publish_due` | every 5 min | Starts scheduled posts and sends due Discord #news posts (cron monitored) |
 
 A stuck upload: Try again on the approvals page, or check `Submission.publishing_error` in the admin. A video
 uploaded twice can't happen: the session URI is saved on the `YouTubePost` row before any bytes are sent, and the
