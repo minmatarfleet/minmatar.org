@@ -379,11 +379,15 @@ def seed_capital_intel():
 
 
 def seed_media():
-    """TikTok clips on /media/approvals/: one waiting for a decision, two in
-    the TikTok drafts waiting for their post's link. Agent drafts (no
-    submitter), so marking one posted sends no Discord DM in the stack."""
+    """Stories on /media/approvals/: one waiting for approval (a TikTok clip
+    and a Discord #news post, proposed for two days from now), and two
+    approved clips in the TikTok drafts waiting for their post's link.
+    Agent drafts (no submitter), so marking one posted sends no Discord DM
+    in the stack."""
     # pylint: disable=import-outside-toplevel
     from publishing.models import (
+        Story,
+        StoryStatus,
         Submission,
         SubmissionKind,
         SubmissionSource,
@@ -392,7 +396,18 @@ def seed_media():
         TikTokStatus,
     )
 
+    proposed = (timezone.now() + timedelta(days=2)).replace(
+        hour=18, minute=0, second=0, microsecond=0
+    )
+    story = Story.objects.create(
+        title="Rifter knife fight in Amamake",
+        origin_note="From the AAR",
+        source=SubmissionSource.AGENT,
+        proposed_for=proposed,
+        discord_text="New clip: a Rifter knife fight in Amamake.",
+    )
     Submission.objects.create(
+        story=story,
         kind=SubmissionKind.CLIP,
         source=SubmissionSource.AGENT,
         caption="Rifter knife fight in Amamake",
@@ -402,7 +417,14 @@ def seed_media():
         status=SubmissionStatus.WAITING,
     )
     for caption in ("Slasher kites a Punisher", "Wolf solo in Huola"):
+        approved = Story.objects.create(
+            title=caption,
+            source=SubmissionSource.AGENT,
+            status=StoryStatus.APPROVED,
+            approved_at=timezone.now(),
+        )
         drafted = Submission.objects.create(
+            story=approved,
             kind=SubmissionKind.CLIP,
             source=SubmissionSource.AGENT,
             caption=caption,

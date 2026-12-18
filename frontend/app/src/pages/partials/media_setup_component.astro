@@ -38,7 +38,7 @@ if (Astro.request.method === 'POST') {
             if (result?.ok) notice = result.detail
             else error = result?.detail ?? t('media.setup.test_failed')
         } else if (action === 'channels') {
-            await save_publishing_channels(auth_token, text('youtube_channel_id'), text('instagram_channel_id'), text('tiktok_channel_id'))
+            await save_publishing_channels(auth_token, text('youtube_channel_id'), text('instagram_channel_id'), text('tiktok_channel_id'), text('news_channel_id'))
             notice = t('media.setup.channels_saved')
         } else if (action === 'unlink' && (PLATFORMS as readonly string[]).includes(text('platform'))) {
             await unlink_platform(auth_token, text('platform') as typeof PLATFORMS[number])
@@ -122,6 +122,9 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
                                         </ManageField>
                                         <ManageField label={t('media.setup.tiktok_channel')} for="media-tiktok-channel">
                                             <Input id="media-tiktok-channel" name="tiktok_channel_id" inputmode="numeric" size="sm" value={setup.tiktok_discord_channel_id} />
+                                        </ManageField>
+                                        <ManageField label={t('media.setup.news_channel')} for="media-news-channel">
+                                            <Input id="media-news-channel" name="news_channel_id" inputmode="numeric" size="sm" value={setup.news_discord_channel_id} />
                                         </ManageField>
                                     </div>
                                     <FlexInline>
