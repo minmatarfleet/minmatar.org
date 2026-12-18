@@ -224,21 +224,15 @@ class MyTasksTestCase(TestCase):
 
     def test_badge_counts_every_open_task_the_pilot_holds(self):
         # Suggestions count in the badge; only needs-you tasks turn it yellow.
-        self.assertEqual(
-            task_count(self.pilot), {"needs_you": 3, "open": 4}
-        )
+        self.assertEqual(task_count(self.pilot), {"needs_you": 3, "open": 4})
 
     def test_badge_counts_a_lone_suggestion(self):
         Task.objects.filter(weight=Weight.NEEDS_YOU).delete()
-        self.assertEqual(
-            task_count(self.pilot), {"needs_you": 0, "open": 1}
-        )
+        self.assertEqual(task_count(self.pilot), {"needs_you": 0, "open": 1})
 
     def test_badge_leaves_out_snoozed_closed_and_up_for_grabs_tasks(self):
         services.snooze(self.pilot, self.suggestion)
-        Task.objects.filter(pk=self.relaxed.pk).update(
-            status=Task.STATUS_DONE
-        )
+        Task.objects.filter(pk=self.relaxed.pk).update(status=Task.STATUS_DONE)
         Task.objects.create(
             title="Up for grabs",
             kind=Task.KIND_ASSIGNED,
@@ -247,16 +241,12 @@ class MyTasksTestCase(TestCase):
             opened_at=timezone.now(),
             last_activity_at=timezone.now(),
         )
-        self.assertEqual(
-            task_count(self.pilot), {"needs_you": 2, "open": 2}
-        )
+        self.assertEqual(task_count(self.pilot), {"needs_you": 2, "open": 2})
 
     def test_hiding_suggestions(self):
         TaskPreferences.objects.create(user=self.pilot, show_suggestions=False)
         self.assertEqual(my_tasks(self.pilot)["minute"], [])
-        self.assertEqual(
-            task_count(self.pilot), {"needs_you": 3, "open": 3}
-        )
+        self.assertEqual(task_count(self.pilot), {"needs_you": 3, "open": 3})
 
     def test_pausing_and_on_leave_zero_the_count(self):
         prefs = TaskPreferences.objects.create(user=self.pilot, paused=True)
