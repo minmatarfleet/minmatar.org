@@ -18,6 +18,8 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import { post_page_path } from '@helpers/content_viewer'
 
 interface Props {
     issue: NewsletterIssue
@@ -153,7 +155,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                         </div>
                         {figure_list(section.figures).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -197,7 +204,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <Fragment>
                         {figure_list(section.figures).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -304,14 +316,18 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                                 <span class="[ nl-kicker ]">{block.kicker}</span>
                                 <h3 class="[ nl-h3 ]">{block.title}</h3>
                             </Flexblock>
-                            <ul class="[ nl-hits ]">
-                                {block.items.map((item) =>
-                                    <li>
-                                        <b>{item.title}</b>
-                                        <span set:html={item.text} />
-                                    </li>
-                                )}
-                            </ul>
+                            {block.text && <p class="[ nl-feature-block__text ]" set:html={block.text} />}
+                            {item_list(block.items).length > 0 &&
+                                <ul class="[ nl-hits ]">
+                                    {item_list(block.items).map((item) =>
+                                        <li>
+                                            <b>{item.title}</b>
+                                            <span set:html={item.text} />
+                                            {item.href && <a class="[ nl-hits__link ]" href={resolve_href(item.href)}>Check it out</a>}
+                                        </li>
+                                    )}
+                                </ul>
+                            }
                             {block.cta &&
                                 <div class="[ nl-cta ]">
                                     {cta_links(block.cta).map((link) =>
@@ -334,7 +350,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <div class:list={['[ nl-figures ]', { 'nl-figures--pair': figure_list(section.figures).length > 1 }]} style={figure_list(section.figures).length > 1 ? `--nl_pair_columns: ${pair_columns(section.figures)}` : undefined}>
                         {figure_list(section.figures).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -374,7 +395,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <div class="[ nl-figures nl-figures--pair ]" style={`--nl_pair_columns: ${pair_columns(section.figures_after_orders)}`}>
                         {figure_list(section.figures_after_orders).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -648,6 +674,32 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         gap: var(--space-2xs);
     }
 
+    .nl-feature-block__text {
+        max-width: var(--max-landing-width);
+        color: var(--fleet-yellow);
+    }
+
+    .nl-hits__link {
+        justify-self: start;
+        font-size: var(--step--1);
+        color: var(--highlight);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    /* A video still: the whole image is the play button. */
+    .nl-shot__video {
+        position: relative;
+        display: block;
+    }
+
+    @media (hover: hover) {
+        .nl-shot__video:hover .nl-watch__play,
+        .nl-shot__video:focus-visible .nl-watch__play {
+            transform: scale(1.06);
+        }
+    }
+
     .nl-panel {
         display: grid;
         gap: var(--space-xs);
@@ -883,6 +935,11 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         .nl-shot--wide img {
             width: 44rem;
             max-width: none;
+        }
+
+        /* A video still plays rather than scrolls, so it shrinks to fit. */
+        .nl-shot--wide .nl-shot__video img {
+            width: 100%;
         }
     }
 

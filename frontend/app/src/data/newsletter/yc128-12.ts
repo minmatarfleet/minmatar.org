@@ -8,7 +8,8 @@ const IMG = `/images/newsletter/${SLUG}`
 const HELP_URL = 'https://discord.com/channels/1041384161505722368/1183401618943791186'
 const QUESTIONS_URL = 'https://discord.com/channels/1041384161505722368/1561471935462903839'
 const TOWN_HALL_URL = 'https://youtu.be/OMAijeEnJMA'
-const DECLARATION_URL = 'https://www.youtube.com/watch?v=Ac0J9tuAY-g'
+/** The declaration cinematic's post, played in the content viewer. */
+const DECLARATION_POST = { post_id: 279, slug: 'minmatar-fleet-declares-a-second-holy-war-against-cva', title: 'Minmatar Fleet declares a second holy war against CVA' }
 const CAMPAIGN_URL = '/campaigns/second-providence-war/'
 
 const COMBAT = 7
@@ -44,15 +45,16 @@ export const YC128_12: NewsletterIssue = {
             toc_label: 'War',
             kicker: 'Campaigns',
             title: 'Second Providence War',
-            lede: 'We’re at war in Providence, beside Obsidian Front, Cryonic Origin and CAMELOT. Two big nights so far: the “mining” op on 5 Dec and Zero seconds on 12 Dec. Got an hour? Join whatever fleet is up.',
+            lede: 'We’re at war in Providence! There have been two big nights so far, and thousands of kills. Got a gaming session? Come hang out with us in fleet!',
             figures: [
                 {
                     src: `${IMG}/campaign.webp`,
                     width: 1016,
                     height: 536,
                     alt: 'Minmatar Fleet battleships firing in a Providence nebula, from the war declaration cinematic.',
-                    caption: 'From the war declaration cinematic by Dereekb.',
+                    caption: 'The war declaration cinematic by Dereekb.',
                     wide: true,
+                    post: DECLARATION_POST,
                 },
             ],
             cta: {
@@ -60,7 +62,6 @@ export const YC128_12: NewsletterIssue = {
                     { label: 'Open the campaign', href: CAMPAIGN_URL },
                     { label: '5 Dec AAR', href: 'https://www.reddit.com/r/Eve/comments/1ydqa94/aar_amarr_empire_uses_local_pirates_to_gank/', secondary: true },
                     { label: '12 Dec AAR', href: 'https://www.reddit.com/r/Eve/comments/1yjz7gk/aar_outnumbered_21_minmatar_pauses_athanor_with_0/', secondary: true },
-                    { label: 'Watch the declaration', href: DECLARATION_URL, secondary: true },
                 ],
             },
         },
@@ -131,12 +132,13 @@ export const YC128_12: NewsletterIssue = {
                 {
                     kicker: 'Fleets',
                     title: 'Fleets moved to our own Mumble',
-                    items: [
-                        { title: '1. Sign in at /voice', text: 'Your site login is your voice login. No password.' },
-                        { title: '2. Install Mumble', text: 'The page walks you through it.' },
-                        { title: '3. Join your fleet', text: 'Every fleet has its own channel, plus a listen-only one.' },
-                    ],
-                    cta: { links: [{ label: 'Set up voice', href: '/voice/' }] },
+                    text: 'Fleet voice is on our own Mumble server now. Your site login is your voice login, with no password, and every fleet gets its own channel.',
+                    cta: {
+                        links: [
+                            { label: 'Set up voice', href: '/voice/' },
+                            { label: 'Read the Mumble guide', href: '/learning/guides/mumble-guide/', secondary: true },
+                        ],
+                    },
                 },
                 {
                     kicker: 'For FCs',
@@ -152,16 +154,15 @@ export const YC128_12: NewsletterIssue = {
                     kicker: 'Also new',
                     title: 'Small things that save you time',
                     items: [
-                        { title: 'New homepage', text: 'What happened this week, on one screen.' },
-                        { title: 'Universe', text: 'Alliance structures, timers and moons.' },
-                        { title: 'Mentors', text: 'Book a one-to-one class in the Learning Center.' },
-                        { title: 'Tasks', text: 'Everything waiting on you, in one list.' },
-                        { title: 'Freight 2.0', text: 'New prices, Express contracts and discount codes.' },
-                        { title: 'Corp tools', text: 'Bulk member changes, exit surveys and Alumni status.' },
-                        { title: 'Invention', text: 'The build planner now does T2 and T3.' },
+                        { title: 'New homepage', text: 'What happened this week, on one screen.', href: '/' },
+                        { title: 'Universe', text: 'Alliance structures, timers and moons.', href: '/universe/' },
+                        { title: 'Mentors', text: 'Book a one-to-one class in the Learning Center.', href: '/learning/mentors/' },
+                        { title: 'Tasks', text: 'Everything waiting on you, in one list.', href: '/tasks/' },
+                        { title: 'Freight 2.0', text: 'New prices, Express contracts and discount codes.', href: '/market/freight/' },
+                        { title: 'Corp tools', text: 'Bulk member changes, exit surveys and Alumni status.', href: '/alliance/corporations/members/' },
+                        { title: 'Invention', text: 'The build planner now does T2 and T3.', href: '/industry/orders/planner/' },
                         { title: 'Faster and safer', text: 'Quicker pages, and every page checked by hand.' },
                     ],
-                    cta: { links: [{ label: 'Open your account', href: '/account/' }] },
                 },
             ],
         },
@@ -254,6 +255,6 @@ export const YC128_12: NewsletterIssue = {
         },
     ],
     footer: {
-        thanks: 'Built this month by BearThatCares and Beautiful Mim. Thanks to everyone who opened a ticket, tested something half-finished, or told us what was confusing.',
+        thanks: 'BearThatCares',
     },
 }

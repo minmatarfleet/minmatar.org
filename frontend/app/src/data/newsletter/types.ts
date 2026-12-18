@@ -26,6 +26,8 @@ export interface NewsletterFigure {
     caption: string
     /** Let a landscape image use the full column instead of the text width. */
     wide?: boolean
+    /** A video post this image is the still of: a click plays the post in the content viewer. */
+    post?: { post_id: number; slug: string; title: string }
 }
 
 /** A member credited for reporting or asking for an item. */
@@ -41,6 +43,8 @@ export interface NewsletterItem {
     /** html */
     text: string
     credit?: NewsletterCredit
+    /** The feature's page: a small "Check it out" link under the text. */
+    href?: string
 }
 
 /** A "You asked · Q3 survey" style callout. */
@@ -207,7 +211,9 @@ export interface NewsletterRolesSection extends NewsletterSectionBase {
 export interface NewsletterFeatureBlock {
     kicker: string
     title: string
-    items: NewsletterItem[]
+    /** A short paragraph, for a block that is a card rather than a list. html */
+    text?: string
+    items?: NewsletterItem[]
     cta?: NewsletterCta
 }
 

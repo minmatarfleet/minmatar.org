@@ -13,6 +13,7 @@ import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import NewsletterIssueBlock from '@components/blocks/newsletter/NewsletterIssue.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
+import ContentViewer from '@components/blocks/ContentViewer.astro'
 
 interface Props {
     issue: NewsletterIssue
@@ -94,6 +95,8 @@ const progress = pageProgressFromSections({
             <NewsletterIssueBlock issue={issue} />
         </Flexblock>
     </PageLanding>
+
+    <ContentViewer />
 </Viewport>
 
 <style lang="scss">
