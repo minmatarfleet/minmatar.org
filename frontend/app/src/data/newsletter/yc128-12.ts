@@ -25,7 +25,7 @@ export const YC128_12: NewsletterIssue = {
     share_image: `${IMG}/share.jpg`,
     eyebrow: "What's new on my.minmatar.org",
     period_label: 'December YC 128',
-    dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus 22 chief seats looking for pilots.',
+    dek: 'We went to war in Providence, shuffled the tribes, and moved fleets to our own voice server. Plus 17 chief seats looking for pilots.',
     lead_video: {
         kicker: 'Watch first',
         title: 'The war town hall',
@@ -72,9 +72,9 @@ export const YC128_12: NewsletterIssue = {
             title: 'Tribe shuffling',
             lede: 'We regrouped the tribes and started handing key roles to members across the alliance. That opens a lot of seats, and makes the war machine more coordinated.',
             changes: [
-                { title: 'New tribe: Combat', items: ['Dreads now part of Combat', 'Carriers now part of Combat', 'Fleet Commanders now part of Combat', 'Fishermen now part of Combat'] },
-                { title: 'New tribe: Support', items: ['Readiness now part of Support', 'New group: Recon', 'New group: Diplomacy', 'New group: Structures'] },
-                { title: 'Pulse', items: ['Fanfest moved into Pulse'] },
+                { title: 'New tribe: Combat', items: ['Dreads → Combat', 'Carriers → Combat', 'Faxes → Combat', 'Fleet Commanders → Combat', 'Fishermen → Combat'] },
+                { title: 'New tribe: Support', items: ['Readiness → Support', 'Recon → Support (new)', 'Diplomacy → Support (new)', 'Structures → Support (new)'] },
+                { title: 'Pulse', items: ['Fanfest → Pulse'] },
             ],
             seats_title: 'Help wanted',
             seats_lede: 'These tribes are looking for chiefs!',
@@ -82,9 +82,8 @@ export const YC128_12: NewsletterIssue = {
                 {
                     name: 'Combat',
                     groups: [
-                        { group: 'Dreads', href: members_tab(COMBAT, 1), seats: ['USTZ', 'EUTZ'] },
                         { group: 'Carriers', href: members_tab(COMBAT, 2), seats: ['USTZ', 'EUTZ'] },
-                        { group: 'Fleet Commanders', href: members_tab(COMBAT, 18), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Dreads', href: members_tab(COMBAT, 1), seats: ['EUTZ'] },
                         { group: 'Fishermen', href: members_tab(COMBAT, 19), seats: ['USTZ'] },
                     ],
                 },
@@ -92,8 +91,7 @@ export const YC128_12: NewsletterIssue = {
                     name: 'Supply',
                     groups: [
                         { group: 'Market', href: members_tab(SUPPLY, 10), seats: ['USTZ', 'EUTZ'] },
-                        { group: 'Mining', href: members_tab(SUPPLY, 6), seats: ['EUTZ'] },
-                        { group: 'Production', href: members_tab(SUPPLY, 5), seats: ['EUTZ'] },
+                        { group: 'Mining', href: members_tab(SUPPLY, 6), seats: ['USTZ'] },
                         { group: 'Planetary Interaction', href: members_tab(SUPPLY, 7), seats: ['USTZ'] },
                         { group: 'Loyalty Points', href: members_tab(SUPPLY, 16), seats: ['USTZ'] },
                     ],
@@ -110,7 +108,7 @@ export const YC128_12: NewsletterIssue = {
                     name: 'Support',
                     groups: [
                         { group: 'Structures', href: members_tab(SUPPORT, 23), seats: ['USTZ', 'EUTZ'] },
-                        { group: 'Diplomacy', href: members_tab(SUPPORT, 22), seats: ['USTZ', 'EUTZ'] },
+                        { group: 'Diplomacy', href: members_tab(SUPPORT, 22), seats: ['EUTZ'] },
                         { group: 'Recon', href: members_tab(SUPPORT, 21), seats: ['USTZ'] },
                         { group: 'Readiness', href: members_tab(SUPPORT, 14), seats: ['EUTZ'] },
                     ],

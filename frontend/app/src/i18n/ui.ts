@@ -1220,7 +1220,7 @@ export const ui = {
         'newsletter.yc128_11.meta_description': "Minmatar Fleet's monthly roundup: a Training tab that tells you what you can fly and what to train next, fleet invites by Discord DM, a Trial tab for new pilots, quiet fleets and whole-fleet battle reports.",
         'newsletter.yc128_12.page_title': 'Fleet Newsletter · December YC 128',
         'newsletter.yc128_12.meta_title': 'Fleet Newsletter · December YC 128 | {site}',
-        'newsletter.yc128_12.meta_description': "Minmatar Fleet's monthly roundup: the war in Providence, four tribes and 22 open chief seats, fleet voice on our own Mumble, a new homepage, Universe and intel tools for FCs.",
+        'newsletter.yc128_12.meta_description': "Minmatar Fleet's monthly roundup: the war in Providence, four tribes and 17 open chief seats, fleet voice on our own Mumble, a new homepage, Universe and intel tools for FCs.",
         'warzone.latest.page_title': 'Frontline Report',
         'warzone.page_title': 'Frontline Report',
         'amamake_market.yc128_08.name': 'Amamake Economic Report · August YC128',
