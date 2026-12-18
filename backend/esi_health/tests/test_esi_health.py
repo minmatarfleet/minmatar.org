@@ -41,6 +41,14 @@ CORP = 98726134
 OTHER_CORP = 98647659
 PROJECTS = "esi-corporations.read_projects.v1"
 STRUCTURE_SEARCH = "esi-search.search_structures.v1"
+DECEMBER = {
+    "esi-wallet.read_character_wallet.v1",
+    "esi-access.read_lists.v1",
+    "esi-activities.read_character.v1",
+    "esi-structures.read_character.v1",
+    "esi-contracts.read_character_contracts.v1",
+    "esi-markets.read_character_orders.v1",
+}
 UP_TO_DATE = set(scopes_for(TokenType.FACTION_WARFARE))
 
 
@@ -199,13 +207,21 @@ class ScopeRolloutTestCase(TestCase):
         )
 
     def test_the_november_basic_scopes_read_as_one_phrase(self):
-        added = NOT_GATED_SCOPES["Basic"]
+        added = NOT_GATED_SCOPES["Basic"] - DECEMBER
         self.main.token = token_with(1001, UP_TO_DATE - added)
         self.main.save()
         self.assertEqual(
             self._task().detail,
             "A newer login adds corporation roles, standings and saved "
             "fittings",
+        )
+
+    def test_the_december_basic_scopes_read_as_one_phrase(self):
+        self.main.token = token_with(1001, UP_TO_DATE - DECEMBER)
+        self.main.save()
+        self.assertEqual(
+            self._task().detail,
+            "A newer login adds your wallet, contracts and structures",
         )
 
     def test_a_group_the_character_has_is_checked_in_full(self):
