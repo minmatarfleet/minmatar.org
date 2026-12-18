@@ -10271,7 +10271,7 @@ export const ui = {
         'media.submit.clip_hint': 'Vertical MP4 or MOV, 3 seconds to 3 minutes, up to 500 MB.',
         'media.submit.clip_caption_hint': 'One sentence about the clip.',
         'media.submit.short_file': 'Short',
-        'media.submit.short_hint': 'Vertical MP4 or MOV, 3 seconds to 3 minutes, up to 300 MB.',
+        'media.submit.short_hint': 'Goes to Shorts, TikTok and Reels. Vertical MP4 or MOV, 3 min, 300 MB.',
         'media.submit.short_title': 'YouTube Shorts title',
         'media.submit.short_caption_hint': 'For TikTok and Instagram Reels. One sentence.',
         'media.submit.screenshot_files': 'Screenshots',

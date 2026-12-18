@@ -91,7 +91,7 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
             {empty_week ?
                 <EmptyState title={t('media.publishing.week_empty')} />
             :
-                <XFadeScroll below="50em">
+                <XFadeScroll>
                 <ol class="[ media-schedule__week ]">
                     {schedule.days.map((day) =>
                         <li class:list={['[ media-schedule__day ]', { 'is-today': day.date === today, 'is-empty': day.entries.length === 0 }]}>

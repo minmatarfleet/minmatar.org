@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from agent_access import media_tools
-from publishing import instagram, service, specs, tasks
+from publishing import instagram, service, specs, stories, tasks
 from publishing.models import (
     SHORT,
     InstagramPost,
@@ -208,3 +208,85 @@ class AgentReelTests(TestCase):
     def test_draft_post_offers_the_reel_kind(self):
         tool = next(t for t in media_tools.TOOLS if t.name == "draft_post")
         self.assertIn("reel", tool.properties["kind"]["enum"])
+
+
+class SecondReviewTests(PublishingTestMixin, TestCase):
+    """What the second reviews of #3654 found."""
+
+    def setUp(self):
+        super().setUp()
+        self.link(Platform.YOUTUBE)
+        self.link(Platform.INSTAGRAM, account_id="1784")
+        self.link(Platform.TIKTOK, account_id="tt")
+        first, targets = service.create_member_submission(
+            self.submitter, SHORT, [SHORT_FILE], dict(SHORT_DETAILS)
+        )
+        self.story = first.story
+        self.key = targets[0].key
+        self.bucket.objects[self.key] = b"video"
+        self.channels = {
+            s.kind: s for s in Submission.objects.filter(story=self.story)
+        }
+
+    def test_a_channel_failing_its_check_settles_the_short(self):
+        clip = self.channels[SubmissionKind.CLIP]
+        Submission.objects.filter(story=self.story).update(
+            status=SubmissionStatus.CHECKING
+        )
+        Submission.objects.filter(pk=clip.pk).update(
+            status=SubmissionStatus.SCHEDULED
+        )
+        with self.captureOnCommitCallbacks(execute=True), mock.patch.object(
+            tasks.delete_submission_files, "apply_async"
+        ), mock.patch("publishing.service.notify_user"):
+            for kind in (SubmissionKind.VIDEO, SubmissionKind.REEL):
+                tasks._fail_check(  # pylint: disable=protected-access
+                    self.channels[kind], ["too wide"], "Doesn't fit"
+                )
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, "approved")
+
+    def test_a_short_whose_channels_all_fail_closes(self):
+        Submission.objects.filter(story=self.story).update(
+            status=SubmissionStatus.CHECKING
+        )
+        with self.captureOnCommitCallbacks(execute=True), mock.patch.object(
+            tasks.delete_submission_files, "apply_async"
+        ), mock.patch("publishing.service.notify_user"):
+            for submission in self.channels.values():
+                tasks._fail_check(  # pylint: disable=protected-access
+                    submission, ["too short"], "Doesn't fit"
+                )
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, "sent_back")
+
+    def test_a_clip_in_the_tiktok_drafts_no_longer_needs_the_file(self):
+        Submission.objects.filter(story=self.story).update(
+            status=SubmissionStatus.PUBLISHED
+        )
+        Submission.objects.filter(
+            pk=self.channels[SubmissionKind.CLIP].pk
+        ).update(status=SubmissionStatus.DRAFTED)
+        tasks.delete_submission_files(self.channels[SubmissionKind.REEL].pk)
+        self.assertNotIn(self.key, self.bucket.objects)
+
+    def test_a_denied_channel_isnt_put_back_to_checking(self):
+        reel = self.channels[SubmissionKind.REEL]
+        Submission.objects.filter(pk=reel.pk).update(
+            status=SubmissionStatus.DENIED
+        )
+        with mock.patch.object(tasks.check_submission, "apply_async") as check:
+            with self.captureOnCommitCallbacks(execute=True):
+                service.mark_uploaded(
+                    self.channels[SubmissionKind.VIDEO], self.submitter
+                )
+        reel.refresh_from_db()
+        self.assertEqual(reel.status, SubmissionStatus.DENIED)
+        self.assertEqual(check.call_count, 2)
+
+    def test_link_words_in_a_reel_caption_are_flagged(self):
+        from publishing import (
+            stories,
+        )  # pylint: disable=import-outside-toplevel
+
+        self.assertTrue(stories.copy_warnings("reel", "Click the link below"))

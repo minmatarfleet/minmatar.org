@@ -47,7 +47,10 @@ OUT_DAYS = 30
 
 def copy_warnings(kind: str, caption: str) -> list[str]:
     """What the approver should fix before it goes out."""
-    if kind == SubmissionKind.SCREENSHOTS and LINK_WORDS.search(caption or ""):
+    if kind in (
+        SubmissionKind.SCREENSHOTS,
+        SubmissionKind.REEL,
+    ) and LINK_WORDS.search(caption or ""):
         return [
             "Instagram captions can't hold links: say 'link in bio' or "
             "drop the call to action."
@@ -353,11 +356,30 @@ def settle(story_id: int | None) -> None:
             )
             story.approved_by = decided.decided_by if decided else None
             story.approved_at = now
+            if story.discord_text and not story.discord_scheduled_for:
+                _schedule_news(story, now)
+        elif story.discord_text:
+            # The #news version can still be approved on its own.
+            return
         else:
             story.status = StoryStatus.SENT_BACK
             story.sent_back_note = CLOSED_NOTE
             story.sent_back_at = now
         story.save()
+
+
+def _schedule_news(story: Story, now: datetime) -> None:
+    """A story approved channel by channel posts its #news version at its
+    proposed time, or says why it can't."""
+    if PublishingSettings.get().news_discord_channel_id.strip():
+        story.discord_scheduled_for = max(story.proposed_for or now, now)
+        return
+    service.tell_approvers(
+        "A #news post wasn't sent",
+        f"“{story.title}” didn't go to Discord: no #news channel is set "
+        "up. Set one on the setup page, then post it by hand.",
+        key=f"publishing:news-unset:{story.pk}",
+    )
 
 
 def close_stale(before: datetime) -> int:
@@ -367,6 +389,7 @@ def close_stale(before: datetime) -> int:
     stale = (
         Story.objects.filter(status=StoryStatus.OPEN, created_at__lt=before)
         .exclude(submissions__status__in=UNDECIDED)
+        .exclude(submissions__status__in=DECIDED)
         .distinct()
     )
     return stale.update(

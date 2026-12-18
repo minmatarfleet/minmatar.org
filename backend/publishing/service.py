@@ -379,10 +379,11 @@ def _start_check(submission: Submission) -> None:
     # pylint: disable=import-outside-toplevel
     from publishing.tasks import check_submission
 
-    Submission.objects.filter(pk=submission.pk).update(
-        status=SubmissionStatus.CHECKING
-    )
-    on_commit_enqueue(check_submission, (submission.pk,))
+    moved = Submission.objects.filter(
+        pk=submission.pk, status=SubmissionStatus.UPLOADING
+    ).update(status=SubmissionStatus.CHECKING)
+    if moved:
+        on_commit_enqueue(check_submission, (submission.pk,))
 
 
 def _private_address(host: str) -> bool:
@@ -879,10 +880,15 @@ def file_keys(submission: Submission) -> list[str]:
 
 def file_still_used(submission: Submission) -> bool:
     """Another channel of the same Short still needs this upload."""
+    # A clip in the TikTok drafts and a private video are already on
+    # their platform: they don't need the upload any more.
     return (
         Submission.objects.filter(object_key=submission.object_key)
         .exclude(pk=submission.pk)
         .filter(status__in=OPEN_STATUSES)
+        .exclude(
+            status__in=[SubmissionStatus.DRAFTED, SubmissionStatus.PRIVATE]
+        )
         .exists()
     )
 

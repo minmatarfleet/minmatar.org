@@ -84,6 +84,11 @@ def _fail_check(submission: Submission, problems: list[str], fit: str):
     if not moved:
         return
     submission.status = SubmissionStatus.FAILED_CHECK
+    # pylint: disable-next=import-outside-toplevel
+    from publishing.stories import settle
+
+    # Its siblings may all be decided now (a Short whose Reel failed).
+    transaction.on_commit(lambda: settle(submission.story_id))
     service.tell_submitter(
         submission,
         "Your submission didn't pass the check",

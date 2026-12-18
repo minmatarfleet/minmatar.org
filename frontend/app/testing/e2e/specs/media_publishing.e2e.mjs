@@ -1,5 +1,6 @@
 // The Publishing page (/media/approvals/, #3654), seeded by seed_media in
-// seed_e2e: one story to approve (a TikTok clip and a Discord #news post),
+// seed_e2e: one story to approve (a TikTok clip, an Instagram Reel and a
+// Discord #news post),
 // and two approved clips in the TikTok drafts on the Out tab.
 
 import { assert, test } from '../harness.mjs'

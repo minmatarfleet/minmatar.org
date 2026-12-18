@@ -792,3 +792,28 @@ class ReviewFixTests(StoryTestMixin, TestCase):
             status=SubmissionStatus.CHECKING
         )
         self.assertEqual(stories.queue(), [])
+
+
+class SettleNewsTests(StoryTestMixin, TestCase):
+    def test_a_story_approved_channel_by_channel_still_posts_its_news(self):
+        for submission in (self.video, self.shots):
+            Submission.objects.filter(pk=submission.pk).update(
+                status=SubmissionStatus.PUBLISHED, decided_by=self.superuser
+            )
+        stories.settle(self.story.pk)
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, StoryStatus.APPROVED)
+        self.assertEqual(
+            self.story.discord_scheduled_for, self.story.proposed_for
+        )
+
+    def test_close_stale_leaves_a_story_with_an_approved_channel(self):
+        Submission.objects.filter(pk=self.video.pk).update(
+            status=SubmissionStatus.SCHEDULED
+        )
+        Submission.objects.filter(pk=self.shots.pk).update(
+            status=SubmissionStatus.FAILED_CHECK
+        )
+        stories.close_stale(timezone.now() + timedelta(days=1))
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.status, StoryStatus.OPEN)
