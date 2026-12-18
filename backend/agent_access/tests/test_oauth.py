@@ -438,7 +438,7 @@ class ClaudeAiAdminTest(PilotTestCase):
         self.assertIsNone(AgentGrant.objects.get().revoked_at)
 
     def test_member_on_claude_ai_still_gets_no_admin(self):
-        page, tokens = self.sign_in_on_claude_ai(self.member())
+        page, _ = self.sign_in_on_claude_ai(self.member())
         self.assertNotContains(page, 'name="admin"')
         self.assertEqual(AgentGrant.objects.get().scope, "pilot")
         self.assertFalse(AgentKey.objects.filter(grant__isnull=False).exists())
