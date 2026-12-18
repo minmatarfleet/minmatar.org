@@ -48,6 +48,13 @@
 /* sections and rows */
 .fw-section { display: flex; justify-content: space-between; gap: 8px; margin: 18px 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--eve-text-dim); }
 .fw-section__aside { letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+/* A switch for another window, on a heading: quiet until it is on. */
+.fw-section__toggle { margin-right: auto; padding: 0 6px; border: 0; outline: 1px solid var(--eve-line); background: none; color: inherit; font-size: inherit; letter-spacing: inherit; text-transform: inherit; cursor: default; }
+.fw-section__toggle::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: currentColor; opacity: 0.5; vertical-align: 1px; }
+.fw-section__toggle:hover { color: var(--eve-text-strong); background: var(--eve-hover); }
+.fw-section__toggle[aria-pressed="true"] { color: var(--eve-gold); outline-color: rgba(241, 217, 160, 0.4); }
+.fw-section__toggle[aria-pressed="true"]::before { opacity: 1; }
+.fw-section__toggle:focus-visible { outline: 1px solid var(--eve-gold); outline-offset: 1px; }
 .fw-section--warn { color: var(--fw-warn); }
 .fw-section--live { color: var(--fw-good); }
 .fw-row, .fw-pilot, .fw-hull, .fw-check { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 32px; }

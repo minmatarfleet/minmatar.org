@@ -1,0 +1,66 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+import { get_my_submissions } from '@helpers/api.minmatar.org/publishing'
+import { safe_href } from '@helpers/safe_html'
+import { media_status_color } from '@helpers/media'
+import type { PublishingSubmission } from '@dtypes/api.minmatar.org'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'publishing.submit')) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath('/partials/media_my_submissions_component/')
+
+let submissions: PublishingSubmission[] = []
+let fetch_error: Error | false = false
+try {
+    submissions = await get_my_submissions(auth_token) ?? []
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Tag from '@components/blocks/Tag.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
+---
+
+<div id="media-my-submissions">
+    {fetch_error ?
+        <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0 }} />
+    : submissions.length === 0 ?
+        <EmptyState title={t('media.mine.empty')} />
+    :
+        <Flexblock gap="var(--space-s)">
+            {submissions.map((submission) =>
+                <ComponentBlock>
+                    <Flexblock gap="var(--space-2xs)">
+                        <FlexInline justification="space-between">
+                            <h3 class="[ media-mine__title ]">{submission.title || submission.caption || t(t_key('media.kind.', submission.kind))}</h3>
+                            <Tag text={submission.status_label} color={media_status_color(submission.status)} />
+                        </FlexInline>
+                        <small>{t(t_key('media.kind.', submission.kind))} · <LocalTime eve_time={new Date(submission.created_at)} /></small>
+                        {submission.fit_line && <p>{submission.fit_line}</p>}
+                        {submission.decision_note && <p><strong>{t('media.mine.note')}</strong> {submission.decision_note}</p>}
+                        {safe_href(submission.link) && <a href={safe_href(submission.link)} target="_blank" rel="noopener">{t('media.mine.view_post')}</a>}
+                    </Flexblock>
+                </ComponentBlock>
+            )}
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    .media-mine__title {
+        margin: 0;
+        font-size: var(--step-0);
+    }
+</style>

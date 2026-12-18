@@ -240,3 +240,35 @@ NOTIFICATIONS_EVE_MAIL_RATE_PER_SECOND = float(
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_CONTACT = os.environ.get("VAPID_CONTACT", "")
+
+# Member media publishing (publishing/, docs/media/README.md). Every secret
+# stays in the environment; the setup page only says whether it is set.
+PUBLISHING_B2_ENDPOINT = env_str("PUBLISHING_B2_ENDPOINT")
+PUBLISHING_B2_REGION = env_str("PUBLISHING_B2_REGION")
+PUBLISHING_B2_KEY_ID = env_str("PUBLISHING_B2_KEY_ID")
+PUBLISHING_B2_APPLICATION_KEY = env_str("PUBLISHING_B2_APPLICATION_KEY")
+PUBLISHING_B2_BUCKET = env_str("PUBLISHING_B2_BUCKET")
+# Fernet keys, newest first, comma-separated (publishing/crypto.py).
+PUBLISHING_ENCRYPTION_KEYS = env_str("PUBLISHING_ENCRYPTION_KEYS")
+INSTAGRAM_APP_ID = env_str("INSTAGRAM_APP_ID")
+INSTAGRAM_APP_SECRET = env_str("INSTAGRAM_APP_SECRET")
+# Unified login: the configuration made under the app's Instagram use case.
+INSTAGRAM_CONFIG_ID = env_str("INSTAGRAM_CONFIG_ID")
+INSTAGRAM_GRAPH_VERSION = env_str("INSTAGRAM_GRAPH_VERSION", "v27.0")
+# TikTok for Developers app (Login Kit and the Content Posting API).
+TIKTOK_CLIENT_KEY = env_str("TIKTOK_CLIENT_KEY")
+TIKTOK_CLIENT_SECRET = env_str("TIKTOK_CLIENT_SECRET")
+# Overrides for the media spec check (publishing/specs.py DEFAULT_SPEC); none in production.
+PUBLISHING_SPEC: dict = {}
+PUBLISHING_YOUTUBE_REDIRECT_URL = env_str(
+    "PUBLISHING_YOUTUBE_REDIRECT_URL",
+    f"{AGENT_MCP_BASE_URL}/api/publishing/youtube/callback",
+)
+PUBLISHING_INSTAGRAM_REDIRECT_URL = env_str(
+    "PUBLISHING_INSTAGRAM_REDIRECT_URL",
+    f"{AGENT_MCP_BASE_URL}/api/publishing/instagram/callback",
+)
+PUBLISHING_TIKTOK_REDIRECT_URL = env_str(
+    "PUBLISHING_TIKTOK_REDIRECT_URL",
+    f"{AGENT_MCP_BASE_URL}/api/publishing/tiktok/callback",
+)

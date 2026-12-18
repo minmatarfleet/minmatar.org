@@ -2181,6 +2181,211 @@
         "title": "ApplyToGroupRequest",
         "type": "object"
       },
+      "ApprovalItemOut": {
+        "properties": {
+          "ai_generated": {
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "title": "Chapters",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "draft_caption": {
+            "default": "",
+            "title": "Draft Caption",
+            "type": "string"
+          },
+          "draft_description": {
+            "default": "",
+            "title": "Draft Description",
+            "type": "string"
+          },
+          "draft_tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Tags",
+            "type": "array"
+          },
+          "draft_title": {
+            "default": "",
+            "title": "Draft Title",
+            "type": "string"
+          },
+          "fit_line": {
+            "title": "Fit Line",
+            "type": "string"
+          },
+          "frame_sheet_url": {
+            "default": "",
+            "title": "Frame Sheet Url",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "images": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "in_drafts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Drafts At"
+          },
+          "is_short": {
+            "title": "Is Short",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "music": {
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "title": "Original Link",
+            "type": "string"
+          },
+          "post_caption": {
+            "default": "",
+            "title": "Post Caption",
+            "type": "string"
+          },
+          "publishing_error": {
+            "default": "",
+            "title": "Publishing Error",
+            "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spec_problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spec Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "submitter": {
+            "title": "Submitter",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "default": "",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "upload_percent": {
+            "default": 0,
+            "title": "Upload Percent",
+            "type": "integer"
+          },
+          "video_url": {
+            "default": "",
+            "title": "Video Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "status",
+          "status_label",
+          "title",
+          "summary",
+          "caption",
+          "chapters",
+          "credit_name",
+          "original_link",
+          "music",
+          "music_source",
+          "ai_generated",
+          "fit_line",
+          "spec_problems",
+          "is_short",
+          "size_bytes",
+          "decision_note",
+          "created_at",
+          "submitter"
+        ],
+        "title": "ApprovalItemOut",
+        "type": "object"
+      },
       "AssetSummary": {
         "description": "Summary of assets",
         "properties": {
@@ -11349,6 +11554,35 @@
         "title": "CopyEveFleetRequest",
         "type": "object"
       },
+      "CopyIn": {
+        "properties": {
+          "caption": {
+            "default": "",
+            "title": "Caption",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "title": "CopyIn",
+        "type": "object"
+      },
       "CorporationAbout": {
         "description": "Cached About-tab rollups; mains only, never alts.",
         "properties": {
@@ -17709,6 +17943,27 @@
         "title": "DiscordChannelSchema",
         "type": "object"
       },
+      "DiscordChannelsIn": {
+        "properties": {
+          "instagram_channel_id": {
+            "default": "",
+            "title": "Instagram Channel Id",
+            "type": "string"
+          },
+          "tiktok_channel_id": {
+            "default": "",
+            "title": "Tiktok Channel Id",
+            "type": "string"
+          },
+          "youtube_channel_id": {
+            "default": "",
+            "title": "Youtube Channel Id",
+            "type": "string"
+          }
+        },
+        "title": "DiscordChannelsIn",
+        "type": "object"
+      },
       "DiscordChiefActionRequest": {
         "properties": {
           "discord_user_id": {
@@ -19600,6 +19855,24 @@
         "title": "DoctrineShipResponse",
         "type": "object"
       },
+      "DoneOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "DoneOut",
+        "type": "object"
+      },
       "EnlistRequest": {
         "properties": {
           "digest_hour": {
@@ -19907,6 +20180,17 @@
             "title": "Detail",
             "type": "string"
           },
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature"
+          },
           "id": {
             "anyOf": [
               {
@@ -19917,6 +20201,17 @@
               }
             ],
             "title": "Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "required": [
@@ -24375,6 +24670,29 @@
           "lines"
         ],
         "title": "FieldDiffResponse",
+        "type": "object"
+      },
+      "FileIn": {
+        "properties": {
+          "alt_text": {
+            "default": "",
+            "title": "Alt Text",
+            "type": "string"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_type",
+          "size"
+        ],
+        "title": "FileIn",
         "type": "object"
       },
       "FittingAddRequest": {
@@ -29355,6 +29673,43 @@
         "title": "FleetWindowAttention",
         "type": "object"
       },
+      "FleetWindowCharge": {
+        "description": "One ammo the doctrine weapon can load, from the fit or its cargo.",
+        "properties": {
+          "damage_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Damage Types",
+            "type": "array"
+          },
+          "falloff_km": {
+            "title": "Falloff Km",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "optimal_km": {
+            "title": "Optimal Km",
+            "type": "number"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "optimal_km",
+          "falloff_km",
+          "damage_types"
+        ],
+        "title": "FleetWindowCharge",
+        "type": "object"
+      },
       "FleetWindowCounts": {
         "properties": {
           "in_fleet": {
@@ -30242,6 +30597,85 @@
           "signed_up"
         ],
         "title": "FleetWindowShip",
+        "type": "object"
+      },
+      "FleetWindowWeaponResponse": {
+        "description": "One fit's weapon, with every skill at V.",
+        "properties": {
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/FleetWindowCharge"
+            },
+            "title": "Charges",
+            "type": "array"
+          },
+          "count": {
+            "default": 1,
+            "title": "Count",
+            "type": "integer"
+          },
+          "cycle_s": {
+            "title": "Cycle S",
+            "type": "number"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reload_s": {
+            "title": "Reload S",
+            "type": "number"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "ship_name",
+          "ship_type_id",
+          "role",
+          "type_id",
+          "name",
+          "cycle_s",
+          "reload_s",
+          "charges"
+        ],
+        "title": "FleetWindowWeaponResponse",
+        "type": "object"
+      },
+      "FleetWindowWeaponsResponse": {
+        "description": "The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons).",
+        "properties": {
+          "weapons": {
+            "items": {
+              "$ref": "#/components/schemas/FleetWindowWeaponResponse"
+            },
+            "title": "Weapons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weapons"
+        ],
+        "title": "FleetWindowWeaponsResponse",
         "type": "object"
       },
       "FormResponse": {
@@ -32827,6 +33261,49 @@
           "days"
         ],
         "title": "HullReadinessResponse",
+        "type": "object"
+      },
+      "ImageOut": {
+        "properties": {
+          "alt_text": {
+            "title": "Alt Text",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "rendered_height": {
+            "title": "Rendered Height",
+            "type": "integer"
+          },
+          "rendered_width": {
+            "title": "Rendered Width",
+            "type": "integer"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "position",
+          "width",
+          "height",
+          "rendered_width",
+          "rendered_height",
+          "alt_text"
+        ],
+        "title": "ImageOut",
         "type": "object"
       },
       "ImageSchema": {
@@ -43782,6 +44259,17 @@
         "title": "NestedBreakdownNode",
         "type": "object"
       },
+      "NoteIn": {
+        "properties": {
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "NoteIn",
+        "type": "object"
+      },
       "NotificationTypeSchema": {
         "properties": {
           "channels": {
@@ -48192,6 +48680,17 @@
           "detail"
         ],
         "title": "PostSettingsErrorResponse",
+        "type": "object"
+      },
+      "PostedIn": {
+        "properties": {
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "title": "PostedIn",
         "type": "object"
       },
       "PreferenceUpdateItem": {
@@ -53557,6 +54056,64 @@
         "title": "ResultsSchema",
         "type": "object"
       },
+      "ReviewOut": {
+        "properties": {
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "checklist": {
+            "additionalProperties": true,
+            "title": "Checklist",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "recommendation": {
+            "title": "Recommendation",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recommendation",
+          "checklist",
+          "notes",
+          "title",
+          "description",
+          "tags",
+          "caption",
+          "by",
+          "created_at"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
       "ReviewRequest": {
         "properties": {
           "action": {
@@ -56206,6 +56763,149 @@
         "title": "SettingsWeekTargetOut",
         "type": "object"
       },
+      "SetupOut": {
+        "properties": {
+          "cors_rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Cors Rules",
+            "type": "array"
+          },
+          "encryption_key_command": {
+            "title": "Encryption Key Command",
+            "type": "string"
+          },
+          "instagram_discord_channel_id": {
+            "title": "Instagram Discord Channel Id",
+            "type": "string"
+          },
+          "instagram_redirect_url": {
+            "title": "Instagram Redirect Url",
+            "type": "string"
+          },
+          "lifecycle_rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Lifecycle Rules",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/SetupStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "tiktok_discord_channel_id": {
+            "title": "Tiktok Discord Channel Id",
+            "type": "string"
+          },
+          "tiktok_redirect_url": {
+            "title": "Tiktok Redirect Url",
+            "type": "string"
+          },
+          "youtube_discord_channel_id": {
+            "title": "Youtube Discord Channel Id",
+            "type": "string"
+          },
+          "youtube_redirect_url": {
+            "title": "Youtube Redirect Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "steps",
+          "ready",
+          "youtube_redirect_url",
+          "instagram_redirect_url",
+          "tiktok_redirect_url",
+          "cors_rules",
+          "lifecycle_rules",
+          "encryption_key_command",
+          "youtube_discord_channel_id",
+          "instagram_discord_channel_id",
+          "tiktok_discord_channel_id"
+        ],
+        "title": "SetupOut",
+        "type": "object"
+      },
+      "SetupStepOut": {
+        "properties": {
+          "action_url": {
+            "default": "",
+            "title": "Action Url",
+            "type": "string"
+          },
+          "checks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "testable": {
+            "default": false,
+            "title": "Testable",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "done",
+          "detail"
+        ],
+        "title": "SetupStepOut",
+        "type": "object"
+      },
+      "SetupTestOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "ok",
+          "detail"
+        ],
+        "title": "SetupTestOut",
+        "type": "object"
+      },
       "SharedReportResponse": {
         "properties": {
           "created_at": {
@@ -57439,6 +58139,64 @@
         "title": "StartJitaCheckRequest",
         "type": "object"
       },
+      "StatusOut": {
+        "properties": {
+          "can_approve": {
+            "title": "Can Approve",
+            "type": "boolean"
+          },
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "clip_closed": {
+            "title": "Clip Closed",
+            "type": "string"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "daily_limit": {
+            "title": "Daily Limit",
+            "type": "integer"
+          },
+          "screenshots_closed": {
+            "title": "Screenshots Closed",
+            "type": "string"
+          },
+          "terms_text": {
+            "title": "Terms Text",
+            "type": "string"
+          },
+          "terms_version": {
+            "title": "Terms Version",
+            "type": "string"
+          },
+          "used_today": {
+            "title": "Used Today",
+            "type": "integer"
+          },
+          "video_closed": {
+            "title": "Video Closed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "can_submit",
+          "can_approve",
+          "video_closed",
+          "screenshots_closed",
+          "clip_closed",
+          "daily_limit",
+          "used_today",
+          "credit_name",
+          "terms_version",
+          "terms_text"
+        ],
+        "title": "StatusOut",
+        "type": "object"
+      },
       "StopInvitesResponse": {
         "properties": {
           "stopped": {
@@ -58012,6 +58770,220 @@
           "is_target"
         ],
         "title": "StructureTargetRequest",
+        "type": "object"
+      },
+      "SubmissionCreatedOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "uploads": {
+            "items": {
+              "$ref": "#/components/schemas/UploadTargetOut"
+            },
+            "title": "Uploads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "uploads"
+        ],
+        "title": "SubmissionCreatedOut",
+        "type": "object"
+      },
+      "SubmissionIn": {
+        "properties": {
+          "accept_terms": {
+            "default": false,
+            "title": "Accept Terms",
+            "type": "boolean"
+          },
+          "ai_generated": {
+            "default": false,
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "default": "",
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "default": "",
+            "title": "Chapters",
+            "type": "string"
+          },
+          "credit_name": {
+            "default": "",
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileIn"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "music": {
+            "default": "none",
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "default": "",
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "default": "",
+            "title": "Original Link",
+            "type": "string"
+          },
+          "summary": {
+            "default": "",
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "files"
+        ],
+        "title": "SubmissionIn",
+        "type": "object"
+      },
+      "SubmissionOut": {
+        "properties": {
+          "ai_generated": {
+            "title": "Ai Generated",
+            "type": "boolean"
+          },
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "chapters": {
+            "title": "Chapters",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credit_name": {
+            "title": "Credit Name",
+            "type": "string"
+          },
+          "decision_note": {
+            "title": "Decision Note",
+            "type": "string"
+          },
+          "fit_line": {
+            "title": "Fit Line",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_short": {
+            "title": "Is Short",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "link": {
+            "default": "",
+            "title": "Link",
+            "type": "string"
+          },
+          "music": {
+            "title": "Music",
+            "type": "string"
+          },
+          "music_source": {
+            "title": "Music Source",
+            "type": "string"
+          },
+          "original_link": {
+            "title": "Original Link",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "spec_problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Spec Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "status_label": {
+            "title": "Status Label",
+            "type": "string"
+          },
+          "submitter": {
+            "title": "Submitter",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "status",
+          "status_label",
+          "title",
+          "summary",
+          "caption",
+          "chapters",
+          "credit_name",
+          "original_link",
+          "music",
+          "music_source",
+          "ai_generated",
+          "fit_line",
+          "spec_problems",
+          "is_short",
+          "size_bytes",
+          "decision_note",
+          "created_at",
+          "submitter"
+        ],
+        "title": "SubmissionOut",
         "type": "object"
       },
       "SubmitError": {
@@ -64333,6 +65305,34 @@
         "title": "UpdateSrpRequest",
         "type": "object"
       },
+      "UploadTargetOut": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "url",
+          "content_type",
+          "size"
+        ],
+        "title": "UploadTargetOut",
+        "type": "object"
+      },
       "UpsertFittingBuyLineRequest": {
         "properties": {
           "fitting_id": {
@@ -65364,6 +66364,72 @@
           "destination_id"
         ],
         "title": "WaypointRequest",
+        "type": "object"
+      },
+      "WeaponFittingRow": {
+        "description": "One catalog fitting that has a weapon.",
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ship_group": {
+            "title": "Ship Group",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "weapon_name": {
+            "title": "Weapon Name",
+            "type": "string"
+          },
+          "weapon_type_id": {
+            "title": "Weapon Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "fitting_id",
+          "name",
+          "ship_type_id",
+          "ship_name",
+          "ship_group",
+          "weapon_type_id",
+          "weapon_name"
+        ],
+        "title": "WeaponFittingRow",
+        "type": "object"
+      },
+      "WeaponFittingsResponse": {
+        "description": "The catalog fittings with a weapon, by hull class then name.",
+        "properties": {
+          "fittings": {
+            "items": {
+              "$ref": "#/components/schemas/WeaponFittingRow"
+            },
+            "title": "Fittings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fittings"
+        ],
+        "title": "WeaponFittingsResponse",
         "type": "object"
       },
       "WeekObjectiveRowOut": {
@@ -83736,6 +84802,81 @@
         ]
       }
     },
+    "/api/fleets/window/weapon-fittings": {
+      "get": {
+        "description": "Every fitting in the catalog that has a weapon, by hull class then name, for the desktop FC Weapon Timer's fit picker. Names the fit, its hull and its weapon; the ammo and ranges of one fitting are at /window/weapon-fittings/{fitting_id}. Sends an ETag; a matching If-None-Match gets 304.",
+        "operationId": "fleets_endpoints_active_get_weapon_fittings_get_weapon_fittings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeaponFittingsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Weapon Fittings",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/window/weapon-fittings/{fitting_id}": {
+      "get": {
+        "description": "The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.",
+        "operationId": "fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetWindowWeaponResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Weapon Fitting",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
     "/api/fleets/{fleet_id}": {
       "delete": {
         "description": "Delete a fleet, must be owner or have fleets.delete_evefleet permission. A fleet with attendance or SRP claims is cancelled instead, so its history is kept.",
@@ -86941,6 +88082,53 @@
           }
         ],
         "summary": "Get Fleet Window",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/window/weapons": {
+      "get": {
+        "description": "Every fit in the fleet's composition that has a weapon, mainline first, with its ammo, reach and cycle and reload times at skills V. The desktop FC Weapon Timer reads it once when the FC turns the timer on, and again only when the fleet's fits change; the fleet window poll does not carry it. The fleet's FC only (403 for anyone else). Sends an ETag; a matching If-None-Match gets 304.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetWindowWeaponsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Window Weapons",
         "tags": [
           "Fleets"
         ]
@@ -101546,6 +102734,1012 @@
         "summary": "Record that the authenticated user viewed a page section.",
         "tags": [
           "Page Progress"
+        ]
+      }
+    },
+    "/api/publishing/approvals": {
+      "get": {
+        "operationId": "publishing_endpoints_get_approvals_get_approvals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApprovalItemOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Media submissions waiting for a superuser",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/connect/{platform}": {
+      "get": {
+        "operationId": "publishing_endpoints_get_connect_get_connect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "title": "Platform",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthOptional": []
+          }
+        ],
+        "summary": "Start signing in to YouTube, Instagram or TikTok for publishing",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/credentials/{platform}": {
+      "delete": {
+        "operationId": "publishing_endpoints_delete_credential_delete_credential",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "platform",
+            "required": true,
+            "schema": {
+              "title": "Platform",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupTestOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Unlink the alliance's YouTube, Instagram or TikTok upload sign-in",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/setup": {
+      "get": {
+        "operationId": "publishing_endpoints_get_setup_get_setup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Publishing setup: each step and whether it is done",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/setup/discord": {
+      "put": {
+        "operationId": "publishing_endpoints_put_setup_discord_put_setup_discord",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscordChannelsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set the Discord channels for YouTube, Instagram and TikTok posts",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/setup/test/{step}": {
+      "post": {
+        "operationId": "publishing_endpoints_post_setup_test_post_setup_test",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "step",
+            "required": true,
+            "schema": {
+              "title": "Step",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupTestOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Test one publishing setup step",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/status": {
+      "get": {
+        "operationId": "publishing_endpoints_get_status_get_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Whether the pilot may submit media, and what is open",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions": {
+      "post": {
+        "operationId": "publishing_endpoints_post_submission_post_submission",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionCreatedOut"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Start a media submission; returns where to upload each file",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/mine": {
+      "get": {
+        "operationId": "publishing_endpoints_get_my_submissions_get_my_submissions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubmissionOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The signed-in pilot's media submissions",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/approve": {
+      "post": {
+        "operationId": "publishing_endpoints_post_approve_post_approve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Approve a media submission with its final copy",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/deny": {
+      "post": {
+        "operationId": "publishing_endpoints_post_deny_post_deny",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Deny a media submission",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/discard": {
+      "post": {
+        "operationId": "publishing_endpoints_post_discard_post_discard",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Discard a private YouTube post, a TikTok draft or a failed post",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/make-public": {
+      "post": {
+        "operationId": "publishing_endpoints_post_make_public_post_make_public",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Make a private YouTube video public",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/posted": {
+      "post": {
+        "operationId": "publishing_endpoints_post_posted_post_posted",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Mark a TikTok draft as posted, with the post's link",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/retry": {
+      "post": {
+        "operationId": "publishing_endpoints_post_retry_post_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Retry a failed YouTube upload or Instagram post",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/submissions/{submission_id}/uploaded": {
+      "post": {
+        "operationId": "publishing_endpoints_post_uploaded_post_uploaded",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Say a submission's files are uploaded, to start the check",
+        "tags": [
+          "Publishing"
         ]
       }
     },

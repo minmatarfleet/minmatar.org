@@ -173,6 +173,21 @@ services:
         <<: *celery-worker
         command: celery -A app worker -l info -Q community --concurrency 4
 
+    celery-media:
+        # Member media (publishing/, docs/media/README.md): spec checks and
+        # frame sheets with ffmpeg over signed B2 links, YouTube uploads
+        # streamed in 32 MB ranges, Instagram posts. The only image with
+        # ffmpeg. Memory stays flat (nothing is held whole), so it gets a
+        # smaller backstop than the other workers.
+        <<: *celery-worker
+        build:
+            context: ./backend/.
+            dockerfile: Dockerfile
+            args:
+                INSTALL_FFMPEG: "1"
+        command: celery -A app worker -l info -Q media --concurrency 3
+        mem_limit: 2g
+
     frontend:
         # Come back after a Docker restart or a reboot.
         restart: always

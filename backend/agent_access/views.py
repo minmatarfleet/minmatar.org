@@ -18,10 +18,12 @@ from django.views.decorators.csrf import csrf_exempt
 
 from . import keys, mcp, oauth, pilot
 from .esi_tools import ESI
+from .media_tools import MEDIA
 from .models import (
     AgentDiscordSettings,
     AgentEsiSettings,
     AgentPilotSettings,
+    AgentMediaSettings,
     AgentRedditSettings,
 )
 from .reddit_tools import REDDIT
@@ -96,6 +98,16 @@ def esi_mcp_endpoint(request):
         ESI,
         lambda: AgentEsiSettings.get().enabled,
         allowed=lambda key: key.can_use_esi,
+    )
+
+
+@csrf_exempt
+def media_mcp_endpoint(request):
+    return _serve(
+        request,
+        MEDIA,
+        lambda: AgentMediaSettings.get().enabled,
+        allowed=lambda key: key.can_review_media,
     )
 
 

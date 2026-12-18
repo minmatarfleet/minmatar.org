@@ -10,11 +10,14 @@ from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import make_token
+from capabilities.services import current_sde
+from capabilities.tests.helpers import fixture_eft, store_fixture_snapshot
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
 from fleets.helpers import fleet_window
 from fleets.models import (
+    EveFleetFitting,
     EveFleetInstance,
     EveFleetInstanceMember,
     EveFleetShipVolunteer,
@@ -42,6 +45,12 @@ from srp.models import (
 from users.helpers import add_user_permission
 
 RIFTER_ID = 587
+NAPOC_ID = 17726
+# A warm read of the FC Weapon Timer's weapons: the fleet, the FC check,
+# the static data build and the composition (to stamp the fits).
+WARM_WEAPONS_QUERIES = 14
+BIFROST_ID = 37480
+PUNISHER_ID = 597
 CAPSULE_ID = 670
 AMAMAKE, HEK = 30002537, 30002053
 FC_CHARACTER = 5000
@@ -208,6 +217,14 @@ class FleetWindowTestCase(TestCase):
         self.assertEqual(200, response.status_code, response.content)
         return response.json()
 
+    def _weapons(self, auth=None):
+        response = self.client.get(
+            f"{BASE_URL}/{self.fleet.id}/window/weapons",
+            **(auth or self.auth),
+        )
+        self.assertEqual(200, response.status_code, response.content)
+        return response.json()["weapons"]
+
     def _current(self, auth=None):
         response = self.client.get(
             f"{BASE_URL}/window/current", **(auth or self.auth)
@@ -260,6 +277,292 @@ class FleetWindowTestCase(TestCase):
             },
             {a["reason"]: a["names"] for a in body["attention"]},
         )
+
+    def _fit_as(self, name, ship_id, eft, role):
+        fitting = EveFitting.objects.create(
+            name=name, ship_id=ship_id, description="", eft_format=eft
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=self.doctrine, fitting=fitting, role=role
+        )
+        return fitting
+
+    def test_the_weapon_is_the_mainline_fit_with_guns(self):
+        store_fixture_snapshot()
+        # The Damnation, Devoter and Guardian sort first and have no guns.
+        napoc = self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+
+        weapons = self._weapons(self.fc_auth)
+
+        self.assertEqual(1, len(weapons))
+        weapon = weapons[0]
+        # The fit it is on, named as the window's ships name it.
+        ship = next(
+            s
+            for s in self._window(self.fc_auth)["ships"]
+            if s["ship_type_id"] == NAPOC_ID
+        )
+        self.assertEqual(f"f:{napoc.id}", weapon["key"])
+        self.assertEqual(
+            (ship["key"], ship["ship_name"], ship["role"]),
+            (weapon["key"], weapon["ship_name"], weapon["role"]),
+        )
+        self.assertEqual(NAPOC_ID, weapon["ship_type_id"])
+        self.assertEqual("Mega Pulse Laser II", weapon["name"])
+        # Every online laser: the desktop's rack draws one slot each.
+        self.assertEqual(8, weapon["count"])
+        self.assertEqual(0.0, weapon["reload_s"])
+        self.assertGreater(weapon["cycle_s"], 0)
+        self.assertEqual(
+            [
+                "Conflagration L",
+                "Scorch L",
+                "Imperial Navy Multifrequency L",
+                "Imperial Navy Standard L",
+            ],
+            [c["name"] for c in weapon["charges"]],
+        )
+        scorch = weapon["charges"][1]
+        self.assertEqual(["em", "thermal"], scorch["damage_types"])
+        self.assertGreater(scorch["optimal_km"], 50)
+        self.assertGreater(scorch["falloff_km"], 0)
+        # The FC Weapon Timer is the FC's: a pilot in the same fleet may not
+        # read it.
+        response = self.client.get(
+            f"{BASE_URL}/{self.fleet.id}/window/weapons", **self.auth
+        )
+        self.assertEqual(403, response.status_code)
+
+    def test_every_fit_with_a_weapon_is_listed_mainline_first(self):
+        store_fixture_snapshot()
+        # The composition lists doctrine fits by role, then the fleet's own.
+        bifrost = self._fit_as(
+            "Bifrost", BIFROST_ID, fixture_eft("mjfg_bifrost"), "support"
+        )
+        punisher = self._fit_as(
+            "Punisher",
+            PUNISHER_ID,
+            fixture_eft("tackle_punisher"),
+            "secondary",
+        )
+        own = EveFleetFitting.objects.create(
+            eve_fleet=self.fleet,
+            name="FC's Navy Apocalypse",
+            ship_id=NAPOC_ID,
+            eft_format=fixture_eft("napoc"),
+            role="primary",
+        )
+
+        weapons = self._weapons(self.fc_auth)
+
+        # Mainline first, though the composition lists it last; the rest
+        # in the composition's order. The gunless fits are left out.
+        self.assertEqual(
+            [
+                (f"m:{own.id}", NAPOC_ID, "primary"),
+                (f"f:{punisher.id}", PUNISHER_ID, "secondary"),
+                (f"f:{bifrost.id}", BIFROST_ID, "support"),
+            ],
+            [(w["key"], w["ship_type_id"], w["role"]) for w in weapons],
+        )
+        self.assertEqual(
+            ["Mega Pulse Laser II", "Rocket Launcher II"],
+            [weapons[0]["name"], weapons[2]["name"]],
+        )
+        for weapon in weapons:
+            self.assertTrue(weapon["ship_name"])
+            self.assertTrue(weapon["charges"])
+
+    def test_the_mainline_fit_with_the_most_guns_comes_first(self):
+        store_fixture_snapshot()
+        # A mainline logi with one token gun sorts before the damage ship
+        # by name, as a doctrine's Zarmazd does before its battleship.
+        napoc = fixture_eft("napoc")
+        gun = next(
+            line
+            for line in napoc.splitlines()
+            if "Mega Pulse Laser II" in line
+        )
+        guns = sum(1 for line in napoc.splitlines() if line == gun)
+        self.assertGreater(guns, 1)
+        token = "[Apocalypse Navy Issue, A One Gun Logi]\n\n\n\n" + gun
+        token += "\n\n\nScorch L x10\n"
+        logi = self._fit_as("A One Gun Logi", NAPOC_ID, token, "primary")
+        damage = self._fit_as("Navy Apocalypse", NAPOC_ID, napoc, "primary")
+
+        weapons = self._weapons(self.fc_auth)
+
+        self.assertEqual(
+            [f"f:{damage.id}", f"f:{logi.id}"], [w["key"] for w in weapons]
+        )
+        self.assertEqual([guns, 1], [w["count"] for w in weapons])
+
+    def test_a_launcher_doctrine_reports_missile_range(self):
+        store_fixture_snapshot()
+        self._fit_as(
+            "Bifrost", BIFROST_ID, fixture_eft("mjfg_bifrost"), "primary"
+        )
+
+        weapon = self._weapons(self.fc_auth)[0]
+
+        self.assertEqual("Rocket Launcher II", weapon["name"])
+        self.assertEqual(10.0, weapon["reload_s"])
+        rocket = weapon["charges"][0]
+        self.assertEqual(0.0, rocket["falloff_km"])
+        # 1875 m/s for 2 s unskilled is 3.75 km; skills stretch both.
+        self.assertGreater(rocket["optimal_km"], 3.75)
+        self.assertEqual(1, len(rocket["damage_types"]))
+
+    def test_artillery_reloads_in_ten_seconds(self):
+        store_fixture_snapshot()
+        self._fit_as("Maelstrom", 24694, fixture_eft("maelstrom"), "primary")
+
+        weapon = self._weapons(self.fc_auth)[0]
+
+        self.assertEqual("1400mm Howitzer Artillery II", weapon["name"])
+        self.assertEqual(28.92, weapon["cycle_s"])
+        self.assertEqual(10.0, weapon["reload_s"])
+        quake, tremor = weapon["charges"]
+        self.assertEqual(
+            ("Quake L", 15.0, 43.8),
+            (quake["name"], quake["optimal_km"], quake["falloff_km"]),
+        )
+        self.assertEqual(
+            ("Tremor L", 108.0, 43.8),
+            (tremor["name"], tremor["optimal_km"], tremor["falloff_km"]),
+        )
+        self.assertEqual(["explosive", "kinetic"], quake["damage_types"])
+
+    def test_changing_the_doctrine_mid_fleet_changes_the_weapons(self):
+        store_fixture_snapshot()
+        self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+        first = self._weapons(self.fc_auth)
+        self.assertEqual(["Mega Pulse Laser II"], [w["name"] for w in first])
+
+        # The FC swaps the fleet to another doctrine on the site.
+        other = EveDoctrine.objects.create(
+            name="Bifrosts", type="skirmish", description=""
+        )
+        bifrost = EveFitting.objects.create(
+            name="Bifrost",
+            ship_id=BIFROST_ID,
+            description="",
+            eft_format=fixture_eft("mjfg_bifrost"),
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=other, fitting=bifrost, role="primary"
+        )
+        self.fleet.doctrine = other
+        self.fleet.save()
+
+        weapons = self._weapons(self.fc_auth)
+
+        self.assertEqual(
+            [(f"f:{bifrost.id}", "Rocket Launcher II")],
+            [(w["key"], w["name"]) for w in weapons],
+        )
+
+    def test_no_weapons_when_no_fit_has_one(self):
+        store_fixture_snapshot()
+
+        self.assertEqual([], self._weapons(self.fc_auth))
+
+    def test_no_weapons_without_a_doctrine(self):
+        store_fixture_snapshot()
+        self.fleet.doctrine = None
+        self.fleet.save()
+
+        self.assertEqual([], self._weapons(self.fc_auth))
+
+    def test_no_weapons_before_static_data_is_loaded(self):
+        self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+
+        self.assertEqual([], self._weapons(self.fc_auth))
+
+    def test_the_fleet_window_poll_never_loads_the_static_data(self):
+        store_fixture_snapshot()
+        self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+        cache.clear()
+
+        # Neither the FC's poll nor a pilot's reads a weapon or loads the
+        # static data: only the FC Weapon Timer's own read does.
+        with patch(
+            "capabilities.services.current_sde", wraps=current_sde
+        ) as load, patch.object(
+            fleet_window,
+            "_weapons",
+            wraps=fleet_window._weapons,  # pylint: disable=protected-access
+        ) as weapons:
+            fc = self._window(self.fc_auth)
+            member = self._window()
+        self.assertEqual(("fc", "member"), (fc["mode"], member["mode"]))
+        self.assertNotIn("weapons", fc)
+        self.assertNotIn("weapons", member)
+        self.assertEqual(0, load.call_count)
+        self.assertEqual(0, weapons.call_count)
+
+    def test_weapons_are_worked_out_once_and_read_from_the_cache(self):
+        store_fixture_snapshot()
+        napoc = self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+        cache.clear()
+        real = fleet_window._weapons  # pylint: disable=protected-access
+
+        with patch.object(
+            fleet_window, "_weapons", wraps=real
+        ) as weapons, patch(
+            "capabilities.services.current_sde", wraps=current_sde
+        ) as load:
+            self.assertEqual(1, len(self._weapons(self.fc_auth)))
+            self.assertEqual((1, 1), (weapons.call_count, load.call_count))
+            # Read again (another worker, or the FC turning the timer off
+            # and on): from the cache, without loading the static data.
+            found = self._weapons(self.fc_auth)
+            self.assertEqual((1, 1), (weapons.call_count, load.call_count))
+            self.assertEqual(1, len(found))
+
+            # Editing the fit shows on the next read.
+            napoc.eft_format = fixture_eft("mjfg_bifrost")
+            napoc.save()
+            found = self._weapons(self.fc_auth)
+            self.assertEqual(2, weapons.call_count)
+            self.assertEqual("Rocket Launcher II", found[0]["name"])
+
+        # A warm read is a fixed number of queries, however many fits.
+        self._weapons(self.fc_auth)
+        with self.assertNumQueries(WARM_WEAPONS_QUERIES):
+            self._weapons(self.fc_auth)
+        self._fit_as("Maelstrom", 24694, fixture_eft("maelstrom"), "primary")
+        self._weapons(self.fc_auth)
+        with self.assertNumQueries(WARM_WEAPONS_QUERIES):
+            self._weapons(self.fc_auth)
+
+    def test_only_the_fc_reads_the_weapons(self):
+        self._live_fleet()
+        url = f"{BASE_URL}/{self.fleet.id}/window/weapons"
+
+        self.assertEqual(403, self.client.get(url, **self.auth).status_code)
+        self.assertEqual(
+            404,
+            self.client.get(
+                f"{BASE_URL}/999999/window/weapons", **self.fc_auth
+            ).status_code,
+        )
+        # No static data yet: an empty list, not an error.
+        self.assertEqual([], self._weapons(self.fc_auth))
 
     def test_a_member_sees_their_ship_but_never_the_roster(self):
         self._live_fleet()

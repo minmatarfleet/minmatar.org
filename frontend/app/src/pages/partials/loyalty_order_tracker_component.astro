@@ -37,8 +37,8 @@ if (Astro.request.method === 'POST') {
     try {
         await patch_loyalty_order(auth_token, order_id, { status })
     } catch (e) {
-        const detail = (e as Error).message
-        error = detail === 'feature_denied' ? t('industry.loyalty.feature_denied') : (detail || t('industry.loyalty.tracker.error'))
+        // A feature 403 already reads as a sentence (helpers/feature_denied.ts).
+        error = (e as Error).message || t('industry.loyalty.tracker.error')
     }
 }
 

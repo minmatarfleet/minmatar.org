@@ -1,0 +1,133 @@
+# Member media: videos to YouTube, screenshots to Instagram, clips to TikTok
+
+Trusted members send finished videos, screenshots and vertical clips on the site. Each one is checked against the specs,
+can be reviewed by an agent, and is published only when a superuser approves it. Videos go to the alliance YouTube
+channel as **private** first; a superuser watches the processed video and then makes it public. Screenshots post to the
+alliance Instagram as one image or a carousel of up to 10. Clips go to the **drafts** of the alliance TikTok account;
+the account holder posts them from the TikTok app and a superuser pastes the post's link on the site (#3632).
+
+The design and the reasons behind it: [member-uploads-design.md](member-uploads-design.md). This page is how it works
+now.
+
+## Pages
+
+| Page | Who | What |
+| --- | --- | --- |
+| `/media/submit/` | `publishing.submit` (the Media Submitters group) | Choose video, TikTok clip or screenshots, fill in the details, tick the terms, and the browser uploads the files straight to the bucket with a progress bar |
+| `/media/submissions/` | The same | What you sent and where each one is: checking, waiting, denied with the note, published with the link |
+| `/media/approvals/` | `publishing.approve` (superusers) | Watch the video or see the exact JPEGs, read the agent's review, edit the title, description and tags or the caption, then Upload as private, Post to Instagram, Send to TikTok drafts or Deny. Private videos get Make public or Discard; clips in the TikTok drafts show the caption to copy, then Mark as posted (with the post's link) or Not posting it; failed posts get Try again. Also in the Manage hub under Content |
+| `/media/setup/` | Superusers | The publishing setup: each step's state, Test buttons, Connect for YouTube, Instagram and TikTok, the Discord channels. Secrets are never shown or typed here |
+
+## How a submission moves
+
+```text
+uploading -> checking -> waiting -> publishing -> private -> published     (video)
+                     \-> failed_check   \-> denied          \-> discarded
+          waiting -> publishing -> published                               (screenshots)
+                                \-> failed (Try again)
+          waiting -> publishing -> drafted -> published                    (clip: Mark as posted)
+                                           \-> discarded                   (Not posting it)
+```
+
+1. **Submit.** The site checks the rank, the terms, the file types and sizes and the daily quota (5 a day by
+   default, `PublishingSettings.daily_submissions`), then returns one signed upload link per file
+   (`publishing/service.py`, `create_member_submission`). The browser PUTs the files to the private B2 bucket
+   (`frontend/app/src/helpers/media_upload.ts`, through `/api/media`) and says when it's done.
+2. **Spec check** on the `media` queue (`check_submission`): ffprobe for videos (1080p or more, 16:9 or a 9:16 Short of
+   3 minutes or less, bitrate, audio), ffprobe for clips (vertical 9:16, 720×1280 or more, 3 seconds to 3 minutes,
+   24 to 60 fps, H.264 or HEVC, up to 500 MB; audio optional), Pillow for screenshots (16:9-ish, 1080p or more), then a frame sheet for videos
+   and 1440 px sRGB JPEGs under 8 MB for Instagram. A failure deletes the files at once and tells the submitter which
+   line failed. The specs are `publishing/specs.py` `DEFAULT_SPEC`, overridable with the `PUBLISHING_SPEC` setting.
+3. **Waiting.** Superusers get one Discord DM 15 minutes after the first arrival (batched), and a daily reminder
+   while anything waits. An agent may add a review (below). After 30 days a waiting submission is denied
+   automatically (with a warning at 23).
+4. **Approve.** Video: a resumable upload to YouTube as private, in 32 MB chunks, resumed across runs from the session
+   saved on the row (`upload_youtube`); then `check_youtube_processing` waits for YouTube to finish. Screenshots: one
+   container per image (plus the carousel's), saved on the row before `media_publish`, so a retry never posts twice.
+   Clip: a draft upload to TikTok (Content Posting API, `video.upload`; `upload_tiktok`). The file goes whole up to
+   64 MB, else in 20 MB chunks with the last taking the rest. The publish_id is saved before the first chunk; a retry
+   asks TikTok about it first, so a clip TikTok has is never sent again, and an expired upload address starts a new
+   upload. `check_tiktok_status` moves it to **In TikTok drafts** once TikTok says it sent it to the account's inbox,
+   deletes the file and tells superusers.
+5. **Make public** (videos) sets the video public; only after YouTube confirms are the files deleted and the video
+   announced in Discord through the official account's creator sync. **Discard** deletes the private video on YouTube
+   and the files. **Mark as posted** (clips): TikTok doesn't say when a draft is posted, so a superuser posts it from
+   the app with the caption the approvals page shows (inbox uploads can't carry one), pastes the post's tiktok.com
+   link, and the member gets a DM and the TikTok Discord channel an announcement. **Not posting it** closes it with a
+   note to the member; the draft stays in the app until someone deletes it there. Drafts left 14 days are flagged to
+   superusers once.
+6. **Retention:** nothing is kept once a post is published, denied, discarded or failed the check. A daily sweep deletes
+   files older than 30 days that belong to no open submission. The bucket's lifecycle rule removes deleted (hidden)
+   versions after a day and cancels unfinished uploads after a day.
+
+The submitter gets a DM at each decision (`notifications/types/publishing.py`). Instagram and TikTok posts are
+announced in their Discord channels through the outbox.
+
+## Agents
+
+Agents review and draft; they can never approve or publish. Tools and keys: [agent-media-access.md](../auth/agent-media-access.md).
+The checklist they follow is the `media-review` skill (`.claude/skills/media-review/SKILL.md`).
+
+## Setting it up
+
+Open `/media/setup/` as a superuser. Each step says what is missing. The person-only parts:
+
+1. **Storage (Backblaze B2).** Make a private bucket and an application key limited to it. Paste the CORS rules and
+   the lifecycle rule the setup page shows into the bucket. The maintainer sets `PUBLISHING_B2_ENDPOINT`,
+   `PUBLISHING_B2_REGION`, `PUBLISHING_B2_KEY_ID`, `PUBLISHING_B2_APPLICATION_KEY` and `PUBLISHING_B2_BUCKET` in
+   production for `app`, `celery-beat` and `celery-media`. Then press **Test**: it writes, reads and deletes a file and
+   checks CORS allows the site.
+2. **Encryption key.** The maintainer runs the command the page shows and sets `PUBLISHING_ENCRYPTION_KEYS` (newest
+   first, comma-separated; MultiFernet, so an old key can stay while tokens are re-saved). Tokens are encrypted at rest.
+3. **Media worker.** Deploy with `docker compose -f docker-compose-prod.yml up -d --remove-orphans` so the
+   `celery-media` service starts (built with ffmpeg, `-Q media --concurrency 3`). The step turns green when its
+   heartbeat is fresh and ffmpeg answers.
+4. **YouTube.** In Google Cloud, on the existing OAuth client: add the redirect URI the page shows
+   (`/api/publishing/youtube/callback`), add the scopes `youtube.upload` and `youtube.force-ssl`, and set the consent
+   screen to In production. Then press **Connect** and sign in as the channel's owner.
+   *Differs from the design:* `force-ssl` is needed as well as `upload`, because `upload` alone can't change a video's
+   privacy or delete it.
+5. **Instagram.** Switch the account to professional. Create a Meta app in a business portfolio with the Instagram API
+   use case: new apps only offer **API setup with Unified login** (Facebook Login for Business with a configuration;
+   "API setup with Instagram login" is gone, and its app IDs get "Invalid platform app"). Add the redirect URL the page
+   shows to the configuration (its token type must be "System-user access token"; a user token ends within hours
+   and is refused), and the account under "Generate access tokens". The maintainer sets `INSTAGRAM_APP_ID`
+   and `INSTAGRAM_APP_SECRET` (App settings, Basic) and `INSTAGRAM_CONFIG_ID` (the configuration's ID). Press
+   **Connect**, sign in and choose only the alliance account. The token belongs to the business portfolio and has no
+   refresh; `refresh_instagram_token` checks it weekly and tells superusers when it needs linking again.
+6. **TikTok** (optional; the page is ready without it). On TikTok for Developers, make an app with Login Kit and the
+   Content Posting API, add the scopes `user.info.basic` and `video.upload`, the privacy and terms links
+   (`/legal/privacy/`, `/legal/terms/`), a verified domain, and the redirect URI the page shows
+   (`/api/publishing/tiktok/callback`), and submit it for TikTok's review. The maintainer sets `TIKTOK_CLIENT_KEY` and
+   `TIKTOK_CLIENT_SECRET`. Press **Connect** and sign in as the alliance account. Access tokens last hours and are
+   refreshed when needed and daily (`refresh_tiktok_token`, which also stores the new refresh token TikTok issues
+   each time); the refresh token lasts about a year and superusers are warned 14 days before it ends.
+7. **Discord channels.** Type the channel IDs for YouTube, Instagram and TikTok announcements and press Save. The YouTube one
+   is the official channel's creator account channel (`docs/creators/official-accounts.md`).
+8. **Submitters.** Put the Thinkspeak Media submitter rank's members in the `Media Submitters` group, or wire another
+   group to the `publishing.submit` feature (`docs/auth/feature-catalog.md`).
+9. **Agent reviews.** In the Django admin, turn on Agent media settings, then tick **Can review media** on a review
+   key. Superusers signed in to the pilot MCP with the admin scope have the tools without a key.
+
+The redirect URLs default to `{AGENT_MCP_BASE_URL}/api/publishing/{youtube|instagram|tiktok}/callback`; override with
+`PUBLISHING_YOUTUBE_REDIRECT_URL`, `PUBLISHING_INSTAGRAM_REDIRECT_URL` and `PUBLISHING_TIKTOK_REDIRECT_URL`.
+
+## Operations
+
+| Task | Schedule | What |
+| --- | --- | --- |
+| `reconcile_publishing` | every 10 min | Restarts uploads and posts that stopped; marks one failed after 20 attempts (cron monitored) |
+| `check_youtube_processing` | every 10 min | Moves an uploaded video to private-and-ready |
+| `media_worker_heartbeat` | every 5 min | The setup page's worker step |
+| `remind_superusers` | daily 17:05 | One DM while anything waits |
+| `auto_deny_stale` | daily 04:25 | Warns at 23 days, denies at 30 |
+| `sweep_orphan_files` | daily 04:45 | Deletes files no open submission uses, after 30 days (cron monitored) |
+| `refresh_instagram_token` | Mondays 05:15 | Checks the Instagram sign-in still works (cron monitored) |
+| `check_tiktok_status` | every 10 min | Moves an uploaded clip to In TikTok drafts, or fails it with TikTok's reason |
+| `refresh_tiktok_token` | daily 05:35 | New TikTok tokens; warns 14 days before the sign-in ends (cron monitored) |
+| `flag_stale_tiktok_drafts` | daily 16:10 | Tells superusers once about a draft left 14 days |
+
+A stuck upload: Try again on the approvals page, or check `Submission.publishing_error` in the admin. A video
+uploaded twice can't happen: the session URI is saved on the `YouTubePost` row before any bytes are sent, and the
+reconciler resumes it. Unlinking a platform on the setup page deletes its token; posting stops until someone connects
+again.

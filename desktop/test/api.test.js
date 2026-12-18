@@ -258,6 +258,28 @@ test('polled fleet windows send If-None-Match and reuse the body on 304', async 
     assert.equal(seen.at(-1), null)
 })
 
+test('weapon fittings: the catalog and one fitting are read with ETags from the fleet window paths', async () => {
+    const seen = []
+    const api = new ApiClient({
+        api_url: 'https://api.example',
+        get_token: () => 'jwt',
+        fetch_impl: async (url, options) => {
+            seen.push([url, options.headers['If-None-Match'] || null])
+            if (options.headers['If-None-Match']) return { ok: false, status: 304, headers: { get: () => '"w1"' }, json: async () => { throw new Error('no body') } }
+            return { ok: true, status: 200, headers: { get: name => (name === 'etag' ? '"w1"' : null) }, json: async () => ({ url }) }
+        },
+    })
+    const catalog = await api.weapon_fittings()
+    assert.deepEqual(catalog, { body: { url: 'https://api.example/api/fleets/window/weapon-fittings' }, changed: true })
+    assert.deepEqual(await api.weapon_fittings(), { body: catalog.body, changed: false })
+    const one = await api.weapon_fitting(404)
+    assert.equal(one.body.url, 'https://api.example/api/fleets/window/weapon-fittings/404')
+    // Only a number ever reaches the path.
+    await api.weapon_fitting('12/../../users/me')
+    assert.equal(seen.at(-1)[0], 'https://api.example/api/fleets/window/weapon-fittings/NaN')
+    assert.deepEqual(seen.map(([, tag]) => tag), [null, '"w1"', null, null])
+})
+
 test('ship sign-up sends one selection for the composition key', async () => {
     const sent = []
     const api = new ApiClient({

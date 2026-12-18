@@ -1020,6 +1020,88 @@ CELERYBEAT_QUEUES = [
     ),
 ]
 
+# Member media publishing (publishing/, docs/media/README.md)
+CELERYBEAT_PUBLISHING = [
+    (
+        "[Publishing] Reconcile uploads and posts",
+        {
+            # Resumes YouTube uploads and Instagram posts a deploy or a
+            # killed worker left half done; never starts a second one.
+            "task": "publishing.tasks.reconcile_publishing",
+            "schedule": crontab(minute="*/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Publishing] Check YouTube processing",
+        {
+            "task": "publishing.tasks.check_youtube_processing",
+            "schedule": crontab(minute="3-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Publishing] Media worker heartbeat",
+        {
+            "task": "publishing.tasks.media_worker_heartbeat",
+            "schedule": crontab(minute="*/5"),
+            "options": {"expire_seconds": 5 * 60},
+        },
+    ),
+    (
+        "[Publishing] Remind superusers",
+        {
+            "task": "publishing.tasks.remind_superusers",
+            "schedule": crontab(minute=5, hour=17),
+        },
+    ),
+    (
+        "[Publishing] Close submissions waiting 30 days",
+        {
+            "task": "publishing.tasks.auto_deny_stale",
+            "schedule": crontab(minute=25, hour=4),
+        },
+    ),
+    (
+        "[Publishing] Delete leftover media files",
+        {
+            "task": "publishing.tasks.sweep_orphan_files",
+            "schedule": crontab(minute=45, hour=4),
+        },
+    ),
+    (
+        "[Publishing] Refresh the Instagram token",
+        {
+            "task": "publishing.tasks.refresh_instagram_token",
+            "schedule": crontab(minute=15, hour=5, day_of_week=1),
+        },
+    ),
+    (
+        "[Publishing] Check TikTok uploads",
+        {
+            "task": "publishing.tasks.check_tiktok_status",
+            "schedule": crontab(minute="6-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
+        "[Publishing] Refresh the TikTok token",
+        {
+            # TikTok access tokens last hours; the refresh token 180 days
+            # to a year, and a warning goes out two weeks before it ends.
+            "task": "publishing.tasks.refresh_tiktok_token",
+            "schedule": crontab(minute=35, hour=5),
+        },
+    ),
+    (
+        "[Publishing] Flag TikTok drafts left 14 days",
+        {
+            "task": "publishing.tasks.flag_stale_tiktok_drafts",
+            "schedule": crontab(minute=10, hour=16),
+        },
+    ),
+]
+
 CELERYBEAT_SCHEDULE = dict(
     CELERYBEAT_QUEUES
     + CELERYBEAT_MARKET
@@ -1037,4 +1119,5 @@ CELERYBEAT_SCHEDULE = dict(
     + CELERYBEAT_CAMPAIGNS
     + CELERYBEAT_CAPABILITIES
     + CELERYBEAT_OTHER
+    + CELERYBEAT_PUBLISHING
 )

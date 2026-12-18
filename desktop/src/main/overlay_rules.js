@@ -28,9 +28,11 @@ function is_logged_in_client(foreground) {
     return !!foreground.client && /^EVE - \S/.test(foreground.title || '')
 }
 
-// An EVE client from the helper's client list that is logged in and not minimised.
+// An EVE client from the helper's client list that is logged in and not minimised, with a real rect: Windows
+// can report 0x0 or no position while a client is being created or restored.
 function client_on_screen(client) {
     return !!client && !client.min && /^EVE - \S/.test(client.title || '')
+        && Number.isFinite(client.x) && Number.isFinite(client.y) && client.w > 0 && client.h > 0
 }
 
 function is_passthrough_window(foreground) {
@@ -62,10 +64,30 @@ function mascot_should_show({ helper_ready, foreground, own_pids, active_client 
     return client_on_screen(active_client)
 }
 
+// The live fleet's view (fleet_window.js view_of) when the pilot is its FC, from the fleet snapshot; else null.
+function fc_live_fleet(snapshot) {
+    const focus = snapshot && snapshot.focus
+    const fleet = focus && focus.kind === 'current' ? focus.fleet : null
+    return fleet && fleet.mode === 'fc' ? fleet : null
+}
+
+// Windows that are only on screen while they have something to show (windows.js `shows`), from the fleet
+// snapshot. fc_live: the pilot is the FC of a live fleet. The FC Weapon Timer shows then even when the fleet
+// has no doctrine, so the FC can pick a fit for it.
+const WINDOW_SHOWS = {
+    fc_live: snapshot => !!fc_live_fleet(snapshot),
+}
+
+// def: the window's entry in windows.js. A window without a rule always has something to show.
+function window_has_content(def, fleet_snapshot) {
+    const rule = def && def.shows ? WINDOW_SHOWS[def.shows] : null
+    return rule ? rule(fleet_snapshot) : true
+}
+
 // Switching to an EVE client that isn't logged in: hide at once (no delay, no fade). Even a short fade
 // leaves the overlay visibly sitting on the login screen. Other apps get the short fade.
 function hide_instantly(foreground) {
     return !!(foreground && foreground.client && !is_logged_in_client(foreground))
 }
 
-module.exports = { overlay_should_show, mascot_should_show, is_passthrough_window, is_logged_in_client, client_on_screen, hide_instantly }
+module.exports = { overlay_should_show, mascot_should_show, is_passthrough_window, is_logged_in_client, client_on_screen, hide_instantly, window_has_content, fc_live_fleet }

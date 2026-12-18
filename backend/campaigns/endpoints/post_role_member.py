@@ -32,7 +32,7 @@ def add_role_member(
     if denied:
         return denied
     if not _can_edit(request.user, campaign, "roles"):
-        return _denied()
+        return _denied(request.user)
     name = payload.character_name.strip()
     try:
         if payload.discord_user_id:

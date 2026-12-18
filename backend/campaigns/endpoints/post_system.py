@@ -39,7 +39,7 @@ def add_system(request, slug: str, payload: schemas.SystemAddRequest):
     """Add a monitored system to the campaign, or bring a retired one back."""
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     monitored = FeedMonitoredSystem.objects.filter(
         solar_system_id=payload.solar_system_id

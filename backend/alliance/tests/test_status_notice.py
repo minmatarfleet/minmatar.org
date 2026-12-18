@@ -8,10 +8,12 @@ from alliance.helpers.status_notice import notice_kind, notify_status_change
 from alliance.tasks import apply_status_change
 from alliance.tests.test_bulk_status import (
     CORP_ID,
+    OTHER_CORP_ID,
     MembersTabTestCase,
     _discord_signals,
 )
 from app.testing import make_token
+from eveonline.models import EveCorporation
 from groups.helpers import (
     process_bulk_community_status_row,
     reconcile_community_status_for_affiliation,
@@ -83,6 +85,41 @@ class StatusNoticeTestCase(MembersTabTestCase):
         self.assertIn("message Boss", payload["body"])
         self.assertNotIn("trial", payload["body"])
         self.assertIn("/alliance/corporations/", payload["url"])
+
+    def test_leave_from_another_corps_tab_names_the_pilots_own_ceo(self):
+        other_ceo = self._pilot("otherceo", 3003, "Other Boss", OTHER_CORP_ID)
+        self.other.ceo = other_ceo.eveplayer.primary_character
+        self.other.save()
+        pilot = self._pilot(
+            "otherpilot", 4003, "Other Pilot", OTHER_CORP_ID, status="active"
+        )
+        # A superuser acting from FOSFO's Members tab.
+        apply_status_change(self.admin.pk, pilot.pk, "leave", CORP_ID)
+        payload = self._notice(pilot)
+        self.assertIn("You're on leave in OTHR", payload["body"])
+        self.assertIn("message Other Boss", payload["body"])
+        self.assertNotIn("FOSFO", payload["body"])
+
+    def test_promote_from_another_corps_tab_names_the_pilots_own_corp(self):
+        pilot = self._trial("othertrial", 4004, "Other Trial", OTHER_CORP_ID)
+        apply_status_change(self.admin.pk, pilot.pk, "promote", CORP_ID)
+        payload = self._notice(pilot)
+        self.assertIn("Your OTHR trial is over", payload["body"])
+
+    def test_main_outside_the_alliance_falls_back_to_the_tabs_corp(self):
+        # The main sits in a corp the site tracks but that isn't in the
+        # alliance; the notice names the corp whose tab made the change.
+        EveCorporation.objects.create(
+            corporation_id=98000099, name="Outside Corp", ticker="OUTS"
+        )
+        pilot = self._pilot(
+            "outsider", 4005, "Outside Main", 98000099, status="active"
+        )
+        apply_status_change(self.admin.pk, pilot.pk, "leave", CORP_ID)
+        payload = self._notice(pilot)
+        self.assertIn("You're on leave in FOSFO", payload["body"])
+        self.assertIn("message Boss", payload["body"])
+        self.assertNotIn("OUTS", payload["body"])
 
     def test_leave_from_trial_says_the_trial_is_paused(self):
         pilot = self._trial("trial", 4001, "Trial Pilot")

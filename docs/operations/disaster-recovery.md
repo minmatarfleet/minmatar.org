@@ -18,7 +18,7 @@ What to do during the incident itself is in [incident-response.md](incident-resp
 | --- | --- | --- | --- | --- |
 | Website and API database (MariaDB) | 15 minutes (agreed) | 2 hours (agreed) | 48 hours (agreed) | Meets the RPO: binary logs ship every 15 minutes. Neither RTO has been measured end to end |
 | Metabase (its own database in MariaDB) | 15 minutes (proposed) | 1 day (proposed) | 2 days (proposed) | Covered by the MariaDB backup |
-| Service configuration and env files | 24 hours (agreed) | 2 hours (agreed) | 48 hours (agreed) | Archived with the nightly backup |
+| Service configuration and env files | 24 hours (agreed) | 2 hours (agreed) | 48 hours (agreed) | Archived with the nightly backup; the env files' values are also in Doppler |
 | Website, API, workers, bot (code) | None: rebuilt from this repository | 1 hour (revert and redeploy) | 48 hours (agreed) | Met: every deploy rebuilds from `main` |
 | Fleet voice (Mumble server data) | 24 hours (proposed) | 1 day (proposed) | 1 day (proposed) | Meets the RPO: the Murmur database and config are in the nightly offsite backup since December 2026. Restore not yet drilled |
 | Amamake hub | 24 hours (proposed) | 2 days (proposed) | 1 week (proposed) | **Not confirmed**: what it stores and whether it is backed up needs checking |
@@ -41,7 +41,7 @@ Bring systems back in this order, so the parts pilots depend on most come first:
 
 1. Host, firewall and SSH; DNS pointed at the new host if its address changed (DNS for minmatar.org is managed by the IT owner).
 2. MariaDB, restored to the latest point the backups allow ([restore-runbook.md](restore-runbook.md)).
-3. nginx and certificates; the env files.
+3. nginx and certificates; the env files (from the backup, or from Doppler once the CLI and the tokens in `/etc/doppler` are back: the next deploy writes them).
 4. The Compose stack through a first `scripts/deploy.sh`: website, API, Celery, the bot.
 5. The deploy account and gate, then the deploy host key in `.github/workflows/deployment.yml` ([deploys.md](../architecture/deploys.md)).
 6. The host's scheduled jobs, and a manual run of each to confirm the backups check in to Sentry. Until this step, nothing new is backed up.

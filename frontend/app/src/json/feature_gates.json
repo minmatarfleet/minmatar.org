@@ -295,6 +295,15 @@
             "feature": "characters.lookup",
             "legacy": { "perms": [], "superuser": true }
         },
+        "publishing.submit": {
+            "feature": "publishing.submit",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "New with #3607: members of the Media Submitters group send videos and screenshots. No permission expresses it, so legacy mode reads the feature too."
+        },
+        "publishing.approve": {
+            "feature": "publishing.approve",
+            "legacy": { "perms": ["publishing.approve_submission"], "superuser": true }
+        },
         "site.all_pages": {
             "feature": "site.all_pages",
             "legacy": { "perms": [], "superuser": true },

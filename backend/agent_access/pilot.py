@@ -32,7 +32,7 @@ from django.utils import timezone
 
 from eveonline.models import EveCharacter
 
-from . import corp_tools, mcp, oauth
+from . import corp_tools, mcp, media_tools, oauth
 from .esi_tools import ESI
 from .mcp import Server
 from .models import (
@@ -40,6 +40,7 @@ from .models import (
     AgentEsiSettings,
     AgentGrant,
     AgentKey,
+    AgentMediaSettings,
     AgentPilotCall,
     AgentPilotSettings,
     AgentRedditSettings,
@@ -277,6 +278,28 @@ def _admin_tool(server: Server, tool, enabled: Callable[[], bool]):
     )
 
 
+def _media_admin_tool(tool):
+    """A superuser's sign-in reviews media as that superuser (the review
+    is theirs, not the key's). Still no approve or publish tool."""
+
+    def run(principal, args, meta):
+        if not AgentMediaSettings.get().enabled:
+            return None, "This tool set is switched off"
+        key = AgentKey.objects.filter(
+            grant=principal.grant, revoked_at=None
+        ).first()
+        if key is None or not key.is_active:
+            raise Refused("No admin key for this sign-in")
+        return media_tools.run(tool, args, key, meta, user=principal.user)
+
+    return PilotTool(
+        name=tool.name,
+        definition=tool.definition(),
+        gate=admin_only,
+        run=run,
+    )
+
+
 ADMIN_TOOLS = [
     *(
         _admin_tool(mcp.DISCORD, t, lambda: AgentDiscordSettings.get().enabled)
@@ -290,6 +313,7 @@ ADMIN_TOOLS = [
         _admin_tool(REDDIT, t, lambda: AgentRedditSettings.get().enabled)
         for t in REDDIT.tools
     ),
+    *(_media_admin_tool(t) for t in media_tools.MEDIA.tools),
 ]
 
 ALL_TOOLS: dict[str, PilotTool] = {}

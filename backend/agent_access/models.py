@@ -54,6 +54,15 @@ class AgentKey(models.Model):
             "access too."
         ),
     )
+    can_review_media = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text=(
+            "May use the media endpoint: list and review member media, and "
+            "draft posts for a superuser to approve. It can never approve "
+            "or publish."
+        ),
+    )
     esi_all_characters = models.BooleanField(
         default=False,
         help_text=(
@@ -411,6 +420,65 @@ class AgentRedditCall(models.Model):
     def __str__(self):
         return (
             f"{self.tool} {self.path} by {self.key_id} "
+            f"at {self.created_at:%Y-%m-%d %H:%M}"
+        )
+
+
+class AgentMediaSettings(models.Model):
+    """Kill switch and limits for the media tools (publishing). One row."""
+
+    enabled = models.BooleanField(
+        default=True,
+        help_text="Off: the media endpoint and the media admin tools refuse.",
+    )
+    writes_enabled = models.BooleanField(
+        default=True,
+        help_text="Off: reads still work; add_review and draft_post refuse.",
+    )
+    calls_per_minute = models.PositiveIntegerField(
+        default=30, help_text="Per key."
+    )
+
+    class Meta:
+        verbose_name = "Agent media settings"
+        verbose_name_plural = "Agent media settings"
+
+    def __str__(self):
+        return "Agent media settings"
+
+    @classmethod
+    def get(cls) -> "AgentMediaSettings":
+        row, _ = cls.objects.get_or_create(pk=1)
+        return row
+
+
+class AgentMediaCall(models.Model):
+    """One media tool call, allowed or refused."""
+
+    key = models.ForeignKey(
+        AgentKey, on_delete=models.CASCADE, related_name="media_calls"
+    )
+    tool = models.CharField(max_length=64)
+    is_write = models.BooleanField(default=False)
+    submission_id = models.PositiveIntegerField(null=True, blank=True)
+    arguments = models.JSONField(default=dict)
+    ok = models.BooleanField(default=False)
+    error = models.CharField(max_length=300, blank=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    user_agent = models.CharField(max_length=300, blank=True)
+    duration_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["key", "created_at"], name="agent_media_call_rate"
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.tool} by {self.key_id} "
             f"at {self.created_at:%Y-%m-%d %H:%M}"
         )
 

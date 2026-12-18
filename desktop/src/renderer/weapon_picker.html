@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://images.evetech.net; style-src 'self'; script-src 'self'">
+<link rel="stylesheet" href="eve-window.css">
+<link rel="stylesheet" href="weapon.css">
+<title>Weapon fit</title>
+</head>
+<body class="is-hidden">
+<section class="eve-window">
+    <header class="eve-window__header">
+        <h1 class="eve-window__title">Weapon fit</h1>
+        <nav class="eve-window__controls">
+            <button class="eve-icon-button" data-command="window:close" aria-label="Close" title="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+        </nav>
+    </header>
+    <main class="eve-window__body wp-picker" id="list"></main>
+</section>
+<script src="eve_window.js"></script>
+<script src="ui_helpers.js"></script>
+<script src="weapon_view.js"></script>
+<script src="weapon_picker.js"></script>
+</body>
+</html>

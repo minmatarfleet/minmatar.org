@@ -4732,6 +4732,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/window/weapon-fittings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Weapon Fittings
+         * @description Every fitting in the catalog that has a weapon, by hull class then name, for the desktop FC Weapon Timer's fit picker. Names the fit, its hull and its weapon; the ammo and ranges of one fitting are at /window/weapon-fittings/{fitting_id}. Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_active_get_weapon_fittings_get_weapon_fittings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/window/weapon-fittings/{fitting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Weapon Fitting
+         * @description The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}": {
         parameters: {
             query?: never;
@@ -5788,6 +5828,26 @@ export interface paths {
          * @description Everything the desktop fleet window shows: the fleet, doctrine ships flying vs signed up, uncovered roles, kill totals and the caller's own characters. Only the fleet's FC gets the roster and the pilots that need attention. Sends an ETag; a matching If-None-Match gets 304.
          */
         get: operations["fleets_endpoints_fleet_get_fleet_window_get_fleet_window"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/window/weapons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Window Weapons
+         * @description Every fit in the fleet's composition that has a weapon, mainline first, with its ammo, reach and cycle and reload times at skills V. The desktop FC Weapon Timer reads it once when the FC turns the timer on, and again only when the fleet's fits change; the fleet window poll does not carry it. The fleet's FC only (403 for anyone else). Sends an ETag; a matching If-None-Match gets 304.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9576,6 +9636,278 @@ export interface paths {
         put?: never;
         /** Record that the authenticated user viewed a page section. */
         post: operations["page_progress_endpoints_post_section_read_post_section_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media submissions waiting for a superuser */
+        get: operations["publishing_endpoints_get_approvals_get_approvals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/connect/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Start signing in to YouTube, Instagram or TikTok for publishing */
+        get: operations["publishing_endpoints_get_connect_get_connect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/credentials/{platform}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Unlink the alliance's YouTube, Instagram or TikTok upload sign-in */
+        delete: operations["publishing_endpoints_delete_credential_delete_credential"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Publishing setup: each step and whether it is done */
+        get: operations["publishing_endpoints_get_setup_get_setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/setup/discord": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set the Discord channels for YouTube, Instagram and TikTok posts */
+        put: operations["publishing_endpoints_put_setup_discord_put_setup_discord"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/setup/test/{step}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test one publishing setup step */
+        post: operations["publishing_endpoints_post_setup_test_post_setup_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the pilot may submit media, and what is open */
+        get: operations["publishing_endpoints_get_status_get_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a media submission; returns where to upload each file */
+        post: operations["publishing_endpoints_post_submission_post_submission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in pilot's media submissions */
+        get: operations["publishing_endpoints_get_my_submissions_get_my_submissions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve a media submission with its final copy */
+        post: operations["publishing_endpoints_post_approve_post_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/deny": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deny a media submission */
+        post: operations["publishing_endpoints_post_deny_post_deny"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard a private YouTube post, a TikTok draft or a failed post */
+        post: operations["publishing_endpoints_post_discard_post_discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/make-public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a private YouTube video public */
+        post: operations["publishing_endpoints_post_make_public_post_make_public"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/posted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a TikTok draft as posted, with the post's link */
+        post: operations["publishing_endpoints_post_posted_post_posted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry a failed YouTube upload or Instagram post */
+        post: operations["publishing_endpoints_post_retry_post_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/submissions/{submission_id}/uploaded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Say a submission's files are uploaded, to start the check */
+        post: operations["publishing_endpoints_post_uploaded_post_uploaded"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14158,6 +14490,117 @@ export interface components {
             /** Character Ids */
             character_ids: number[];
         };
+        /** ApprovalItemOut */
+        ApprovalItemOut: {
+            /** Ai Generated */
+            ai_generated: boolean;
+            /** Caption */
+            caption: string;
+            /** Chapters */
+            chapters: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Name */
+            credit_name: string;
+            /** Decision Note */
+            decision_note: string;
+            /**
+             * Draft Caption
+             * @default
+             */
+            draft_caption?: string;
+            /**
+             * Draft Description
+             * @default
+             */
+            draft_description?: string;
+            /**
+             * Draft Tags
+             * @default []
+             */
+            draft_tags?: string[];
+            /**
+             * Draft Title
+             * @default
+             */
+            draft_title?: string;
+            /** Fit Line */
+            fit_line: string;
+            /**
+             * Frame Sheet Url
+             * @default
+             */
+            frame_sheet_url?: string;
+            /** Id */
+            id: number;
+            /**
+             * Images
+             * @default []
+             */
+            images?: components["schemas"]["ImageOut"][];
+            /** In Drafts At */
+            in_drafts_at?: string | null;
+            /** Is Short */
+            is_short: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+            /** Music */
+            music: string;
+            /** Music Source */
+            music_source: string;
+            /** Original Link */
+            original_link: string;
+            /**
+             * Post Caption
+             * @default
+             */
+            post_caption?: string;
+            /**
+             * Publishing Error
+             * @default
+             */
+            publishing_error?: string;
+            review?: components["schemas"]["ReviewOut"] | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source */
+            source: string;
+            /** Spec Problems */
+            spec_problems: string[];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submitter */
+            submitter: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Thumbnail Url
+             * @default
+             */
+            thumbnail_url?: string;
+            /** Title */
+            title: string;
+            /**
+             * Upload Percent
+             * @default 0
+             */
+            upload_percent?: number;
+            /**
+             * Video Url
+             * @default
+             */
+            video_url?: string;
+        };
         /**
          * AssetSummary
          * @description Summary of assets
@@ -18369,6 +18812,29 @@ export interface components {
              */
             start_time: string;
         };
+        /** CopyIn */
+        CopyIn: {
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Tags
+             * @default []
+             */
+            tags?: string[];
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
         /**
          * CorporationAbout
          * @description Cached About-tab rollups; mains only, never alts.
@@ -20817,6 +21283,24 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** DiscordChannelsIn */
+        DiscordChannelsIn: {
+            /**
+             * Instagram Channel Id
+             * @default
+             */
+            instagram_channel_id?: string;
+            /**
+             * Tiktok Channel Id
+             * @default
+             */
+            tiktok_channel_id?: string;
+            /**
+             * Youtube Channel Id
+             * @default
+             */
+            youtube_channel_id?: string;
+        };
         /** DiscordChiefActionRequest */
         DiscordChiefActionRequest: {
             /** Discord User Id */
@@ -21604,6 +22088,13 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** DoneOut */
+        DoneOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+        };
         /** EnlistRequest */
         EnlistRequest: {
             /**
@@ -21716,8 +22207,12 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
+            /** Feature */
+            feature?: string | null;
             /** Id */
             id?: string | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** EveCategoryResponse */
         EveCategoryResponse: {
@@ -23380,6 +23875,18 @@ export interface components {
             label: string;
             /** Lines */
             lines: components["schemas"]["DiffLineResponse"][];
+        };
+        /** FileIn */
+        FileIn: {
+            /**
+             * Alt Text
+             * @default
+             */
+            alt_text?: string;
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
         };
         /** FittingAddRequest */
         FittingAddRequest: {
@@ -25364,6 +25871,22 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * FleetWindowCharge
+         * @description One ammo the doctrine weapon can load, from the fit or its cargo.
+         */
+        FleetWindowCharge: {
+            /** Damage Types */
+            damage_types: string[];
+            /** Falloff Km */
+            falloff_km: number;
+            /** Name */
+            name: string;
+            /** Optimal Km */
+            optimal_km: number;
+            /** Type Id */
+            type_id: number;
+        };
         /** FleetWindowCounts */
         FleetWindowCounts: {
             /** In Fleet */
@@ -25692,6 +26215,43 @@ export interface components {
             ship_type_id: number;
             /** Signed Up */
             signed_up: number;
+        };
+        /**
+         * FleetWindowWeaponResponse
+         * @description One fit's weapon, with every skill at V.
+         */
+        FleetWindowWeaponResponse: {
+            /** Charges */
+            charges: components["schemas"]["FleetWindowCharge"][];
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+            /** Cycle S */
+            cycle_s: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Reload S */
+            reload_s: number;
+            /** Role */
+            role: string;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * FleetWindowWeaponsResponse
+         * @description The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons).
+         */
+        FleetWindowWeaponsResponse: {
+            /** Weapons */
+            weapons: components["schemas"]["FleetWindowWeaponResponse"][];
         };
         /** FormResponse */
         FormResponse: {
@@ -26730,6 +27290,26 @@ export interface components {
             ready: boolean;
             /** Ship Type Id */
             ship_type_id: number;
+        };
+        /** ImageOut */
+        ImageOut: {
+            /** Alt Text */
+            alt_text: string;
+            /** Height */
+            height: number;
+            /** Position */
+            position: number;
+            /** Rendered Height */
+            rendered_height: number;
+            /** Rendered Width */
+            rendered_width: number;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+            /** Width */
+            width: number;
         };
         /** ImageSchema */
         ImageSchema: {
@@ -30915,6 +31495,14 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /** NoteIn */
+        NoteIn: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
         /** NotificationTypeSchema */
         NotificationTypeSchema: {
             /** Channels */
@@ -32640,6 +33228,14 @@ export interface components {
              * @default []
              */
             words?: string[];
+        };
+        /** PostedIn */
+        PostedIn: {
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
         };
         /** PreferenceUpdateItem */
         PreferenceUpdateItem: {
@@ -34899,6 +35495,32 @@ export interface components {
             /** Segment Key */
             segment_key: string;
         };
+        /** ReviewOut */
+        ReviewOut: {
+            /** By */
+            by: string;
+            /** Caption */
+            caption: string;
+            /** Checklist */
+            checklist: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Notes */
+            notes: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Tags */
+            tags: string[];
+            /** Title */
+            title: string;
+        };
         /** ReviewRequest */
         ReviewRequest: {
             /** Action */
@@ -35977,6 +36599,70 @@ export interface components {
             /** Target */
             target: number;
         };
+        /** SetupOut */
+        SetupOut: {
+            /** Cors Rules */
+            cors_rules: {
+                [key: string]: unknown;
+            }[];
+            /** Encryption Key Command */
+            encryption_key_command: string;
+            /** Instagram Discord Channel Id */
+            instagram_discord_channel_id: string;
+            /** Instagram Redirect Url */
+            instagram_redirect_url: string;
+            /** Lifecycle Rules */
+            lifecycle_rules: {
+                [key: string]: unknown;
+            }[];
+            /** Ready */
+            ready: boolean;
+            /** Steps */
+            steps: components["schemas"]["SetupStepOut"][];
+            /** Tiktok Discord Channel Id */
+            tiktok_discord_channel_id: string;
+            /** Tiktok Redirect Url */
+            tiktok_redirect_url: string;
+            /** Youtube Discord Channel Id */
+            youtube_discord_channel_id: string;
+            /** Youtube Redirect Url */
+            youtube_redirect_url: string;
+        };
+        /** SetupStepOut */
+        SetupStepOut: {
+            /**
+             * Action Url
+             * @default
+             */
+            action_url?: string;
+            /**
+             * Checks
+             * @default []
+             */
+            checks?: string[];
+            /** Detail */
+            detail: string;
+            /** Done */
+            done: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Testable
+             * @default false
+             */
+            testable?: boolean;
+            /** Title */
+            title: string;
+        };
+        /** SetupTestOut */
+        SetupTestOut: {
+            /** Detail */
+            detail: string;
+            /** Ok */
+            ok: boolean;
+            /** Step */
+            step: string;
+        };
         /** SharedReportResponse */
         SharedReportResponse: {
             /**
@@ -36457,6 +37143,29 @@ export interface components {
             /** Type Ids */
             type_ids?: number[] | null;
         };
+        /** StatusOut */
+        StatusOut: {
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Clip Closed */
+            clip_closed: string;
+            /** Credit Name */
+            credit_name: string;
+            /** Daily Limit */
+            daily_limit: number;
+            /** Screenshots Closed */
+            screenshots_closed: string;
+            /** Terms Text */
+            terms_text: string;
+            /** Terms Version */
+            terms_version: string;
+            /** Used Today */
+            used_today: number;
+            /** Video Closed */
+            video_closed: string;
+        };
         /** StopInvitesResponse */
         StopInvitesResponse: {
             /** Stopped */
@@ -36692,6 +37401,123 @@ export interface components {
              * @default
              */
             note?: string;
+        };
+        /** SubmissionCreatedOut */
+        SubmissionCreatedOut: {
+            /** Id */
+            id: number;
+            /** Uploads */
+            uploads: components["schemas"]["UploadTargetOut"][];
+        };
+        /** SubmissionIn */
+        SubmissionIn: {
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms?: boolean;
+            /**
+             * Ai Generated
+             * @default false
+             */
+            ai_generated?: boolean;
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Chapters
+             * @default
+             */
+            chapters?: string;
+            /**
+             * Credit Name
+             * @default
+             */
+            credit_name?: string;
+            /** Files */
+            files: components["schemas"]["FileIn"][];
+            /** Kind */
+            kind: string;
+            /**
+             * Music
+             * @default none
+             */
+            music?: string;
+            /**
+             * Music Source
+             * @default
+             */
+            music_source?: string;
+            /**
+             * Original Link
+             * @default
+             */
+            original_link?: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary?: string;
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** SubmissionOut */
+        SubmissionOut: {
+            /** Ai Generated */
+            ai_generated: boolean;
+            /** Caption */
+            caption: string;
+            /** Chapters */
+            chapters: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Name */
+            credit_name: string;
+            /** Decision Note */
+            decision_note: string;
+            /** Fit Line */
+            fit_line: string;
+            /** Id */
+            id: number;
+            /** Is Short */
+            is_short: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+            /** Music */
+            music: string;
+            /** Music Source */
+            music_source: string;
+            /** Original Link */
+            original_link: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source */
+            source: string;
+            /** Spec Problems */
+            spec_problems: string[];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submitter */
+            submitter: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** SubmitError */
         SubmitError: {
@@ -39143,6 +39969,17 @@ export interface components {
              */
             status: "pending" | "approved" | "rejected" | "withdrawn";
         };
+        /** UploadTargetOut */
+        UploadTargetOut: {
+            /** Content Type */
+            content_type: string;
+            /** Key */
+            key: string;
+            /** Size */
+            size: number;
+            /** Url */
+            url: string;
+        };
         /** UpsertFittingBuyLineRequest */
         UpsertFittingBuyLineRequest: {
             /** Fitting Id */
@@ -39533,6 +40370,36 @@ export interface components {
             clear_other_waypoints?: boolean;
             /** Destination Id */
             destination_id: number;
+        };
+        /**
+         * WeaponFittingRow
+         * @description One catalog fitting that has a weapon.
+         */
+        WeaponFittingRow: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Ship Group */
+            ship_group: string;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** Weapon Name */
+            weapon_name: string;
+            /** Weapon Type Id */
+            weapon_type_id: number;
+        };
+        /**
+         * WeaponFittingsResponse
+         * @description The catalog fittings with a weapon, by hull class then name.
+         */
+        WeaponFittingsResponse: {
+            /** Fittings */
+            fittings: components["schemas"]["WeaponFittingRow"][];
         };
         /**
          * WeekObjectiveRowOut
@@ -51367,6 +52234,69 @@ export interface operations {
             };
         };
     };
+    fleets_endpoints_active_get_weapon_fittings_get_weapon_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeaponFittingsResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetWindowWeaponResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     fleets_endpoints_fleet_get_fleet_get_fleet: {
         parameters: {
             query?: never;
@@ -53688,6 +54618,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FleetWindowResponse"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_window_weapons_get_fleet_window_weapons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetWindowWeaponsResponse"];
                 };
             };
             /** @description Not Modified */
@@ -63270,6 +64243,723 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_approvals_get_approvals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApprovalItemOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_connect_get_connect: {
+        parameters: {
+            query?: {
+                token?: string | null;
+            };
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_delete_credential_delete_credential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupTestOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_setup_get_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_put_setup_discord_put_setup_discord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscordChannelsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_setup_test_post_setup_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                step: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupTestOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_status_get_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_submission_post_submission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmissionIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionCreatedOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_my_submissions_get_my_submissions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionOut"][];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_approve_post_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CopyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_deny_post_deny: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_discard_post_discard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_make_public_post_make_public: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_posted_post_posted: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostedIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_retry_post_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_uploaded_post_uploaded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

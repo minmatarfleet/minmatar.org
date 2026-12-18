@@ -765,6 +765,68 @@ class FleetWindowFights(BaseModel):
     earlier: List[FleetWindowRound]  # newest first
 
 
+class FleetWindowCharge(BaseModel):
+    """One ammo the doctrine weapon can load, from the fit or its cargo."""
+
+    type_id: int
+    name: str
+    # A missile: optimal_km is its flight range and falloff_km is 0.
+    optimal_km: float
+    falloff_km: float
+    # The one or two it does most of, largest first: "em", "thermal",
+    # "kinetic", "explosive".
+    damage_types: List[str]
+
+
+class FleetWindowWeaponResponse(BaseModel):
+    """One fit's weapon, with every skill at V."""
+
+    # The fit, as in FleetWindowShip: its key, hull and doctrine role. The
+    # role is empty for a catalog fitting read outside a fleet
+    # (/window/weapon-fittings/{fitting_id}).
+    key: str
+    ship_name: str
+    ship_type_id: int
+    role: str
+    type_id: int
+    name: str
+    cycle_s: float
+    reload_s: float
+    charges: List[FleetWindowCharge]
+    # How many of the weapon the fit has online (the desktop draws one gun
+    # slot each). Added later: older desktop versions ignore it.
+    count: int = 1
+
+
+class FleetWindowWeaponsResponse(BaseModel):
+    """The FC Weapon Timer's fits for one fleet (/{fleet_id}/window/weapons)."""
+
+    # Every fit in the fleet's composition that has a weapon, mainline
+    # fits first.
+    weapons: List[FleetWindowWeaponResponse]
+
+
+class WeaponFittingRow(BaseModel):
+    """One catalog fitting that has a weapon."""
+
+    # "f:<fitting id>", the key the same fitting has in a fleet window.
+    key: str
+    fitting_id: int
+    name: str
+    ship_type_id: int
+    ship_name: str
+    # The hull class (the ship's group), e.g. "Battleship"; may be empty.
+    ship_group: str
+    weapon_type_id: int
+    weapon_name: str
+
+
+class WeaponFittingsResponse(BaseModel):
+    """The catalog fittings with a weapon, by hull class then name."""
+
+    fittings: List[WeaponFittingRow]
+
+
 class FleetWindowResponse(BaseModel):
     """Everything the desktop fleet window shows, for one viewer."""
 

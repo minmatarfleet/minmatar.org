@@ -20,6 +20,7 @@ services:
     celery-market: *off
     celery-industry: *off
     celery-community: *off
+    celery-media: *off
 networks:
     devdb:
         external: true

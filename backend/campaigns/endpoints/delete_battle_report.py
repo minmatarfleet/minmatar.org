@@ -23,7 +23,7 @@ def delete_campaign_battle_report(request, slug: str, battle_id: int):
     """Take an added battle report off. Feed battles can't be removed."""
     campaign = _get(request, slug)
     if not battle_views.may_add_report(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     battle = get_object_or_404(
         CampaignBattle,
         id=battle_id,

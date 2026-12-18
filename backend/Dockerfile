@@ -3,6 +3,11 @@ FROM python:3.10.12-slim-bookworm
 # install git for doctine pulling and various other dependencies
 RUN apt-get update && apt-get install -y git libmariadb-dev gcc pkg-config
 
+# Only the media worker (celery-media) needs ffmpeg: docker-compose-prod.yml
+# builds it with INSTALL_FFMPEG=1.
+ARG INSTALL_FFMPEG=0
+RUN if [ "$INSTALL_FFMPEG" = "1" ]; then apt-get install -y --no-install-recommends ffmpeg; fi
+
 # add user and set up repos
 WORKDIR /opt/minmatar
 COPY . /opt/minmatar/

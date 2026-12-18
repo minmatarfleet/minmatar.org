@@ -17,6 +17,7 @@ How background work is split across queues and workers, the rules every task fol
 | `industry` | Industry orders and jobs, LP store, LP and item buyback | `celery-industry` | 1 × 2 | 30 min |
 | `community` | Discord, groups, tribes, applications, content, upkeep | `celery-community` | 1 × 4 | 30 min |
 | `voice` | Fleet voice on Mumble: grants, leases, published access records | `celery-voice` | 1 × 2 | 1 min |
+| `media` | Member media publishing (`publishing.`): spec checks with ffmpeg and Pillow, resumable YouTube uploads, Instagram posts, TikTok draft uploads, retention sweeps ([media/README.md](../media/README.md)) | `celery-media` (built with ffmpeg, 2 GB) | 1 × 3 (one slot stays free for checks and the reconciler while two uploads run) | 60 min (a YouTube upload runs up to 40 minutes a turn) |
 
 Worker services are defined in `docker-compose-prod.yml`. Every one sets `--concurrency`: left unset, Celery starts one child per host CPU (12 on the production host), and each child loads the whole Django app (about 235 MB), so 16 workers held about 190 processes and 25 GB before running anything. To give a backed-up queue more room, raise its replicas or concurrency.
 

@@ -38,6 +38,10 @@ When an action is in two tiers (a database change that also changes Discord role
 | An agent message in any other channel the agent may post in | 4 | A moderator can delete it, but people have read it and may have been notified | Never `@everyone`, `@here` or roles (the endpoint refuses) |
 | A DM to a pilot (`send_direct_message`), a notification (`notify_user`) | 4 | | Every DM already asks a person in the session |
 | Closing a #help ticket | 2 | Reopen the thread | Posts a closing notice that stays |
+| Approving a member's video (upload to YouTube as private) | 2 | Discard on the approvals page deletes the private video | Nobody outside sees it until Make public |
+| Making a video public, or approving screenshots (posts to Instagram) | 4 | Delete the post on the platform; people have seen it and Discord announced it | A superuser presses the button on `/media/approvals/`; agents have no approve or publish tool ([media/README.md](../media/README.md)) |
+| Denying or discarding a submission | 4 | | The files are deleted at once and the submitter gets a DM |
+| Unlinking YouTube or Instagram on `/media/setup/` | 2 | Connect again | Posting stops until then |
 | Revoking an agent key, rotating a credential | 2 | Issue a new one | Whatever used the old one stops at once |
 | Anything that moves ISK or items, changes a price, a buyback or freight quote, a payout | 4 | | Pilots act on it in game |
 | Anything in game (contracts, mail, fleet invites, standings) | 4 | | ESI writes have no agent tool: always a person |

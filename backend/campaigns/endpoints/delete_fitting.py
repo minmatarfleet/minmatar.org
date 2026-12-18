@@ -24,6 +24,6 @@ from campaigns.models import (
 def delete_fitting(request, slug: str, row_id: int):
     campaign = get_object_or_404(Campaign, slug=slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     get_object_or_404(CampaignFitting, id=row_id, campaign=campaign).delete()
     return {"deleted": True}
