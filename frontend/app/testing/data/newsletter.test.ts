@@ -73,12 +73,31 @@ describe('newsletter issue content', () => {
 describe('newsletter December features', () => {
     it('puts every new feature in one Features section, after the tribes', () => {
         const kinds = YC128_12.sections.map((section) => section.kind)
-        expect(kinds.filter((kind) => kind === 'features')).toHaveLength(1)
         expect(kinds).not.toContain('hits')
-        const features = YC128_12.sections.find((section) => section.kind === 'features')
+        const shipped = YC128_12.sections.filter((section) => section.kind === 'features' && section.id !== 'roadmap')
+        expect(shipped).toHaveLength(1)
+        const features = shipped[0]
         if (features?.kind !== 'features') throw new Error('December has no features section')
         expect(features.blocks.map((block) => block.title)).toEqual(['Fleets moved to our own Mumble', 'See enemy capitals before you undock', 'Small things that save you time'])
-        expect(kinds.indexOf('features')).toBe(kinds.indexOf('roles') + 1)
+        expect(YC128_12.sections.indexOf(features)).toBe(kinds.indexOf('roles') + 1)
+    })
+})
+
+describe('newsletter December roadmap', () => {
+    const ids = YC128_12.sections.map((section) => section.id)
+    const roadmap = YC128_12.sections.find((section) => section.id === 'roadmap')
+
+    it('has a roadmap of what is being built now and what is next, just before the help section', () => {
+        if (roadmap?.kind !== 'features') throw new Error('December has no roadmap section')
+        expect(roadmap.toc_label).toBe('Roadmap')
+        expect(roadmap.blocks.map((block) => block.kicker)).toEqual(['In the works', 'Up next'])
+        for (const block of roadmap.blocks) expect(block.items?.length, block.kicker).toBeGreaterThan(0)
+        expect(ids.indexOf('roadmap')).toBe(ids.indexOf('help') - 1)
+    })
+
+    it('links no roadmap item to a page, since none has shipped yet', () => {
+        if (roadmap?.kind !== 'features') throw new Error('December has no roadmap section')
+        for (const item of roadmap.blocks.flatMap((block) => block.items ?? [])) expect(item.href, item.title).toBeUndefined()
     })
 })
 
