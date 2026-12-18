@@ -60,7 +60,10 @@ describe('newsletter issue content', () => {
             for (const section of issue.sections) {
                 if (section.kind === 'hits') expect(section.items.length % 2 === 0 || section.items.length === 3, `${issue.slug} ${section.id}`).toBe(true)
                 if (section.kind === 'features') {
-                    for (const block of section.blocks) expect(block.items.length % 2 === 0 || block.items.length === 3, `${issue.slug} ${block.title}`).toBe(true)
+                    for (const block of section.blocks) {
+                        const count = block.items?.length ?? 0
+                        expect(count % 2 === 0 || count === 3, `${issue.slug} ${block.title}`).toBe(true)
+                    }
                 }
             }
         }
@@ -120,5 +123,37 @@ describe('newsletter open chief seats', () => {
 
     it('has no empty changelog block', () => {
         for (const change of section!.changes) expect(change.items.length, change.title).toBeGreaterThan(0)
+    })
+})
+
+describe('newsletter December war, voice and links', () => {
+    const war = YC128_12.sections.find((section) => section.id === 'war')
+    const features = YC128_12.sections.find((section) => section.kind === 'features')
+
+    it('plays the war declaration cinematic post in the content viewer, with the new lede', () => {
+        if (war?.kind !== 'feature') throw new Error('December has no war section')
+        expect(war.lede).toBe('We’re at war in Providence! There have been two big nights so far, and thousands of kills. Got a gaming session? Come hang out with us in fleet!')
+        expect(war.figures?.[0].post?.post_id).toBe(279)
+        expect(war.cta?.links.map((link) => link.href)).not.toContain('https://www.youtube.com/watch?v=Ac0J9tuAY-g')
+    })
+
+    it('makes Mumble a card with the voice page and the Mumble guide as buttons', () => {
+        if (features?.kind !== 'features') throw new Error('December has no features section')
+        const mumble = features.blocks[0]
+        expect(mumble.items).toBeUndefined()
+        expect(mumble.text).toBeTruthy()
+        expect(mumble.cta?.links.map((link) => link.href)).toEqual(['/voice/', '/learning/guides/mumble-guide/'])
+    })
+
+    it('links each small feature to its page, with no account button', () => {
+        if (features?.kind !== 'features') throw new Error('December has no features section')
+        const also_new = features.blocks[2]
+        expect(also_new.cta).toBeUndefined()
+        const unlinked = (also_new.items ?? []).filter((item) => !item.href).map((item) => item.title)
+        expect(unlinked).toEqual(['Faster and safer'])
+    })
+
+    it('signs off with BearThatCares', () => {
+        expect(YC128_12.footer.thanks).toBe('BearThatCares')
     })
 })

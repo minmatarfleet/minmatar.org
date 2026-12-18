@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import NewsletterIssue from '@components/blocks/newsletter/NewsletterIssue.astro'
 import { YC128_12 } from '@/data/newsletter/yc128-12'
-import type { NewsletterFeaturesSection, NewsletterIssue as Issue, NewsletterRolesSection, NewsletterRollupSection } from '@/data/newsletter/types'
+import type { NewsletterFeatureSection, NewsletterFeaturesSection, NewsletterFigure, NewsletterIssue as Issue, NewsletterRolesSection, NewsletterRollupSection } from '@/data/newsletter/types'
 
 const roles_section = (overrides: Partial<NewsletterRolesSection> = {}): NewsletterRolesSection => ({
     kind: 'roles',
@@ -141,5 +141,59 @@ describe('NewsletterIssue features section', () => {
         const html = await render({ ...YC128_12, lead_video: undefined, sections: [features] })
         expect(html.match(/href="#features"/g)).toHaveLength(1)
         expect(html).not.toContain('href="#voice"')
+    })
+})
+
+describe('NewsletterIssue video figure', () => {
+    const story = (figure_overrides: Partial<NewsletterFigure> = {}): NewsletterFeatureSection => ({
+        kind: 'feature',
+        id: 'war',
+        layout: 'story',
+        toc_label: 'War',
+        kicker: 'Campaigns',
+        title: 'Second Providence War',
+        figures: [{ src: '/images/x.webp', width: 1016, height: 536, alt: 'Battleships', caption: 'The cinematic.', wide: true, ...figure_overrides }],
+    })
+
+    it('plays a figure with a post in the content viewer, from a link to the post', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [story({ post: { post_id: 279, slug: 'war-declared', title: 'War declared' } })] })
+        const link = html.match(/<a [^>]*class="\[ content-viewer-link \][^"]*nl-shot__video[^"]*"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? ''
+        expect(link).toContain('href="/alliance/propaganda/war-declared-279"')
+        expect(link).toContain('source=post')
+        expect(link).toContain('id=279')
+        expect(link).toContain('aria-label="Play War declared"')
+        expect(link).toContain('src="/images/x.webp"')
+        expect(link).toContain('nl-watch__play')
+    })
+
+    it('keeps a figure without a post a plain image', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [story()] })
+        expect(html).toContain('src="/images/x.webp"')
+        expect(html).not.toContain('content-viewer-link')
+        expect(html).not.toContain('nl-watch__play')
+    })
+})
+
+describe('NewsletterIssue feature cards and links', () => {
+    const section = (blocks: NewsletterFeaturesSection['blocks']): NewsletterFeaturesSection => ({
+        kind: 'features', id: 'features', toc_label: 'Features', kicker: 'Features', title: 'New on the site', blocks,
+    })
+
+    it('shows a block with text and no items as a card: the text and its buttons, no list', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [section([
+            { kicker: 'Fleets', title: 'Mumble', text: 'Voice is on Mumble.', cta: { links: [{ label: 'Set up voice', href: '/voice/' }, { label: 'Read the guide', href: '/learning/guides/mumble-guide/', secondary: true }] } },
+        ])] })
+        expect(html).toMatch(/class="\[ nl-feature-block__text \]"[^>]*>Voice is on Mumble\.<\/p>/)
+        expect(html).not.toContain('nl-hits')
+        expect(html).toContain('href="/voice/"')
+        expect(html).toContain('href="/learning/guides/mumble-guide/"')
+    })
+
+    it('links an item with a page to it with Check it out, and leaves the others plain', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [section([
+            { kicker: 'Also new', title: 'Small things', items: [{ title: 'Tasks', text: 'One list.', href: '/tasks/' }, { title: 'Faster', text: 'Quicker pages.' }] },
+        ])] })
+        const links = [...html.matchAll(/<a class="\[ nl-hits__link \]"[^>]*href="([^"]*)"[^>]*>Check it out<\/a>/g)].map((match) => match[1])
+        expect(links).toEqual(['/tasks/'])
     })
 })
