@@ -1,9 +1,10 @@
 ---
 /**
- * The Tasks Neocom button's count: open tasks that need the pilot, not
- * snoozed. Suggestions and team work up for grabs never count. Nothing
- * when zero, paused, or when the count fails (a badge is not worth an
- * error). Refreshes when a task changes ("tasks-count-changed").
+ * The Tasks Neocom button's count: every open task the pilot holds, not
+ * snoozed (suggestions too, unless they hid them). Yellow when one needs
+ * the pilot, muted when only suggestions are open. Team work up for grabs
+ * never counts. Nothing when zero, paused, or when the count fails (a badge
+ * is not worth an error). Refreshes when a task changes ("tasks-count-changed").
  */
 // no-error-refetch: a decorative count; on failure the Neocom shows no badge.
 import { i18n } from '@helpers/i18n'
@@ -14,13 +15,24 @@ import { get_my_task_count } from '@helpers/api.minmatar.org/tasks'
 
 const { auth_token } = get_request_user(Astro)
 
-let total = 0
+let open = 0
+let needs_you = 0
 if (auth_token) {
     try {
-        total = (await get_my_task_count(auth_token))?.needs_you ?? 0
+        const count = await get_my_task_count(auth_token)
+        needs_you = count?.needs_you ?? 0
+        open = Math.max(count?.open ?? needs_you, needs_you)
     } catch (error) {
         console.log(error)
     }
+}
+
+// Read aloud the same way the Tasks page heading says it.
+function label(): string {
+    if (needs_you === 1) return t('tasks.need_you_one')
+    if (needs_you > 1) return t('tasks.need_you').replace('~COUNT', String(needs_you))
+    if (open === 1) return t('tasks.open_none_need_you_one')
+    return t('tasks.open_none_need_you').replace('~COUNT', String(open))
 }
 ---
 
@@ -30,7 +42,10 @@ if (auth_token) {
     hx-trigger="tasks-count-changed from:body"
     hx-swap="outerHTML"
 >
-    {total > 0 &&
-        <span class="[ neocom-badge ]" aria-label={`${t('tasks.need_you').replace('~COUNT', String(total))}`}>{total > 99 ? '99+' : total}</span>
+    {open > 0 &&
+        <span
+            class:list={['[ neocom-badge ]', { 'neocom-badge--quiet': needs_you === 0 }]}
+            aria-label={label()}
+        >{open > 99 ? '99+' : open}</span>
     }
 </span>

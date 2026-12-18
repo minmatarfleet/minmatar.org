@@ -11199,7 +11199,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How many open tasks need the signed-in pilot */
+        /** How many open tasks the signed-in pilot has, and how many need them */
         get: operations["taskboard_endpoints_get_my_task_count_get_my_task_count"];
         put?: never;
         post?: never;
@@ -37768,6 +37768,8 @@ export interface components {
         TaskCountResponse: {
             /** Needs You */
             needs_you: number;
+            /** Open */
+            open: number;
         };
         /** TaskCreateRequest */
         TaskCreateRequest: {

@@ -789,6 +789,13 @@ button.manage-who {
     pointer-events: none;
 }
 
+// Only suggestions are open: nobody is waiting on the pilot.
+.neocom-badge--quiet {
+    background: var(--component-background);
+    color: var(--highlight);
+    box-shadow: inset 0 0 0 1px var(--faded);
+}
+
 .neocom-badge-slot:empty {
     display: none;
 }
