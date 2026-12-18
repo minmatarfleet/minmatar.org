@@ -21,7 +21,7 @@ import type { PublishingSetup } from '@dtypes/api.minmatar.org'
 // shown or typed here; the maintainer sets them in production.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
-if (!can(await get_gates(Astro), 'publishing.approve')) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'publishing.setup')) return HTTP_403_Forbidden()
 
 const PANEL_URL = translatePath('/partials/media_setup_component/')
 const PLATFORMS = ['youtube', 'instagram', 'tiktok'] as const

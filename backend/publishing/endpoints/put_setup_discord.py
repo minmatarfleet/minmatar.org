@@ -3,7 +3,7 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from publishing import setup
-from publishing.endpoints.common import denied_approve
+from publishing.endpoints.common import denied_setup
 from publishing.endpoints.schemas import DiscordChannelsIn, SetupOut
 
 PATH = "/setup/discord"
@@ -11,12 +11,12 @@ METHOD = "put"
 ROUTE_SPEC = {
     "response": {200: SetupOut, 400: ErrorResponse, 403: ErrorResponse},
     "auth": AuthBearer(),
-    "summary": "Set the Discord channels for YouTube, Instagram and TikTok posts",
+    "summary": "Set the Discord channels for YouTube, Instagram, TikTok and #news posts",
 }
 
 
 def put_setup_discord(request, payload: DiscordChannelsIn):
-    denied = denied_approve(request.user)
+    denied = denied_setup(request.user)
     if denied:
         return denied
     try:
@@ -24,6 +24,11 @@ def put_setup_discord(request, payload: DiscordChannelsIn):
             payload.youtube_channel_id.strip(),
             payload.instagram_channel_id.strip(),
             payload.tiktok_channel_id.strip(),
+            (
+                payload.news_channel_id.strip()
+                if payload.news_channel_id is not None
+                else None
+            ),
         )
     except ValueError as e:
         return 400, ErrorResponse(detail=str(e))

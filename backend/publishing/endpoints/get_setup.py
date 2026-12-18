@@ -3,7 +3,7 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from publishing import setup
-from publishing.endpoints.common import denied_approve
+from publishing.endpoints.common import denied_setup
 from publishing.endpoints.schemas import SetupOut
 
 PATH = "/setup"
@@ -16,7 +16,7 @@ ROUTE_SPEC = {
 
 
 def get_setup(request):
-    denied = denied_approve(request.user)
+    denied = denied_setup(request.user)
     if denied:
         return denied
     return 200, setup.page()

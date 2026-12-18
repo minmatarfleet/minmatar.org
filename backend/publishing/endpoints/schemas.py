@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import List, Optional
 
 from ninja import Schema
@@ -161,6 +161,7 @@ class SetupOut(Schema):
     youtube_discord_channel_id: str
     instagram_discord_channel_id: str
     tiktok_discord_channel_id: str
+    news_discord_channel_id: str
 
 
 class SetupTestOut(Schema):
@@ -173,3 +174,101 @@ class DiscordChannelsIn(Schema):
     youtube_channel_id: str = ""
     instagram_channel_id: str = ""
     tiktok_channel_id: str = ""
+    news_channel_id: Optional[str] = None
+
+
+# Stories ----------------------------------------------------------------------
+
+
+class StoryChannelOut(ApprovalItemOut):
+    scheduled_for: Optional[datetime] = None
+    warnings: List[str] = []
+
+
+class StoryHeadOut(Schema):
+    id: int
+    title: str
+    origin_note: str
+    origin_link: str
+    source: str
+    status: str
+    proposed_for: Optional[datetime] = None
+    discord_text: str
+    discord_scheduled_for: Optional[datetime] = None
+    discord_sent_at: Optional[datetime] = None
+    private_first: bool
+    human_touches: int
+    sent_back_note: str
+    created_at: datetime
+
+
+class StoryOut(StoryHeadOut):
+    channels: List[StoryChannelOut]
+
+
+class StoryChannelIn(Schema):
+    id: int
+    include: bool = True
+    scheduled_for: Optional[datetime] = None
+    title: str = ""
+    description: str = ""
+    tags: List[str] = []
+    caption: str = ""
+
+
+class StoryDiscordIn(Schema):
+    include: bool = False
+    text: str = ""
+    scheduled_for: Optional[datetime] = None
+
+
+class StoryApproveIn(Schema):
+    channels: List[StoryChannelIn] = []
+    discord: Optional[StoryDiscordIn] = None
+    private_first: bool = False
+
+
+class StoryMoveIn(Schema):
+    scheduled_for: datetime
+
+
+class StoryDoneOut(Schema):
+    id: int
+    status: str
+
+
+class ScheduleEntryOut(Schema):
+    kind: str
+    story_id: Optional[int] = None
+    title: str
+    at: datetime
+    platforms: List[str]
+    out: bool
+    can_move: bool
+
+
+class ScheduleDayOut(Schema):
+    date: date
+    entries: List[ScheduleEntryOut]
+
+
+class ScheduleOut(Schema):
+    start: date
+    days: List[ScheduleDayOut]
+
+
+class OutLinkOut(Schema):
+    platform: str
+    status: str
+    status_label: str
+    url: str
+    at: Optional[datetime] = None
+
+
+class OutStoryOut(StoryHeadOut):
+    links: List[OutLinkOut]
+
+
+class OutOut(Schema):
+    attention: List[ApprovalItemOut]
+    stories: List[OutStoryOut]

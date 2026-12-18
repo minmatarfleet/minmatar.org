@@ -9693,6 +9693,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publishing/out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What went out, and what still needs a person */
+        get: operations["publishing_endpoints_get_out_get_out"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The publishing schedule for one week */
+        get: operations["publishing_endpoints_get_schedule_get_schedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publishing/setup": {
         parameters: {
             query?: never;
@@ -9718,7 +9752,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set the Discord channels for YouTube, Instagram and TikTok posts */
+        /** Set the Discord channels for YouTube, Instagram, TikTok and #news posts */
         put: operations["publishing_endpoints_put_setup_discord_put_setup_discord"];
         post?: never;
         delete?: never;
@@ -9755,6 +9789,91 @@ export interface paths {
         get: operations["publishing_endpoints_get_status_get_status"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/stories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stories waiting for approval, with each channel's version */
+        get: operations["publishing_endpoints_get_stories_get_stories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/stories/{story_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve and schedule a story */
+        post: operations["publishing_endpoints_post_story_approve_post_story_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/stories/{story_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move a scheduled story to another time */
+        post: operations["publishing_endpoints_post_story_move_post_story_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/stories/{story_id}/pull-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pull back a scheduled story */
+        post: operations["publishing_endpoints_post_story_pull_back_post_story_pull_back"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publishing/stories/{story_id}/send-back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a story back with a note */
+        post: operations["publishing_endpoints_post_story_send_back_post_story_send_back"];
         delete?: never;
         options?: never;
         head?: never;
@@ -21290,6 +21409,8 @@ export interface components {
              * @default
              */
             instagram_channel_id?: string;
+            /** News Channel Id */
+            news_channel_id?: string | null;
             /**
              * Tiktok Channel Id
              * @default
@@ -32157,6 +32278,62 @@ export interface components {
             /** Skill Name */
             skill_name: string;
         };
+        /** OutLinkOut */
+        OutLinkOut: {
+            /** At */
+            at?: string | null;
+            /** Platform */
+            platform: string;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Url */
+            url: string;
+        };
+        /** OutOut */
+        OutOut: {
+            /** Attention */
+            attention: components["schemas"]["ApprovalItemOut"][];
+            /** Stories */
+            stories: components["schemas"]["OutStoryOut"][];
+        };
+        /** OutStoryOut */
+        OutStoryOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discord Scheduled For */
+            discord_scheduled_for?: string | null;
+            /** Discord Sent At */
+            discord_sent_at?: string | null;
+            /** Discord Text */
+            discord_text: string;
+            /** Human Touches */
+            human_touches: number;
+            /** Id */
+            id: number;
+            /** Links */
+            links: components["schemas"]["OutLinkOut"][];
+            /** Origin Link */
+            origin_link: string;
+            /** Origin Note */
+            origin_note: string;
+            /** Private First */
+            private_first: boolean;
+            /** Proposed For */
+            proposed_for?: string | null;
+            /** Sent Back Note */
+            sent_back_note: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+        };
         /** PageAckRequest */
         PageAckRequest: {
             /**
@@ -36224,6 +36401,46 @@ export interface components {
              */
             slot_date: string;
         };
+        /** ScheduleDayOut */
+        ScheduleDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Entries */
+            entries: components["schemas"]["ScheduleEntryOut"][];
+        };
+        /** ScheduleEntryOut */
+        ScheduleEntryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Can Move */
+            can_move: boolean;
+            /** Kind */
+            kind: string;
+            /** Out */
+            out: boolean;
+            /** Platforms */
+            platforms: string[];
+            /** Story Id */
+            story_id?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** ScheduleOut */
+        ScheduleOut: {
+            /** Days */
+            days: components["schemas"]["ScheduleDayOut"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** ScopeRolloutPatch */
         ScopeRolloutPatch: {
             /**
@@ -36615,6 +36832,8 @@ export interface components {
             lifecycle_rules: {
                 [key: string]: unknown;
             }[];
+            /** News Discord Channel Id */
+            news_discord_channel_id: string;
             /** Ready */
             ready: boolean;
             /** Steps */
@@ -37170,6 +37389,236 @@ export interface components {
         StopInvitesResponse: {
             /** Stopped */
             stopped: boolean;
+        };
+        /** StoryApproveIn */
+        StoryApproveIn: {
+            /**
+             * Channels
+             * @default []
+             */
+            channels?: components["schemas"]["StoryChannelIn"][];
+            discord?: components["schemas"]["StoryDiscordIn"] | null;
+            /**
+             * Private First
+             * @default false
+             */
+            private_first?: boolean;
+        };
+        /** StoryChannelIn */
+        StoryChannelIn: {
+            /**
+             * Caption
+             * @default
+             */
+            caption?: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Id */
+            id: number;
+            /**
+             * Include
+             * @default true
+             */
+            include?: boolean;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /**
+             * Tags
+             * @default []
+             */
+            tags?: string[];
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+        };
+        /** StoryChannelOut */
+        StoryChannelOut: {
+            /** Ai Generated */
+            ai_generated: boolean;
+            /** Caption */
+            caption: string;
+            /** Chapters */
+            chapters: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Credit Name */
+            credit_name: string;
+            /** Decision Note */
+            decision_note: string;
+            /**
+             * Draft Caption
+             * @default
+             */
+            draft_caption?: string;
+            /**
+             * Draft Description
+             * @default
+             */
+            draft_description?: string;
+            /**
+             * Draft Tags
+             * @default []
+             */
+            draft_tags?: string[];
+            /**
+             * Draft Title
+             * @default
+             */
+            draft_title?: string;
+            /** Fit Line */
+            fit_line: string;
+            /**
+             * Frame Sheet Url
+             * @default
+             */
+            frame_sheet_url?: string;
+            /** Id */
+            id: number;
+            /**
+             * Images
+             * @default []
+             */
+            images?: components["schemas"]["ImageOut"][];
+            /** In Drafts At */
+            in_drafts_at?: string | null;
+            /** Is Short */
+            is_short: boolean;
+            /** Kind */
+            kind: string;
+            /**
+             * Link
+             * @default
+             */
+            link?: string;
+            /** Music */
+            music: string;
+            /** Music Source */
+            music_source: string;
+            /** Original Link */
+            original_link: string;
+            /**
+             * Post Caption
+             * @default
+             */
+            post_caption?: string;
+            /**
+             * Publishing Error
+             * @default
+             */
+            publishing_error?: string;
+            review?: components["schemas"]["ReviewOut"] | null;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source */
+            source: string;
+            /** Spec Problems */
+            spec_problems: string[];
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /** Submitter */
+            submitter: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Thumbnail Url
+             * @default
+             */
+            thumbnail_url?: string;
+            /** Title */
+            title: string;
+            /**
+             * Upload Percent
+             * @default 0
+             */
+            upload_percent?: number;
+            /**
+             * Video Url
+             * @default
+             */
+            video_url?: string;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings?: string[];
+        };
+        /** StoryDiscordIn */
+        StoryDiscordIn: {
+            /**
+             * Include
+             * @default false
+             */
+            include?: boolean;
+            /** Scheduled For */
+            scheduled_for?: string | null;
+            /**
+             * Text
+             * @default
+             */
+            text?: string;
+        };
+        /** StoryDoneOut */
+        StoryDoneOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+        };
+        /** StoryMoveIn */
+        StoryMoveIn: {
+            /**
+             * Scheduled For
+             * Format: date-time
+             */
+            scheduled_for: string;
+        };
+        /** StoryOut */
+        StoryOut: {
+            /** Channels */
+            channels: components["schemas"]["StoryChannelOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discord Scheduled For */
+            discord_scheduled_for?: string | null;
+            /** Discord Sent At */
+            discord_sent_at?: string | null;
+            /** Discord Text */
+            discord_text: string;
+            /** Human Touches */
+            human_touches: number;
+            /** Id */
+            id: number;
+            /** Origin Link */
+            origin_link: string;
+            /** Origin Note */
+            origin_note: string;
+            /** Private First */
+            private_first: boolean;
+            /** Proposed For */
+            proposed_for?: string | null;
+            /** Sent Back Note */
+            sent_back_note: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
         };
         /** StructureAttachRequest */
         StructureAttachRequest: {
@@ -64365,6 +64814,66 @@ export interface operations {
             };
         };
     };
+    publishing_endpoints_get_out_get_out: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_schedule_get_schedule: {
+        parameters: {
+            query?: {
+                week?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     publishing_endpoints_get_setup_get_setup: {
         parameters: {
             query?: never;
@@ -64483,6 +64992,279 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_stories_get_stories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_story_approve_post_story_approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryApproveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_story_move_post_story_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryMoveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_story_pull_back_post_story_pull_back: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDoneOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_post_story_send_back_post_story_send_back: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryDoneOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

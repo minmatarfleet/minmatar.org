@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
+from django.db.models import F, Q
 from django.utils import timezone
 
 from app.links import site_url
@@ -28,6 +29,8 @@ from publishing.models import (
     Platform,
     PublishingCredential,
     PublishingSettings,
+    Story,
+    StoryStatus,
     Submission,
     SubmissionImage,
     SubmissionKind,
@@ -163,10 +166,24 @@ def _within_quota(user: User) -> None:
         )
 
 
-def _new_submission(kind, source, details, **extra) -> Submission:
+def _new_submission(kind, source, details, story=None, **extra) -> Submission:
+    if story is None:
+        # A submission on its own is a one-channel story.
+        story = Story.objects.create(
+            title=(
+                (details.get("title") or "").strip()
+                or (details.get("caption") or "").strip()[:80]
+                or "Untitled"
+            )[:200],
+            source=source,
+            created_by=extra.get("submitter"),
+            agent_key=extra.get("agent_key"),
+            proposed_for=extra.get("scheduled_for"),
+        )
     return Submission.objects.create(
         kind=kind,
         source=source,
+        story=story,
         title=(details.get("title") or "").strip()[:100],
         summary=(details.get("summary") or "").strip()[:500],
         caption=(details.get("caption") or "").strip()[:2200],
@@ -306,9 +323,12 @@ def create_agent_draft(
     *,
     user: User | None = None,
     agent_key=None,
+    story_id: int | None = None,
+    scheduled_for=None,
 ) -> Submission:
     """An agent's draft post. The media is fetched into the bucket by a
-    task, checked like a member's, and waits for a superuser."""
+    task, checked like a member's, and waits for an approver. With
+    `story_id` it is one channel's version of that story."""
     if kind not in SubmissionKind.values:
         raise SubmissionError("kind must be video, clip or screenshots")
     closed = open_for(kind)
@@ -335,19 +355,49 @@ def create_agent_draft(
     )
     if recent.count() >= AGENT_DRAFTS_PER_DAY:
         raise SubmissionError("Too many drafts in the last 24 hours", 429)
+    story = (
+        _agent_story(story_id, kind, user=user, agent_key=agent_key)
+        if story_id is not None
+        else None
+    )
+    if scheduled_for is not None and scheduled_for <= timezone.now():
+        raise SubmissionError("scheduled_for must be in the future")
     submission = _new_submission(
         kind,
         SubmissionSource.AGENT,
         details,
+        story=story,
         submitter=user,
         agent_key=agent_key,
         source_urls=list(media_urls),
+        scheduled_for=scheduled_for,
     )
     # pylint: disable=import-outside-toplevel
     from publishing.tasks import fetch_agent_media
 
     on_commit_enqueue(fetch_agent_media, (submission.pk,))
     return submission
+
+
+def _agent_story(story_id: int, kind: str, *, user, agent_key) -> Story:
+    """The open story a draft joins: drafted by the same pilot or key, and
+    with no version for this channel yet."""
+    story = Story.objects.select_for_update().filter(pk=story_id).first()
+    mine = story is not None and (
+        story.created_by_id == user.pk
+        if user
+        else story.agent_key_id == getattr(agent_key, "pk", None)
+    )
+    if not mine:
+        raise SubmissionError("No such story of yours", 404)
+    if story.status != StoryStatus.OPEN:
+        raise SubmissionError("That story was already approved or sent back")
+    taken = story.submissions.filter(kind=kind).exclude(
+        status__in=[SubmissionStatus.FAILED_CHECK, SubmissionStatus.DENIED]
+    )
+    if taken.exists():
+        raise SubmissionError(f"That story already has a {kind} version")
+    return story
 
 
 # Copy ---------------------------------------------------------------------
@@ -439,6 +489,15 @@ def draft_copy(submission: Submission, settings_row=None, review=None) -> dict:
 # Decisions ------------------------------------------------------------------
 
 
+def touched(story_id: int | None, count: int = 1) -> None:
+    """A person did something besides Approve or Send back (Out counts
+    these; the goal is none)."""
+    if story_id:
+        Story.objects.filter(pk=story_id).update(
+            human_touches=F("human_touches") + count
+        )
+
+
 def _locked(submission_id: int) -> Submission:
     submission = (
         Submission.objects.select_for_update().filter(pk=submission_id).first()
@@ -449,7 +508,17 @@ def _locked(submission_id: int) -> Submission:
 
 
 @transaction.atomic
-def approve(submission_id: int, user: User, copy: dict) -> Submission:
+def approve(
+    submission_id: int,
+    user: User,
+    copy: dict,
+    *,
+    at=None,
+    private_first: bool = True,
+) -> Submission:
+    """Approve one channel. `at` is when it goes out (None: now). A video
+    uploads as private at once either way; it goes public at `at` by
+    itself unless `private_first`, which waits for Make public."""
     # pylint: disable=import-outside-toplevel
     from publishing.tasks import post_instagram, upload_tiktok, upload_youtube
 
@@ -459,6 +528,8 @@ def approve(submission_id: int, user: User, copy: dict) -> Submission:
     if open_for(submission.kind):
         raise SubmissionError(open_for(submission.kind), 503)
     now = timezone.now()
+    at = at if at is not None and at > now else now
+    later = at > now
     if submission.kind == SubmissionKind.VIDEO:
         title = (copy.get("title") or "").strip()
         if not title or len(title) > 100:
@@ -476,6 +547,7 @@ def approve(submission_id: int, user: User, copy: dict) -> Submission:
             approved_by=user,
             approved_at=now,
             total_bytes=submission.size_bytes,
+            publish_at=None if private_first else at,
         )
         on_commit_enqueue(upload_youtube, (submission.pk,))
     elif submission.kind == SubmissionKind.CLIP:
@@ -489,7 +561,8 @@ def approve(submission_id: int, user: User, copy: dict) -> Submission:
             approved_at=now,
             total_bytes=submission.size_bytes,
         )
-        on_commit_enqueue(upload_tiktok, (submission.pk,))
+        if not later:
+            on_commit_enqueue(upload_tiktok, (submission.pk,))
     else:
         caption = (copy.get("caption") or "").strip()
         if not caption or len(caption) > 2200:
@@ -502,12 +575,24 @@ def approve(submission_id: int, user: User, copy: dict) -> Submission:
             approved_by=user,
             approved_at=now,
         )
-        on_commit_enqueue(post_instagram, (submission.pk,))
-    submission.status = SubmissionStatus.PUBLISHING
+        if not later:
+            on_commit_enqueue(post_instagram, (submission.pk,))
+    # Videos upload now, so they are ready by their slot.
+    waits = later and submission.kind != SubmissionKind.VIDEO
+    submission.status = (
+        SubmissionStatus.SCHEDULED if waits else SubmissionStatus.PUBLISHING
+    )
+    submission.scheduled_for = at
     submission.decided_by = user
     submission.decided_at = now
     submission.save(
-        update_fields=["status", "decided_by", "decided_at", "updated_at"]
+        update_fields=[
+            "status",
+            "scheduled_for",
+            "decided_by",
+            "decided_at",
+            "updated_at",
+        ]
     )
     return submission
 
@@ -560,6 +645,7 @@ def request_make_public(submission_id: int, user: User) -> Submission:
     submission.status = SubmissionStatus.PUBLISHING
     submission.save(update_fields=["status", "updated_at"])
     on_commit_enqueue(make_youtube_public, (submission.pk,))
+    touched(submission.story_id)
     return submission
 
 
@@ -605,6 +691,7 @@ def retry_publishing(submission_id: int) -> Submission:
         raise SubmissionError("Only a failed post is retried.", 409)
     submission.status = SubmissionStatus.PUBLISHING
     submission.save(update_fields=["status", "updated_at"])
+    touched(submission.story_id)
     if submission.kind == SubmissionKind.VIDEO:
         # A video_id means the upload finished and YouTube's processing
         # failed it, so the upload starts over; otherwise it resumes.
@@ -665,6 +752,7 @@ def mark_tiktok_posted(submission_id: int, user: User, url: str) -> Submission:
     )
     submission.status = SubmissionStatus.PUBLISHED
     submission.save(update_fields=["status", "updated_at"])
+    touched(submission.story_id)
     channel = PublishingSettings.get().tiktok_discord_channel_id.strip()
     if channel:
         queue_channel_message(
@@ -724,8 +812,35 @@ def superusers():
 
 
 def tell_superusers(title: str, message: str, key: str) -> None:
+    """Setup notices (sign-ins to link again): superusers only."""
     notify_users(
         superusers(),
+        QUEUE_KEY,
+        {"title": title, "message": message, "url": site_url(SETUP_PATH)},
+        idempotency_key=key,
+    )
+
+
+def approvers():
+    """Superusers and whoever holds the approve permission (the Media
+    Editors group)."""
+    holds = Q(
+        groups__permissions__codename="approve_submission",
+        groups__permissions__content_type__app_label="publishing",
+    ) | Q(
+        user_permissions__codename="approve_submission",
+        user_permissions__content_type__app_label="publishing",
+    )
+    return (
+        User.objects.filter(is_active=True)
+        .filter(Q(is_superuser=True) | holds)
+        .distinct()
+    )
+
+
+def tell_approvers(title: str, message: str, key: str) -> None:
+    notify_users(
+        approvers(),
         QUEUE_KEY,
         {"title": title, "message": message, "url": site_url(APPROVALS_PATH)},
         idempotency_key=key,

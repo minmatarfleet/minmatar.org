@@ -379,7 +379,7 @@ def notify_new_arrivals():
     )
     if not new:
         return 0
-    service.tell_superusers(
+    service.tell_approvers(
         f"{new} new media submission{'s' if new != 1 else ''} to review",
         _queue_summary(),
         f"publishing:arrivals:{now:%Y%m%d%H%M}",
@@ -392,7 +392,7 @@ def remind_superusers():
     summary = _queue_summary()
     if not summary:
         return False
-    service.tell_superusers(
+    service.tell_approvers(
         "Media waiting for you",
         summary,
         f"publishing:daily:{timezone.now():%Y%m%d}",
@@ -410,7 +410,7 @@ def _publishing_failed(submission: Submission, post, error: str) -> None:
     Submission.objects.filter(pk=submission.pk).update(
         status=SubmissionStatus.FAILED
     )
-    service.tell_superusers(
+    service.tell_approvers(
         "Publishing failed",
         f"{submission.display_title}: {error}. Retry or discard it on the "
         "approvals page.",
@@ -502,13 +502,19 @@ def check_youtube_processing():
             Submission.objects.filter(pk=post.submission_id).update(
                 status=SubmissionStatus.PRIVATE
             )
-            service.tell_superusers(
+            done += 1
+            if post.publish_at:
+                # publish_due makes it public at its slot; nobody checks it.
+                post.save(
+                    update_fields=["processing_status", "status", "updated_at"]
+                )
+                continue
+            service.tell_approvers(
                 "A video is private on YouTube, ready to check",
                 f"{post.submission.display_title}: watch it, check YouTube "
                 f"Studio for copyright claims, then make it public. {post.url}",
                 f"publishing:private:{post.submission_id}",
             )
-            done += 1
         elif state in (
             "failed",
             "rejected",
@@ -551,7 +557,7 @@ def make_youtube_public(submission_id: int):
         Submission.objects.filter(pk=submission.pk).update(
             status=SubmissionStatus.PRIVATE
         )
-        service.tell_superusers(
+        service.tell_approvers(
             "Couldn't make a video public",
             f"{submission.display_title}: {e}",
             f"publishing:public-failed:{submission.pk}:{timezone.now():%H%M}",
@@ -818,7 +824,7 @@ def _now_in_drafts(post: TikTokPost) -> None:
         )
         # TikTok has the file: the bucket's copy goes.
         delete_submission_files.delay(post.submission_id)
-        service.tell_superusers(
+        service.tell_approvers(
             "A clip is in the TikTok drafts",
             f"{post.submission.display_title}: post it from the TikTok app "
             "with the caption on the approvals page, then paste its link "
@@ -910,7 +916,7 @@ def flag_stale_tiktok_drafts():
         stale_flagged_at__isnull=True,
     ):
         TikTokPost.objects.filter(pk=post.pk).update(stale_flagged_at=now)
-        service.tell_superusers(
+        service.tell_approvers(
             "A TikTok draft has waited 14 days",
             f"{post.submission.display_title}: post it from the TikTok app "
             "and paste its link, or press Not posting it.",
@@ -918,6 +924,29 @@ def flag_stale_tiktok_drafts():
         )
         flagged += 1
     return flagged
+
+
+# Stories ----------------------------------------------------------------------
+
+
+@app.task(exclusive=4 * 60)
+def publish_due():
+    """Send what an approved story scheduled for now or earlier: Instagram
+    posts and TikTok drafts start, processed videos go public, and the
+    #news version posts. Each is claimed under a row lock, so a second run
+    never sends one twice."""
+    # pylint: disable=import-outside-toplevel
+    from publishing import stories
+
+    now = timezone.now()
+    sent = 0
+    for submission_id in list(stories.due_submissions(now)):
+        sent += stories.start_due_submission(submission_id)
+    for submission_id in list(stories.due_videos(now)):
+        sent += stories.start_due_video(submission_id)
+    for story_id in list(stories.due_discord(now)):
+        sent += stories.send_due_discord(story_id)
+    return sent
 
 
 # Upkeep -----------------------------------------------------------------------
@@ -1044,7 +1073,7 @@ def auto_deny_stale():
                 "Your submission closes in a week",
                 f"{submission.display_title} is still waiting for a decision.",
             )
-        service.tell_superusers(
+        service.tell_approvers(
             "A submission closes in a week",
             f"{submission.display_title} has waited 23 days.",
             f"publishing:warn:{submission.pk}",

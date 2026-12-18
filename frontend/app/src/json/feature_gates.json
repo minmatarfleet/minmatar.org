@@ -304,6 +304,10 @@
             "feature": "publishing.approve",
             "legacy": { "perms": ["publishing.approve_submission"], "superuser": true }
         },
+        "publishing.setup": {
+            "feature": "publishing.setup",
+            "legacy": { "perms": ["publishing.manage_setup"], "superuser": true }
+        },
         "site.all_pages": {
             "feature": "site.all_pages",
             "legacy": { "perms": [], "superuser": true },

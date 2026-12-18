@@ -52,6 +52,7 @@ CRON_MONITORED_SCHEDULES = (
     "[Market] Fetch Market Item History",
     "[Capabilities] Load new SDE builds",
     "[Publishing] Reconcile uploads and posts",
+    "[Publishing] Send scheduled posts",
     "[Publishing] Delete leftover media files",
     "[Publishing] Refresh the Instagram token",
     "[Publishing] Refresh the TikTok token",
