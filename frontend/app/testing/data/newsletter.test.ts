@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -47,6 +47,12 @@ describe('newsletter issue content', () => {
         for (const src of local_images(issue)) {
             expect(existsSync(join(PUBLIC_DIR, src)), src).toBe(true)
         }
+    })
+
+    it('ships no December image the issue does not show', () => {
+        const used = new Set([...local_images(YC128_12), YC128_12.share_image].map((src) => src.split('/').pop()))
+        const folder = join(PUBLIC_DIR, 'images', 'newsletter', YC128_12.slug)
+        expect(readdirSync(folder).filter((file) => !used.has(file))).toEqual([])
     })
 
     it('keeps brief lists in full rows: two columns, or exactly three in one row', () => {
