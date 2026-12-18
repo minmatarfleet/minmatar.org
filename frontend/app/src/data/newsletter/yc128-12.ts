@@ -75,7 +75,6 @@ export const YC128_12: NewsletterIssue = {
                 { title: 'New tribe: Combat', items: ['Dreads now part of Combat', 'Carriers now part of Combat', 'Fleet Commanders now part of Combat', 'Fishermen now part of Combat'] },
                 { title: 'New tribe: Support', items: ['Readiness now part of Support', 'New group: Recon', 'New group: Diplomacy', 'New group: Structures'] },
                 { title: 'Pulse', items: ['Fanfest moved into Pulse'] },
-                { title: 'Every group', items: ['Two chief seats: one USTZ, one EUTZ', 'Volunteer from its Members tab after 30 days', 'Chiefs set ranks, requirements and group fleets'] },
             ],
             seats_title: 'Help wanted',
             seats_lede: 'These tribes are looking for chiefs!',
