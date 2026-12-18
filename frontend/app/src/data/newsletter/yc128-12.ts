@@ -77,8 +77,8 @@ export const YC128_12: NewsletterIssue = {
                 { title: 'Pulse', items: ['Fanfest moved into Pulse'] },
                 { title: 'Every group', items: ['Two chief seats: one USTZ, one EUTZ', 'Volunteer from its Members tab after 30 days', 'Chiefs set ranks, requirements and group fleets'] },
             ],
-            seats_title: '22 open seats',
-            seats_lede: 'Pick a group, open its Members tab, press Volunteer.',
+            seats_title: 'Both chief seats open',
+            seats_lede: 'These 6 groups need two chiefs. Pick one, open its Members tab, press Volunteer. 10 more groups have one seat open.',
             tribes: [
                 {
                     name: 'Combat',
