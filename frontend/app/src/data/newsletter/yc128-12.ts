@@ -145,8 +145,9 @@ export const YC128_12: NewsletterIssue = {
             cta: { links: [{ label: 'Set up voice', href: '/voice/' }] },
         },
         {
-            kind: 'hits',
+            kind: 'feature',
             id: 'intel',
+            layout: 'split',
             toc_label: 'Intel',
             kicker: 'For FCs',
             title: 'See enemy capitals before you undock',
@@ -159,7 +160,7 @@ export const YC128_12: NewsletterIssue = {
                     caption: 'The capital list FCs check before a fight.',
                 },
             ],
-            items: [
+            list: [
                 { title: 'Capital intel', text: 'Where enemy capitals were last seen.' },
                 { title: 'Intel tasks', text: 'Ask Recon scouts to go and look.' },
                 { title: 'D-scan sharing', text: 'Paste a d-scan at /dscan, share the link.' },

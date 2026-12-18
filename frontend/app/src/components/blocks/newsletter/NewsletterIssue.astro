@@ -744,6 +744,20 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         max-width: none;
     }
 
+    /* A panel with no list beside it spans the row, its paragraphs side by side */
+    .nl-split:has(> .nl-split__panel):not(:has(> .nl-split__list)) {
+        grid-template-columns: minmax(0, 1fr);
+
+        .nl-split__panel {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-xs) var(--space-l);
+        }
+
+        .nl-split__panel > :is(h3, p:last-child:nth-child(even)) {
+            grid-column: 1 / -1;
+        }
+    }
+
     .nl-split .nl-split__shot {
         max-width: none;
     }
@@ -867,8 +881,15 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
+    /* Three briefs (steps) sit in one row */
+    .nl-hits:has(> li:nth-child(3):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     @media (max-width: 40rem) {
-        .nl-hits {
+        .nl-hits,
+        .nl-hits:has(> li:nth-child(3):last-child),
+        .nl-split:has(> .nl-split__panel):not(:has(> .nl-split__list)) .nl-split__panel {
             grid-template-columns: minmax(0, 1fr);
         }
     }
@@ -1047,7 +1068,7 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     /* Open chief seats, tribe by tribe */
     .nl-seats {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--space-m) var(--space-l);
     }
 
@@ -1065,8 +1086,8 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         li {
             display: grid;
             grid-template-columns: minmax(0, 1fr) auto;
-            gap: var(--space-3xs) var(--space-s);
-            align-items: baseline;
+            gap: var(--space-3xs) var(--space-2xs);
+            align-items: center;
             padding-block: var(--space-xs);
             border-top: 1px solid var(--border-color-hover);
         }
@@ -1087,6 +1108,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         display: flex;
         gap: var(--space-3xs);
         justify-content: end;
+    }
+
+    @media (max-width: 40rem) {
+        .nl-seats {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 
     /* Orders: one card per ship, two per row */
@@ -1218,6 +1245,10 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         gap: var(--space-s);
     }
 
+    .nl-shelf:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .nl-book {
         display: grid;
         align-content: start;
@@ -1236,7 +1267,8 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     }
 
     @media (max-width: 46rem) {
-        .nl-shelf {
+        .nl-shelf,
+        .nl-shelf:has(> :nth-child(4):last-child) {
             grid-template-columns: minmax(0, 1fr);
         }
     }
