@@ -17,8 +17,9 @@ Hardening, all of it tested in `tests/test_oauth.py`:
   token revokes the grant it made.
 - Every token is bound to one resource (RFC 8707), this endpoint.
 - The admin scope needs the `agent.mcp.admin` feature, a Discord login from
-  the last few minutes, its own kill switch, and is pinned to the IP that
-  signed in. It lasts a day.
+  the last few minutes and its own kill switch. A Claude Code sign-in is
+  pinned to the IP that signed in; a claude.ai one can't be (claude.ai's
+  servers make the calls). It lasts a day.
 - Every new sign-in DMs the pilot; an admin sign-in also reaches Sentry.
 """
 
@@ -184,6 +185,13 @@ def allowed_redirect_uri(uri) -> bool:
     if not isinstance(uri, str) or len(uri) > MAX_REDIRECT_URI_LENGTH:
         return False
     return uri in CLAUDE_REDIRECT_URIS or is_loopback_redirect(uri)
+
+
+def uses_shared_callback(client: AgentOAuthClient) -> bool:
+    """A client that signs in through claude.ai's callback. Its calls come
+    from claude.ai's servers, whose addresses change from call to call, so
+    an admin sign-in made there can't be pinned to one address."""
+    return any(uri in CLAUDE_REDIRECT_URIS for uri in client.redirect_uris)
 
 
 def is_loopback_redirect(uri) -> bool:
@@ -506,11 +514,7 @@ def exchange_code(params, ip: str | None) -> dict:
         if not may_sign_in(user):
             raise OAuthError("access_denied", "You can't use the agent MCP")
         admin = SCOPE_ADMIN in code.scope.split()
-        if admin and (
-            not may_use_admin(user)
-            or admin_client_too_old(client)
-            or not is_loopback_redirect(code.redirect_uri)
-        ):
+        if admin and (not may_use_admin(user) or admin_client_too_old(client)):
             raise OAuthError("access_denied", "Admin tools aren't available")
 
         grant = AgentGrant.objects.create(
@@ -605,7 +609,7 @@ def grant_problem(grant: AgentGrant, ip: str | None) -> str:
             return "admin sign-ins switched off"
         if not is_admin_user(user):
             return "no longer allowed admin tools"
-        if ip != grant.created_ip:
+        if ip != grant.created_ip and not uses_shared_callback(grant.client):
             return f"admin token used from another address ({ip})"
     return ""
 
