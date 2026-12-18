@@ -370,16 +370,13 @@ class AuthorizeTest(PilotTestCase):
 
 
 class ClaudeAiAdminTest(PilotTestCase):
-    """claude.ai's callback is shared by every claude.ai account, so a
-    consent link forwarded to a superuser could deliver their admin code
-    to the sender's account (#3610). Admin needs Claude Code's callback on
-    the superuser's own machine."""
+    """A superuser gets admin tools from claude.ai as from Claude Code, so
+    cloud sessions have every tool. Admin still needs a fresh Discord login
+    and a connector added just now (`AuthorizeTest`)."""
 
     def setUp(self):
         super().setUp()
-        self.client_id = self.register([REDIRECT, LOOPBACK]).json()[
-            "client_id"
-        ]
+        self.client_id = self.register([REDIRECT]).json()["client_id"]
 
     def test_loopback_callbacks_are_the_pilots_own_machine(self):
         for uri in (
@@ -404,55 +401,47 @@ class ClaudeAiAdminTest(PilotTestCase):
             with self.subTest(uri=uri):
                 self.assertFalse(oauth.is_loopback_redirect(uri))
 
-    def allow(self, scope, redirect_uri, **extra):
+    def sign_in_on_claude_ai(self, user):
         params = self.authorize_params(
-            self.client_id, scope=scope, redirect_uri=redirect_uri
+            self.client_id, scope="pilot", redirect_uri=REDIRECT
         )
+        self.client.force_login(user)
         page = self.client.get("/api/agent/oauth/authorize", params)
         allowed = self.client.post(
             "/api/agent/oauth/authorize",
-            {**params, "decision": "allow", **extra},
+            {**params, "decision": "allow", "admin": "1"},
         )
         code = parse_qs(urlsplit(allowed["Location"]).query)["code"][0]
-        return page, AgentAuthCode.objects.get(code_hash=hash_key(code))
+        self.client.logout()
+        tokens = self.exchange(self.client_id, code, redirect_uri=REDIRECT)
+        return page, tokens
 
-    def test_claude_ai_sign_in_never_offers_or_grants_admin(self):
-        """A superuser following a claude.ai link signs in with member
-        tools only, even when the client asks for admin and admin=1 is
-        posted."""
-        self.client.force_login(self.superuser())
-        page, stored = self.allow("pilot admin", REDIRECT, admin="1")
-        self.assertEqual(page.status_code, 200)
+    def test_claude_ai_sign_in_offers_and_grants_admin(self):
+        page, tokens = self.sign_in_on_claude_ai(self.superuser())
         self.assertContains(page, "claude.ai")
-        self.assertNotContains(page, 'name="admin"')
-        self.assertEqual(stored.scope, "pilot")
-
-    def test_same_connector_on_loopback_offers_admin(self):
-        self.client.force_login(self.superuser())
-        page, stored = self.allow("pilot", LOOPBACK, admin="1")
         self.assertContains(page, 'name="admin"')
-        self.assertEqual(stored.scope, "pilot admin")
+        self.assertEqual(tokens.status_code, 200, tokens.content)
+        grant = AgentGrant.objects.get()
+        self.assertTrue(grant.is_admin)
+        self.assertTrue(AgentKey.objects.filter(grant=grant).exists())
+        admin_tools = {t.name for t in pilot.ADMIN_TOOLS}
+        names = self.tool_names(tokens.json()["access_token"])
+        self.assertLessEqual(admin_tools, names)
+        self.assertIn("send_message", names)
 
-    def test_admin_code_for_claude_ai_is_refused_at_exchange(self):
-        """Belt and braces: an admin code bound to claude.ai's callback
-        (however it was stored) gives no tokens."""
-        admin = self.superuser()
-        raw = "mfc_test-admin-code-for-claude-ai"
-        AgentAuthCode.objects.create(
-            code_hash=hash_key(raw),
-            client=AgentOAuthClient.objects.get(client_id=self.client_id),
-            user=admin,
-            redirect_uri=REDIRECT,
-            code_challenge=challenge(),
-            scope="pilot admin",
-            resource=oauth.resource(),
-            created_ip=IP,
-            expires_at=timezone.now() + timedelta(seconds=60),
-        )
-        response = self.exchange(self.client_id, raw)
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(response.json()["error"], "access_denied")
-        self.assertFalse(AgentGrant.objects.exists())
+    def test_claude_ai_admin_sign_in_may_change_address(self):
+        """claude.ai's servers make the calls, from changing addresses."""
+        _, tokens = self.sign_in_on_claude_ai(self.superuser())
+        token = tokens.json()["access_token"]
+        self.assertTrue(AgentGrant.objects.get().is_admin)
+        self.assertEqual(self.call(token, ip=OTHER_IP).status_code, 200)
+        self.assertIsNone(AgentGrant.objects.get().revoked_at)
+
+    def test_member_on_claude_ai_still_gets_no_admin(self):
+        page, _ = self.sign_in_on_claude_ai(self.member())
+        self.assertNotContains(page, 'name="admin"')
+        self.assertEqual(AgentGrant.objects.get().scope, "pilot")
+        self.assertFalse(AgentKey.objects.filter(grant__isnull=False).exists())
 
 
 class TokenTest(PilotTestCase):

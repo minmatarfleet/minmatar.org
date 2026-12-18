@@ -113,12 +113,6 @@ def _fields(data) -> dict:
     return {f: data.get(f) for f in AUTHORIZE_FIELDS if data.get(f)}
 
 
-def _admin_possible(user, req: oauth.AuthorizeRequest) -> bool:
-    return oauth.may_use_admin(user) and oauth.is_loopback_redirect(
-        req.redirect_uri
-    )
-
-
 def _sign_in_refusal(request, req: oauth.AuthorizeRequest, fields: dict):
     """Why this pilot can't see the consent page yet, as a response."""
     user = request.user
@@ -166,10 +160,9 @@ def authorize(request):
         return _redirect_error(req, e)
 
     user = request.user
-    if req.wants_admin and not _admin_possible(user, req):
+    if req.wants_admin and not oauth.may_use_admin(user):
         # Clients may ask for admin for everyone: sign in with what the
-        # pilot may have instead of refusing. Admin also needs a callback
-        # on the pilot's own machine (Claude Code), never claude.ai's.
+        # pilot may have instead of refusing.
         req.drop_admin()
         fields["scope"] = oauth.SCOPE_PILOT
     refusal = _sign_in_refusal(request, req, fields)
@@ -186,7 +179,7 @@ def authorize(request):
                 "client_name": req.client.name,
                 "client_registered": req.client.created_at,
                 "admin": req.wants_admin,
-                "offer_admin": _admin_possible(user, req)
+                "offer_admin": oauth.may_use_admin(user)
                 and not oauth.admin_client_too_old(req.client),
                 "fields": fields,
             },

@@ -16,8 +16,8 @@ page), `pilot.py` (the MCP server and its one permission check). Endpoint: `POST
    consent page.
 3. Claude's tools are now the ones your roles allow. `whoami` says who it is acting as.
 
-Admin tools need Claude Code on your own machine (`claude mcp add --transport http minmatar
-https://api.minmatar.org/api/agent/mcp`, then `/mcp` to sign in): claude.ai sign-ins get member tools only.
+Superusers get admin tools from claude.ai (cloud sessions included) or Claude Code (`claude mcp add --transport http
+minmatar https://api.minmatar.org/api/agent/mcp`, then `/mcp`): tick **Also give it admin tools** on the consent page.
 
 Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` (RFC 9728), registers itself
 (RFC 7591), and signs in with the authorization-code flow and PKCE (OAuth 2.1).
@@ -30,7 +30,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
 | Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
 | Superusers | pass every gate above, as on the site | all of the above |
-| Superusers signing in from Claude Code who tick **Also give it admin tools** on the consent page (claude.ai sign-ins never offer it) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers who tick **Also give it admin tools** on the consent page (claude.ai or Claude Code) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
 
 The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
@@ -50,8 +50,8 @@ Deny by default, in one place (`pilot.py`):
   have, or missing ones, are refused too, but don't count toward revoking the sign-in (models get those wrong).
 - Rights come from the account as it is now. On every request `oauth.authenticate` checks that the account is
   active and still has `agent.mcp.use`. For an admin sign-in it also checks `is_superuser`, the admin kill switch
-  and the address. Any failure revokes the sign-in. Going On Leave, leaving the alliance or being deactivated ends
-  every sign-in at the next call.
+  and, for a Claude Code sign-in, the address. Any failure revokes the sign-in. Going On Leave, leaving the alliance
+  or being deactivated ends every sign-in at the next call.
 - Five refused calls (`refusals_to_revoke`) within 10 minutes revoke the sign-in: a client that tries what it
   wasn't offered isn't kept.
 - Per-pilot limits: `calls_per_minute` and `calls_per_day` on **Agent pilot sign-in settings**.
@@ -88,13 +88,13 @@ fails the build.
   never logs anyone out on a GET.
 - **A new connector for admin.** The admin scope is refused for a client registered more than 10 minutes before
   the consent: an older client is someone else's connector, whose link may have been sent to a superuser.
-- **Admin only from the superuser's own machine** (#3610). Admin is offered, granted and exchanged only for a
-  loopback callback (`http://127.0.0.1`, `localhost` or `[::1]`: Claude Code, RFC 8252). Its code can only reach the
-  computer of whoever pressed Allow, so a consent link forwarded to a superuser hands the sender nothing.
-  claude.ai's callback is shared by every claude.ai account, and the consent page can't tell whose account a
-  connector belongs to, so claude.ai sign-ins get member tools only, even for superusers.
-- **Admin sign-ins are pinned** to the address the client first exchanged its code from (the pilot's machine). A
-  call or refresh from any other address revokes the sign-in and its key.
+- **Admin from claude.ai or Claude Code.** #3610 (#3623) limited admin to loopback callbacks so a consent link
+  forwarded to a superuser couldn't put an admin sign-in in the sender's claude.ai. That left cloud sessions without
+  admin tools, so claude.ai's callback is allowed again: the fresh Discord login, the 10-minute connector age and the
+  consent page naming the requesting host are what stand against a forwarded link. A Claude Code sign-in stays pinned
+  to its address; a claude.ai one can't be, because claude.ai's servers make the calls from changing addresses.
+- **Claude Code admin sign-ins are pinned** to the address the client first exchanged its code from (the pilot's
+  machine). A call or refresh from any other address revokes the sign-in and its key.
 - **Every sign-in is announced.** The pilot gets a Discord DM (`agent.sign_in`), and an admin sign-in reaches Sentry
   as an error. Revocations of admin sign-ins reach Sentry too.
 - **The consent page** names the redirect host (not the name the client gave itself) and how long ago the
