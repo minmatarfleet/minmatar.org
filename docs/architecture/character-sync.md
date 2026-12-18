@@ -20,7 +20,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | Section | Default (members) | Faster audiences | Notes |
 | --- | --- | --- | --- |
 | Assets | 4 h | — | Buyback reads M-EXC's corp hangar, not character assets (below) |
-| Contracts | 4 h | **1 h** if the character owns an open industry order | Reconcile is queued only for owners of an open order |
+| Contracts | 4 h | **1 h** if the character owns an open industry order | Reconcile is queued only for owners of an open order. Runs for tokens with `esi-contracts.read_character_contracts.v1`: Market only until 2026-12-18 (859 of 4,601 working tokens), then Basic, so as pilots log in again it reaches every member, the same audience and interval as Assets (about 2,800 × 6 = 16,800 calls a day) |
 | Industry jobs | 4 h | **1 h** for characters with an undelivered assignment on an open order, and their user's other characters | Replaces `sync_industry_jobs_for_order_assignees` in scheduled mode |
 | Killmails | 24 h | **15 min** while on an active fleet, plus 30 min after it ends | Fleet fights use the zKill feed, not this |
 | Mining ledger | 24 h | Tiered by how likely new rows are (below) | Fixed per-pilot slot instead of jitter |
