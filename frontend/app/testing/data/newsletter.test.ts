@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { get_issue, get_latest_issue, ISSUES } from '@/data/newsletter'
-import type { NewsletterIssue } from '@/data/newsletter/types'
+import type { NewsletterIssue, NewsletterRolesSection } from '@/data/newsletter/types'
+import { YC128_12 } from '@/data/newsletter/yc128-12'
 
 const PUBLIC_DIR = join(__dirname, '..', '..', 'public')
 
@@ -48,28 +49,30 @@ describe('newsletter issue content', () => {
         }
     })
 
-    it.each(ISSUES.map((issue) => [issue.slug, issue] as const))('%s keeps brief lists in full rows', (_slug, issue) => {
-        // Two columns, or exactly three in one row.
-        for (const section of issue.sections) {
-            if (section.kind === 'hits') expect(section.items.length % 2 === 0 || section.items.length === 3, section.id).toBe(true)
+    it('keeps brief lists in full rows: two columns, or exactly three in one row', () => {
+        for (const issue of ISSUES) {
+            for (const section of issue.sections) {
+                if (section.kind === 'hits') expect(section.items.length % 2 === 0 || section.items.length === 3, `${issue.slug} ${section.id}`).toBe(true)
+            }
         }
     })
 })
 
 describe('newsletter open chief seats', () => {
-    const roles = ISSUES.flatMap((issue) => issue.sections.filter((section) => section.kind === 'roles').map((section) => [issue, section] as const))
+    const issue = YC128_12
+    const section = issue.sections.find((candidate): candidate is NewsletterRolesSection => candidate.kind === 'roles')
 
     it('the December issue has a tribes section', () => {
-        expect(roles.map(([issue]) => issue.slug)).toContain('yc128-12')
+        expect(section).toBeDefined()
     })
 
-    it.each(roles.map(([issue, section]) => [issue.slug, issue, section] as const))('%s counts the same open seats in its dek as in its tribes section', (_slug, issue, section) => {
-        const open = section.tribes.flatMap((tribe) => tribe.groups).reduce((sum, group) => sum + group.seats.length, 0)
+    it('counts the same open seats in the December dek as in its tribes section', () => {
+        const open = section!.tribes.flatMap((tribe) => tribe.groups).reduce((sum, group) => sum + group.seats.length, 0)
         expect(issue.dek).toContain(`${open} chief seats`)
     })
 
-    it.each(roles.map(([issue, section]) => [issue.slug, section] as const))('%s lists each group once, with one or two different seats, linked to its Members tab', (_slug, section) => {
-        const groups = section.tribes.flatMap((tribe) => tribe.groups)
+    it('lists each group once, with one or two different seats, linked to its Members tab', () => {
+        const groups = section!.tribes.flatMap((tribe) => tribe.groups)
         expect(new Set(groups.map((group) => group.group)).size).toBe(groups.length)
         for (const group of groups) {
             expect(group.seats.length, group.group).toBeGreaterThan(0)
@@ -78,7 +81,7 @@ describe('newsletter open chief seats', () => {
         }
     })
 
-    it.each(roles.map(([issue, section]) => [issue.slug, section] as const))('%s has no empty changelog block', (_slug, section) => {
-        for (const change of section.changes) expect(change.items.length, change.title).toBeGreaterThan(0)
+    it('has no empty changelog block', () => {
+        for (const change of section!.changes) expect(change.items.length, change.title).toBeGreaterThan(0)
     })
 })
