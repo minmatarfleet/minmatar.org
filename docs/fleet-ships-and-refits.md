@@ -12,8 +12,16 @@ commander's character through ESI so the MOTD can link them. This needs the
 token type (`eveonline/scopes.py`). The UI prompts the FC to add it when a
 character lacks it; the API rejects the create with a 400 until then.
 
+The same token type carries `esi-characters.read_contacts.v1` and
+`esi-characters.write_contacts.v1`, so an FC can read and set their own
+contacts to give temporary standings for a fleet. They were added in December
+2026 and are listed in `NOT_GATED_SCOPES`, so a Fleet Commander token from
+before still counts as one; the "Update ESI" task asks those FCs to log in
+again.
+
 **Deployment:** the EVE SSO application must be registered for
-`esi-fittings.write_fittings.v1`, otherwise the "Add Fleet Commander access"
+`esi-fittings.write_fittings.v1`, `esi-characters.read_contacts.v1` and
+`esi-characters.write_contacts.v1`, otherwise the "Add Fleet Commander access"
 login fails with `invalid_scope`.
 
 Saved fittings are named `MM#<fleet id> <label>` and are deleted when the
