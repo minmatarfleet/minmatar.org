@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { file_meta, file_problem, files_to_send, overall_percent, submission_body, upload_signature } from '@helpers/media_upload'
-import { media_status_color, parse_tags } from '@helpers/media'
+import { media_status_color, parse_tags, publishing_label_key } from '@helpers/media'
 
 const file = (name: string, type: string, bytes: number) => new File([new Uint8Array(bytes)], name, { type })
 
@@ -102,5 +102,14 @@ describe('media file checks', () => {
         expect(file_problem('screenshots', Array(11).fill(shot))).toBe('too_many')
         expect(file_problem('screenshots', [{ type: 'image/gif', size: mb }])).toBe('type')
         expect(file_problem('screenshots', [{ type: 'image/jpeg', size: 30 * mb + 1 }])).toBe('size')
+    })
+})
+
+describe('publishing label', () => {
+    test('each kind names its own platform', () => {
+        expect(publishing_label_key('video')).toBe('media.approvals.publishing')
+        expect(publishing_label_key('clip')).toBe('media.approvals.uploading_tiktok')
+        expect(publishing_label_key('screenshots')).toBe('media.approvals.posting_instagram')
+        expect(publishing_label_key('podcast')).toBe('media.approvals.publishing_other')
     })
 })

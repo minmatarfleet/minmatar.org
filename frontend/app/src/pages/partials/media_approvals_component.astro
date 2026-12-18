@@ -10,7 +10,7 @@ import type { ApprovalAction } from '@helpers/api.minmatar.org/publishing'
 import { destructive_confirm_attributes, confirm_attributes } from '@helpers/confirm_dialog'
 import { safe_href } from '@helpers/safe_html'
 import { escape_html } from '@helpers/string'
-import { media_status_color, parse_tags } from '@helpers/media'
+import { media_status_color, parse_tags, publishing_label_key } from '@helpers/media'
 import { format_date_short } from '@helpers/date'
 import type { PublishingApprovalItem } from '@dtypes/api.minmatar.org'
 
@@ -195,7 +195,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         }
 
                         {item.status === 'publishing' &&
-                            <p>{t(item.kind === 'clip' ? 'media.approvals.uploading_tiktok' : 'media.approvals.publishing').replace('{percent}', String(item.upload_percent))}</p>
+                            <p>{t(publishing_label_key(item.kind)).replace('{percent}', String(item.upload_percent))}</p>
                         }
 
                         {item.status === 'private' &&

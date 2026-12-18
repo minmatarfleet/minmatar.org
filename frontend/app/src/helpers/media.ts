@@ -12,3 +12,11 @@ export function media_status_color(status: string): TagColors {
 export function parse_tags(text: string): string[] {
     return text.split(/[\n,]/).map((tag) => tag.trim().replace(/^#/, '')).filter(Boolean)
 }
+
+/** The ui.ts key for a submission that is publishing: each kind goes to its own platform. */
+export function publishing_label_key(kind: string) {
+    if (kind === 'clip') return 'media.approvals.uploading_tiktok'
+    if (kind === 'video') return 'media.approvals.publishing'
+    if (kind === 'screenshots') return 'media.approvals.posting_instagram'
+    return 'media.approvals.publishing_other'
+}
