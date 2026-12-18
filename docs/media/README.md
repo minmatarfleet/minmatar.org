@@ -28,7 +28,7 @@ caption; the site makes one story with a channel for each platform that is linke
 share the file. Each channel gets its own spec check (`specs.check_video`, `check_clip`, `check_reel`), and the file is
 deleted only once no channel of the Short still needs it (`service.file_still_used`). It counts once against the daily
 limit. An agent drafts a Short as a story with three `draft_post` calls (kinds `video`, `clip` and `reel`) from the
-same link.
+same link, or from the same `upload_keys` when it sent the file itself with `start_upload`.
 
 A **Reel** (`SubmissionKind.REEL`) posts to Instagram as `media_type=REELS` from a signed link to the file, shared to
 the feed too. Instagram fetches it and the reconciler publishes it once the container is `FINISHED`.

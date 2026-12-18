@@ -40,7 +40,8 @@ A story is one piece of news told on each channel. `list_schedule` first: read t
 says what to change) and pick a time that doesn't crowd what is already going out.
 Then `draft_story` (title, where it came from, the Discord #news text, the
 proposed time) and one `draft_post` per channel with its `story_id`. A Short goes to all three: a `video`, a `clip`
-and a `reel` draft from the same vertical link. Instagram captions can't carry links: say "link
+and a `reel` draft from the same vertical link. Files you made yourself have no public link: `start_upload`,
+PUT each file to its link, then pass `upload_keys` instead of `media_urls`. Instagram captions can't carry links: say "link
 in bio" instead of "click the link".
 
 ## House style
