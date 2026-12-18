@@ -381,23 +381,42 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <h3 class="[ nl-h3 ]">{section.seats_title}</h3>
                     {section.seats_lede && <p set:html={section.seats_lede} />}
                 </Flexblock>
-                <div class="[ nl-seats ]">
-                    {section.tribes.map((tribe) =>
-                        <div class="[ nl-seats__tribe ]">
-                            <span class="[ nl-kicker ]">{tribe.name}</span>
-                            <ul>
-                                {tribe.groups.map((group) =>
-                                    <li>
-                                        <a class="[ nl-seats__group ]" href={resolve_href(group.href)}>{group.group}</a>
-                                        <span class="[ nl-seats__open ]">
-                                            {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
-                                        </span>
-                                    </li>
-                                )}
-                            </ul>
+                {section.tribes.some((tribe) => tribe.groups.some((group) => group.seats.length > 1)) &&
+                    <Flexblock gap="var(--space-xs)">
+                        <span class="[ nl-kicker ]">Both seats open</span>
+                        <div class="[ nl-seat-cards ]">
+                            {section.tribes.flatMap((tribe) => tribe.groups.filter((group) => group.seats.length > 1).map((group) =>
+                                <a class="[ nl-seat-card ]" href={resolve_href(group.href)}>
+                                    <span class="[ nl-seat-card__tribe ]">{tribe.name}</span>
+                                    <span class="[ nl-h3 ]">{group.group}</span>
+                                    <span class="[ nl-seats__open ]">
+                                        {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
+                                    </span>
+                                </a>
+                            ))}
                         </div>
-                    )}
-                </div>
+                    </Flexblock>
+                }
+                <Flexblock gap="var(--space-xs)">
+                    <span class="[ nl-kicker ]">One seat open</span>
+                    <div class="[ nl-seats ]">
+                        {section.tribes.filter((tribe) => tribe.groups.some((group) => group.seats.length === 1)).map((tribe) =>
+                            <div class="[ nl-seats__tribe ]">
+                                <span class="[ nl-seats__tribe-name ]">{tribe.name}</span>
+                                <ul>
+                                    {tribe.groups.filter((group) => group.seats.length === 1).map((group) =>
+                                        <li>
+                                            <a class="[ nl-seats__group ]" href={resolve_href(group.href)}>{group.group}</a>
+                                            <span class="[ nl-seats__open ]">
+                                                {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
+                                            </span>
+                                        </li>
+                                    )}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+                </Flexblock>
                 {section.callout &&
                     <p class="[ nl-callout ]"><span class="[ nl-callout__tag ]">{section.callout.tag}</span><span set:html={section.callout.text} /></p>
                 }
@@ -1092,10 +1111,52 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
-    /* Open chief seats, tribe by tribe */
+    /* Groups with both chief seats open: cards first, three across */
+    .nl-seat-cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-s);
+    }
+
+    .nl-seat-card {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        background: var(--component-background);
+        border-top: 3px solid var(--fleet-red);
+        color: var(--foreground);
+        text-decoration: none;
+        transition: border-color var(--fast-transition);
+
+        &:hover,
+        &:focus-visible {
+            border-top-color: var(--highlight);
+        }
+
+        .nl-seats__open {
+            justify-content: start;
+        }
+    }
+
+    .nl-seat-card__tribe,
+    .nl-seats__tribe-name {
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
+    @media (max-width: 40rem) {
+        .nl-seat-cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    /* Groups with one seat open, tribe by tribe */
     .nl-seats {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
         gap: var(--space-m) var(--space-l);
     }
 
