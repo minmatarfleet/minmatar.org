@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import NewsletterIssue from '@components/blocks/newsletter/NewsletterIssue.astro'
 import { YC128_12 } from '@/data/newsletter/yc128-12'
-import type { NewsletterIssue as Issue, NewsletterRolesSection } from '@/data/newsletter/types'
+import type { NewsletterFeaturesSection, NewsletterIssue as Issue, NewsletterRolesSection, NewsletterRollupSection } from '@/data/newsletter/types'
 
 const roles_section = (overrides: Partial<NewsletterRolesSection> = {}): NewsletterRolesSection => ({
     kind: 'roles',
@@ -64,5 +64,82 @@ describe('NewsletterIssue tribes section', () => {
         expect(blocks[0]).toContain('New tribe: Combat')
         expect(blocks[0]).toContain('Dreads → Combat')
         expect(blocks[1]).toContain('Fanfest → Pulse')
+    })
+})
+
+const rollup_section = (overrides: Partial<NewsletterRollupSection> = {}): NewsletterRollupSection => ({
+    kind: 'rollup',
+    id: 'fleets',
+    toc_label: 'Fleets',
+    kicker: 'On grid',
+    title: 'December so far',
+    stats: [],
+    nights_title: 'Biggest nights',
+    nights: [],
+    fcs_title: 'The FCs who took us out',
+    ...overrides,
+})
+
+const fc = (character_id: number, character_name: string) => ({ character_id, character_name, fleets: 1, first_fleets: false })
+
+const group_titles = (html: string): string[] => [...html.matchAll(/class="\[ nl-fc-group__title \]"[^>]*>([^<]*)</g)].map((match) => match[1])
+
+describe('NewsletterIssue FC list', () => {
+    it('lists the FCs under one heading per kind of fleet', async () => {
+        const section = rollup_section({
+            fc_groups: [
+                { title: 'Strategic fleets', fcs: [fc(1, 'Alpha FC')] },
+                { title: 'Supply fleets', fcs: [fc(2, 'Bravo FC')] },
+            ],
+        })
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [section] })
+        expect(group_titles(html)).toEqual(['Strategic fleets', 'Supply fleets'])
+        expect(html.indexOf('Alpha FC')).toBeLessThan(html.indexOf('Supply fleets'))
+        expect(html.indexOf('Bravo FC')).toBeGreaterThan(html.indexOf('Supply fleets'))
+    })
+
+    it('leaves out a kind of fleet nobody led', async () => {
+        const section = rollup_section({
+            fc_groups: [
+                { title: 'Strategic fleets', fcs: [fc(1, 'Alpha FC')] },
+                { title: 'Supply fleets', fcs: [] },
+            ],
+        })
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [section] })
+        expect(group_titles(html)).toEqual(['Strategic fleets'])
+    })
+
+    it('keeps a plain FC list without headings', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [rollup_section({ fcs: [fc(1, 'Alpha FC')] })] })
+        expect(group_titles(html)).toEqual([])
+        expect(html).toContain('Alpha FC')
+    })
+})
+
+describe('NewsletterIssue features section', () => {
+    const features: NewsletterFeaturesSection = {
+        kind: 'features',
+        id: 'features',
+        toc_label: 'Features',
+        kicker: 'Features',
+        title: 'New on the site',
+        blocks: [
+            { kicker: 'Fleets', title: 'Voice', items: [{ title: 'Sign in', text: 'No password.' }], cta: { links: [{ label: 'Set up voice', href: '/voice/' }] } },
+            { kicker: 'Also new', title: 'Small things', items: [{ title: 'Tasks', text: 'One list.' }, { title: 'Mentors', text: 'Book a class.' }] },
+        ],
+    }
+
+    it('keeps every feature inside one section, one panel each with its own heading', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [features] })
+        expect(html.match(/<section /g)).toHaveLength(1)
+        expect(html.match(/class="\[ nl-panel nl-feature-block \]"/g)).toHaveLength(2)
+        expect([...html.matchAll(/<h3 class="\[ nl-h3 \]"[^>]*>([^<]*)</g)].map((match) => match[1])).toEqual(['Voice', 'Small things'])
+        expect(html).toContain('href="/voice/"')
+    })
+
+    it('lists the features in the table of contents once, as one entry', async () => {
+        const html = await render({ ...YC128_12, lead_video: undefined, sections: [features] })
+        expect(html.match(/href="#features"/g)).toHaveLength(1)
+        expect(html).not.toContain('href="#voice"')
     })
 })

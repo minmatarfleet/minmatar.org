@@ -59,7 +59,38 @@ describe('newsletter issue content', () => {
         for (const issue of ISSUES) {
             for (const section of issue.sections) {
                 if (section.kind === 'hits') expect(section.items.length % 2 === 0 || section.items.length === 3, `${issue.slug} ${section.id}`).toBe(true)
+                if (section.kind === 'features') {
+                    for (const block of section.blocks) expect(block.items.length % 2 === 0 || block.items.length === 3, `${issue.slug} ${block.title}`).toBe(true)
+                }
             }
+        }
+    })
+})
+
+describe('newsletter December features', () => {
+    it('puts every new feature in one Features section, after the tribes', () => {
+        const kinds = YC128_12.sections.map((section) => section.kind)
+        expect(kinds.filter((kind) => kind === 'features')).toHaveLength(1)
+        expect(kinds).not.toContain('hits')
+        const features = YC128_12.sections.find((section) => section.kind === 'features')
+        if (features?.kind !== 'features') throw new Error('December has no features section')
+        expect(features.blocks.map((block) => block.title)).toEqual(['Fleets moved to our own Mumble', 'See enemy capitals before you undock', 'Small things that save you time'])
+        expect(kinds.indexOf('features')).toBe(kinds.indexOf('roles') + 1)
+    })
+})
+
+describe('newsletter December FCs', () => {
+    const rollup = YC128_12.sections.find((section) => section.kind === 'rollup')
+
+    it('groups the December FCs by strategic, non-strategic and tribe fleets, adding up to the fleets flown', () => {
+        if (rollup?.kind !== 'rollup') throw new Error('December has no fleets section')
+        const groups = rollup.fc_groups ?? []
+        expect(groups.map((group) => group.title)).toEqual(['Strategic fleets', 'Non-strategic fleets', 'Supply fleets'])
+        const led = groups.flatMap((group) => group.fcs).reduce((sum, fc) => sum + fc.fleets, 0)
+        expect(String(led)).toBe(rollup.stats[0]?.value)
+        for (const group of groups) {
+            const names = group.fcs.map((fc) => fc.character_name)
+            expect(new Set(names).size, group.title).toBe(names.length)
         }
     })
 })
