@@ -285,8 +285,4 @@ class SecondReviewTests(PublishingTestMixin, TestCase):
         self.assertEqual(check.call_count, 2)
 
     def test_link_words_in_a_reel_caption_are_flagged(self):
-        from publishing import (
-            stories,
-        )  # pylint: disable=import-outside-toplevel
-
         self.assertTrue(stories.copy_warnings("reel", "Click the link below"))
