@@ -48,10 +48,10 @@ export const YC128_12: NewsletterIssue = {
             figures: [
                 {
                     src: `${IMG}/campaign.webp`,
-                    width: 1440,
-                    height: 760,
-                    alt: 'The Second Providence War campaign Overview: destruction, recent structure kills and active pilots for each side.',
-                    caption: 'Every kill from the start date, counted the same way for both sides.',
+                    width: 1016,
+                    height: 536,
+                    alt: 'Minmatar Fleet battleships firing in a Providence nebula, from the war declaration cinematic.',
+                    caption: 'From the war declaration cinematic by Dereekb.',
                     wide: true,
                 },
             ],
@@ -135,22 +135,12 @@ export const YC128_12: NewsletterIssue = {
             cta: { links: [{ label: 'Set up voice', href: '/voice/' }] },
         },
         {
-            kind: 'feature',
+            kind: 'hits',
             id: 'intel',
-            layout: 'split',
             toc_label: 'Intel',
             kicker: 'For FCs',
             title: 'See enemy capitals before you undock',
-            figures: [
-                {
-                    src: `${IMG}/capital-intel.webp`,
-                    width: 1170,
-                    height: 700,
-                    alt: 'Capital intel: enemy capitals and where they were last seen.',
-                    caption: 'The capital list FCs check before a fight.',
-                },
-            ],
-            list: [
+            items: [
                 { title: 'Capital intel', text: 'Where enemy capitals were last seen.' },
                 { title: 'Intel tasks', text: 'Ask Recon scouts to go and look.' },
                 { title: 'D-scan sharing', text: 'Paste a d-scan at /dscan, share the link.' },
