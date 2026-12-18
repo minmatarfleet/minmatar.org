@@ -68,6 +68,7 @@ class MediaToolTests(PublishingTestMixin, TestCase):
                 "draft_post",
                 "draft_story",
                 "list_schedule",
+                "start_upload",
             },
         )
 
@@ -381,3 +382,165 @@ class StoryToolTests(MediaToolReadAndRefusalTests):
         out = self._result("list_schedule")["structuredContent"]
         self.assertEqual(out["sent_back"][0]["note"], "Lead with the timer")
         self.assertEqual(out["scheduled"], [])
+
+
+class AgentUploadTests(MediaToolReadAndRefusalTests):
+    """start_upload, then draft_post from upload_keys: an agent's own files
+    take the members' presigned-PUT route (no public link needed)."""
+
+    def setUp(self):
+        super().setUp()
+        self.link(Platform.TIKTOK, account_id="tt")
+
+    def _start(self, *files):
+        return self._result("start_upload", files=list(files))
+
+    def test_start_upload_gives_a_put_link_in_the_keys_own_folder(self):
+        result = self._start({"content_type": "video/mp4", "size": 9_000_000})
+        self.assertFalse(result["isError"], result)
+        upload = result["structuredContent"]["uploads"][0]
+        self.assertTrue(
+            upload["upload_key"].startswith(f"agent/k{self.key.pk}/")
+        )
+        self.assertTrue(upload["upload_key"].endswith(".mp4"))
+        self.assertIn("put&type=video/mp4&size=9000000", upload["put_url"])
+        self.assertFalse(Submission.objects.filter(source="agent").exists())
+
+    def test_start_upload_refuses_other_types_and_sizes(self):
+        self.assertIn(
+            "content_type",
+            self._refused(
+                "start_upload",
+                files=[{"content_type": "image/gif", "size": 10}],
+            ),
+        )
+        self.assertIn(
+            "30 MB",
+            self._refused(
+                "start_upload",
+                files=[{"content_type": "image/png", "size": 31 * 1024**2}],
+            ),
+        )
+        self.assertIn("1 to 10", self._refused("start_upload", files=[]))
+
+    def test_a_short_from_one_upload_checks_all_three_channels(self):
+        key = self._start({"content_type": "video/mp4", "size": 4})[
+            "structuredContent"
+        ]["uploads"][0]["upload_key"]
+        self.bucket.objects[key] = b"mp4!"
+        story_id = self._result("draft_story", title="Schedule")[
+            "structuredContent"
+        ]["story_id"]
+        with mock.patch(
+            "publishing.tasks.check_submission.apply_async"
+        ) as check, self.captureOnCommitCallbacks(execute=True):
+            for kind in ("video", "clip", "reel"):
+                posted = self._result(
+                    "draft_post",
+                    kind=kind,
+                    upload_keys=[key],
+                    credit_name="Minmatar Fleet",
+                    title="We're now on a schedule",
+                    summary="What's coming",
+                    caption="What's coming",
+                    music="eve",
+                    story_id=story_id,
+                )
+                self.assertFalse(posted["isError"], posted)
+        drafts = Submission.objects.filter(story_id=story_id)
+        self.assertEqual(drafts.count(), 3)
+        for draft in drafts:
+            self.assertEqual(draft.object_key, key)
+            self.assertEqual(draft.content_type, "video/mp4")
+            self.assertEqual(draft.size_bytes, 4)
+            self.assertEqual(draft.status, SubmissionStatus.CHECKING)
+            self.assertEqual(draft.source_urls, [])
+        self.assertEqual(check.call_count, 3)
+
+    def test_screenshots_from_uploads_keep_their_order(self):
+        keys = [
+            u["upload_key"]
+            for u in self._start(
+                {"content_type": "image/png", "size": 3},
+                {"content_type": "image/jpeg", "size": 3},
+            )["structuredContent"]["uploads"]
+        ]
+        for key in keys:
+            self.bucket.objects[key] = b"img"
+        with mock.patch("publishing.tasks.check_submission.apply_async"):
+            posted = self._result(
+                "draft_post",
+                kind="screenshots",
+                upload_keys=keys,
+                credit_name="Pilot",
+                caption="Slides",
+            )
+        self.assertFalse(posted["isError"], posted)
+        draft = Submission.objects.get(source="agent")
+        self.assertEqual(
+            [i.original_key for i in draft.images.order_by("position")], keys
+        )
+        self.assertEqual(draft.images.first().content_type, "image/png")
+
+    def test_draft_post_refuses_missing_foreign_and_mixed_uploads(self):
+        key = self._start({"content_type": "video/mp4", "size": 4})[
+            "structuredContent"
+        ]["uploads"][0]["upload_key"]
+        base = {"kind": "clip", "credit_name": "P", "caption": "c"}
+        self.assertIn(
+            "isn't in the bucket",
+            self._refused("draft_post", upload_keys=[key], **base),
+        )
+        self.bucket.objects["agent/k999/x.mp4"] = b"mp4!"
+        self.assertIn(
+            "Not one of your uploads",
+            self._refused(
+                "draft_post", upload_keys=["agent/k999/x.mp4"], **base
+            ),
+        )
+        self.bucket.objects[key] = b"mp4!"
+        self.assertIn(
+            "not both",
+            self._refused(
+                "draft_post",
+                upload_keys=[key],
+                media_urls=["https://cdn.example/1.mp4"],
+                **base,
+            ),
+        )
+        self.assertIn("not both", self._refused("draft_post", **base))
+        png = self._start({"content_type": "image/png", "size": 3})[
+            "structuredContent"
+        ]["uploads"][0]["upload_key"]
+        self.bucket.objects[png] = b"img"
+        self.assertIn(
+            "MP4 or MOV",
+            self._refused("draft_post", upload_keys=[png], **base),
+        )
+        self.assertFalse(Submission.objects.filter(source="agent").exists())
+
+    def test_a_screenshot_upload_can_be_in_one_open_draft_only(self):
+        key = self._start({"content_type": "image/png", "size": 3})[
+            "structuredContent"
+        ]["uploads"][0]["upload_key"]
+        self.bucket.objects[key] = b"img"
+        base = {"kind": "screenshots", "credit_name": "P", "caption": "c"}
+        self.assertIn(
+            "named once",
+            self._refused("draft_post", upload_keys=[key, key], **base),
+        )
+        with mock.patch("publishing.tasks.check_submission.apply_async"):
+            first = self._result("draft_post", upload_keys=[key], **base)
+        self.assertFalse(first["isError"], first)
+        self.assertIn(
+            "already in another draft",
+            self._refused("draft_post", upload_keys=[key], **base),
+        )
+
+    def test_start_upload_refuses_when_the_bucket_isnt_set_up(self):
+        with mock.patch("publishing.storage.configured", return_value=False):
+            text = self._refused(
+                "start_upload",
+                files=[{"content_type": "image/png", "size": 3}],
+            )
+        self.assertIn("isn't set up", text)

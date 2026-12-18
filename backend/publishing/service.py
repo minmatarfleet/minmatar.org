@@ -408,6 +408,84 @@ def check_source_url(url: str) -> str:
     return url
 
 
+def agent_upload_prefix(*, user: User | None = None, agent_key=None) -> str:
+    """Where an agent's own uploads go: one folder per pilot or key, so a
+    draft can only name files its caller sent."""
+    owner = f"u{user.pk}" if user else f"k{agent_key.pk}"
+    return f"agent/{owner}/"
+
+
+def start_agent_upload(
+    files: list[dict], *, user: User | None = None, agent_key=None
+) -> list[UploadTarget]:
+    """Presigned PUTs for files an agent made itself, the same links the
+    browser gets for a member's upload. Nothing is queued until draft_post
+    names the keys; a key no draft uses is swept after 30 days."""
+    s = specs.spec()
+    if not isinstance(files, list) or not 1 <= len(files) <= s["images_max"]:
+        raise SubmissionError("files lists 1 to 10 files")
+    if not storage.configured():
+        raise SubmissionError("Publishing storage isn't set up yet", 503)
+    prefix = agent_upload_prefix(user=user, agent_key=agent_key)
+    bucket = storage.storage()
+    targets = []
+    for f in files:
+        content_type = (f or {}).get("content_type")
+        size = (f or {}).get("size")
+        if content_type in specs.VIDEO_TYPES:
+            extension = specs.VIDEO_TYPES[content_type]
+            limit, words = s["video_max_bytes"], "5 GB"
+        elif content_type in specs.IMAGE_TYPES:
+            extension = specs.IMAGE_TYPES[content_type]
+            limit, words = s["image_max_bytes"], "30 MB"
+        else:
+            raise SubmissionError(
+                "content_type must be video/mp4, video/quicktime, image/png "
+                "or image/jpeg"
+            )
+        if not isinstance(size, int) or not 0 < size <= limit:
+            raise SubmissionError(f"size must be 1 byte to {words}")
+        key = storage.new_key(prefix.rstrip("/"), extension)
+        targets.append(
+            UploadTarget(
+                key,
+                bucket.presign_put(key, content_type, size),
+                content_type,
+                size,
+            )
+        )
+    return targets
+
+
+def _uploaded(keys: list[str], *, user, agent_key) -> list[tuple]:
+    """(key, content type, size) for each of the caller's uploaded keys."""
+    prefix = agent_upload_prefix(user=user, agent_key=agent_key)
+    types = {
+        v: k for k, v in {**specs.VIDEO_TYPES, **specs.IMAGE_TYPES}.items()
+    }
+    if len(set(keys)) != len(keys):
+        raise SubmissionError("Each upload_key can be named once")
+    bucket = storage.storage() if keys else None
+    found = []
+    for key in keys:
+        extension = key.rsplit(".", 1)[-1]
+        if not key.startswith(prefix) or ".." in key or extension not in types:
+            raise SubmissionError(f"Not one of your uploads: {key[:100]}", 404)
+        try:
+            size = bucket.size(key)
+        except storage.StorageError as e:
+            raise SubmissionError(
+                f"Couldn't read {key[:100]}: {e}", 503
+            ) from e
+        if not size:
+            raise SubmissionError(
+                f"{key[:100]} isn't in the bucket yet: PUT the file to its "
+                "upload link first"
+            )
+        found.append((key, types[extension], size))
+    return found
+
+
 @transaction.atomic
 def create_agent_draft(
     kind: str,
@@ -418,22 +496,29 @@ def create_agent_draft(
     agent_key=None,
     story_id: int | None = None,
     scheduled_for=None,
+    upload_keys: list[str] | None = None,
 ) -> Submission:
-    """An agent's draft post. The media is fetched into the bucket by a
-    task, checked like a member's, and waits for an approver. With
-    `story_id` it is one channel's version of that story."""
+    """An agent's draft post, checked like a member's, that waits for an
+    approver. The media is either public links a task fetches into the
+    bucket, or `upload_keys` the agent already PUT there (start_upload).
+    With `story_id` it is one channel's version of that story."""
     if kind not in SubmissionKind.values:
         raise SubmissionError("kind must be video, clip, reel or screenshots")
     closed = open_for(kind)
     if closed:
         raise SubmissionError(f"Submissions are closed: {closed}", 503)
-    count = len(media_urls or [])
+    media_urls = list(media_urls or [])
+    upload_keys = list(upload_keys or [])
+    if bool(media_urls) == bool(upload_keys):
+        raise SubmissionError("Give media_urls or upload_keys, not both")
+    count = len(media_urls or upload_keys)
     if kind in MOVING_KINDS and count != 1:
-        raise SubmissionError(f"A {kind} draft takes one media_url")
+        raise SubmissionError(f"A {kind} draft takes one file")
     if kind == SubmissionKind.SCREENSHOTS and not 1 <= count <= 10:
-        raise SubmissionError("A screenshot draft takes 1 to 10 media_urls")
+        raise SubmissionError("A screenshot draft takes 1 to 10 files")
     for url in media_urls:
         check_source_url(url)
+    uploads = _uploaded(upload_keys, user=user, agent_key=agent_key)
     if not (details.get("credit_name") or "").strip():
         raise SubmissionError("credit_name is required (who made it)")
     _check_details(kind, details)
@@ -462,14 +547,45 @@ def create_agent_draft(
         story=story,
         submitter=user,
         agent_key=agent_key,
-        source_urls=list(media_urls),
+        source_urls=media_urls,
         scheduled_for=scheduled_for,
     )
+    if uploads:
+        _attach_uploads(submission, uploads)
+        _start_check(submission)
+        return submission
     # pylint: disable=import-outside-toplevel
     from publishing.tasks import fetch_agent_media
 
     on_commit_enqueue(fetch_agent_media, (submission.pk,))
     return submission
+
+
+def _attach_uploads(submission: Submission, uploads: list[tuple]) -> None:
+    if submission.kind in MOVING_KINDS:
+        key, content_type, size = uploads[0]
+        if content_type not in specs.VIDEO_TYPES:
+            raise SubmissionError(f"A {submission.kind} needs an MP4 or MOV")
+        Submission.objects.filter(pk=submission.pk).update(
+            object_key=key, content_type=content_type, size_bytes=size
+        )
+        return
+    for position, (key, content_type, size) in enumerate(uploads):
+        if content_type not in specs.IMAGE_TYPES:
+            raise SubmissionError("Screenshots must be PNG or JPEG")
+        # Only a Short's channels share a file (file_still_used); a
+        # screenshot is deleted with its post, so it can't be in two.
+        if SubmissionImage.objects.filter(
+            original_key=key, submission__status__in=OPEN_STATUSES
+        ).exists():
+            raise SubmissionError(f"{key[:100]} is already in another draft")
+        SubmissionImage.objects.create(
+            submission=submission,
+            position=position,
+            original_key=key,
+            content_type=content_type,
+            size_bytes=size,
+        )
 
 
 def _agent_story(story_id: int, kind: str, *, user, agent_key) -> Story:
