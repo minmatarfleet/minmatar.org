@@ -86,59 +86,61 @@ import LockIcon from '@components/icons/LockIcon.astro'
                         </div>
                     </header>
 
-                    {!done &&
-                        <ul class="[ token-fix__list ]">
-                            {(to_fix ?? []).map((pilot) => {
-                                const expired = pilot.token_status === 'SUSPENDED'
-                                return (
-                                    <li class="[ token-fix__row ]" data-character-id={pilot.character_id}>
-                                        <img class="[ token-fix__portrait ]" src={get_player_icon(pilot.character_id, 64)} alt="" width="48" height="48" />
-                                        <div class="[ token-fix__text ]">
-                                            <div class="[ token-fix__name ]">
-                                                <b>{pilot.character_name}</b>
-                                                {pilot.is_primary && <Tag text={t('account.main_tag')} variant="outline" color="fleet-yellow" />}
-                                                {expired
-                                                    ? <Tag text={t('token_fix.expired')} />
-                                                    : <Tag text={t('token_fix.outdated')} variant="outline" />}
+                    <div class="[ token-fix__body ]">
+                        {!done &&
+                            <ul class="[ token-fix__list ]">
+                                {(to_fix ?? []).map((pilot) => {
+                                    const expired = pilot.token_status === 'SUSPENDED'
+                                    return (
+                                        <li class="[ token-fix__row ]" data-character-id={pilot.character_id}>
+                                            <img class="[ token-fix__portrait ]" src={get_player_icon(pilot.character_id, 64)} alt="" width="48" height="48" />
+                                            <div class="[ token-fix__text ]">
+                                                <div class="[ token-fix__name ]">
+                                                    <b>{pilot.character_name}</b>
+                                                    {pilot.is_primary && <Tag text={t('account.main_tag')} variant="outline" color="fleet-yellow" />}
+                                                    {expired
+                                                        ? <Tag text={t('token_fix.expired')} />
+                                                        : <Tag text={t('token_fix.outdated')} variant="outline" />}
+                                                </div>
+                                                <small>{expired ? t('token_fix.expired_hint') : t('token_fix.outdated_hint')}</small>
                                             </div>
-                                            <small>{expired ? t('token_fix.expired_hint') : t('token_fix.outdated_hint')}</small>
-                                        </div>
-                                        <Button
-                                            variant="primary"
-                                            size="sm"
-                                            href={fix_url(pilot.character_id)}
-                                            aria-label={t('token_fix.fix_label').replace('~NAME', pilot.character_name)}
-                                        >
-                                            {t('token_fix.fix')}
-                                        </Button>
-                                    </li>
-                                )
-                            })}
-                        </ul>
-                    }
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                href={fix_url(pilot.character_id)}
+                                                aria-label={t('token_fix.fix_label').replace('~NAME', pilot.character_name)}
+                                            >
+                                                {t('token_fix.fix')}
+                                            </Button>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
+                        }
 
-                    <aside
-                        class="[ token-fix__tfa ]"
-                        aria-labelledby="token-fix-tfa-title"
-                        x-data="{ has_2fa: $persist(false).as('token_fix_has_2fa') }"
-                        x-show="!has_2fa"
-                    >
-                        <div class="[ token-fix__tfa-head ]">
-                            <span class="[ token-fix__lock ]"><LockIcon size={20} /></span>
-                            <h3 id="token-fix-tfa-title">{t('token_fix.tfa_title')}</h3>
-                        </div>
-                        <p>{t('token_fix.tfa_body')}</p>
-                        <ol>
-                            <li>{t('token_fix.tfa_step_1')}</li>
-                            <li>{t('token_fix.tfa_step_2')}</li>
-                            <li>{t('token_fix.tfa_step_3')}</li>
-                        </ol>
-                        <small>{t('token_fix.tfa_warning')}</small>
-                        <div class="[ token-fix__tfa-actions ]">
-                            <Button href={TFA_GUIDE_URL} size="sm" new_tab={true}>{t('token_fix.tfa_link')}</Button>
-                            <RadioCheckInput type="checkbox" label={t('token_fix.tfa_done')} x-model="has_2fa" />
-                        </div>
-                    </aside>
+                        <aside
+                            class="[ token-fix__tfa ]"
+                            aria-labelledby="token-fix-tfa-title"
+                            x-data="{ has_2fa: $persist(false).as('token_fix_has_2fa') }"
+                            x-show="!has_2fa"
+                        >
+                            <div class="[ token-fix__tfa-head ]">
+                                <span class="[ token-fix__lock ]"><LockIcon size={20} /></span>
+                                <h3 id="token-fix-tfa-title">{t('token_fix.tfa_title')}</h3>
+                            </div>
+                            <p>{t('token_fix.tfa_body')}</p>
+                            <ol>
+                                <li>{t('token_fix.tfa_step_1')}</li>
+                                <li>{t('token_fix.tfa_step_2')}</li>
+                                <li>{t('token_fix.tfa_step_3')}</li>
+                            </ol>
+                            <small>{t('token_fix.tfa_warning')}</small>
+                            <div class="[ token-fix__tfa-actions ]">
+                                <Button href={TFA_GUIDE_URL} size="sm" new_tab={true}>{t('token_fix.tfa_link')}</Button>
+                                <RadioCheckInput type="checkbox" label={t('token_fix.tfa_done')} x-model="has_2fa" />
+                            </div>
+                        </aside>
+                    </div>
 
                     <footer class="[ token-fix__foot ]">
                         <StylessButton class="[ token-fix__later ]" persistent-modal-action="cancel">
@@ -153,19 +155,37 @@ import LockIcon from '@components/icons/LockIcon.astro'
 }
 
 <style lang="scss">
-    // The shared persistent modal doesn't scroll, and this one is taller than a phone: it scrolls itself.
+    // The persistent modal is thin (no padding) and doesn't scroll. The dialog keeps
+    // one height however many characters there are: the heading and the button stay
+    // put and the list and the 2FA tip scroll between them.
     :global(.token-fix) {
         display: flex;
         flex-direction: column;
+        gap: var(--space-s);
+        block-size: min(40rem, calc(100dvh - var(--space-3xl)));
+        padding: var(--space-s);
+        color: var(--foreground);
+    }
+
+    :global(.token-fix[data-token-fix='done']) {
+        block-size: auto;
+    }
+
+    :global(.token-fix__body) {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
         gap: var(--space-m);
-        max-height: calc(100dvh - var(--space-2xl));
+        min-block-size: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
-        color: var(--foreground);
+        scrollbar-gutter: stable;
+        padding-inline-end: var(--space-2xs);
     }
 
     :global(.token-fix__head) {
         display: flex;
+        flex: none;
         align-items: center;
         gap: var(--space-s);
         padding-inline-end: var(--space-l);
@@ -283,7 +303,10 @@ import LockIcon from '@components/icons/LockIcon.astro'
 
     :global(.token-fix__foot) {
         display: flex;
+        flex: none;
         justify-content: flex-end;
+        padding-block-start: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color-hover);
     }
 
     :global(.token-fix__later) {
