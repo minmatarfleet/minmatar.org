@@ -6,11 +6,14 @@ from industry.endpoints.orders.schemas import (
     AssignmentResponse,
     BlueprintCoordinatorEveTypeResponse,
     BlueprintCoordinatorResponse,
+    OrderFitContentResponse,
+    OrderFittingResponse,
     OrderItemResponse,
     OrderLpStockpileContactResponse,
     OrderLpStockpileResponse,
 )
 from industry.helpers.order_assignments import self_assign_window_ends_at
+from industry.helpers.order_fits import line_fitting
 from industry.helpers.order_lp_stockpiles import (
     OrderLpStockpile,
     resolve_order_lp_stockpiles,
@@ -68,6 +71,28 @@ def order_item_to_response(
             item, profit_by_type
         ),
         assignments=[assignment_to_response(a) for a in assignments],
+        fitting=order_fitting_response(item),
+    )
+
+
+def order_fitting_response(item) -> OrderFittingResponse | None:
+    """The fitting a line includes, or None when the box is not ticked."""
+    fitting = line_fitting(item)
+    if fitting is None:
+        return None
+    return OrderFittingResponse(
+        fit_name=fitting.fit_name,
+        eft=fitting.eft,
+        volume_m3=fitting.volume_m3,
+        contents=[
+            OrderFitContentResponse(
+                eve_type_id=row.type_id,
+                eve_type_name=row.name,
+                quantity=row.quantity,
+                group=row.group,
+            )
+            for row in fitting.contents
+        ],
     )
 
 

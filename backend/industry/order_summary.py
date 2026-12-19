@@ -17,6 +17,7 @@ from industry.helpers.discord_summary_display import (
     order_location_short_label,
     pluralize_eve_group_name,
 )
+from industry.helpers.order_fits import order_line_label
 from industry.helpers.order_profit_breakdown import (
     stored_order_total_profit,
     stored_profit_per_unit_by_type,
@@ -110,7 +111,7 @@ def get_unassigned_order_items() -> list[UnassignedOrderItemLine]:
                 UnassignedOrderItemLine(
                     public_short_code=order.public_short_code,
                     location_label=order_location_short_label(order),
-                    eve_type_name=item.eve_type.name,
+                    eve_type_name=order_line_label(item),
                     unassigned_quantity=unassigned,
                     profit_isk=profit,
                 )

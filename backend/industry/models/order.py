@@ -163,10 +163,21 @@ class IndustryOrderItem(models.Model):
         blank=True,
         help_text="Target unit price (ISK) for this line; shown on the public order list.",
     )
+    # "Fitting included" (#3557): the line is still its hull, and the builder
+    # also delivers each hull fitted with this EFT block. Blank otherwise.
+    fit_eft = models.TextField(
+        blank=True,
+        default="",
+        help_text="EFT block of the fitting the builder delivers with each hull.",
+    )
 
     class Meta:
         ordering = ["id"]
         unique_together = [["order", "eve_type"]]
+
+    @property
+    def fitting_included(self) -> bool:
+        return bool(self.fit_eft)
 
     def __str__(self):
         return f"{self.order}: {self.eve_type.name} x{self.quantity}"

@@ -42,6 +42,7 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import TextGroup from '@components/blocks/TextGroup.astro';
 import ItemBadge from '@components/blocks/ItemBadge.astro'
+import OrderFitting from '@components/blocks/OrderFitting.astro'
 import Input from '@components/blocks/Input.astro'
 import DeliveryButton from '@components/blocks/DeliveryButton.astro';
 ---
@@ -145,6 +146,15 @@ import DeliveryButton from '@components/blocks/DeliveryButton.astro';
                     />
                 </FlexInline>
             </VerticalCenter>
+
+            {item.fitting &&
+                <OrderFitting
+                    id={`order-fitting-eft-contract-${item.id}`}
+                    hull_name={item.eve_type_name}
+                    fitting={item.fitting}
+                    hulls={assignment.quantity}
+                />
+            }
         </Flexblock>
     </ComponentBlock>
 

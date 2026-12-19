@@ -68,6 +68,7 @@ import FixedFluid from '@components/compositions/FixedFluid.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import ItemBadge from '@components/blocks/ItemBadge.astro';
+import OrderFitting from '@components/blocks/OrderFitting.astro';
 import Tag from '@components/blocks/Tag.astro';
 import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 import TippyDelivery from '@components/blocks/TippyDelivery.astro';
@@ -114,7 +115,7 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
         const progress_color = completion >= 50 ? '--security-status-point-6' :
                        completion >= 10 && completion < 50 ? '--security-status-point-4':
                        '--fleet-red'
-        return (
+        return (<>
             <FixedFluid
                 width='350px'
                 class="[ production-drilldown-item ][ w-full items-center! ]"
@@ -126,6 +127,9 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
                         size={32}
                         centered={true}
                     >
+                        {item.fitting &&
+                            <small class="[ block text-highlight ]">{t('industry.orders.fitting_included')}</small>
+                        }
                         <small>{t('claimed')} <span class="[ text-highlight ]">{number_thousand_separator(item.quantity - item.unassigned_quantity)}</span> / {number_thousand_separator(item.quantity)}</small>
                     </ItemBadge>
                 </div>
@@ -303,7 +307,17 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
                     </div>
                 </FlexInline>
             </FixedFluid>
-        )
+            {/* Only a pilot who has claimed ships gets the Jita fitting order, for their own ships. */}
+            {item.fitting &&
+                <OrderFitting
+                    id={`order-fitting-eft-${order_id}-${item.id}`}
+                    hull_name={item.eve_type_name}
+                    fitting={item.fitting}
+                    hulls={user_assignment?.quantity ?? item.quantity}
+                    jita_order={Boolean(user_assignment)}
+                />
+            }
+        </>)
     })}
 </Flexblock>
 

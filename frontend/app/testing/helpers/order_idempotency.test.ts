@@ -40,3 +40,12 @@ test("a different quantity in the same minute gets a new key", () => {
   const changed = { ...ORDER, items: [{ eve_type_id: 644, quantity: 3 }, ORDER.items[1]] };
   expect(order_idempotency_key(changed, now)).not.toBe(order_idempotency_key(ORDER, now));
 });
+
+test("ticking Fitting included in the same minute gets a new key", () => {
+  const now = new Date("2026-12-07T12:00:05Z");
+  const fitted = {
+    ...ORDER,
+    items: [{ eve_type_id: 644, quantity: 2, fit_eft: "[Hurricane, Brawler]" }, ORDER.items[1]],
+  };
+  expect(order_idempotency_key(fitted, now)).not.toBe(order_idempotency_key(ORDER, now));
+});
