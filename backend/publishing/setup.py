@@ -153,10 +153,17 @@ def steps() -> list[dict]:
     ]
     tiktok_prereqs = [
         "TikTok for Developers: an app with Login Kit and the Content Posting "
-        "API, scopes user.info.basic and video.upload, approved by TikTok.",
+        "API, scopes user.info.basic, video.upload and video.publish (Direct "
+        "Post on), approved by TikTok. Posts are private until TikTok's "
+        "Direct Post audit passes.",
         f"Add {tiktok.redirect_url()} as the Login Kit redirect URI.",
         "Production: set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET"
-        + (" (set)." if tiktok.configured() else " (not set yet)."),
+        + (
+            " (set, but a sandbox key: clips never reach the account; use "
+            "the production app's keys and connect again)."
+            if tiktok.sandbox()
+            else " (set)." if tiktok.configured() else " (not set yet)."
+        ),
     ]
     official = _official_youtube_channel()
     discord_detail = (

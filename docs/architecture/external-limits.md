@@ -83,8 +83,9 @@ Rules:
   `refresh_instagram_token` checks it weekly (one call) and warns 14 days before any end date. A Reel (`media_type`
   `REELS`, from a signed link to the file) is one post: Instagram fetches the video itself (at most 300 MB, 15 minutes,
   1920 px wide, AAC audio), and the reconciler publishes the container once its `status_code` is `FINISHED`.
-- **TikTok Content Posting API** (draft uploads, scope `video.upload`, needs TikTok's app review but not the
-  direct-post audit): at most 5 unposted drafts per account in any 24 hours (`spam_risk_too_many_pending_share`; the
+- **TikTok Content Posting API** (draft uploads, scope `video.upload`, need TikTok's app review; direct posts, scope
+  `video.publish`, are private until TikTok's Direct Post audit, and the creator info query allows 20 calls a minute per
+  token, one per clip; a daily post cap (`spam_risk_too_many_posts`) waits like the draft cap): at most 5 unposted drafts per account in any 24 hours (`spam_risk_too_many_pending_share`; the
   upload waits and the reconciler tries again), 6 upload starts and 30 status checks a minute per token. Chunks are 5
   to 64 MB (the last up to 128 MB) and the upload address lasts an hour; the site sends 20 MB chunks of a clip of at
   most 500 MB in one run, and checks status once per clip every 10 minutes. Access tokens last hours and refresh

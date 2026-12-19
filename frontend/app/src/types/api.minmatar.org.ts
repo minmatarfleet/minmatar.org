@@ -3200,6 +3200,7 @@ export type PublishingStory = ApiResponse<'StoryOut'>
 export type PublishingStoryChannel = ApiResponse<'StoryChannelOut'>
 export type PublishingStoryApproval = ApiRequest<'StoryApproveIn'>
 export type PublishingStoryDone = ApiResponse<'StoryDoneOut'>
+export type PublishingTikTokCreator = ApiResponse<'TikTokCreatorOut'>
 export type PublishingSchedule = ApiResponse<'ScheduleOut'>
 export type PublishingScheduleEntry = ApiResponse<'ScheduleEntryOut'>
 export type PublishingOut = ApiResponse<'OutOut'>

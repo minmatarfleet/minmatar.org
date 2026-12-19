@@ -414,15 +414,27 @@ class TikTokStatus(models.TextChoices):
     UPLOADING = "uploading", "Uploading"
     PROCESSING = "processing", "Processing on TikTok"
     IN_DRAFTS = "in_drafts", "In TikTok drafts"
+    AWAITING_LINK = "awaiting_link", "On TikTok, waiting for its link"
     POSTED = "posted", "Posted"
     DISCARDED = "discarded", "Not posted"
     FAILED = "failed", "Failed"
 
 
+class TikTokPrivacy(models.TextChoices):
+    """Who sees a direct post (TikTok's privacy_level)."""
+
+    EVERYONE = "PUBLIC_TO_EVERYONE", "Everyone"
+    FRIENDS = "MUTUAL_FOLLOW_FRIENDS", "Friends"
+    FOLLOWERS = "FOLLOWER_OF_CREATOR", "Followers"
+    ONLY_ME = "SELF_ONLY", "Only the account (private)"
+
+
 class TikTokPost(models.Model):
-    """A clip sent to the alliance TikTok's drafts (the inbox upload). The
-    account holder posts it from the TikTok app; TikTok doesn't say when, so
-    a superuser pastes the post's link (`posted_url`)."""
+    """A clip sent to the alliance TikTok: posted directly (`direct`) when
+    PublishingSettings.tiktok_direct_post allows it, else sent to the
+    account's drafts (the inbox upload), which the account holder posts from
+    the TikTok app; TikTok doesn't say when, so a superuser pastes the post's
+    link (`posted_url`). A private direct post waits the same way."""
 
     submission = models.OneToOneField(
         Submission, on_delete=models.CASCADE, related_name="tiktok_post"
@@ -449,6 +461,33 @@ class TikTokPost(models.Model):
         default=TikTokStatus.UPLOADING,
     )
     tiktok_status = models.CharField(max_length=32, blank=True)
+    direct = models.BooleanField(
+        default=False,
+        help_text="Posted directly (video.publish), not sent to the drafts.",
+    )
+    # The approver's choices for a direct post (TikTok wants a person to
+    # pick them, none preset); a draft upload ignores them.
+    privacy_level = models.CharField(
+        max_length=32, choices=TikTokPrivacy.choices, blank=True
+    )
+    allow_comment = models.BooleanField(default=False)
+    allow_duet = models.BooleanField(default=False)
+    allow_stitch = models.BooleanField(default=False)
+    brand_organic = models.BooleanField(
+        default=False, help_text="Promotes the account's own brand."
+    )
+    brand_content = models.BooleanField(
+        default=False, help_text="A paid partnership (branded content)."
+    )
+    ai_label = models.BooleanField(
+        default=False, help_text="Sent with TikTok's AI-generated label."
+    )
+    account_username = models.CharField(max_length=100, blank=True)
+    drafts_reason = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text="Why direct posting was on but this went to the drafts.",
+    )
     last_error = models.CharField(max_length=500, blank=True)
     attempts = models.PositiveIntegerField(default=0)
     uploaded_at = models.DateTimeField(
@@ -566,6 +605,15 @@ class PublishingSettings(models.Model):
     )
     tiktok_hashtags = models.CharField(
         max_length=300, default="#EVEOnline #Minmatar #gaming #pvp"
+    )
+    tiktok_direct_post = models.BooleanField(
+        default=False,
+        help_text=(
+            "Post approved clips straight to TikTok instead of its drafts; "
+            "the approver picks who sees each one. Needs TikTok linked again "
+            "with video.publish; until TikTok's audit passes, posts can only "
+            "be private. When TikTok refuses, the clip goes to the drafts."
+        ),
     )
     description_template = models.TextField(
         default=DEFAULT_DESCRIPTION_TEMPLATE
