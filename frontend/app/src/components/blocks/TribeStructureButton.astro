@@ -20,6 +20,8 @@ interface Props {
     group_id?:          number | null;
     /** The current name (rename, archive, restore). */
     name?:              string;
+    /** Superusers (tribes.configure): a new tribe also takes its Discord server and channel. */
+    configure?:         boolean;
     [propName: string]: any;
 }
 
@@ -28,6 +30,7 @@ const {
     tribe_id = null,
     group_id = null,
     name = '',
+    configure = false,
     ...attributes
 } = Astro.props
 
@@ -134,6 +137,18 @@ import Textarea from '@components/blocks/Textarea.astro'
                             />
                             <small class="[ tribe-structure__hint ]">{t('tribes.structure.slug_hint')}</small>
                         </Flexblock>
+                    }
+                    {mode === 'new_tribe' && configure &&
+                        <>
+                            <Flexblock gap="var(--space-3xs)">
+                                <label for={`${form_id}-guild`}>{t('tribes.admin.tribe_guild')}</label>
+                                <Input id={`${form_id}-guild`} name="discord_guild_id" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
+                            </Flexblock>
+                            <Flexblock gap="var(--space-3xs)">
+                                <label for={`${form_id}-channel`}>{t('tribes.admin.tribe_channel')}</label>
+                                <Input id={`${form_id}-channel`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
+                            </Flexblock>
+                        </>
                     }
                     {(mode === 'new_tribe' || mode === 'new_group') &&
                         <Flexblock gap="var(--space-3xs)">

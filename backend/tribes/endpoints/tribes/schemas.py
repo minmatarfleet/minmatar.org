@@ -23,6 +23,12 @@ class TribeSchema(BaseModel):
     # The viewer is the chief (or interim executor) and can map Discord roles.
     can_manage_discord: bool = False
     has_volunteered: bool = False
+    # The viewer holds the tribe's chief seat and may step down from it.
+    can_step_down: bool = False
+    # Digit strings (snowflakes don't survive a JavaScript number), set
+    # only for viewers who can configure tribes (tribes.configure).
+    discord_channel_text: Optional[str] = None
+    discord_guild_text: Optional[str] = None
     is_active: bool
     group_count: int = 0
     total_member_count: int = 0

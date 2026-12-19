@@ -18,7 +18,8 @@ if (!user || !auth_token)
 if (Astro.request.method !== 'POST')
     return HTTP_404_Not_Found()
 
-if (!can(await get_gates(Astro), 'tribes.structure.manage'))
+const structure_gates = await get_gates(Astro)
+if (!can(structure_gates, 'tribes.structure.manage') && !can(structure_gates, 'tribes.configure'))
     return HTTP_403_Forbidden()
 
 const action = parse_structure_action(Astro.url.searchParams)
@@ -37,6 +38,11 @@ const data = await Astro.request.formData()
 const name = String(data.get('name') ?? '').trim()
 const slug = String(data.get('slug') ?? '').trim()
 const description = String(data.get('description') ?? '').trim()
+// Superusers only (the API refuses anyone else). Snowflakes stay strings.
+const digits = (key: string) => {
+    const value = String(data.get(key) ?? '').trim()
+    return /^\d+$/.test(value) ? value as unknown as number : undefined
+}
 
 // The backend checks the feature and every rule; this only routes the form.
 let error: string = t('tribes.structure.failed')
@@ -45,7 +51,11 @@ try {
     const { mode, tribe_id, group_id } = action
     let path: string | null = null
     if (mode === 'new_tribe') {
-        const tribe = await create_tribe(token, { name, slug, description })
+        const tribe = await create_tribe(token, {
+            name, slug, description,
+            ...(digits('discord_guild_id') ? { discord_guild_id: digits('discord_guild_id') } : {}),
+            ...(digits('discord_channel_id') ? { discord_channel_id: digits('discord_channel_id') } : {}),
+        })
         path = tribe_page_path(tribe.id)
     } else if (mode === 'new_group' && tribe_id) {
         const group = await create_tribe_group(token, tribe_id, { name, description })

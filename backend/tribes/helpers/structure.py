@@ -20,10 +20,10 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 from django.utils.text import slugify
 
-from audit.helpers import record_audit
 from discord.client import DiscordClient
 from discord.models import DiscordRole
 from groups.helpers.feature_access import can_use_feature, user_has_legacy_perm
+from tribes.helpers.config_log import log_change
 from tribes.models import Tribe, TribeGroup
 
 logger = logging.getLogger(__name__)
@@ -45,8 +45,11 @@ def can_manage_structure(user) -> bool:
     always)."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    return can_use_feature(user, FEATURE) or user_has_legacy_perm(
-        user, LEGACY_PERMISSION
+    # Superusers who configure tribes (tribes.configure) manage them too.
+    return (
+        can_use_feature(user, FEATURE)
+        or user_has_legacy_perm(user, LEGACY_PERMISSION)
+        or can_use_feature(user, "tribes.configure")
     )
 
 
@@ -146,8 +149,28 @@ def rename_discord_role(role_id: int | None, name: str) -> None:
         DiscordClient().edit_role(role_id, name)
 
 
-def create_tribe(by, *, name: str, slug: str = "", description: str = ""):
+def create_tribe(
+    by,
+    *,
+    name: str,
+    slug: str = "",
+    description: str = "",
+    discord_guild_id: int | None = None,
+    discord_channel_id: int | None = None,
+):
     _require(by)
+    discord_fields = set()
+    if discord_guild_id is not None:
+        discord_fields.add("discord_guild_id")
+    if discord_channel_id is not None:
+        discord_fields.add("discord_channel_id")
+    if discord_fields:
+        # Wiring a tribe to Discord is a configuration right, not People
+        # Team's; refuse before anything is created.
+        # pylint: disable-next=import-outside-toplevel
+        from tribes.helpers.config import require_configure
+
+        require_configure(by)
     name = _clean_name(name)
     slug = slugify(slug or name)[:128]
     if not slug:
@@ -160,7 +183,19 @@ def create_tribe(by, *, name: str, slug: str = "", description: str = ""):
         tribe = Tribe.objects.create(
             name=name, slug=slug, description=description
         )
-        record_audit(by, f"Created tribe {name}")
+        log_change(by, "structure", f"Created tribe {name}", tribe=tribe)
+        # Before the auth group: Discord can't be rolled back.
+        if discord_fields:
+            # pylint: disable-next=import-outside-toplevel
+            from tribes.helpers.config import update_tribe_details
+
+            tribe = update_tribe_details(
+                by,
+                tribe,
+                fields=discord_fields,
+                discord_guild_id=discord_guild_id,
+                discord_channel_id=discord_channel_id,
+            )
         tribe.group = new_auth_group(name)
         tribe.save(update_fields=["group", "updated_at"])
     return tribe
@@ -182,7 +217,13 @@ def create_tribe_group(by, tribe: Tribe, *, name: str, description: str = ""):
             tribe=tribe, name=name, description=description
         )
         tribe_group.save()
-        record_audit(by, f"Created group {name} in {tribe.name}")
+        log_change(
+            by,
+            "structure",
+            f"Created group {name} in {tribe.name}",
+            tribe=tribe,
+            group=tribe_group,
+        )
         tribe_group.group = new_auth_group(name)
         tribe_group.save(update_fields=["group"])
     return tribe_group
@@ -218,7 +259,12 @@ def update_tribe(
             tribe.is_active = is_active
         tribe.save(update_fields=["name", "is_active", "updated_at"])
         summary = ", ".join(changes)
-        record_audit(by, f"Tribe {tribe.name}: {summary}")
+        log_change(
+            by,
+            "structure",
+            f"Tribe {tribe.name}: {summary}",
+            tribe=tribe,
+        )
         rename_discord_role(role_id, tribe.name)
     return tribe
 
@@ -268,10 +314,12 @@ def update_tribe_group(
             tribe_group.is_active = is_active
         tribe_group.save()
         summary = ", ".join(changes)
-        record_audit(
+        log_change(
             by,
+            "structure",
             f"Group {tribe_group.name} in {tribe_group.tribe.name}: "
             f"{summary}",
+            group=tribe_group,
         )
         rename_discord_role(role_id, tribe_group.name)
     return tribe_group

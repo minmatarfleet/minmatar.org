@@ -18,7 +18,6 @@ from django.db import transaction
 from django.db.models import Q
 from esi.exceptions import ESIBucketLimitException, ESIErrorLimitException
 
-from audit.helpers import record_audit
 from eveonline.helpers.universe import ensure_eve_types
 from eveonline.models import EveLocation
 from tribes.models import (
@@ -27,6 +26,8 @@ from tribes.models import (
     TribeGroupRequirementAssetType,
     TribeGroupRequirementSkill,
 )
+from tribes.helpers.config import refuse_locked
+from tribes.helpers.config_log import log_change
 from tribes.helpers.structure import StructureError
 
 logger = logging.getLogger(__name__)
@@ -197,10 +198,12 @@ def describe(requirement: TribeGroupRequirement) -> str:
 
 def _audit(by, requirement: TribeGroupRequirement, change: str) -> None:
     group = requirement.tribe_group
-    record_audit(
+    log_change(
         by,
+        "requirement",
         f"Requirement {requirement.pk} of {group.tribe.name} / {group.name}: "
         f"{change}",
+        group=group,
     )
 
 
@@ -225,6 +228,7 @@ def replace_requirement(
     ships: list[ShipInput],
     by,
 ) -> None:
+    refuse_locked(by, requirement, "requirement")
     stored = _stored(requirement)
     _clean(skills, ships, stored)
     with transaction.atomic():
@@ -234,6 +238,7 @@ def replace_requirement(
 
 
 def remove_requirement(requirement: TribeGroupRequirement, by) -> None:
+    refuse_locked(by, requirement, "requirement")
     with transaction.atomic():
         _audit(by, requirement, f"removed {describe(requirement)}")
         requirement.delete()

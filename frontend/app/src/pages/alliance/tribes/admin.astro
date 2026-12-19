@@ -1,0 +1,123 @@
+---
+/**
+ * Tribes admin (superusers, `tribes.configure`): every tribe and its groups,
+ * create a tribe or group, change a tribe's description and channel, and read
+ * the latest configuration changes. A group's join rules, switches, grants
+ * and locks are on the group's own Settings tab.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, lang, translatePath } = i18n(Astro.url)
+
+import type { Tribe, TribeConfigLog, TribeGroup } from '@dtypes/api.minmatar.org'
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+import { get_archived_tribes, get_config_log, get_tribe_groups, get_tribes } from '@helpers/api.minmatar.org/tribes'
+import { tribe_page_path } from '@helpers/tribe_structure'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+if (!can(await get_gates(Astro), 'tribes.configure')) return HTTP_403_Forbidden()
+
+let rows: { tribe: Tribe, groups: TribeGroup[] }[] = []
+let log: TribeConfigLog | null = null
+let load_error: Error | false = false
+try {
+    const [active, archived, recent] = await Promise.all([
+        get_tribes(),
+        get_archived_tribes(auth_token).catch(() => [] as Tribe[]),
+        get_config_log(auth_token, { limit: 15 }).catch(() => null),
+    ])
+    log = recent
+    rows = await Promise.all([...active, ...archived].map(async (tribe) => ({
+        tribe,
+        groups: await get_tribe_groups(tribe.id, auth_token).catch(() => [] as TribeGroup[]),
+    })))
+} catch (error) {
+    load_error = error as Error
+}
+
+const page_title = t('tribes.admin.title')
+const ADMIN_URL = translatePath('/alliance/tribes/admin/')
+const breadcrumbs = [
+    { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
+    { page_title: t('tribes.page_title'), accumulated_path: translatePath('/alliance/tribes/') },
+    { page_title, accumulated_path: ADMIN_URL },
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ManageHero from '@components/blocks/manage/ManageHero.astro'
+import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
+import TribeAdminSettings from '@components/blocks/TribeAdminSettings.astro'
+import TribeConfigLogBlock from '@components/blocks/TribeConfigLog.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Button from '@components/blocks/Button.astro'
+import Tag from '@components/blocks/Tag.astro'
+---
+
+<Viewport
+    title={page_title}
+    meta_description={t('tribes.admin.lead')}
+    components={{
+        alert_dialog: true,
+        confirm_dialog: true,
+        modal: true,
+    }}
+>
+<PageLanding wide={true} lang={lang}>
+    <Flexblock gap="var(--space-xl)">
+        <Flexblock gap="var(--space-m)">
+            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+            <ManageHero title={page_title}>
+                <Fragment slot="actions">
+                    <TribeStructureButton mode="new_tribe" configure={true} />
+                </Fragment>
+            </ManageHero>
+        </Flexblock>
+
+        {load_error ?
+            <ErrorRefetch args={{ partial: ADMIN_URL, error: load_error, delay: 0 }} />
+            :
+            <Flexblock gap="var(--space-l)">
+                {rows.map(({ tribe, groups }) =>
+                    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
+                        <Flexblock gap="var(--space-s)">
+                            <FlexInline justification="space-between">
+                                <h2>
+                                    <a href={translatePath(tribe_page_path(tribe.id))}>{tribe.name}</a>
+                                    {!tribe.is_active && <Tag text={t('tribes.admin.retired')} />}
+                                </h2>
+                                {tribe.is_active && <TribeStructureButton mode="new_group" tribe_id={tribe.id} name={tribe.name} />}
+                            </FlexInline>
+
+                            <TribeAdminSettings tribe={tribe} />
+
+                            <h3>{t('tribes.admin.groups')}</h3>
+                            {groups.length === 0 ?
+                                <EmptyState title={t('tribes.admin.no_groups')} />
+                                :
+                                <FlexInline gap="var(--space-2xs)">
+                                    {groups.map((group) =>
+                                        <Button
+                                            href={`${translatePath(tribe_page_path(tribe.id, group.id))}#settings`}
+                                            size="sm"
+                                            color="transparent"
+                                        >{group.name}</Button>
+                                    )}
+                                </FlexInline>
+                            }
+                        </Flexblock>
+                    </ComponentBlock>
+                )}
+                {log && <TribeConfigLogBlock log={log} />}
+            </Flexblock>
+        }
+    </Flexblock>
+</PageLanding>
+</Viewport>

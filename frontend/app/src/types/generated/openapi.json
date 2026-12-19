@@ -1350,6 +1350,24 @@
         "title": "AffiliationListedCorporation",
         "type": "object"
       },
+      "AffiliationOptionSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "AffiliationOptionSchema",
+        "type": "object"
+      },
       "AffiliationRefSchema": {
         "properties": {
           "id": {
@@ -11451,6 +11469,95 @@
           "newly_awarded"
         ],
         "title": "CompleteLearningResponse",
+        "type": "object"
+      },
+      "ConfigChangeSchema": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "after": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "After",
+            "type": "object"
+          },
+          "before": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Before",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "tribe_group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tribe Group Id"
+          },
+          "tribe_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tribe Id"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "user_name",
+          "action",
+          "summary"
+        ],
+        "title": "ConfigChangeSchema",
+        "type": "object"
+      },
+      "ConfigLogSchema": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigChangeSchema"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "changes"
+        ],
+        "title": "ConfigLogSchema",
         "type": "object"
       },
       "ContactCreateRequest": {
@@ -32594,6 +32701,152 @@
         "title": "GoalResponse",
         "type": "object"
       },
+      "GrantIn": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "title": "Code",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "granted"
+        ],
+        "title": "GrantIn",
+        "type": "object"
+      },
+      "GrantSchema": {
+        "properties": {
+          "available": {
+            "default": true,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "granted": {
+            "title": "Granted",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "granted"
+        ],
+        "title": "GrantSchema",
+        "type": "object"
+      },
+      "GroupAboutPatch": {
+        "properties": {
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "title": "GroupAboutPatch",
+        "type": "object"
+      },
+      "GroupAboutSchema": {
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group_id",
+          "description",
+          "content"
+        ],
+        "title": "GroupAboutSchema",
+        "type": "object"
+      },
+      "GroupConfigSchema": {
+        "properties": {
+          "affiliations": {
+            "items": {
+              "$ref": "#/components/schemas/AffiliationOptionSchema"
+            },
+            "title": "Affiliations",
+            "type": "array"
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantSchema"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "integer"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/GroupRulesSchema"
+          },
+          "token_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Token Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "group_id",
+          "rules",
+          "grants",
+          "affiliations",
+          "token_types"
+        ],
+        "title": "GroupConfigSchema",
+        "type": "object"
+      },
       "GroupCorporationFollowSchema": {
         "description": "A corporation that asked for (or gets) the group's fleet posts in\nits own Discord.",
         "properties": {
@@ -32697,6 +32950,161 @@
           "can_edit"
         ],
         "title": "GroupExternalGuildResponse",
+        "type": "object"
+      },
+      "GroupRulesPatch": {
+        "description": "Every field optional; left out means unchanged. null clears the\ntoken type.",
+        "properties": {
+          "allow_alliance_posts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Alliance Posts"
+          },
+          "allow_open_fleets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allow Open Fleets"
+          },
+          "allowed_affiliation_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed Affiliation Ids"
+          },
+          "events_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Events Enabled"
+          },
+          "fleets_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleets Enabled"
+          },
+          "require_off_trial": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Require Off Trial"
+          },
+          "required_token_type": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Token Type"
+          },
+          "roster_hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roster Hidden"
+          }
+        },
+        "title": "GroupRulesPatch",
+        "type": "object"
+      },
+      "GroupRulesSchema": {
+        "properties": {
+          "allow_alliance_posts": {
+            "default": true,
+            "title": "Allow Alliance Posts",
+            "type": "boolean"
+          },
+          "allow_open_fleets": {
+            "default": false,
+            "title": "Allow Open Fleets",
+            "type": "boolean"
+          },
+          "allowed_affiliation_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Allowed Affiliation Ids",
+            "type": "array"
+          },
+          "events_enabled": {
+            "default": true,
+            "title": "Events Enabled",
+            "type": "boolean"
+          },
+          "fleets_enabled": {
+            "default": true,
+            "title": "Fleets Enabled",
+            "type": "boolean"
+          },
+          "require_off_trial": {
+            "default": false,
+            "title": "Require Off Trial",
+            "type": "boolean"
+          },
+          "required_token_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Token Type"
+          },
+          "roster_hidden": {
+            "default": false,
+            "title": "Roster Hidden",
+            "type": "boolean"
+          }
+        },
+        "title": "GroupRulesSchema",
         "type": "object"
       },
       "GroupStat": {
@@ -38471,6 +38879,37 @@
           "pilots"
         ],
         "title": "LocationUsers",
+        "type": "object"
+      },
+      "LockIn": {
+        "properties": {
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "locked"
+        ],
+        "title": "LockIn",
+        "type": "object"
+      },
+      "LockOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "locked": {
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "locked"
+        ],
+        "title": "LockOut",
         "type": "object"
       },
       "LogAnalysis": {
@@ -52896,6 +53335,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -54748,6 +55192,11 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
           },
           "qualifying_skills": {
             "default": [],
@@ -59642,6 +60091,57 @@
         "title": "StatusOut",
         "type": "object"
       },
+      "StepDownIn": {
+        "properties": {
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "successor_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Successor User Id"
+          }
+        },
+        "title": "StepDownIn",
+        "type": "object"
+      },
+      "StepDownOut": {
+        "properties": {
+          "nominated_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nominated User Id"
+          },
+          "stepped_down": {
+            "default": true,
+            "title": "Stepped Down",
+            "type": "boolean"
+          }
+        },
+        "title": "StepDownOut",
+        "type": "object"
+      },
       "StopInvitesResponse": {
         "properties": {
           "stopped": {
@@ -64197,6 +64697,28 @@
             "title": "Description",
             "type": "string"
           },
+          "discord_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Channel Id"
+          },
+          "discord_guild_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Guild Id"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -65346,6 +65868,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -66080,6 +66607,11 @@
             "title": "Can Set Chief",
             "type": "boolean"
           },
+          "can_step_down": {
+            "default": false,
+            "title": "Can Step Down",
+            "type": "boolean"
+          },
           "chief": {
             "anyOf": [
               {
@@ -66113,6 +66645,28 @@
               }
             ],
             "title": "Discord Channel Id"
+          },
+          "discord_channel_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Channel Text"
+          },
+          "discord_guild_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Guild Text"
           },
           "group_count": {
             "default": 0,
@@ -66166,6 +66720,87 @@
           "is_active"
         ],
         "title": "TribeSchema",
+        "type": "object"
+      },
+      "TribeSettingsPatch": {
+        "description": "A tribe's description and Discord channel or server; every field\noptional. null clears a channel or server.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "discord_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Channel Id"
+          },
+          "discord_guild_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Guild Id"
+          }
+        },
+        "title": "TribeSettingsPatch",
+        "type": "object"
+      },
+      "TribeSettingsSchema": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "discord_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Channel Id"
+          },
+          "discord_guild_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Guild Id"
+          },
+          "tribe_id": {
+            "title": "Tribe Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tribe_id",
+          "description"
+        ],
+        "title": "TribeSettingsSchema",
         "type": "object"
       },
       "TypeRow": {
@@ -116524,7 +117159,7 @@
         ]
       },
       "post": {
-        "description": "Needs tribes.structure.manage.",
+        "description": "Needs tribes.structure.manage or tribes.configure; the Discord server and channel need tribes.configure.",
         "operationId": "tribes_endpoints_tribes_post_tribe_post_tribe",
         "parameters": [],
         "requestBody": {
@@ -116619,6 +117254,22 @@
                 }
               ],
               "title": "Tribe Group Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tribe_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tribe Id"
             }
           }
         ],
@@ -117124,6 +117775,97 @@
         ]
       }
     },
+    "/api/tribes/config-log": {
+      "get": {
+        "operationId": "tribes_endpoints_configuration_views_get_config_log",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tribe_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tribe Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigLogSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The configuration log, newest first (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
+        ]
+      }
+    },
     "/api/tribes/current": {
       "get": {
         "operationId": "tribes_endpoints_tribes_get_current_tribes_get_current_tribes",
@@ -117493,6 +118235,142 @@
         "tags": [
           "Tribes - External Guild",
           "Tribes - External Guild"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/about": {
+      "patch": {
+        "operationId": "tribes_endpoints_configuration_views_patch_group_about",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupAboutPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupAboutSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Edit the group's description and About text (the group's chiefs).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/config": {
+      "get": {
+        "operationId": "tribes_endpoints_configuration_views_get_group_config",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupConfigSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A group's join rules, switches and granted features (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
         ]
       }
     },
@@ -118071,6 +118949,98 @@
         ]
       }
     },
+    "/api/tribes/groups/{group_id}/grants": {
+      "put": {
+        "operationId": "tribes_endpoints_configuration_views_put_group_grant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GrantSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Give a pilot feature to the group's members, or take it away (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
+        ]
+      }
+    },
     "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
       "patch": {
         "operationId": "tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank",
@@ -118227,7 +119197,7 @@
         ]
       },
       "patch": {
-        "description": "Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members.",
+        "description": "Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure.",
         "operationId": "tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing",
         "parameters": [
           {
@@ -118610,6 +119580,83 @@
         ]
       }
     },
+    "/api/tribes/groups/{group_id}/ranks/{rank_id}/lock": {
+      "put": {
+        "operationId": "tribes_endpoints_configuration_views_put_rank_lock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "rank_id",
+            "required": true,
+            "schema": {
+              "title": "Rank Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Lock or unlock a rank; chiefs can't change a locked one (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
+        ]
+      }
+    },
     "/api/tribes/groups/{group_id}/requirements": {
       "get": {
         "operationId": "tribes_endpoints_requirements_get_group_requirements_get_group_requirements",
@@ -118933,6 +119980,161 @@
         "tags": [
           "Tribes",
           "Tribes"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}/lock": {
+      "put": {
+        "operationId": "tribes_endpoints_configuration_views_put_requirement_lock",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requirement_id",
+            "required": true,
+            "schema": {
+              "title": "Requirement Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Lock or unlock a requirement; chiefs can't change a locked one (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
+        ]
+      }
+    },
+    "/api/tribes/groups/{group_id}/rules": {
+      "patch": {
+        "operationId": "tribes_endpoints_configuration_views_patch_group_rules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRulesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRulesSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change a group's join rules and feature switches (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
         ]
       }
     },
@@ -119745,6 +120947,94 @@
         ]
       }
     },
+    "/api/tribes/{tribe_id}/chief/step-down": {
+      "post": {
+        "operationId": "tribes_endpoints_configuration_views_post_tribe_step_down",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDownIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDownOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Leave the tribe chief seat, and put a member forward for the executor to appoint.",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
+        ]
+      }
+    },
     "/api/tribes/{tribe_id}/discord": {
       "delete": {
         "operationId": "tribes_endpoints_tribe_discord_delete_tribe_discord_delete_tribe_discord",
@@ -120483,6 +121773,103 @@
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
+        ]
+      }
+    },
+    "/api/tribes/{tribe_id}/groups/{group_id}/chief/step-down": {
+      "post": {
+        "operationId": "tribes_endpoints_configuration_views_post_group_step_down",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepDownIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepDownOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Leave your chief seat in the group, and put a member forward for the executor to appoint.",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
         ]
       }
     },
@@ -122209,6 +123596,84 @@
         "tags": [
           "Tribes - Groups",
           "Tribes - Groups"
+        ]
+      }
+    },
+    "/api/tribes/{tribe_id}/settings": {
+      "patch": {
+        "operationId": "tribes_endpoints_configuration_views_patch_tribe_settings",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TribeSettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TribeSettingsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Change a tribe's description and Discord channel or server (tribes.configure).",
+        "tags": [
+          "Tribes",
+          "Tribes - Configuration"
         ]
       }
     },

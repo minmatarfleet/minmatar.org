@@ -12,7 +12,8 @@ PATH = ""
 METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Create a tribe; its auth group and Discord role are made too.",
-    "description": "Needs tribes.structure.manage.",
+    "description": "Needs tribes.structure.manage or tribes.configure; the Discord server "
+    "and channel need tribes.configure.",
     "response": {
         201: TribeSchema,
         400: ErrorResponse,
@@ -30,6 +31,8 @@ def post_tribe(request, payload: TribeCreateRequest):
             name=payload.name,
             slug=payload.slug,
             description=payload.description,
+            discord_guild_id=payload.discord_guild_id,
+            discord_channel_id=payload.discord_channel_id,
         )
     )
     if error:

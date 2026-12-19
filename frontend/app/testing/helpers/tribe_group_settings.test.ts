@@ -16,13 +16,15 @@ const form = (fields: [string, string][]) => {
 }
 
 describe('tribe group settings sections', () => {
-    it('only knows the Discord and Publishing sections', () => {
+    it('only knows the settings sections', () => {
         expect(parse_settings_section('discord')).toBe('discord')
         expect(parse_settings_section('publishing')).toBe('publishing')
         expect(parse_settings_section('requirements')).toBe('requirements')
         expect(parse_settings_section('ranks')).toBe('ranks')
         expect(parse_settings_section('external_guild')).toBe('external_guild')
-        expect(parse_settings_section('about')).toBeNull()
+        expect(parse_settings_section('about')).toBe('about')
+        expect(parse_settings_section('log')).toBe('log')
+        expect(parse_settings_section('members')).toBeNull()
         expect(parse_settings_section(null)).toBeNull()
     })
 })
@@ -54,7 +56,7 @@ describe('Discord settings patch', () => {
 })
 
 describe('Publishing settings patch', () => {
-    it('sends policies, chosen pilots and both switches', () => {
+    it('sends policies and chosen pilots', () => {
         expect(publishing_settings_patch(form([
             ['post_policy', 'chosen'],
             ['post_publishers', '9001'],
@@ -63,18 +65,22 @@ describe('Publishing settings patch', () => {
             ['fleet_policy', 'members'],
             ['fleet_publishers', '9003'],
             ['event_policy', 'chiefs'],
-            ['allow_alliance_posts', 'on'],
         ]))).toEqual({
-            allow_alliance_posts: true,
-            allow_open_fleets: false,
-            fleets_enabled: false,
-            events_enabled: false,
             track_mining_by_default: false,
             post_policy: 'chosen',
             post_publisher_character_ids: [9001, 9002],
             fleet_policy: 'members',
             event_policy: 'chiefs',
         })
+    })
+
+    it('never sends the superuser switches', () => {
+        const patch = publishing_settings_patch(form([['post_policy', 'chiefs']]))
+        expect(patch).not.toHaveProperty('fleets_enabled')
+        expect(patch).not.toHaveProperty('events_enabled')
+        expect(patch).not.toHaveProperty('allow_open_fleets')
+        expect(patch).not.toHaveProperty('allow_alliance_posts')
+        expect(patch.track_mining_by_default).toBe(false)
     })
 
     it('sends an empty list when every chosen pilot was removed', () => {

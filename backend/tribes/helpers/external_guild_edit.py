@@ -17,10 +17,10 @@ from __future__ import annotations
 
 from django.db import transaction
 
-from audit.helpers import record_audit
 from discord.client import RequestDiscordClient
 from discord.guild_roles import assignable_roles
 from discord.models import DiscordGuild
+from tribes.helpers.config_log import log_change
 from tribes.helpers.external_guild import LIVE_SEATS
 from tribes.helpers.structure import StructureError
 from tribes.models import (
@@ -181,10 +181,17 @@ def save_binding(
             binding.save()
         state = "on" if is_active else "off"
         role_label = values["member_role_name"] or member_role_id
-        record_audit(
+        log_change(
             by,
+            "external_guild",
             f"Set the Discord server of {group.tribe.name} / {group.name}: "
             f"{guild.name}, role {role_label}, "
             f"{state}",
+            group=group,
+            after={
+                "guild": guild.name,
+                "member_role": str(role_label),
+                "is_active": is_active,
+            },
         )
     return binding

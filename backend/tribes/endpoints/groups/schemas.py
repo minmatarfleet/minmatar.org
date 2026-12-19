@@ -21,6 +21,8 @@ class QualifyingSkillSchema(BaseModel):
 
 class RequirementSchema(BaseModel):
     id: int
+    # A superuser locked it: chiefs can't change or remove it.
+    locked: bool = False
     asset_types: List[QualifyingAssetTypeSchema] = []
     qualifying_skills: List[QualifyingSkillSchema] = []
 
@@ -30,6 +32,8 @@ class TribeGroupRankSchema(BaseModel):
     code: str
     name: str
     sort_order: int = 0
+    # A superuser locked it: chiefs can't change or remove it.
+    locked: bool = False
 
 
 class AffiliationRefSchema(BaseModel):

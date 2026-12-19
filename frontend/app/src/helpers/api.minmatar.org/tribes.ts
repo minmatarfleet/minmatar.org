@@ -41,6 +41,14 @@ import type {
     TribeCreate,
     TribeGroupCreate,
     TribeStructurePatch,
+    TribeGroupConfig,
+    TribeGroupRules,
+    TribeGroupRulesPatch,
+    TribeGroupGrant,
+    TribeConfigLog,
+    TribeSettingsPatch,
+    TribeGroupAboutPatch,
+    TribeChiefStepDown,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, read_json, response_error_message } from '@helpers/api.minmatar.org/client'
@@ -164,7 +172,7 @@ async function structure_write<T>(access_token:string, endpoint:string, method:s
         method,
         token: access_token,
         body,
-        allow: [400, 403, 404, 502],
+        allow: [400, 403, 404, 409, 502],
     })
     if (!response.ok) {
         const payload = await response.json().catch(() => ({}))
@@ -695,8 +703,8 @@ export async function withdraw_chief_volunteer(access_token:string, volunteer_id
 // Superusers swap a chief: a seat is the tribe (group_id null) or one of a
 // group's timezone seats (region). With members_of, only that group's active
 // members are found, and the group's tribe chief may search too.
-export async function get_chief_candidates(access_token:string, q:string, members_of:number | null = null) {
-    const params = members_of ? { q, tribe_group_id: members_of } : { q }
+export async function get_chief_candidates(access_token:string, q:string, members_of:number | null = null, tribe_members_of:number | null = null) {
+    const params = members_of ? { q, tribe_group_id: members_of } : tribe_members_of ? { q, tribe_id: tribe_members_of } : { q }
     return await api_request<TribeChiefCandidate[]>(`${API_ENDPOINT}/chief-candidates?${query_string(params)}`, {
         token: access_token,
         error: 'Error searching pilots',
@@ -741,4 +749,64 @@ export async function decide_group_corporation_follow(
         throw new GroupFollowError(body.detail ?? `HTTP ${response.status}`)
     }
     return await response.json() as GroupCorporationFollow[]
+}
+
+// Superuser configuration (tribes.configure) and chief tools. Refusals throw
+// TribeStructureError with the API's message.
+
+/** A group's join rules, switches and granted features (superusers); null when refused. */
+export async function get_group_config(access_token:string, group_id:number) {
+    return await api_request<TribeGroupConfig>(`${API_ENDPOINT}/groups/${group_id}/config`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+export async function update_group_rules(access_token:string, group_id:number, patch:TribeGroupRulesPatch) {
+    return await structure_write<TribeGroupRules>(access_token, `${API_ENDPOINT}/groups/${group_id}/rules`, 'PATCH', patch)
+}
+
+/** Give a pilot feature to the group's members, or take it away; returns every grantable feature. */
+export async function set_group_grant(access_token:string, group_id:number, code:string, granted:boolean) {
+    return await structure_write<TribeGroupGrant[]>(access_token, `${API_ENDPOINT}/groups/${group_id}/grants`, 'PUT', { code, granted })
+}
+
+/** Lock or unlock a group's requirement or rank so chiefs can't change it. */
+export async function set_group_lock(access_token:string, group_id:number, kind:'requirements' | 'ranks', item_id:number, locked:boolean) {
+    return await structure_write<{ id: number, locked: boolean }>(
+        access_token,
+        `${API_ENDPOINT}/groups/${group_id}/${kind}/${item_id}/lock`,
+        'PUT',
+        { locked },
+    )
+}
+
+/** The configuration log, newest first (superusers); null when refused. */
+export async function get_config_log(access_token:string, filters:{ tribe_id?:number, group_id?:number, limit?:number, offset?:number } = {}) {
+    return await api_request<TribeConfigLog>(`${API_ENDPOINT}/config-log?${query_string(Object.fromEntries(Object.entries(filters).filter(([, value]) => value !== undefined)))}`, {
+        token: access_token,
+        allow: [403],
+    })
+}
+
+export async function update_tribe_settings(access_token:string, tribe_id:number, patch:TribeSettingsPatch) {
+    return await structure_write<object>(access_token, `${API_ENDPOINT}/${tribe_id}/settings`, 'PATCH', patch)
+}
+
+export async function update_group_about(access_token:string, group_id:number, patch:TribeGroupAboutPatch) {
+    return await structure_write<{ group_id: number, description: string, content: string }>(
+        access_token,
+        `${API_ENDPOINT}/groups/${group_id}/about`,
+        'PATCH',
+        patch,
+    )
+}
+
+/** Leave your chief seat; successor_user_id puts a member forward for the executor to appoint. */
+export async function step_down_chief(access_token:string, tribe_id:number, group_id:number | null, successor_user_id:number | null, region:string | null = null) {
+    const path = group_id ? `${tribe_id}/groups/${group_id}/chief/step-down` : `${tribe_id}/chief/step-down`
+    return await structure_write<TribeChiefStepDown>(access_token, `${API_ENDPOINT}/${path}`, 'POST', {
+        ...(successor_user_id ? { successor_user_id } : {}),
+        ...(region ? { region } : {}),
+    })
 }

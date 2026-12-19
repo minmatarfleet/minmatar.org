@@ -20,13 +20,18 @@ const region = Astro.url.searchParams.get('region') || null
 const q = (Astro.url.searchParams.get('q') ?? '').trim()
 // The tribe chief seats one of the group's members: search only them.
 const members_only = Astro.url.searchParams.get('members') === '1' && group_id !== null
+// A chief leaving their own seat (TribeChiefStepDown): the pilot picked is
+// put forward for the executor to appoint, not seated.
+const step_down = Astro.url.searchParams.get('step_down') === '1'
+// The tribe chief names a successor from the whole tribe's members.
+const tribe_members = Astro.url.searchParams.get('tribe_members') === '1' && group_id === null
 
 if (isNaN(tribe_id) || (group_id !== null && isNaN(group_id)))
     return HTTP_400_Bad_Request()
 
 import type { Alert } from '@dtypes/layout_components'
 import type { TribeChiefCandidate } from '@dtypes/api.minmatar.org'
-import { get_chief_candidates, set_chief } from '@helpers/api.minmatar.org/tribes'
+import { get_chief_candidates, set_chief, step_down_chief } from '@helpers/api.minmatar.org/tribes'
 import { query_string } from '@helpers/string'
 
 let alert: Alert | false = false
@@ -35,15 +40,18 @@ if (Astro.request.method === 'POST') {
     const user_id_param = Astro.url.searchParams.get('user_id')
     const clear = Astro.url.searchParams.get('clear') === '1'
     const user_id = user_id_param ? parseInt(user_id_param) : null
-    if (!clear && (user_id === null || isNaN(user_id)))
+    if (!step_down && !clear && (user_id === null || isNaN(user_id)))
         return HTTP_400_Bad_Request()
     try {
-        await set_chief(auth_token, tribe_id, group_id, clear ? null : user_id, region)
+        if (step_down)
+            await step_down_chief(auth_token, tribe_id, group_id, user_id !== null && !isNaN(user_id) ? user_id : null, region)
+        else
+            await set_chief(auth_token, tribe_id, group_id, clear ? null : user_id, region)
         // The header, banner and tabs all change with the chief: reload.
         return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
     } catch (error) {
         alert = {
-            title: t('tribes.chief.swap_error'),
+            title: t(step_down ? 'tribes.step_down.error' : 'tribes.chief.swap_error'),
             content: error.message,
         }
     }
@@ -54,7 +62,7 @@ let fetch_error: Error | false = false
 
 if (q.length >= 2) {
     try {
-        candidates = await get_chief_candidates(auth_token, q, members_only ? group_id : null)
+        candidates = await get_chief_candidates(auth_token, q, members_only ? group_id : null, tribe_members ? tribe_id : null)
     } catch (error) {
         fetch_error = error
     }
@@ -65,6 +73,8 @@ const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${q
     ...(group_id !== null ? { group_id } : {}),
     ...(region ? { region } : {}),
     ...(members_only ? { members: '1' } : {}),
+    ...(tribe_members ? { tribe_members: '1' } : {}),
+    ...(step_down ? { step_down: '1' } : {}),
     seat_name,
     q,
 })}`)
@@ -101,8 +111,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     hx-target="closest ul"
                     hx-swap="outerHTML"
                     hx-indicator=".loader"
-                    {...confirm_attributes({ title: t('tribes.chief.swap_make_confirm').replace('{name}', candidate.character_name), content: escape_html(t('tribes.chief.swap_make_text')), accept_label: t('tribes.chief.swap_make').replace('{name}', candidate.character_name), cancel_label: t('cancel') })}
-                    aria-label={t('tribes.chief.swap_make').replace('{name}', candidate.character_name)}
+                    {...confirm_attributes(step_down
+                        ? { title: t('tribes.step_down.confirm'), content: escape_html(t('tribes.step_down.confirm_text')), accept_label: t('tribes.step_down.put_forward').replace('{name}', candidate.character_name), cancel_label: t('cancel') }
+                        : { title: t('tribes.chief.swap_make_confirm').replace('{name}', candidate.character_name), content: escape_html(t('tribes.chief.swap_make_text')), accept_label: t('tribes.chief.swap_make').replace('{name}', candidate.character_name), cancel_label: t('cancel') })}
+                    aria-label={t(step_down ? 'tribes.step_down.put_forward' : 'tribes.chief.swap_make').replace('{name}', candidate.character_name)}
                 >
                     <CharacterPicture
                         character_id={candidate.character_id}
