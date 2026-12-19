@@ -43,11 +43,9 @@ const CORPORATIONS_APPLICATIONS_PARTIAL_URL = translatePath('/partials/corporati
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import { applications_tabs } from '@helpers/page_tabs';
 
-import FlexInline from '@components/compositions/FlexInline.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import CorporationApplicationsList from '@components/blocks/CorporationApplicationsList.astro';
@@ -55,7 +53,6 @@ import TextBox from '@components/layout/TextBox.astro';
 import Input from '@components/blocks/Input.astro';
 import Select from '@components/blocks/Select.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import Button from '@components/blocks/Button.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
@@ -119,41 +116,36 @@ const page_title = t('corporations.applications.page_title')
             },
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-            <PageActions>
-                <Input type="text"
-                    placeholder={t('search')}
-                    x-model="character_name"
-                    x-on:keyup="filter()"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-                
-                <Select
-                    x-model="corporation_filter"
-                    width='280px'
-                    x-on:change="filter()"
-                >
-                    <option selected value="-1">{t('corporations')}</option>
-                    <template x-for="corporation in corporations_options">
-                        <option x-bind:value="corporation.value" x-text="corporation.label" />
-                    </template>
-                </Select>
-            </PageActions>
-        </FlexInline>
-
-        <PageSubheader slot="subheader">
-            <Button
-                href={translatePath('/alliance/corporations/applications/records/')}
-                size='sm'
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={applications_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.applications_label')}
+        >
+            <Input type="text"
+                slot="toolbar"
+                placeholder={t('search')}
+                x-model="character_name"
+                x-on:keyup="filter()"
+                size="sm"
+                width='250px'
             >
-                {t('view_records')}
-            </Button>
-        </PageSubheader>
+                <MagnifierIcon slot="icon" />
+            </Input>
+
+            <Select
+                slot="toolbar"
+                x-model="corporation_filter"
+                size="sm"
+                width='280px'
+                x-on:change="filter()"
+            >
+                <option selected value="-1">{t('corporations')}</option>
+                <template x-for="corporation in corporations_options">
+                    <option x-bind:value="corporation.value" x-text="corporation.label" />
+                </template>
+            </Select>
+        </PageHeading>
 
         <Flexblock gap="var(--space-xl)">
             <TextBox>

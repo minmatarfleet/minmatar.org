@@ -58,11 +58,10 @@ if (Astro.cookies.has('verify_timer_error'))
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import PageFoot from '@components/page/PageFoot.astro';
+import { timers_tabs } from '@helpers/page_tabs';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import StructureTimerList from '@components/blocks/StructureTimerList.astro';
@@ -71,7 +70,6 @@ import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import NotificationBadge from '@components/blocks/NotificationBadge.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
-import AddIcon from '@components/icons/buttons/AddIcon.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 
 const page_title = t('intel.timers.page_title');
@@ -97,65 +95,45 @@ const page_title = t('intel.timers.page_title');
         }`}
         x-init={`${verify_timer_error !== false ? `show_alert_dialog(${JSON.stringify(verify_timer_error)})` : ''}`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text={`\`\${structure_timers_count} \${structure_timers_count != 1 ? '${t('structure_timers').toLowerCase()}' : '${t('structure_timer').toLowerCase()}'}\``}>
-                        {structure_timers.length} {structure_timers.length != 1 ? t('structure_timers').toLowerCase() : t('structure_timer').toLowerCase()}
-                    </small>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                {can_add_timers &&
-                    <TimerAddDialog size="lg" color="green" label={t('add_structure_timer')}>
-                        <AddIcon slot="icon" />
-                    </TimerAddDialog>
-                }
-                {can(gates, 'structures.timers.correct') &&
-                    <Button href={translatePath('/intel/timers/manage/')}>
-                        {t('structure_timers_manage.link')}
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={timers_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.timers_label')}
+        >
+            <span slot="count" x-text={`\`\${structure_timers_count} \${structure_timers_count != 1 ? '${t('structure_timers').toLowerCase()}' : '${t('structure_timer').toLowerCase()}'}\``}>
+                {structure_timers.length} {structure_timers.length != 1 ? t('structure_timers').toLowerCase() : t('structure_timer').toLowerCase()}
+            </span>
+
+            {can_add_timers &&
+                <TimerAddDialog slot="primary" variant="primary" size="sm" label={t('add_structure_timer')} />
+            }
+
+            <FlexInline slot="toolbar" id="subheader-oob" gap="var(--space-2xs)">
+                {duplicated_count > 0 &&
+                    <Button
+                        size='sm'
+                        hx-get={`${STRUCTURE_TIMERS_LIST_PARTIAL_URL}&duplicated=true`}
+                        hx-target=".structure-timers-list-container"
+                        hx-indicator=".loader"
+                        hx-on--before-request="this.setAttribute('disabled','');"
+                        hx-swap="outerHTML transition:true"
+                    >
+                        <span>{t('show_duplicated')}</span>
+                        <NotificationBadge
+                            color='fleet-yellow'
+                            number={duplicated_count ?? 0}
+                        />
                     </Button>
                 }
-            </PageActions>
-        </FlexInline>
 
-        <PageSubheader
-            id="subheader-oob"
-            slot="subheader"
-        >
-            {duplicated_count > 0 &&
-                <Button
-                    size='sm'
-                    hx-get={`${STRUCTURE_TIMERS_LIST_PARTIAL_URL}&duplicated=true`}
-                    hx-target=".structure-timers-list-container"
-                    hx-indicator=".loader"
-                    hx-on--before-request="this.setAttribute('disabled','');"
-                    hx-swap="outerHTML transition:true"
-                >
-                    <span>{t('show_duplicated')}</span>
-                    <NotificationBadge
-                        color='fleet-yellow'
-                        number={duplicated_count ?? 0}
-                    />
-                </Button>
-            }
-
-            <Button
-                href={translatePath('/intel/timers/history/')}
-                size='sm'
-            >
-                {t('timers_history')}
-            </Button>
-
-            {structure_timers.length > 0 &&
-                <ClipboardButton id="active-timers-to-clipboard">
-                    {timers_clipboard}
-                </ClipboardButton>
-            }
-        </PageSubheader>
+                {structure_timers.length > 0 &&
+                    <ClipboardButton id="active-timers-to-clipboard">
+                        {timers_clipboard}
+                    </ClipboardButton>
+                }
+            </FlexInline>
+        </PageHeading>
         
         {structure_timers_error ?
             <ErrorRefetch
@@ -182,5 +160,11 @@ const page_title = t('intel.timers.page_title');
             </div>
             </div>
         }
+
+        <PageFoot>
+            {can(gates, 'structures.timers.correct') &&
+                <a href={translatePath('/intel/timers/manage/')}>{t('structure_timers_manage.link')}</a>
+            }
+        </PageFoot>
 	</PageWide>
 </Viewport>

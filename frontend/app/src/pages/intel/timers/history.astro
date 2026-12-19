@@ -46,19 +46,12 @@ const STRUCTURE_TIMERS_LIST_PARTIAL_URL = translatePath(`/partials/structure_tim
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import { timers_tabs } from '@helpers/page_tabs';
 
 import StructureTimerHistoryGrid from '@components/blocks/structures/StructureTimerHistoryGrid.astro';
-import Button from '@components/blocks/Button.astro';
 import TimerAddDialog from '@components/blocks/structures/TimerAddDialog.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-
-import AddIcon from '@components/icons/buttons/AddIcon.astro';
 
 const page_title = t('intel.timers.history.page_title');
 ---
@@ -82,34 +75,20 @@ const page_title = t('intel.timers.history.page_title');
             structure_timers_count: ${structure_timers.length}
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text={`${JSON.stringify(t('lastest_timers'))}.replace('TIMERS', structure_timers_count.toString())`}>
-                        {t('lastest_timers').replace('TIMERS', structure_timers.length.toString())}
-                    </small>
-                </Flexblock>
-            </FlexInline>
-            {can_add_timers &&
-                <PageActions>
-                    <TimerAddDialog size="lg" color="green" label={t('add_structure_timer')}>
-                        <AddIcon slot="icon" />
-                    </TimerAddDialog>
-                </PageActions>
-            }
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={timers_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.timers_label')}
+        >
+            <span slot="count" x-text={`${JSON.stringify(t('lastest_timers'))}.replace('TIMERS', structure_timers_count.toString())`}>
+                {t('lastest_timers').replace('TIMERS', structure_timers.length.toString())}
+            </span>
 
-        <PageSubheader slot="subheader">
-            <Button
-                href={translatePath('/intel/timers/active/')}
-                size='sm'
-            >
-                {t('active_timers')}
-            </Button>
-        </PageSubheader>
+            {can_add_timers &&
+                <TimerAddDialog slot="primary" variant="primary" size="sm" label={t('add_structure_timer')} />
+            }
+        </PageHeading>
         
         {structure_timers_error ?
             <ErrorRefetch

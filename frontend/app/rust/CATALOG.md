@@ -907,6 +907,32 @@ The `<h1>` at the top of a page, linked to the page itself by default (so reload
 - Slots: `default`
 - Stories (6): `frontend/app/rust/stories/page/PageTitle.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagetitle--docs: Default, No Link, Landing, Custom Path, Long Title, With Attributes
 
+### PageHeading
+
+The one page header (#3619).
+
+- Import: `import PageHeading from '@components/page/PageHeading.astro'`
+- Props: `title: string`, `tabs?: PageHeadingTab[] = []`, `tabs_label?: string = ''`, `active_tab?: string`, `title_path?: string`
+- Slots: `help`, `count`, `primary`, `toolbar`
+- Stories (4): `frontend/app/rust/stories/page/PageHeading.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageheading--docs: Default, Active Tab, With Help, No Tabs
+
+### PageHelp
+
+The `?` beside a page title (#3619): a round button that opens the page's help in a dialog, in place of a "Learn more" button in the header.
+
+- Import: `import PageHelp from '@components/page/PageHelp.astro'`
+- Props: `label?: string = t('learn_more')`, `max_width?: string = '800px'`
+- Slots: `dialog`, `footer`
+- Stories (3): `frontend/app/rust/stories/page/PageHelp.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagehelp--docs: Default, Custom Label, Opens Help
+
+### PageFoot
+
+Quiet links at the foot of a page (#3619): admin and chief tools such as "View all SRP", rename or archive, kept out of the page header.
+
+- Import: `import PageFoot from '@components/page/PageFoot.astro'`
+- Props: `label?: string = t('page_foot.admin_tools')`
+- Stories (3): `frontend/app/rust/stories/page/PageFoot.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagefoot--docs: Default, Chief Tools, With Button
+
 ### Hero
 
 The page masthead: an image, the title as the landing heading, a meta row and actions on the right.

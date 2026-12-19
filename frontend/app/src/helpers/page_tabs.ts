@@ -14,3 +14,57 @@ export function orders_tabs(t: Translate, translatePath: TranslatePath): PageHea
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/industry/orders/history/') },
     ]
 }
+
+export function timers_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'active', label: t('page_tabs.active'), href: translatePath('/intel/timers/active/') },
+        { id: 'history', label: t('page_tabs.history'), href: translatePath('/intel/timers/history/') },
+    ]
+}
+
+export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'posts', label: t('page_tabs.posts'), href: translatePath('/posts/') },
+        { id: 'trash', label: t('page_tabs.trash'), href: translatePath('/posts/trash/') },
+    ]
+}
+
+/** "All posts" is the published propaganda on the content page, which the old "Back to our content" button opened. */
+export function propaganda_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'all_posts', label: t('page_tabs.all_posts'), href: translatePath('/alliance/content/') },
+        { id: 'my_posts', label: t('page_tabs.my_posts'), href: translatePath('/alliance/propaganda/my_posts/') },
+        { id: 'trash', label: t('page_tabs.trash'), href: translatePath('/alliance/propaganda/trash/') },
+    ]
+}
+
+export function blueprints_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'originals', label: t('page_tabs.blueprint_originals'), href: translatePath('/industry/blueprints/') },
+        { id: 'copies', label: t('page_tabs.blueprint_copies'), href: translatePath('/industry/blueprints/copies/') },
+    ]
+}
+
+/**
+ * Products by where they come from: one page filtered by `?strategy=`, so pass `active_tab`.
+ * Counts show as `meta`; leave them out when the products could not be loaded.
+ */
+export function products_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    counts?: { produced: number; harvested: number; imported: number },
+): PageHeadingTab[] {
+    const meta = (count: number | undefined) => (count === undefined ? undefined : String(count))
+    return [
+        { id: 'produced', label: t('produced'), href: translatePath('/industry/products/'), meta: meta(counts?.produced) },
+        { id: 'harvested', label: t('harvested'), href: translatePath('/industry/products?strategy=harvested'), meta: meta(counts?.harvested) },
+        { id: 'imported', label: t('imported'), href: translatePath('/industry/products?strategy=imported'), meta: meta(counts?.imported) },
+    ]
+}
+
+export function applications_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'active', label: t('page_tabs.active'), href: translatePath('/alliance/corporations/applications/') },
+        { id: 'records', label: t('page_tabs.records'), href: translatePath('/alliance/corporations/applications/records/') },
+    ]
+}

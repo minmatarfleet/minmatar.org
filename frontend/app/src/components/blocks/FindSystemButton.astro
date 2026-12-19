@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components';
+import type { ButtonColors, ButtonSizes, ButtonVariants } from '@dtypes/layout_components';
 
 interface Props {
     id:             string,
@@ -11,6 +11,8 @@ interface Props {
     iconed?:        boolean;
     color?:         ButtonColors;
     title?:         string;
+    /** Wins over `color`, as on Button. */
+    variant?:       ButtonVariants;
 }
 
 const {
@@ -20,6 +22,7 @@ const {
     iconed = true,
     color = 'fleet-red',
     title = t('find_system'),
+    variant,
 } = Astro.props
 
 import Flexblock from '@components/compositions/Flexblock.astro';
@@ -51,6 +54,7 @@ import BlockList from '@components/compositions/BlockList.astro';
         size={size}
         type="button"
         color={color}
+        variant={variant}
         x-on:click.stop.prevent="system_finder_open = true"
         type="button"
 
