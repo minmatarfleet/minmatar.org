@@ -483,3 +483,28 @@ def mail_summary(mail: EveFleetMail) -> dict:
             for batch in batches
         ),
     }
+
+
+def character_names(fleet: EveFleet, ids: Iterable[int]) -> dict[int, str]:
+    """Names for pilots of this fleet, from the roster and signups first."""
+    wanted = set(ids)
+    if not wanted:
+        return {}
+    names: dict[int, str] = {}
+    sources = (
+        EveFleetInstanceMember.objects.filter(
+            eve_fleet_instance__eve_fleet=fleet, character_id__in=wanted
+        ),
+        EveFleetShipVolunteer.objects.filter(
+            eve_fleet=fleet, character_id__in=wanted
+        ),
+        EveFleetRoleVolunteer.objects.filter(
+            eve_fleet=fleet, character_id__in=wanted
+        ),
+    )
+    for rows in sources:
+        for character_id, name in rows.values_list(
+            "character_id", "character_name"
+        ):
+            names.setdefault(character_id, name)
+    return names

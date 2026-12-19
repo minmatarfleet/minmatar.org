@@ -608,3 +608,12 @@ class RetryTests(FleetMailTestBase):
         )
         data = self.call("get", f"/{self.fleet.id}/mails").json()
         self.assertEqual(data["mails"][0]["can_retry"], True)
+
+    def test_overview_names_the_pilots_refused_for_a_charge(self):
+        self.failed_mail()
+        self.add_members(3)
+        data = self.call("get", f"/{self.fleet.id}/mails").json()
+        self.assertEqual(
+            data["mails"][0]["refused"],
+            [{"character_id": 3, "character_name": "Pilot 3"}],
+        )

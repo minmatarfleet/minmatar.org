@@ -51,6 +51,11 @@ class FleetMailBatchResponse(BaseModel):
     sent_at: Optional[datetime] = None
 
 
+class FleetMailRefused(BaseModel):
+    character_id: int
+    character_name: str
+
+
 class FleetMailResponse(BaseModel):
     id: int
     subject: str
@@ -63,6 +68,7 @@ class FleetMailResponse(BaseModel):
     counts: Dict[str, int]
     batches: List[FleetMailBatchResponse]
     refused_character_ids: List[int]
+    refused: List[FleetMailRefused]
     can_retry: bool
 
 

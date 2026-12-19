@@ -5,6 +5,7 @@ from authentication import AuthBearer
 from fleets.endpoints.fleet_mail_schemas import (
     FleetMailBatchResponse,
     FleetMailOverviewResponse,
+    FleetMailRefused,
     FleetMailResponse,
     FleetMailSender,
 )
@@ -13,6 +14,7 @@ from fleets.helpers.fleet_mail import (
     BODY_MAX_LENGTH,
     SUBJECT_MAX_LENGTH,
     can_mail_fleet,
+    character_names,
     mail_summary,
     mails_left,
     recipient_counts,
@@ -40,6 +42,7 @@ ROUTE_SPEC = {
 
 def mail_response(mail) -> FleetMailResponse:
     summary = mail_summary(mail)
+    names = character_names(mail.eve_fleet, summary["refused_ids"])
     return FleetMailResponse(
         id=summary["id"],
         subject=summary["subject"],
@@ -63,6 +66,13 @@ def mail_response(mail) -> FleetMailResponse:
             for batch in summary["batches"]
         ],
         refused_character_ids=summary["refused_ids"],
+        refused=[
+            FleetMailRefused(
+                character_id=character_id,
+                character_name=names.get(character_id, str(character_id)),
+            )
+            for character_id in summary["refused_ids"]
+        ],
         can_retry=summary["can_retry"],
     )
 

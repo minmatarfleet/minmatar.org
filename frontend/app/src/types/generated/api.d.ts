@@ -25463,6 +25463,13 @@ export interface components {
          * @enum {string}
          */
         FleetMailRecipients: "all" | "signed_up" | "role" | "missed";
+        /** FleetMailRefused */
+        FleetMailRefused: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
         /** FleetMailResponse */
         FleetMailResponse: {
             /** Batches */
@@ -25484,6 +25491,8 @@ export interface components {
             recipient_count: number;
             /** Recipients */
             recipients: string;
+            /** Refused */
+            refused: components["schemas"]["FleetMailRefused"][];
             /** Refused Character Ids */
             refused_character_ids: number[];
             /** Role */

@@ -28045,6 +28045,24 @@
         "title": "FleetMailRecipients",
         "type": "string"
       },
+      "FleetMailRefused": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetMailRefused",
+        "type": "object"
+      },
       "FleetMailResponse": {
         "properties": {
           "batches": {
@@ -28082,6 +28100,13 @@
             "title": "Recipients",
             "type": "string"
           },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMailRefused"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
           "refused_character_ids": {
             "items": {
               "type": "integer"
@@ -28118,6 +28143,7 @@
           "counts",
           "batches",
           "refused_character_ids",
+          "refused",
           "can_retry"
         ],
         "title": "FleetMailResponse",
