@@ -9,7 +9,9 @@ Runs every few seconds and whenever Django announces a change on
 2. Runs queued commands (kicks from the website).
 3. For every connected pilot: refuses those who lost access, keeps their
    branch groups (fleet, commanders, capitals) in step, places them once
-   per lease, and marks commanders as priority speakers where they command.
+   per lease, and grants priority speaker to commanders where they command.
+   Priority speaker is only ever granted, never taken away: an FC may give it
+   to anyone by hand, and a demoted commander keeps it until they reconnect.
 
 Command's ACL lets only commanders enter, so a pilot without command who is
 in it was dragged there by an FC: they stay, and may speak. Command gives
@@ -216,12 +218,14 @@ class Reconciler:
             user.suppressed = False
 
     def _priority(self, user, record, leases):
+        """Grant priority speaker to a commander in their branch; never strip it."""
+        if user.priority:
+            return
         branch = self.ids.branch_of(user.channel)
         access = self._access(record, branch, leases) if branch else None
-        want = bool(access and access.get("commander"))
-        if want != bool(user.priority):
-            self.ice.set_priority(user.session, want)
-            user.priority = want
+        if access and access.get("commander"):
+            self.ice.set_priority(user.session, True)
+            user.priority = True
 
     # -- the tick ---------------------------------------------------------
 
