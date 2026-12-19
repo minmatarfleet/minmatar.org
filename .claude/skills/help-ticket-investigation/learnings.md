@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-19 — Hourly triage: signed in with the wrong Discord account
+
+**Category:** pulse.technology (one new ticket; a maintainer-handled ticket and the maintainer's note-to-self skipped)
+**Verdict:** clarify
+**Discord:** one reply with the log-out, switch-Discord, log-in steps, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot was asked to sign in again and authorized a different (non-gaming) Discord account, then could not find how to swap back. The site login is Discord OAuth with no `prompt` parameter (`discord_authorize_url`), so Discord authorizes whichever account the browser is signed in to; `make_user_objects` keys on the Discord id, so the other account got a new, empty site account and the original is untouched. Getting back is self-service: log out on the Account page, switch Discord in the browser (or "Not you?" on Discord's authorize screen), log in again. Characters re-added while on the wrong account move back when re-added on the right one. Production data was not reachable this run; none was needed.
+**Durable rule:** "linked the wrong Discord" is not a relink problem: there is nothing to unlink, only a second account. Give the switch-and-log-in steps; staff action is needed only if user-level records were created on the wrong account.
+**Skill update:** added the wrong-Discord-at-login row.
+
 ## 2026-12-17 — Closing rule: close when truly solved, never early
 
 **Category:** pulse.technology (one ticket closed on the maintainer's word)
