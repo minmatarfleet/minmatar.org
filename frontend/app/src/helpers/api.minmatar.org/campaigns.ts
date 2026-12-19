@@ -1,4 +1,4 @@
-import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleReportLink, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer,
+import type { CampaignChoices, CampaignCoordination, CampaignCoordinationPut, CampaignBattle, CampaignBattleReportLink, CampaignBattleStats, CampaignWar, CampaignStructureLoss, CampaignActivePilots, CampaignDiscordLink, CampaignRoles, CampaignRoleSuggestions, CampaignTimer, CampaignTimerToken, CampaignTimerTokenCreated,
     CampaignPeople,
     CampaignContent,
 } from '@dtypes/api.minmatar.org'
@@ -126,6 +126,24 @@ export async function get_campaign_timers(slug:string, access_token:string | fal
     return await api_request<CampaignTimer[]>(`${API_ENDPOINT}/${slug}/timers`, {
         token: access_token,
         error: 'Error fetching campaign timers',
+    })
+}
+
+/** The campaign's timer API tokens (Settings > Timer API; managers). */
+export async function get_campaign_timer_tokens(slug:string, access_token:string) {
+    return await api_request<CampaignTimerToken[]>(`${API_ENDPOINT}/${slug}/timer-tokens`, {
+        token: access_token,
+        error: 'Error fetching timer API tokens',
+    })
+}
+
+/** Mint a token for an ally or third party: the response is the only time `token` is sent. */
+export async function create_campaign_timer_token(slug:string, access_token:string, party_id:number, label:string) {
+    return await api_request<CampaignTimerTokenCreated>(`${API_ENDPOINT}/${slug}/timer-tokens`, {
+        method: 'POST',
+        token: access_token,
+        body: { party_id, label },
+        error: 'Error creating a timer API token',
     })
 }
 
