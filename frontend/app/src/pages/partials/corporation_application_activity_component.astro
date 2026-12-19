@@ -491,20 +491,22 @@ const sync_warning = activity?.sync_warning ?? null
 
     // The corp history meta line: a fixed-width "·" before every item, and the
     // row pulled left by one separator and its gap, so whichever "·" starts a
-    // line sits outside the clip. The clip margin is only the gap, which is
-    // empty, so a focus ring on the link keeps room without showing a dot.
+    // line sits outside the clip. The wrapper's padding (taken back by its
+    // margin) moves the clip edge one gap further left: that gap is empty, so
+    // a focus ring on a link that starts a line keeps its left edge.
     .application-activity__meta {
         overflow-x: clip;
-        overflow-clip-margin: var(--space-3xs);
+        padding-inline-start: var(--space-3xs);
+        margin-inline-start: calc(-1 * var(--space-3xs));
     }
 
     .application-activity__meta-row {
-        margin-inline-start: calc(-1 * (var(--space-2xs) + var(--space-3xs)));
+        margin-inline-start: calc(-2 * var(--space-3xs));
     }
 
     .application-activity__separator {
         flex-shrink: 0;
-        inline-size: var(--space-2xs);
+        inline-size: var(--space-3xs);
         text-align: center;
     }
 </style>
