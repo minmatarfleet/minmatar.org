@@ -25,7 +25,7 @@ export function timers_tabs(t: Translate, translatePath: TranslatePath): PageHea
 export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'posts', label: t('page_tabs.posts'), href: translatePath('/posts/') },
-        { id: 'trash', label: t('page_tabs.trash'), href: translatePath('/posts/trash/') },
+        { id: 'trash', label: t('trash'), href: translatePath('/posts/trash/') },
     ]
 }
 
@@ -33,8 +33,8 @@ export function posts_tabs(t: Translate, translatePath: TranslatePath): PageHead
 export function propaganda_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'all_posts', label: t('page_tabs.all_posts'), href: translatePath('/alliance/content/') },
-        { id: 'my_posts', label: t('page_tabs.my_posts'), href: translatePath('/alliance/propaganda/my_posts/') },
-        { id: 'trash', label: t('page_tabs.trash'), href: translatePath('/alliance/propaganda/trash/') },
+        { id: 'my_posts', label: t('my_posts'), href: translatePath('/alliance/propaganda/my_posts/') },
+        { id: 'trash', label: t('trash'), href: translatePath('/alliance/propaganda/trash/') },
     ]
 }
 

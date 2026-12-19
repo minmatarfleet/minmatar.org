@@ -57,7 +57,7 @@ import { find_group_tribe_id, moved_group_path } from '@helpers/tribe_group_home
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { TRIBE_ACTIVITY_BY_CODE } from '@helpers/tribe_activity'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
-import { tribe_group_apply_ui_state, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
+import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 import {
     TRIBE_GROUP_HASH_ALIASES,
     discord_channel_ui,
@@ -341,6 +341,12 @@ const shows_membership_action = apply_ui !== null && tribe_group_shows_membershi
     has_open_membership: apply_ui.has_open_membership,
 })
 const show_primary = Boolean(tribe_group) && (shows_membership_action || new_menu_items.length > 0)
+const chief_links = tribe_group ? tribe_group_chief_links({
+    can_manage,
+    can_manage_structure,
+    group_active: Boolean(tribe_group.is_active),
+    tribe_active: tribe?.is_active !== false,
+}) : []
 const members_href = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members`)
 // Non-members never see members-only fleets, so tell them they exist.
 const show_members_only_fleet_note = Boolean(tribe_group && !tribe_group.is_member && !can_manage)
@@ -750,22 +756,11 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
             {tribe_group &&
                 <PageFoot label={t('page_foot.chief_tools')}>
-                    {can_manage &&
-                        <a href={members_href}>{t('manage_membership')}</a>
-                    }
-                    {can_manage_structure &&
-                        <TribeStructureButton styless={true} mode="rename" tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
-                    }
-                    {/* A group is restored only in an active tribe (the API refuses otherwise). */}
-                    {can_manage_structure && (tribe_group.is_active || tribe?.is_active !== false) &&
-                        <TribeStructureButton
-                            styless={true}
-                            mode={tribe_group.is_active ? 'archive' : 'restore'}
-                            tribe_id={tribe_id}
-                            group_id={group_id}
-                            name={tribe_group.name}
-                        />
-                    }
+                    {chief_links.map((link) =>
+                        link === 'manage_membership'
+                            ? <a href={members_href}>{t('manage_membership')}</a>
+                            : <TribeStructureButton styless={true} mode={link} tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
+                    )}
                 </PageFoot>
             }
         </Flexblock>

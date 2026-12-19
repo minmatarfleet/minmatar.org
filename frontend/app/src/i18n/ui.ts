@@ -2973,7 +2973,6 @@ export const ui = {
             'Order summary for Minmatar Fleet industry orders: stored build cost and ask revenue, with filters for needed-by date and included orders.',
         'page_finder.orders.summary.description':
             'Order summary with build cost, ask revenue, and filters for dates and included orders.',
-        'view_orders_summary': 'Order summary',
 
         'industry.orders.detail.page_title': 'Order #{code}',
         'industry.orders.detail.leading_text':
@@ -8167,7 +8166,6 @@ export const ui = {
         'delivered_at': 'Delivered on {date}',
         'reclaim': 'Reclaim',
         'no_order_unexpected_error': 'An unexpected error occurred: Order is null.',
-        'view_orders_history': 'View orders history',
         'date_completed': 'Completed on {date}',
         'date_issued': 'Issued on {date}',
         'date_created': 'Created',
@@ -8247,10 +8245,8 @@ export const ui = {
         'page_tabs.products_label': 'Products by source',
         'page_tabs.view_mode': 'View mode',
         'page_tabs.posts': 'Posts',
-        'page_tabs.trash': 'Trash',
         'page_tabs.posts_label': 'Posts pages',
         'page_tabs.all_posts': 'All posts',
-        'page_tabs.my_posts': 'My posts',
         'page_tabs.propaganda_label': 'Propaganda pages',
         'page_tabs.active': 'Active',
         'page_tabs.timers_label': 'Timers pages',

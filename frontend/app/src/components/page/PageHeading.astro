@@ -2,7 +2,9 @@
 /**
  * One header for every page (#3619): the title with its count and a ? for help,
  * one primary action on the right, sibling pages as tabs under the title, and
- * search, filters and view toggles to the right of the tabs.
+ * search, filters and view toggles to the right of the tabs. An identifying
+ * picture (the ship, the character, the system's sun) goes in the `media` slot,
+ * left of the title.
  *
  * Put it in a page layout's `header` slot. Below 1280px the primary moves into the
  * bottom bar, like PageActions; everything else keeps its place at full width.
@@ -39,6 +41,7 @@ const {
 
 delete attributes.class
 
+const has_media = Astro.slots.has('media')
 const has_count = Astro.slots.has('count')
 const has_help = Astro.slots.has('help')
 const has_primary = Astro.slots.has('primary')
@@ -52,13 +55,16 @@ const has_nav = tabs.length > 0 || has_toolbar
     {...attributes}
 >
     <FlexInline justification="space-between" class="[ page-heading__top ][ items-end! ]" gap="var(--space-s)">
-        <Flexblock gap="var(--space-3xs)" class="[ page-heading__title ]">
-            <FlexInline gap="var(--space-xs)" class="[ items-center! ]">
-                <PageTitle path={title_path}>{title}</PageTitle>
-                {has_help && <slot name="help" />}
-            </FlexInline>
-            {has_count && <small class="[ page-heading__count ]"><slot name="count" /></small>}
-        </Flexblock>
+        <FlexInline gap="var(--space-s)" class="[ page-heading__identity ][ items-center! ]">
+            {has_media && <div class="[ page-heading__media ]"><slot name="media" /></div>}
+            <Flexblock gap="var(--space-3xs)" class="[ page-heading__title ]">
+                <FlexInline gap="var(--space-xs)" class="[ items-center! ]">
+                    <PageTitle path={title_path}>{title}</PageTitle>
+                    {has_help && <slot name="help" />}
+                </FlexInline>
+                {has_count && <small class="[ page-heading__count ]"><slot name="count" /></small>}
+            </Flexblock>
+        </FlexInline>
 
         {has_primary &&
             <PageActions class="[ page-heading__primary ]">
@@ -88,6 +94,11 @@ const has_nav = tabs.length > 0 || has_toolbar
 </Flexblock>
 
 <style lang="scss">
+    .page-heading__media {
+        flex: 0 0 auto;
+        line-height: 0;
+    }
+
     .page-heading__count {
         color: var(--highlight);
     }

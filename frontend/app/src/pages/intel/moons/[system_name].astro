@@ -31,6 +31,7 @@ try {
 }
 
 const {
+    sun_type_id,
     total_scanned = 0,
     moons = [],
     planet_moons = [],
@@ -46,6 +47,7 @@ import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
 import PageHeading from '@components/page/PageHeading.astro';
+import ItemPicture from '@components/blocks/ItemPicture.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
@@ -88,6 +90,7 @@ const page_title = `${system_name} ${t('moons')}`;
             slot="header"
             title={page_title}
         >
+            <ItemPicture slot="media" item_id={sun_type_id ?? 0} item_name={system_name} />
             <span slot="count" x-text={`\`\${total_scanned} ${t('out_of')} ${moons.length} ${t('moons_scanned')}\``}>
                 {total_scanned} {t('out_of')} {moons.length} {t('moons_scanned')}
             </span>

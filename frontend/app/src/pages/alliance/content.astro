@@ -8,10 +8,14 @@ import { get_request_user } from '@helpers/request_user'
 const { auth_token, user } = get_request_user(Astro)
 
 import { can_manage_content } from '@helpers/thinkspeak'
+import { can_manage_own_posts } from '@helpers/fetching/post_publishing'
+import { propaganda_tabs } from '@helpers/page_tabs'
 import { get_gates } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
 const user_can_manage_content = await can_manage_content(gates, auth_token)
+// Post editors get the propaganda tabs (All posts, My posts, Trash) under the title (#3619).
+const can_manage_posts = await can_manage_own_posts(gates, auth_token)
 const post_editor = user_can_manage_content ? (user as User).user_id : false
 
 import type { Alert, PostListUI } from '@dtypes/layout_components'
@@ -57,11 +61,9 @@ if (connect_error === 'FEATURE_DENIED') {
 import Viewport from '@layouts/Viewport.astro'
 
 import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
-import PageSubheader from '@components/page/PageSubheader.astro'
+import PageHeading from '@components/page/PageHeading.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AllianceCampaignStrip from '@components/blocks/AllianceCampaignStrip.astro'
@@ -98,20 +100,15 @@ const page_title = t('content.page_title')
             }
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-                <small>{t('content.leading_text')}</small>
-            </Flexblock>
-        </FlexInline>
-
-        <PageSubheader
-            id="subheader-oob"
-            slot="subheader"
-            is_empty={true}
-        />
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={can_manage_posts ? propaganda_tabs(t, translatePath) : []}
+            tabs_label={t('page_tabs.propaganda_label')}
+            active_tab="all_posts"
+        >
+            <span slot="count">{t('content.leading_text')}</span>
+        </PageHeading>
 
         <Flexblock gap='var(--space-2xl)'>
             {post_fetching_error ?

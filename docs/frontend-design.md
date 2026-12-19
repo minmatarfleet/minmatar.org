@@ -202,7 +202,8 @@ Reach for these before building a variant of your own (all in `src/components/bl
 Every page header follows one rule (#3619; design in `docs/design/page-header/`). Build it with `PageHeading`
 (`src/components/page/`) in the layout's `header` slot:
 
-- **Title**, with the count under it (`count` slot) and the page's help as a `?` beside it (`help` slot, a
+- **Title**, with an identifying picture before it when the page is about one thing (`media` slot: the ship,
+  the character, the system's sun), the count under it (`count` slot) and the page's help as a `?` beside it (`help` slot, a
   `PageHelp`; `ButtonOrdersLearnMore` and `ButtonSRPLearnMore` take `help={true}`). No "Learn more" button.
 - **One primary action** on the right of the title (`primary` slot, a `Button variant="primary"`), hidden when the
   pilot can't do it. Below the `xl` breakpoint it moves into the bottom bar.
@@ -211,7 +212,7 @@ Every page header follows one rule (#3619; design in `docs/design/page-header/`)
 - **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
 - **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`.
 
-`PageSubheader` and a bare `PageActions` row are for pages not yet moved over; new pages use `PageHeading`.
+A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
 
 ### Settings pages
 

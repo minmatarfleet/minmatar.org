@@ -755,14 +755,6 @@
     "batch": "w8-sonnet-buttons-4"
   },
   {
-    "file": "src/components/page/partials/PageHeader.astro",
-    "selector": ".subheader-bar-toggle",
-    "path": "converge",
-    "pattern": "button-reset",
-    "note": "StylessButton drops the browser's 1px 6px button padding; fixed-size flex box, no visible change expected.",
-    "batch": "w8-sonnet-buttons-4"
-  },
-  {
     "file": "src/pages/partials/doctrine_change_form_component.astro",
     "selector": ".doctrine-review__link",
     "path": "converge",

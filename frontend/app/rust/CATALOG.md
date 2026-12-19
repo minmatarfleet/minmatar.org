@@ -913,7 +913,7 @@ The one page header (#3619).
 
 - Import: `import PageHeading from '@components/page/PageHeading.astro'`
 - Props: `title: string`, `tabs?: PageHeadingTab[] = []`, `tabs_label?: string = ''`, `active_tab?: string`, `title_path?: string`
-- Slots: `help`, `count`, `primary`, `toolbar`
+- Slots: `media`, `help`, `count`, `primary`, `toolbar`
 - Stories (4): `frontend/app/rust/stories/page/PageHeading.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageheading--docs: Default, Active Tab, With Help, No Tabs
 
 ### PageHelp
@@ -941,15 +941,6 @@ The page masthead: an image, the title as the landing heading, a meta row and ac
 - Props: `title: string = "LP desk" image={logo} eyebrow="Industry">`, `eyebrow?: string = "Industry">`, `image?: string = {logo} eyebrow="Industry">`, `image_alt?: string = ''`, `variant?: 'default' | 'compact' = "compact"` drops the title to page-title size and the image to a`, `path?: string`, `meta_gap?: string = 'var(--space-3xs) var(--space-xs)'`, `meta_size?: string = 'var(--step--1)'`, `actions_align?: 'center' | 'flex-start' = 'center'`, `actions_id?: string`
 - Slots: `meta`, `default`, `actions`
 - Stories (5): `frontend/app/rust/stories/page/Hero.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-hero--docs: Default, Compact, With Eyebrow And Body, Title Only, Actions with an anchor id, top-aligned
-
-### PageSubheader
-
-The line of context under a page title: a short description, badges, a fleet time.
-
-- Import: `import PageSubheader from '@components/page/PageSubheader.astro'`
-- Props: `is_empty?: boolean = false`
-- Slots: `default`
-- Stories (5): `frontend/app/rust/stories/page/PageSubheader.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagesubheader--docs: Default, With Badges, Empty, With Class And Attributes, Long Content
 
 ### PageActions
 

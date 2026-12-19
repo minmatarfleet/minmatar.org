@@ -72,6 +72,7 @@ import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
 import PageHeading from '@components/page/PageHeading.astro';
+import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 
 import FlexInline from '@components/compositions/FlexInline.astro';
 
@@ -152,6 +153,13 @@ const page_title = `${character_info.character_name} ${t('assets').toLowerCase()
         x-effect="asset_station && filter()"
     >
         <PageHeading slot="header" title={page_title}>
+            <CharacterPicture
+                slot="media"
+                character_id={character_info.character_id}
+                character_name={character_info.character_name}
+                x_character_id="character_id"
+                x_character_name="character_name"
+            />
             <span slot="count" x-text={`\`\${total_assets_count} \${total_assets_count != 1 ? '${t('assets').toLowerCase()}' : '${t('asset').toLowerCase()}'} ${t('in_inventory').toLowerCase()}\``}>
                 {total_assets_count} {total_assets_count != 1 ? t('assets').toLowerCase() : t('asset').toLowerCase()} {t('in_inventory').toLowerCase()}
             </span>

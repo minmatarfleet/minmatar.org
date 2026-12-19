@@ -147,6 +147,9 @@ const canonical_url = seo_input.canonicalUrl
         }`}
     >
         <PageHeading slot="header" title={page_title}>
+            {ship_id && Number(ship_id) > 0 &&
+                <img slot="media" loading="lazy" height="64" width="64" src={get_item_icon(ship_id as number)} alt={fitting_parsed?.ship_name} />
+            }
             <span slot="count">{t('last_updated')} {format_date_short(lang, fitting?.updated_at ?? '')}</span>
 
             <ClipboardButton

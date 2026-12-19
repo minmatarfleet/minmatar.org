@@ -67,3 +67,27 @@ export function tribe_group_shows_membership_action(args: {
     const { is_auth, is_leader, can_apply, has_open_membership } = args
     return !is_leader && (!is_auth || can_apply || has_open_membership)
 }
+
+export type TribeGroupChiefLink = 'manage_membership' | 'rename' | 'archive' | 'restore'
+
+/**
+ * The chief tools at the foot of a group page (#3619), in order. Managers see
+ * Manage membership; structure managers rename, and archive an active group or
+ * restore an archived one (only inside an active tribe: the API refuses otherwise).
+ */
+export function tribe_group_chief_links(args: {
+    can_manage: boolean
+    can_manage_structure: boolean
+    group_active: boolean
+    tribe_active: boolean
+}): TribeGroupChiefLink[] {
+    const { can_manage, can_manage_structure, group_active, tribe_active } = args
+    const links: TribeGroupChiefLink[] = []
+    if (can_manage) links.push('manage_membership')
+    if (can_manage_structure) {
+        links.push('rename')
+        if (group_active) links.push('archive')
+        else if (tribe_active) links.push('restore')
+    }
+    return links
+}

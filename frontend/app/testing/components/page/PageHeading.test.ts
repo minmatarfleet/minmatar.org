@@ -39,6 +39,12 @@ describe("PageHeading", () => {
     for (const link of current) expect(link).toContain("/industry/orders/history/");
   });
 
+  test("shows the identifying picture left of the title", async () => {
+    const html = await render(PageHeading, { title: "Rifter" }, { media: '<img alt="Rifter" src="/rifter.png">' });
+    expect(html).toContain("page-heading__media");
+    expect(html.indexOf('alt="Rifter"')).toBeLessThan(html.indexOf("Rifter</"));
+  });
+
   test("a page without siblings or tools has no tab row", async () => {
     const html = await render(PageHeading, { title: "Moons" });
     expect(html).not.toContain("page-heading__nav");
