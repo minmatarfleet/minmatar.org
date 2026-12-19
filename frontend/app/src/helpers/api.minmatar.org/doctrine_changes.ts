@@ -3,6 +3,7 @@ import type {
     DoctrineChangePreview,
     DoctrineChangeRequestRow,
     FittingChangeBody,
+    NewFittingProposalBody,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -47,5 +48,29 @@ export async function submit_doctrine_change(access_token:string, doctrine_id:nu
         token: access_token,
         body,
         error: 'Error submitting doctrine change',
+    })
+}
+
+export async function get_my_proposals(access_token:string) {
+    return await api_request<DoctrineChangeRequestRow[]>(`${API_URL}/api/change-requests/mine`, {
+        token: access_token,
+        error: 'Error fetching your proposals',
+    })
+}
+
+export async function withdraw_proposal(access_token:string, kind:'fitting' | 'doctrine', request_id:number) {
+    return await api_request<DoctrineChangeRequestRow>(`${API_URL}/api/change-requests/${kind}/${request_id}/withdraw`, {
+        method: 'POST',
+        token: access_token,
+        error: 'Error withdrawing proposal',
+    })
+}
+
+export async function submit_new_fitting_proposal(access_token:string, body:NewFittingProposalBody) {
+    return await api_request<DoctrineChangePreview>(`${API_URL}/api/fittings/proposals`, {
+        method: 'POST',
+        token: access_token,
+        body,
+        error: 'Error proposing fitting',
     })
 }
