@@ -2,7 +2,12 @@
 
 from ninja import Router
 
-from fittings.endpoints.doctrines import post_doctrine_change_request
+from authentication import AuthBearer
+
+from fittings.endpoints.doctrines import (
+    admin_endpoints,
+    post_doctrine_change_request,
+)
 
 from fittings.endpoints.doctrines.get_doctrine import (
     PATH as get_doctrine_path,
@@ -48,5 +53,9 @@ _ROUTES = (
 )
 for method, path, spec, view in _ROUTES:
     getattr(router, method)(path, **spec)(view)
+
+# Administration and proposals (admin_endpoints.py): every route needs a login.
+for method, path, view, responses in admin_endpoints.ROUTES:
+    getattr(router, method)(path, auth=AuthBearer(), response=responses)(view)
 
 __all__ = ["router"]

@@ -2,7 +2,10 @@
 
 from ninja import Router
 
+from authentication import AuthBearer
+
 from fittings.endpoints.eve_fittings import (
+    admin_endpoints,
     get_fitting_skill_plan,
     post_fitting_change_request,
 )
@@ -40,5 +43,9 @@ _ROUTES = (
 )
 for method, path, spec, view in _ROUTES:
     getattr(router, method)(path, **spec)(view)
+
+# Administration and proposals (admin_endpoints.py): every route needs a login.
+for method, path, view, responses in admin_endpoints.ROUTES:
+    getattr(router, method)(path, auth=AuthBearer(), response=responses)(view)
 
 __all__ = ["router"]

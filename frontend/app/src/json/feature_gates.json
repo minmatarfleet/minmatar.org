@@ -75,6 +75,10 @@
             "parity": "custom",
             "note": "No site editor existed. The legacy check is superuser or the pilot feature (helpers/doctrine_editor.ts)."
         },
+        "fittings.admin": {
+            "feature": "fittings.admin",
+            "legacy": { "perms": ["fittings.change_evefitting"], "superuser": true }
+        },
         "srp.process#strict": {
             "feature": "srp.process",
             "legacy": { "perms": ["srp.change_evefleetshipreimbursement"], "superuser": false },

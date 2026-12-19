@@ -241,6 +241,12 @@ def approve_doctrine_change_request(
     validate_payload_matches_request_tier(
         change_request.doctrine, change_request.payload, change_request.tier
     )
+    if change_request.change_kind == "doctrine_create":
+        taken = EveDoctrine.objects.filter(
+            name=change_request.payload["name"]
+        ).exclude(pk=change_request.doctrine_id)
+        if taken.exists():
+            raise ValueError("A doctrine with that name already exists.")
     apply_doctrine_payload(change_request.doctrine, change_request.payload)
     change_request.status = ChangeRequestStatus.APPROVED
     change_request.reviewed_by = user

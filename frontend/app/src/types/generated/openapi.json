@@ -19528,6 +19528,47 @@
         "title": "DockAccessEntry",
         "type": "object"
       },
+      "DoctrineAdminBody": {
+        "properties": {
+          "composition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineCompositionRequest"
+              }
+            ],
+            "default": {
+              "alts": [],
+              "capitals": [],
+              "primary": [],
+              "secondary": [],
+              "support": [],
+              "utility": []
+            }
+          },
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "maxLength": 32,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "DoctrineAdminBody",
+        "type": "object"
+      },
       "DoctrineCellResponse": {
         "properties": {
           "column": {
@@ -19714,6 +19755,58 @@
           "name"
         ],
         "title": "DoctrineOption",
+        "type": "object"
+      },
+      "DoctrineProposalBody": {
+        "properties": {
+          "composition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DoctrineCompositionRequest"
+              }
+            ],
+            "default": {
+              "alts": [],
+              "capitals": [],
+              "primary": [],
+              "secondary": [],
+              "support": [],
+              "utility": []
+            }
+          },
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "preview": {
+            "default": false,
+            "title": "Preview",
+            "type": "boolean"
+          },
+          "type": {
+            "maxLength": 32,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "DoctrineProposalBody",
         "type": "object"
       },
       "DoctrineResponse": {
@@ -24802,6 +24895,218 @@
         "title": "FittingAddRequest",
         "type": "object"
       },
+      "FittingAdminBody": {
+        "description": "A whole fitting, as the admin editor saves it.\n\n``None`` leaves pods, refits, substitutions and tags as they are; a\nlist replaces them.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "eft_format": {
+            "maxLength": 20000,
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "minimum_pod": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Pod"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "pod_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pod Ids"
+          },
+          "recommended_pod": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Pod"
+          },
+          "refits": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RefitInput"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refits"
+          },
+          "substitutions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SubstitutionInput"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substitutions"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          }
+        },
+        "required": [
+          "eft_format"
+        ],
+        "title": "FittingAdminBody",
+        "type": "object"
+      },
+      "FittingAdminResponse": {
+        "description": "A fitting as the admin editor loads it.",
+        "properties": {
+          "capability": {
+            "title": "Capability",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "eft_format": {
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "latest_version": {
+            "title": "Latest Version",
+            "type": "string"
+          },
+          "minimum_pod": {
+            "title": "Minimum Pod",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pod_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pod Ids",
+            "type": "array"
+          },
+          "recommended_pod": {
+            "title": "Recommended Pod",
+            "type": "string"
+          },
+          "refits": {
+            "items": {
+              "$ref": "#/components/schemas/RefitAdminResponse"
+            },
+            "title": "Refits",
+            "type": "array"
+          },
+          "retired": {
+            "title": "Retired",
+            "type": "boolean"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "skill_overrides": {
+            "items": {
+              "$ref": "#/components/schemas/SkillOverrideResponse"
+            },
+            "title": "Skill Overrides",
+            "type": "array"
+          },
+          "substitutions": {
+            "items": {
+              "$ref": "#/components/schemas/SubstitutionResponse"
+            },
+            "title": "Substitutions",
+            "type": "array"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ship_id",
+          "eft_format",
+          "description",
+          "tags",
+          "minimum_pod",
+          "recommended_pod",
+          "pod_ids",
+          "refits",
+          "substitutions",
+          "skill_overrides",
+          "capability",
+          "retired",
+          "latest_version"
+        ],
+        "title": "FittingAdminResponse",
+        "type": "object"
+      },
       "FittingBuyAllocationSchema": {
         "properties": {
           "qty": {
@@ -26097,6 +26402,58 @@
           "tracked"
         ],
         "title": "FittingExpectationRow",
+        "type": "object"
+      },
+      "FittingProposalBody": {
+        "description": "Propose a NEW fitting. The name comes from the EFT header unless set.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "eft_format": {
+            "maxLength": 20000,
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "preview": {
+            "default": false,
+            "title": "Preview",
+            "type": "boolean"
+          },
+          "tags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "eft_format"
+        ],
+        "title": "FittingProposalBody",
         "type": "object"
       },
       "FittingResponse": {
@@ -33170,6 +33527,43 @@
           "flag_active"
         ],
         "title": "HistoryEntryResponse",
+        "type": "object"
+      },
+      "HistoryVersionResponse": {
+        "description": "An earlier version, with the diff that restoring it would make.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version_id": {
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version_id",
+          "created_at",
+          "name",
+          "diffs"
+        ],
+        "title": "HistoryVersionResponse",
         "type": "object"
       },
       "HoldingItem": {
@@ -52045,6 +52439,21 @@
         "title": "ProjectsResponse",
         "type": "object"
       },
+      "ProtectionBody": {
+        "description": "The protection level is the doctrine's type.",
+        "properties": {
+          "type": {
+            "maxLength": 32,
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "ProtectionBody",
+        "type": "object"
+      },
       "PublishableGroupSchema": {
         "properties": {
           "allow_alliance_posts": {
@@ -53661,6 +54070,102 @@
         "title": "RefineRateResponseSchema",
         "type": "object"
       },
+      "RefitAdminResponse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "eft_format": {
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "eft_format",
+          "description"
+        ],
+        "title": "RefitAdminResponse",
+        "type": "object"
+      },
+      "RefitInput": {
+        "description": "A refit of the fitting. Its name is the EFT header's.",
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "eft_format": {
+            "maxLength": 20000,
+            "title": "Eft Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "eft_format"
+        ],
+        "title": "RefitInput",
+        "type": "object"
+      },
+      "RefitProposalBody": {
+        "properties": {
+          "action": {
+            "enum": [
+              "create",
+              "update",
+              "delete"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "eft_format": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "refit_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refit Id"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "RefitProposalBody",
+        "type": "object"
+      },
       "RefitResponse": {
         "description": "Refit API Response",
         "properties": {
@@ -54498,6 +55003,18 @@
         "title": "ResolvedPilot",
         "type": "object"
       },
+      "RestoreBody": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "RestoreBody",
+        "type": "object"
+      },
       "RestrictedResponse": {
         "description": "403 for a members-only item: names the group, hides the content.",
         "properties": {
@@ -54701,6 +55218,48 @@
           "segment_key"
         ],
         "title": "ResultsSchema",
+        "type": "object"
+      },
+      "RetireProposalBody": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "RetireProposalBody",
+        "type": "object"
+      },
+      "RetiredItemResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "retired_at"
+        ],
+        "title": "RetiredItemResponse",
         "type": "object"
       },
       "ReviewOut": {
@@ -58328,6 +58887,118 @@
         "title": "SiteOut",
         "type": "object"
       },
+      "SkillOverrideInput": {
+        "properties": {
+          "action": {
+            "default": "set_level",
+            "enum": [
+              "set_level",
+              "exclude"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "level": {
+            "default": 0,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Level",
+            "type": "integer"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Note",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "tier": {
+            "default": "core",
+            "enum": [
+              "required",
+              "core",
+              "optimal"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_id"
+        ],
+        "title": "SkillOverrideInput",
+        "type": "object"
+      },
+      "SkillOverrideResponse": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name",
+          "action",
+          "tier",
+          "level",
+          "note"
+        ],
+        "title": "SkillOverrideResponse",
+        "type": "object"
+      },
+      "SkillOverridesBody": {
+        "properties": {
+          "capability": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/SkillOverrideInput"
+            },
+            "maxItems": 200,
+            "title": "Overrides",
+            "type": "array"
+          }
+        },
+        "required": [
+          "overrides"
+        ],
+        "title": "SkillOverridesBody",
+        "type": "object"
+      },
       "SkillPlanSkill": {
         "properties": {
           "group": {
@@ -60390,6 +61061,96 @@
           "subscription"
         ],
         "title": "Subscription",
+        "type": "object"
+      },
+      "SubstitutionInput": {
+        "properties": {
+          "notes": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Notes",
+            "type": "string"
+          },
+          "preferred_module_id": {
+            "title": "Preferred Module Id",
+            "type": "integer"
+          },
+          "substitute_module_id": {
+            "title": "Substitute Module Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "preferred_module_id",
+          "substitute_module_id"
+        ],
+        "title": "SubstitutionInput",
+        "type": "object"
+      },
+      "SubstitutionProposalBody": {
+        "properties": {
+          "action": {
+            "enum": [
+              "add",
+              "remove"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Notes",
+            "type": "string"
+          },
+          "preferred_module_id": {
+            "title": "Preferred Module Id",
+            "type": "integer"
+          },
+          "substitute_module_id": {
+            "title": "Substitute Module Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "preferred_module_id",
+          "substitute_module_id"
+        ],
+        "title": "SubstitutionProposalBody",
+        "type": "object"
+      },
+      "SubstitutionResponse": {
+        "properties": {
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "preferred_module_id": {
+            "title": "Preferred Module Id",
+            "type": "integer"
+          },
+          "preferred_module_name": {
+            "title": "Preferred Module Name",
+            "type": "string"
+          },
+          "substitute_module_id": {
+            "title": "Substitute Module Id",
+            "type": "integer"
+          },
+          "substitute_module_name": {
+            "title": "Substitute Module Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preferred_module_id",
+          "preferred_module_name",
+          "substitute_module_id",
+          "substitute_module_name",
+          "notes"
+        ],
+        "title": "SubstitutionResponse",
         "type": "object"
       },
       "SuggestedTargetLine": {
@@ -77239,6 +78000,47 @@
         ]
       }
     },
+    "/api/change-requests/mine": {
+      "get": {
+        "operationId": "fittings_endpoints_change_requests_get_my_proposals_get_my_proposals",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChangeRequestResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get My Proposals",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/change-requests/{kind}/{request_id}/review": {
       "post": {
         "operationId": "fittings_endpoints_change_requests_post_review_change_request_post_review_change_request",
@@ -77330,6 +78132,93 @@
           }
         ],
         "summary": "Post Review Change Request",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/change-requests/{kind}/{request_id}/withdraw": {
+      "post": {
+        "description": "Owner only: reviewers reject, they do not withdraw for the owner.",
+        "operationId": "fittings_endpoints_change_requests_post_withdraw_proposal_post_withdraw_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Withdraw Proposal",
         "tags": [
           "Ships"
         ]
@@ -78541,6 +79430,124 @@
         ]
       }
     },
+    "/api/doctrines/admin": {
+      "post": {
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctrineAdminBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Create",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/admin/retired": {
+      "get": {
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_get_admin_retired",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RetiredItemResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Admin Retired",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/doctrines/market/locations": {
       "get": {
         "description": "Get all fittings from doctrines assigned to market-active locations",
@@ -78563,6 +79570,84 @@
           }
         },
         "summary": "Get Market Locations With Doctrines",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/proposals": {
+      "post": {
+        "description": "Propose a NEW doctrine. Approval makes it live.",
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_doctrine_proposal",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctrineProposalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Doctrine Proposal",
         "tags": [
           "Ships"
         ]
@@ -78605,6 +79690,335 @@
           }
         },
         "summary": "Get Doctrine",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/admin": {
+      "put": {
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_put_admin_doctrine",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctrineAdminBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put Admin Doctrine",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/admin/protection": {
+      "post": {
+        "description": "Set the doctrine's protection level (its type).",
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_protection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProtectionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Protection",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/admin/restore": {
+      "post": {
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Restore",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/admin/retire": {
+      "post": {
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_retire",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Retire",
         "tags": [
           "Ships"
         ]
@@ -78692,6 +80106,272 @@
           }
         ],
         "summary": "Post Doctrine Change Request",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/history": {
+      "get": {
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_get_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryVersionResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get History",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/history/{history_id}/restore": {
+      "post": {
+        "description": "Restore an earlier version as a new change (directly for admins).",
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "history_id",
+            "required": true,
+            "schema": {
+              "title": "History Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Restore",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/doctrines/{doctrine_id}/retire-proposals": {
+      "post": {
+        "description": "Propose retiring a doctrine.",
+        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_retire_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireProposalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Retire Proposal",
         "tags": [
           "Ships"
         ]
@@ -83764,6 +85444,203 @@
         ]
       }
     },
+    "/api/fittings/admin": {
+      "post": {
+        "description": "Create a fitting from EFT, with refits, substitutions and pods.",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_admin_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FittingAdminBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingAdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Create",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/admin/retired": {
+      "get": {
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_get_admin_retired",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RetiredItemResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Admin Retired",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/proposals": {
+      "post": {
+        "description": "Propose a NEW fitting. Approval makes it live.",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_fitting_proposal",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FittingProposalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fitting Proposal",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/fittings/{fitting_id}": {
       "get": {
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_get_fitting",
@@ -83801,6 +85678,323 @@
           }
         },
         "summary": "Get Fitting",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/admin": {
+      "get": {
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_get_admin_fitting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingAdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Admin Fitting",
+        "tags": [
+          "Ships"
+        ]
+      },
+      "put": {
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_put_admin_fitting",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FittingAdminBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingAdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put Admin Fitting",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/admin/restore": {
+      "post": {
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_admin_restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingAdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Restore",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/admin/retire": {
+      "post": {
+        "description": "Retire (soft-delete) a fitting. It can be restored.",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_admin_retire",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingAdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Admin Retire",
         "tags": [
           "Ships"
         ]
@@ -83893,6 +86087,448 @@
         ]
       }
     },
+    "/api/fittings/{fitting_id}/history": {
+      "get": {
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_get_history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryVersionResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get History",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/history/{history_id}/restore": {
+      "post": {
+        "description": "Restore an earlier version as a new change (directly for admins).",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_restore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "history_id",
+            "required": true,
+            "schema": {
+              "title": "History Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Restore",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/refit-proposals": {
+      "post": {
+        "description": "Propose adding, changing or removing a refit.",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_refit_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefitProposalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Refit Proposal",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/retire-proposals": {
+      "post": {
+        "description": "Propose retiring a fitting.",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_retire_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetireProposalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Retire Proposal",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/skill-overrides": {
+      "put": {
+        "description": "Replace a fitting's skill overrides (and optionally its fleet job).",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_put_skill_overrides",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillOverridesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingAdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Put Skill Overrides",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/fittings/{fitting_id}/skill-plan": {
       "get": {
         "description": "Minimum (fly and fit it, core support skills, the alliance core skillset) and Optimal (the further levels worth training), in an order EVE accepts, from a new character.",
@@ -83931,6 +86567,94 @@
           }
         },
         "summary": "Skill plan for a fitting",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/fittings/{fitting_id}/substitution-proposals": {
+      "post": {
+        "description": "Propose adding or removing a module substitution.",
+        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_substitution_proposal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstitutionProposalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Substitution Proposal",
         "tags": [
           "Ships"
         ]

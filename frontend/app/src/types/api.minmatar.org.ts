@@ -2142,6 +2142,7 @@ export type SRPRecalculationResult = ApiResponse<'RecalculationResultResponse'>
 
 export type DoctrineChangeRequestRow = ApiResponse<'ChangeRequestResponse'>
 export type DoctrineChangePreview = ApiResponse<'ChangePreviewResponse'>
+export type NewFittingProposalBody = ApiRequest<'FittingProposalBody'>
 export type DoctrineChangeDiff = ApiResponse<'FieldDiffResponse'>
 export type FittingChangeBody = ApiRequest<'FittingChangeRequest'>
 export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
@@ -3215,3 +3216,13 @@ export type ManageDeliveryLocationAdd = ApiRequest<'ManageLocationAdd'>
 export type ManageDeliveryLocationPatch = ApiRequest<'ManageLocationPatch'>
 export type ManageProduct = ApiResponse<'ManageProductResponse'>
 export type ManageProductList = ApiResponse<'ManageProductList'>
+
+export type FittingAdmin = ApiResponse<'FittingAdminResponse'>
+export type FittingAdminBody = ApiRequest<'FittingAdminBody'>
+export type RetiredItem = ApiResponse<'RetiredItemResponse'>
+export type HistoryVersion = ApiResponse<'HistoryVersionResponse'>
+export type DoctrineAdminBody = ApiRequest<'DoctrineAdminBody'>
+export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
+export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
+export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
+export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>

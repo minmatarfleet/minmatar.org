@@ -1,6 +1,6 @@
 from typing import List
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class DiffLineResponse(BaseModel):
@@ -73,3 +73,17 @@ class DoctrineChangeRequestBody(BaseModel):
 class ReviewRequest(BaseModel):
     action: str
     review_note: str = ""
+
+
+class RestoreBody(BaseModel):
+    note: str = Field(default="", max_length=1000)
+
+
+class HistoryVersionResponse(BaseModel):
+    """An earlier version, with the diff that restoring it would make."""
+
+    id: int
+    version_id: str
+    created_at: str
+    name: str
+    diffs: List[FieldDiffResponse]
