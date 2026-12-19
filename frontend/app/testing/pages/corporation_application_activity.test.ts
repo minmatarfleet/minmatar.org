@@ -500,6 +500,76 @@ test("corp history card: no militia history shows the count and link, no militia
   expect(card).not.toContain("Present");
 });
 
+// A FL33T alliance corporation stint (faction_code minmatar_fleet).
+function fl33t(start_date: string, end_date: string | null, corporation_id = 98726134) {
+  return { corporation_id, corporation_name: "Black Omega Security", start_date, end_date, faction_code: "minmatar_fleet" };
+}
+
+const count = (text: string, needle: string) => text.split(needle).length - 1;
+
+test("corp history card: a FL33T stint alone shows one Minmatar Fleet tag for the most recent one", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { ...HISTORY[1], start_date: "2026-06-01T00:00:00Z", end_date: null },
+        fl33t("2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z"),
+        fl33t("2025-02-01T00:00:00Z", "2025-08-01T00:00:00Z", 98000001),
+      ],
+      corp_history_12m_count: 3,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toMatch(/class="tag tag--outline[^"]*"[^>]*>Minmatar Fleet<\/span>/);
+  expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
+  expect(card).toContain("until Jun 2026");
+  expect(card).not.toContain("until Aug 2025");
+  expect(card).not.toContain("Militia");
+  expect(card).not.toContain("Present");
+});
+
+test("corp history card: a FL33T stint still current reads Present", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ corp_history: [fl33t("2026-06-01T00:00:00Z", null), HISTORY[1]], corp_history_12m_count: 2 }),
+  );
+  const card = corp_card(await render());
+
+  expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
+  expect(card).toContain("Present");
+  expect(card).not.toContain("until");
+});
+
+test("corp history card: militia and FL33T stints show both tags, militia first", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        fl33t("2026-06-01T00:00:00Z", null),
+        { ...HISTORY[0], end_date: "2026-06-01T00:00:00Z" },
+        HISTORY[1],
+        HISTORY[2],
+      ],
+      corp_history_12m_count: 4,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(count(card, ">Amarr Militia</span>")).toBe(1);
+  expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
+  expect(card).not.toContain("Minmatar Militia");
+  expect(card.indexOf(">Amarr Militia</span>")).toBeLessThan(card.indexOf(">Minmatar Fleet</span>"));
+  expect(card).toContain("until Aug 2025");
+  expect(card).toContain("Present");
+  expect(card.indexOf("until Aug 2025")).toBeLessThan(card.indexOf("Present"));
+});
+
+test("corp history card: no FL33T stint, no Minmatar Fleet tag", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history: HISTORY, corp_history_12m_count: 3 }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("until Aug 2025");
+  expect(card).not.toContain("Minmatar Fleet");
+});
+
 test("corp history card: no card without a main character", async () => {
   get_application_activity.mockResolvedValue(
     activity({ characters: [MAIN_SECOND[0]], corp_history: [], corp_history_12m_count: 0 }),
