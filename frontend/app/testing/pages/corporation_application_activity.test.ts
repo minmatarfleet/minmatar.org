@@ -425,13 +425,15 @@ test("corp history card: the EveWho link is the main's, not an alt's", async () 
   expect(card).toContain('aria-label="Muryia Mordu — EveWho"');
 });
 
-test("corp history card: the EveWho link uses the normal link style, not the muted one", async () => {
+test("corp history card: the EveWho link is styled exactly like the zKillboard link", async () => {
   get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 2, corp_history_synced_at: SYNCED }));
-  const card = corp_card(await render());
-  const link = card.match(/<a[^>]*evewho\.com[^>]*>/)?.[0] ?? "";
+  const html = await render();
+  const link_class = (pattern: RegExp) => html.match(pattern)?.[1] ?? "";
+  const evewho = link_class(/<a[^>]*href="https:\/\/evewho\.com[^"]*"[^>]*class="([^"]*)"/);
+  const zkill = link_class(/<a[^>]*href="https:\/\/zkillboard\.com[^"]*"[^>]*class="([^"]*)"/);
 
-  expect(link).not.toBe("");
-  expect(link).not.toContain("application-activity__muted");
+  expect(evewho).toContain("application-activity__muted");
+  expect(evewho).toBe(zkill);
 });
 
 test("corp history card: no corporation ids or stint start dates", async () => {
@@ -485,7 +487,7 @@ test("corp history card: never synced shows 'History not synced yet' and the Eve
 
   expect(card).toContain("Corporation &amp; militia history");
   expect(card).toMatch(/History not synced yet<\/small>[\s\S]*?aria-hidden="true"[^>]*>·<\/small>/);
-  expect(count(card, "·")).toBe(1);
+  expect(count(card, "·")).toBe(2);
   expect(card).toContain('href="https://evewho.com/character/2001"');
   expect(card).not.toContain("in last 12 months");
   expect(card).not.toContain("updated");
@@ -667,8 +669,8 @@ test("corp history card: the EveWho link opens in a new tab and the separators a
 
   expect(card).toContain("1 corp in last 12 months");
   expect(card).toMatch(/<a[^>]*href="https:\/\/evewho\.com\/character\/2001"[^>]*target="_blank"|<a[^>]*target="_blank"[^>]*href="https:\/\/evewho\.com\/character\/2001"/);
-  expect(count(card, "·")).toBe(2);
-  expect(card.match(/aria-hidden="true"[^>]*>·</g)?.length).toBe(2);
+  expect(count(card, "·")).toBe(3);
+  expect(card.match(/aria-hidden="true"[^>]*>·</g)?.length).toBe(3);
 });
 
 test("corp history card: each separator wraps with the item after it, never left at a line's end", async () => {
@@ -679,6 +681,18 @@ test("corp history card: each separator wraps with the item after it, never left
   expect(card).toMatch(/<div class="flex-inline[^"]*"[^>]*>\s*<small[^>]*aria-hidden="true"[^>]*>·<\/small>\s*<small[^>]*>updated 2 days ago<\/small>\s*<\/div>/);
   expect(card).toMatch(/<div class="flex-inline[^"]*"[^>]*>\s*<small[^>]*aria-hidden="true"[^>]*>·<\/small>\s*<small[^>]*>\s*<a[^>]*evewho\.com/);
   expect(card).not.toMatch(/months<\/small>\s*<small[^>]*aria-hidden="true"/);
+});
+
+test("corp history card: the separator that starts a wrapped line is clipped, every item starts with one", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 3, corp_history_synced_at: SYNCED }));
+  const card = corp_card(await render());
+
+  // The row sits in a clip and is pulled left by one separator, so the "·" opening any line is hidden.
+  expect(card).toMatch(/class="\[ application-activity__meta \]"[^>]*>\s*<div class="flex-inline \[ items-center application-activity__meta-row \]/);
+  const separators = card.match(/<small class="\[ application-activity__muted application-activity__separator \]"[^>]*aria-hidden="true"[^>]*>·<\/small>/g) ?? [];
+  expect(separators.length).toBe(3);
+  // The first item opens with its separator too, so the first line starts like every other.
+  expect(card).toMatch(/application-activity__separator \]"[^>]*>·<\/small>\s*<small[^>]*>3 corps in last 12 months<\/small>/);
 });
 
 test("corp history card: a main's name with quotes is escaped in the aria-label", async () => {
@@ -827,7 +841,7 @@ test("corp history card: one corp without a sync time is singular, with one sepa
   expect(card).toContain("1 corp in last 12 months");
   expect(card).not.toContain("1 corps");
   expect(card).not.toContain("updated");
-  expect(count(card, "·")).toBe(1);
+  expect(count(card, "·")).toBe(2);
 });
 
 test("corp history card: an unparseable FL33T end date shows the tag alone", async () => {

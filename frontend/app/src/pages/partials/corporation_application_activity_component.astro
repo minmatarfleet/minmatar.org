@@ -184,10 +184,14 @@ const corp_history_12m_label = corp_history_12m === 1
     : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))
 // With no rows the history was never fetched; rows from before the fetch time was recorded show without "updated".
 const corp_history_synced_at = corp_history_12m > 0 ? activity?.corp_history_synced_at ?? null : null
-// days_ago starts a sentence ("Today"); mid-line it reads "updated today".
-const corp_history_updated = corp_history_synced_at ? days_ago(corp_history_synced_at) : ''
-const corp_history_updated_label = t('corporations.application.corp_history_updated')
-    .replace('{when}', corp_history_updated.charAt(0).toLocaleLowerCase(lang) + corp_history_updated.slice(1))
+// Mid-line, so its own phrases rather than days_ago's sentence-start "Today".
+const corp_history_updated_label = (() => {
+    if (!corp_history_synced_at) return ''
+    const days = days_since(corp_history_synced_at, now) ?? 0
+    if (days <= 0) return t('corporations.application.corp_history_updated_today')
+    if (days === 1) return t('corporations.application.corp_history_updated_yesterday')
+    return t('corporations.application.corp_history_updated_days').replace('{count}', String(days))
+})()
 
 const discord_href = safe_href(activity?.discord_thread_url)
 const has_meta = Boolean(discord_href || activity?.transferred_at || activity?.nudges_paused_until)
@@ -276,28 +280,35 @@ const sync_warning = activity?.sync_warning ?? null
             <Flexblock gap="var(--space-2xs)">
                 <Flexblock gap="var(--space-3xs)">
                     <h3>{t('corporations.application.corp_history_title')}</h3>
-                    <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
-                        {corp_history_12m > 0
-                            ? <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
-                            : <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_not_synced')}</small>
-                        }
-                        {/* Each "·" stays on the line of the item after it when the row wraps. */}
-                        {corp_history_synced_at &&
+                    {/* Every item starts with its "·"; the row is shifted left by one
+                        separator and clipped, so the "·" that starts any line is hidden. */}
+                    <div class="[ application-activity__meta ]">
+                        <FlexInline gap="var(--space-3xs)" class="[ items-center application-activity__meta-row ]">
                             <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
-                                <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
-                                <small class="[ application-activity__muted ]">{corp_history_updated_label}</small>
+                                <small class="[ application-activity__muted application-activity__separator ]" aria-hidden="true">·</small>
+                                {corp_history_12m > 0
+                                    ? <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
+                                    : <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_not_synced')}</small>
+                                }
                             </FlexInline>
-                        }
-                        <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
-                            <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
-                            <small>
-                                <ExternalLink
-                                    href={get_evewho_character_link(main_character.character_id)}
-                                    aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
-                                >{t('corporations.application.evewho')}</ExternalLink>
-                            </small>
+                            {corp_history_synced_at &&
+                                <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                    <small class="[ application-activity__muted application-activity__separator ]" aria-hidden="true">·</small>
+                                    <small class="[ application-activity__muted ]">{corp_history_updated_label}</small>
+                                </FlexInline>
+                            }
+                            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                <small class="[ application-activity__muted application-activity__separator ]" aria-hidden="true">·</small>
+                                <small>
+                                    <ExternalLink
+                                        href={get_evewho_character_link(main_character.character_id)}
+                                        class="[ application-activity__muted ]"
+                                        aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
+                                    >{t('corporations.application.evewho')}</ExternalLink>
+                                </small>
+                            </FlexInline>
                         </FlexInline>
-                    </FlexInline>
+                    </div>
                 </Flexblock>
                 {stint_tags.length > 0 &&
                     <FlexInline gap="var(--space-xs)" class="[ items-center ]">
@@ -476,5 +487,24 @@ const sync_warning = activity?.sync_warning ?? null
 
     .application-activity__metrics {
         margin-block-start: var(--space-3xs);
+    }
+
+    // The corp history meta line: a fixed-width "·" before every item, and the
+    // row pulled left by one separator and its gap, so whichever "·" starts a
+    // line sits outside the clip. The clip margin is only the gap, which is
+    // empty, so a focus ring on the link keeps room without showing a dot.
+    .application-activity__meta {
+        overflow-x: clip;
+        overflow-clip-margin: var(--space-3xs);
+    }
+
+    .application-activity__meta-row {
+        margin-inline-start: calc(-1 * (var(--space-2xs) + var(--space-3xs)));
+    }
+
+    .application-activity__separator {
+        flex-shrink: 0;
+        inline-size: var(--space-2xs);
+        text-align: center;
     }
 </style>
