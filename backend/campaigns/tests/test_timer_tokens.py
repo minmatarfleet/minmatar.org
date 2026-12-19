@@ -202,6 +202,19 @@ class MintAndRevokeTestCase(TimerTokenTestCase):
         self.assertFalse(listed[0]["active"])
         self.assertEqual(listed[0]["party_name"], "Friendly Alliance")
 
+    def test_an_ally_turned_enemy_loses_its_token(self):
+        token = self.mint()
+        # Re-adding the alliance as an enemy updates the same party row.
+        self.ally.side = PartySide.ENEMY
+        self.ally.save(update_fields=["side"])
+        self.assertEqual(self.submit(token).status_code, 401)
+        listed = (
+            Client()
+            .get(f"{self.url}/timer-tokens", **auth_headers(self.manager))
+            .json()
+        )
+        self.assertFalse(listed[0]["active"])
+
 
 class SubmitTimerTestCase(TimerTokenTestCase):
     def setUp(self):

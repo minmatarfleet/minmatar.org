@@ -79,7 +79,8 @@ def revoke(row: CampaignTimerToken, user) -> CampaignTimerToken:
 
 def find(token: str) -> CampaignTimerToken | None:
     """The live token this string is, or None. A revoked token, or one
-    whose party has left the campaign, is no token at all."""
+    whose party has left the campaign or is now an enemy, is no token at all.
+    """
     if not token or not token.startswith(TOKEN_PREFIX):
         return None
     return (
@@ -87,7 +88,7 @@ def find(token: str) -> CampaignTimerToken | None:
         .filter(
             token_hash=hash_token(token),
             revoked_at__isnull=True,
-            party__isnull=False,
+            party__side__in=TOKEN_SIDES,
         )
         .first()
     )
@@ -120,7 +121,7 @@ def token_rows(campaign: Campaign) -> list[dict]:
 
     rows = (
         CampaignTimerToken.objects.filter(campaign=campaign)
-        .select_related("created_by")
+        .select_related("created_by", "party")
         .annotate(timer_count=Count("timers"))
         .order_by(F("revoked_at").asc(nulls_first=True), "-created_at")
     )
@@ -149,8 +150,10 @@ def token_rows(campaign: Campaign) -> list[dict]:
             "last_used_at": row.last_used_at,
             "revoked_at": row.revoked_at,
             "timers": row.timer_count,
-            # Removing the party ends the token too.
-            "active": row.revoked_at is None and row.party_id is not None,
+            # Removing the party, or making it an enemy, ends the token too.
+            "active": row.revoked_at is None
+            and row.party is not None
+            and row.party.side in TOKEN_SIDES,
         }
         for row in rows
     ]

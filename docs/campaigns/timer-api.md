@@ -10,7 +10,7 @@ Settings → Connections → **Timer API** (shown while the campaign's Timers fe
 
 - **Create token**: pick an ally or third party (never an enemy) and an optional label such as "Their timer bot". The token is shown **once**, with the address to send timers to. Copy it and send it to them privately. Only its SHA-256 is stored, so a lost token can't be shown again: revoke it and create another.
 - **Revoke** stops the token at once. Timers it already sent stay on the board, still marked as theirs.
-- Removing the party from **Sides** also stops its tokens.
+- Removing the party from **Sides**, or adding it again as an enemy, also stops its tokens.
 - Each row shows the token's first characters (`mtt_ab12cd34…`), how many timers it sent and when it was last used, so a leaked token can be found and revoked.
 - Only campaign managers (`_can_manage`) list, create and revoke tokens.
 
