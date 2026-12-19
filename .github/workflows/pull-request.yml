@@ -10,13 +10,17 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   checklist:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           # base...HEAD needs the merge base.
           fetch-depth: 0
       - name: Check the pull request description
@@ -24,4 +28,5 @@ jobs:
           # Passed through the environment, never interpolated into the script.
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_DRAFT: ${{ github.event.pull_request.draft }}
-        run: python3 scripts/check_pull_request.py --base "origin/${{ github.base_ref }}"
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 scripts/check_pull_request.py --base "origin/$BASE_REF"

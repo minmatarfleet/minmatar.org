@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - main
+# The job only uses SSH secrets; it needs no repository token.
+permissions: {}
 env:
   # The server's ECDSA host key (`ssh-keyscan -t ecdsa <host> | ssh-keygen -lf -`). The action's Go SSH client
   # negotiates ECDSA before ED25519, so it checks this key, not the ED25519 one.
@@ -19,7 +21,7 @@ jobs:
       reason: ${{ steps.reason.outputs.reason }}
     steps:
       - name: Deploy over SSH (key; the server only allows "deploy" and "status")
-        uses: appleboy/ssh-action@v1.2.5
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.UBUNTU_HOST }}
           username: ${{ secrets.UBUNTU_USERNAME }}
@@ -31,7 +33,7 @@ jobs:
       - name: Read the failure reason
         id: status_file
         if: ${{ failure() }}
-        uses: appleboy/ssh-action@v1.2.5
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.UBUNTU_HOST }}
           username: ${{ secrets.UBUNTU_USERNAME }}
@@ -56,6 +58,6 @@ jobs:
       - name: Notify Discord
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        uses: Ilshidur/action-discord@master
+        uses: Ilshidur/action-discord@d2594079a10f1d6739ee50a2471f0ca57418b554 # 0.4.0 (was master)
         with:
           args: "New release has failed to deploy! 😢 ${{ needs.build.outputs.reason }} ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

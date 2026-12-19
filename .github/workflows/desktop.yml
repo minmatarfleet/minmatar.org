@@ -21,6 +21,9 @@ on:
       - ".github/workflows/desktop.yml"
   workflow_dispatch:   # re-run a release that failed part-way
 
+permissions:
+  contents: read
+
 jobs:
   check:
     if: github.event_name == 'pull_request'
@@ -30,13 +33,14 @@ jobs:
         working-directory: desktop
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
           # Only desktop/ is needed; skipping the rest keeps the checkout fast. It also guards
           # against paths Windows can't create (a stray *:Zone.Identifier was once committed).
           sparse-checkout: desktop
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -46,12 +50,13 @@ jobs:
       - name: Version check
         run: |
           # No desktop/package.json on the base branch yet (first desktop PR) -> empty base version.
-          base_version=$({ git show "origin/${{ github.base_ref }}:desktop/package.json" 2>/dev/null || true; } | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch(e){console.log('')}})")
-          if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- src build package.json package-lock.json; then changed=false; else changed=true; fi
-          released=$(gh release list --repo "${{ github.repository }}" --limit 200 --json tagName --jq '.[].tagName' | grep '^v' || true)
+          base_version=$({ git show "origin/$BASE_REF:desktop/package.json" 2>/dev/null || true; } | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch(e){console.log('')}})")
+          if git diff --quiet "origin/$BASE_REF...HEAD" -- src build package.json package-lock.json; then changed=false; else changed=true; fi
+          released=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' | grep '^v' || true)
           node scripts/check_version.js pr "$base_version" "$changed" $released
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_REF: ${{ github.base_ref }}
 
   release:
     if: github.event_name != 'pull_request'
@@ -66,8 +71,9 @@ jobs:
         working-directory: desktop
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
           # Only desktop/ is needed; skipping the rest keeps the checkout fast. It also guards
           # against paths Windows can't create (a stray *:Zone.Identifier was once committed).
@@ -78,7 +84,7 @@ jobs:
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # Released = a published release with the update manifest. A half-finished release gets finished.
-          if gh release view "v$version" --repo "${{ github.repository }}" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx 'latest.yml'; then
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx 'latest.yml'; then
             echo "v$version is already released; nothing to do."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
@@ -86,7 +92,7 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.version.outputs.release == 'true'
         with:
           node-version: 22
@@ -96,18 +102,30 @@ jobs:
         run: npm ci
       - if: steps.version.outputs.release == 'true'
         run: npm test
+      # Releases are only published from main. A run on another ref (workflow_dispatch) builds
+      # the installer but neither tags nor publishes it.
       - name: Tag this commit
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.release == 'true' && github.ref == 'refs/heads/main'
         run: |
-          tag="v${{ steps.version.outputs.version }}"
+          tag="v$VERSION"
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             echo "$tag already exists at $(git rev-list -n 1 "$tag"); publishing to it."
           else
             git tag "$tag" "$GITHUB_SHA"
-            git push origin "$tag"
+            # The checkout keeps no credentials (so npm ci and npm test never see the write token);
+            # only this push gets one.
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            echo "::add-mask::$auth"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "$tag"
           fi
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish installer, blockmap, latest.yml and portable exe
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.release == 'true' && github.ref == 'refs/heads/main'
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build the installer without publishing (not main)
+        if: steps.version.outputs.release == 'true' && github.ref != 'refs/heads/main'
+        run: npx electron-builder --win --publish never
