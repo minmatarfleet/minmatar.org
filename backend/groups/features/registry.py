@@ -539,6 +539,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         description="Propose doctrine and fitting changes.",
         default_tribe_group_codes=_tribe_codes("pulse.readiness"),
     ),
+    "fittings.admin": FeatureDefinition(
+        code="fittings.admin",
+        label="Administer fittings and doctrines",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Create, edit, retire and restore fittings and doctrines on the "
+            "site without review, set a doctrine's protection level and "
+            "edit fitting skill overrides."
+        ),
+        staff_permission="fittings.change_evefitting",
+        legacy_permission="fittings.change_evefitting",
+    ),
     "surveys.manage": FeatureDefinition(
         code="surveys.manage",
         label="Manage community surveys",

@@ -115,6 +115,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `characters.delete_staff` | `staff` | `eveonline.delete_evecharacter` | staff permission |
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |
 | `fittings.doctrine.propose` | `tribe_membership` | — | Readiness tribe group (`pulse.readiness`); the tier change permissions still grant it in the API |
+| `fittings.admin` | `staff` | `fittings.change_evefitting` | staff permission (superusers too): create, edit, retire and restore fittings and doctrines on the site without review |
 | `tech.ops` | `auth_group` | — | Technology Team auth group (no `on_leave` deny) |
 | `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
 | `agent.mcp.admin` | `auth_group` | — | none: superusers only, and `is_superuser` is also checked in code, so wiring never widens it; superusers pass every feature, so the admin kill switch is the real off switch (no `on_leave` deny) |
