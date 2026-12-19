@@ -470,7 +470,7 @@ const party_logo = (party_id: number | null) => {
     return ''
 }
 /** Where a third party sends timers; the guide is docs/campaigns/timer-api.md. */
-const TIMER_API_URL = `https://api.minmatar.org/api/campaigns/${slug}/timers`
+const TIMER_API_URL = `${import.meta.env.API_URL}/api/campaigns/${slug}/timers`
 const TIMER_API_GUIDE = 'https://github.com/minmatarfleet/minmatar.org/blob/main/docs/campaigns/timer-api.md'
 const token_usage = (token: CampaignTimerToken) => [
     token.label,
@@ -1069,7 +1069,8 @@ import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
                     :
                     <div class="[ timer-api-add ]">
                         <ManageField label={t('campaigns.timer_api.party')} for="campaign-timer-token-party">
-                            <Select id="campaign-timer-token-party" size="sm" name="party_id">
+                            <Select id="campaign-timer-token-party" size="sm" name="party_id" required>
+                                <option value="" selected>{t('campaigns.timer_api.pick_party')}</option>
                                 {token_parties.map((party) =>
                                     <option value={party.id}>{party.name}{party.ticker && ` [${party.ticker}]`}</option>
                                 )}
