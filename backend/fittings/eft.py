@@ -34,6 +34,7 @@ EFFECT_HI_POWER = 12
 EFFECT_MED_POWER = 13
 EFFECT_RIG_SLOT = 2663
 EFFECT_SUBSYSTEM = 3772
+EFFECT_SERVICE_SLOT = 6306  # structures only
 
 SLOT_EFFECTS = {
     EFFECT_LO_POWER: "low",
@@ -41,6 +42,7 @@ SLOT_EFFECTS = {
     EFFECT_MED_POWER: "mid",
     EFFECT_RIG_SLOT: "rig",
     EFFECT_SUBSYSTEM: "subsystem",
+    EFFECT_SERVICE_SLOT: "service",
 }
 
 _QTY_SUFFIX_RE = re.compile(r"^(?P<name>.+?)\s+x(?P<qty>\d+)$")

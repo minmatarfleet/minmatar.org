@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { translatePath } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import { get_item_icon } from '@helpers/eve_image';
 import type { Module, ShipsSlots } from '@dtypes/layout_components';
@@ -78,6 +78,9 @@ import RigSlotEveIcon from '@components/icons/RigSlotEveIcon.astro';
         }
         {!ship_slot && slot_type === 'Rig Slots' &&
             <RigSlotEveIcon />
+        }
+        {!ship_slot && slot_type === 'Service Slots' &&
+            <small>{t('service_slot')}</small>
         }
     </div>
 </div>

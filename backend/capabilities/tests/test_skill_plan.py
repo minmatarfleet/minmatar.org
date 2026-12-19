@@ -251,3 +251,14 @@ class FleetRoleHookTestCase(TestCase):
         )
         form.is_valid()
         self.assertNotIn("fleet_role", form.errors)
+
+    def test_structure_fit_has_no_plan_and_does_not_error(self):
+        """Structures are outside the SDE snapshot: a 404, not a crash."""
+        fitting = EveFitting.objects.create(
+            name="Home staging",
+            ship_id=35833,
+            description="",
+            eft_format="[Fortizar, Home staging]\nStandup Market Hub I\n",
+        )
+        response = self.client.get(f"/api/fittings/{fitting.id}/skill-plan")
+        self.assertEqual(404, response.status_code, response.content)
