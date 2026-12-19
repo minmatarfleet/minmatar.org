@@ -511,11 +511,13 @@ test("corp history card: synced shows the count and when it was updated", async 
   expect(card.indexOf("updated 2 days ago")).toBeLessThan(card.indexOf("evewho.com"));
 });
 
-test("corp history card: synced today reads updated Today", async () => {
+test("corp history card: synced today reads updated today, in lower case", async () => {
   get_application_activity.mockResolvedValue(
     activity({ corp_history_12m_count: 1, corp_history_synced_at: new Date(Date.now() - 3_600_000).toISOString() }),
   );
-  expect(corp_card(await render())).toContain("updated Today");
+  const card = corp_card(await render());
+  expect(card).toContain("updated today");
+  expect(card).not.toContain("updated Today");
 });
 
 test("corp history card: history without a sync time shows the count without 'updated'", async () => {

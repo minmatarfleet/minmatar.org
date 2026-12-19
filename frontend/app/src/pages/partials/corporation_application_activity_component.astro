@@ -182,6 +182,10 @@ const corp_history_12m_label = corp_history_12m === 1
     : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))
 // With no rows the history was never fetched; rows from before the fetch time was recorded show without "updated".
 const corp_history_synced_at = corp_history_12m > 0 ? activity?.corp_history_synced_at ?? null : null
+// days_ago starts a sentence ("Today"); mid-line it reads "updated today".
+const corp_history_updated = corp_history_synced_at ? days_ago(corp_history_synced_at) : ''
+const corp_history_updated_label = t('corporations.application.corp_history_updated')
+    .replace('{when}', corp_history_updated.charAt(0).toLocaleLowerCase(lang) + corp_history_updated.slice(1))
 
 const discord_href = safe_href(activity?.discord_thread_url)
 const has_meta = Boolean(discord_href || activity?.transferred_at || activity?.nudges_paused_until)
@@ -278,7 +282,7 @@ const sync_warning = activity?.sync_warning ?? null
                         {corp_history_synced_at &&
                             <>
                                 <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
-                                <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_updated').replace('{when}', days_ago(corp_history_synced_at))}</small>
+                                <small class="[ application-activity__muted ]">{corp_history_updated_label}</small>
                             </>
                         }
                         <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
