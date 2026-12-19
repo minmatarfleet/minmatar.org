@@ -43,12 +43,28 @@ describe('publishing helpers', () => {
         form.append('discord_text', 'New video out')
         form.append('at-discord', '2026-12-19T18:30')
         const body = story_approval(form)
+        const no_tiktok = { tiktok_privacy: '', tiktok_comment: false, tiktok_duet: false, tiktok_stitch: false, tiktok_brand_organic: false, tiktok_brand_content: false }
         expect(body.channels).toEqual([
-            { id: 4, include: true, scheduled_for: '2026-12-19T18:00:00.000Z', title: 'Rifter brawl', description: 'Small gang', tags: ['eve', 'rifter'], caption: '' },
-            { id: 7, include: false, scheduled_for: null, title: '', description: '', tags: [], caption: 'Not posting' },
+            { id: 4, include: true, scheduled_for: '2026-12-19T18:00:00.000Z', title: 'Rifter brawl', description: 'Small gang', tags: ['eve', 'rifter'], caption: '', ...no_tiktok },
+            { id: 7, include: false, scheduled_for: null, title: '', description: '', tags: [], caption: 'Not posting', ...no_tiktok },
         ])
         expect(body.discord).toEqual({ include: false, text: 'New video out', scheduled_for: '2026-12-19T18:30:00.000Z' })
         expect(body.private_first).toBe(false)
+    })
+
+    test('a TikTok clip carries who sees it and what the approver allowed', () => {
+        const form = new FormData()
+        form.append('channel', '9')
+        form.append('include-9', 'on')
+        form.append('tt-privacy-9', 'PUBLIC_TO_EVERYONE')
+        form.append('tt-comment-9', 'on')
+        form.append('tt-brand-content-9', 'on')
+        const [clip] = story_approval(form).channels
+        expect(clip).toMatchObject({ tiktok_privacy: 'PUBLIC_TO_EVERYONE', tiktok_comment: true, tiktok_duet: false, tiktok_stitch: false })
+        // A disclosure choice counts only while the disclosure switch is on.
+        expect(clip.tiktok_brand_content).toBe(false)
+        form.append('tt-disclose-9', 'on')
+        expect(story_approval(form).channels[0].tiktok_brand_content).toBe(true)
     })
 
     test('ticking private first and the Discord switch carries through', () => {

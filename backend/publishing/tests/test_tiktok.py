@@ -14,6 +14,7 @@ from publishing.models import (
     Platform,
     PublishingCredential,
     PublishingSettings,
+    Story,
     Submission,
     SubmissionKind,
     SubmissionStatus,
@@ -978,11 +979,7 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         credential.scopes = list(tiktok.SCOPES)
         credential.save(update_fields=["scopes"])
         PublishingSettings.objects.update_or_create(
-            pk=1,
-            defaults={
-                "tiktok_direct_post": True,
-                "tiktok_privacy_level": TikTokPrivacy.ONLY_ME,
-            },
+            pk=1, defaults={"tiktok_direct_post": True}
         )
         self.submission = Submission.objects.create(
             kind=SubmissionKind.CLIP,
@@ -998,10 +995,12 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         )
         self.bucket.objects["incoming/1/c.mp4"] = b"c" * self.SIZE
 
-    def _approve(self):
+    def _approve(self, privacy="SELF_ONLY", **choices):
         with self.captureOnCommitCallbacks(execute=False):
             service.approve(
-                self.submission.pk, self.superuser, {"caption": "Go #EVE"}
+                self.submission.pk,
+                self.superuser,
+                {"caption": "Go #EVE", "tiktok_privacy": privacy, **choices},
             )
         return TikTokPost.objects.get(submission=self.submission)
 
@@ -1019,8 +1018,10 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
             c[2]["json"] for c in fake.calls if "/publish/video/init/" in c[1]
         )
 
-    def test_a_clip_is_posted_directly_with_the_caption_and_ai_label(self):
-        post = self._approve()
+    def test_a_clip_is_posted_directly_with_the_approvers_choices(self):
+        post = self._approve(
+            tiktok_comment=True, tiktok_duet=True, tiktok_brand_organic=True
+        )
         fake = self.patch_http(tiktok, self._routes())
         self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
         sent = self._direct_init(fake)
@@ -1028,8 +1029,11 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         self.assertEqual(info["title"], "Go #EVE")
         self.assertEqual(info["privacy_level"], "SELF_ONLY")
         self.assertTrue(info["is_aigc"])
-        self.assertTrue(info["disable_duet"])  # the account's own setting
-        self.assertFalse(info["disable_comment"])
+        self.assertFalse(info["disable_comment"])  # allowed
+        self.assertTrue(info["disable_duet"])  # the account turned it off
+        self.assertTrue(info["disable_stitch"])  # not allowed: off
+        self.assertTrue(info["brand_organic_toggle"])
+        self.assertFalse(info["brand_content_toggle"])
         self.assertEqual(sent["source_info"]["video_size"], self.SIZE)
         self.assertEqual(fake.count("POST", "/inbox/video/init/"), 0)
         post.refresh_from_db()
@@ -1052,7 +1056,7 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         PublishingSettings.objects.filter(pk=1).update(
             tiktok_direct_post=False
         )
-        post = self._approve()
+        post = self._approve(privacy="")
         fake = self.patch_http(tiktok, self._routes())
         self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
         self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
@@ -1065,7 +1069,7 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         PublishingCredential.objects.filter(platform=Platform.TIKTOK).update(
             scopes=["user.info.basic", "video.upload"]
         )
-        post = self._approve()
+        post = self._approve(privacy="")
         fake = self.patch_http(tiktok, self._routes())
         tasks.upload_tiktok(self.submission.pk)
         self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
@@ -1074,10 +1078,7 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         self.assertIn("connect again", post.drafts_reason)
 
     def test_a_privacy_tiktok_doesnt_offer_goes_to_the_drafts(self):
-        PublishingSettings.objects.filter(pk=1).update(
-            tiktok_privacy_level=TikTokPrivacy.FOLLOWERS
-        )
-        post = self._approve()
+        post = self._approve(privacy=TikTokPrivacy.FOLLOWERS)
         fake = self.patch_http(tiktok, self._routes())
         tasks.upload_tiktok(self.submission.pk)
         self.assertEqual(fake.count("POST", "/post/publish/video/init/"), 0)
@@ -1129,7 +1130,7 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
         self.assertEqual(post.attempts, 0)
 
     def _processing(self, privacy="SELF_ONLY"):
-        post = self._approve()
+        post = self._approve(privacy=privacy)
         TikTokPost.objects.filter(pk=post.pk).update(
             status=TikTokStatus.PROCESSING,
             publish_id="p1",
@@ -1261,3 +1262,96 @@ class TikTokDirectPostTests(PublishingTestMixin, TestCase):
             s for s in response.json()["steps"] if s["key"] == "tiktok"
         )
         self.assertTrue(any("sandbox key" in c for c in step["checks"]))
+
+    def test_approving_needs_a_privacy_choice(self):
+        for privacy in ("", "EVERYONE_PLEASE"):
+            with self.assertRaises(service.SubmissionError) as caught:
+                self._approve(privacy=privacy)
+            self.assertIn("who can see", caught.exception.message)
+        self.assertFalse(TikTokPost.objects.exists())
+
+    def test_branded_content_cant_be_private(self):
+        with self.assertRaises(service.SubmissionError):
+            self._approve(privacy="SELF_ONLY", tiktok_brand_content=True)
+        post = self._approve(
+            privacy="PUBLIC_TO_EVERYONE", tiktok_brand_content=True
+        )
+        self.assertTrue(post.brand_content)
+
+    def test_nothing_is_allowed_unless_the_approver_ticks_it(self):
+        post = self._approve()
+        self.assertEqual(post.privacy_level, "SELF_ONLY")
+        self.assertFalse(post.allow_comment)
+        self.assertFalse(post.allow_duet)
+        self.assertFalse(post.allow_stitch)
+        self.assertFalse(post.brand_organic)
+
+    def test_the_story_form_carries_the_choices(self):
+        story = Story.objects.create(
+            title="Knife fight", proposed_for=timezone.now()
+        )
+        Submission.objects.filter(pk=self.submission.pk).update(story=story)
+        body = {
+            "channels": [
+                {
+                    "id": self.submission.pk,
+                    "include": True,
+                    "caption": "Go",
+                    "tiktok_privacy": "MUTUAL_FOLLOW_FRIENDS",
+                    "tiktok_stitch": True,
+                }
+            ]
+        }
+        with mock.patch.object(tasks.upload_tiktok, "apply_async"):
+            response = self.client.post(
+                f"{API}/stories/{story.pk}/approve",
+                body,
+                content_type="application/json",
+                **auth_headers(self.superuser),
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        post = TikTokPost.objects.get(submission=self.submission)
+        self.assertEqual(post.privacy_level, "MUTUAL_FOLLOW_FRIENDS")
+        self.assertTrue(post.allow_stitch)
+        self.assertFalse(post.allow_comment)
+
+    def _creator(self, user=None):
+        return self.client.get(
+            f"{API}/tiktok/creator", **auth_headers(user or self.superuser)
+        )
+
+    def test_the_form_reads_the_account_from_tiktok(self):
+        self.patch_http(
+            tiktok, [("POST", "/creator_info/query/", ok(CREATOR))]
+        )
+        body = self._creator().json()
+        self.assertTrue(body["direct"])
+        self.assertEqual(body["nickname"], "Minmatar Fleet")
+        self.assertEqual(
+            body["privacy_options"], CREATOR["privacy_level_options"]
+        )
+        self.assertTrue(body["duet_disabled"])
+        self.assertEqual(body["max_seconds"], 600)
+
+    def test_the_form_says_when_tiktok_wont_let_the_account_post(self):
+        self.patch_http(
+            tiktok,
+            [
+                (
+                    "POST",
+                    "/creator_info/query/",
+                    refused(403, "spam_risk_too_many_posts"),
+                )
+            ],
+        )
+        body = self._creator().json()
+        self.assertIn("most TikTok allows today", body["problem"])
+
+    def test_the_form_has_no_choices_while_clips_go_to_the_drafts(self):
+        PublishingSettings.objects.filter(pk=1).update(
+            tiktok_direct_post=False
+        )
+        self.assertEqual(self._creator().json()["direct"], False)
+
+    def test_only_approvers_read_the_account(self):
+        self.assertEqual(self._creator(self.submitter).status_code, 403)

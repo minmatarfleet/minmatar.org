@@ -126,6 +126,13 @@ class CopyIn(Schema):
     description: str = ""
     tags: List[str] = []
     caption: str = ""
+    # TikTok direct posts: the approver's choices (none preset).
+    tiktok_privacy: str = ""
+    tiktok_comment: bool = False
+    tiktok_duet: bool = False
+    tiktok_stitch: bool = False
+    tiktok_brand_organic: bool = False
+    tiktok_brand_content: bool = False
 
 
 class NoteIn(Schema):
@@ -216,6 +223,13 @@ class StoryChannelIn(Schema):
     description: str = ""
     tags: List[str] = []
     caption: str = ""
+    # TikTok direct posts: the approver's choices (none preset).
+    tiktok_privacy: str = ""
+    tiktok_comment: bool = False
+    tiktok_duet: bool = False
+    tiktok_stitch: bool = False
+    tiktok_brand_organic: bool = False
+    tiktok_brand_content: bool = False
 
 
 class StoryDiscordIn(Schema):
@@ -274,3 +288,18 @@ class OutStoryOut(StoryHeadOut):
 class OutOut(Schema):
     attention: List[ApprovalItemOut]
     stories: List[OutStoryOut]
+
+
+class TikTokCreatorOut(Schema):
+    """What the approvals page shows before a direct TikTok post."""
+
+    direct: bool
+    problem: str = ""
+    nickname: str = ""
+    username: str = ""
+    avatar_url: str = ""
+    privacy_options: List[str] = []
+    comment_disabled: bool = False
+    duet_disabled: bool = False
+    stitch_disabled: bool = False
+    max_seconds: int = 0

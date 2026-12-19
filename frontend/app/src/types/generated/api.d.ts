@@ -10033,6 +10033,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publishing/tiktok/creator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The TikTok account's direct-post options */
+        get: operations["publishing_endpoints_get_tiktok_creator_get_tiktok_creator"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recruitment/corporations/{corporation_id}/forum-post": {
         parameters: {
             query?: never;
@@ -18948,6 +18965,36 @@ export interface components {
              * @default []
              */
             tags?: string[];
+            /**
+             * Tiktok Brand Content
+             * @default false
+             */
+            tiktok_brand_content?: boolean;
+            /**
+             * Tiktok Brand Organic
+             * @default false
+             */
+            tiktok_brand_organic?: boolean;
+            /**
+             * Tiktok Comment
+             * @default false
+             */
+            tiktok_comment?: boolean;
+            /**
+             * Tiktok Duet
+             * @default false
+             */
+            tiktok_duet?: boolean;
+            /**
+             * Tiktok Privacy
+             * @default
+             */
+            tiktok_privacy?: string;
+            /**
+             * Tiktok Stitch
+             * @default false
+             */
+            tiktok_stitch?: boolean;
             /**
              * Title
              * @default
@@ -37435,6 +37482,36 @@ export interface components {
              */
             tags?: string[];
             /**
+             * Tiktok Brand Content
+             * @default false
+             */
+            tiktok_brand_content?: boolean;
+            /**
+             * Tiktok Brand Organic
+             * @default false
+             */
+            tiktok_brand_organic?: boolean;
+            /**
+             * Tiktok Comment
+             * @default false
+             */
+            tiktok_comment?: boolean;
+            /**
+             * Tiktok Duet
+             * @default false
+             */
+            tiktok_duet?: boolean;
+            /**
+             * Tiktok Privacy
+             * @default
+             */
+            tiktok_privacy?: string;
+            /**
+             * Tiktok Stitch
+             * @default false
+             */
+            tiktok_stitch?: boolean;
+            /**
              * Title
              * @default
              */
@@ -38676,6 +38753,59 @@ export interface components {
              * @default training
              */
             type?: string | null;
+        };
+        /**
+         * TikTokCreatorOut
+         * @description What the approvals page shows before a direct TikTok post.
+         */
+        TikTokCreatorOut: {
+            /**
+             * Avatar Url
+             * @default
+             */
+            avatar_url?: string;
+            /**
+             * Comment Disabled
+             * @default false
+             */
+            comment_disabled?: boolean;
+            /** Direct */
+            direct: boolean;
+            /**
+             * Duet Disabled
+             * @default false
+             */
+            duet_disabled?: boolean;
+            /**
+             * Max Seconds
+             * @default 0
+             */
+            max_seconds?: number;
+            /**
+             * Nickname
+             * @default
+             */
+            nickname?: string;
+            /**
+             * Privacy Options
+             * @default []
+             */
+            privacy_options?: string[];
+            /**
+             * Problem
+             * @default
+             */
+            problem?: string;
+            /**
+             * Stitch Disabled
+             * @default false
+             */
+            stitch_disabled?: boolean;
+            /**
+             * Username
+             * @default
+             */
+            username?: string;
         };
         /** TimelineEvent */
         TimelineEvent: {
@@ -65748,6 +65878,35 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publishing_endpoints_get_tiktok_creator_get_tiktok_creator: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TikTokCreatorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

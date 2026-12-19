@@ -5,13 +5,13 @@ const { t, translatePath } = i18n(Astro.url)
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
-import { get_stories, decide_story } from '@helpers/api.minmatar.org/publishing'
+import { get_stories, decide_story, get_tiktok_creator } from '@helpers/api.minmatar.org/publishing'
 import type { StoryAction } from '@helpers/api.minmatar.org/publishing'
 import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { safe_href } from '@helpers/safe_html'
 import { escape_html } from '@helpers/string'
 import { eve_input_value, kind_platform, story_approval } from '@helpers/media'
-import type { PublishingStory, PublishingStoryChannel } from '@dtypes/api.minmatar.org'
+import type { PublishingStory, PublishingStoryChannel, PublishingTikTokCreator } from '@dtypes/api.minmatar.org'
 
 // To approve (#3654): the queue of stories, and one story with every
 // channel's version. GET ?story=<id> picks the story; POST approve or
@@ -54,6 +54,19 @@ const index = Math.max(0, stories.findIndex((story) => story.id === selected_id)
 const story = stories[index] as PublishingStory | undefined
 const next = stories[(index + 1) % Math.max(stories.length, 1)]
 const has_video = story?.channels.some((channel) => channel.kind === 'video') ?? false
+// A direct TikTok post: TikTok wants a person to choose who sees it and
+// what viewers may do, with nothing preset, and the account's own limits.
+let tiktok: PublishingTikTokCreator | null = null
+if (story?.channels.some((channel) => channel.kind === 'clip')) {
+    try {
+        tiktok = await get_tiktok_creator(auth_token)
+    } catch (failure) {
+        tiktok = { direct: true, problem: (failure as Error).message } as PublishingTikTokCreator
+    }
+}
+const TIKTOK_INTERACTIONS = ['comment', 'duet', 'stitch'] as const
+const TIKTOK_MUSIC_URL = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
+const TIKTOK_BRANDED_URL = 'https://www.tiktok.com/legal/page/global/bc-policy/en'
 const default_at = (channel: PublishingStoryChannel) => eve_input_value(channel.scheduled_for ?? story?.proposed_for)
 const story_url = (id: number) => `${PARTIAL_URL}?story=${id}`
 const RECOMMENDATIONS = ['approve', 'needs_changes', 'deny']
@@ -69,6 +82,7 @@ import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
 import Button from '@components/blocks/Button.astro'
 import Switch from '@components/blocks/Switch.astro'
+import Select from '@components/blocks/Select.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Tag from '@components/blocks/Tag.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -177,6 +191,42 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                                 }
                                                 {channel.warnings.map((warning) => <p role="note" class="[ media-stories__warning ]">{warning}</p>)}
 
+                                                {channel.kind === 'clip' && tiktok?.direct && (tiktok.problem ?
+                                                    <p role="note" class="[ media-stories__warning ]">{t('media.tiktok.cant_post').replace('{problem}', tiktok.problem)}</p>
+                                                :
+                                                    <Flexblock gap="var(--space-2xs)" x-data="{ disclose: false, branded: false }">
+                                                        <small>{t('media.tiktok.posting_as').replace('{name}', tiktok.nickname || tiktok.username)}</small>
+                                                        <ManageField label={t('media.tiktok.who_sees')} for={`tt-privacy-${channel.id}`}>
+                                                            <Select id={`tt-privacy-${channel.id}`} name={`tt-privacy-${channel.id}`} size="sm">
+                                                                <option value="" selected disabled>{t('media.tiktok.choose')}</option>
+                                                                {tiktok.privacy_options.map((option) =>
+                                                                    <option value={option} x-bind:disabled={option === 'SELF_ONLY' ? 'branded' : 'false'}>{t(t_key('media.tiktok.privacy.', option))}</option>
+                                                                )}
+                                                            </Select>
+                                                        </ManageField>
+                                                        <fieldset class="[ media-stories__tiktok-allow ]">
+                                                            <legend><small>{t('media.tiktok.allow')}</small></legend>
+                                                            <FlexInline gap="var(--space-s)">
+                                                                {TIKTOK_INTERACTIONS.map((interaction) => tiktok?.[`${interaction}_disabled`] ?
+                                                                    <RadioCheckInput type="checkbox" name={`tt-${interaction}-${channel.id}`} disabled label={`${t(t_key('media.tiktok.', interaction))} (${t('media.tiktok.turned_off')})`} />
+                                                                :
+                                                                    <RadioCheckInput type="checkbox" name={`tt-${interaction}-${channel.id}`} label={t(t_key('media.tiktok.', interaction))} />
+                                                                )}
+                                                            </FlexInline>
+                                                        </fieldset>
+                                                        <RadioCheckInput type="checkbox" name={`tt-disclose-${channel.id}`} label={t('media.tiktok.disclose')} x-model="disclose" />
+                                                        <FlexInline gap="var(--space-s)" x-show="disclose" x-cloak>
+                                                            <RadioCheckInput type="checkbox" name={`tt-brand-organic-${channel.id}`} label={t('media.tiktok.brand_organic')} />
+                                                            <RadioCheckInput type="checkbox" name={`tt-brand-content-${channel.id}`} label={t('media.tiktok.brand_content')} x-model="branded" />
+                                                        </FlexInline>
+                                                        <small>
+                                                            {t('media.tiktok.consent')}{' '}
+                                                            <span x-show="disclose && branded" x-cloak><a href={TIKTOK_BRANDED_URL} target="_blank" rel="noopener noreferrer">{t('media.tiktok.branded_policy')}</a> {t('media.tiktok.and')} </span>
+                                                            <a href={TIKTOK_MUSIC_URL} target="_blank" rel="noopener noreferrer">{t('media.tiktok.music')}</a>.
+                                                        </small>
+                                                    </Flexblock>
+                                                )}
+
                                                 {channel.review &&
                                                     <details class="[ media-stories__review ]">
                                                         <summary>
@@ -257,6 +307,21 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 
     .media-stories__error {
         color: var(--fleet-red);
+    }
+
+    #media-stories :global([x-cloak]) {
+        display: none;
+    }
+
+    .media-stories__tiktok-allow {
+        border: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .media-stories__tiktok-allow :global(label:has(input:disabled)) {
+        cursor: not-allowed;
+        opacity: 0.5;
     }
 
     .media-stories__warning {

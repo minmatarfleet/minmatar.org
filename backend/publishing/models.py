@@ -465,8 +465,19 @@ class TikTokPost(models.Model):
         default=False,
         help_text="Posted directly (video.publish), not sent to the drafts.",
     )
+    # The approver's choices for a direct post (TikTok wants a person to
+    # pick them, none preset); a draft upload ignores them.
     privacy_level = models.CharField(
         max_length=32, choices=TikTokPrivacy.choices, blank=True
+    )
+    allow_comment = models.BooleanField(default=False)
+    allow_duet = models.BooleanField(default=False)
+    allow_stitch = models.BooleanField(default=False)
+    brand_organic = models.BooleanField(
+        default=False, help_text="Promotes the account's own brand."
+    )
+    brand_content = models.BooleanField(
+        default=False, help_text="A paid partnership (branded content)."
     )
     ai_label = models.BooleanField(
         default=False, help_text="Sent with TikTok's AI-generated label."
@@ -598,19 +609,10 @@ class PublishingSettings(models.Model):
     tiktok_direct_post = models.BooleanField(
         default=False,
         help_text=(
-            "Post approved clips straight to TikTok instead of its drafts. "
-            "Needs TikTok linked again with video.publish; until TikTok's "
-            "audit passes, posts are private. When TikTok refuses, the clip "
-            "goes to the drafts."
-        ),
-    )
-    tiktok_privacy_level = models.CharField(
-        max_length=32,
-        choices=TikTokPrivacy.choices,
-        default=TikTokPrivacy.ONLY_ME,
-        help_text=(
-            "Who sees direct posts. Only the account until TikTok's audit "
-            "passes; then Everyone."
+            "Post approved clips straight to TikTok instead of its drafts; "
+            "the approver picks who sees each one. Needs TikTok linked again "
+            "with video.publish; until TikTok's audit passes, posts can only "
+            "be private. When TikTok refuses, the clip goes to the drafts."
         ),
     )
     description_template = models.TextField(

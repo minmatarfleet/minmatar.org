@@ -86,10 +86,15 @@ uploading -> checking -> waiting -> publishing -> private -> published     (vide
    saved on the row (`upload_youtube`); then `check_youtube_processing` waits for YouTube to finish. Screenshots: one
    container per image (plus the carousel's), saved on the row before `media_publish`, so a retry never posts twice.
    Clip: a direct post or a draft upload to TikTok (Content Posting API; `upload_tiktok`). It is a direct post
-   (`video.publish`) when `tiktok_direct_post` is on and the account was linked with `video.publish`: the site reads
-   the creator info, checks the privacy level (`tiktok_privacy_level`, Only the account by default) is one TikTok
-   offers and the clip isn't too long, and sends the approved caption, the account's own comment, duet and stitch
-   settings, and TikTok's AI-generated label (`is_aigc`) from the submission's `ai_generated`. Any of those failing,
+   (`video.publish`) when `tiktok_direct_post` is on and the account was linked with `video.publish`. TikTok wants a
+   person to choose each post's settings, so the approve form then shows, for a TikTok clip, the account it posts as
+   and, with nothing preset: who can see it (only the options TikTok offers the account; `GET /tiktok/creator`),
+   whether viewers may comment, duet and stitch (greyed out where the account turned one off), and a commercial
+   content disclosure (our own brand, or a paid partnership, which can't be private), with TikTok's consent line. A
+   clip isn't approved without a privacy choice. When TikTok won't let the account post right now, the form says so
+   instead. At upload the site reads the creator info again, checks the choice is still offered and the clip isn't
+   too long, and sends the approved caption, those choices, and TikTok's AI-generated label (`is_aigc`) from the
+   submission's `ai_generated`. Any of those failing,
    or TikTok refusing the post (an unaudited app on a public account, a missing scope), sends the clip to the drafts
    instead and saves why on the post (`drafts_reason`). The draft upload (`video.upload`) carries no caption or
    label, so the caption template's ", AI-altered" is the only flag there. The file goes whole up to
@@ -161,8 +166,8 @@ Open `/media/setup/` as a superuser. Each step says what is missing. The person-
    `TIKTOK_CLIENT_SECRET` from the **production** app: a sandbox key (it starts `sb`) only reaches the sandbox's test
    users, and the setup page says so. Press **Connect** and sign in as the alliance account; connect again after
    adding `video.publish`. Until TikTok's Direct Post audit passes, direct posts can only be private (and TikTok may
-   refuse them for a public account, which sends clips to the drafts), so leave `tiktok_direct_post` off or the
-   privacy at Only the account until then. Access tokens last hours and are
+   refuse them for a public account, which sends clips to the drafts), so leave `tiktok_direct_post` off until then,
+   or choose Only the account when approving. Access tokens last hours and are
    refreshed when needed and daily (`refresh_tiktok_token`, which also stores the new refresh token TikTok issues
    each time); the refresh token lasts about a year and superusers are warned 14 days before it ends.
 7. **Discord channels.** Type the channel IDs for YouTube, Instagram and TikTok announcements and press Save. The YouTube one

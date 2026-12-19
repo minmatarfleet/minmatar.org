@@ -59,6 +59,12 @@ export interface StoryApprovalChannel {
     description: string
     tags: string[]
     caption: string
+    tiktok_privacy: string
+    tiktok_comment: boolean
+    tiktok_duet: boolean
+    tiktok_stitch: boolean
+    tiktok_brand_organic: boolean
+    tiktok_brand_content: boolean
 }
 
 export interface StoryApproval {
@@ -82,6 +88,12 @@ export function story_approval(form: { get(name: string): unknown, getAll(name: 
             description: text(`description-${id}`),
             tags: parse_tags(text(`tags-${id}`)),
             caption: text(`caption-${id}`),
+            tiktok_privacy: text(`tt-privacy-${id}`),
+            tiktok_comment: form.get(`tt-comment-${id}`) !== null,
+            tiktok_duet: form.get(`tt-duet-${id}`) !== null,
+            tiktok_stitch: form.get(`tt-stitch-${id}`) !== null,
+            tiktok_brand_organic: form.get(`tt-disclose-${id}`) !== null && form.get(`tt-brand-organic-${id}`) !== null,
+            tiktok_brand_content: form.get(`tt-disclose-${id}`) !== null && form.get(`tt-brand-content-${id}`) !== null,
         })),
         discord: {
             include: form.get('include-discord') !== null,

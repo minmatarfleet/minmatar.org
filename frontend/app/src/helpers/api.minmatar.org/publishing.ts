@@ -10,6 +10,7 @@ import type {
     PublishingStory,
     PublishingStoryApproval,
     PublishingStoryDone,
+    PublishingTikTokCreator,
     PublishingSchedule,
     PublishingOut,
 } from '@dtypes/api.minmatar.org'
@@ -48,6 +49,14 @@ export async function get_my_submissions(access_token: string) {
 
 export async function get_stories(access_token: string) {
     return await api_request<PublishingStory[]>(`${API_ENDPOINT}/stories`, {
+        token: access_token,
+    })
+}
+
+/** The TikTok account as it may post now, for the approve form's
+ * direct-post choices; direct is false while clips go to the drafts. */
+export async function get_tiktok_creator(access_token: string) {
+    return await api_request<PublishingTikTokCreator>(`${API_ENDPOINT}/tiktok/creator`, {
         token: access_token,
     })
 }

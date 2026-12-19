@@ -2,9 +2,11 @@
 its drafts.
 
 With PublishingSettings.tiktok_direct_post on and the account linked with
-`video.publish`, a clip is posted directly (Direct Post): the creator info
-is read first, the privacy level must be one TikTok offers the account,
-and the post carries the caption and TikTok's AI-generated label
+`video.publish`, a clip is posted directly (Direct Post) with what the
+approver chose on the approvals page (who sees it, comments, duets,
+stitches, commercial disclosure; TikTok wants a person to pick these): the
+creator info is read first, the privacy level must be one TikTok offers the
+account, and the post carries the caption and TikTok's AI-generated label
 (`is_aigc`). Until TikTok audits the app, direct posts are private
 (SELF_ONLY), and TikTok may refuse them for a public account; any such
 refusal sends the clip to the drafts instead.
@@ -40,7 +42,6 @@ from publishing.models import (
     PublishingCredential,
     PublishingSettings,
     TikTokPost,
-    TikTokPrivacy,
 )
 
 AUTHORIZE_URL = "https://www.tiktok.com/v2/auth/authorize/"
@@ -361,17 +362,37 @@ def chunk_range(post: TikTokPost, index: int, count: int) -> tuple[int, int]:
     return start, end
 
 
+def direct_on() -> bool:
+    """Direct posting is switched on and the account was linked with
+    video.publish."""
+    if not PublishingSettings.get().tiktok_direct_post:
+        return False
+    credential = PublishingCredential.objects.filter(
+        platform=Platform.TIKTOK
+    ).first()
+    return bool(credential and PUBLISH_SCOPE in (credential.scopes or []))
+
+
+def creator_info(access: str | None = None) -> dict:
+    """The account as TikTok lets it post now: nickname, username, avatar,
+    privacy options, which interactions it turned off, the longest clip.
+    TikTok refuses (spam_risk_...) when the account can't post now."""
+    return _api(
+        "/post/publish/creator_info/query/", access or access_token(), json={}
+    )
+
+
 def direct_post_info(post: TikTokPost, access: str, seconds: float = 0):
     """The post_info for a direct post, or (None, why it goes to the
     drafts). (None, "") when direct posting is off."""
-    row = PublishingSettings.get()
-    if not row.tiktok_direct_post:
+    if not PublishingSettings.get().tiktok_direct_post:
         return None, ""
-    credential = credentials.get(Platform.TIKTOK)
-    if PUBLISH_SCOPE not in (credential.scopes or []):
+    if not direct_on():
         return None, "TikTok is linked without video.publish; connect again"
-    creator = _api("/post/publish/creator_info/query/", access, json={})
-    privacy = row.tiktok_privacy_level or TikTokPrivacy.ONLY_ME
+    privacy = post.privacy_level
+    if not privacy:
+        return None, "Nobody chose who sees it when approving"
+    creator = creator_info(access)
     if privacy not in (creator.get("privacy_level_options") or []):
         return None, f"TikTok doesn't offer the account {privacy}"
     longest = int(creator.get("max_video_post_duration_sec") or 0)
@@ -381,12 +402,18 @@ def direct_post_info(post: TikTokPost, access: str, seconds: float = 0):
     return {
         "title": post.caption,
         "privacy_level": privacy,
-        # The account's own settings: TikTok refuses what it has turned off.
-        "disable_comment": bool(creator.get("comment_disabled")),
-        "disable_duet": bool(creator.get("duet_disabled")),
-        "disable_stitch": bool(creator.get("stitch_disabled")),
-        "brand_content_toggle": False,
-        "brand_organic_toggle": False,
+        # The approver's choices; what the account turned off stays off.
+        "disable_comment": bool(
+            creator.get("comment_disabled") or not post.allow_comment
+        ),
+        "disable_duet": bool(
+            creator.get("duet_disabled") or not post.allow_duet
+        ),
+        "disable_stitch": bool(
+            creator.get("stitch_disabled") or not post.allow_stitch
+        ),
+        "brand_organic_toggle": post.brand_organic,
+        "brand_content_toggle": post.brand_content,
         "is_aigc": post.submission.ai_generated,
     }, ""
 
@@ -433,7 +460,6 @@ def start_upload(post: TikTokPost) -> None:
     post.chunk_size = size
     post.bytes_sent = 0
     post.direct = info is not None
-    post.privacy_level = info["privacy_level"] if info else ""
     post.ai_label = bool(info and info["is_aigc"])
     post.drafts_reason = reason[:300]
     post.save(
@@ -444,7 +470,6 @@ def start_upload(post: TikTokPost) -> None:
             "chunk_size",
             "bytes_sent",
             "direct",
-            "privacy_level",
             "ai_label",
             "account_username",
             "drafts_reason",

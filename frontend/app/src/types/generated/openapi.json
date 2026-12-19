@@ -11574,6 +11574,36 @@
             "title": "Tags",
             "type": "array"
           },
+          "tiktok_brand_content": {
+            "default": false,
+            "title": "Tiktok Brand Content",
+            "type": "boolean"
+          },
+          "tiktok_brand_organic": {
+            "default": false,
+            "title": "Tiktok Brand Organic",
+            "type": "boolean"
+          },
+          "tiktok_comment": {
+            "default": false,
+            "title": "Tiktok Comment",
+            "type": "boolean"
+          },
+          "tiktok_duet": {
+            "default": false,
+            "title": "Tiktok Duet",
+            "type": "boolean"
+          },
+          "tiktok_privacy": {
+            "default": "",
+            "title": "Tiktok Privacy",
+            "type": "string"
+          },
+          "tiktok_stitch": {
+            "default": false,
+            "title": "Tiktok Stitch",
+            "type": "boolean"
+          },
           "title": {
             "default": "",
             "title": "Title",
@@ -58578,6 +58608,36 @@
             "title": "Tags",
             "type": "array"
           },
+          "tiktok_brand_content": {
+            "default": false,
+            "title": "Tiktok Brand Content",
+            "type": "boolean"
+          },
+          "tiktok_brand_organic": {
+            "default": false,
+            "title": "Tiktok Brand Organic",
+            "type": "boolean"
+          },
+          "tiktok_comment": {
+            "default": false,
+            "title": "Tiktok Comment",
+            "type": "boolean"
+          },
+          "tiktok_duet": {
+            "default": false,
+            "title": "Tiktok Duet",
+            "type": "boolean"
+          },
+          "tiktok_privacy": {
+            "default": "",
+            "title": "Tiktok Privacy",
+            "type": "string"
+          },
+          "tiktok_stitch": {
+            "default": false,
+            "title": "Tiktok Stitch",
+            "type": "boolean"
+          },
           "title": {
             "default": "",
             "title": "Title",
@@ -61745,6 +61805,68 @@
           }
         },
         "title": "TestFleetCreationRequest",
+        "type": "object"
+      },
+      "TikTokCreatorOut": {
+        "description": "What the approvals page shows before a direct TikTok post.",
+        "properties": {
+          "avatar_url": {
+            "default": "",
+            "title": "Avatar Url",
+            "type": "string"
+          },
+          "comment_disabled": {
+            "default": false,
+            "title": "Comment Disabled",
+            "type": "boolean"
+          },
+          "direct": {
+            "title": "Direct",
+            "type": "boolean"
+          },
+          "duet_disabled": {
+            "default": false,
+            "title": "Duet Disabled",
+            "type": "boolean"
+          },
+          "max_seconds": {
+            "default": 0,
+            "title": "Max Seconds",
+            "type": "integer"
+          },
+          "nickname": {
+            "default": "",
+            "title": "Nickname",
+            "type": "string"
+          },
+          "privacy_options": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Privacy Options",
+            "type": "array"
+          },
+          "problem": {
+            "default": "",
+            "title": "Problem",
+            "type": "string"
+          },
+          "stitch_disabled": {
+            "default": false,
+            "title": "Stitch Disabled",
+            "type": "boolean"
+          },
+          "username": {
+            "default": "",
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "direct"
+        ],
+        "title": "TikTokCreatorOut",
         "type": "object"
       },
       "TimelineEvent": {
@@ -104987,6 +105109,43 @@
           }
         ],
         "summary": "Say a submission's files are uploaded, to start the check",
+        "tags": [
+          "Publishing"
+        ]
+      }
+    },
+    "/api/publishing/tiktok/creator": {
+      "get": {
+        "operationId": "publishing_endpoints_get_tiktok_creator_get_tiktok_creator",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TikTokCreatorOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The TikTok account's direct-post options",
         "tags": [
           "Publishing"
         ]

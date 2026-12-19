@@ -41,6 +41,7 @@ from publishing.models import (
     SHORT,
     SubmitterQuota,
     TikTokPost,
+    TikTokPrivacy,
     TikTokStatus,
     YouTubePost,
 )
@@ -716,6 +717,28 @@ def _locked(submission_id: int) -> Submission:
     return submission
 
 
+def tiktok_choices(copy: dict) -> dict:
+    """The approver's choices for a direct TikTok post. TikTok wants a
+    person to pick who sees it, with nothing preset, so with direct posting
+    on a clip isn't approved without one."""
+    if not tiktok.direct_on():
+        return {}
+    privacy = (copy.get("tiktok_privacy") or "").strip()
+    if privacy not in TikTokPrivacy.values:
+        raise SubmissionError("Choose who can see the TikTok post.")
+    brand_content = bool(copy.get("tiktok_brand_content"))
+    if brand_content and privacy == TikTokPrivacy.ONLY_ME:
+        raise SubmissionError("Branded content can't be private on TikTok.")
+    return {
+        "privacy_level": privacy,
+        "allow_comment": bool(copy.get("tiktok_comment")),
+        "allow_duet": bool(copy.get("tiktok_duet")),
+        "allow_stitch": bool(copy.get("tiktok_stitch")),
+        "brand_organic": bool(copy.get("tiktok_brand_organic")),
+        "brand_content": brand_content,
+    }
+
+
 @transaction.atomic
 def approve(
     submission_id: int,
@@ -769,6 +792,7 @@ def approve(
             approved_by=user,
             approved_at=now,
             total_bytes=submission.size_bytes,
+            **tiktok_choices(copy),
         )
         if not later:
             on_commit_enqueue(upload_tiktok, (submission.pk,))
