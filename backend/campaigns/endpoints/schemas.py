@@ -268,6 +268,8 @@ class CampaignTimerOut(Schema):
     alliance_ticker: str = ""
     done: bool = False
     outcome: Literal["destroyed", "survived", "passed"]
+    # The party that sent it with a timer API token; empty for our own.
+    submitted_by: str = ""
 
 
 class CampaignDestructionRow(Schema):
@@ -1456,3 +1458,84 @@ class CampaignBattleReportLinkOut(Schema):
 
     slug: str
     status: str
+
+
+class CampaignTimerTokenOut(Schema):
+    """One timer API token in Settings. The token itself is never sent
+    again after it is minted; ``prefix`` tells them apart."""
+
+    id: int
+    party_id: int | None = None
+    party_name: str
+    party_ticker: str = ""
+    label: str = ""
+    prefix: str
+    created_at: datetime
+    created_by: str = ""
+    last_used_at: datetime | None = None
+    revoked_at: datetime | None = None
+    # Timers sent with it.
+    timers: int = 0
+    # False once revoked or its party was removed from the campaign.
+    active: bool
+
+
+class CampaignTimerTokenRequest(Schema):
+    party_id: int
+    label: str = Field(default="", max_length=64)
+
+
+class CampaignTimerTokenCreated(Schema):
+    """A new token: ``token`` is shown this once and never stored."""
+
+    token: str
+    row: CampaignTimerTokenOut
+
+
+class CampaignTimerSubmitRequest(Schema):
+    """A timer from a third party's tool. Times are EVE time (UTC)."""
+
+    structure_name: str = Field(min_length=1, max_length=255)
+    system_name: str = Field(min_length=1, max_length=255)
+    type: Literal[
+        "astrahus",
+        "fortizar",
+        "keepstar",
+        "raitaru",
+        "azbel",
+        "sotiyo",
+        "athanor",
+        "tatara",
+        "tenebrex_cyno_jammer",
+        "pharolux_cyno_beacon",
+        "ansiblex_jump_gate",
+        "orbital_skyhook",
+        "metenox_moon_drill",
+        "player_owned_customs_office",
+        "player_owned_starbase",
+        "mercenary_den",
+    ]
+    state: Literal["anchoring", "armor", "hull", "unanchoring"]
+    timer: datetime
+    corporation_name: str = Field(min_length=1, max_length=255)
+    alliance_name: str | None = Field(default=None, max_length=255)
+    fitting: str | None = Field(default=None, max_length=10000)
+
+
+class CampaignTimerSubmitted(Schema):
+    id: int
+    campaign: str
+    name: str
+    type: str
+    state: str
+    system_name: str
+    timer: datetime
+    submitted_by: str
+
+
+class CampaignTimerSubmitConflict(Schema):
+    """409: the timer is already on the board. ``timer_id`` is set only
+    when it is on this campaign's board."""
+
+    detail: str
+    timer_id: int | None = None
