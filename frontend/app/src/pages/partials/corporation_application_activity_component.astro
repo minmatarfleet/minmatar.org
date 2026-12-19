@@ -165,16 +165,20 @@ const main_character = (activity?.characters ?? []).find((row) => row.is_main) ?
 
 // The API picks the main's latest militia (Amarr first) and Minmatar Fleet stints over their whole history.
 const stint_tag = (stint: ApplicationActivity['militia_stint']) => {
-    const label = stint ? faction_labels[stint.faction_code] : undefined
+    // Own keys only: a code such as "constructor" must not find an Object method.
+    const label = stint && Object.hasOwn(faction_labels, stint.faction_code) ? faction_labels[stint.faction_code] : undefined
     if (!stint || !label) return null
     if (!stint.end_date) return { label, until: t('corporations.application.corp_history_present') }
     // A date month_year can't read gets the tag alone, never "until " with no month.
     const month = month_year(stint.end_date, lang)
     return { label, until: month ? t('corporations.application.militia_until').replace('{month}', month) : '' }
 }
-const stint_tags = [stint_tag(activity?.militia_stint ?? null), stint_tag(activity?.fleet_stint ?? null)]
-    .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
 const corp_history_12m = activity?.corp_history_12m_count ?? 0
+// A count of 0 means the history was never fetched: "not synced yet" and no tags.
+const stint_tags = corp_history_12m > 0
+    ? [stint_tag(activity?.militia_stint ?? null), stint_tag(activity?.fleet_stint ?? null)]
+        .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
+    : []
 const corp_history_12m_label = corp_history_12m === 1
     ? t('corporations.application.corp_history_12m_one')
     : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))

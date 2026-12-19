@@ -736,7 +736,7 @@ test("corp history card: a current militia and an ended FL33T stint keep their o
   expect(count(card, "Present")).toBe(1);
 });
 
-test("corp history card: a large count is plural and grouped", async () => {
+test("corp history card: a count above 1 is plural", async () => {
   get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 12, corp_history_synced_at: SYNCED }));
   const card = corp_card(await render());
 
@@ -782,6 +782,64 @@ test("corp history card: the main's name with an ampersand reads once in the lab
   // Astro writes "&" in attributes as "&#38;"; escaped once, not twice.
   expect(card).toContain('aria-label="Tom &#38; Jerry — EveWho"');
   expect(card).not.toMatch(/&(amp;|#38;)(amp;|#38;)/);
+});
+
+test("corp history card: a faction code that names an Object property renders no tag", async () => {
+  for (const code of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    get_application_activity.mockResolvedValue(
+      activity({ militia_stint: stint(code, "2026-01-01T00:00:00Z", null), corp_history_12m_count: 1 }),
+    );
+    const card = corp_card(await render());
+
+    expect(card, code).toContain('href="https://evewho.com/character/2001"');
+    expect(card, code).not.toContain("tag--outline");
+    expect(card, code).not.toContain("native code");
+    expect(card, code).not.toContain("Present");
+  }
+});
+
+test("corp history card: a count of 0 shows no tags even when stints are sent", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ corp_history_12m_count: 0, corp_history_synced_at: null, militia_stint: AMARR, fleet_stint: FLEET }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toContain("History not synced yet");
+  expect(card).toContain('href="https://evewho.com/character/2001"');
+  expect(card).not.toContain("tag--outline");
+});
+
+test("corp history card: a refusal renders no card and no EveWho link", async () => {
+  get_application_activity.mockResolvedValue(null);
+  const container = await AstroContainer.create();
+  const response = await container.renderToResponse(ActivityPartial, request());
+  const body = await response.text();
+
+  expect(response.status).toBe(403);
+  expect(body).not.toContain('id="application-corp-history"');
+  expect(body).not.toContain("evewho.com");
+});
+
+test("corp history card: one corp without a sync time is singular, with one separator", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 1, corp_history_synced_at: null }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("1 corp in last 12 months");
+  expect(card).not.toContain("1 corps");
+  expect(card).not.toContain("updated");
+  expect(count(card, "·")).toBe(1);
+});
+
+test("corp history card: an unparseable FL33T end date shows the tag alone", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ fleet_stint: stint("minmatar_fleet", "2025-01-01T00:00:00Z", "garbage", 98726134), corp_history_12m_count: 2 }),
+  );
+  const card = corp_card(await render());
+
+  expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
+  expect(card).not.toContain("Invalid");
+  expect(card).not.toMatch(/until\s*</);
+  expect(card).not.toContain("Present");
 });
 
 test("renders nudges paused meta and drops unsafe Discord thread URLs", async () => {

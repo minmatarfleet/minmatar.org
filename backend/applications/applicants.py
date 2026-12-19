@@ -45,6 +45,8 @@ from eveonline.models import (
 from eveonline.models.character_sync import EveCharacterSyncState
 from industry.helpers.loyalty_store import (
     AMARR_MILITIA_CORPORATION_ID,
+    CALDARI_MILITIA_CORPORATION_ID,
+    GALLENTE_MILITIA_CORPORATION_ID,
     MINMATAR_MILITIA_CORPORATION_ID,
 )
 from timezones.brackets import PRIME, bracket_for
@@ -66,6 +68,12 @@ _FACTION_CODES = {
     MINMATAR_FACTION_ID: "minmatar_militia",
     CALDARI_FACTION_ID: "caldari_militia",
     GALLENTE_FACTION_ID: "gallente_militia",
+}
+# The militias' own NPC corporations: an old stint there often has no
+# faction stored with it.
+_MILITIA_CORPORATION_CODES = {
+    CALDARI_MILITIA_CORPORATION_ID: "caldari_militia",
+    GALLENTE_MILITIA_CORPORATION_ID: "gallente_militia",
 }
 
 _SKILL_CYNOSURAL_FIELD_THEORY = 21603
@@ -226,7 +234,7 @@ def _corp_faction_code(
         return "minmatar_militia"
     if faction_id in _FACTION_CODES:
         return _FACTION_CODES[faction_id]
-    return None
+    return _MILITIA_CORPORATION_CODES.get(corporation_id)
 
 
 def _latest_stint(
