@@ -3,7 +3,7 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a live disclosed campaign
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a Fortizar (structure) fit, a live disclosed campaign
 (``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
 signs in as:
 
