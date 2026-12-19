@@ -17,6 +17,9 @@ export const get_discord_oauth_login_action = () => {
     return `${API_PUBLIC_URL}/api/users/login`
 }
 
+/** The API's public address, for links shown to people and outside tools. */
+export const get_api_public_url = () => API_PUBLIC_URL
+
 /** Where Discord OAuth returns the site after login. */
 export const get_discord_oauth_redirect_url = () => {
     return `${APP_URL}/auth/login`

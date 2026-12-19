@@ -20,6 +20,7 @@
  * part=coordination our Discord server and the servers coordinators linked, with channels
  * part=timer_api  API tokens allies and third parties add timers with: create, revoke
  */
+import { get_api_public_url } from '@helpers/env'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
@@ -470,7 +471,7 @@ const party_logo = (party_id: number | null) => {
     return ''
 }
 /** Where a third party sends timers; the guide is docs/campaigns/timer-api.md. */
-const TIMER_API_URL = `${import.meta.env.API_URL}/api/campaigns/${slug}/timers`
+const TIMER_API_URL = `${get_api_public_url()}/api/campaigns/${slug}/timers`
 const TIMER_API_GUIDE = 'https://github.com/minmatarfleet/minmatar.org/blob/main/docs/campaigns/timer-api.md'
 const token_usage = (token: CampaignTimerToken) => [
     token.label,
