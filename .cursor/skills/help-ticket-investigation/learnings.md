@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-19 — Hourly triage: Mumble says "Proxy server not found"
+
+**Category:** pulse.technology (one new ticket; a maintainer-handled ticket and the maintainer's note-to-self skipped)
+**Verdict:** clarify
+**Discord:** one reply with the client proxy fix and a fresh /voice link, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A pilot's Mumble log showed the /voice link opening, then the connect failing with "Proxy server not found". That is Qt's proxy error from the client's own network settings (Settings → Network → Proxy, or a Windows/VPN proxy it inherits): the connection never left the pilot's machine, so the server, the token and the certificate are not involved. Mumble's log hides the token in the URL, so a link with no token in a screenshot is normal. Production data was not reachable this run; none was needed.
+**Durable rule:** a Mumble error that names a proxy is client-side: set Proxy type to Direct connection, then get a fresh /voice link (one-time, 10 minutes).
+**Skill update:** none beyond this entry.
+
 ## 2026-12-19 — Hourly triage: signed in with the wrong Discord account
 
 **Category:** pulse.technology (one new ticket; a maintainer-handled ticket and the maintainer's note-to-self skipped)
