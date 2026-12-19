@@ -14,4 +14,4 @@ export const day_label = (locale: string, value: string | null | undefined) =>
     value ? eve_day_short(locale, value, { year: true }) : '—'
 
 export const month_label = (locale: string, value: string | null | undefined) =>
-    value ? month_year(value, locale) : '—'
+    month_year(value, locale) || '—'

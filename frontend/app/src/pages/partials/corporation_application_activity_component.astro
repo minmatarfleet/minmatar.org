@@ -37,9 +37,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
  * skill points, Minmatar standing, sec status, and cyno tags), a corporation
  * history card (12-month corp count or "not synced yet", when the history was
  * fetched, the main's EveWho link, and the latest militia and Minmatar Fleet
- * stints), and Discord thread / wait metadata—all
- * from one API call. A failed fetch leaves the page's existing layout untouched; a
- * refusal (403 for applicants and outsiders) swaps nothing.
+ * stints), and Discord thread / wait metadata—all from one API call. A failed
+ * fetch leaves the page's existing layout untouched; a refusal (403 for
+ * applicants and outsiders) swaps nothing.
  */
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -167,12 +167,10 @@ const main_character = (activity?.characters ?? []).find((row) => row.is_main) ?
 const stint_tag = (stint: ApplicationActivity['militia_stint']) => {
     const label = stint ? faction_labels[stint.faction_code] : undefined
     if (!stint || !label) return null
-    return {
-        label,
-        until: stint.end_date
-            ? t('corporations.application.militia_until').replace('{month}', month_year(stint.end_date, lang))
-            : t('corporations.application.corp_history_present'),
-    }
+    if (!stint.end_date) return { label, until: t('corporations.application.corp_history_present') }
+    // A date month_year can't read gets the tag alone, never "until " with no month.
+    const month = month_year(stint.end_date, lang)
+    return { label, until: month ? t('corporations.application.militia_until').replace('{month}', month) : '' }
 }
 const stint_tags = [stint_tag(activity?.militia_stint ?? null), stint_tag(activity?.fleet_stint ?? null)]
     .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
@@ -279,19 +277,22 @@ const sync_warning = activity?.sync_warning ?? null
                             ? <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
                             : <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_not_synced')}</small>
                         }
+                        {/* Each "·" stays on the line of the item after it when the row wraps. */}
                         {corp_history_synced_at &&
-                            <>
+                            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
                                 <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
                                 <small class="[ application-activity__muted ]">{corp_history_updated_label}</small>
-                            </>
+                            </FlexInline>
                         }
-                        <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
-                        <small>
-                            <ExternalLink
-                                href={get_evewho_character_link(main_character.character_id)}
-                                aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
-                            >{t('corporations.application.evewho')}</ExternalLink>
-                        </small>
+                        <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                            <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
+                            <small>
+                                <ExternalLink
+                                    href={get_evewho_character_link(main_character.character_id)}
+                                    aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
+                                >{t('corporations.application.evewho')}</ExternalLink>
+                            </small>
+                        </FlexInline>
                     </FlexInline>
                 </Flexblock>
                 {stint_tags.length > 0 &&
@@ -299,7 +300,7 @@ const sync_warning = activity?.sync_warning ?? null
                         {stint_tags.map((tag) => (
                             <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
                                 <Tag text={tag.label} variant="outline" narrow={true} />
-                                <small class="[ application-activity__muted ]">{tag.until}</small>
+                                {tag.until && <small class="[ application-activity__muted ]">{tag.until}</small>}
                             </FlexInline>
                         ))}
                     </FlexInline>

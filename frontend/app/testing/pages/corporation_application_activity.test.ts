@@ -484,7 +484,7 @@ test("corp history card: never synced shows 'History not synced yet' and the Eve
   const card = corp_card(await render());
 
   expect(card).toContain("Corporation &amp; militia history");
-  expect(card).toMatch(/History not synced yet<\/small>\s*<small[^>]*aria-hidden="true"[^>]*>·<\/small>/);
+  expect(card).toMatch(/History not synced yet<\/small>[\s\S]*?aria-hidden="true"[^>]*>·<\/small>/);
   expect(count(card, "·")).toBe(1);
   expect(card).toContain('href="https://evewho.com/character/2001"');
   expect(card).not.toContain("in last 12 months");
@@ -671,6 +671,16 @@ test("corp history card: the EveWho link opens in a new tab and the separators a
   expect(card.match(/aria-hidden="true"[^>]*>·</g)?.length).toBe(2);
 });
 
+test("corp history card: each separator wraps with the item after it, never left at a line's end", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 3, corp_history_synced_at: SYNCED }));
+  const card = corp_card(await render());
+
+  // Each "·" opens its own flex-inline group with the item that follows, so a wrap moves them together.
+  expect(card).toMatch(/<div class="flex-inline[^"]*"[^>]*>\s*<small[^>]*aria-hidden="true"[^>]*>·<\/small>\s*<small[^>]*>updated 2 days ago<\/small>\s*<\/div>/);
+  expect(card).toMatch(/<div class="flex-inline[^"]*"[^>]*>\s*<small[^>]*aria-hidden="true"[^>]*>·<\/small>\s*<small[^>]*>\s*<a[^>]*evewho\.com/);
+  expect(card).not.toMatch(/months<\/small>\s*<small[^>]*aria-hidden="true"/);
+});
+
 test("corp history card: a main's name with quotes is escaped in the aria-label", async () => {
   get_application_activity.mockResolvedValue(
     activity({ characters: [{ ...MAIN_SECOND[1], character_name: 'Jo "Q" O\'Neil <b>' }] }),
@@ -680,6 +690,98 @@ test("corp history card: a main's name with quotes is escaped in the aria-label"
   // The quotes are escaped, so the name can't close the attribute; a "<" inside a quoted attribute is inert.
   expect(card).toContain('aria-label="Jo &#34;Q&#34; O\'Neil <b> — EveWho"');
   expect(card).not.toMatch(/>\s*<b>/);
+});
+
+// Try-to-break-it pass 2 (verify-feature).
+
+test("corp history card: synced yesterday reads updated yesterday, in lower case", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ corp_history_12m_count: 2, corp_history_synced_at: new Date(Date.now() - DAY - 3_600_000).toISOString() }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toContain("updated yesterday");
+  expect(card).not.toContain("updated Yesterday");
+});
+
+test("corp history card: a sync time in the future (clock skew) reads updated today, never negative", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ corp_history_12m_count: 2, corp_history_synced_at: new Date(Date.now() + 2 * DAY).toISOString() }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toContain("updated today");
+  expect(card).not.toMatch(/-\d+ days/);
+});
+
+test("corp history card: a current militia and an ended FL33T stint keep their own end labels", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      militia_stint: stint("minmatar_militia", "2026-03-01T00:00:00Z", null, 1000182),
+      fleet_stint: stint("minmatar_fleet", "2025-01-01T00:00:00Z", "2026-03-01T00:00:00Z", 98726134),
+      corp_history_12m_count: 2,
+    }),
+  );
+  const card = corp_card(await render());
+
+  const militia = card.indexOf(">Minmatar Militia</span>");
+  const fleet = card.indexOf(">Minmatar Fleet</span>");
+  expect(militia).toBeGreaterThan(-1);
+  expect(fleet).toBeGreaterThan(militia);
+  const present = card.indexOf("Present");
+  const until = card.indexOf("until Mar 2026");
+  expect(present).toBeGreaterThan(militia);
+  expect(present).toBeLessThan(fleet);
+  expect(until).toBeGreaterThan(fleet);
+  expect(count(card, "Present")).toBe(1);
+});
+
+test("corp history card: a large count is plural and grouped", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 12, corp_history_synced_at: SYNCED }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("12 corps in last 12 months");
+});
+
+test("corp history card: the end month is EVE time whatever the server's timezone", async () => {
+  const previous = process.env.TZ;
+  try {
+    process.env.TZ = "America/Los_Angeles";
+    get_application_activity.mockResolvedValue(
+      activity({ militia_stint: stint("amarr_militia", "2025-01-01T00:00:00Z", "2026-04-01T02:00:00Z"), corp_history_12m_count: 2 }),
+    );
+    expect(corp_card(await render())).toContain("until Apr 2026");
+
+    process.env.TZ = "Pacific/Auckland";
+    get_application_activity.mockResolvedValue(
+      activity({ militia_stint: stint("amarr_militia", "2025-01-01T00:00:00Z", "2026-03-31T20:00:00Z"), corp_history_12m_count: 2 }),
+    );
+    expect(corp_card(await render())).toContain("until Mar 2026");
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
+});
+
+test("corp history card: an unparseable end date doesn't print a blank or Invalid month", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ militia_stint: stint("amarr_militia", "2025-01-01T00:00:00Z", "not-a-date"), corp_history_12m_count: 2 }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).not.toContain("Invalid");
+  expect(card).not.toMatch(/until\s*</);
+});
+
+test("corp history card: the main's name with an ampersand reads once in the label, escaped", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ characters: [{ ...MAIN_SECOND[1], character_name: "Tom & Jerry" }], corp_history_12m_count: 1 }),
+  );
+  const card = corp_card(await render());
+
+  // Astro writes "&" in attributes as "&#38;"; escaped once, not twice.
+  expect(card).toContain('aria-label="Tom &#38; Jerry — EveWho"');
+  expect(card).not.toMatch(/&(amp;|#38;)(amp;|#38;)/);
 });
 
 test("renders nudges paused meta and drops unsafe Discord thread URLs", async () => {

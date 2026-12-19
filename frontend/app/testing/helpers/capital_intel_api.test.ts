@@ -45,6 +45,7 @@ test('months read in EVE time, and a missing one is a dash', () => {
     expect(month_label('en', '2026-11-30T23:30:00Z')).toBe('Nov 2026')
     expect(month_label('de', '2026-12-01')).toBe('Dez. 2026')
     expect(month_label('en', null)).toBe('—')
+    expect(month_label('en', 'not a date')).toBe('—')
 })
 
 test('the six capital classes are the ones the backend counts', () => {
