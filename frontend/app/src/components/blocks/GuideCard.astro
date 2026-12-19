@@ -14,8 +14,8 @@ import CorporationBadge from '@components/blocks/CorporationBadge.astro'
 import AllianceBadge from '@components/blocks/AllianceBadge.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import VerticalCenter from '@components/blocks/VerticalCenter.astro'
-import ActionMenu from '@components/blocks/ActionMenu.astro'
-import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ShareIcon from '@components/icons/buttons/ShareIcon.astro'
 
 const { t, translatePath } = i18n(Astro.url)
 
@@ -120,19 +120,18 @@ const share_url = user
     </div>
     {!coming_soon && (
         <a class="[ guide-card__hitbox ]" href={guide_href} aria-label={guide.title}></a>
-        <ActionMenu class="[ guide-card__menu ]" trigger_label={`${t('actions')}: ${guide.title}`}>
-            <div class="[ action-menu-item-host ]">
-                <ClipboardButton
-                    id={`guide-${guide.slug}`}
-                    text={t('guides.copy_link')}
-                    iconed={false}
-                    size="sm"
-                    color="transparent"
-                >
-                    {share_url}
-                </ClipboardButton>
-            </div>
-        </ActionMenu>
+        <StylessButton
+            type="button"
+            class="[ guide-card__share ]"
+            aria-label={`${t('guides.copy_link')}: ${guide.title}`}
+            data-tippy-content={t('guides.copy_link')}
+            x-data="{ copied: false }"
+            x-bind:class="{ 'is-copied': copied }"
+            x-on:click.stop.prevent={`navigator.clipboard.writeText(${JSON.stringify(share_url)}); copied = true; setTimeout(() => copied = false, 2000)`}
+        >
+            <ShareIcon width={16} height={16} />
+            <span class="[ visually-hidden ]" aria-live="polite" x-text={`copied ? '${t('copied')}' : ''`}></span>
+        </StylessButton>
     )}
 </article>
 
@@ -190,6 +189,7 @@ const share_url = user
 
     .guide-card__title {
         margin: 0;
+        color: var(--fleet-yellow);
         font-size: var(--step-0);
         line-height: 1.2;
     }
@@ -202,9 +202,10 @@ const share_url = user
         }
     }
 
+    // Quieter than the title and the cue, so the cue reads as the way in.
     .guide-card__excerpt {
         margin: 0;
-        color: inherit;
+        color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
         font-size: var(--step--1);
         line-height: 1.4;
     }
@@ -218,6 +219,7 @@ const share_url = user
     .guide-card__cue {
         font-family: var(--button-font);
         font-size: var(--step--1);
+        font-weight: 600;
         color: var(--fleet-yellow);
     }
 
@@ -239,11 +241,34 @@ const share_url = user
         }
     }
 
-    .guide-card__menu {
+    // One small share button, top right on the cover, above the hitbox.
+    .guide-card__share {
         position: absolute;
         top: var(--space-2xs);
         right: var(--space-2xs);
         z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-l);
+        height: var(--space-l);
+        padding: 0;
+        border: 1px solid var(--border-color-hover);
+        background: var(--black);
+        color: var(--highlight);
+        cursor: pointer;
+        transition: border-color var(--fast-transition), color var(--fast-transition);
+
+        &.is-copied {
+            border-color: var(--fleet-yellow);
+            color: var(--fleet-yellow);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                border-color: var(--fleet-yellow);
+            }
+        }
     }
 
     .guide-card:has(.guide-card__hitbox:focus-visible) {

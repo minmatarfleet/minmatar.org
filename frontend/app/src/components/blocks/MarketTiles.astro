@@ -1,151 +1,76 @@
 ---
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
+
 import Wrapper from '@components/compositions/Wrapper.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
 import Grid from '@components/compositions/Grid.astro'
+
+import Button from '@components/blocks/Button.astro'
 import Tile from '@components/blocks/Tile.astro'
 import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro'
-
-/**
- * The /market landing: one tile per destination, so each whole tile is the
- * link, with a cue bottom right. Services (freight, buyback, loyalty points)
- * come first, then the alliance market (staging market, fitting orders).
- */
-const services = [
-    {
-        href: translatePath('/market/freight/calculator/'),
-        title: t('market.tiles.freight_title'),
-        description: t('freight.leading_text'),
-        cue: t('market.tiles.freight_cue'),
-        cover: '/images/freight-tile-background.webp',
-    },
-    {
-        href: translatePath('/market/buyback/'),
-        title: t('market.tiles.buyback_title'),
-        description: t('market.tiles.buyback_description'),
-        cue: t('market.tiles.buyback_cue'),
-        cover: '/images/buyback-cover.jpg',
-    },
-    {
-        href: translatePath('/industry/loyalty/'),
-        title: t('industry.loyalty.tile_title'),
-        description: t('industry.loyalty.tile_description'),
-        cue: t('market.tiles.loyalty_cue'),
-        cover: '/images/loyalty-points-cover.webp',
-    },
-]
-
-const market = [
-    {
-        href: translatePath('/market/ops/'),
-        title: t('staging_supply.ops.tile_title'),
-        description: t('staging_supply.ops.tile_description'),
-        cue: t('market.tiles.staging_cue'),
-        cover: '/images/sellorders-tile-background.webp',
-        fits_icon: false,
-    },
-    {
-        href: translatePath('/market/fitting_orders/'),
-        title: t('fitting_buy.page_title'),
-        description: t('fitting_buy.leading_text'),
-        cue: t('market.tiles.fitting_cue'),
-        cover: '/images/fittings-tile-background.webp',
-        fits_icon: true,
-    },
-]
 ---
+
 <Wrapper
     class="[ market-reel ]"
     padding_block='0'
     padding_inline='0'
     max_width='100%'
 >
-    <Flexblock gap='var(--space-l)'>
-        <Flexblock gap='var(--space-2xs)'>
-            <h2 class="[ market-reel__heading ]">{t('market.tiles.services_heading')}</h2>
-            <Grid
-                class="[ w-full grid-fill ]"
-                row_gap="var(--space-3xs)"
-                column_gap="var(--space-3xs)"
-                min_item_width="320px"
-            >
-                {services.map(item =>
-                    <a class="[ market-tile ]" href={item.href}>
-                        <Tile title={item.title} description={item.description} cover={item.cover} min_height="340px">
-                            <span slot="subtitle" class="[ market-tile__cue ]">{item.cue}</span>
-                        </Tile>
-                    </a>
-                )}
-            </Grid>
-        </Flexblock>
+    <Grid
+        class="[ w-full grid-fill ]"
+        row_gap="var(--space-3xs)"
+        column_gap="var(--space-3xs)"
+        min_item_width="580px"
+    >
+        <Tile
+            title={t('market.tiles.freight_title')}
+            description={t('freight.leading_text')}
+            cover='/images/freight-tile-background.webp'
+        >
+            <Button size='sm' href={translatePath('/market/freight/calculator/')}>
+                {t('market.tiles.freight_action')}
+            </Button>
+        </Tile>
 
-        <Flexblock gap='var(--space-2xs)'>
-            <h2 class="[ market-reel__heading ]">{t('market.tiles.market_heading')}</h2>
-            <Grid
-                class="[ w-full grid-fill ]"
-                row_gap="var(--space-3xs)"
-                column_gap="var(--space-3xs)"
-                min_item_width="480px"
-            >
-                {market.map(item =>
-                    <a class="[ market-tile ]" href={item.href}>
-                        <Tile title={item.title} description={item.description} cover={item.cover} min_height="340px">
-                            {item.fits_icon && <FitsEvEIcon class="[ ml-[-6px] ]" slot="icon" />}
-                            <span slot="subtitle" class="[ market-tile__cue ]">{item.cue}</span>
-                        </Tile>
-                    </a>
-                )}
-            </Grid>
-        </Flexblock>
-    </Flexblock>
+        <Tile
+            title={t('market.tiles.buyback_title')}
+            description={t('market.tiles.buyback_description')}
+            cover='/images/buyback-cover.jpg'
+        >
+            <Button size='sm' href={translatePath('/market/buyback/')}>
+                {t('market.tiles.buyback_action')}
+            </Button>
+        </Tile>
+
+        <Tile
+            title={t('industry.loyalty.tile_title')}
+            description={t('industry.loyalty.tile_description')}
+            cover='/images/loyalty-points-cover.webp'
+        >
+            <Button size='sm' href={translatePath('/industry/loyalty/')}>
+                {t('market.tiles.loyalty_action')}
+            </Button>
+        </Tile>
+
+        <Tile
+            title={t('staging_supply.ops.tile_title')}
+            description={t('staging_supply.ops.tile_description')}
+            cover='/images/sellorders-tile-background.webp'
+        >
+            <Button size='sm' href={translatePath('/market/ops/')}>
+                {t('browse')}
+            </Button>
+        </Tile>
+
+        <Tile
+            title={t('fitting_buy.page_title')}
+            description={t('fitting_buy.leading_text')}
+            cover='/images/fittings-tile-background.webp'
+        >
+            <FitsEvEIcon class="[ ml-[-6px] ]" slot="icon" />
+            <Button size='sm' href={translatePath('/market/fitting_orders/')}>
+                {t('enter')}
+            </Button>
+        </Tile>
+    </Grid>
 </Wrapper>
-
-<style lang="scss">
-    .market-reel__heading {
-        font-size: var(--step-0);
-        color: var(--faded);
-        letter-spacing: 0.08em;
-    }
-
-    .market-tile {
-        display: block;
-        color: inherit;
-        text-decoration: none;
-
-        :global(.tile) {
-            height: 100%;
-            transition: border-color var(--fast-transition);
-        }
-
-        // Full width, so the cue can sit at the tile's right edge.
-        :global(.tile__body > *) {
-            width: 100%;
-        }
-
-        &:focus-visible {
-            outline: solid 2px var(--fleet-yellow);
-            outline-offset: 2px;
-        }
-    }
-
-    .market-tile__cue {
-        align-self: flex-end;
-        font-family: var(--button-font);
-        font-size: var(--step--1);
-        color: var(--fleet-yellow);
-    }
-
-    @media (hover: hover) {
-        .market-tile:hover {
-            :global(.tile) {
-                border-color: var(--border-color-hover);
-            }
-
-            :global(h2),
-            .market-tile__cue {
-                color: var(--highlight);
-            }
-        }
-    }
-</style>
