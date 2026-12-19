@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("campaigns", "0054_campaigntimertoken"),
+        ("campaigns", "0055_campaigntimertoken"),
         ("structures", "0028_structure_target_condition"),
     ]
 

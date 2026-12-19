@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("campaigns", "0053_campaign_phases_notice"),
+        ("campaigns", "0054_advantage_reading_system_time_index"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
