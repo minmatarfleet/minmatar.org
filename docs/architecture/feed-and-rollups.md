@@ -48,7 +48,7 @@ Other scheduled feed tasks (`app/settings_celery.py`): `detect_feed_clusters` an
 
 ## Rollups
 
-A rollup reads stored rows and writes `FeedEvent` cards. `feed.tasks.run_feed_rollups` builds one `RollupContext` (the window, each rollup's config, system names), runs the processors, and `feed/rollups/writer.py` upserts the events with their `FeedEventKillmailLink` / `FeedEventFleetLink` rows. Each pass rewrites the same event (keyed by `cluster_key`, or `source_type` + `source_id`), so a card grows while the fight goes on.
+A rollup reads stored rows and writes `FeedEvent` cards. `feed.tasks.run_feed_rollups` builds one `RollupContext` (the window, each rollup's config, system names), runs the processors, and `feed/rollups/writer.py` upserts the events with their `FeedEventKillmailLink` / `FeedEventFleetLink` rows. Each pass rewrites the same event (keyed by `cluster_key`, or `source_type` + `source_id`), so a card grows while the fight goes on. Other writers call the same writer outside the rollup task's lock (the hourly FW contested poll, fight backfills), so the link inserts go in id order, in batches, and a batch that hits a MySQL deadlock is re-run (`retry_on_deadlock` in `backend/eveonline/helpers/db_sync.py`).
 
 | Code | Processor | Card |
 | --- | --- | --- |
