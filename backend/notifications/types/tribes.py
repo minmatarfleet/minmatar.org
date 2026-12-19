@@ -257,6 +257,53 @@ TRIBE_CHIEF_VOLUNTEERED = register(
 )
 
 
+TRIBE_CHIEF_STEPPED_DOWN_KEY = "tribes.chief_stepped_down"
+
+
+def render_chief_stepped_down(ctx: dict) -> dict:
+    """ctx: chief, successor, seat_name, tribe_name, url. A chief stepped
+    down and named someone; the executor confirms on the website."""
+    title = f"{ctx['chief']} stepped down from {ctx['seat_name']}"
+    body = (
+        f"{ctx['chief']} named {ctx['successor']} to follow them in "
+        f"{ctx['seat_name']} ({ctx['tribe_name']}). Review the offer on the "
+        "website; nobody is seated until you appoint them."
+    )
+    url = ctx.get("url") or ""
+    payload = {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_message": f"**{title}**\n{body}",
+    }
+    if url:
+        payload["discord_components"] = link_button_components("Review", url)
+    return payload
+
+
+TRIBE_CHIEF_STEPPED_DOWN = register(
+    NotificationType(
+        key=TRIBE_CHIEF_STEPPED_DOWN_KEY,
+        feature="tribes",
+        label="Chief successors named",
+        description=(
+            "Tell me when a chief steps down and names a successor for me "
+            "to confirm. Only the alliance executor gets these."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        defaults={
+            NotificationChannel.DISCORD: False,
+            NotificationChannel.WEB: True,
+        },
+        render=render_chief_stepped_down,
+        supports_topic_subscription=False,
+    )
+)
+
+
 TRIBE_EXTERNAL_GUILD_CLEANUP_KEY = "tribes.external_guild_cleanup_failed"
 
 

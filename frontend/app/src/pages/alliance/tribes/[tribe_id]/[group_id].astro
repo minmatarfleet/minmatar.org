@@ -79,7 +79,7 @@ const user_profile = user && user?.username ? await get_user_profile(user.userna
 const gates = await get_gates(Astro)
 const is_alliance_member = can(gates, 'tribes.roster.view')
 // Structure managers (People Team) rename, archive and restore the group.
-const can_manage_structure = Boolean(auth_token) && can(gates, 'tribes.structure.manage')
+const can_manage_structure = Boolean(auth_token) && (can(gates, 'tribes.structure.manage') || can(gates, 'tribes.configure'))
 // Superusers (tribes.configure) also set join rules, switches, grants and locks.
 const can_configure = Boolean(auth_token) && can(gates, 'tribes.configure')
 const user_on_trial = user_profile?.community_status === 'trial'

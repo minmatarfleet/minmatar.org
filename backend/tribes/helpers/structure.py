@@ -149,8 +149,28 @@ def rename_discord_role(role_id: int | None, name: str) -> None:
         DiscordClient().edit_role(role_id, name)
 
 
-def create_tribe(by, *, name: str, slug: str = "", description: str = ""):
+def create_tribe(
+    by,
+    *,
+    name: str,
+    slug: str = "",
+    description: str = "",
+    discord_guild_id: int | None = None,
+    discord_channel_id: int | None = None,
+):
     _require(by)
+    discord_fields = set()
+    if discord_guild_id is not None:
+        discord_fields.add("discord_guild_id")
+    if discord_channel_id is not None:
+        discord_fields.add("discord_channel_id")
+    if discord_fields:
+        # Wiring a tribe to Discord is a configuration right, not People
+        # Team's; refuse before anything is created.
+        # pylint: disable-next=import-outside-toplevel
+        from tribes.helpers.config import require_configure
+
+        require_configure(by)
     name = _clean_name(name)
     slug = slugify(slug or name)[:128]
     if not slug:
@@ -164,6 +184,18 @@ def create_tribe(by, *, name: str, slug: str = "", description: str = ""):
             name=name, slug=slug, description=description
         )
         log_change(by, "structure", f"Created tribe {name}", tribe=tribe)
+        # Before the auth group: Discord can't be rolled back.
+        if discord_fields:
+            # pylint: disable-next=import-outside-toplevel
+            from tribes.helpers.config import update_tribe_details
+
+            tribe = update_tribe_details(
+                by,
+                tribe,
+                fields=discord_fields,
+                discord_guild_id=discord_guild_id,
+                discord_channel_id=discord_channel_id,
+            )
         tribe.group = new_auth_group(name)
         tribe.save(update_fields=["group", "updated_at"])
     return tribe

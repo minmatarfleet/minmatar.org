@@ -76,7 +76,7 @@ import Tag from '@components/blocks/Tag.astro'
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <ManageHero title={page_title}>
                 <Fragment slot="actions">
-                    <TribeStructureButton mode="new_tribe" />
+                    <TribeStructureButton mode="new_tribe" configure={true} />
                 </Fragment>
             </ManageHero>
         </Flexblock>

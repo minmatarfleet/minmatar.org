@@ -63483,6 +63483,28 @@
             "title": "Description",
             "type": "string"
           },
+          "discord_channel_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Channel Id"
+          },
+          "discord_guild_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Guild Id"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -65371,6 +65393,11 @@
             "title": "Can Set Chief",
             "type": "boolean"
           },
+          "can_step_down": {
+            "default": false,
+            "title": "Can Step Down",
+            "type": "boolean"
+          },
           "chief": {
             "anyOf": [
               {
@@ -65404,6 +65431,28 @@
               }
             ],
             "title": "Discord Channel Id"
+          },
+          "discord_channel_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Channel Text"
+          },
+          "discord_guild_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Guild Text"
           },
           "group_count": {
             "default": 0,
@@ -113274,7 +113323,7 @@
         ]
       },
       "post": {
-        "description": "Needs tribes.structure.manage.",
+        "description": "Needs tribes.structure.manage or tribes.configure; the Discord server and channel need tribes.configure.",
         "operationId": "tribes_endpoints_tribes_post_tribe_post_tribe",
         "parameters": [],
         "requestBody": {
@@ -113369,6 +113418,22 @@
                 }
               ],
               "title": "Tribe Group Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tribe_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tribe Id"
             }
           }
         ],

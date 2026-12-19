@@ -1,6 +1,6 @@
 ---
 // no-error-refetch: a form save; a failed save or load shows in the form it swaps back.
-// One tribe's description and Discord channel on the tribes admin page
+// One tribe's description, Discord server and channel on the tribes admin page
 // (superusers, tribes.configure). POST saves, then renders the form again
 // with a saved / error line. The API checks the feature.
 import { i18n } from '@helpers/i18n'
@@ -26,11 +26,13 @@ let status: { kind: 'success' | 'error', message: string } | null = null
 if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     const channel = String(form.get('discord_channel_id') ?? '').trim()
+    const guild = String(form.get('discord_guild_id') ?? '').trim()
     try {
         await update_tribe_settings(auth_token, tribe_id, {
             description: String(form.get('description') ?? ''),
             // Discord ids don't fit a JavaScript number; the API reads digits.
             discord_channel_id: (/^\d+$/.test(channel) ? channel : null) as unknown as number | null,
+            discord_guild_id: (/^\d+$/.test(guild) ? guild : null) as unknown as number | null,
         })
         status = { kind: 'success', message: t('tribes.settings.saved') }
     } catch (error) {

@@ -10,6 +10,11 @@ from django.test import Client, TestCase, override_settings
 from audit.models import AuditEntry
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.models import AffiliationType, PilotFeature
+from notifications.models import (
+    NotificationChannel,
+    NotificationDelivery,
+    NotificationPreference,
+)
 from tribes.models import (
     Tribe,
     TribeChiefVolunteer,
@@ -56,7 +61,9 @@ class ConfigurationTestCase(TestCase):
                 codename="change_tribegroup", content_type__app_label="tribes"
             )
         )
-        _pilot("executor", EXECUTOR_CHARACTER_ID, "The Executor", 799)
+        self.executor = _pilot(
+            "executor", EXECUTOR_CHARACTER_ID, "The Executor", 799
+        )
         self.chief = _pilot("chief", 92001, "Group Chief", 701)
         self.other_chief = _pilot("other", 92002, "Other Chief", 702)
         self.member = _pilot("member", 92003, "Plain Member", 703)
@@ -498,11 +505,27 @@ class ConfigurationTestCase(TestCase):
 
     def test_chief_steps_down_and_names_a_successor(self):
         path = f"/{self.tribe.pk}/groups/{self.group.pk}/chief/step-down"
-        response = self._call(
-            "post", path, self.chief, {"successor_user_id": self.member.pk}
-        )
+        with patch(
+            "notifications.service._web_push_configured", return_value=True
+        ), patch("notifications.service._enqueue_delivery"):
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self._call(
+                    "post",
+                    path,
+                    self.chief,
+                    {"successor_user_id": self.member.pk},
+                )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["nominated_user_id"], self.member.pk)
+        # The executor hears on the website; no Discord DM unless opted in.
+        sent = NotificationDelivery.objects.filter(
+            notification_type="tribes.chief_stepped_down"
+        )
+        self.assertEqual(
+            set(sent.values_list("channel", flat=True)),
+            {NotificationChannel.WEB},
+        )
+        self.assertEqual(sent.first().user.pk, self.executor.pk)
         self.assertFalse(
             TribeGroupChief.objects.filter(tribe_group=self.group).exists()
         )
@@ -516,6 +539,32 @@ class ConfigurationTestCase(TestCase):
         )
         self.assertTrue(
             TribeConfigChange.objects.filter(action="step_down").exists()
+        )
+
+    def test_step_down_dm_only_when_the_executor_opted_in(self):
+        NotificationPreference.objects.create(
+            user=self.executor,
+            notification_type="tribes.chief_stepped_down",
+            channel=NotificationChannel.DISCORD,
+            enabled=True,
+        )
+        with patch(
+            "notifications.service._web_push_configured", return_value=True
+        ), patch("notifications.service._enqueue_delivery"):
+            with self.captureOnCommitCallbacks(execute=True):
+                self._call(
+                    "post",
+                    f"/{self.tribe.pk}/groups/{self.group.pk}/chief/step-down",
+                    self.chief,
+                    {"successor_user_id": self.member.pk},
+                )
+        channels = set(
+            NotificationDelivery.objects.filter(
+                notification_type="tribes.chief_stepped_down"
+            ).values_list("channel", flat=True)
+        )
+        self.assertEqual(
+            channels, {NotificationChannel.WEB, NotificationChannel.DISCORD}
         )
 
     def test_step_down_without_a_successor(self):
@@ -614,3 +663,20 @@ class CandidateSearchTestCase(TestCase):
         self.assertEqual(
             self.client.get(url, **_auth(self.member)).status_code, 403
         )
+
+    def test_tribe_chief_searches_the_tribes_members(self):
+        tribe = self.group.tribe
+        tribe.chief = self.outsider
+        tribe.save()
+        url = f"{BASE_URL}/chief-candidates?q=Searchable&tribe_id={tribe.pk}"
+        response = self.client.get(url, **_auth(self.outsider))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [row["user_id"] for row in response.json()], [self.member.pk]
+        )
+        # A group seat holder or a plain member isn't the tribe's chief.
+        for user in (self.chief, self.member):
+            self.assertEqual(
+                self.client.get(url, **_auth(user)).status_code, 403
+            )
+        self.assertEqual(self.client.get(url).status_code, 401)

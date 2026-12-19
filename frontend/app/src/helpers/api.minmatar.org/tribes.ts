@@ -703,8 +703,8 @@ export async function withdraw_chief_volunteer(access_token:string, volunteer_id
 // Superusers swap a chief: a seat is the tribe (group_id null) or one of a
 // group's timezone seats (region). With members_of, only that group's active
 // members are found, and the group's tribe chief may search too.
-export async function get_chief_candidates(access_token:string, q:string, members_of:number | null = null) {
-    const params = members_of ? { q, tribe_group_id: members_of } : { q }
+export async function get_chief_candidates(access_token:string, q:string, members_of:number | null = null, tribe_members_of:number | null = null) {
+    const params = members_of ? { q, tribe_group_id: members_of } : tribe_members_of ? { q, tribe_id: tribe_members_of } : { q }
     return await api_request<TribeChiefCandidate[]>(`${API_ENDPOINT}/chief-candidates?${query_string(params)}`, {
         token: access_token,
         error: 'Error searching pilots',

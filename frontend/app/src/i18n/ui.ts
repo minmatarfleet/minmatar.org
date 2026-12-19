@@ -4448,6 +4448,7 @@ export const ui = {
         'tribes.admin.no_groups': 'No groups yet.',
         'tribes.admin.tribe_description': 'Description',
         'tribes.admin.tribe_channel': 'Discord channel id',
+        'tribes.admin.tribe_guild': 'Discord server id',
         'tribes.admin.tribe_save': 'Save tribe',
         'tribes.event_form.new_title': 'New event',
         'tribes.event_form.edit_title': 'Edit event',

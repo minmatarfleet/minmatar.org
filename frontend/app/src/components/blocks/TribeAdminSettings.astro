@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { Tribe } from '@dtypes/api.minmatar.org'
 
 /**
- * Tribes admin page: one tribe's description and Discord channel
+ * Tribes admin page: one tribe's description, Discord server and channel
  * (superusers, tribes.configure). Saves through `tribe_admin_settings_component`,
  * which swaps this form back with the result.
  */
@@ -46,7 +46,11 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         </Flexblock>
         <Flexblock gap="var(--space-3xs)">
             <label for={`tribe-admin-channel-${tribe.id}`}><b>{t('tribes.admin.tribe_channel')}</b></label>
-            <Input id={`tribe-admin-channel-${tribe.id}`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_channel_id ?? ''} />
+            <Input id={`tribe-admin-channel-${tribe.id}`} name="discord_channel_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_channel_text ?? ''} />
+        </Flexblock>
+        <Flexblock gap="var(--space-3xs)">
+            <label for={`tribe-admin-guild-${tribe.id}`}><b>{t('tribes.admin.tribe_guild')}</b></label>
+            <Input id={`tribe-admin-guild-${tribe.id}`} name="discord_guild_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_guild_text ?? ''} />
         </Flexblock>
         <div class="[ tribe-settings-section__foot ]">
             {status &&

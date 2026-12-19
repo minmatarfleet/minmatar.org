@@ -11,15 +11,21 @@ can never appoint a successor.
 
 from __future__ import annotations
 
+import logging
+
 from django.db import transaction
 
+from notifications.service import notify_user
+from notifications.types.tribes import TRIBE_CHIEF_STEPPED_DOWN_KEY
 from tribes.helpers.chiefs import (
     ChiefVolunteerError,
-    _notify_executor,
     display_name,
     executor_user,
     has_pending_offer,
     member_since,
+    seat_name,
+    seat_page_url,
+    volunteered_delivery_key,
 )
 from tribes.helpers.config_log import log_change
 from tribes.models import (
@@ -28,6 +34,8 @@ from tribes.models import (
     TribeGroup,
     TribeGroupChief,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _seat_for_group(user, tribe_group: TribeGroup, region):
@@ -93,7 +101,9 @@ def step_down(
             after={"successor_user_id": successor.pk if successor else None},
         )
         if offer is not None:
-            transaction.on_commit(lambda: _notify_executor(offer, executor))
+            transaction.on_commit(
+                lambda: _notify_executor(user, offer, executor)
+            )
     return offer
 
 
@@ -143,3 +153,28 @@ def _is_tribe_member(user, tribe: Tribe) -> bool:
 
 
 __all__ = ["step_down"]
+
+
+def _notify_executor(chief, offer: TribeChiefVolunteer, executor) -> None:
+    """Tell the executor through the notification system: the website
+    channel is on by default, a Discord DM only if they opted in."""
+    try:
+        notify_user(
+            executor,
+            TRIBE_CHIEF_STEPPED_DOWN_KEY,
+            {
+                "chief": display_name(chief),
+                "successor": display_name(offer.user),
+                "seat_name": seat_name(offer),
+                "tribe_name": offer.tribe.name,
+                "url": seat_page_url(offer.tribe, offer.tribe_group),
+            },
+            idempotency_key="tribes.chief_stepped_down:"
+            f"{volunteered_delivery_key(offer)}",
+        )
+    except Exception:  # pylint: disable=broad-except
+        logger.warning(
+            "Failed to queue step-down notification %s",
+            offer.pk,
+            exc_info=True,
+        )

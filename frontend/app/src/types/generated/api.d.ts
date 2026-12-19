@@ -12085,7 +12085,7 @@ export interface paths {
         put?: never;
         /**
          * Create a tribe; its auth group and Discord role are made too.
-         * @description Needs tribes.structure.manage.
+         * @description Needs tribes.structure.manage or tribes.configure; the Discord server and channel need tribes.configure.
          */
         post: operations["tribes_endpoints_tribes_post_tribe_post_tribe"];
         delete?: never;
@@ -39655,6 +39655,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Discord Channel Id */
+            discord_channel_id?: number | null;
+            /** Discord Guild Id */
+            discord_guild_id?: number | null;
             /** Name */
             name: string;
             /**
@@ -40499,6 +40503,11 @@ export interface components {
              * @default false
              */
             can_set_chief?: boolean;
+            /**
+             * Can Step Down
+             * @default false
+             */
+            can_step_down?: boolean;
             chief?: components["schemas"]["CharacterRefSchema"] | null;
             /**
              * Chief Is Interim
@@ -40511,6 +40520,10 @@ export interface components {
             description: string;
             /** Discord Channel Id */
             discord_channel_id?: number | null;
+            /** Discord Channel Text */
+            discord_channel_text?: string | null;
+            /** Discord Guild Text */
+            discord_guild_text?: string | null;
             /**
              * Group Count
              * @default 0
@@ -71388,6 +71401,7 @@ export interface operations {
             query?: {
                 q?: string;
                 tribe_group_id?: number | null;
+                tribe_id?: number | null;
             };
             header?: never;
             path?: never;

@@ -22,7 +22,9 @@ const q = (Astro.url.searchParams.get('q') ?? '').trim()
 const members_only = Astro.url.searchParams.get('members') === '1' && group_id !== null
 // A chief leaving their own seat (TribeChiefStepDown): the pilot picked is
 // put forward for the executor to appoint, not seated.
-const step_down = Astro.url.searchParams.get('step_down') === '1' && group_id !== null
+const step_down = Astro.url.searchParams.get('step_down') === '1'
+// The tribe chief names a successor from the whole tribe's members.
+const tribe_members = Astro.url.searchParams.get('tribe_members') === '1' && group_id === null
 
 if (isNaN(tribe_id) || (group_id !== null && isNaN(group_id)))
     return HTTP_400_Bad_Request()
@@ -60,7 +62,7 @@ let fetch_error: Error | false = false
 
 if (q.length >= 2) {
     try {
-        candidates = await get_chief_candidates(auth_token, q, members_only ? group_id : null)
+        candidates = await get_chief_candidates(auth_token, q, members_only ? group_id : null, tribe_members ? tribe_id : null)
     } catch (error) {
         fetch_error = error
     }
@@ -71,6 +73,7 @@ const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${q
     ...(group_id !== null ? { group_id } : {}),
     ...(region ? { region } : {}),
     ...(members_only ? { members: '1' } : {}),
+    ...(tribe_members ? { tribe_members: '1' } : {}),
     ...(step_down ? { step_down: '1' } : {}),
     seat_name,
     q,
