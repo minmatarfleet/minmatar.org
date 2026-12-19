@@ -308,6 +308,11 @@
             "feature": "publishing.setup",
             "legacy": { "perms": ["publishing.manage_setup"], "superuser": true }
         },
+        "agent.mcp.use": {
+            "feature": "agent.mcp.use",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "New: the account page's AI assistants tab. No permission expresses it, so legacy mode reads the feature too."
+        },
         "site.all_pages": {
             "feature": "site.all_pages",
             "legacy": { "perms": [], "superuser": true },

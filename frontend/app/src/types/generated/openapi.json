@@ -2644,6 +2644,58 @@
         "title": "AssignmentResponse",
         "type": "object"
       },
+      "AssistantsSchema": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectedAppSchema"
+            },
+            "title": "Apps",
+            "type": "array"
+          },
+          "can_use": {
+            "title": "Can Use",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "expiry_days": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Expiry Days",
+            "type": "array"
+          },
+          "keys": {
+            "items": {
+              "$ref": "#/components/schemas/MemberKeySchema"
+            },
+            "title": "Keys",
+            "type": "array"
+          },
+          "max_keys": {
+            "title": "Max Keys",
+            "type": "integer"
+          },
+          "mcp_url": {
+            "title": "Mcp Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mcp_url",
+          "enabled",
+          "can_use",
+          "max_keys",
+          "expiry_days",
+          "apps",
+          "keys"
+        ],
+        "title": "AssistantsSchema",
+        "type": "object"
+      },
       "AttachProjectRequest": {
         "properties": {
           "project_id": {
@@ -11405,6 +11457,58 @@
           "newly_awarded"
         ],
         "title": "CompleteLearningResponse",
+        "type": "object"
+      },
+      "ConnectedAppSchema": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_admin": {
+            "title": "Is Admin",
+            "type": "boolean"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host",
+          "created_at",
+          "expires_at",
+          "is_admin"
+        ],
+        "title": "ConnectedAppSchema",
         "type": "object"
       },
       "ContactCreateRequest": {
@@ -40984,6 +41088,59 @@
         "title": "MemberInsightsResponse",
         "type": "object"
       },
+      "MemberKeySchema": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key_prefix": {
+            "title": "Key Prefix",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "created_at"
+        ],
+        "title": "MemberKeySchema",
+        "type": "object"
+      },
       "MembershipCharacterHistorySchema": {
         "properties": {
           "action": {
@@ -44293,6 +44450,90 @@
           "depth"
         ],
         "title": "NestedBreakdownNode",
+        "type": "object"
+      },
+      "NewKeyRequest": {
+        "properties": {
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires In Days"
+          },
+          "name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewKeyRequest",
+        "type": "object"
+      },
+      "NewKeySchema": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "key_prefix": {
+            "title": "Key Prefix",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "key_prefix",
+          "created_at",
+          "key"
+        ],
+        "title": "NewKeySchema",
         "type": "object"
       },
       "NoteIn": {
@@ -52668,6 +52909,55 @@
           "errors"
         ],
         "title": "RecalculationResultResponse",
+        "type": "object"
+      },
+      "RecentCallSchema": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "boolean"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          },
+          "via": {
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tool",
+          "ok",
+          "refused",
+          "error",
+          "via",
+          "duration_ms",
+          "created_at"
+        ],
+        "title": "RecentCallSchema",
         "type": "object"
       },
       "RecentItemSchema": {
@@ -69054,6 +69344,226 @@
         "summary": "The caller's open corporation application, if any",
         "tags": [
           "Applications"
+        ]
+      }
+    },
+    "/api/assistants": {
+      "get": {
+        "operationId": "agent_access_router_get_assistants",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantsSchema"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "My connected AI apps and access keys",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
+    "/api/assistants/apps/{grant_id}": {
+      "delete": {
+        "operationId": "agent_access_router_delete_app",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "title": "Grant Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Disconnect one of my AI apps",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
+    "/api/assistants/calls": {
+      "get": {
+        "operationId": "agent_access_router_get_calls",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecentCallSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "My assistants' recent calls",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
+    "/api/assistants/keys": {
+      "post": {
+        "operationId": "agent_access_router_post_key",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewKeySchema"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Create a personal access key (shown once)",
+        "tags": [
+          "AI assistants"
+        ]
+      }
+    },
+    "/api/assistants/keys/{key_id}": {
+      "delete": {
+        "operationId": "agent_access_router_delete_key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "title": "Key Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Revoke one of my access keys",
+        "tags": [
+          "AI assistants"
         ]
       }
     },
