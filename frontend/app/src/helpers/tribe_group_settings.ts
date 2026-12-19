@@ -9,7 +9,7 @@ import type {
     TribeGroupPublishingPatch,
 } from '@dtypes/api.minmatar.org'
 
-export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'log'
+export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
 
 const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'log']
 

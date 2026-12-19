@@ -12196,6 +12196,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/config-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The configuration log, newest first (tribes.configure). */
+        get: operations["tribes_endpoints_configuration_views_get_config_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/current": {
         parameters: {
             query?: never;
@@ -12299,6 +12316,40 @@ export interface paths {
         };
         /** Current user's seat on a tribe group's external Discord guild. */
         get: operations["tribes_endpoints_external_guild_get_external_guild_seat_get_external_guild_seat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit the group's description and About text (the group's chiefs). */
+        patch: operations["tribes_endpoints_configuration_views_patch_group_about"];
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's join rules, switches and granted features (tribes.configure). */
+        get: operations["tribes_endpoints_configuration_views_get_group_config"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12426,6 +12477,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give a pilot feature to the group's members, or take it away (tribes.configure). */
+        put: operations["tribes_endpoints_configuration_views_put_group_grant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
         parameters: {
             query?: never;
@@ -12462,7 +12530,7 @@ export interface paths {
         head?: never;
         /**
          * Change who may publish as the group, and its channel.
-         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members.
+         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure.
          */
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
         trace?: never;
@@ -12503,6 +12571,23 @@ export interface paths {
         patch: operations["tribes_endpoints_ranks_patch_group_rank_patch_group_rank"];
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/ranks/{rank_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lock or unlock a rank; chiefs can't change a locked one (tribes.configure). */
+        put: operations["tribes_endpoints_configuration_views_put_rank_lock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/requirements": {
         parameters: {
             query?: never;
@@ -12537,6 +12622,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lock or unlock a requirement; chiefs can't change a locked one (tribes.configure). */
+        put: operations["tribes_endpoints_configuration_views_put_requirement_lock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a group's join rules and feature switches (tribes.configure). */
+        patch: operations["tribes_endpoints_configuration_views_patch_group_rules"];
         trace?: never;
     };
     "/api/tribes/invitations/mine": {
@@ -12700,6 +12819,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/{tribe_id}/chief/step-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave the tribe chief seat, and put a member forward for the executor to appoint. */
+        post: operations["tribes_endpoints_configuration_views_post_tribe_step_down"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/{tribe_id}/discord": {
         parameters: {
             query?: never;
@@ -12809,6 +12945,23 @@ export interface paths {
         /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/chief/step-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave your chief seat in the group, and put a member forward for the executor to appoint. */
+        post: operations["tribes_endpoints_configuration_views_post_group_step_down"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13111,6 +13264,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a tribe's description and Discord channel or server (tribes.configure). */
+        patch: operations["tribes_endpoints_configuration_views_patch_tribe_settings"];
         trace?: never;
     };
     "/api/universe/moons": {
@@ -14313,6 +14483,13 @@ export interface components {
             registered_pilots: number;
             /** Ticker */
             ticker?: string | null;
+        };
+        /** AffiliationOptionSchema */
+        AffiliationOptionSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** AffiliationRefSchema */
         AffiliationRefSchema: {
@@ -18884,6 +19061,47 @@ export interface components {
             learning_slug: string;
             /** Newly Awarded */
             newly_awarded: components["schemas"]["CertificateAwardSchema"][];
+        };
+        /** ConfigChangeSchema */
+        ConfigChangeSchema: {
+            /** Action */
+            action: string;
+            /**
+             * After
+             * @default {}
+             */
+            after?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Before
+             * @default {}
+             */
+            before?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /** Tribe Group Id */
+            tribe_group_id?: number | null;
+            /** Tribe Id */
+            tribe_id?: number | null;
+            /** User Name */
+            user_name: string;
+        };
+        /** ConfigLogSchema */
+        ConfigLogSchema: {
+            /** Changes */
+            changes: components["schemas"]["ConfigChangeSchema"][];
+            /** Total */
+            total: number;
         };
         /** ContactCreateRequest */
         ContactCreateRequest: {
@@ -26973,6 +27191,60 @@ export interface components {
             /** Unlocked */
             unlocked: boolean;
         };
+        /** GrantIn */
+        GrantIn: {
+            /** Code */
+            code: string;
+            /** Granted */
+            granted: boolean;
+        };
+        /** GrantSchema */
+        GrantSchema: {
+            /**
+             * Available
+             * @default true
+             */
+            available?: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Granted */
+            granted: boolean;
+            /** Label */
+            label: string;
+        };
+        /** GroupAboutPatch */
+        GroupAboutPatch: {
+            /** Content */
+            content?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** GroupAboutSchema */
+        GroupAboutSchema: {
+            /** Content */
+            content: string;
+            /** Description */
+            description: string;
+            /** Group Id */
+            group_id: number;
+        };
+        /** GroupConfigSchema */
+        GroupConfigSchema: {
+            /** Affiliations */
+            affiliations: components["schemas"]["AffiliationOptionSchema"][];
+            /** Grants */
+            grants: components["schemas"]["GrantSchema"][];
+            /** Group Id */
+            group_id: number;
+            rules: components["schemas"]["GroupRulesSchema"];
+            /** Token Types */
+            token_types: string[];
+        };
         /**
          * GroupCorporationFollowSchema
          * @description A corporation that asked for (or gets) the group's fleet posts in
@@ -27008,6 +27280,69 @@ export interface components {
             can_edit: boolean;
             /** Guilds */
             guilds: components["schemas"]["NamedDiscordId"][];
+        };
+        /**
+         * GroupRulesPatch
+         * @description Every field optional; left out means unchanged. null clears the
+         *     token type.
+         */
+        GroupRulesPatch: {
+            /** Allow Alliance Posts */
+            allow_alliance_posts?: boolean | null;
+            /** Allow Open Fleets */
+            allow_open_fleets?: boolean | null;
+            /** Allowed Affiliation Ids */
+            allowed_affiliation_ids?: number[] | null;
+            /** Events Enabled */
+            events_enabled?: boolean | null;
+            /** Fleets Enabled */
+            fleets_enabled?: boolean | null;
+            /** Require Off Trial */
+            require_off_trial?: boolean | null;
+            /** Required Token Type */
+            required_token_type?: string | null;
+            /** Roster Hidden */
+            roster_hidden?: boolean | null;
+        };
+        /** GroupRulesSchema */
+        GroupRulesSchema: {
+            /**
+             * Allow Alliance Posts
+             * @default true
+             */
+            allow_alliance_posts?: boolean;
+            /**
+             * Allow Open Fleets
+             * @default false
+             */
+            allow_open_fleets?: boolean;
+            /**
+             * Allowed Affiliation Ids
+             * @default []
+             */
+            allowed_affiliation_ids?: number[];
+            /**
+             * Events Enabled
+             * @default true
+             */
+            events_enabled?: boolean;
+            /**
+             * Fleets Enabled
+             * @default true
+             */
+            fleets_enabled?: boolean;
+            /**
+             * Require Off Trial
+             * @default false
+             */
+            require_off_trial?: boolean;
+            /** Required Token Type */
+            required_token_type?: string | null;
+            /**
+             * Roster Hidden
+             * @default false
+             */
+            roster_hidden?: boolean;
         };
         /** GroupStat */
         GroupStat: {
@@ -29168,6 +29503,18 @@ export interface components {
             corporations: components["schemas"]["LocationUserCorporation"][];
             /** Pilots */
             pilots: components["schemas"]["LocationUserPilot"][];
+        };
+        /** LockIn */
+        LockIn: {
+            /** Locked */
+            locked: boolean;
+        };
+        /** LockOut */
+        LockOut: {
+            /** Id */
+            id: number;
+            /** Locked */
+            locked: boolean;
         };
         /**
          * LogAnalysis
@@ -34769,6 +35116,11 @@ export interface components {
             holders: number;
             /** Id */
             id: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Name */
             name: string;
             /** Previous Role */
@@ -35487,6 +35839,11 @@ export interface components {
             asset_types?: components["schemas"]["QualifyingAssetTypeSchema"][];
             /** Id */
             id: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /**
              * Qualifying Skills
              * @default []
@@ -37435,6 +37792,23 @@ export interface components {
             used_today: number;
             /** Video Closed */
             video_closed: string;
+        };
+        /** StepDownIn */
+        StepDownIn: {
+            /** Region */
+            region?: string | null;
+            /** Successor User Id */
+            successor_user_id?: number | null;
+        };
+        /** StepDownOut */
+        StepDownOut: {
+            /** Nominated User Id */
+            nominated_user_id?: number | null;
+            /**
+             * Stepped Down
+             * @default true
+             */
+            stepped_down?: boolean;
         };
         /** StopInvitesResponse */
         StopInvitesResponse: {
@@ -39722,6 +40096,11 @@ export interface components {
             code: string;
             /** Id */
             id: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Name */
             name: string;
             /**
@@ -40157,6 +40536,30 @@ export interface components {
              * @default 0
              */
             total_member_count?: number;
+        };
+        /**
+         * TribeSettingsPatch
+         * @description A tribe's description and Discord channel or server; every field
+         *     optional. null clears a channel or server.
+         */
+        TribeSettingsPatch: {
+            /** Description */
+            description?: string | null;
+            /** Discord Channel Id */
+            discord_channel_id?: number | null;
+            /** Discord Guild Id */
+            discord_guild_id?: number | null;
+        };
+        /** TribeSettingsSchema */
+        TribeSettingsSchema: {
+            /** Description */
+            description: string;
+            /** Discord Channel Id */
+            discord_channel_id?: number | null;
+            /** Discord Guild Id */
+            discord_guild_id?: number | null;
+            /** Tribe Id */
+            tribe_id: number;
         };
         /** TypeRow */
         TypeRow: {
@@ -71363,6 +71766,40 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_views_get_config_log: {
+        parameters: {
+            query?: {
+                tribe_id?: number | null;
+                group_id?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigLogSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_tribes_get_current_tribes_get_current_tribes: {
         parameters: {
             query?: never;
@@ -71597,6 +72034,99 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_views_patch_group_about: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupAboutPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupAboutSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_views_get_group_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupConfigSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -71976,6 +72506,68 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_views_put_group_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantSchema"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank: {
         parameters: {
             query?: never;
@@ -72338,6 +72930,51 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_views_put_rank_lock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                rank_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_requirements_get_group_requirements_get_group_requirements: {
         parameters: {
             query?: never;
@@ -72531,6 +73168,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TribeGroupRequirementsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_views_put_requirement_lock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                requirement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_views_patch_group_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRulesPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupRulesSchema"];
                 };
             };
             /** @description Bad Request */
@@ -73103,6 +73838,68 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_views_post_tribe_step_down: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepDownIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDownOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_tribe_discord_get_tribe_discord_get_tribe_discord: {
         parameters: {
             query?: never;
@@ -73591,6 +74388,69 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_views_post_group_step_down: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepDownIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDownOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -74587,6 +75447,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_views_patch_tribe_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TribeSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeSettingsSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
