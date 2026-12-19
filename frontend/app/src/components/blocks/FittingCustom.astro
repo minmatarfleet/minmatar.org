@@ -103,29 +103,31 @@ import Markdown from '@components/blocks/Markdown.astro';
     </div>
     
     <div class="[ rigs ]">
-        <!-- Rigs and Subsystems -->
-        <Flexblock gap='var(--space-xl)'>
-            <Flexblock>
-                {rig_slots.map( (ship_slot) =>
-                    <FittingSlot
-                        ship_slot={ship_slot}
-                        slot_type='Rig Slots'
-                        placement='right'
-                    />
-                )}
-            </Flexblock>
-
-            {subsystem_slots.length > 0 &&
+        <!-- Rigs and Subsystems, with a structure's service rack beside them -->
+        <FlexInline gap='var(--space-xl)' class="[ flex-nowrap! ]">
+            <Flexblock gap='var(--space-xl)'>
                 <Flexblock>
-                    {subsystem_slots.map( (ship_slot) =>
+                    {rig_slots.map( (ship_slot) =>
                         <FittingSlot
                             ship_slot={ship_slot}
-                            slot_type='Subsystem Slots'
+                            slot_type='Rig Slots'
                             placement='right'
                         />
                     )}
                 </Flexblock>
-            }
+
+                {subsystem_slots.length > 0 &&
+                    <Flexblock>
+                        {subsystem_slots.map( (ship_slot) =>
+                            <FittingSlot
+                                ship_slot={ship_slot}
+                                slot_type='Subsystem Slots'
+                                placement='right'
+                            />
+                        )}
+                    </Flexblock>
+                }
+            </Flexblock>
 
             {service_slots.length > 0 &&
                 <div data-slot="service">
@@ -140,7 +142,7 @@ import Markdown from '@components/blocks/Markdown.astro';
                     </Flexblock>
                 </div>
             }
-        </Flexblock>
+        </FlexInline>
     </div>
 
     <div class="[ empty ]">
