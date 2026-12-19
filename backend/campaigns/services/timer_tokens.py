@@ -13,9 +13,10 @@ from __future__ import annotations
 import hashlib
 import secrets
 
-from django.core.cache import cache
 from django.db.models import Count, F
 from django.utils import timezone
+
+from notifications.rate_limit import acquire
 
 from campaigns.models import (
     Campaign,
@@ -93,16 +94,15 @@ def find(token: str) -> CampaignTimerToken | None:
 
 
 def rate_limited(row: CampaignTimerToken) -> bool:
-    """Count this request; True once the token is over its hourly limit."""
-    key = f"campaigns:timer-token:{row.id}"
-    if cache.add(key, 1, RATE_WINDOW_SECONDS):
-        return False
-    try:
-        return cache.incr(key) > RATE_LIMIT
-    except ValueError:
-        # The key expired between add and incr: this is the first request.
-        cache.add(key, 1, RATE_WINDOW_SECONDS)
-        return False
+    """Take this request from the token's bucket (``RATE_LIMIT`` an hour,
+    bursting to all of them); True once it is empty. The shared token bucket
+    is Redis-safe: it refuses when Redis can't answer."""
+    allowed = acquire(
+        f"campaigns:timer-token:{row.id}",
+        rate_per_second=RATE_LIMIT / RATE_WINDOW_SECONDS,
+        capacity=RATE_LIMIT,
+    )[0]
+    return not allowed
 
 
 def touch(row: CampaignTimerToken) -> None:

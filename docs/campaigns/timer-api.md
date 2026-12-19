@@ -2,7 +2,7 @@
 
 A party outside the alliance (an ally or a third party listed under a campaign's **Sides**) can send structure timers straight into that campaign's Timers tab from its own tools. A campaign manager gives them a token; every timer they send says who sent it.
 
-Code: `backend/campaigns/services/timer_tokens.py` (tokens, rate limit), `backend/campaigns/endpoints/post_timer.py` (the endpoint), `backend/campaigns/endpoints/timer_tokens.py` (Settings). Issue #3573.
+Code: `backend/campaigns/services/timer_tokens.py` (tokens, rate limit), `backend/campaigns/endpoints/post_timer.py` (the endpoint), `backend/campaigns/endpoints/get_timer_tokens.py`, `post_timer_token.py` and `delete_timer_token.py` (Settings). Issue #3573.
 
 ## For campaign managers
 
@@ -48,6 +48,6 @@ Content-Type: application/json
 | `403` | The token is for another campaign, or the campaign isn't taking timers (finished, archived, a draft, or its Timers tab is off). |
 | `409` | Already on the board: the same structure in the same system, coming out within 15 minutes of a timer that hasn't passed. `timer_id` is set when that timer is on this campaign. |
 | `422` | The body doesn't match the fields above (e.g. an unknown `type`). |
-| `429` | Over the limit: 30 requests an hour per token, accepted or not. Try again later. |
+| `429` | Over the limit: 30 requests an hour per token, accepted or not (a bucket of 30 that refills one every 2 minutes). Try again later. |
 
 The endpoint is also in the API's OpenAPI document (`post_campaign_timer`).
