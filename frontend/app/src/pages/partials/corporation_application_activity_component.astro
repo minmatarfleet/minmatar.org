@@ -6,8 +6,8 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
 import { get_application_activity } from '@helpers/api.minmatar.org/applications'
 import { days_since } from '@helpers/corporations/detail'
-import { format_date } from '@helpers/date'
-import { get_zkillboard_character_link } from '@helpers/eve'
+import { format_date, format_month_year } from '@helpers/date'
+import { get_evewho_character_link, get_zkillboard_character_link } from '@helpers/eve'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { format_number, number_thousand_separator } from '@helpers/numbers'
 import { safe_href } from '@helpers/safe_html'
@@ -15,7 +15,6 @@ import { format_standing } from '@helpers/standings'
 import { query_string } from '@helpers/string'
 
 import Context from '@components/layout/Context.astro'
-import BlockList from '@components/compositions/BlockList.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -35,9 +34,10 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
  * Recruiter-only panel below the character column on the application page:
  * 90-day kills and losses, weekly activity, kill style, top space, and active
  * TZ, plus out-of-band updates for the character column (zKillboard link, age,
- * skill points, Minmatar standing, sec status, and cyno tags), recent
- * corporation and militia history, and Discord thread / wait metadata—all from
- * one API call. A failed fetch leaves the page's existing layout untouched; a
+ * skill points, Minmatar standing, sec status, and cyno tags), a corporation
+ * history card (12-month corp count, the main's EveWho link, and the latest
+ * militia and Minmatar Fleet stints), and Discord thread / wait metadata—all
+ * from one API call. A failed fetch leaves the page's existing layout untouched; a
  * refusal (403 for applicants and outsiders) swaps nothing.
  */
 const { auth_token } = get_request_user(Astro)
@@ -160,11 +160,27 @@ const stored_timezone = activity?.timezone ?? null
 const has_stored_timezone = Boolean(stored_timezone?.brackets?.length)
 const active_tz_label = format_active_tz(activity?.active_tz ?? null)
 
-const corp_history = (activity?.corp_history ?? []).map((entry) => ({
-    ...entry,
-    display_name: entry.corporation_name ?? t('corporations.application.unknown_corporation').replace('{id}', String(entry.corporation_id)),
-    faction_label: entry.faction_code ? (faction_labels[entry.faction_code] ?? null) : null,
-}))
+const main_character = (activity?.characters ?? []).find((row) => row.is_main) ?? null
+
+// The API sends at most five recent stints; sort newest first so "most recent" doesn't rely on its order.
+const corp_history = [...(activity?.corp_history ?? [])]
+    .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+const stint_tag = (entry: ApplicationActivity['corp_history'][number] | undefined) => {
+    const label = entry?.faction_code ? faction_labels[entry.faction_code] : undefined
+    if (!entry || !label) return null
+    return {
+        label,
+        until: entry.end_date
+            ? t('corporations.application.militia_until').replace('{month}', format_month_year(lang, entry.end_date))
+            : t('corporations.application.corp_history_present'),
+    }
+}
+// Amarr militia matters most to a recruiter, so it wins over a more recent stint in another militia.
+const militia_stint = corp_history.find((entry) => entry.faction_code === 'amarr_militia')
+    ?? corp_history.find((entry) => entry.faction_code?.endsWith('_militia'))
+const fleet_stint = corp_history.find((entry) => entry.faction_code === 'minmatar_fleet')
+const stint_tags = [stint_tag(militia_stint), stint_tag(fleet_stint)]
+    .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
 const corp_history_12m = activity?.corp_history_12m_count ?? 0
 const corp_history_12m_label = corp_history_12m === 1
     ? t('corporations.application.corp_history_12m_one')
@@ -251,35 +267,38 @@ const sync_warning = activity?.sync_warning ?? null
     </FlexInline>
 }
 
-{activity && corp_history.length > 0 &&
+{activity && main_character &&
     <div id="application-corp-history" hx-swap-oob="true">
         <ComponentBlock>
-            <Flexblock gap="var(--space-s)">
+            <Flexblock gap="var(--space-2xs)">
                 <Flexblock gap="var(--space-3xs)">
                     <h3>{t('corporations.application.corp_history_title')}</h3>
-                    {corp_history_12m > 0 &&
-                        <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
-                    }
+                    <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                        {corp_history_12m > 0 &&
+                            <>
+                                <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
+                                <small aria-hidden="true">·</small>
+                            </>
+                        }
+                        <small>
+                            <ExternalLink
+                                href={get_evewho_character_link(main_character.character_id)}
+                                class="[ application-activity__muted ]"
+                                aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
+                            >{t('corporations.application.evewho')}</ExternalLink>
+                        </small>
+                    </FlexInline>
                 </Flexblock>
-                <BlockList gap="var(--space-xs)" role="list">
-                    {corp_history.map((entry) => (
-                        <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ items-center ]" role="listitem">
-                            <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
-                                <strong>{entry.display_name}</strong>
-                                <small class="[ application-activity__muted ]">
-                                    {format_date(lang, entry.start_date)} – {entry.end_date ? format_date(lang, entry.end_date) : t('corporations.application.corp_history_present')}
-                                </small>
+                {stint_tags.length > 0 &&
+                    <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+                        {stint_tags.map((tag) => (
+                            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                <Tag text={tag.label} variant="outline" narrow={true} />
+                                <small class="[ application-activity__muted ]">{tag.until}</small>
                             </FlexInline>
-                            {entry.faction_label &&
-                                <Tag
-                                    text={entry.faction_label}
-                                    variant="outline"
-                                    narrow={true}
-                                />
-                            }
-                        </FlexInline>
-                    ))}
-                </BlockList>
+                        ))}
+                    </FlexInline>
+                }
             </Flexblock>
         </ComponentBlock>
     </div>
