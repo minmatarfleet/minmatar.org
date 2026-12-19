@@ -107,6 +107,7 @@ const show_my_pilots = !history && !cancelled && has_ships && pilots.length > 0
 const live = Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
 const signed_up = new Set(ship_volunteers.map(volunteer => volunteer.character_id)).size
 
+import { get_gates, can } from '@helpers/gates'
 import { command_steps, next_command_step } from '@helpers/fleet_command'
 import { role_tally } from '@helpers/fleet_roles'
 const steps = command_steps({
@@ -130,6 +131,11 @@ const show_invite_banner = Boolean(!fleet.invite_only && fleet.my_invite_answer 
 const my_character_ids = new Set(pilots.map(pilot => pilot.character_id))
 const has_my_ships = ship_volunteers.some(volunteer => my_character_ids.has(volunteer.character_id))
 const invites_tab = show_invites ? [{ id: 'invites', label: t('fleets.tabs.invites') }] : []
+// The FC mails their pilots from their own character (docs/fleets/fc-mail.md).
+// The API still checks it is this fleet's FC; others see a short note.
+const show_mail = Boolean(fleet.can_manage && !cancelled && can(await get_gates(Astro), 'fleets.mail'))
+const mail_tab = show_mail ? [{ id: 'mail', label: t('fleets.tabs.mail') }] : []
+const MAIL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet.id), back: Astro.url.pathname })}`
 const INVITES_URL = `${translatePath('/partials/fleet_invites_component')}?fleet_id=${fleet.id}`
 const VOICE_SETTINGS_URL = translatePath(`/partials/voice_fleet_settings_component/?fleet_id=${fleet.id}`)
 // Mining results (docs/fleets/mining-tracking.md): once the fleet is running.
@@ -170,6 +176,7 @@ const fleet_tabs = [
         ...(cancelled ? {} : next_step ? { meta: next_step.short_label, flag: 'attention' as const } : { meta: t('fleets.tabs.all_set') }),
     }] : []),
     ...invites_tab,
+    ...mail_tab,
     // Edit, who sees names, MOTD and cancel: a gear at the end of the row.
     ...(show_command ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
 ]
@@ -202,6 +209,7 @@ const history_tabs = [
     // separate Mining tab once the fleet is over.
     { id: 'aar', label: t('fleets.tabs.fights'), ...(show_fights ? fights_meta : show_mining ? { meta: t('fleets.tabs.mining') } : {}) },
     ...invites_tab,
+    ...mail_tab,
     // Run it again, or declassify a private fleet.
     ...(show_history_settings ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
 ]
@@ -354,6 +362,14 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
                 <SectionTabPanel id="invites" id_prefix="fleet">
                     <LazyPartial url={INVITES_URL} trigger="reveal">
                         <p class="[ loading ]">{t('fleets.tabs.invites')}</p>
+                    </LazyPartial>
+                </SectionTabPanel>
+            }
+
+            {show_mail &&
+                <SectionTabPanel id="mail" id_prefix="fleet">
+                    <LazyPartial url={MAIL_URL} trigger="reveal">
+                        <p class="[ loading ]">{t('fleets.tabs.mail')}</p>
                     </LazyPartial>
                 </SectionTabPanel>
             }
@@ -546,6 +562,14 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
                 <SectionTabPanel id="invites" id_prefix="fleet">
                     <LazyPartial url={INVITES_URL} trigger="reveal">
                         <p class="[ loading ]">{t('fleets.tabs.invites')}</p>
+                    </LazyPartial>
+                </SectionTabPanel>
+            }
+
+            {show_mail &&
+                <SectionTabPanel id="mail" id_prefix="fleet">
+                    <LazyPartial url={MAIL_URL} trigger="reveal">
+                        <p class="[ loading ]">{t('fleets.tabs.mail')}</p>
                     </LazyPartial>
                 </SectionTabPanel>
             }

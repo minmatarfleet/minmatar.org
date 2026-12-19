@@ -16222,6 +16222,56 @@
         "title": "CreateFittingBuyOrderRequest",
         "type": "object"
       },
+      "CreateFleetMailRequest": {
+        "properties": {
+          "body": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "include_details": {
+            "default": false,
+            "title": "Include Details",
+            "type": "boolean"
+          },
+          "recipients": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FleetMailRecipients"
+              }
+            ],
+            "default": "all"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetMailRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sender_character_id": {
+            "title": "Sender Character Id",
+            "type": "integer"
+          },
+          "subject": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sender_character_id",
+          "subject",
+          "body"
+        ],
+        "title": "CreateFleetMailRequest",
+        "type": "object"
+      },
       "CreateHelpTicketRequest": {
         "properties": {
           "body": {
@@ -28482,6 +28532,268 @@
           "can_see_leak_trace"
         ],
         "title": "FleetInvitesResponse",
+        "type": "object"
+      },
+      "FleetMailBatchResponse": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "integer"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "recipients",
+          "attempts",
+          "error",
+          "refused"
+        ],
+        "title": "FleetMailBatchResponse",
+        "type": "object"
+      },
+      "FleetMailOverviewResponse": {
+        "properties": {
+          "can_mail": {
+            "title": "Can Mail",
+            "type": "boolean"
+          },
+          "mails": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMailResponse"
+            },
+            "title": "Mails",
+            "type": "array"
+          },
+          "mails_left": {
+            "title": "Mails Left",
+            "type": "integer"
+          },
+          "max_body_length": {
+            "title": "Max Body Length",
+            "type": "integer"
+          },
+          "max_mails": {
+            "title": "Max Mails",
+            "type": "integer"
+          },
+          "max_subject_length": {
+            "title": "Max Subject Length",
+            "type": "integer"
+          },
+          "recipient_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Recipient Counts",
+            "type": "object"
+          },
+          "role_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Role Counts",
+            "type": "object"
+          },
+          "senders": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMailSender"
+            },
+            "title": "Senders",
+            "type": "array"
+          }
+        },
+        "required": [
+          "can_mail",
+          "mails_left",
+          "max_mails",
+          "max_subject_length",
+          "max_body_length",
+          "senders",
+          "recipient_counts",
+          "role_counts",
+          "mails"
+        ],
+        "title": "FleetMailOverviewResponse",
+        "type": "object"
+      },
+      "FleetMailRecipients": {
+        "enum": [
+          "all",
+          "signed_up",
+          "role",
+          "missed"
+        ],
+        "title": "FleetMailRecipients",
+        "type": "string"
+      },
+      "FleetMailRefused": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetMailRefused",
+        "type": "object"
+      },
+      "FleetMailResponse": {
+        "properties": {
+          "batches": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMailBatchResponse"
+            },
+            "title": "Batches",
+            "type": "array"
+          },
+          "can_retry": {
+            "title": "Can Retry",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "recipient_count": {
+            "title": "Recipient Count",
+            "type": "integer"
+          },
+          "recipients": {
+            "title": "Recipients",
+            "type": "string"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMailRefused"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "refused_character_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Refused Character Ids",
+            "type": "array"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sender_character_id": {
+            "title": "Sender Character Id",
+            "type": "integer"
+          },
+          "sender_character_name": {
+            "title": "Sender Character Name",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "sender_character_id",
+          "sender_character_name",
+          "recipients",
+          "role",
+          "recipient_count",
+          "created_at",
+          "counts",
+          "batches",
+          "refused_character_ids",
+          "refused",
+          "can_retry"
+        ],
+        "title": "FleetMailResponse",
+        "type": "object"
+      },
+      "FleetMailRole": {
+        "enum": [
+          "logi_anchor",
+          "links",
+          "cyno",
+          "scout"
+        ],
+        "title": "FleetMailRole",
+        "type": "string"
+      },
+      "FleetMailSender": {
+        "properties": {
+          "can_send": {
+            "title": "Can Send",
+            "type": "boolean"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "can_send"
+        ],
+        "title": "FleetMailSender",
         "type": "object"
       },
       "FleetMiningEvent": {
@@ -91608,6 +91920,196 @@
           }
         ],
         "summary": "Get Fleet Kills",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/mails": {
+      "get": {
+        "description": "The FC's mail page: which of their characters can send mail, how many pilots each recipient choice reaches, how many mails are left and every mail sent so far with its batches' status. Only the fleet's FC (a group fleet: its managers) and superusers.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_mails_get_fleet_mails",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMailOverviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Mails",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "post": {
+        "description": "Mail the fleet's pilots in game from one of the FC's own characters (needs esi-mail.send_mail.v1). Recipients are split into mails of 50 and sent in the background; at most 3 mails per fleet. Only the fleet's FC (a group fleet: its managers) and superusers.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_mail_post_fleet_mail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFleetMailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMailResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Mail",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/mails/{mail_id}/retry": {
+      "post": {
+        "description": "Send the failed batches of one mail again. Batches ESI refused for a CSPA charge are not retried. Only the fleet's FC (a group fleet: its managers) and superusers.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_mail_retry_post_fleet_mail_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mail_id",
+            "required": true,
+            "schema": {
+              "title": "Mail Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Mail Retry",
         "tags": [
           "Fleets"
         ]
