@@ -95,9 +95,12 @@ const groups: SettingsNavGroup[] = [
             }),
         ],
     }] : []),
-    ...(can_coordinate ? [{
+    ...(can_coordinate || features.timers ? [{
         label: t('campaigns.settings.group_connections'),
-        items: [item('coordination', t('campaigns.settings.discord'))],
+        items: [
+            ...(can_coordinate ? [item('coordination', t('campaigns.settings.discord'))] : []),
+            ...(features.timers ? [item('timer_api', t('campaigns.timer_api.title'))] : []),
+        ],
     }] : []),
 ]
 

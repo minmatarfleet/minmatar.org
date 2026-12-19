@@ -36,6 +36,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [mumble-architecture.md](mumble-architecture.md) | current | Fleet voice on Mumble: access rules, leases, sign-in, the voice service and its Redis contract |
 | [campaigns/ally-fleets.md](campaigns/ally-fleets.md) | current | Allied FCs scheduling fleets for a campaign: who may, pings, live audience, auto-cancel, SRP |
 | [campaigns/timeline.md](campaigns/timeline.md) | current | The Overview's timeline of phases and the first-visit notice, set in Settings › Basics |
+| [campaigns/timer-api.md](campaigns/timer-api.md) | current | Tokens that let an ally or third party send timers to a campaign: minting, revoking, the endpoint, rate limit |
 | [architecture/monitoring.md](architecture/monitoring.md) | current | Website error monitoring: the browser Sentry tunnel (`/api/relay`), what the SDK filters and why, the opaque user id |
 | [architecture/deploys.md](architecture/deploys.md) | current | Production deploys without downtime: `docker rollout`, the Traefik `edge` proxy, healthchecks, migration rules |
 | [architecture/nav-click-latency-plan.md](architecture/nav-click-latency-plan.md) | current | Faster nav clicks: gates cache, parallel backend calls, Campaigns and Fleets skeletons, and what was measured |

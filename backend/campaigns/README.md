@@ -237,6 +237,11 @@ linked server; elsewhere the API answers that the server runs no campaign.
   within 15 minutes of one that hasn't passed) is not added again: the API
   answers 409 "Already reported", with that timer when the pilot may see
   it, and the Add timer dialog and the bot's `/timer` say so.
+- A party outside the alliance sends timers with a campaign timer token
+  (`CampaignTimerToken`, minted in Settings → Timer API):
+  `POST /api/campaigns/{slug}/timers`. The timer keeps the token
+  (`EveStructureTimer.submitted_via`), so the board and the intel post name
+  the party. See [docs/campaigns/timer-api.md](../../docs/campaigns/timer-api.md).
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.

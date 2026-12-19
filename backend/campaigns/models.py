@@ -554,6 +554,57 @@ class CampaignParty(models.Model):
         return None
 
 
+class CampaignTimerToken(models.Model):
+    """An API token a party outside the alliance uses to add timers to one
+    campaign (``docs/campaigns/timer-api.md``).
+
+    Only the SHA-256 of the token is stored; the token itself is shown once,
+    when it is minted. ``party_name`` keeps who it was for after the party
+    is removed, which also stops the token working.
+    """
+
+    campaign = models.ForeignKey(
+        Campaign, on_delete=models.CASCADE, related_name="timer_tokens"
+    )
+    party = models.ForeignKey(
+        CampaignParty,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="timer_tokens",
+    )
+    party_name = models.CharField(max_length=255)
+    party_ticker = models.CharField(max_length=16, blank=True, default="")
+    # What the manager called it, e.g. "Their timer bot".
+    label = models.CharField(max_length=64, blank=True, default="")
+    token_hash = models.CharField(max_length=64, unique=True)
+    # The token's first characters, so a manager can tell which one leaked.
+    prefix = models.CharField(max_length=16)
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.party_name} timer token ({self.campaign.slug})"
+
+
 class CampaignStructure(models.Model):
     """A structure under recon for a campaign: timer, kill, or paste."""
 
