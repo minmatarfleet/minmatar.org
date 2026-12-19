@@ -6025,6 +6025,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/freight/manage/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight route and settings change log */
+        get: operations["freight_endpoints_manage_get_manage_changelog_get_manage_changelog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/discount-codes": {
         parameters: {
             query?: never;
@@ -6141,7 +6158,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove a freight route made in error */
+        delete: operations["freight_endpoints_manage_delete_manage_route_delete_manage_route"];
         options?: never;
         head?: never;
         /** Edit or retire a freight route */
@@ -6181,6 +6199,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight service settings */
+        get: operations["freight_endpoints_manage_get_manage_settings_get_manage_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit freight service settings */
+        patch: operations["freight_endpoints_manage_patch_manage_settings_patch_manage_settings"];
         trace?: never;
     };
     "/api/freight/manage/systems": {
@@ -18351,6 +18387,21 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ChangeLogQuery */
+        ChangeLogQuery: {
+            /**
+             * Limit
+             * @default 50
+             */
+            limit?: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
+            /** Target */
+            target?: string | null;
+        };
         /**
          * ChangePreviewResponse
          * @description Diff of a proposed edit. `request` is set once it was submitted.
@@ -26497,6 +26548,39 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** FreightChangeLogEntry */
+        FreightChangeLogEntry: {
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Field */
+            field: string;
+            /** Id */
+            id: number;
+            /** New Value */
+            new_value: string;
+            /** Old Value */
+            old_value: string;
+            /** Target */
+            target: string;
+            /** Target Id */
+            target_id?: number | null;
+            /** Target Label */
+            target_label: string;
+            /** User Name */
+            user_name: string;
+        };
+        /** FreightChangeLogPage */
+        FreightChangeLogPage: {
+            /** Entries */
+            entries: components["schemas"]["FreightChangeLogEntry"][];
+            /** Total */
+            total: number;
+        };
         /**
          * FreightCharacterStatResponse
          * @description Character stats: primary character and completed contract count (e.g. last 30 days).
@@ -26737,6 +26821,11 @@ export interface components {
             express_expiration_days: number;
             /** Express Fee */
             express_fee: number;
+            /**
+             * Quote Disclaimer
+             * @default
+             */
+            quote_disclaimer?: string;
         };
         /** FreightQuotePlace */
         FreightQuotePlace: {
@@ -26831,6 +26920,46 @@ export interface components {
              * @default false
              */
             urgent?: boolean;
+        };
+        /** FreightServiceSettings */
+        FreightServiceSettings: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Default Days To Complete */
+            default_days_to_complete: number;
+            /** Default Expiration Days */
+            default_expiration_days: number;
+            /** Default Max Collateral */
+            default_max_collateral?: number | null;
+            /** Default Max M3 */
+            default_max_m3?: number | null;
+            /** Quote Disclaimer */
+            quote_disclaimer: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Name
+             * @default
+             */
+            updated_by_name?: string;
+        };
+        /** FreightServiceSettingsPatch */
+        FreightServiceSettingsPatch: {
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Default Days To Complete */
+            default_days_to_complete?: number | null;
+            /** Default Expiration Days */
+            default_expiration_days?: number | null;
+            /** Default Max Collateral */
+            default_max_collateral?: number | null;
+            /** Default Max M3 */
+            default_max_m3?: number | null;
+            /** Quote Disclaimer */
+            quote_disclaimer?: string | null;
         };
         /**
          * FreightStandardRoute
@@ -36073,18 +36202,12 @@ export interface components {
              * @default 0
              */
             collateral_modifier?: number;
-            /**
-             * Days To Complete
-             * @default 3
-             */
-            days_to_complete?: number;
+            /** Days To Complete */
+            days_to_complete?: number | null;
             /** Destination Location Id */
             destination_location_id: number;
-            /**
-             * Expiration Days
-             * @default 3
-             */
-            expiration_days?: number;
+            /** Expiration Days */
+            expiration_days?: number | null;
             /**
              * Fixed Fee Millions
              * @default 0
@@ -55542,6 +55665,39 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_get_manage_changelog_get_manage_changelog: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                target?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightChangeLogPage"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_discount_codes_get_manage_discount_codes: {
         parameters: {
             query?: never;
@@ -55932,6 +56088,53 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_delete_manage_route_delete_manage_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_patch_manage_route_patch_manage_route: {
         parameters: {
             query?: never;
@@ -56085,6 +56288,68 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_settings_get_manage_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightServiceSettings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_patch_manage_settings_patch_manage_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreightServiceSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightServiceSettings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

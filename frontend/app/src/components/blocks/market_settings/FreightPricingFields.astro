@@ -5,7 +5,7 @@
  * (both modes), then the contract times. ISK
  * boxes take "95m" / "5b". Used by the route editor and the Add route dialog.
  */
-import type { FreightManageRoute } from '@dtypes/api.minmatar.org'
+import type { FreightManageRoute, FreightServiceSettings } from '@dtypes/api.minmatar.org'
 
 interface Props {
     /** Unique per form: the inputs' ids start with it. */
@@ -17,6 +17,8 @@ interface Props {
     days_hint?:     string;
     /** Field hints (the editor shows them; the Add dialog keeps it short). */
     hints?:         boolean;
+    /** The chiefs' service settings: what a new route's limits and times start at. */
+    defaults?:      FreightServiceSettings | null;
 }
 
 const {
@@ -25,6 +27,7 @@ const {
     days = true,
     days_hint,
     hints = true,
+    defaults = null,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -100,13 +103,13 @@ const shown = (when: 'rate' | 'fixed') => ({
         </ManageField>
         <ManageField label={t('manage.freight.max_m3')} for={id('max-m3')} hint={t('manage.freight.empty_no_cap')} {...shown('fixed')}>
             <div class="[ market-unit-field ]">
-                <Input id={id('max-m3')} type="text" inputmode="decimal" name="max_m3" size="sm" value={route?.max_m3 != null ? number_thousand_separator(route.max_m3) : ''} />
+                <Input id={id('max-m3')} type="text" inputmode="decimal" name="max_m3" size="sm" value={(route ? route.max_m3 : defaults?.default_max_m3) != null ? number_thousand_separator((route ? route.max_m3 : defaults?.default_max_m3) as number) : ''} />
                 <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m3')}</span>
             </div>
         </ManageField>
         <ManageField label={t('manage.freight.max_collateral')} for={id('max-collateral')} hint={hints ? t('manage.freight.route_max_collateral_hint') : t('manage.freight.empty_no_cap')}>
             <div class="[ market-unit-field ]">
-                <Input id={id('max-collateral')} type="text" inputmode="decimal" name="max_collateral" size="sm" value={isk_input_text(route?.max_collateral)} />
+                <Input id={id('max-collateral')} type="text" inputmode="decimal" name="max_collateral" size="sm" value={isk_input_text(route ? route.max_collateral : defaults?.default_max_collateral)} />
                 <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
             </div>
         </ManageField>
@@ -124,13 +127,13 @@ const shown = (when: 'rate' | 'fixed') => ({
             <div class="[ manage-fields ]">
                 <ManageField label={t('manage.freight.accept_days')} for={id('accept')}>
                     <div class="[ market-unit-field ]">
-                        <Input id={id('accept')} type="number" min="1" name="expiration_days" size="sm" value={route?.expiration_days ?? 3} required />
+                        <Input id={id('accept')} type="number" min="1" name="expiration_days" size="sm" value={route?.expiration_days ?? defaults?.default_expiration_days ?? 3} required />
                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_days')}</span>
                     </div>
                 </ManageField>
                 <ManageField label={t('manage.freight.complete_days')} for={id('complete')}>
                     <div class="[ market-unit-field ]">
-                        <Input id={id('complete')} type="number" min="1" name="days_to_complete" size="sm" value={route?.days_to_complete ?? 3} required />
+                        <Input id={id('complete')} type="number" min="1" name="days_to_complete" size="sm" value={route?.days_to_complete ?? defaults?.default_days_to_complete ?? 3} required />
                         <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_days')}</span>
                     </div>
                 </ManageField>

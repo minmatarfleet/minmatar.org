@@ -36,6 +36,7 @@ import { isk_input_text } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
 
 import Button from '@components/blocks/Button.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
@@ -145,6 +146,19 @@ const ends = [lane.from, lane.to]
     <div class="[ manage-actions ]">
         {saved && <span class="[ manage-saved ]" role="status">{t('manage.kit.saved')}</span>}
         {error && <span class="[ manage-field__error ]" role="alert">{error}</span>}
+        {!route.active && !both &&
+            <DestructiveConfirm
+                action_label={t('manage.freight.delete_route_accept')}
+                target={arrow(route)}
+                consequence={t('manage.freight.delete_route_text')}
+                cancel_label={t('cancel')}
+                outline={true}
+                hx-post={partial_url({ part: 'delete', id })}
+                hx-target="#freight-route-editor"
+                hx-swap="outerHTML"
+                hx-include="#freight-filters"
+            >{t('manage.freight.delete_route')}</DestructiveConfirm>
+        }
         <span class="[ manage-actions__end ]"></span>
         <Button type="button" size="sm" color="transparent" modal-action="cancel" x-ref="close">{t('cancel')}</Button>
         <Button variant="primary" type="submit" size="sm">{both ? t('manage.freight.save_both') : t('manage.freight.save_route')}</Button>
