@@ -1337,6 +1337,13 @@ class CampaignAdvantageReading(models.Model):
 
     class Meta:
         ordering = ["-reported_at"]
+        indexes = [
+            # "Each system's accepted reading at a moment" (services.marks).
+            models.Index(
+                fields=["campaign_system", "status", "-reported_at"],
+                name="campaign_reading_sys_time",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.campaign_system} {self.our_pct}/{self.enemy_pct}"

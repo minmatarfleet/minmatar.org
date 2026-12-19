@@ -19,9 +19,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.db.models import OuterRef, Subquery
-from django.db.models.functions import Coalesce
-
 from campaigns.helpers import campaign_clock, campaign_week, week_bounds
 from campaigns.models import (
     Campaign,
@@ -30,7 +27,7 @@ from campaigns.models import (
     CampaignWeekTarget,
     SystemGoal,
 )
-from campaigns.services import advantage, plan
+from campaigns.services import advantage, marks, plan
 from feed.constants import FACTION_AMARR, FACTION_MINMATAR
 
 FACTIONS = {FACTION_MINMATAR: "minmatar", FACTION_AMARR: "amarr"}
@@ -63,9 +60,7 @@ def weekly_rows(campaign: Campaign) -> list[dict]:
     (behind, on pace, ahead); rows from goals alone run hottest contest
     first. Then by system name, so the order never depends on the database.
     """
-    systems = {
-        system.id: system for system in _systems_with_readings(campaign)
-    }
+    systems, snapshots, readings = _systems_with_readings(campaign)
     targets = list(
         CampaignWeekTarget.objects.filter(
             campaign_system_id__in=systems.keys(),
@@ -83,25 +78,6 @@ def weekly_rows(campaign: Campaign) -> list[dict]:
             if system.is_fw_objective
         ]
 
-    snapshots = CampaignSystemSnapshot.objects.in_bulk(
-        [
-            snapshot_id
-            for system, _ in pairs
-            for snapshot_id in (
-                system.latest_snapshot,
-                system.day_ago_snapshot,
-                system.week_open_snapshot,
-            )
-            if snapshot_id
-        ]
-    )
-    readings = CampaignAdvantageReading.objects.in_bulk(
-        [
-            system.day_ago_reading
-            for system, _ in pairs
-            if system.day_ago_reading
-        ]
-    )
     rows = [
         _row(system, target, snapshots, readings) for system, target in pairs
     ]
@@ -124,47 +100,56 @@ def _order(row: dict):
 
 
 def _systems_with_readings(campaign: Campaign):
-    """Live systems, each with the ids of its latest, 24h-old and week-open
-    snapshot and its 24h-old advantage reading, in one query.
+    """Live systems by id, each tagged with the ids of its latest, 24h-old
+    and week-open snapshot and its 24h-old advantage reading, plus those
+    snapshots and readings by id.
 
     The week opens on the last snapshot before it began; with none, on the
     first inside it. A campaign that is over reads as it stood when it
-    ended: its last week, and nothing captured after the end.
+    ended: its last week, and nothing captured after the end. The lookups
+    read only a short window around each moment (``marks``), so they stay
+    fast however long the campaign has run.
     """
     clock = campaign_clock(campaign)
     day_ago = clock - timedelta(hours=24)
     week_open = week_bounds(campaign_week(campaign))[0]
-    snapshots = CampaignSystemSnapshot.objects.filter(
-        campaign_system=OuterRef("pk"), captured_at__lte=clock
-    ).order_by("-captured_at")
-    readings = CampaignAdvantageReading.objects.filter(
-        campaign_system=OuterRef("pk"),
-        status="accepted",
-        reported_at__lte=day_ago,
-    ).order_by("-reported_at")
-    return (
-        campaign.systems.filter(retired_at__isnull=True)
-        .select_related("advantage_state")
-        .annotate(
-            latest_snapshot=Subquery(snapshots.values("id")[:1]),
-            day_ago_snapshot=Subquery(
-                snapshots.filter(captured_at__lte=day_ago).values("id")[:1]
-            ),
-            day_ago_reading=Subquery(readings.values("id")[:1]),
-            week_open_snapshot=Coalesce(
-                Subquery(
-                    snapshots.filter(captured_at__lt=week_open).values("id")[
-                        :1
-                    ]
-                ),
-                Subquery(
-                    snapshots.filter(captured_at__gte=week_open)
-                    .order_by("captured_at")
-                    .values("id")[:1]
-                ),
-            ),
-        )
+    systems = {
+        system.id: system
+        for system in campaign.systems.filter(
+            retired_at__isnull=True
+        ).select_related("advantage_state")
+    }
+    snapshot_rows = CampaignSystemSnapshot.objects.all()
+    accepted = CampaignAdvantageReading.objects.filter(status="accepted")
+    latest = marks.latest_by_system(
+        snapshot_rows, "captured_at", systems, clock
     )
+    day_old = marks.latest_by_system(
+        snapshot_rows, "captured_at", systems, day_ago
+    )
+    opening = marks.opening_by_system(
+        snapshot_rows, "captured_at", systems, week_open, clock
+    )
+    day_old_reading = marks.latest_by_system(
+        accepted, "reported_at", systems, day_ago
+    )
+
+    def _id(found: dict, system_id: int):
+        row = found.get(system_id)
+        return row.id if row else None
+
+    for system_id, system in systems.items():
+        system.latest_snapshot = _id(latest, system_id)
+        system.day_ago_snapshot = _id(day_old, system_id)
+        system.week_open_snapshot = _id(opening, system_id)
+        system.day_ago_reading = _id(day_old_reading, system_id)
+    snapshots = {
+        row.id: row
+        for found in (latest, day_old, opening)
+        for row in found.values()
+    }
+    readings = {row.id: row for row in day_old_reading.values()}
+    return systems, snapshots, readings
 
 
 def _goal_objective(goal: str) -> str:
