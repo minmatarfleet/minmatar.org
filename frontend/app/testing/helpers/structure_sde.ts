@@ -17,6 +17,10 @@ export const CLONING_CENTER = 35894
 export const EINHERJI = 47140
 export const FUEL = 4051
 export const AUTOCANNON = 2889
+export const WARRIOR = 2488
+export const BARRAGE = 12625
+/** A structure with no service slots attribute. */
+export const BARE_STRUCTURE = 35832
 
 const path = join(mkdtempSync(join(tmpdir(), 'sde-fixture-')), 'sde.sqlite')
 const db = new Database(path)
@@ -53,6 +57,13 @@ db.exec(`
         (2663,'rigSlot','Rig Slot'), (3772,'subSystem','Sub System'), (6306,'serviceSlot','Service Slot');
     INSERT INTO dgmTypeEffects VALUES (${LAUNCHER},12), (${STRUCTURE_RIG},2663), (${MARKET_HUB},6306),
         (${CLONING_CENTER},6306), (${AUTOCANNON},12);
+`)
+db.exec(`
+    INSERT INTO invCategories VALUES (8,'Charge'), (18,'Drone');
+    INSERT INTO invGroups VALUES (600,18,'Combat Drone',1), (700,8,'Projectile Ammo',1);
+    INSERT INTO invTypes (typeID, groupID, typeName, raceID, published) VALUES (${WARRIOR},600,'Warrior II',NULL,1),
+        (${BARRAGE},700,'Barrage S',NULL,1), (${BARE_STRUCTURE},1657,'Bare Citadel',NULL,1);
+    INSERT INTO dgmTypeAttributes VALUES (${BARE_STRUCTURE},14,NULL,3);
 `)
 db.close()
 

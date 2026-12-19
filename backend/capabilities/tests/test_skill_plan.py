@@ -188,6 +188,23 @@ class FittingSkillPlanEndpointTestCase(TestCase):
         self.assertEqual(5, levels["Signature Analysis"])
         self.assertNotEqual(before["minimum"], after["minimum"])
 
+    def test_structure_fit_is_404_even_with_a_snapshot(self):
+        """The snapshot is loaded, so only the hull being a structure 404s."""
+        ship = make_fit("mjfg_bifrost", BIFROST)
+        for role in (None, FleetRole.FLEET_SUPPORT):
+            fitting = EveFitting.objects.create(
+                name=f"Home staging {role}",
+                ship_id=35833,
+                description="",
+                eft_format=f"[Fortizar, Home staging {role}]\nStandup Market Hub I\n",
+                fleet_role=role,
+            )
+            url = f"/api/fittings/{fitting.id}/skill-plan"
+            response = self.client.get(url)
+            self.assertEqual(404, response.status_code, response.content)
+        response = self.client.get(f"/api/fittings/{ship.id}/skill-plan")
+        self.assertEqual(200, response.status_code, response.content)
+
     def test_not_found(self):
         response = self.client.get("/api/fittings/999999/skill-plan")
         self.assertEqual(404, response.status_code)

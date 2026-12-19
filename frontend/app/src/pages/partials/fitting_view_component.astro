@@ -93,7 +93,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                         </SectionTabPanel>
                     </SectionTabs>
                 ) : is_structure ? (
-                    <EmptyState title={t('fitting_view.structure_no_plan')} hint={t('fitting_view.structure_no_plan_hint')} />
+                    <EmptyState title={t('fitting_view.structure_no_plan')} />
                 ) : (
                     <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
                 )}
