@@ -24,6 +24,8 @@ HISTORICAL_TEMPLATES = {
     "LP_BUYBACK_ISK_SENT_TEMPLATE": r"lp_buyback:isk:(?P<order_id>[0-9]+)",
     "NOTIF_ACK_TEMPLATE": r"notif_ack:(?P<delivery_id>[0-9]+)",
     "NOTIF_HELPFUL_TEMPLATE": r"notif_helpful:(?P<delivery_id>[0-9]+)",
+    "NOTIF_YES_TEMPLATE": r"notif_yes:(?P<delivery_id>[0-9]+)",
+    "NOTIF_NO_TEMPLATE": r"notif_no:(?P<delivery_id>[0-9]+)",
     "NPSI_POST_TEMPLATE": r"npsi:create:(?P<event_id>[0-9]+)",
     "NPSI_POST_ALIAS_TEMPLATE": r"npsi:post:(?P<event_id>[0-9]+)",
     "NPSI_PREPING_TEMPLATE": r"npsi:preping:(?P<event_id>[0-9]+)",
@@ -81,6 +83,7 @@ class ViewsUseTheContractTestCase(unittest.TestCase):
         from app.lp_buyback.views import IskSentButton, LpSentButton
         from app.notifications.helpful import HelpfulButton
         from app.notifications.views import MarkAsReadButton
+        from app.notifications.yes_no import NoButton, YesButton
         from app.npsi.views import (
             PostToScheduleAliasButton,
             PostToScheduleButton,
@@ -110,6 +113,8 @@ class ViewsUseTheContractTestCase(unittest.TestCase):
             IskSentButton: custom_ids.LP_BUYBACK_ISK_SENT_TEMPLATE,
             MarkAsReadButton: custom_ids.NOTIF_ACK_TEMPLATE,
             HelpfulButton: custom_ids.NOTIF_HELPFUL_TEMPLATE,
+            YesButton: custom_ids.NOTIF_YES_TEMPLATE,
+            NoButton: custom_ids.NOTIF_NO_TEMPLATE,
             PostToScheduleButton: custom_ids.NPSI_POST_TEMPLATE,
             PostToScheduleAliasButton: custom_ids.NPSI_POST_ALIAS_TEMPLATE,
             PrepingButton: custom_ids.NPSI_PREPING_TEMPLATE,

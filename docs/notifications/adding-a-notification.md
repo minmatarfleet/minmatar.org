@@ -27,12 +27,15 @@ MY_TYPE = register(
         render=render_fn,  # context dict → payload dict
         supports_topic_subscription=False,  # True for broadcast audiences
         ask_helpful=False,  # True: a "Was this helpful?" button on Discord DMs
+        ask_yes_no=False,  # True: the DM is a question with Yes / No buttons
     )
 )
 ```
 
 `ask_helpful=True` adds the **Was this helpful?** button to the type's Discord DMs; answers land in
 `NotificationFeedback` (see the README). Use it when you want to learn whether a DM is worth sending.
+`ask_yes_no=True` makes the DM a question instead: Yes and No buttons replace Mark as read, and the answer is the
+delivery's `NotificationFeedback` row (`helpful` is yes or no).
 
 `render` should return keys used by channels: `title`, `body`, `url` (web), `discord_message`, `subject`, `eve_mail_body`.
 
