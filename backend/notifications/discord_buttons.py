@@ -3,6 +3,9 @@
 NOTIF_ACK_CUSTOM_ID_PREFIX = "notif_ack:"
 # "Was this helpful?" on types with ask_helpful; the bot opens the form.
 NOTIF_HELPFUL_CUSTOM_ID_PREFIX = "notif_helpful:"
+# Yes and No on types with ask_yes_no; the bot saves the answer.
+NOTIF_YES_CUSTOM_ID_PREFIX = "notif_yes:"
+NOTIF_NO_CUSTOM_ID_PREFIX = "notif_no:"
 BUTTON = 2
 ACTION_ROW = 1
 MAX_ROWS = 5
@@ -79,3 +82,34 @@ def with_helpful_button(components: list[dict], delivery_id: int) -> list:
     if len(rows) < MAX_ROWS:
         rows.append({"type": ACTION_ROW, "components": [button]})
     return rows
+
+
+def yes_custom_id(delivery_id: int) -> str:
+    return f"{NOTIF_YES_CUSTOM_ID_PREFIX}{int(delivery_id)}"
+
+
+def no_custom_id(delivery_id: int) -> str:
+    return f"{NOTIF_NO_CUSTOM_ID_PREFIX}{int(delivery_id)}"
+
+
+def yes_no_components(delivery_id: int) -> list[dict]:
+    """A Yes (green) and a No (red) button, for a DM that asks a question."""
+    return [
+        {
+            "type": ACTION_ROW,
+            "components": [
+                {
+                    "type": BUTTON,
+                    "style": 3,  # Success
+                    "label": "Yes",
+                    "custom_id": yes_custom_id(delivery_id),
+                },
+                {
+                    "type": BUTTON,
+                    "style": 4,  # Danger
+                    "label": "No",
+                    "custom_id": no_custom_id(delivery_id),
+                },
+            ],
+        }
+    ]

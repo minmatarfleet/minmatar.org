@@ -20,6 +20,7 @@ from eveonline.helpers.characters import user_primary_character
 from notifications.discord_buttons import (
     mark_as_read_components,
     with_helpful_button,
+    yes_no_components,
 )
 from notifications.discord_format import discord_embed_from_payload
 from notifications.models import NotificationChannel
@@ -157,6 +158,27 @@ def _send_web(user, payload: dict[str, Any]) -> None:
         raise ChannelSkip("No valid web push subscriptions")
 
 
+def _discord_components(
+    payload: dict[str, Any], delivery_id: int | None
+) -> list | None:
+    """The DM's buttons, or None for none."""
+    # A type with its own buttons (e.g. a tribe invite's Open invite and
+    # Decline) sends them instead of Mark as read.
+    if payload.get("discord_components") is not None:
+        components = payload["discord_components"]
+    elif delivery_id is None:
+        return None
+    elif payload.get("ask_yes_no"):
+        # The message is a question: Yes and No replace Mark as read, which
+        # would delete it unanswered.
+        components = yes_no_components(delivery_id)
+    else:
+        components = mark_as_read_components(delivery_id)
+    if payload.get("ask_helpful") and delivery_id is not None:
+        components = with_helpful_button(components or [], delivery_id)
+    return components
+
+
 def _send_discord(
     user, payload: dict[str, Any], *, delivery_id: int | None = None
 ) -> dict[str, Any]:
@@ -187,16 +209,9 @@ def _send_discord(
     # Prefer an explicit embed; otherwise brand with feature author + body.
     embed = payload.get("discord_embed") or discord_embed_from_payload(payload)
     discord_payload: dict[str, Any] = {"embeds": [embed]}
-    # A type with its own buttons (e.g. a tribe invite's Open invite and
-    # Decline) sends them instead of Mark as read.
-    if payload.get("discord_components") is not None:
-        discord_payload["components"] = payload["discord_components"]
-    elif delivery_id is not None:
-        discord_payload["components"] = mark_as_read_components(delivery_id)
-    if payload.get("ask_helpful") and delivery_id is not None:
-        discord_payload["components"] = with_helpful_button(
-            discord_payload.get("components") or [], delivery_id
-        )
+    components = _discord_components(payload, delivery_id)
+    if components is not None:
+        discord_payload["components"] = components
 
     try:
         response = DiscordClient().send_dm(

@@ -19,6 +19,7 @@ ESI access for chosen characters: `docs/auth/agent-esi-access.md`. They also rea
 | `close_help_ticket` | A write, under the same rules, for #help ticket threads only: posts a closing notice with the reason, archives and locks the thread, and marks its `HelpTicket` closed (like the ticket's Close button) |
 | `find_corporation_ceo` | A read: the CEO of a FL33T or BUILD corporation (name, ticker or id), and whether they linked Discord on the site. Reads the site's corporations, never ESI. An ambiguous name or ticker is refused with the candidates |
 | `send_direct_message` | A write: a DM to a member who linked Discord on the site, with any key that may write (see below) |
+| `get_dm_answer` | A read: the recipient's Yes / No on a DM this key sent (by `delivery_id`), or their Was this helpful? answer. Never reads DM channels |
 
 #help ticket threads are postable without a post target: the threads under `DISCORD_HELP_CHANNEL_ID` (backend
 env, the same variable the bot uses to open tickets; default the Minmatar Fleet #help channel). #help itself,
@@ -37,13 +38,18 @@ other rights (Administrator on some servers) are out of the agent's reach. `send
 Discord on my.minmatar.org; there's no way to DM anyone else.
 
 - The DM goes out through the notification framework (`notify_user`), as the type `agent.direct_message`, or
-  `recruitment.lead` for `kind: recruitment_lead`. So the bot's DM pacing, retries and the delivery row apply, and
+  `recruitment.lead` for `kind: recruitment_lead`, or `agent.permission_request` for `kind: permission_request`. So the bot's DM pacing, retries and the delivery row apply, and
   a pilot who turns the type off in their notification settings gets nothing (the tool says so). The worker sends
   it within seconds of the call; if the pilot's DMs are closed, the delivery is marked skipped.
 - Every DM ends with a line naming who the assistant sent it for: the key's creator, else the key's name.
 - `dedupe_key` (a thread URL, say) makes it once only: a repeat returns `already_sent` with the first delivery. `dms_per_day` counts
   messages actually sent, so a repeat doesn't use it up.
 - `recruitment.lead` DMs carry the **Was this helpful?** button (`docs/notifications/README.md`).
+- `kind: permission_request` asks the message as a question (write it so Yes or No answers it, e.g. "May we post your
+  clip on our YouTube, credited to you?"). The DM gets **Yes** and **No** buttons instead of Mark as read. The
+  recipient's click is saved against the delivery, and `get_dm_answer` with the `delivery_id` the send returned says
+  `answered` and `answer` (`yes` / `no`), only for DMs the same key sent. They can change their answer, so read it
+  again before acting on an old one. `read_messages` still refuses DM channels.
 - `send_direct_message` is not in `.claude/settings.json`'s allow list, so each DM needs a person's approval in the
   session.
 

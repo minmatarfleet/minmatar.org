@@ -30,6 +30,10 @@ class NotificationType:
     # If True, Discord deliveries carry a "Was this helpful?" button; the
     # answers are NotificationFeedback rows (docs/notifications/README.md).
     ask_helpful: bool = False
+    # If True, Discord deliveries ask the message as a question: Yes and No
+    # buttons replace Mark as read, and the answer is a NotificationFeedback
+    # row whose `helpful` holds yes or no (docs/notifications/README.md).
+    ask_yes_no: bool = False
 
     def allowed_channels(self) -> tuple[ChannelName, ...]:
         return self.channels
