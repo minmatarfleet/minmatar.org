@@ -2256,14 +2256,14 @@ export interface paths {
          * Get Timer Tokens
          * @description The campaign's timer API tokens, live ones first.
          */
-        get: operations["campaigns_endpoints_timer_tokens_get_timer_tokens"];
+        get: operations["campaigns_endpoints_get_timer_tokens_get_timer_tokens"];
         put?: never;
         /**
          * Post Timer Token
          * @description Mint a token for an ally or third party. The response holds the
          *     token; it is never shown again.
          */
-        post: operations["campaigns_endpoints_timer_tokens_post_timer_token"];
+        post: operations["campaigns_endpoints_post_timer_token_post_timer_token"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2285,7 +2285,7 @@ export interface paths {
          * @description Revoke a token. Its timers stay on the board, still marked as the
          *     party's.
          */
-        delete: operations["campaigns_endpoints_timer_tokens_delete_timer_token"];
+        delete: operations["campaigns_endpoints_delete_timer_token_delete_timer_token"];
         options?: never;
         head?: never;
         patch?: never;
@@ -46878,7 +46878,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_timer_tokens_get_timer_tokens: {
+    campaigns_endpoints_get_timer_tokens_get_timer_tokens: {
         parameters: {
             query?: never;
             header?: never;
@@ -46909,7 +46909,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_timer_tokens_post_timer_token: {
+    campaigns_endpoints_post_timer_token_post_timer_token: {
         parameters: {
             query?: never;
             header?: never;
@@ -46953,7 +46953,7 @@ export interface operations {
             };
         };
     };
-    campaigns_endpoints_timer_tokens_delete_timer_token: {
+    campaigns_endpoints_delete_timer_token_delete_timer_token: {
         parameters: {
             query?: never;
             header?: never;

@@ -76774,7 +76774,7 @@
     "/api/campaigns/{slug}/timer-tokens": {
       "get": {
         "description": "The campaign's timer API tokens, live ones first.",
-        "operationId": "campaigns_endpoints_timer_tokens_get_timer_tokens",
+        "operationId": "campaigns_endpoints_get_timer_tokens_get_timer_tokens",
         "parameters": [
           {
             "in": "path",
@@ -76824,7 +76824,7 @@
       },
       "post": {
         "description": "Mint a token for an ally or third party. The response holds the\ntoken; it is never shown again.",
-        "operationId": "campaigns_endpoints_timer_tokens_post_timer_token",
+        "operationId": "campaigns_endpoints_post_timer_token_post_timer_token",
         "parameters": [
           {
             "in": "path",
@@ -76892,7 +76892,7 @@
     "/api/campaigns/{slug}/timer-tokens/{token_id}": {
       "delete": {
         "description": "Revoke a token. Its timers stay on the board, still marked as the\nparty's.",
-        "operationId": "campaigns_endpoints_timer_tokens_delete_timer_token",
+        "operationId": "campaigns_endpoints_delete_timer_token_delete_timer_token",
         "parameters": [
           {
             "in": "path",
