@@ -10,8 +10,10 @@ scopes they allowed; what they may do is looked up again on every call
 Hardening, all of it tested in `tests/test_oauth.py`:
 
 - Public clients only, authorization code with PKCE S256, no other flow.
-- Redirect URIs: Claude's callbacks and loopback (Claude Code), matched
-  exactly against what the client registered.
+- Redirect URIs: an admin-editable allowlist of exact https callbacks
+  (`AgentPilotSettings.allowed_redirect_uris`: Claude's, ChatGPT's) plus
+  loopback (Claude Code, Gemini CLI), matched exactly against what the
+  client registered. Admin tools only for Claude's and loopback callbacks.
 - Codes, access and refresh tokens are random, stored only as SHA-256
   hashes, and short-lived. A code works once; a reused code or refresh
   token revokes the grant it made.
@@ -53,6 +55,7 @@ from .models import (
     AgentOAuthClient,
     AgentPilotSettings,
     AgentToken,
+    redirect_uri_problem,
 )
 
 logger = logging.getLogger(__name__)
@@ -181,10 +184,18 @@ def ip_limited(bucket: str, ip: str | None, limit: int, seconds: int) -> bool:
 
 
 def allowed_redirect_uri(uri) -> bool:
-    """Claude's callbacks, or loopback over plain http (Claude Code)."""
+    """A callback on the admin's allowlist (exact match), or loopback over
+    plain http (Claude Code, Gemini CLI) while that is switched on."""
     if not isinstance(uri, str) or len(uri) > MAX_REDIRECT_URI_LENGTH:
         return False
-    return uri in CLAUDE_REDIRECT_URIS or is_loopback_redirect(uri)
+    pilot_settings = AgentPilotSettings.get()
+    if uri in pilot_settings.redirect_uri_list:
+        # Re-checked here too: a bad line saved around the admin form's
+        # validation is never trusted.
+        return not redirect_uri_problem(uri)
+    return pilot_settings.allow_loopback_redirects and is_loopback_redirect(
+        uri
+    )
 
 
 def uses_shared_callback(client: AgentOAuthClient) -> bool:
@@ -192,6 +203,28 @@ def uses_shared_callback(client: AgentOAuthClient) -> bool:
     from claude.ai's servers, whose addresses change from call to call, so
     an admin sign-in made there can't be pinned to one address."""
     return any(uri in CLAUDE_REDIRECT_URIS for uri in client.redirect_uris)
+
+
+def may_ask_for_admin(client: AgentOAuthClient) -> bool:
+    """Admin tools only for a client whose every callback is Claude's or on
+    the pilot's own machine. Other apps' callbacks (ChatGPT's) are shared
+    and can't be pinned to an address, so they get pilot tools only."""
+    return bool(client.redirect_uris) and all(
+        uri in CLAUDE_REDIRECT_URIS or is_loopback_redirect(uri)
+        for uri in client.redirect_uris
+    )
+
+
+def client_app_name(client: AgentOAuthClient) -> str:
+    """What to call the app: its registered name, else the callback's
+    host, else a generic label. Never trusted as an identity."""
+    if client.name:
+        return client.name
+    for uri in client.redirect_uris:
+        host = urlsplit(uri).hostname
+        if host:
+            return host
+    return "An AI assistant"
 
 
 def is_loopback_redirect(uri) -> bool:
@@ -316,7 +349,8 @@ def register_client(payload, ip: str | None) -> AgentOAuthClient:
     ):
         raise OAuthError(
             "invalid_redirect_uri",
-            "Redirect URIs must be Claude's callback or a loopback address",
+            "Redirect URIs must be an allowed app callback or a loopback "
+            "address",
         )
     method = payload.get("token_endpoint_auth_method", "none")
     if method != "none":
@@ -514,7 +548,11 @@ def exchange_code(params, ip: str | None) -> dict:
         if not may_sign_in(user):
             raise OAuthError("access_denied", "You can't use the agent MCP")
         admin = SCOPE_ADMIN in code.scope.split()
-        if admin and (not may_use_admin(user) or admin_client_too_old(client)):
+        if admin and (
+            not may_use_admin(user)
+            or admin_client_too_old(client)
+            or not may_ask_for_admin(client)
+        ):
             raise OAuthError("access_denied", "Admin tools aren't available")
 
         grant = AgentGrant.objects.create(
@@ -725,7 +763,7 @@ def _announce(grant: AgentGrant) -> None:
             grant.user,
             "agent.sign_in",
             {
-                "client": grant.client.name or "An AI assistant",
+                "client": client_app_name(grant.client),
                 "ip": grant.created_ip or "unknown",
                 "when": when,
                 "admin": grant.is_admin,

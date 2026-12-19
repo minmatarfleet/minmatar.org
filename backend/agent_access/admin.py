@@ -1,10 +1,14 @@
+import logging
+
 from django.contrib import admin, messages
 from django.utils import timezone
 
-from . import oauth
+
+from . import member_keys, oauth
 from .keys import assign_new_key
 from .models import (
     AgentGrant,
+    AgentMemberKey,
     AgentPilotCall,
     AgentPilotSettings,
     AgentDiscordCall,
@@ -280,6 +284,9 @@ class AgentMediaCallAdmin(admin.ModelAdmin):
         return False
 
 
+logger = logging.getLogger(__name__)
+
+
 @admin.register(AgentPilotSettings)
 class AgentPilotSettingsAdmin(admin.ModelAdmin):
     list_display = (
@@ -289,6 +296,7 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
         "calls_per_minute",
         "calls_per_day",
         "refusals_to_revoke",
+        "allow_loopback_redirects",
     )
 
     def has_add_permission(self, request):
@@ -299,6 +307,13 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
+        if "allowed_redirect_uris" in form.changed_data:
+            # Who changed which callbacks is also in the admin history.
+            logger.warning(
+                "Agent sign-in callbacks changed by %s: %s",
+                request.user.username,
+                obj.redirect_uri_list,
+            )
         if not obj.admin_enabled:
             count = oauth.revoke_admin_grants("admin sign-ins switched off")
             if count:
@@ -349,6 +364,42 @@ class AgentGrantAdmin(admin.ModelAdmin):
                 user, f"revoked by {request.user.username}"
             )
         messages.success(request, f"Revoked {total} sign-ins.")
+
+
+@admin.register(AgentMemberKey)
+class AgentMemberKeyAdmin(admin.ModelAdmin):
+    """Members' personal access keys. Revoke here; the secret is never
+    stored, so nothing can be shown or edited."""
+
+    list_display = (
+        "created_at",
+        "user",
+        "name",
+        "key_prefix",
+        "expires_at",
+        "revoked_at",
+        "revoke_reason",
+        "last_used_at",
+    )
+    list_filter = (("revoked_at", admin.EmptyFieldListFilter),)
+    search_fields = ("user__username", "name", "key_prefix")
+    list_select_related = ("user",)
+    actions = ("revoke",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description="Revoke the selected keys")
+    def revoke(self, request, queryset):
+        for key in queryset:
+            member_keys.revoke_key(key, f"revoked by {request.user.username}")
+        messages.success(request, f"Revoked {queryset.count()} keys.")
 
 
 @admin.register(AgentPilotCall)

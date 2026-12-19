@@ -430,7 +430,8 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         label="Sign in to the agent MCP",
         scope=FeatureScope.AFFILIATION,
         description=(
-            "Connect an AI assistant (Claude) to the pilot's account. What it "
+            "Connect an AI assistant (Claude, ChatGPT, Gemini) to the pilot's "
+            "account. What it "
             "can do is still each tool's own check "
             "(docs/auth/agent-pilot-sign-in.md)."
         ),

@@ -489,6 +489,15 @@ SCOPE_PILOT = "pilot"
 SCOPE_ADMIN = "admin"
 
 
+DEFAULT_REDIRECT_URIS = "\n".join(
+    (
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+    )
+)
+
+
 class AgentPilotSettings(models.Model):
     """Kill switches and limits for pilot sign-in. A single row (pk=1)."""
 
@@ -518,6 +527,25 @@ class AgentPilotSettings(models.Model):
             "Refused tool calls within 10 minutes that revoke the grant."
         ),
     )
+    allowed_redirect_uris = models.TextField(
+        default=DEFAULT_REDIRECT_URIS,
+        blank=True,
+        help_text=(
+            "Callback URLs AI apps may sign in through, one per line, "
+            "matched exactly (no wildcards). Each must be https. "
+            "ChatGPT's connector callback with a per-connector id "
+            "(https://chatgpt.com/connector/oauth/<id>) must be added here "
+            "by hand, copied from the app's connector page. Anything not "
+            "listed is refused."
+        ),
+    )
+    allow_loopback_redirects = models.BooleanField(
+        default=True,
+        help_text=(
+            "Allow http callbacks on the pilot's own machine (localhost, "
+            "127.0.0.1, [::1]): Claude Code and Gemini CLI use them."
+        ),
+    )
 
     class Meta:
         verbose_name = "Agent pilot sign-in settings"
@@ -530,6 +558,47 @@ class AgentPilotSettings(models.Model):
     def get(cls) -> "AgentPilotSettings":
         row, _ = cls.objects.get_or_create(pk=1)
         return row
+
+    @property
+    def redirect_uri_list(self) -> list[str]:
+        return [
+            line.strip()
+            for line in (self.allowed_redirect_uris or "").splitlines()
+            if line.strip()
+        ]
+
+    def clean(self):
+        # pylint: disable-next=import-outside-toplevel
+        from django.core.exceptions import ValidationError
+
+        problems = []
+        for uri in self.redirect_uri_list:
+            problem = redirect_uri_problem(uri)
+            if problem:
+                problems.append(f"{uri[:80]}: {problem}")
+        if problems:
+            raise ValidationError({"allowed_redirect_uris": problems})
+
+
+def redirect_uri_problem(uri: str) -> str:
+    """Why this can't be an allowlisted callback, or "" when it can."""
+    # pylint: disable-next=import-outside-toplevel
+    from urllib.parse import urlsplit
+
+    if len(uri) > 500:
+        return "longer than 500 characters"
+    try:
+        parts = urlsplit(uri)
+        parts.port  # pylint: disable=pointless-statement
+    except ValueError:
+        return "not a valid URL"
+    if parts.scheme != "https" or not parts.hostname:
+        return "must be an https URL"
+    if "@" in parts.netloc or parts.query or parts.fragment:
+        return "no user, query or fragment allowed"
+    if "*" in uri or any(c.isspace() for c in uri):
+        return "no wildcards or spaces"
+    return ""
 
 
 class AgentOAuthClient(models.Model):
@@ -635,6 +704,43 @@ class AgentToken(models.Model):
     )
 
 
+class AgentMemberKey(models.Model):
+    """A member's personal access key for MCP clients that send a header
+    instead of signing in with OAuth. Only the hash is stored; the raw key
+    is shown once. It acts as that member with the pilot tools only, never
+    as an admin `AgentKey`."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="agent_member_keys"
+    )
+    name = models.CharField(max_length=60)
+    key_prefix = models.CharField(max_length=8, editable=False)
+    key_hash = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoke_reason = models.CharField(max_length=200, blank=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    last_used_ip = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Agent member key"
+        indexes = [
+            models.Index(
+                fields=["user", "revoked_at"], name="agent_member_key_user"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.key_prefix}…) of {self.user_id}"
+
+    @property
+    def is_active(self) -> bool:
+        if self.revoked_at is not None:
+            return False
+        return self.expires_at is None or self.expires_at > timezone.now()
+
+
 class AgentPilotCall(models.Model):
     """One call on the pilot endpoint, allowed or refused."""
 
@@ -643,6 +749,14 @@ class AgentPilotCall(models.Model):
     )
     grant = models.ForeignKey(
         AgentGrant, null=True, on_delete=models.SET_NULL, related_name="calls"
+    )
+    member_key = models.ForeignKey(
+        "AgentMemberKey",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="calls",
+        help_text="Set when the call used a member's personal access key.",
     )
     tool = models.CharField(max_length=64)
     arguments = models.JSONField(default=dict)
