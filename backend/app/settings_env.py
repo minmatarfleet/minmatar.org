@@ -189,6 +189,13 @@ STATIC_ROOT = os.path.join(
     "static",
 )
 
+# Browsers only send the session and CSRF cookies over HTTPS in production.
+# Local development (DEBUG on) runs over plain http, so it keeps the defaults.
+# pylint: disable=invalid-name
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 # Monitoring
 ENV = "production"  # pylint: disable=invalid-name
 if DEBUG:
@@ -208,6 +215,7 @@ if FAKE_LOGIN_USER_ID:
     CSRF_COOKIE_SECURE = True
     SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
+# pylint: enable=invalid-name
 # MOCK_ESI: serve character ESI calls from eveonline/mock_esi.
 MOCK_ESI = DEBUG and env_bool("MOCK_ESI")
 # SETUP_TEST_DATA: seed local test users and data on startup (app/urls.py).
