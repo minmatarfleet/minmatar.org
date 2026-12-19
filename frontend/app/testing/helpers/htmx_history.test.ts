@@ -77,6 +77,31 @@ describe("bind_htmx_history", () => {
     expect(history.pushState.mock.calls[0][0]).not.toHaveProperty("htmx");
   });
 
+  test("gives a current entry without router state one before pushing, so Back reaches the router", () => {
+    // SectionTabs writes `#settings` with replaceState(null): the ClientRouter ignores a popstate to a null state.
+    const { win, doc, history } = fake_window(null);
+    bind_htmx_history(win);
+
+    htmx_event(doc, "htmx:pushedIntoHistory", "/alliance/corporations/rattini-tribe/settings/discord/");
+
+    expect(history.replaceState).toHaveBeenCalledWith({ index: 0, scrollX: 0, scrollY: 120 }, "");
+    expect(history.pushState).toHaveBeenCalledWith(
+      { index: 1, scrollX: 0, scrollY: 120 },
+      "",
+      "/alliance/corporations/rattini-tribe/settings/discord/",
+    );
+    expect(history.replaceState.mock.invocationCallOrder[0]).toBeLessThan(history.pushState.mock.invocationCallOrder[0]);
+  });
+
+  test("leaves a router entry alone before pushing", () => {
+    const { win, doc, history } = fake_window();
+    bind_htmx_history(win);
+
+    htmx_event(doc, "htmx:pushedIntoHistory", "/fleets/");
+
+    expect(history.replaceState).not.toHaveBeenCalled();
+  });
+
   test("writes htmx's replaced URL on the current entry", () => {
     const { win, doc, history } = fake_window({ index: 7, scrollX: 0, scrollY: 0 });
     bind_htmx_history(win);

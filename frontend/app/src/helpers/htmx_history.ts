@@ -32,6 +32,10 @@ export interface RouterHistoryState {
     [key: string]: unknown;
 }
 
+/** Whether the ClientRouter wrote this entry's state (it ignores a popstate to any other entry). */
+export const is_router_state = (state: unknown): boolean =>
+    typeof (state as { index?: unknown } | null)?.index === 'number'
+
 const current_index = (state: unknown): number => {
     const index = (state as { index?: unknown } | null)?.index
     return typeof index === 'number' ? index : 0
@@ -69,8 +73,14 @@ export function bind_htmx_history(win: HtmxHistoryWindow) {
 
     win.document.addEventListener('htmx:pushedIntoHistory', (event: Event) => {
         const path = event_path(event)
-        if (path)
-            win.history.pushState(pushed_history_state(win.history.state, win.scrollX, win.scrollY), '', path)
+        if (!path)
+            return
+        const state = win.history.state
+        // Back to an entry with no router state (SectionTabs writes `null`) is ignored by the
+        // ClientRouter, so give the current entry router state first, as htmx did with `{ htmx: true }`.
+        if (!is_router_state(state))
+            win.history.replaceState(replaced_history_state(state, win.scrollX, win.scrollY), '')
+        win.history.pushState(pushed_history_state(state, win.scrollX, win.scrollY), '', path)
     })
 
     win.document.addEventListener('htmx:replacedInHistory', (event: Event) => {
