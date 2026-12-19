@@ -6,7 +6,7 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
 import { get_application_activity } from '@helpers/api.minmatar.org/applications'
 import { days_since } from '@helpers/corporations/detail'
-import { format_date, format_month_year } from '@helpers/date'
+import { format_date, month_year } from '@helpers/date'
 import { get_evewho_character_link, get_zkillboard_character_link } from '@helpers/eve'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { format_number, number_thousand_separator } from '@helpers/numbers'
@@ -35,8 +35,9 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
  * 90-day kills and losses, weekly activity, kill style, top space, and active
  * TZ, plus out-of-band updates for the character column (zKillboard link, age,
  * skill points, Minmatar standing, sec status, and cyno tags), a corporation
- * history card (12-month corp count, the main's EveWho link, and the latest
- * militia and Minmatar Fleet stints), and Discord thread / wait metadata—all
+ * history card (12-month corp count or "not synced yet", when the history was
+ * fetched, the main's EveWho link, and the latest militia and Minmatar Fleet
+ * stints), and Discord thread / wait metadata—all
  * from one API call. A failed fetch leaves the page's existing layout untouched; a
  * refusal (403 for applicants and outsiders) swaps nothing.
  */
@@ -162,29 +163,25 @@ const active_tz_label = format_active_tz(activity?.active_tz ?? null)
 
 const main_character = (activity?.characters ?? []).find((row) => row.is_main) ?? null
 
-// The API sends at most five recent stints; sort newest first so "most recent" doesn't rely on its order.
-const corp_history = [...(activity?.corp_history ?? [])]
-    .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
-const stint_tag = (entry: ApplicationActivity['corp_history'][number] | undefined) => {
-    const label = entry?.faction_code ? faction_labels[entry.faction_code] : undefined
-    if (!entry || !label) return null
+// The API picks the main's latest militia (Amarr first) and Minmatar Fleet stints over their whole history.
+const stint_tag = (stint: ApplicationActivity['militia_stint']) => {
+    const label = stint ? faction_labels[stint.faction_code] : undefined
+    if (!stint || !label) return null
     return {
         label,
-        until: entry.end_date
-            ? t('corporations.application.militia_until').replace('{month}', format_month_year(lang, entry.end_date))
+        until: stint.end_date
+            ? t('corporations.application.militia_until').replace('{month}', month_year(stint.end_date, lang))
             : t('corporations.application.corp_history_present'),
     }
 }
-// Amarr militia matters most to a recruiter, so it wins over a more recent stint in another militia.
-const militia_stint = corp_history.find((entry) => entry.faction_code === 'amarr_militia')
-    ?? corp_history.find((entry) => entry.faction_code?.endsWith('_militia') && entry.faction_code in faction_labels)
-const fleet_stint = corp_history.find((entry) => entry.faction_code === 'minmatar_fleet')
-const stint_tags = [stint_tag(militia_stint), stint_tag(fleet_stint)]
+const stint_tags = [stint_tag(activity?.militia_stint ?? null), stint_tag(activity?.fleet_stint ?? null)]
     .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
 const corp_history_12m = activity?.corp_history_12m_count ?? 0
 const corp_history_12m_label = corp_history_12m === 1
     ? t('corporations.application.corp_history_12m_one')
     : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))
+// With no rows the history was never fetched; rows from before the fetch time was recorded show without "updated".
+const corp_history_synced_at = corp_history_12m > 0 ? activity?.corp_history_synced_at ?? null : null
 
 const discord_href = safe_href(activity?.discord_thread_url)
 const has_meta = Boolean(discord_href || activity?.transferred_at || activity?.nudges_paused_until)
@@ -274,16 +271,20 @@ const sync_warning = activity?.sync_warning ?? null
                 <Flexblock gap="var(--space-3xs)">
                     <h3>{t('corporations.application.corp_history_title')}</h3>
                     <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
-                        {corp_history_12m > 0 &&
+                        {corp_history_12m > 0
+                            ? <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
+                            : <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_not_synced')}</small>
+                        }
+                        {corp_history_synced_at &&
                             <>
-                                <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
                                 <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
+                                <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_updated').replace('{when}', days_ago(corp_history_synced_at))}</small>
                             </>
                         }
+                        <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
                         <small>
                             <ExternalLink
                                 href={get_evewho_character_link(main_character.character_id)}
-                                class="[ application-activity__muted ]"
                                 aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
                             >{t('corporations.application.evewho')}</ExternalLink>
                         </small>

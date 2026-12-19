@@ -6144,6 +6144,8 @@ export const ui = {
         'corporations.application.corp_history_12m_one': '1 corp in last 12 months',
         'corporations.application.corp_history_12m_many': '{count} corps in last 12 months',
         'corporations.application.corp_history_present': 'Present',
+        'corporations.application.corp_history_not_synced': 'History not synced yet',
+        'corporations.application.corp_history_updated': 'updated {when}',
         'corporations.application.militia_until': 'until {month}',
         'corporations.application.evewho': 'EveWho',
         'corporations.application.discord_thread': 'Open Discord thread',

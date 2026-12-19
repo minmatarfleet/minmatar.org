@@ -147,15 +147,6 @@ export function short_date(iso: string | null | undefined, lang = 'en'): string 
     return date.toLocaleDateString(lang, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 }
 
-export function month_year(iso: string | null | undefined, lang = 'en'): string {
-    if (!iso)
-        return ''
-    const date = new Date(iso)
-    if (Number.isNaN(date.getTime()))
-        return ''
-    return date.toLocaleDateString(lang, { month: 'short', year: 'numeric', timeZone: 'UTC' })
-}
-
 export function initials(name: string): string {
     return name
         .replace(/[^A-Za-z0-9 ]/g, ' ')

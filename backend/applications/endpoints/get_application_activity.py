@@ -37,12 +37,14 @@ class ApplicantCharacterActivity(Schema):
     cyno_types: List[str] = []
 
 
-class ApplicantCorpHistoryEntry(Schema):
+class ApplicantCorpStint(Schema):
+    # "amarr_militia", "minmatar_militia", "caldari_militia",
+    # "gallente_militia" or "minmatar_fleet".
+    faction_code: str
     corporation_id: int
-    corporation_name: Optional[str] = None
     start_date: datetime
+    # None while they are still in the corporation.
     end_date: Optional[datetime] = None
-    faction_code: Optional[str] = None
 
 
 class TopSpaceSummary(Schema):
@@ -77,8 +79,15 @@ class ApplicationActivityResponse(Schema):
     # Only set when sync is missing ("unsynced") or a token is suspended
     # ("token_suspended"); None when everything is healthy.
     sync_warning: Optional[str] = None
-    corp_history: List[ApplicantCorpHistoryEntry] = []
+    # Over the main's whole stored corporation history.
     corp_history_12m_count: int = 0
+    # When the main's corporation history was last fetched from ESI; None
+    # when it never was.
+    corp_history_synced_at: Optional[datetime] = None
+    # The latest Amarr militia stint, else the latest in any militia.
+    militia_stint: Optional[ApplicantCorpStint] = None
+    # The latest stint in a Minmatar Fleet alliance.
+    fleet_stint: Optional[ApplicantCorpStint] = None
     discord_thread_url: Optional[str] = None
     transferred_at: Optional[datetime] = None
     nudges_paused_until: Optional[datetime] = None

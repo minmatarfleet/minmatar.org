@@ -58,8 +58,10 @@ function activity(overrides: Record<string, unknown> = {}) {
     last_active_at: new Date(Date.now() - 3 * DAY - 3_600_000).toISOString(),
     synced_at: new Date(Date.now() - 2 * DAY - 3_600_000).toISOString(),
     sync_warning: null,
-    corp_history: [],
     corp_history_12m_count: 0,
+    corp_history_synced_at: null,
+    militia_stint: null,
+    fleet_stint: null,
     discord_thread_url: null,
     transferred_at: null,
     nudges_paused_until: null,
@@ -351,29 +353,13 @@ test("sync warning stays hidden when healthy and appears only when unsynced or s
 
 // Newest first, as the API sends them: a Minmatar militia stint after an older
 // Amarr militia one, and corporations the site has no name for.
-const HISTORY = [
-  {
-    corporation_id: 1000182,
-    corporation_name: "Tribal Liberation Force",
-    start_date: "2026-03-01T00:00:00Z",
-    end_date: null,
-    faction_code: "minmatar_militia",
-  },
-  {
-    corporation_id: 98999002,
-    corporation_name: null,
-    start_date: "2025-08-01T00:00:00Z",
-    end_date: "2026-03-01T00:00:00Z",
-    faction_code: null,
-  },
-  {
-    corporation_id: 1000179,
-    corporation_name: "24th Imperial Crusade",
-    start_date: "2024-10-31T00:00:00Z",
-    end_date: "2025-08-01T00:00:00Z",
-    faction_code: "amarr_militia",
-  },
-];
+// The main's latest militia and Minmatar Fleet stints, as the API picks them.
+function stint(faction_code: string, start_date: string, end_date: string | null, corporation_id = 1000179) {
+  return { faction_code, corporation_id, start_date, end_date };
+}
+const AMARR = stint("amarr_militia", "2024-10-31T00:00:00Z", "2025-08-01T00:00:00Z");
+const FLEET = stint("minmatar_fleet", "2026-06-01T00:00:00Z", null, 98726134);
+const SYNCED = new Date(Date.now() - 2 * DAY - 3_600_000).toISOString();
 
 /** The out-of-band corp history card, or "" when it isn't rendered. */
 function corp_card(html: string): string {
@@ -406,10 +392,12 @@ const MAIN_SECOND = [
   },
 ];
 
+const count = (text: string, needle: string) => text.split(needle).length - 1;
+
 test("renders Discord thread metadata when present", async () => {
   get_application_activity.mockResolvedValue(
     activity({
-      corp_history: HISTORY,
+      militia_stint: AMARR,
       corp_history_12m_count: 2,
       discord_thread_url: "https://discord.com/channels/1041384161505722368/999999",
       transferred_at: new Date(Date.now() - 2 * DAY).toISOString(),
@@ -422,9 +410,9 @@ test("renders Discord thread metadata when present", async () => {
   expect(html).toContain("Transferred 2 days ago");
 });
 
-test("corp history card: the EVE Who link is the main's, not an alt's", async () => {
+test("corp history card: the EveWho link is the main's, not an alt's", async () => {
   get_application_activity.mockResolvedValue(
-    activity({ characters: MAIN_SECOND, corp_history: HISTORY, corp_history_12m_count: 4 }),
+    activity({ characters: MAIN_SECOND, militia_stint: AMARR, corp_history_12m_count: 4 }),
   );
   const card = corp_card(await render());
 
@@ -434,105 +422,138 @@ test("corp history card: the EVE Who link is the main's, not an alt's", async ()
   expect(card).toContain('href="https://evewho.com/character/2001"');
   expect(card).not.toContain("evewho.com/character/2002");
   expect(card).toMatch(/>\s*EveWho\s*</);
-  expect(card).not.toContain("Open EVE Who");
   expect(card).toContain('aria-label="Muryia Mordu — EveWho"');
 });
 
-test("corp history card: no corporation names, ids or stint dates", async () => {
-  get_application_activity.mockResolvedValue(activity({ corp_history: HISTORY, corp_history_12m_count: 3 }));
+test("corp history card: the EveWho link uses the normal link style, not the muted one", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 2, corp_history_synced_at: SYNCED }));
+  const card = corp_card(await render());
+  const link = card.match(/<a[^>]*evewho\.com[^>]*>/)?.[0] ?? "";
+
+  expect(link).not.toBe("");
+  expect(link).not.toContain("application-activity__muted");
+});
+
+test("corp history card: no corporation ids or stint start dates", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ militia_stint: { ...AMARR, corporation_id: 98999002 }, fleet_stint: FLEET, corp_history_12m_count: 3 }),
+  );
   const card = corp_card(await render());
 
   expect(card).not.toBe("");
-  expect(card).not.toContain("Corporation #");
   expect(card).not.toContain("98999002");
-  expect(card).not.toContain("Tribal Liberation Force");
-  expect(card).not.toContain("24th Imperial Crusade");
+  expect(card).not.toContain("98726134");
+  expect(card).not.toContain("Oct 2024");
   expect(card).not.toContain('role="listitem"');
 });
 
-test("corp history card: an Amarr militia stint is shown over a more recent militia stint", async () => {
-  get_application_activity.mockResolvedValue(activity({ corp_history: HISTORY, corp_history_12m_count: 3 }));
+test("corp history card: the militia stint shows its faction and the month it ended", async () => {
+  get_application_activity.mockResolvedValue(activity({ militia_stint: AMARR, corp_history_12m_count: 3 }));
   const card = corp_card(await render());
 
   expect(card).toMatch(/class="tag tag--outline[^"]*"[^>]*>Amarr Militia<\/span>/);
-  expect(card).not.toContain("Minmatar Militia");
   expect(card).toContain("until Aug 2025");
   expect(card).not.toContain("Present");
+  expect(card).not.toContain("Minmatar Fleet");
 });
 
-test("corp history card: the most recent militia stint, Present while still enlisted", async () => {
+test("corp history card: a militia stint still current reads Present", async () => {
   get_application_activity.mockResolvedValue(
-    activity({ corp_history: HISTORY.slice(0, 2), corp_history_12m_count: 2 }),
+    activity({ militia_stint: stint("minmatar_militia", "2026-03-01T00:00:00Z", null, 1000182), corp_history_12m_count: 2 }),
   );
-  const enlisted = corp_card(await render());
-  expect(enlisted).toMatch(/class="tag tag--outline[^"]*"[^>]*>Minmatar Militia<\/span>/);
-  expect(enlisted).toContain("Present");
-  expect(enlisted).not.toContain("until");
+  const card = corp_card(await render());
 
-  const left = [{ ...HISTORY[1], start_date: "2026-03-01T00:00:00Z", end_date: null }, { ...HISTORY[0], end_date: "2026-03-01T00:00:00Z", start_date: "2025-08-01T00:00:00Z" }];
-  get_application_activity.mockResolvedValue(activity({ corp_history: left, corp_history_12m_count: 2 }));
-  const former = corp_card(await render());
-  expect(former).toMatch(/>Minmatar Militia<\/span>/);
-  expect(former).toContain("until Mar 2026");
-  expect(former).not.toContain("Present");
+  expect(card).toMatch(/class="tag tag--outline[^"]*"[^>]*>Minmatar Militia<\/span>/);
+  expect(card).toContain("Present");
+  expect(card).not.toContain("until");
 });
 
-test("corp history card: history not synced shows the EVE Who link only", async () => {
-  get_application_activity.mockResolvedValue(activity({ corp_history: [], corp_history_12m_count: 0 }));
+test("corp history card: Amarr militia still enlisted reads Present", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ militia_stint: { ...AMARR, end_date: null }, corp_history_12m_count: 1 }),
+  );
+  const card = corp_card(await render());
+
+  expect(count(card, ">Amarr Militia</span>")).toBe(1);
+  expect(card).toContain("Present");
+  expect(card).not.toContain("until");
+});
+
+test("corp history card: never synced shows 'History not synced yet' and the EveWho link", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 0, corp_history_synced_at: null }));
   const card = corp_card(await render());
 
   expect(card).toContain("Corporation &amp; militia history");
+  expect(card).toMatch(/History not synced yet<\/small>\s*<small[^>]*aria-hidden="true"[^>]*>·<\/small>/);
+  expect(count(card, "·")).toBe(1);
   expect(card).toContain('href="https://evewho.com/character/2001"');
-  expect(card).not.toContain("corps in last 12 months");
-  expect(card).not.toContain("corp in last 12 months");
+  expect(card).not.toContain("in last 12 months");
+  expect(card).not.toContain("updated");
   expect(card).not.toContain("tag--outline");
 });
 
-test("corp history card: no militia history shows the count and link, no militia line", async () => {
+test("corp history card: a count of 0 reads not synced even with a sync time", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 0, corp_history_synced_at: SYNCED }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("History not synced yet");
+  expect(card).not.toContain("updated");
+});
+
+test("corp history card: synced shows the count and when it was updated", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 3, corp_history_synced_at: SYNCED }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("3 corps in last 12 months");
+  expect(card).toContain("updated 2 days ago");
+  expect(card).not.toContain("History not synced yet");
+  expect(card.indexOf("3 corps in last 12 months")).toBeLessThan(card.indexOf("updated 2 days ago"));
+  expect(card.indexOf("updated 2 days ago")).toBeLessThan(card.indexOf("evewho.com"));
+});
+
+test("corp history card: synced today reads updated Today", async () => {
   get_application_activity.mockResolvedValue(
-    activity({ corp_history: [HISTORY[1]], corp_history_12m_count: 1 }),
+    activity({ corp_history_12m_count: 1, corp_history_synced_at: new Date(Date.now() - 3_600_000).toISOString() }),
   );
+  expect(corp_card(await render())).toContain("updated Today");
+});
+
+test("corp history card: history without a sync time shows the count without 'updated'", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 2, corp_history_synced_at: null }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("2 corps in last 12 months");
+  expect(card).not.toContain("updated");
+  expect(card).not.toContain("History not synced yet");
+});
+
+test("corp history card: no militia or FL33T stint shows the count and link, no tags", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 1, corp_history_synced_at: SYNCED }));
   const card = corp_card(await render());
 
   expect(card).toContain("1 corp in last 12 months");
   expect(card).toContain('href="https://evewho.com/character/2001"');
+  expect(card).not.toContain("tag--outline");
   expect(card).not.toContain("Militia");
   expect(card).not.toContain("until");
   expect(card).not.toContain("Present");
 });
 
-// A FL33T alliance corporation stint (faction_code minmatar_fleet).
-function fl33t(start_date: string, end_date: string | null, corporation_id = 98726134) {
-  return { corporation_id, corporation_name: "Black Omega Security", start_date, end_date, faction_code: "minmatar_fleet" };
-}
-
-const count = (text: string, needle: string) => text.split(needle).length - 1;
-
-test("corp history card: a FL33T stint alone shows one Minmatar Fleet tag for the most recent one", async () => {
+test("corp history card: a FL33T stint alone shows one Minmatar Fleet tag", async () => {
   get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        { ...HISTORY[1], start_date: "2026-06-01T00:00:00Z", end_date: null },
-        fl33t("2026-01-01T00:00:00Z", "2026-06-01T00:00:00Z"),
-        fl33t("2025-02-01T00:00:00Z", "2025-08-01T00:00:00Z", 98000001),
-      ],
-      corp_history_12m_count: 3,
-    }),
+    activity({ fleet_stint: { ...FLEET, end_date: "2026-06-01T00:00:00Z", start_date: "2026-01-01T00:00:00Z" }, corp_history_12m_count: 3 }),
   );
   const card = corp_card(await render());
 
   expect(card).toMatch(/class="tag tag--outline[^"]*"[^>]*>Minmatar Fleet<\/span>/);
   expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
   expect(card).toContain("until Jun 2026");
-  expect(card).not.toContain("until Aug 2025");
   expect(card).not.toContain("Militia");
   expect(card).not.toContain("Present");
 });
 
 test("corp history card: a FL33T stint still current reads Present", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({ corp_history: [fl33t("2026-06-01T00:00:00Z", null), HISTORY[1]], corp_history_12m_count: 2 }),
-  );
+  get_application_activity.mockResolvedValue(activity({ fleet_stint: FLEET, corp_history_12m_count: 2 }));
   const card = corp_card(await render());
 
   expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
@@ -542,111 +563,67 @@ test("corp history card: a FL33T stint still current reads Present", async () =>
 
 test("corp history card: militia and FL33T stints show both tags, militia first", async () => {
   get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        fl33t("2026-06-01T00:00:00Z", null),
-        { ...HISTORY[0], end_date: "2026-06-01T00:00:00Z" },
-        HISTORY[1],
-        HISTORY[2],
-      ],
-      corp_history_12m_count: 4,
-    }),
+    activity({ militia_stint: AMARR, fleet_stint: FLEET, corp_history_12m_count: 4 }),
   );
   const card = corp_card(await render());
 
   expect(count(card, ">Amarr Militia</span>")).toBe(1);
   expect(count(card, ">Minmatar Fleet</span>")).toBe(1);
-  expect(card).not.toContain("Minmatar Militia");
   expect(card.indexOf(">Amarr Militia</span>")).toBeLessThan(card.indexOf(">Minmatar Fleet</span>"));
   expect(card).toContain("until Aug 2025");
   expect(card).toContain("Present");
   expect(card.indexOf("until Aug 2025")).toBeLessThan(card.indexOf("Present"));
 });
 
-test("corp history card: no FL33T stint, no Minmatar Fleet tag", async () => {
-  get_application_activity.mockResolvedValue(activity({ corp_history: HISTORY, corp_history_12m_count: 3 }));
+test("corp history card: a count with no stints shows the count and no tags", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ corp_history_12m_count: 5, corp_history_synced_at: SYNCED, militia_stint: null, fleet_stint: null }),
+  );
   const card = corp_card(await render());
 
-  expect(card).toContain("until Aug 2025");
-  expect(card).not.toContain("Minmatar Fleet");
+  expect(card).toContain("5 corps in last 12 months");
+  expect(card).not.toContain("tag--outline");
+  expect(card).not.toContain("Present");
+  expect(card).not.toContain("until");
 });
 
-test("corp history card: no card without a main character", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({ characters: [MAIN_SECOND[0]], corp_history: [], corp_history_12m_count: 0 }),
-  );
+test("corp history card: a response without the history fields reads not synced, with no tags", async () => {
+  const response: Record<string, unknown> = activity();
+  for (const key of ["corp_history_12m_count", "corp_history_synced_at", "militia_stint", "fleet_stint"]) delete response[key];
+  get_application_activity.mockResolvedValue(response);
+  const card = corp_card(await render());
+
+  expect(card).toContain("History not synced yet");
+  expect(card).toContain('href="https://evewho.com/character/2001"');
+  expect(card).not.toContain("tag--outline");
+  expect(card).not.toContain("undefined");
+});
+
+test("corp history card: a failed fetch swaps no card", async () => {
+  get_application_activity.mockRejectedValue(new Error("Error fetching application activity: timeout"));
   const html = await render();
 
   expect(html).not.toContain('id="application-corp-history"');
   expect(html).not.toContain("evewho.com");
 });
 
+test("corp history card: no card without a main character", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ characters: [MAIN_SECOND[0]], militia_stint: AMARR, corp_history_12m_count: 3 }),
+  );
+  const html = await render();
+
+  expect(html).not.toContain('id="application-corp-history"');
+  expect(html).not.toContain("evewho.com");
+  expect(html).not.toContain("corps in last 12 months");
+  expect(html).not.toContain("Amarr Militia");
+});
+
 // Try-to-break-it pass (verify-feature).
-
-test("corp history card: stints sent oldest first still pick the most recent militia stint", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        { corporation_id: 1000182, corporation_name: null, start_date: "2024-01-01T00:00:00Z", end_date: "2025-01-01T00:00:00Z", faction_code: "minmatar_militia" },
-        { corporation_id: 98999002, corporation_name: null, start_date: "2025-01-01T00:00:00Z", end_date: "2026-02-01T00:00:00Z", faction_code: null },
-        { corporation_id: 1000180, corporation_name: null, start_date: "2026-02-01T00:00:00Z", end_date: null, faction_code: "caldari_militia" },
-      ],
-      corp_history_12m_count: 3,
-    }),
-  );
-  const card = corp_card(await render());
-
-  expect(card).toMatch(/>Caldari Militia<\/span>/);
-  expect(card).not.toContain("Minmatar Militia");
-  expect(card).toContain("Present");
-  expect(card).not.toContain("until");
-});
-
-test("corp history card: two Amarr militia stints out of order show the most recent one", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        { corporation_id: 1000179, corporation_name: null, start_date: "2023-01-01T00:00:00Z", end_date: "2023-06-01T00:00:00Z", faction_code: "amarr_militia" },
-        { corporation_id: 1000182, corporation_name: null, start_date: "2026-01-01T00:00:00Z", end_date: null, faction_code: "minmatar_militia" },
-        { corporation_id: 1000179, corporation_name: null, start_date: "2025-02-01T00:00:00Z", end_date: "2025-11-15T00:00:00Z", faction_code: "amarr_militia" },
-      ],
-      corp_history_12m_count: 3,
-    }),
-  );
-  const card = corp_card(await render());
-
-  expect(count(card, ">Amarr Militia</span>")).toBe(1);
-  expect(card).toContain("until Nov 2025");
-  expect(card).not.toContain("until Jun 2023");
-  expect(card).not.toContain("Minmatar Militia");
-});
-
-test("corp history card: null and missing faction codes show no tags", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        { corporation_id: 98999002, corporation_name: null, start_date: "2026-01-01T00:00:00Z", end_date: null, faction_code: null },
-        { corporation_id: 1000044, corporation_name: null, start_date: "2025-01-01T00:00:00Z", end_date: "2026-01-01T00:00:00Z" },
-      ],
-      corp_history_12m_count: 2,
-    }),
-  );
-  const card = corp_card(await render());
-
-  expect(card).toContain("2 corps in last 12 months");
-  expect(card).not.toContain("tag--outline");
-  expect(card).not.toContain("Present");
-  expect(card).not.toContain("until");
-});
 
 test("corp history card: an unknown *_militia code renders no raw code and no empty tag", async () => {
   get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        { corporation_id: 1000999, corporation_name: null, start_date: "2026-05-01T00:00:00Z", end_date: null, faction_code: "angel_militia" },
-      ],
-      corp_history_12m_count: 1,
-    }),
+    activity({ militia_stint: stint("angel_militia", "2026-05-01T00:00:00Z", null, 1000999), corp_history_12m_count: 1 }),
   );
   const card = corp_card(await render());
 
@@ -656,30 +633,10 @@ test("corp history card: an unknown *_militia code renders no raw code and no em
   expect(card).not.toContain("Present");
 });
 
-test("corp history card: an unknown *_militia code falls back to an older labelled militia stint", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({
-      corp_history: [
-        { corporation_id: 1000999, corporation_name: null, start_date: "2026-05-01T00:00:00Z", end_date: null, faction_code: "angel_militia" },
-        { corporation_id: 1000180, corporation_name: null, start_date: "2025-01-01T00:00:00Z", end_date: "2026-05-01T00:00:00Z", faction_code: "caldari_militia" },
-      ],
-      corp_history_12m_count: 2,
-    }),
-  );
-  const card = corp_card(await render());
-
-  expect(card).toMatch(/class="tag tag--outline[^"]*"[^>]*>Caldari Militia<\/span>/);
-  expect(card).toContain("until May 2026");
-  expect(card).not.toContain("angel_militia");
-});
-
 test("corp history card: an end date on the last second of a month reads that month in UTC", async () => {
   get_application_activity.mockResolvedValue(
     activity({
-      corp_history: [
-        { corporation_id: 98999002, corporation_name: null, start_date: "2026-04-01T00:00:00Z", end_date: null, faction_code: null },
-        { corporation_id: 1000182, corporation_name: null, start_date: "2025-06-01T00:00:00Z", end_date: "2026-03-31T23:59:59Z", faction_code: "minmatar_militia" },
-      ],
+      militia_stint: stint("minmatar_militia", "2025-06-01T00:00:00Z", "2026-03-31T23:59:59Z", 1000182),
       corp_history_12m_count: 2,
     }),
   );
@@ -689,23 +646,10 @@ test("corp history card: an end date on the last second of a month reads that mo
   expect(card).not.toContain("until Apr 2026");
 });
 
-test("corp history card: without a main, no card even when history and a count are sent", async () => {
-  get_application_activity.mockResolvedValue(
-    activity({ characters: [MAIN_SECOND[0]], corp_history: HISTORY, corp_history_12m_count: 3 }),
-  );
-  const html = await render();
-
-  expect(html).not.toContain('id="application-corp-history"');
-  expect(html).not.toContain("corps in last 12 months");
-  expect(html).not.toContain("Amarr Militia");
-});
-
 test("corp history card: with two characters flagged main, the link is the first main's", async () => {
   get_application_activity.mockResolvedValue(
     activity({
       characters: [MAIN_SECOND[0], MAIN_SECOND[1], { ...MAIN_SECOND[1], character_id: 2003, character_name: "Second Main" }],
-      corp_history: [],
-      corp_history_12m_count: 0,
     }),
   );
   const card = corp_card(await render());
@@ -715,25 +659,19 @@ test("corp history card: with two characters flagged main, the link is the first
   expect(card).not.toContain("evewho.com/character/2003");
 });
 
-test("corp history card: the EveWho link opens in a new tab and the separator is hidden from screen readers", async () => {
-  get_application_activity.mockResolvedValue(activity({ corp_history: HISTORY, corp_history_12m_count: 1 }));
+test("corp history card: the EveWho link opens in a new tab and the separators are hidden from screen readers", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history_12m_count: 1, corp_history_synced_at: SYNCED }));
   const card = corp_card(await render());
 
   expect(card).toContain("1 corp in last 12 months");
   expect(card).toMatch(/<a[^>]*href="https:\/\/evewho\.com\/character\/2001"[^>]*target="_blank"|<a[^>]*target="_blank"[^>]*href="https:\/\/evewho\.com\/character\/2001"/);
-  expect(card).toMatch(/aria-hidden="true"[^>]*>·</);
-
-  get_application_activity.mockResolvedValue(activity({ corp_history: [], corp_history_12m_count: 0 }));
-  expect(corp_card(await render())).not.toContain("·");
+  expect(count(card, "·")).toBe(2);
+  expect(card.match(/aria-hidden="true"[^>]*>·</g)?.length).toBe(2);
 });
 
 test("corp history card: a main's name with quotes is escaped in the aria-label", async () => {
   get_application_activity.mockResolvedValue(
-    activity({
-      characters: [{ ...MAIN_SECOND[1], character_name: 'Jo "Q" O\'Neil <b>' }],
-      corp_history: [],
-      corp_history_12m_count: 0,
-    }),
+    activity({ characters: [{ ...MAIN_SECOND[1], character_name: 'Jo "Q" O\'Neil <b>' }] }),
   );
   const card = corp_card(await render());
 

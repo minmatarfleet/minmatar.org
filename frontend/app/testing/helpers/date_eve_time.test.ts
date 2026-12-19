@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { eve_clock, eve_day, eve_day_short, format_month_year } from '@helpers/date'
+import { eve_clock, eve_day, eve_day_short, month_year } from '@helpers/date'
 import { eve_clock as schedule_eve_clock, eve_day as schedule_eve_day } from '@helpers/fetching/fleet_schedule'
 
 // EVE time is UTC: run in a zone where local time is a different day.
@@ -41,23 +41,25 @@ describe('EVE-time helpers', () => {
         expect(eve_clock(new Date(Date.UTC(2026, 0, 1, 0, 5)))).toBe('00:05')
     })
 
-    it('format_month_year reads the month in UTC, not local time', () => {
+    it('month_year reads the month in UTC, not local time', () => {
         // 23:30 UTC on 31 Mar is already 1 Apr in Kiritimati.
-        expect(format_month_year('en', '2026-03-31T23:30:00Z')).toBe('Mar 2026')
-        expect(format_month_year('en', '2025-12-31T23:59:00Z')).toBe('Dec 2025')
-        expect(format_month_year('es', '2026-03-31T23:30:00Z')).toBe(
+        expect(month_year('2026-03-31T23:30:00Z', 'en')).toBe('Mar 2026')
+        expect(month_year('2025-12-31T23:59:00Z', 'en')).toBe('Dec 2025')
+        expect(month_year('2026-03-31T23:30:00Z', 'es')).toBe(
             new Date('2026-03-31T23:30:00Z').toLocaleDateString('es', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
         )
     })
 
-    it('format_month_year: first instant of a month, date-only and numeric inputs, other locales', () => {
-        expect(format_month_year('en', '2026-04-01T00:00:00Z')).toBe('Apr 2026')
-        expect(format_month_year('en', '2026-03-01')).toBe('Mar 2026')
-        expect(format_month_year('en', Date.UTC(2026, 0, 31, 23, 59, 59))).toBe('Jan 2026')
-        expect(format_month_year('en', new Date('2025-12-31T23:59:59Z'))).toBe('Dec 2025')
-        expect(format_month_year('de', '2026-03-31T23:30:00Z')).toBe('März 2026')
-        expect(format_month_year('fr', '2026-03-31T23:30:00Z')).toBe('mars 2026')
-        expect(format_month_year('zh', '2026-03-31T23:30:00Z')).toBe('2026年3月')
+    it('month_year: first instant of a month, date-only input, no date, other locales', () => {
+        expect(month_year('2026-04-01T00:00:00Z', 'en')).toBe('Apr 2026')
+        expect(month_year('2026-03-01', 'en')).toBe('Mar 2026')
+        expect(month_year('2026-01-31T23:59:59Z')).toBe('Jan 2026')
+        expect(month_year(null)).toBe('')
+        expect(month_year(undefined)).toBe('')
+        expect(month_year('not a date')).toBe('')
+        expect(month_year('2026-03-31T23:30:00Z', 'de')).toBe('März 2026')
+        expect(month_year('2026-03-31T23:30:00Z', 'fr')).toBe('mars 2026')
+        expect(month_year('2026-03-31T23:30:00Z', 'zh')).toBe('2026年3月')
     })
 
     it('fleet_schedule keeps exporting the same functions', () => {
