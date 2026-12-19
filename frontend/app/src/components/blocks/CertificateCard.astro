@@ -188,6 +188,7 @@ const sole_author = authors.length === 1 ? authors[0] : undefined
 
     .certificate-card__title {
         margin: 0;
+        color: var(--fleet-yellow);
         font-size: var(--step-0);
         line-height: 1.2;
         display: -webkit-box;
@@ -218,9 +219,10 @@ const sole_author = authors.length === 1 ? authors[0] : undefined
         min-height: 24px;
     }
 
+    // Quieter than the title and the cue, so the cue reads as the way in.
     .certificate-card__excerpt {
         margin: 0;
-        color: inherit;
+        color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
         font-size: var(--step--1);
         line-height: 1.4;
     }
@@ -255,6 +257,7 @@ const sole_author = authors.length === 1 ? authors[0] : undefined
     .certificate-card__cue {
         font-family: var(--button-font);
         font-size: var(--step--1);
+        font-weight: 600;
         color: var(--fleet-yellow);
     }
 
