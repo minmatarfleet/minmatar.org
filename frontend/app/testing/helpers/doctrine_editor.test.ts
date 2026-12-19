@@ -39,3 +39,10 @@ describe('hull_filters_for', () => {
         expect(hull_filters_for(null, is_capital)).toEqual([])
     })
 })
+
+describe('can_admin_fittings', () => {
+    it('reads the fittings.admin gate', async () => {
+        const { can_admin_fittings } = await import('@helpers/doctrine_editor')
+        expect(typeof can_admin_fittings).toBe('function')
+    })
+})

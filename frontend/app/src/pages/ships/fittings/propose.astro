@@ -10,12 +10,14 @@ const { user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates } from '@helpers/gates'
-import { can_edit_doctrines, FITTING_TAG_SLUGS } from '@helpers/doctrine_editor'
+import { can_admin_fittings, can_edit_doctrines, FITTING_TAG_SLUGS } from '@helpers/doctrine_editor'
 import { fitting_tag_label } from '@helpers/fitting_tags'
 
 const gates = await get_gates(Astro)
 
-if (!await can_edit_doctrines(gates))
+const is_admin = can_admin_fittings(gates)
+
+if (!is_admin && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
 const FORM_PARTIAL_URL = translatePath('/partials/fitting_proposal_form_component/')
@@ -99,6 +101,11 @@ const page_title = t('doctrine_changes.propose_fitting_title')
                         <Button type="submit" name="intent" value="submit" color="green">
                             {t('doctrine_changes.submit')}
                         </Button>
+                        {is_admin &&
+                            <Button type="submit" name="intent" value="create_now" color="fleet-red">
+                                {t('doctrine_changes.create_now')}
+                            </Button>
+                        }
                     </FlexInline>
                 </Flexblock>
             </form>

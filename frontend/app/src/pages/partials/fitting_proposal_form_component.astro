@@ -12,15 +12,20 @@ if (!user)
     return HTTP_403_Forbidden()
 
 import { get_gates } from '@helpers/gates'
-import { can_edit_doctrines } from '@helpers/doctrine_editor'
+import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
 
-if (!await can_edit_doctrines(gates))
+const is_admin = can_admin_fittings(gates)
+
+if (!is_admin && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
 import type { DoctrineChangePreview } from '@dtypes/api.minmatar.org'
 import { submit_new_fitting_proposal } from '@helpers/api.minmatar.org/doctrine_changes'
+import { create_fitting } from '@helpers/api.minmatar.org/fitting_admin'
+
+let created_id:number | null = null
 
 let result:DoctrineChangePreview | null = null
 let error_message:string | false = false
@@ -30,7 +35,14 @@ if (Astro.request.method === 'POST') {
     const name = String(form.get('name') ?? '').trim()
 
     try {
-        result = await submit_new_fitting_proposal(auth_token as string, {
+        if (form.get('intent') === 'create_now' && is_admin) {
+            created_id = (await create_fitting(auth_token as string, {
+                eft_format: String(form.get('eft_format') ?? ''),
+                name: name || null,
+                description: String(form.get('description') ?? ''),
+                tags: form.getAll('tags').map(String),
+            })).id
+        } else result = await submit_new_fitting_proposal(auth_token as string, {
             eft_format: String(form.get('eft_format') ?? ''),
             name: name || null,
             description: String(form.get('description') ?? ''),
@@ -49,6 +61,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 
 <Flexblock gap="var(--space-s)">
     {error_message && <p role="alert">⚠️ {error_message}</p>}
+    {created_id &&
+        <p>✅ <a href={translatePath(`/ships/fittings/edit/${created_id}/`)}>{t('doctrine_changes.saved')}</a></p>
+    }
     {result &&
         <>
             {result.request ?

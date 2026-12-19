@@ -10,7 +10,7 @@ const { user } = get_request_user(Astro)
 if (!user) return login_redirect(Astro)
 
 import { get_gates } from '@helpers/gates'
-import { can_edit_doctrines } from '@helpers/doctrine_editor'
+import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
 
@@ -53,6 +53,14 @@ const page_title = t('doctrine_changes.mine_title')
                 <Button href={translatePath('/ships/fittings/propose/')}>
                     {t('doctrine_changes.propose_fitting')}
                 </Button>
+                <Button href={translatePath('/ships/doctrines/propose/')}>
+                    {t('doctrine_changes.propose_doctrine')}
+                </Button>
+                {can_admin_fittings(gates) &&
+                    <Button href={translatePath('/ships/fittings/retired/')}>
+                        {t('doctrine_changes.retired_list')}
+                    </Button>
+                }
                 <Button href={translatePath('/ships/doctrines/review/')}>
                     {t('doctrine_changes.review_queue')}
                 </Button>

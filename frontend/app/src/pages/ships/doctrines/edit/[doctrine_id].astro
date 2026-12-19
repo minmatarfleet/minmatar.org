@@ -12,6 +12,7 @@ if (!user) return login_redirect(Astro)
 
 import { get_gates } from '@helpers/gates'
 import {
+    can_admin_fittings,
     can_edit_doctrines,
     DOCTRINE_ROLES,
     HULL_FILTERS,
@@ -22,7 +23,7 @@ import {
 
 const gates = await get_gates(Astro)
 
-if (!await can_edit_doctrines(gates))
+if (!can_admin_fittings(gates) && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
 import type { Doctrine, DoctrineChangeRequestRow, Fitting } from '@dtypes/api.minmatar.org'
@@ -129,6 +130,7 @@ const live_rows = (role:DoctrineRole) => initial[role]
     .map((id) => fitting_by_id.get(id))
     .filter((fitting):fitting is EditorFitting => !!fitting)
 
+const TOOLS_PARTIAL_URL = translatePath(`/partials/doctrine_tools_component/?doctrine_id=${doctrine_id}`)
 const FORM_PARTIAL_URL = translatePath(`/partials/doctrine_change_form_component/?doctrine_id=${doctrine_id}`)
 const REVIEW_QUEUE_URL = translatePath('/ships/doctrines/review/')
 const DOCTRINE_URL = translatePath(`/ships/doctrines/${doctrine_id}/`)
@@ -232,6 +234,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 
 import Button from '@components/blocks/Button.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import ChangeDiff from '@components/blocks/ChangeDiff.astro'
@@ -550,6 +553,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 </template>
             </form>
         }
+        <div id="doctrine-tools" class="[ mt-[var(--space-m)] ]">
+            <LazyPartial url={TOOLS_PARTIAL_URL} />
+        </div>
     </PageWide>
 </Viewport>
 
