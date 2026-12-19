@@ -16,7 +16,7 @@ import json
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
-from . import keys, mcp, oauth, pilot
+from . import keys, mcp, member_keys, oauth, pilot
 from .esi_tools import ESI
 from .media_tools import MEDIA
 from .models import (
@@ -35,6 +35,12 @@ def _not_found() -> HttpResponse:
     return HttpResponse(status=404)
 
 
+def _no_constant(name):
+    """NaN and Infinity aren't JSON: refuse them (they can't be stored in
+    the audit log and no tool wants them)."""
+    raise ValueError(f"Invalid JSON constant {name}")
+
+
 def _read_body(request):
     """The JSON-RPC payload, or an HttpResponse refusing the request."""
     if request.method != "POST":
@@ -45,7 +51,10 @@ def _read_body(request):
     if len(request.body) > MAX_BODY_BYTES:
         return None, HttpResponse(status=413)
     try:
-        return json.loads(request.body or b""), None
+        return (
+            json.loads(request.body or b"", parse_constant=_no_constant),
+            None,
+        )
     except (ValueError, UnicodeDecodeError):
         return None, JsonResponse(
             mcp.error_reply(None, mcp.PARSE_ERROR, "Invalid JSON"), status=400
@@ -136,16 +145,22 @@ def pilot_mcp_endpoint(request):
         return JsonResponse(
             {"detail": "Pilot sign-in is switched off"}, status=503
         )
-    grant, reason = oauth.authenticate(request)
-    if grant is None:
-        # Before the Origin check: the 401 is how a client finds sign-in.
-        return _unauthorized(reason)
+    if keys.bearer_token(request).startswith(member_keys.PREFIX):
+        member_key, reason = member_keys.authenticate(request)
+        if member_key is None:
+            return _unauthorized(reason)
+        principal = pilot.Principal(member_key=member_key)
+    else:
+        grant, reason = oauth.authenticate(request)
+        if grant is None:
+            # Before the Origin check: the 401 is how a client finds sign-in.
+            return _unauthorized(reason)
+        principal = pilot.Principal(grant)
     if request.headers.get("Origin"):
         return HttpResponse(status=403)
     payload, refused = _read_body(request)
     if refused is not None:
         return refused
-    principal = pilot.Principal(grant)
     meta = {
         "ip": keys.client_ip(request),
         "user_agent": request.headers.get("User-Agent", ""),

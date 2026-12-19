@@ -23,6 +23,7 @@ every role, and fails for a tool it doesn't list.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from dataclasses import dataclass
 from datetime import timedelta
@@ -32,7 +33,9 @@ from django.utils import timezone
 
 from eveonline.models import EveCharacter
 
-from . import corp_tools, mcp, media_tools, oauth
+from groups.helpers.feature_access import can_use_feature
+
+from . import corp_tools, industry_tools, member_keys, mcp, media_tools, oauth
 from .esi_tools import ESI
 from .mcp import Server
 from .models import (
@@ -41,6 +44,7 @@ from .models import (
     AgentGrant,
     AgentKey,
     AgentMediaSettings,
+    AgentMemberKey,
     AgentPilotCall,
     AgentPilotSettings,
     AgentRedditSettings,
@@ -66,15 +70,27 @@ class Refused(Exception):
 
 @dataclass(frozen=True)
 class Principal:
-    grant: AgentGrant
+    """Who is calling: an OAuth sign-in (`grant`) or a member's personal
+    access key (`member_key`), never both. A key is never an admin."""
+
+    grant: AgentGrant | None = None
+    member_key: AgentMemberKey | None = None
+
+    def __post_init__(self):
+        if (self.grant is None) == (self.member_key is None):
+            raise ValueError("A principal is a grant or a member key")
 
     @property
     def user(self):
-        return self.grant.user
+        return (self.grant or self.member_key).user
 
     @property
     def is_admin(self) -> bool:
-        return self.grant.is_admin
+        return self.grant is not None and self.grant.is_admin
+
+    @property
+    def expires_at(self):
+        return (self.grant or self.member_key).expires_at
 
 
 Gate = Callable[[Principal], bool]
@@ -86,6 +102,8 @@ class PilotTool:
     definition: dict
     gate: Gate
     run: Callable  # (principal, args, meta) -> (output, error)
+    # Check argument types, enums and ranges against the schema before run.
+    validate: bool = False
 
     def __post_init__(self):
         if not callable(self.gate):
@@ -104,6 +122,11 @@ def admin_only(principal: Principal) -> bool:
     """A sign-in with the admin scope. `oauth.grant_problem` has already
     checked, on this request, the admin feature, switch and address."""
     return principal.is_admin
+
+
+def mcp_member(principal: Principal) -> bool:
+    """A member who may use the agent MCP right now (the feature)."""
+    return can_use_feature(principal.user, oauth.USE_FEATURE)
 
 
 def alliance_executor(principal: Principal) -> bool:
@@ -133,8 +156,12 @@ def _whoami(principal: Principal, args: dict, meta: dict):
     return {
         "username": user.username,
         "characters": characters,
-        "scopes": sorted(principal.grant.scopes),
-        "signed_in_until": principal.grant.expires_at.isoformat(),
+        "scopes": sorted(
+            principal.grant.scopes if principal.grant else {"pilot"}
+        ),
+        "signed_in_until": (
+            principal.expires_at.isoformat() if principal.expires_at else None
+        ),
     }, ""
 
 
@@ -160,12 +187,20 @@ def _local_tool(name, description, properties, required, gate, handler):
             return handler(principal, args, meta)
         except Refused:
             raise
+        except industry_tools.CharacterRefused as e:
+            raise Refused(str(e)) from e
         except Exception:  # pylint: disable=broad-except
             # unexpected: reach Sentry, answer the agent with a tool error
             logger.exception("Pilot tool %s failed", name)
             return None, "Internal error"
 
-    return PilotTool(name=name, definition=definition, gate=gate, run=run)
+    return PilotTool(
+        name=name,
+        definition=definition,
+        gate=gate,
+        run=run,
+        validate=True,
+    )
 
 
 def _corporation_tool(handler, *, executor_sees_all: bool):
@@ -253,21 +288,45 @@ PILOT_TOOLS = [
             corp_tools.application_tasks, executor_sees_all=False
         ),
     ),
+    *(
+        _local_tool(
+            name,
+            description,
+            properties,
+            required,
+            mcp_member,
+            lambda principal, args, meta, _run=handler: _run(
+                principal.user, args
+            ),
+        )
+        for name, description, properties, required, handler in (
+            industry_tools.TOOL_SPECS
+        )
+    ),
 ]
 
 
 # Admin tools: the existing servers' tools, under the sign-in's key ---------
 
 
+def _admin_key(principal: Principal) -> AgentKey:
+    """The key an admin sign-in's tools run under. A member key has no
+    grant and so never gets one (and never matches a key without a grant)."""
+    if principal.grant is None or not principal.is_admin:
+        raise Refused("No admin key for this sign-in")
+    key = AgentKey.objects.filter(
+        grant=principal.grant, revoked_at=None
+    ).first()
+    if key is None or not key.is_active:
+        raise Refused("No admin key for this sign-in")
+    return key
+
+
 def _admin_tool(server: Server, tool, enabled: Callable[[], bool]):
     def run(principal, args, meta):
         if not enabled():
             return None, "This tool set is switched off"
-        key = AgentKey.objects.filter(
-            grant=principal.grant, revoked_at=None
-        ).first()
-        if key is None or not key.is_active:
-            raise Refused("No admin key for this sign-in")
+        key = _admin_key(principal)
         return server.run(tool, args, key, meta)
 
     return PilotTool(
@@ -285,11 +344,7 @@ def _media_admin_tool(tool):
     def run(principal, args, meta):
         if not AgentMediaSettings.get().enabled:
             return None, "This tool set is switched off"
-        key = AgentKey.objects.filter(
-            grant=principal.grant, revoked_at=None
-        ).first()
-        if key is None or not key.is_active:
-            raise Refused("No admin key for this sign-in")
+        key = _admin_key(principal)
         return media_tools.run(tool, args, key, meta, user=principal.user)
 
     return PilotTool(
@@ -317,6 +372,7 @@ ADMIN_TOOLS = [
 ]
 
 ALL_TOOLS: dict[str, PilotTool] = {}
+ADMIN_TOOLS_NAMES = frozenset(t.name for t in ADMIN_TOOLS)
 for _tool in [*PILOT_TOOLS, *ADMIN_TOOLS]:
     if _tool.name in ALL_TOOLS:
         raise ValueError(f"Two pilot tools are called {_tool.name}")
@@ -353,6 +409,37 @@ def _arguments_problem(tool: PilotTool, args) -> str:
     missing = [r for r in schema.get("required", []) if r not in args]
     if missing:
         return f"Missing arguments: {', '.join(missing)}"
+    if tool.validate:
+        for name, value in args.items():
+            problem = _value_problem(name, value, schema["properties"][name])
+            if problem:
+                return problem
+    return ""
+
+
+def _value_problem(name: str, value, spec: dict) -> str:
+    """Why this value doesn't fit its schema (simple types only), or ""."""
+    kind = spec.get("type")
+    ok = {
+        "integer": isinstance(value, int) and not isinstance(value, bool),
+        "number": isinstance(value, (int, float))
+        and not isinstance(value, bool),
+        "string": isinstance(value, str),
+        "boolean": isinstance(value, bool),
+    }.get(kind, False)
+    if not ok:
+        return f"{name} must be of type {kind}"
+    if "enum" in spec and value not in spec["enum"]:
+        return f"{name} must be one of {', '.join(spec['enum'])}"
+    if isinstance(value, str) and len(value) > spec.get("maxLength", 10**9):
+        return f"{name} is too long"
+    if kind in ("integer", "number"):
+        if not math.isfinite(value):
+            return f"{name} must be a finite number"
+        if "minimum" in spec and value < spec["minimum"]:
+            return f"{name} must be at least {spec['minimum']}"
+        if "maximum" in spec and value > spec["maximum"]:
+            return f"{name} must be at most {spec['maximum']}"
     return ""
 
 
@@ -400,6 +487,7 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
         AgentPilotCall.objects.create(
             user=principal.user,
             grant=principal.grant,
+            member_key=principal.member_key,
             tool=name[:64],
             arguments=args if isinstance(args, dict) else {"_": str(args)},
             ok=ok,
@@ -440,29 +528,43 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
 def _rate_limited(principal: Principal) -> str:
     settings = AgentPilotSettings.get()
     now = timezone.now()
-    calls = AgentPilotCall.objects.filter(user=principal.user, refused=False)
-    if (
-        calls.filter(created_at__gte=now - timedelta(minutes=1)).count()
-        >= settings.calls_per_minute
-    ):
-        return "Rate limit: too many calls this minute"
-    if (
-        calls.filter(created_at__gte=now - timedelta(days=1)).count()
-        >= settings.calls_per_day
-    ):
-        return "Rate limit: too many calls today"
+    # Per pilot (all their sign-ins and keys together), and for a key also
+    # per key: a runaway client can't use the pilot's whole allowance.
+    scopes = [AgentPilotCall.objects.filter(user=principal.user)]
+    if principal.member_key is not None:
+        scopes.append(
+            AgentPilotCall.objects.filter(member_key=principal.member_key)
+        )
+    for calls in scopes:
+        calls = calls.filter(refused=False)
+        if (
+            calls.filter(created_at__gte=now - timedelta(minutes=1)).count()
+            >= settings.calls_per_minute
+        ):
+            return "Rate limit: too many calls this minute"
+        if (
+            calls.filter(created_at__gte=now - timedelta(days=1)).count()
+            >= settings.calls_per_day
+        ):
+            return "Rate limit: too many calls today"
     return ""
 
 
 def _revoke_if_probing(principal: Principal) -> None:
     settings = AgentPilotSettings.get()
+    source = (
+        {"grant": principal.grant}
+        if principal.grant is not None
+        else {"member_key": principal.member_key}
+    )
     refusals = AgentPilotCall.objects.filter(
-        grant=principal.grant,
         refused=True,
         created_at__gte=timezone.now() - REFUSAL_WINDOW,
+        **source,
     ).count()
     if refusals >= settings.refusals_to_revoke:
-        oauth.revoke_grant(
-            principal.grant,
-            f"{refusals} refused calls in {REFUSAL_WINDOW}",
-        )
+        reason = f"{refusals} refused calls in {REFUSAL_WINDOW}"
+        if principal.grant is not None:
+            oauth.revoke_grant(principal.grant, reason)
+        else:
+            member_keys.revoke_key(principal.member_key, reason)
