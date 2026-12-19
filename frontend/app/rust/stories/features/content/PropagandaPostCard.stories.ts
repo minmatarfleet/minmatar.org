@@ -1,4 +1,4 @@
-import { expect, within, waitFor } from 'storybook/test'
+import { expect, within, waitFor, userEvent, screen } from 'storybook/test'
 import PropagandaPostCard from '@components/blocks/PropagandaPostCard.astro'
 import { post_metropolis, post_group, post_alliance, posts_by_state, EDITOR_ID } from '../../../fixtures/features/content'
 
@@ -27,6 +27,15 @@ export default {
         zoomable: { control: 'boolean', description: 'Click the picture to zoom it instead of following the card link.' },
     },
     args: { post: post_metropolis, is_editing: false },
+}
+
+/** Opens the card's Actions menu (one menu for every post action, #3226) and returns its list. */
+async function open_actions(canvasElement: HTMLElement) {
+    const trigger = within(canvasElement).getByRole('button', { name: /^Actions: / })
+    await userEvent.click(trigger)
+    const list = await screen.findByRole('navigation', { name: 'Actions' })
+    await waitFor(() => expect(list).toBeVisible())
+    return within(list)
 }
 
 export const PublicCard = {
@@ -60,10 +69,13 @@ export const AlliancePost = {
 export const EditingOwnDraft = {
     args: { post: draft, is_editing: true, editor_id: EDITOR_ID },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const canvas = within(canvasElement)
         await expect(canvasElement.querySelector('#post-tag-1601')).not.toBeNull()
-        // The post actions sit in the card's hover-revealed actions (opacity 0 until hover), so they are only in the DOM here.
-        await expect(canvas.getByRole('button', { name: 'Publish' })).toBeInTheDocument()
+        // The post actions are one Actions menu in the card's top-right actions.
+        const menu = await open_actions(canvasElement)
+        await expect(menu.getByRole('button', { name: 'Publish' })).toBeVisible()
+        await expect(menu.getByRole('link', { name: 'Edit' })).toBeVisible()
+        await expect(menu.getByRole('button', { name: 'Trash post' })).toBeVisible()
+        await userEvent.keyboard('{Escape}')
         // The editor view leaves the whole-card link out so the actions stay clickable.
         await expect(canvasElement.querySelector('.propaganda-post-card__hitbox')).toBeNull()
     },
@@ -72,9 +84,11 @@ export const EditingOwnDraft = {
 export const EditingPublished = {
     args: { post: published, is_editing: true, editor_id: EDITOR_ID },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.queryByRole('button', { name: 'Publish' })).toBeNull()
         await expect(canvasElement.querySelector('#post-tag-1600')).not.toBeNull()
+        const menu = await open_actions(canvasElement)
+        await expect(menu.queryByRole('button', { name: 'Publish' })).toBeNull()
+        await expect(menu.getByRole('button', { name: 'Convert to draft' })).toBeVisible()
+        await userEvent.keyboard('{Escape}')
     },
 }
 
@@ -82,8 +96,11 @@ export const EditingTrashed = {
     args: { post: trashed, is_editing: true, editor_id: EDITOR_ID },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         await expect(canvasElement.querySelector('[data-desature="mild"]')).not.toBeNull()
-        // Hover-revealed post actions, as above: in the DOM, not visible until hover.
-        await expect(within(canvasElement).getByRole('button', { name: 'Publish' })).toBeInTheDocument()
+        const menu = await open_actions(canvasElement)
+        await expect(menu.getByRole('button', { name: 'Publish' })).toBeVisible()
+        await expect(menu.getByRole('button', { name: 'Remove post' })).toBeVisible()
+        await expect(menu.queryByRole('link', { name: 'Edit' })).toBeNull()
+        await userEvent.keyboard('{Escape}')
     },
 }
 

@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from eveonline.helpers.db_sync import BULK_CREATE_BATCH, retry_on_deadlock
 from feed.helpers.amarr_fleet_pings import maybe_notify_amarr_fleet
 from feed.models import (
     FeedEvent,
@@ -240,25 +241,45 @@ def _sync_killmail_links(event: FeedEvent, killmail_ids: list[int]) -> None:
             "feed_killmail_id", flat=True
         )
     )
-    killmails = FeedKillmail.objects.filter(killmail_id__in=killmail_ids)
-    to_create = [
-        FeedEventKillmailLink(feed_event=event, feed_killmail=km)
-        for km in killmails
-        if km.id not in existing
-    ]
-    if to_create:
-        FeedEventKillmailLink.objects.bulk_create(
-            to_create, ignore_conflicts=True
-        )
+    # Id order, so writers that overlap (rollups, the hourly FW contested
+    # poll, fight backfills) take the unique-index gap locks in the same order.
+    killmail_pks = (
+        FeedKillmail.objects.filter(killmail_id__in=killmail_ids)
+        .order_by("id")
+        .values_list("id", flat=True)
+    )
+    _insert_links(
+        FeedEventKillmailLink,
+        [
+            FeedEventKillmailLink(feed_event=event, feed_killmail_id=pk)
+            for pk in killmail_pks
+            if pk not in existing
+        ],
+    )
 
 
 def _sync_fleet_links(event: FeedEvent, fleet_instance_ids: list[int]) -> None:
     if not fleet_instance_ids:
         return
-    FeedEventFleetLink.objects.bulk_create(
+    _insert_links(
+        FeedEventFleetLink,
         [
             FeedEventFleetLink(feed_event=event, fleet_instance_id=instance_id)
-            for instance_id in fleet_instance_ids
+            for instance_id in sorted(set(fleet_instance_ids))
         ],
-        ignore_conflicts=True,
     )
+
+
+def _insert_links(model, rows: list) -> None:
+    """INSERT IGNORE the rows in batches, re-running a batch that deadlocks.
+
+    Each batch is one autocommit statement, and an existing link is skipped,
+    so a re-run is safe.
+    """
+    for offset in range(0, len(rows), BULK_CREATE_BATCH):
+        batch = rows[offset : offset + BULK_CREATE_BATCH]
+        retry_on_deadlock(
+            lambda batch=batch: model.objects.bulk_create(
+                batch, ignore_conflicts=True
+            )
+        )

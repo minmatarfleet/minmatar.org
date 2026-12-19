@@ -30,6 +30,7 @@ The routine upkeep of the production host and the Compose stack: what runs on it
 - Pending reboots: if `/var/run/reboot-required` exists, plan a reboot (below).
 - Pending non-security packages: `apt list --upgradable`. Docker's packages are held and upgraded on their own (below).
 - Disk health: the RAID is clean and `smartd` reports no new media errors.
+- Security headers: `curl -sI https://my.minmatar.org` still shows Strict-Transport-Security, X-Content-Type-Options, X-Frame-Options and Referrer-Policy, and `Server: nginx` with no version (`proxy/reverse_proxy.conf` lists what each site sends). HSTS started at one day on 19 December 2026; raise it to a year (`max-age=31536000`) once a week has passed without problems.
 - Leftovers: disabled nginx sites, unused volumes and old env backups from retired services are removed (with the IT owner's go-ahead, since removal can't be undone).
 
 ### Quarterly

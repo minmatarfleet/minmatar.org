@@ -74,7 +74,7 @@ Install these before the quickstart. Versions match CI and `backend/Pipfile` unl
 
 | Requirement | Version | Install |
 | --- | --- | --- |
-| Python | 3.10 | [asdf](https://asdf-vm.com/guide/getting-started.html) / [mise](https://mise.jdx.dev/getting-started.html) (see [Toolchain versions](#toolchain-versions)), [pyenv](https://github.com/pyenv/pyenv#installation), or [python.org](https://www.python.org/downloads/) |
+| Python | 3.12 | [asdf](https://asdf-vm.com/guide/getting-started.html) / [mise](https://mise.jdx.dev/getting-started.html) (see [Toolchain versions](#toolchain-versions)), [pyenv](https://github.com/pyenv/pyenv#installation), or [python.org](https://www.python.org/downloads/) |
 | Node.js | 22 LTS | [asdf](https://asdf-vm.com/guide/getting-started.html) / [mise](https://mise.jdx.dev/getting-started.html) (see [Toolchain versions](#toolchain-versions)), [nvm](https://github.com/nvm-sh/nvm#installing-and-updating), or [nodejs.org](https://nodejs.org/) |
 | Docker | current | [Get Docker](https://docs.docker.com/get-docker/) (includes Compose on Mac/Windows; [Linux Compose install](https://docs.docker.com/compose/install/linux/) if needed) |
 | Pipenv | latest | [pipenv installation](https://pipenv.pypa.io/en/latest/installation.html) |

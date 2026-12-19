@@ -200,3 +200,28 @@ class FakeLoginEndpointsTestCase(TestCase):
             )
         self.assertEqual(302, response.status_code)
         self.assertTrue(response.url.startswith(f"{self.redirect}?token="))
+
+
+class SecureCookiesTestCase(SimpleTestCase):
+    """Session and CSRF cookies are HTTPS-only whenever DEBUG is off."""
+
+    def _cookie_flags(self, environ):
+        # reload() keeps attributes an earlier load set, so start clean.
+        for name in ("SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE"):
+            if hasattr(settings_env, name):
+                delattr(settings_env, name)
+        with patch.dict(os.environ, environ, clear=True):
+            module = importlib.reload(settings_env)
+            flags = (
+                getattr(module, "SESSION_COOKIE_SECURE", False),
+                getattr(module, "CSRF_COOKIE_SECURE", False),
+            )
+        importlib.reload(settings_env)
+        return flags
+
+    def test_cookies_are_secure_without_debug(self):
+        for environ in ({}, {"DEBUG": "False"}):
+            self.assertEqual((True, True), self._cookie_flags(environ))
+
+    def test_cookies_stay_plain_for_local_debug(self):
+        self.assertEqual((False, False), self._cookie_flags({"DEBUG": "True"}))

@@ -16,20 +16,26 @@ const hx_id = `post-actions-${post.post_id}`
 
 const POST_ACTIONS_PARTIAL_URL = `${translatePath('/partials/post_actions_component/')}`
 
-import FlexInline from '@components/compositions/FlexInline.astro';
-
-import Button from '@components/blocks/Button.astro';
-
-import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
+import ActionMenu from '@components/blocks/ActionMenu.astro';
+import ActionMenuItem from '@components/blocks/ActionMenuItem.astro';
 ---
 
-<FlexInline id={hx_id} gap='var(--space-2xs)' justification='flex-end'>
+<ActionMenu
+    id={hx_id}
+    class="[ post-actions ]"
+    variant="button"
+    color="transparent"
+    size="sm"
+    trigger_label={`${t('actions')}: ${post.title}`}
+>
+    {post.state !== 'trash' &&
+        <ActionMenuItem href={translatePath(`/posts/${post.post_id}`)}>
+            {t('edit')}
+        </ActionMenuItem>
+    }
     {(post.state === 'draft' || post.state === 'trash') &&
-        <Button
-            type="button"
-            size='sm'
-            color='green'
-            narrow={true}
+        <ActionMenuItem
+            variant="success"
             x-data={`{
                 show_publish_post_confirm() {
                     show_confirm_dialog({
@@ -46,16 +52,13 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
                     })
                 }
             }`}
-            x-on:click="show_publish_post_confirm"
+            x-on:click="close(); show_publish_post_confirm()"
         >
             {t('publish')}
-        </Button>
+        </ActionMenuItem>
     }
     {(post.state === 'published' || post.state === 'trash') &&
-        <Button
-            type="button"
-            size='sm'
-            narrow={true}
+        <ActionMenuItem
             x-data={`{
                 show_unpublish_post_confirm() {
                     show_confirm_dialog({
@@ -72,26 +75,14 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
                     })
                 }
             }`}
-            x-on:click="show_unpublish_post_confirm"
+            x-on:click="close(); show_unpublish_post_confirm()"
         >
-            {t('draft')}
-        </Button>
+            {t('unpublish_post_dialog_title')}
+        </ActionMenuItem>
     }
     {post.state !== 'trash' &&
-        <Button
-            type="button"
-            size='sm'
-            narrow={true}
-            href={translatePath(`/posts/${post.post_id}`)}
-        >
-            {t('edit')}
-        </Button>
-        <Button
-            type="button"
-            size='sm'
-            narrow={true}
-            outline={true}
-            aria-label={t('trash_post_dialog_title')}
+        <ActionMenuItem
+            variant="danger"
             x-data={`{
                 show_trash_post_confirm() {
                     show_destructive_confirm({
@@ -108,18 +99,14 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
                     })
                 }
             }`}
-            x-on:click="show_trash_post_confirm"
+            x-on:click="close(); show_trash_post_confirm()"
         >
-            <TrashIcon slot="icon" />
-        </Button>
+            {t('trash_post_dialog_title')}
+        </ActionMenuItem>
     }
     {post.state === 'trash' &&
-        <Button
-            type="button"
-            size='sm'
-            narrow={true}
-            outline={true}
-            aria-label={t('remove_post_dialog_title')}
+        <ActionMenuItem
+            variant="danger"
             x-data={`{
                 show_remove_post_confirm() {
                     show_destructive_confirm({
@@ -136,9 +123,9 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
                     })
                 }
             }`}
-            x-on:click="show_remove_post_confirm"
+            x-on:click="close(); show_remove_post_confirm()"
         >
-            <TrashIcon slot="icon" />
-        </Button>
+            {t('remove_post_dialog_title')}
+        </ActionMenuItem>
     }
-</FlexInline>
+</ActionMenu>

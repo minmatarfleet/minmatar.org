@@ -4,7 +4,7 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-django = "~=5.2.16"
+django = "~=5.2.20"
 uvicorn = "*"
 celery = "*"
 mysqlclient = ">=2.2.1,<3"
@@ -22,7 +22,7 @@ django-ninja = "*"
 pyjwt = "*"
 whitenoise = "*"
 gunicorn = "*"
-sentry-sdk = {extras = ["django","celery"], version = "*"}
+sentry-sdk = {extras = ["django","celery"], version = "~=2.66"}
 gitpython = "*"
 upsidedown = "*"
 factory-boy = "*"
@@ -49,5 +49,4 @@ factory-boy = "*"
 pytest-django = "*"
 
 [requires]
-python_version = "3.10"
-python_full_version = "3.10.12"
+python_version = "3.12"

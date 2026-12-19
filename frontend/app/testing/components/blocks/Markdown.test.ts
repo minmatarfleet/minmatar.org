@@ -1,5 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import Markdown from '@components/blocks/Markdown.astro'
 import { EXTERNAL_LINK_X_DATA, EXTERNAL_LINK_X_ON_CLICK } from '@helpers/marked'
@@ -63,5 +63,37 @@ describe('Markdown', () => {
 
         expect(link?.getAttribute('x-data')).toBe(EXTERNAL_LINK_X_DATA)
         expect(link?.getAttribute('x-on:click.prevent')).toBe(EXTERNAL_LINK_X_ON_CLICK)
+    })
+})
+
+// The disclaimer finds the alert dialog on <body> when clicked, so a page without one (or a link
+// Alpine initialised outside <body>'s scope) opens the link instead of throwing
+// "show_alert_dialog is not defined" (#3594).
+describe("the off-site link's disclaimer", () => {
+    function link_data(body_data: Record<string, unknown> | undefined) {
+        const open = vi.fn()
+        const data = new Function('$persist', 'Alpine', 'window', `return (${EXTERNAL_LINK_X_DATA})`)(
+            (value: unknown) => value,
+            { $data: () => body_data },
+            { open },
+        )
+        return { data, open }
+    }
+
+    test('opens the link when the page has no alert dialog', () => {
+        const { data, open } = link_data({ ui_scaling: 100 })
+        data.show_external_link_disclaimer('https://zkillboard.com/')
+        expect(open).toHaveBeenCalledWith('https://zkillboard.com/', '_blank')
+    })
+
+    test('asks first when it has one, and opens only once accepted', async () => {
+        const show_alert_dialog = vi.fn(async () => true)
+        const { data, open } = link_data({ show_alert_dialog })
+
+        data.show_external_link_disclaimer('https://zkillboard.com/')
+        expect(show_alert_dialog).toHaveBeenCalledWith(expect.objectContaining({ partial: '/partials/external_link_disclaimer_dialog/' }))
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(open).toHaveBeenCalledWith('https://zkillboard.com/', '_blank')
     })
 })
