@@ -6,6 +6,7 @@ import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
 import { remove_subscription } from '@helpers/api.minmatar.org/notifications'
 import { login_url, status_page_rewrite } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { client_ip } from '@helpers/forwarded_for'
 import { is_cross_site_write } from '@helpers/same_origin'
 import {
     api_timing_enabled,
@@ -33,11 +34,8 @@ function should_rewrite_login_redirect(request: Request, response: Response): bo
 const handle_request = async ({ locals, cookies, request, rewrite }, next) => {
     const { t, translatePath } = i18n(new URL(request.url))
 
-    locals.clientIP =
-        request.headers.get("x-forwarded-for") ||
-        request.headers.get("cf-connecting-ip") ||
-        request.headers.get("remote-addr") ||
-        ''
+    // One address: the hop our own proxy appended, never the whole header a visitor can write into.
+    locals.clientIP = client_ip(request)
 
     const { auth_token } = get_request_user({ cookies, locals })
 

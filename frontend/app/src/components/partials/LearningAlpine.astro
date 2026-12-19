@@ -251,6 +251,8 @@
                 this.percent = Math.round((100 * done) / total)
             },
             async openLearning(url) {
+                // Only http(s) links and site paths open; anything else (javascript:, data:) is ignored.
+                if (!/^(https?:\/\/|\/(?![\/\\]))/i.test(String(url || '').trim())) return
                 const local = this.localApi()
                 const openUrl = (target) => {
                     window.open(target, '_blank', 'noopener,noreferrer')

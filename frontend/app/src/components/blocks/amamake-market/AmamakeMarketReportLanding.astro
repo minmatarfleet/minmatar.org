@@ -1,4 +1,5 @@
 ---
+import { json_for_script } from '@helpers/json_script'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -59,7 +60,7 @@ const structured_data = build_amamake_market_json_ld({
         confirm_dialog: true,
     }}
 >
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(structured_data)} />
+    <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
     <PageLanding
         wide={true}

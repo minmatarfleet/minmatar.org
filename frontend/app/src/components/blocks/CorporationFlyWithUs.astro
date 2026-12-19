@@ -32,6 +32,7 @@ const acceptance_days = corporation.application_process?.acceptance_days
 // Opens the header's apply dialog. When that button is disabled, or before
 // Alpine loads, the link scrolls up to it so the reason is in view.
 const open_header_apply = `const target = document.querySelector('#${CORPORATION_APPLY_ID} button:not([disabled])'); if (target) { $event.preventDefault(); target.click() }`
+import { safe_href } from '@helpers/safe_html'
 ---
 
 {apply_href &&
@@ -73,8 +74,8 @@ const open_header_apply = `const target = document.querySelector('#${CORPORATION
                 <Button variant="primary" href={`#${CORPORATION_APPLY_ID}`} x-on:click={open_header_apply}>
                     {t('corporations.about.apply_to').replace('~NAME', corporation.corporation_name)}
                 </Button>
-                {corporation.discord_invite_url &&
-                    <Button href={corporation.discord_invite_url} external={true} new_tab={true} color="transparent">
+                {safe_href(corporation.discord_invite_url) &&
+                    <Button href={safe_href(corporation.discord_invite_url) as string} external={true} new_tab={true} color="transparent">
                         {t('corporations.about.ask_discord')}
                     </Button>
                 }

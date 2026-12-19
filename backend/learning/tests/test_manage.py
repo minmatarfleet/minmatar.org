@@ -114,6 +114,40 @@ class LearningManageTestCase(TestCase):
         dup = self._post("guides", {"slug": "a", "title": "A", "url": "/a"})
         self.assertEqual(dup.status_code, 400)
 
+    def test_guide_url_must_be_a_link_or_site_path(self):
+        self._join()
+        for url in (
+            "javascript:alert(1)",
+            "data:text/html,x",
+            "//evil.example/x",
+            "ftp://x.example/a",
+        ):
+            with self.subTest(url=url):
+                bad = self._post(
+                    "guides", {"slug": "a", "title": "A", "url": url}
+                )
+                self.assertEqual(bad.status_code, 400)
+        self.assertFalse(Learning.objects.filter(slug="a").exists())
+        bad_thumb = self._post(
+            "guides",
+            {
+                "slug": "a",
+                "title": "A",
+                "url": "/a",
+                "thumbnail_url": "javascript:alert(1)",
+            },
+        )
+        self.assertEqual(bad_thumb.status_code, 400)
+        ok = self._post(
+            "guides", {"slug": "b", "title": "B", "url": "https://x.example/b"}
+        )
+        self.assertEqual(ok.status_code, 200)
+        bad_put = self._put(
+            "guides/b",
+            {"slug": "b", "title": "B", "url": "javascript:alert(1)"},
+        )
+        self.assertEqual(bad_put.status_code, 400)
+
     def test_certificate_orders_guides(self):
         self._join()
         for slug in ("one", "two"):

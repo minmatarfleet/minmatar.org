@@ -15,6 +15,10 @@ import {
  * javascript: links, and no Alpine attributes except the constant ones the
  * site's own link renderer adds to off-site links.
  */
+// A YouTube video id is exactly 11 URL-safe characters; the embed builds its iframe URL from it.
+export const YOUTUBE_VIDEO_ID = /^[A-Za-z0-9_-]{11}$/
+const POSTER_QUALITIES = new Set(['default', 'mqdefault', 'hqdefault', 'sddefault', 'maxresdefault'])
+
 const OPTIONS: sanitize.IOptions = {
     allowedTags: [
         ...sanitize.defaults.allowedTags,
@@ -26,7 +30,8 @@ const OPTIONS: sanitize.IOptions = {
     allowedAttributes: {
         a: ['href', 'name', 'target', 'title', 'rel', 'x-data', 'x-on:click.prevent'],
         img: ['src', 'alt', 'title', 'width', 'height', 'loading', 'class', 'data-zoomable'],
-        'lite-youtube': ['videoid', 'posterquality', 'autoload', 'title', 'params', 'playlabel'],
+        // No `params`, `title` or `playlabel`: the element writes them into markup it builds itself.
+        'lite-youtube': ['videoid', 'posterquality', 'autoload'],
         iframe: ['src', 'width', 'height', 'title', 'allow', 'allowfullscreen', 'frameborder', 'scrolling', 'sandbox'],
         code: ['class'],
         div: ['class'],
@@ -42,8 +47,17 @@ const OPTIONS: sanitize.IOptions = {
     allowedIframeHostnames: ['embed.reddit.com', 'www.youtube.com', 'www.youtube-nocookie.com'],
     allowIframeRelativeUrls: false,
     // An iframe whose host isn't allowed loses its src: drop it whole.
-    exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs.src,
+    exclusiveFilter: (frame) =>
+        (frame.tag === 'iframe' && !frame.attribs.src) ||
+        (frame.tag === 'lite-youtube' && !YOUTUBE_VIDEO_ID.test(frame.attribs.videoid ?? '')),
     transformTags: {
+        'lite-youtube': (tag_name, attribs) => ({
+            tagName: tag_name,
+            attribs: {
+                ...attribs,
+                ...(attribs.posterquality && !POSTER_QUALITIES.has(attribs.posterquality) ? { posterquality: 'hqdefault' } : {}),
+            },
+        }),
         a: (tag_name, attribs) => {
             const kept = { ...attribs }
             if (kept['x-data'] !== EXTERNAL_LINK_X_DATA) delete kept['x-data']

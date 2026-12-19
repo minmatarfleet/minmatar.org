@@ -307,7 +307,7 @@ const page_title = post?.title ?? t('new_post')
                         </Flexblock>
 
                         {error_fetching_post_tags !== false ?
-                            <span set:html={error_fetching_post_tags}></span> :
+                            <span>{error_fetching_post_tags}</span> :
                             <fieldset class="[ post-editor-field ]">
                                 <legend>{t('post_tags')}</legend>
                                 <FlexInline>

@@ -1,4 +1,5 @@
 ---
+import { safe_href } from '@helpers/safe_html'
 import { i18n } from '@helpers/i18n'
 const { t, lang } = i18n(Astro.url)
 
@@ -52,9 +53,9 @@ const meta = [
         {meta.map((item) => <small class="meta-item">{item}</small>)}
     </Fragment>
     <Fragment slot="actions">
-        {corporation.discord_invite_url &&
+        {safe_href(corporation.discord_invite_url) &&
             <Button
-                href={corporation.discord_invite_url}
+                href={safe_href(corporation.discord_invite_url) as string}
                 external={true}
                 new_tab={true}
                 color="transparent"

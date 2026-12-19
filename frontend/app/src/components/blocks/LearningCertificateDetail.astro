@@ -4,6 +4,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { LearningCertificate } from '@dtypes/api.minmatar.org'
+import { safe_href } from '@helpers/safe_html'
 import { getLearningCoverImage, isExternalLearningUrl } from '@helpers/learning'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -63,7 +64,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         <Flexblock gap="var(--space-xs)">
             {certificate.learnings.map((learning) => {
                 const external = isExternalLearningUrl(learning.url)
-                const href = learning.url
+                // A guide's address is typed by a pilot: only http(s) links and site paths become a link.
+                const href = safe_href(learning.url)
                 const cover = getLearningCoverImage(learning.slug)
                 const mentor_class = learning.content_kind === 'mentor_class'
                 return (
@@ -97,10 +99,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 <div class="[ learning-card__actions ]">
                                     {/* No href: avoid <a target=_blank> racing Alpine tip modal */}
                                     {mentor_class ?
-                                        <Button class="[ learning-card__open ]" size="sm" href={translatePath(href)}>
+                                        <Button class="[ learning-card__open ]" size="sm" href={translatePath(href ?? '/')}>
                                             {t('mentors.request_class')}
                                         </Button>
-                                        :
+                                        : href &&
                                         <Button
                                             class="[ learning-card__open ]"
                                             size="sm"

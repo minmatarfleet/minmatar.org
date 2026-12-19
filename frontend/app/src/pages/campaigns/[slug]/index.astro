@@ -1,4 +1,5 @@
 ---
+import { CAMPAIGN_INCLUDE_COOKIE, include_was_chosen } from '@helpers/campaign_include'
 import { i18n } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
@@ -69,10 +70,15 @@ const token_error_message = token_error === 'wrong_character' || token_error ===
 // with its id; including it now finishes the "Add to campaign" click.
 const include_id = parseInt(Astro.url.searchParams.get('include') ?? '')
 if (user && Number.isFinite(include_id) && include_id > 0) {
-    try {
-        await include_campaign_character(slug, auth_token as string, include_id)
-    } catch (error) {
-        console.log(`Could not include character ${include_id}: ${error.message}`)
+    // Only a click on "Add to campaign" leaves the cookie; a bare link changes nothing.
+    const include_chosen = include_was_chosen(Astro.cookies.get(CAMPAIGN_INCLUDE_COOKIE)?.value, include_id)
+    Astro.cookies.delete(CAMPAIGN_INCLUDE_COOKIE, { path: '/' })
+    if (include_chosen) {
+        try {
+            await include_campaign_character(slug, auth_token as string, include_id)
+        } catch (error) {
+            console.log(`Could not include character ${include_id}: ${error.message}`)
+        }
     }
     const error_query = token_error ? `?error=${encodeURIComponent(token_error)}` : ''
     return Astro.redirect(`${translatePath(`/campaigns/${slug}/`)}${error_query}#you`)

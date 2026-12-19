@@ -60,12 +60,16 @@ const GATE_SOURCES: GateSource[] = ['legacy', 'shadow', 'features']
 export function gate_context_from(user: User | false, gates: UserGates | null): GateContext {
     if (!user) return ANONYMOUS_GATES
 
+    // The token is decoded here without checking its signature; only the API's answer proves it is real.
+    // Without that answer (a rejected or failed call) the JWT's own claims grant nothing.
+    if (!gates) return { ...ANONYMOUS_GATES, user_id: user.user_id ?? null }
+
     return {
         user_id: user.user_id ?? null,
         features: gates?.features ?? [],
         legacy_permissions: gates?.legacy?.permissions ?? [],
         is_superuser: Boolean(user.is_superuser),
-        gate_source: GATE_SOURCES.includes(gates?.gate_source as GateSource) ? gates?.gate_source as GateSource : 'legacy',
+        gate_source: GATE_SOURCES.includes(gates.gate_source as GateSource) ? gates.gate_source as GateSource : 'legacy',
         led_corporations: gates?.led_corporations ?? [],
         reported: new Set(),
     }
@@ -126,8 +130,7 @@ async function load_gates(astro: AstroLike): Promise<GateContext> {
     try {
         gates = await cached_user_gates(auth_token)
     } catch (error) {
-        // Same as the old profile fetch failing: no permissions, superuser
-        // claim still honoured by legacy expressions.
+        // The API did not vouch for this token: the gates stay closed.
         console.log(error)
     }
 

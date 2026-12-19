@@ -1,4 +1,5 @@
 ---
+import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -42,7 +43,7 @@ let alert: Alert | null = null
 if (Astro.cookies.has('buyback_contract_error')) {
     alert = {
         title: t('buyback_stocks.page_title'),
-        content: (Astro.cookies.get('buyback_contract_error')?.value as string),
+        content: escape_html(Astro.cookies.get('buyback_contract_error')?.value as string),
     }
     Astro.cookies.delete('buyback_contract_error', { path: '/' })
 }

@@ -345,7 +345,7 @@ const page_title = post?.title ?? t('new_post')
                             shrinkable-sibbling='first'
                         >
                             {error_fetching_post_tags !== false ?
-                                <span set:html={error_fetching_post_tags}></span> :
+                                <span>{error_fetching_post_tags}</span> :
                                 <FlexInline>
                                     <label>{t('post_tags')}:</label>
                                     {can(gates, 'posts.tags.manage') &&

@@ -327,14 +327,15 @@ describe('get_gates()', () => {
         expect(first.gate_source).toBe('shadow')
     })
 
-    it('keeps the superuser claim when the API call fails, like the old profile fetch', async () => {
+    it('ignores the superuser claim when the API call fails: the token is unproven', async () => {
         vi.mocked(get_user_gates).mockRejectedValue(new Error('down'))
+        vi.spyOn(console, 'log').mockImplementation(() => {})
         const ctx = await get_gates(astro(token({ user_id: 3, is_superuser: true })))
 
         expect(ctx.legacy_permissions).toEqual([])
         expect(ctx.gate_source).toBe('legacy')
-        expect(can(ctx, 'fleets.view')).toBe(true)
-        expect(can(ctx, 'moons.view#strict')).toBe(false)
+        expect(ctx.is_superuser).toBe(false)
+        expect(can(ctx, 'fleets.view')).toBe(false)
     })
 
     it('treats an unreadable token as signed out', async () => {
@@ -358,5 +359,22 @@ describe('get_gates()', () => {
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led }).led_corporations).toEqual(led)
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_corporations).toEqual([])
         expect(ANONYMOUS_GATES.led_corporations).toEqual([])
+    })
+
+    describe('a token the API did not vouch for', () => {
+        const forged = { user_id: 1, username: 'x', avatar: '', is_superuser: true, permissions: [] }
+
+        it('grants no superuser gate when the gates call failed', () => {
+            const ctx = gate_context_from(forged, null)
+            expect(ctx.is_superuser).toBe(false)
+            expect(can(ctx, 'fleets.create')).toBe(false)
+        })
+
+        it('does not pass a superuser gate when the gates call is rejected', async () => {
+            vi.mocked(get_user_gates).mockRejectedValueOnce(new Error('401'))
+            vi.spyOn(console, 'log').mockImplementation(() => {})
+            const ctx = await get_gates(astro(token({ user_id: 1, username: 'x', is_superuser: true })))
+            expect(can(ctx, 'fleets.create')).toBe(false)
+        })
     })
 })

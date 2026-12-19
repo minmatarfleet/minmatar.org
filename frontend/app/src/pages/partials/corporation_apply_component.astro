@@ -1,4 +1,5 @@
 ---
+import { safe_href } from '@helpers/safe_html'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 const { t, translatePath } = i18n(Astro.url)
@@ -96,7 +97,7 @@ const checked_line = mine && checks.length > 0
         : t('corporations.requirements.checked_characters').replace('COUNT', String(mine.characters))
     : null
 
-const ask_recruiter_href = corporation?.discord_invite_url || '#leadership'
+const ask_recruiter_href = safe_href(corporation?.discord_invite_url) || '#leadership'
 const open_header_apply = `const target = document.querySelector('#${CORPORATION_APPLY_ID} button:not([disabled])'); if (target) { $event.preventDefault(); target.click() }`
 
 const days_text = (key_known: UiKey, key_unknown: UiKey, days: number | null) => days
