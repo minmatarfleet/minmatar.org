@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_planner_invention_quote } from '@helpers/api.minmatar.org/industry'
+import { forwarded_for } from '@helpers/forwarded_for'
 import type { PlannerInvention } from '@dtypes/api.minmatar.org'
 import { format_isk, ISK_COMPACT_PRECISE, number_thousand_separator } from '@helpers/numbers'
 import { query_string } from '@helpers/string'
@@ -21,7 +22,7 @@ let fetching_error: Error | false = false
 try {
     if (!type_id)
         throw new Error('Invalid type id', { cause: 400 })
-    quote = await get_planner_invention_quote(type_id, { quantity, facility_key, decryptor, source_type_id })
+    quote = await get_planner_invention_quote(type_id, { quantity, facility_key, decryptor, source_type_id }, forwarded_for(Astro.request))
 } catch (error) {
     fetching_error = error as Error
 }

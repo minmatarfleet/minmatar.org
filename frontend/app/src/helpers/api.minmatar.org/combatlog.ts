@@ -32,7 +32,7 @@ export async function get_log_by_id(access_token:string, log_id:number) {
     })
 }
 
-export async function analize_log(combatlog:string | Uint8Array, gzipped:boolean = false, store_options?:CombatLogStoreOptions) {
+export async function analize_log(combatlog:string | Uint8Array, gzipped:boolean = false, store_options?:CombatLogStoreOptions, headers?:Record<string, string>) {
     let query = ''
     let token:string | undefined = undefined
 
@@ -61,6 +61,7 @@ export async function analize_log(combatlog:string | Uint8Array, gzipped:boolean
     return await api_request<CombatLog>(ENDPOINT, {
         method: 'POST',
         token: token,
+        headers,
         raw_body: body,
         content_type: gzipped ? 'application/gzip' : 'text/plain',
         error: 'Error analizing log',

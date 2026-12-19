@@ -176,7 +176,7 @@ type PlannerInventionQuoteParams = {
 }
 
 /** Cheapest way to invent a lot's copies at a freeport (same maths as the plan). */
-export async function get_planner_invention_quote(type_id: number, params: PlannerInventionQuoteParams) {
+export async function get_planner_invention_quote(type_id: number, params: PlannerInventionQuoteParams, headers?: Record<string, string>) {
     const ENDPOINT = `${API_ENDPOINT}/planner/invention/${type_id}/quote?${query_string({
         quantity: params.quantity,
         facility_key: params.facility_key,
@@ -185,6 +185,7 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     })}`
 
     return await api_request<PlannerInvention>(ENDPOINT, {
+        headers,
         error: 'Error fetching invention quote',
     })
 }

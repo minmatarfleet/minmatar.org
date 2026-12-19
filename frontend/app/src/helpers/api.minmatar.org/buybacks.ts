@@ -50,10 +50,12 @@ export async function get_buyback_ledger(params: {
     })
 }
 
-export async function post_buyback_appraisal(paste: string) {
+/** `headers` carries the visitor's address (`forwarded_for`) so the API's per-caller limit counts visitors. */
+export async function post_buyback_appraisal(paste: string, headers?: Record<string, string>) {
     return await api_request<BuybackAppraisal>(`${API_ENDPOINT}/appraise`, {
         method: 'POST',
         body: { paste },
+        headers,
         error: 'Error appraising buyback paste',
     })
 }
@@ -78,11 +80,13 @@ export async function post_buyback_stock_fill(
         character_id?: number | null
         facility_key?: string | null
         use_reprocessing_implants?: boolean
+        headers?: Record<string, string>
     } = {},
 ) {
     return await api_request<BuybackPurchaseFill>(`${API_ENDPOINT}/stock/fill`, {
         method: 'POST',
         token: options.access_token,
+        headers: options.headers,
         body: {
             paste,
             source: source ?? null,

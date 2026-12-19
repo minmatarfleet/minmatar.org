@@ -9,6 +9,7 @@ const { auth_token, user } = get_request_user(Astro)
 import { b64_to_Uint8Array } from '@helpers/string'
 
 import { fetch_combatlog_analysis } from '@helpers/fetching/combatlog'
+import { forwarded_for } from '@helpers/forwarded_for'
 import type { CombatLogAnalysis, Alert } from '@dtypes/layout_components'
 
 let combatlog_analysis_error:string | false = false
@@ -26,7 +27,7 @@ if (Astro.request.method === "POST") {
         auth_token && store ? await fetch_combatlog_analysis(gziped_combatlog, true, {
             access_token: auth_token,
             fleet_id: fleet_id
-        }) : await fetch_combatlog_analysis(gziped_combatlog, true)
+        }, forwarded_for(Astro.request)) : await fetch_combatlog_analysis(gziped_combatlog, true, undefined, forwarded_for(Astro.request))
     } catch (error) {
         combatlog_analysis_error = error.message
 

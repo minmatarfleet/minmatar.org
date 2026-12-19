@@ -14,8 +14,8 @@ import { get_item_id } from '@helpers/sde/items'
 
 const CAPSULE_TYPE_ID = 670
 
-export async function fetch_combatlog_analysis(combatlog:string | Uint8Array, gzipped:boolean, store_options?:CombatLogStoreOptions) {
-    const analysis = await analize_log(combatlog, gzipped, store_options)
+export async function fetch_combatlog_analysis(combatlog:string | Uint8Array, gzipped:boolean, store_options?:CombatLogStoreOptions, headers?:Record<string, string>) {
+    const analysis = await analize_log(combatlog, gzipped, store_options, headers)
     return process_analysis(analysis)
 }
 
