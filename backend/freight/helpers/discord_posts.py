@@ -41,7 +41,7 @@ from freight.helpers.contract_kind import (
     kind_context,
 )
 from freight.models import (
-    FREIGHT_CORPORATION_ID,
+    freight_corporation_id,
     FREIGHT_TRIBE_GROUP_CODE,
     FreightContract,
     FreightContractAnnouncement,
@@ -159,7 +159,7 @@ class _Lookups:
 
     def pilot(self, character_id):
         """(name, character_id) of the pilot's main, or (None, id)."""
-        if character_id == FREIGHT_CORPORATION_ID:
+        if character_id == freight_corporation_id():
             return "the freight corp", None
         shown = display_character(self.characters.get(character_id))
         if shown is None:

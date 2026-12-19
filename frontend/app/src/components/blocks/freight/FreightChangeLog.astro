@@ -1,0 +1,91 @@
+---
+/**
+ * The Change log section: who changed a route or a setting, when, and the
+ * field's value before and after, newest first. Chiefs only (the page and
+ * the partial are gated); the text comes from the backend and is escaped
+ * by Astro like any other.
+ */
+import type { FreightChangeLogPage } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    log:        FreightChangeLogPage;
+    /** Page size, as asked of the API. */
+    limit:      number;
+    offset:     number;
+    /** The partial's url for a page: `(offset) => url`. */
+    page_url:   (offset: number) => string;
+    target:     string;
+}
+
+const { log, limit, offset, page_url, target } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { eve_day_short } from '@helpers/date'
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ManageTable from '@components/blocks/manage/ManageTable.astro'
+
+const when = (value: string) => `${eve_day_short(lang, value)} ${new Date(value).toISOString().slice(11, 16)} EVE`
+const blank = t('manage.freight.log_blank')
+const shown_value = (value: string) => value === '' ? blank : value
+const field_name = (field: string) => field.replaceAll('_', ' ')
+const what = (entry: FreightChangeLogPage['entries'][number]) => entry.target_label
+const change = (entry: FreightChangeLogPage['entries'][number]) =>
+    entry.action === 'created' ? t('manage.freight.log_created')
+    : entry.action === 'deleted' ? t('manage.freight.log_deleted')
+    : `${field_name(entry.field)}: ${shown_value(entry.old_value)} → ${shown_value(entry.new_value)}`
+const has_newer = offset > 0
+const has_older = offset + limit < log.total
+---
+
+{log.entries.length === 0
+    ? <EmptyState title={t('manage.freight.log_empty')} />
+    : (
+        <div class="[ freight-log ]">
+            <ManageTable
+                caption={t('manage.freight.section_log')}
+                expandable={false}
+                min_width="36rem"
+                columns={[
+                    { label: t('manage.freight.log_when'), phone: false },
+                    { label: t('manage.freight.log_who') },
+                    { label: t('manage.freight.log_what') },
+                    { label: t('manage.freight.log_change') },
+                ]}
+            >
+                <tbody>
+                    {log.entries.map((entry) => (
+                        <tr class="[ manage-row ]">
+                            <td class="is-wide"><time datetime={entry.created_at}>{when(entry.created_at)}</time></td>
+                            <td>{entry.user_name || '—'}</td>
+                            <td>{what(entry)}</td>
+                            <td class="[ freight-log__change ]">{change(entry)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </ManageTable>
+            {(has_newer || has_older) &&
+                <FlexInline gap="var(--space-2xs)">
+                    {has_newer && <Button type="button" size="sm" outline={true} hx-get={page_url(Math.max(0, offset - limit))} hx-target={target} hx-swap="outerHTML">{t('manage.freight.log_newer')}</Button>}
+                    {has_older && <Button type="button" size="sm" outline={true} hx-get={page_url(offset + limit)} hx-target={target} hx-swap="outerHTML">{t('manage.freight.log_older')}</Button>}
+                </FlexInline>
+            }
+        </div>
+    )
+}
+
+<style lang="scss">
+    .freight-log {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .freight-log__change {
+        overflow-wrap: anywhere;
+    }
+</style>

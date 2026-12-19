@@ -11,7 +11,8 @@ from freight.endpoints.manage.pricing_common import (
     PricingSettingsPatch,
     pricing_schema,
 )
-from freight.models import FreightPricingSettings
+from freight.helpers.changelog import log_changes
+from freight.models import FreightChangeLog, FreightPricingSettings
 
 PATH = "/manage/pricing"
 METHOD = "patch"
@@ -28,6 +29,7 @@ def patch_manage_pricing(request, payload: PricingSettingsPatch):
     settings = FreightPricingSettings.load()
     sent = payload.model_fields_set
     changes = []
+    rows = []
     for field in PRICING_FIELDS:
         if field not in sent:
             continue
@@ -36,9 +38,16 @@ def patch_manage_pricing(request, payload: PricingSettingsPatch):
             continue
         if value != getattr(settings, field):
             changes.append(f"{field} {getattr(settings, field)} -> {value}")
+            rows.append((field, getattr(settings, field), value))
             setattr(settings, field, value)
     if changes:
         settings.updated_by = request.user
         settings.save()
+        log_changes(
+            request.user,
+            FreightChangeLog.Target.SETTINGS,
+            "Pricing",
+            rows,
+        )
         record_change(request.user, "Freight pricing: " + "; ".join(changes))
     return 200, pricing_schema(settings)

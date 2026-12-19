@@ -6,17 +6,20 @@
  * sample-haul preview. It posts to the routes list, which comes back with
  * the new lane; the dialog then closes.
  */
-import type { FreightPricingSettings } from '@dtypes/api.minmatar.org'
+import type { FreightPricingSettings, FreightServiceSettings } from '@dtypes/api.minmatar.org'
 import type { FreightLane } from '@helpers/market_settings'
 
 interface Props {
     lanes:      FreightLane[];
     pricing?:   FreightPricingSettings | null;
+    /** New routes start at these limits and contract times. */
+    defaults?:  FreightServiceSettings | null;
 }
 
 const {
     lanes,
     pricing = null,
+    defaults = null,
 } = Astro.props
 
 import { i18n } from '@helpers/i18n'
@@ -129,7 +132,7 @@ const x_data = `{
         </label>
     }
 
-    <FreightPricingFields key="freight-add" hints={false} />
+    <FreightPricingFields key="freight-add" hints={false} defaults={defaults} />
 
     <FreightRoutePreview
         id="freight-add-preview"

@@ -10222,6 +10222,37 @@
         "title": "CertificateSchema",
         "type": "object"
       },
+      "ChangeLogQuery": {
+        "properties": {
+          "limit": {
+            "default": 50,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "pattern": "^(route|settings)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "title": "ChangeLogQuery",
+        "type": "object"
+      },
       "ChangePreviewResponse": {
         "description": "Diff of a proposed edit. `request` is set once it was submitted.",
         "properties": {
@@ -30855,6 +30886,92 @@
         "title": "FrameRow",
         "type": "object"
       },
+      "FreightChangeLogEntry": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "new_value": {
+            "title": "New Value",
+            "type": "string"
+          },
+          "old_value": {
+            "title": "Old Value",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "target_label": {
+            "title": "Target Label",
+            "type": "string"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "user_name",
+          "target",
+          "target_label",
+          "action",
+          "field",
+          "old_value",
+          "new_value"
+        ],
+        "title": "FreightChangeLogEntry",
+        "type": "object"
+      },
+      "FreightChangeLogPage": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/FreightChangeLogEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "entries",
+          "total"
+        ],
+        "title": "FreightChangeLogPage",
+        "type": "object"
+      },
       "FreightCharacterStatResponse": {
         "description": "Character stats: primary character and completed contract count (e.g. last 30 days).",
         "properties": {
@@ -31408,6 +31525,11 @@
           "express_fee": {
             "title": "Express Fee",
             "type": "integer"
+          },
+          "quote_disclaimer": {
+            "default": "",
+            "title": "Quote Disclaimer",
+            "type": "string"
           }
         },
         "required": [
@@ -31651,6 +31773,147 @@
           "days_to_complete"
         ],
         "title": "FreightQuoteResponse",
+        "type": "object"
+      },
+      "FreightServiceSettings": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "default_days_to_complete": {
+            "title": "Default Days To Complete",
+            "type": "integer"
+          },
+          "default_expiration_days": {
+            "title": "Default Expiration Days",
+            "type": "integer"
+          },
+          "default_max_collateral": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Max Collateral"
+          },
+          "default_max_m3": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Max M3"
+          },
+          "quote_disclaimer": {
+            "title": "Quote Disclaimer",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "updated_by_name": {
+            "default": "",
+            "title": "Updated By Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "default_expiration_days",
+          "default_days_to_complete",
+          "quote_disclaimer",
+          "updated_at"
+        ],
+        "title": "FreightServiceSettings",
+        "type": "object"
+      },
+      "FreightServiceSettingsPatch": {
+        "properties": {
+          "corporation_id": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "default_days_to_complete": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Days To Complete"
+          },
+          "default_expiration_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Expiration Days"
+          },
+          "default_max_collateral": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Max Collateral"
+          },
+          "default_max_m3": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Max M3"
+          },
+          "quote_disclaimer": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Disclaimer"
+          }
+        },
+        "title": "FreightServiceSettingsPatch",
         "type": "object"
       },
       "FreightStandardRoute": {
@@ -55120,20 +55383,32 @@
             "type": "number"
           },
           "days_to_complete": {
-            "default": 3,
-            "minimum": 1,
-            "title": "Days To Complete",
-            "type": "integer"
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Complete"
           },
           "destination_location_id": {
             "title": "Destination Location Id",
             "type": "integer"
           },
           "expiration_days": {
-            "default": 3,
-            "minimum": 1,
-            "title": "Expiration Days",
-            "type": "integer"
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiration Days"
           },
           "fixed_fee_millions": {
             "default": 0,
@@ -89600,6 +89875,85 @@
         ]
       }
     },
+    "/api/freight/manage/changelog": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_changelog_get_manage_changelog",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(route|settings)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightChangeLogPage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Freight route and settings change log",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
     "/api/freight/manage/discount-codes": {
       "get": {
         "operationId": "freight_endpoints_manage_get_manage_discount_codes_get_manage_discount_codes",
@@ -90170,6 +90524,65 @@
       }
     },
     "/api/freight/manage/routes/{route_id}": {
+      "delete": {
+        "operationId": "freight_endpoints_manage_delete_manage_route_delete_manage_route",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "route_id",
+            "required": true,
+            "schema": {
+              "title": "Route Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove a freight route made in error",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
       "patch": {
         "operationId": "freight_endpoints_manage_patch_manage_route_patch_manage_route",
         "parameters": [
@@ -90390,6 +90803,90 @@
           }
         ],
         "summary": "Remove a corporation from corporation service",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      }
+    },
+    "/api/freight/manage/settings": {
+      "get": {
+        "operationId": "freight_endpoints_manage_get_manage_settings_get_manage_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightServiceSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Freight service settings",
+        "tags": [
+          "Freight",
+          "Freight"
+        ]
+      },
+      "patch": {
+        "operationId": "freight_endpoints_manage_patch_manage_settings_patch_manage_settings",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FreightServiceSettingsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreightServiceSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Edit freight service settings",
         "tags": [
           "Freight",
           "Freight"

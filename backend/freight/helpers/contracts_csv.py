@@ -21,7 +21,7 @@ from freight.helpers.contract_display import (
     resolve_characters,
     resolve_location_names,
 )
-from freight.models import FREIGHT_CORPORATION_ID
+from freight.models import freight_corporation_id
 
 CSV_COLUMNS = (
     "contract_id",
@@ -164,7 +164,7 @@ def _collect_entity_ids(contracts):
             location_ids.add(int(contract.end_location_id))
         if contract.issuer_id:
             character_ids.add(int(contract.issuer_id))
-        if contract.acceptor_id == FREIGHT_CORPORATION_ID:
+        if contract.acceptor_id == freight_corporation_id():
             has_freight_corp_acceptor = True
         elif contract.acceptor_id:
             character_ids.add(int(contract.acceptor_id))
@@ -185,7 +185,7 @@ def _resolve_servicing(
     acceptor_raw = None
     servicing_primary = None
     servicing_name_override = None
-    if contract.acceptor_id == FREIGHT_CORPORATION_ID:
+    if contract.acceptor_id == freight_corporation_id():
         servicing_name_override = (
             freight_corp_name or FREIGHT_CORP_FALLBACK_NAME
         )
@@ -297,7 +297,7 @@ def _csv_row(
     servicing_corp_id = (
         servicing_primary.corporation_id if servicing_primary else None
     )
-    if contract.acceptor_id == FREIGHT_CORPORATION_ID and freight_corp:
+    if contract.acceptor_id == freight_corporation_id() and freight_corp:
         servicing_corp_id = freight_corp.corporation_id
     servicing_corp = (
         corps.get(int(servicing_corp_id)) if servicing_corp_id else None
@@ -309,7 +309,7 @@ def _csv_row(
             pk=contract.corporation_id
         ).first()
 
-    acceptor_is_corp = contract.acceptor_id == FREIGHT_CORPORATION_ID
+    acceptor_is_corp = contract.acceptor_id == freight_corporation_id()
     servicing_name = (
         servicing_name_override
         if servicing_name_override is not None
@@ -403,7 +403,7 @@ def _csv_row(
         "freight_corporation_id": _num(
             freight_corp_obj.corporation_id
             if freight_corp_obj
-            else FREIGHT_CORPORATION_ID
+            else freight_corporation_id()
         ),
         "freight_corporation_name": (
             freight_corp_obj.name if freight_corp_obj else ""
@@ -434,7 +434,7 @@ def build_freight_history_csv_rows(contracts) -> list[dict[str, str]]:
             corporation_ids.add(int(char.corporation_id))
 
     freight_corps = list(
-        EveCorporation.objects.filter(corporation_id=FREIGHT_CORPORATION_ID)
+        EveCorporation.objects.filter(corporation_id=freight_corporation_id())
     )
     for corp in freight_corps:
         corporation_ids.add(corp.corporation_id)
