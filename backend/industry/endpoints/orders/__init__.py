@@ -128,6 +128,12 @@ from industry.endpoints.orders.post_order import (
     post_order,
     METHOD as post_order_method,
 )
+from industry.endpoints.orders.post_order_cancel import (
+    PATH as post_order_cancel_path,
+    ROUTE_SPEC as post_order_cancel_spec,
+    post_order_cancel,
+    METHOD as post_order_cancel_method,
+)
 from industry.endpoints.orders.post_order_blueprint_coordinator import (
     PATH as post_order_blueprint_coordinator_path,
     ROUTE_SPEC as post_order_blueprint_coordinator_spec,
@@ -209,6 +215,12 @@ _ROUTES = (
     ),
     (delete_order_method, delete_order_path, delete_order_spec, delete_order),
     (patch_order_method, patch_order_path, patch_order_spec, patch_order),
+    (
+        post_order_cancel_method,
+        post_order_cancel_path,
+        post_order_cancel_spec,
+        post_order_cancel,
+    ),
     (
         post_order_profit_breakdown_refresh_method,
         post_order_profit_breakdown_refresh_path,

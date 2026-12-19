@@ -20,6 +20,7 @@ from industry.models.lp_store import (
     IndustryLpStoreOfferEconomics,
     IndustryLpStoreOfferRequiredItem,
 )
+from industry.models.manage_audit import IndustryManageAudit
 from industry.models.order import (
     IndustryOrder,
     IndustryOrderBlueprintCoordinator,
@@ -35,6 +36,7 @@ from industry.models.product import (
 from industry.models.reactions import IndustryReactionSnapshot
 
 __all__ = [
+    "IndustryManageAudit",
     "IndustryContractAssociation",
     "IndustryLoyaltyPoint",
     "IndustryLoyaltyPointAccount",

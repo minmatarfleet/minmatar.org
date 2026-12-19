@@ -1,0 +1,32 @@
+---
+// no-error-refetch: mutation partial, shows the inline form error instead.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { can, get_gates } from '@helpers/gates'
+import { cancel_order } from '@helpers/api.minmatar.org/industry_manage'
+import { error_text, form_text } from '@helpers/manage_forms'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'industry.order.manage')) return HTTP_403_Forbidden()
+
+const order_id = parseInt(Astro.url.searchParams.get('order_id') ?? '')
+if (Astro.request.method !== 'POST' || isNaN(order_id))
+    return HTTP_400_Bad_Request()
+
+const reason = form_text(await Astro.request.formData(), 'reason')
+if (reason.length < 10 || reason.length > 500)
+    return new Response(t('industry.orders.cancel.reason_length'), { status: 400 })
+
+try {
+    await cancel_order(auth_token, order_id, reason)
+} catch (caught) {
+    return new Response(error_text(caught, t('manage.kit.confirm_failed')), { status: 400 })
+}
+
+// The order is gone: leave its page for the order list.
+return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/industry/orders/') } })
+---
