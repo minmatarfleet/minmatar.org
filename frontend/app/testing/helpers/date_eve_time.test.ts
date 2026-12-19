@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { eve_clock, eve_day, eve_day_short } from '@helpers/date'
+import { eve_clock, eve_day, eve_day_short, format_month_year } from '@helpers/date'
 import { eve_clock as schedule_eve_clock, eve_day as schedule_eve_day } from '@helpers/fetching/fleet_schedule'
 
 // EVE time is UTC: run in a zone where local time is a different day.
@@ -39,6 +39,15 @@ describe('EVE-time helpers', () => {
         expect(eve_clock('2026-10-17T23:30:00Z')).toBe('23:30')
         expect(eve_day('2026-10-17T23:30:00Z')).toBe('2026-10-17')
         expect(eve_clock(new Date(Date.UTC(2026, 0, 1, 0, 5)))).toBe('00:05')
+    })
+
+    it('format_month_year reads the month in UTC, not local time', () => {
+        // 23:30 UTC on 31 Mar is already 1 Apr in Kiritimati.
+        expect(format_month_year('en', '2026-03-31T23:30:00Z')).toBe('Mar 2026')
+        expect(format_month_year('en', '2025-12-31T23:59:00Z')).toBe('Dec 2025')
+        expect(format_month_year('es', '2026-03-31T23:30:00Z')).toBe(
+            new Date('2026-03-31T23:30:00Z').toLocaleDateString('es', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+        )
     })
 
     it('fleet_schedule keeps exporting the same functions', () => {
