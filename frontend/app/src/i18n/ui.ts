@@ -2354,7 +2354,7 @@ export const ui = {
         'market.tiles.buyback_description': 'Paste your items for an instant offer, then contract your goods in Amo.',
         'market.tiles.buyback_cue': 'Get an offer →',
         'market.tiles.loyalty_cue': 'See LP rates →',
-        'market.tiles.staging_cue': 'Browse contracts and sell orders →',
+        'market.tiles.staging_cue': 'Browse orders →',
         'market.tiles.fitting_cue': 'Open fitting orders →',
         'market.meta_description': 'Minmatar Fleet Alliance staging supply: doctrine contract readiness, market operations, freight from Jita, and fitting orders.',
         'market.description': 'Freight, buyback, loyalty points, market ops, and fitting orders.',
