@@ -1183,7 +1183,7 @@ class SrpRouterTestCase(TestCase):
             eve_group=EveGroup(),
         )
 
-        combat_log = CombatLog.objects.create()
+        combat_log = CombatLog.objects.create(created_by=self.user)
 
         data = {
             "external_killmail_link": KM_LINK,
@@ -1209,6 +1209,43 @@ class SrpRouterTestCase(TestCase):
             combat_log.id,
             EveFleetShipReimbursement.objects.get(id=data["id"]).combat_log_id,
         )
+
+    def test_a_combat_log_of_another_pilot_is_refused(self):
+        other = User.objects.create(username="someone-else")
+        combat_log = CombatLog.objects.create(created_by=other)
+        response = self.client.post(
+            BASE_URL,
+            {
+                "external_killmail_link": KM_LINK,
+                "fleet_id": self.fleet.id,
+                "combat_log_id": combat_log.id,
+            },
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
+        self.assertFalse(EveFleetShipReimbursement.objects.exists())
+
+    def test_an_unknown_fleet_is_not_found_not_a_server_error(self):
+        response = self.client.post(
+            BASE_URL,
+            {"external_killmail_link": KM_LINK, "fleet_id": 987654},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
+
+    def test_a_private_fleet_the_pilot_cannot_see_is_not_found(self):
+        hidden = make_test_fleet("Private", User.objects.create(username="fc"))
+        hidden.invite_only = True
+        hidden.save()
+        response = self.client.post(
+            BASE_URL,
+            {"external_killmail_link": KM_LINK, "fleet_id": hidden.id},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
 
 
 class SrpWithdrawTestCase(TestCase):

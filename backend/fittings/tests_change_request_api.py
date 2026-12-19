@@ -4,6 +4,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
+from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
 from app.test import TestCase
 from app.testing import make_token
 from fittings.models import (
@@ -120,6 +121,20 @@ class ChangeRequestApiTestCase(TestCase):
             content_type="application/json",
         )
         self.assertEqual(401, response.status_code)
+
+    def test_oversize_text_is_refused_before_any_work(self):
+        self._grant("change_doctrine_fitting_strategic")
+        for overrides in (
+            {"eft_format": "x" * (MAX_FITTING_CHARS + 1)},
+            {"description": "x" * (MAX_NOTE_CHARS + 1)},
+            {"tags": ["t"] * 51},
+        ):
+            response = self._post(
+                f"fittings/{self.fitting.id}/change-requests",
+                self._fitting_body(preview=True, **overrides),
+            )
+            self.assertEqual(422, response.status_code, list(overrides))
+        self.assertEqual(0, EveFittingChangeRequest.objects.count())
 
     def test_fitting_submit_forbidden_without_access(self):
         response = self._post(

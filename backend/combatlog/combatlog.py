@@ -11,6 +11,23 @@ log = logging.getLogger(__name__)
 TAG = re.compile(r"<[^<>]*>")
 
 
+# A real log is a few MB and a few tens of thousands of lines. Each line
+# becomes an object while the log is analysed, so lines are bounded as well as
+# bytes.
+MAX_LOG_LINES = 200_000
+
+
+class LogTooLarge(Exception):
+    """The log has more lines or bytes than one analysis may hold."""
+
+
+def check_log_size(text: str, max_lines: int = None) -> None:
+    """Raise ``LogTooLarge`` before a log with too many lines is parsed."""
+    limit = MAX_LOG_LINES if max_lines is None else max_lines
+    if text.count("\n") >= limit:
+        raise LogTooLarge()
+
+
 class LogEvent(BaseModel):
     raw_log: str = None
     event_time: str = None

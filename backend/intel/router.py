@@ -12,8 +12,10 @@ from functools import lru_cache
 from django.core.cache import cache
 from django.http import HttpResponse
 from ninja import Router, Schema
+from pydantic import Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_NOTE_CHARS, MAX_PASTE_CHARS
 from authentication import AuthBearer
 from eveonline.helpers.characters.characters import user_primary_character
 from eveonline.models import EveCharacter
@@ -57,14 +59,14 @@ PREVIEWS_PER_WINDOW = 60
 
 
 class PasteRequest(Schema):
-    text: str
-    kind: str | None = None
+    text: str = Field(max_length=MAX_PASTE_CHARS)
+    kind: str | None = Field(default=None, max_length=16)
 
 
 class CreateReportRequest(PasteRequest):
     # Blank: a d-scan's own celestials and gates name the system.
-    system: str = ""
-    note: str = ""
+    system: str = Field(default="", max_length=255)
+    note: str = Field(default="", max_length=MAX_NOTE_CHARS)
     # Which of your characters is reporting (the one whose client is in
     # front); anything else falls back to your primary character.
     character_name: str | None = None

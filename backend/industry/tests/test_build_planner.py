@@ -1,5 +1,6 @@
 """Tests for Amamake Typhoon build planner (formulas, facilities, plan tree)."""
 
+from django.core.cache import cache
 from django.test import TestCase, override_settings
 from eveuniverse.models import (
     EveCategory,
@@ -18,6 +19,10 @@ from industry.helpers.build_planner import (
     SkillSettings,
     plan_build,
     resolve_cost_indices,
+)
+from industry.helpers.cost_indices import (
+    SYNC_LOCK_KEY,
+    fetch_system_cost_indices,
 )
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
@@ -897,3 +902,28 @@ class FuelBlockRootPlanTestCase(TestCase):
         self.assertEqual(plan.jobs[0].product_type_id, root.id)
         self.assertIn(self.fuel.id, plan.leaf_materials)
         self.assertNotIn(self.heavy_water.id, plan.leaf_materials)
+
+
+class RequestTimeCostIndexSyncTestCase(TestCase):
+    """A request only fills a never-synced table, once per window, and never
+    for an id that is not a solar system."""
+
+    def setUp(self):
+        cache.delete(SYNC_LOCK_KEY)
+        self.addCleanup(cache.delete, SYNC_LOCK_KEY)
+
+    @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
+    @patch("industry.helpers.cost_indices.sync_industry_system_cost_indices")
+    def test_an_id_that_is_not_a_solar_system_never_syncs(self, sync_mock):
+        for system_id in (1, 2, 29_999_999, 32_000_000, 10**12):
+            with self.assertRaises(ValueError):
+                fetch_system_cost_indices(system_id)
+        sync_mock.assert_not_called()
+
+    @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
+    @patch("industry.helpers.cost_indices.sync_industry_system_cost_indices")
+    def test_unknown_systems_sync_at_most_once_per_window(self, sync_mock):
+        for system_id in (30_000_001, 30_000_002, 30_000_003):
+            with self.assertRaises(ValueError):
+                fetch_system_cost_indices(system_id)
+        sync_mock.assert_called_once()

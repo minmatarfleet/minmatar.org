@@ -2,6 +2,8 @@ from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
+from app.limits import MAX_PASTE_CHARS
+
 
 class BuybackLocationResponse(BaseModel):
     location_id: int
@@ -16,7 +18,7 @@ class BuybackRateRules(BaseModel):
 
 
 class BuybackAppraiseRequest(BaseModel):
-    paste: str = Field(..., min_length=1)
+    paste: str = Field(..., min_length=1, max_length=MAX_PASTE_CHARS)
 
 
 class BuybackAppraisalLine(BaseModel):
@@ -142,7 +144,7 @@ class BuybackContractsStatsResponse(BaseModel):
 
 
 class BuybackPurchaseFillRequest(BaseModel):
-    paste: str = Field(..., min_length=1)
+    paste: str = Field(..., min_length=1, max_length=MAX_PASTE_CHARS)
     source: Optional[str] = None
     character_id: Optional[int] = None
     facility_key: Optional[str] = None

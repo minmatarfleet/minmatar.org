@@ -10,6 +10,13 @@ Paste from the clipboard into the request body for the `/api/combatlog/` endpoin
 
 Alternatively, select an existing file from `$HOME\Documents\EVE\logs\Gamelogs`.
 
+Limits
+======
+A log is at most 8 MB of text (also once a zip or gzip upload is unpacked) and 200,000 lines; a larger one gets a 400.
+A pilot keeps at most 200 stored logs and 100 MB of stored text. A log stored against a fleet needs a fleet the pilot
+can see; one that does not exist or is hidden from them answers 404. Anonymous analysis is limited to 20 requests a
+minute per client.
+
 TO-DO
 =====
 * Capture character name from "Listener:" line

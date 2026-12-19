@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from app.limits import MAX_PASTE_CHARS, MAX_PASTE_LINE_CHARS
+
 _QTY_RE = re.compile(
     r"^([\d][\d,\.\s]*)\s*(?:x|×)?\s*$",
     re.IGNORECASE,
@@ -95,10 +97,15 @@ def parse_eve_paste(paste: str) -> list[PasteLine]:
     raw_by_name: dict[str, str] = {}
 
     for raw_line in (
-        paste.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        paste[:MAX_PASTE_CHARS]
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+        .split("\n")
     ):
         line = raw_line.strip()
-        if not line or _is_header(line):
+        # An item row is short; a longer line is skipped, which also keeps
+        # the row patterns below from backtracking over a long run.
+        if not line or len(line) > MAX_PASTE_LINE_CHARS or _is_header(line):
             continue
 
         name: str | None = None

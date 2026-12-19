@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from esi.models import Token, Scope
 from eveonline.client import EsiResponse
 from eveonline.models import EveCorporation, EveCharacter
+from app.testing import time_limit
 from structures.models import EveStructure, EveStructurePing
 from structures.helpers import (
     get_skyhook_details,
@@ -364,3 +365,39 @@ class StructureHelperTest(unittest.TestCase):
         self.assertIsDateTime(parse_esi_time("2025-05-28T23:36:00+0000"))
         self.assertIsDateTime(parse_esi_time("2025-05-28 23:36:00Z"))
         self.assertIsDateTime(parse_esi_time("2025-05-28 23:36:00+0000"))
+
+
+class StructurePasteHostileInputTest(unittest.TestCase):
+    """A paste that is not a structure is a ValueError (a 400), never a crash
+    or a long parse."""
+
+    def test_skyhook_without_the_expected_shape_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_skyhook_details("Orbital Skyhook with no location")
+
+    def test_structure_without_a_name_separator_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_structure_details(
+                "nothing to split here\nuntil 2024.06.23 23:20:58"
+            )
+
+    def test_a_paste_without_a_timer_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_structure_details("Sosala - WATERMELLON\n0 m\nReinforced")
+        with self.assertRaises(ValueError):
+            get_skyhook_details("Orbital Skyhook (KBP7-G III) [Owner]\n0.5 AU")
+
+    def test_a_paste_with_a_bad_timer_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_structure_details("Sosala - X\n0 m\nReinforced until soon")
+
+    def test_a_long_name_line_is_refused_quickly(self):
+        hostile = (
+            "Orbital Skyhook " + "( " * 1900 + "\nuntil 2024.06.23 23:20:58"
+        )
+        with time_limit(5):
+            with self.assertRaises(ValueError):
+                get_skyhook_details(hostile)
+        with time_limit(5):
+            with self.assertRaises(ValueError):
+                get_structure_details(" - " * 2000)

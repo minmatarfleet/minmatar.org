@@ -8,11 +8,22 @@ from ninja import Router
 from pydantic import BaseModel
 
 from django.contrib.auth.models import User
+from django.db.models import Sum
+from django.db.models.functions import Length
 from app.errors import ErrorResponse
+from app.throttles import CallerRateThrottle
 from authentication import AuthBearer, AuthOptional
+from fleets.endpoints.helpers import _fleet_authorized
 from fleets.models import EveFleet
+from fleets.helpers.private_visibility import private_fleet_hidden_from
+from fittings.models import EveFitting
 
-from .combatlog import LogAnalysis, analyze_parsed_log
+from .combatlog import (
+    LogAnalysis,
+    LogTooLarge,
+    analyze_parsed_log,
+    check_log_size,
+)
 
 from .models import CombatLog
 from groups.helpers.feature_access import can_use_feature
@@ -21,13 +32,13 @@ router = Router(tags=["Combat Logs"])
 
 log = logging.getLogger(__name__)
 
-# The most text a zip or gzip upload may unpack to. A long session's log is a
-# few MB; the request itself is capped at 10 MB by the proxy.
-MAX_LOG_BYTES = 32 * 1024 * 1024
+# The most text a log may hold, however it is uploaded. A long session's log is
+# a few MB; the request itself is capped at 10 MB by the proxy.
+MAX_LOG_BYTES = 8 * 1024 * 1024
 
-
-class LogTooLarge(Exception):
-    pass
+# What one pilot may keep stored: logs, and their text in all.
+MAX_STORED_LOGS = 200
+MAX_STORED_BYTES = 100 * 1024 * 1024
 
 
 def _read_capped(stream) -> bytes:
@@ -51,8 +62,14 @@ def _unpack(content_type: str, body: bytes) -> bytes:
 @router.post(
     "",
     description="Process an Eve combat log",
-    response={200: LogAnalysis, 400: ErrorResponse, 403: ErrorResponse},
+    response={
+        200: LogAnalysis,
+        400: ErrorResponse,
+        403: ErrorResponse,
+        404: ErrorResponse,
+    },
     auth=AuthOptional(),
+    throttle=[CallerRateThrottle("20/m", scope="combatlog-analyse")],
     openapi_extra={
         "requestBody": {
             "content": {
@@ -83,27 +100,24 @@ def analyze_logs(
             detail="Cannot store without user ID",
         )
 
-    if request.content_type == "text/plain":
-        content = request.body.decode("utf-8")
-    elif request.content_type in ("application/zip", "application/gzip"):
-        try:
-            content = _unpack(request.content_type, request.body).decode(
-                "utf-8"
-            )
-        except LogTooLarge:
-            return 400, ErrorResponse(
-                status=400,
-                detail="Combat log is too large once unpacked",
-            )
-        except (zipfile.BadZipFile, gzip.BadGzipFile, EOFError, IndexError):
-            return 400, ErrorResponse(
-                status=400,
-                detail="Combat log archive could not be read",
-            )
-    else:
+    if store and (fleet_id > 0 or fitting_id > 0):
+        denied = _check_links(request, fleet_id, fitting_id)
+        if denied:
+            return denied
+
+    content, error = _read_log_text(request)
+    if error:
+        return error
+
+    try:
+        check_log_size(content)
+    except LogTooLarge:
+        return _too_large()
+
+    if store and over_storage_quota(request.user.id, len(content)):
         return 400, ErrorResponse(
             status=400,
-            detail="Content type not supported: " + request.content_type,
+            detail="You have stored the most combat logs allowed; delete some first",
         )
 
     analysis = analyze_parsed_log(content)
@@ -127,6 +141,86 @@ def analyze_logs(
     return analysis
 
 
+def _read_log_text(request):
+    """``(text, None)`` for an upload, or ``(None, (status, error))``."""
+    try:
+        if request.content_type == "text/plain":
+            if len(request.body) > MAX_LOG_BYTES:
+                raise LogTooLarge()
+            return request.body.decode("utf-8"), None
+        if request.content_type in ("application/zip", "application/gzip"):
+            return (
+                _unpack(request.content_type, request.body).decode("utf-8"),
+                None,
+            )
+    except LogTooLarge:
+        return None, _too_large()
+    except UnicodeDecodeError:
+        return None, (
+            400,
+            ErrorResponse(status=400, detail="Combat log is not valid text"),
+        )
+    except (zipfile.BadZipFile, gzip.BadGzipFile, EOFError, IndexError):
+        return None, (
+            400,
+            ErrorResponse(
+                status=400, detail="Combat log archive could not be read"
+            ),
+        )
+    return None, (
+        400,
+        ErrorResponse(
+            status=400,
+            detail="Content type not supported: " + request.content_type,
+        ),
+    )
+
+
+def _too_large():
+    return 400, ErrorResponse(
+        status=400,
+        detail="Combat log is too large",
+    )
+
+
+def _check_links(request, fleet_id: int, fitting_id: int):
+    """A log may only be attached to a fleet the pilot can see and a fitting
+    that exists. A fleet they cannot see answers as one that does not exist."""
+    if fleet_id > 0 and _visible_fleet(request, fleet_id) is None:
+        return 404, ErrorResponse(status=404, detail="Fleet not found")
+    if (
+        fitting_id > 0
+        and not EveFitting.objects.filter(id=fitting_id).exists()
+    ):
+        return 404, ErrorResponse(status=404, detail="Fitting not found")
+    return None
+
+
+def _visible_fleet(request, fleet_id: int):
+    fleet = EveFleet.objects.filter(id=fleet_id).first()
+    if fleet is None:
+        return None
+    if is_srp_admin(request.user):
+        return fleet
+    if private_fleet_hidden_from(request.user, fleet.id):
+        return None
+    if not _fleet_authorized(request, fleet):
+        return None
+    return fleet
+
+
+def over_storage_quota(user_id: int, new_bytes: int) -> bool:
+    """True when storing ``new_bytes`` more would pass the pilot's quota."""
+    stored = CombatLog.objects.filter(created_by_id=user_id).aggregate(
+        total=Sum(Length("log_text"))
+    )
+    count = CombatLog.objects.filter(created_by_id=user_id).count()
+    return (
+        count >= MAX_STORED_LOGS
+        or (stored["total"] or 0) + new_bytes > MAX_STORED_BYTES
+    )
+
+
 class LogSummary(BaseModel):
     id: int
     uploaded_at: str
@@ -141,7 +235,7 @@ class LogSummary(BaseModel):
 
 @router.get(
     "",
-    response={200: List[LogSummary], 403: ErrorResponse},
+    response={200: List[LogSummary], 403: ErrorResponse, 404: ErrorResponse},
     auth=AuthBearer(),
 )
 def query_saved_logs(request, user_id: int = None, fleet_id: int = None):
@@ -150,7 +244,10 @@ def query_saved_logs(request, user_id: int = None, fleet_id: int = None):
         user_id = request.user.id
 
     if fleet_id:
-        fc_id = EveFleet.objects.get(id=fleet_id).created_by_id
+        fleet = _visible_fleet(request, fleet_id)
+        if fleet is None:
+            return 404, ErrorResponse(status=404, detail="Fleet not found")
+        fc_id = fleet.created_by_id
         combat_logs = CombatLog.objects.filter(fleet_id=fleet_id)
     else:
         if request.user.id != user_id:
@@ -191,7 +288,12 @@ def query_saved_logs(request, user_id: int = None, fleet_id: int = None):
 
 @router.get(
     "/{log_id}",
-    response={200: LogAnalysis, 404: ErrorResponse, 403: ErrorResponse},
+    response={
+        200: LogAnalysis,
+        400: ErrorResponse,
+        404: ErrorResponse,
+        403: ErrorResponse,
+    },
     auth=AuthBearer(),
 )
 def get_saved_log(request, log_id: int):
@@ -207,6 +309,11 @@ def get_saved_log(request, log_id: int):
             return 403, ErrorResponse(
                 detail="Not authorised to see this combat log"
             )
+
+        try:
+            check_log_size(db_log.log_text)
+        except LogTooLarge:
+            return _too_large()
 
         analysis = analyze_parsed_log(db_log.log_text)
         analysis.db_id = log_id

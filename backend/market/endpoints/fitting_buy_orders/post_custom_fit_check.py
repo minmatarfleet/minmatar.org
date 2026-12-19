@@ -1,15 +1,17 @@
 """POST /fitting-buy-orders/custom-fit-check — check a pasted EFT fit."""
 
 from ninja import Schema
+from pydantic import Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_FITTING_CHARS
 from authentication import AuthBearer
 from fittings.eft import item_quantities
 from market.helpers.fitting_buy_custom import resolve_custom_fit
 
 
 class CustomFitCheckRequest(Schema):
-    eft: str
+    eft: str = Field(max_length=MAX_FITTING_CHARS)
 
 
 class CustomFitCheckResponse(Schema):

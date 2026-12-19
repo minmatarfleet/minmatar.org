@@ -2,8 +2,10 @@
 
 from django.db import transaction
 from ninja import Schema
+from pydantic import Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
 from authentication import AuthBearer
 from fittings.models import EveFitting
 from groups.helpers.feature_access import require_feature
@@ -48,12 +50,12 @@ class CreateFittingBuyLineRequest(Schema):
 class CreateCustomFitLineRequest(Schema):
     """A fit pasted as EFT. It stays on this order: no site fitting."""
 
-    eft: str
+    eft: str = Field(max_length=MAX_FITTING_CHARS)
     quantity: int = 1
 
 
 class CreateFittingBuyOrderRequest(Schema):
-    notes: str = ""
+    notes: str = Field(default="", max_length=MAX_NOTE_CHARS)
     include_hull: bool = False
     lines: list[CreateFittingBuyLineRequest] = []
     custom_fits: list[CreateCustomFitLineRequest] = []

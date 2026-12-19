@@ -4492,6 +4492,7 @@
       "BuybackAppraiseRequest": {
         "properties": {
           "paste": {
+            "maxLength": 200000,
             "minLength": 1,
             "title": "Paste",
             "type": "string"
@@ -4959,6 +4960,7 @@
             "title": "Facility Key"
           },
           "paste": {
+            "maxLength": 200000,
             "minLength": 1,
             "title": "Paste",
             "type": "string"
@@ -15488,6 +15490,7 @@
         "description": "A fit pasted as EFT. It stays on this order: no site fitting.",
         "properties": {
           "eft": {
+            "maxLength": 20000,
             "title": "Eft",
             "type": "string"
           },
@@ -15958,6 +15961,7 @@
           },
           "notes": {
             "default": "",
+            "maxLength": 4000,
             "title": "Notes",
             "type": "string"
           }
@@ -16097,6 +16101,7 @@
       "CreateMoonFromPasteRequest": {
         "properties": {
           "paste": {
+            "maxLength": 200000,
             "title": "Paste",
             "type": "string"
           }
@@ -16233,6 +16238,7 @@
           "kind": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -16243,11 +16249,13 @@
           },
           "note": {
             "default": "",
+            "maxLength": 4000,
             "title": "Note",
             "type": "string"
           },
           "system": {
             "default": "",
+            "maxLength": 255,
             "title": "System",
             "type": "string"
           },
@@ -16263,6 +16271,7 @@
             "title": "Task Id"
           },
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -16889,6 +16898,7 @@
       "CustomFitCheckRequest": {
         "properties": {
           "eft": {
+            "maxLength": 20000,
             "title": "Eft",
             "type": "string"
           }
@@ -19532,15 +19542,18 @@
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
           "description": {
+            "maxLength": 4000,
             "title": "Description",
             "type": "string"
           },
           "name": {
+            "maxLength": 255,
             "title": "Name",
             "type": "string"
           },
           "note": {
             "default": "",
+            "maxLength": 4000,
             "title": "Note",
             "type": "string"
           },
@@ -19561,6 +19574,7 @@
             "title": "Retired"
           },
           "type": {
+            "maxLength": 64,
             "title": "Type",
             "type": "string"
           }
@@ -23604,12 +23618,14 @@
             "title": "Campaign Id"
           },
           "corporation_name": {
+            "maxLength": 255,
             "title": "Corporation Name",
             "type": "string"
           },
           "fitting": {
             "anyOf": [
               {
+                "maxLength": 20000,
                 "type": "string"
               },
               {
@@ -23619,10 +23635,12 @@
             "title": "Fitting"
           },
           "location": {
+            "maxLength": 255,
             "title": "Location",
             "type": "string"
           },
           "selected_item_window": {
+            "maxLength": 4000,
             "title": "Selected Item Window",
             "type": "string"
           },
@@ -23630,6 +23648,7 @@
             "$ref": "#/components/schemas/EveStructureState"
           },
           "structure_name": {
+            "maxLength": 255,
             "title": "Structure Name",
             "type": "string"
           },
@@ -25972,10 +25991,12 @@
       "FittingChangeRequest": {
         "properties": {
           "description": {
+            "maxLength": 4000,
             "title": "Description",
             "type": "string"
           },
           "eft_format": {
+            "maxLength": 20000,
             "title": "Eft Format",
             "type": "string"
           },
@@ -25988,6 +26009,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 50,
             "title": "Tags",
             "type": "array"
           }
@@ -36758,6 +36780,7 @@
       "LocationFittingPaste": {
         "properties": {
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -37195,6 +37218,7 @@
       "LocationPaste": {
         "properties": {
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -37267,6 +37291,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 4000,
                 "type": "string"
               },
               {
@@ -37383,6 +37408,7 @@
           "short_name": {
             "anyOf": [
               {
+                "maxLength": 64,
                 "type": "string"
               },
               {
@@ -37563,6 +37589,7 @@
           },
           "description": {
             "default": "",
+            "maxLength": 4000,
             "title": "Description",
             "type": "string"
           },
@@ -37591,11 +37618,13 @@
             "title": "Location Id"
           },
           "name": {
+            "maxLength": 255,
             "title": "Name",
             "type": "string"
           },
           "paste_text": {
             "default": "",
+            "maxLength": 200000,
             "title": "Paste Text",
             "type": "string"
           },
@@ -37612,6 +37641,7 @@
           },
           "short_name": {
             "default": "",
+            "maxLength": 64,
             "title": "Short Name",
             "type": "string"
           },
@@ -46460,6 +46490,7 @@
           "kind": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -46469,6 +46500,7 @@
             "title": "Kind"
           },
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -46562,6 +46594,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 4000,
                 "type": "string"
               },
               {
@@ -46584,6 +46617,7 @@
           "stock_paste": {
             "anyOf": [
               {
+                "maxLength": 200000,
                 "type": "string"
               },
               {
@@ -48353,6 +48387,7 @@
           "stock_paste": {
             "anyOf": [
               {
+                "maxLength": 200000,
                 "type": "string"
               },
               {
@@ -54323,11 +54358,13 @@
       "ReviewRequest": {
         "properties": {
           "action": {
+            "maxLength": 32,
             "title": "Action",
             "type": "string"
           },
           "review_note": {
             "default": "",
+            "maxLength": 4000,
             "title": "Review Note",
             "type": "string"
           }
@@ -76943,6 +76980,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -77061,6 +77108,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -77154,6 +77211,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -111562,8 +111629,23 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Test error handling",
         "tags": [
           "Tech"

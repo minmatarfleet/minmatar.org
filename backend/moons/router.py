@@ -1,9 +1,10 @@
 from typing import List, Optional
 
 from ninja import Router
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_PASTE_CHARS
 from authentication import AuthBearer
 from moons.models import EveMoon
 
@@ -29,7 +30,7 @@ class MoonViewResponse(BaseModel):
 
 
 class CreateMoonFromPasteRequest(BaseModel):
-    paste: str
+    paste: str = Field(max_length=MAX_PASTE_CHARS)
 
 
 class MoonSummaryResponse(BaseModel):

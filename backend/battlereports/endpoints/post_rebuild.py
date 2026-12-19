@@ -11,7 +11,11 @@ from authentication import AuthBearer
 from battlereports.endpoints import schemas, serializers
 from battlereports.endpoints.base import router
 from battlereports.endpoints.helpers import managed
-from battlereports.endpoints.post_report import MAX_BUILDING, building_count
+from battlereports.endpoints.post_report import (
+    MAX_BUILDING,
+    building_count,
+    claim_daily_build,
+)
 from battlereports.models import BattleReportStatus
 
 # A rebuild walks zKillboard again; one every few minutes is plenty.
@@ -46,6 +50,8 @@ def post_battle_report_rebuild(request, slug: str):
         return 429, {
             "detail": "Wait for your other reports to finish building."
         }
+    if not claim_daily_build(request.user):
+        return 429, {"detail": "You have started the most builds for today."}
     report.status = BattleReportStatus.PENDING
     report.error = ""
     report.save(update_fields=["status", "error", "updated_at"])
