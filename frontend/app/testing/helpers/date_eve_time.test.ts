@@ -50,6 +50,16 @@ describe('EVE-time helpers', () => {
         )
     })
 
+    it('format_month_year: first instant of a month, date-only and numeric inputs, other locales', () => {
+        expect(format_month_year('en', '2026-04-01T00:00:00Z')).toBe('Apr 2026')
+        expect(format_month_year('en', '2026-03-01')).toBe('Mar 2026')
+        expect(format_month_year('en', Date.UTC(2026, 0, 31, 23, 59, 59))).toBe('Jan 2026')
+        expect(format_month_year('en', new Date('2025-12-31T23:59:59Z'))).toBe('Dec 2025')
+        expect(format_month_year('de', '2026-03-31T23:30:00Z')).toBe('März 2026')
+        expect(format_month_year('fr', '2026-03-31T23:30:00Z')).toBe('mars 2026')
+        expect(format_month_year('zh', '2026-03-31T23:30:00Z')).toBe('2026年3月')
+    })
+
     it('fleet_schedule keeps exporting the same functions', () => {
         expect(schedule_eve_clock).toBe(eve_clock)
         expect(schedule_eve_day).toBe(eve_day)

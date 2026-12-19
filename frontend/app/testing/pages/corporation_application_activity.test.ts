@@ -581,6 +581,167 @@ test("corp history card: no card without a main character", async () => {
   expect(html).not.toContain("evewho.com");
 });
 
+// Try-to-break-it pass (verify-feature).
+
+test("corp history card: stints sent oldest first still pick the most recent militia stint", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { corporation_id: 1000182, corporation_name: null, start_date: "2024-01-01T00:00:00Z", end_date: "2025-01-01T00:00:00Z", faction_code: "minmatar_militia" },
+        { corporation_id: 98999002, corporation_name: null, start_date: "2025-01-01T00:00:00Z", end_date: "2026-02-01T00:00:00Z", faction_code: null },
+        { corporation_id: 1000180, corporation_name: null, start_date: "2026-02-01T00:00:00Z", end_date: null, faction_code: "caldari_militia" },
+      ],
+      corp_history_12m_count: 3,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toMatch(/>Caldari Militia<\/span>/);
+  expect(card).not.toContain("Minmatar Militia");
+  expect(card).toContain("Present");
+  expect(card).not.toContain("until");
+});
+
+test("corp history card: two Amarr militia stints out of order show the most recent one", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { corporation_id: 1000179, corporation_name: null, start_date: "2023-01-01T00:00:00Z", end_date: "2023-06-01T00:00:00Z", faction_code: "amarr_militia" },
+        { corporation_id: 1000182, corporation_name: null, start_date: "2026-01-01T00:00:00Z", end_date: null, faction_code: "minmatar_militia" },
+        { corporation_id: 1000179, corporation_name: null, start_date: "2025-02-01T00:00:00Z", end_date: "2025-11-15T00:00:00Z", faction_code: "amarr_militia" },
+      ],
+      corp_history_12m_count: 3,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(count(card, ">Amarr Militia</span>")).toBe(1);
+  expect(card).toContain("until Nov 2025");
+  expect(card).not.toContain("until Jun 2023");
+  expect(card).not.toContain("Minmatar Militia");
+});
+
+test("corp history card: null and missing faction codes show no tags", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { corporation_id: 98999002, corporation_name: null, start_date: "2026-01-01T00:00:00Z", end_date: null, faction_code: null },
+        { corporation_id: 1000044, corporation_name: null, start_date: "2025-01-01T00:00:00Z", end_date: "2026-01-01T00:00:00Z" },
+      ],
+      corp_history_12m_count: 2,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toContain("2 corps in last 12 months");
+  expect(card).not.toContain("tag--outline");
+  expect(card).not.toContain("Present");
+  expect(card).not.toContain("until");
+});
+
+test("corp history card: an unknown *_militia code renders no raw code and no empty tag", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { corporation_id: 1000999, corporation_name: null, start_date: "2026-05-01T00:00:00Z", end_date: null, faction_code: "angel_militia" },
+      ],
+      corp_history_12m_count: 1,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toContain('href="https://evewho.com/character/2001"');
+  expect(card).not.toContain("angel_militia");
+  expect(card).not.toContain("tag--outline");
+  expect(card).not.toContain("Present");
+});
+
+test("corp history card: an unknown *_militia code falls back to an older labelled militia stint", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { corporation_id: 1000999, corporation_name: null, start_date: "2026-05-01T00:00:00Z", end_date: null, faction_code: "angel_militia" },
+        { corporation_id: 1000180, corporation_name: null, start_date: "2025-01-01T00:00:00Z", end_date: "2026-05-01T00:00:00Z", faction_code: "caldari_militia" },
+      ],
+      corp_history_12m_count: 2,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toMatch(/class="tag tag--outline[^"]*"[^>]*>Caldari Militia<\/span>/);
+  expect(card).toContain("until May 2026");
+  expect(card).not.toContain("angel_militia");
+});
+
+test("corp history card: an end date on the last second of a month reads that month in UTC", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      corp_history: [
+        { corporation_id: 98999002, corporation_name: null, start_date: "2026-04-01T00:00:00Z", end_date: null, faction_code: null },
+        { corporation_id: 1000182, corporation_name: null, start_date: "2025-06-01T00:00:00Z", end_date: "2026-03-31T23:59:59Z", faction_code: "minmatar_militia" },
+      ],
+      corp_history_12m_count: 2,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(card).toContain("until Mar 2026");
+  expect(card).not.toContain("until Apr 2026");
+});
+
+test("corp history card: without a main, no card even when history and a count are sent", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({ characters: [MAIN_SECOND[0]], corp_history: HISTORY, corp_history_12m_count: 3 }),
+  );
+  const html = await render();
+
+  expect(html).not.toContain('id="application-corp-history"');
+  expect(html).not.toContain("corps in last 12 months");
+  expect(html).not.toContain("Amarr Militia");
+});
+
+test("corp history card: with two characters flagged main, the link is the first main's", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      characters: [MAIN_SECOND[0], MAIN_SECOND[1], { ...MAIN_SECOND[1], character_id: 2003, character_name: "Second Main" }],
+      corp_history: [],
+      corp_history_12m_count: 0,
+    }),
+  );
+  const card = corp_card(await render());
+
+  expect(count(card, 'href="https://evewho.com/character/')).toBe(1);
+  expect(card).toContain('href="https://evewho.com/character/2001"');
+  expect(card).not.toContain("evewho.com/character/2003");
+});
+
+test("corp history card: the EveWho link opens in a new tab and the separator is hidden from screen readers", async () => {
+  get_application_activity.mockResolvedValue(activity({ corp_history: HISTORY, corp_history_12m_count: 1 }));
+  const card = corp_card(await render());
+
+  expect(card).toContain("1 corp in last 12 months");
+  expect(card).toMatch(/<a[^>]*href="https:\/\/evewho\.com\/character\/2001"[^>]*target="_blank"|<a[^>]*target="_blank"[^>]*href="https:\/\/evewho\.com\/character\/2001"/);
+  expect(card).toMatch(/aria-hidden="true"[^>]*>·</);
+
+  get_application_activity.mockResolvedValue(activity({ corp_history: [], corp_history_12m_count: 0 }));
+  expect(corp_card(await render())).not.toContain("·");
+});
+
+test("corp history card: a main's name with quotes is escaped in the aria-label", async () => {
+  get_application_activity.mockResolvedValue(
+    activity({
+      characters: [{ ...MAIN_SECOND[1], character_name: 'Jo "Q" O\'Neil <b>' }],
+      corp_history: [],
+      corp_history_12m_count: 0,
+    }),
+  );
+  const card = corp_card(await render());
+
+  // The quotes are escaped, so the name can't close the attribute; a "<" inside a quoted attribute is inert.
+  expect(card).toContain('aria-label="Jo &#34;Q&#34; O\'Neil <b> — EveWho"');
+  expect(card).not.toMatch(/>\s*<b>/);
+});
+
 test("renders nudges paused meta and drops unsafe Discord thread URLs", async () => {
   get_application_activity.mockResolvedValue(
     activity({

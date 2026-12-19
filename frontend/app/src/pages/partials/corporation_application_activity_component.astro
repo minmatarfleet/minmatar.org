@@ -177,7 +177,7 @@ const stint_tag = (entry: ApplicationActivity['corp_history'][number] | undefine
 }
 // Amarr militia matters most to a recruiter, so it wins over a more recent stint in another militia.
 const militia_stint = corp_history.find((entry) => entry.faction_code === 'amarr_militia')
-    ?? corp_history.find((entry) => entry.faction_code?.endsWith('_militia'))
+    ?? corp_history.find((entry) => entry.faction_code?.endsWith('_militia') && entry.faction_code in faction_labels)
 const fleet_stint = corp_history.find((entry) => entry.faction_code === 'minmatar_fleet')
 const stint_tags = [stint_tag(militia_stint), stint_tag(fleet_stint)]
     .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
@@ -277,7 +277,7 @@ const sync_warning = activity?.sync_warning ?? null
                         {corp_history_12m > 0 &&
                             <>
                                 <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
-                                <small aria-hidden="true">·</small>
+                                <small class="[ application-activity__muted ]" aria-hidden="true">·</small>
                             </>
                         }
                         <small>
@@ -290,7 +290,7 @@ const sync_warning = activity?.sync_warning ?? null
                     </FlexInline>
                 </Flexblock>
                 {stint_tags.length > 0 &&
-                    <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+                    <FlexInline gap="var(--space-xs)" class="[ items-center ]">
                         {stint_tags.map((tag) => (
                             <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
                                 <Tag text={tag.label} variant="outline" narrow={true} />
