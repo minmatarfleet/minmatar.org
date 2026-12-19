@@ -7763,6 +7763,8 @@ export const ui = {
         'esi-structures.read_corporation.v1_description': 'Corporation structures',
         'no_scope_description': 'No scope description',
         'wrong_character': 'You picked a different character at the EVE login. Log in again and pick the right one.',
+        'LOGIN_STATE': 'This sign-in did not start in this browser or has expired. Start the sign-in again from the site.',
+        'missing_account': 'This link did not say which account to add the character to. Start again from your account page.',
         'wrong_discord_account': 'You authorized Discord as a different Minmatar account than the one you are using on this site. Use a private window, log in with this Discord only, then add your character again.',
         'auth_third_party_link_link': 'Authorized Third-Party applications',
         'auth_third_party_link_description': 'View your characters authorized third-party applications.',

@@ -108,6 +108,16 @@ class UserRouterTestCase(TestCase):
             },
         )
 
+    def _begin_login(self, redirect_url="https://my.minmatar.org/auth/login"):
+        """Start a sign-in as a browser would; the state Discord returns."""
+        fake_user = settings.FAKE_LOGIN_USER_ID
+        del settings.FAKE_LOGIN_USER_ID
+        try:
+            self.client.get("/api/users/login", {"redirect_url": redirect_url})
+        finally:
+            settings.FAKE_LOGIN_USER_ID = fake_user
+        return self.client.session["oauth_state:site_login"]
+
     def test_discord_login_redirect_api_new(self):
         """Test the API login redirect"""
 
@@ -122,7 +132,7 @@ class UserRouterTestCase(TestCase):
             }
 
             response = self.client.get(
-                "/api/users/callback?code=20001",
+                f"/api/users/callback?code=20001&state={self._begin_login()}",
             )
 
             self.assertEqual(response.status_code, 302)
@@ -162,7 +172,7 @@ class UserRouterTestCase(TestCase):
             }
 
             response = self.client.get(
-                "/api/users/callback?code=20002",
+                f"/api/users/callback?code=20002&state={self._begin_login()}",
             )
 
             self.assertEqual(response.status_code, 302)
@@ -188,14 +198,16 @@ class UserRouterTestCase(TestCase):
         oauth_mock.side_effect = DiscordError.for_response(
             "Error exchanging token", "EXCHG_CODE", discord_response
         )
-        response = callback(request, code="100001")
+        request.session = {"oauth_state:site_login": "s"}
+        response = callback(request, code="100001", state="s")
         self.assertEqual(response.status_code, 302)
         self.assertIn("error=EXCHG_CODE", response.url)
 
         oauth_mock.side_effect = DiscordError.for_response(
             "Error fetching Discord profile", "GET_PROFILE", discord_response
         )
-        response = callback(request, code="100001")
+        request.session = {"oauth_state:site_login": "s"}
+        response = callback(request, code="100001", state="s")
         self.assertEqual(response.status_code, 302)
         self.assertIn("error=GET_PROFILE", response.url)
 
@@ -213,7 +225,7 @@ class UserRouterTestCase(TestCase):
             discord_request_mock.complete_oauth_login.side_effect = join_error
 
             response = self.client.get(
-                "/api/users/callback?code=20003",
+                f"/api/users/callback?code=20003&state={self._begin_login()}",
             )
 
         self.assertEqual(response.status_code, 302)
@@ -279,6 +291,7 @@ class UserRouterTestCase(TestCase):
                 {"redirect_url": loopback},
             )
             self.assertEqual(response.status_code, 302)
+            state = self.client.session["oauth_state:site_login"]
 
             with patch("users.router.discord") as discord_request_mock:
                 discord_request_mock.complete_oauth_login.return_value = {
@@ -287,7 +300,9 @@ class UserRouterTestCase(TestCase):
                     "discriminator": "0",
                     "avatar": "abc",
                 }
-                response = self.client.get("/api/users/callback?code=20004")
+                response = self.client.get(
+                    f"/api/users/callback?code=20004&state={state}"
+                )
         finally:
             settings.FAKE_LOGIN_USER_ID = fake_user
 
@@ -673,6 +688,7 @@ class LoginRedirectAllowlistTestCase(TestCase):
 
     def _discord_login(self, redirect_url):
         self.client.get("/api/users/login", {"redirect_url": redirect_url})
+        state = self.client.session["oauth_state:site_login"]
         with patch("users.router.discord") as discord_request_mock:
             discord_request_mock.complete_oauth_login.return_value = {
                 "id": 1000077,
@@ -680,7 +696,9 @@ class LoginRedirectAllowlistTestCase(TestCase):
                 "discriminator": "0",
                 "avatar": "abc",
             }
-            return self.client.get("/api/users/callback?code=20077")
+            return self.client.get(
+                f"/api/users/callback?code=20077&state={state}"
+            )
 
     def test_offsite_redirect_never_receives_the_token(self):
         response = self._discord_login("https://evil.example/steal")
@@ -699,6 +717,7 @@ class LoginRedirectAllowlistTestCase(TestCase):
             {"redirect_url": "https://my.minmatar.org/auth/login"},
         )
         session = self.client.session
+        state = session["oauth_state:site_login"]
         session["authentication_redirect_url"] = "https://evil.example/"
         session.save()
         with patch("users.router.discord") as discord_request_mock:
@@ -708,7 +727,9 @@ class LoginRedirectAllowlistTestCase(TestCase):
                 "discriminator": "0",
                 "avatar": "abc",
             }
-            response = self.client.get("/api/users/callback?code=20078")
+            response = self.client.get(
+                f"/api/users/callback?code=20078&state={state}"
+            )
 
         self.assertNotIn("evil.example", response.url)
 
@@ -766,9 +787,15 @@ class IsAllowedLoginRedirectTestCase(TestCase):
             "http://[::1]:5000/callback/x",
             "mobile://auth/callback",
             "minmatar://auth/callback",
-            "exp://192.168.1.20:8081/--/auth/callback",
         ]:
             self.assertTrue(is_allowed_login_redirect(url), url)
+
+    @override_settings(DEBUG=True)
+    def test_expo_go_on_the_lan_only_while_debugging(self):
+        url = "exp://192.168.1.20:8081/--/auth/callback"
+        self.assertTrue(is_allowed_login_redirect(url))
+        with override_settings(DEBUG=False):
+            self.assertFalse(is_allowed_login_redirect(url))
 
     def test_refused(self):
         for url in [
@@ -794,6 +821,7 @@ class IsAllowedLoginRedirectTestCase(TestCase):
         ]:
             self.assertFalse(is_allowed_login_redirect(url), url)
 
+    @override_settings(DEBUG=True)
     def test_every_allowed_redirect_can_be_served(self):
         for url in [
             "https://my.minmatar.org/auth/login",

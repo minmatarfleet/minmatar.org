@@ -407,3 +407,46 @@ def _unique_eve_player_nickname(django_user: User) -> str:
     if not EvePlayer.objects.filter(nickname__iexact=nickname).exists():
         return nickname
     return f"{django_user.username}__u{django_user.pk}"
+
+
+MAX_PROFILE_IDS = 100
+
+
+def parse_profile_ids(ids: str) -> list[int]:
+    """The first ``MAX_PROFILE_IDS`` numeric ids of a comma list."""
+    user_ids: list[int] = []
+    for part in ids.split(","):
+        part = part.strip()
+        if part.isdigit():
+            user_ids.append(int(part))
+        if len(user_ids) >= MAX_PROFILE_IDS:
+            break
+    return user_ids
+
+
+def profile_for_viewer(request, profile: UserProfileSchema):
+    """``profile`` as the caller may see it.
+
+    The pilot themself and a superuser get everything. Anyone else, signed
+    in or not, gets who the pilot is (name, main character, corporation,
+    community status), never their permissions, Discord account, ESI scopes
+    or superuser flag.
+    """
+    viewer = getattr(request, "user", None)
+    if getattr(viewer, "is_authenticated", False) and (
+        viewer.id == profile.user_id or viewer.is_superuser
+    ):
+        return profile
+    character = profile.eve_character_profile
+    return profile.model_copy(
+        update={
+            "permissions": [],
+            "is_superuser": False,
+            "discord_user_profile": None,
+            "eve_character_profile": (
+                character.model_copy(update={"scopes": []})
+                if character is not None
+                else None
+            ),
+        }
+    )

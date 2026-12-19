@@ -2,6 +2,7 @@ import logging
 from typing import Any, Optional
 
 import jwt
+from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
 from django.core.cache import cache
 from django.http import HttpRequest
@@ -48,6 +49,10 @@ class AuthBearer(HttpBearer):
             logger.debug("Bearer token for unknown user %s", user_id)
             return None
 
+        if not user.is_active:
+            logger.debug("Bearer token for inactive user %s", user_id)
+            return None
+
         request.user = user
         return user
 
@@ -91,15 +96,17 @@ def is_service_account(user) -> bool:
     True when the caller is the Discord bot's API user.
 
     The bot is the user holding the ``users.service_account`` permission.
-    Shadow mode: any staff or superuser still passes, as before, and is
-    logged so the fallback can be dropped once only the bot shows up.
+    Shadow mode: a superuser still passes, and is logged so the fallback can
+    be dropped once only the bot shows up. A staff user who is not a
+    superuser passes while ``SERVICE_ACCOUNT_ALLOW_STAFF`` is on (the default).
     """
     if not getattr(user, "is_authenticated", False):
         return False
     if has_service_account_permission(user):
         return True
-    if getattr(user, "is_staff", False) or getattr(
-        user, "is_superuser", False
+    allow_staff = getattr(settings, "SERVICE_ACCOUNT_ALLOW_STAFF", True)
+    if getattr(user, "is_superuser", False) or (
+        allow_staff and getattr(user, "is_staff", False)
     ):
         _log_staff_fallback(user)
         return True

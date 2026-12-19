@@ -14,6 +14,7 @@ from campaigns.models import (
 from campaigns.tests.helpers import make_campaign
 from groups.helpers.feature_access import clear_feature_cache
 from groups.models import UserCommunityStatus
+from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCorporation
 from tribes.models import Tribe, TribeGroup
 from voice import channels
@@ -94,6 +95,16 @@ class StandingAccessTest(VoiceTestCase):
         self.assertEqual(record.reason, REASON_BANNED)
         self.assertEqual(record.branches, {})
         self.assertEqual(record.server_groups, [])
+
+    def test_a_ban_follows_the_account_to_its_other_characters(self):
+        user, main = self.pilot("banned_main", "Alliance")
+        alt = self.alt(user, "clean_alt")
+        VoiceBan.objects.create(character_id=alt.character_id)
+        set_primary_character(user, alt)
+        record = voice_record(alt.character_id)
+        self.assertFalse(record.admitted)
+        self.assertTrue(record.banned)
+        self.assertTrue(voice_record(main.character_id).banned)
 
     def test_expired_or_lifted_bans_no_longer_apply(self):
         _, character = self.pilot("was_banned", "Alliance")

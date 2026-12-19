@@ -137,8 +137,11 @@ class AdminLoginNextTestCase(SimpleTestCase):
         self.assertEqual("/admin/fleets/", request.session["next"])
 
     def test_callback_ignores_off_site_next_in_session(self):
-        request = self._request(path="/oauth2/login/redirect", code="c")
+        request = self._request(
+            path="/oauth2/login/redirect", code="c", state="st"
+        )
         request.session["next"] = "https://evil.example/phish"
+        request.session["oauth_state:backend_login"] = "st"
         with (
             patch("discord.views.discord") as discord_mock,
             patch("discord.views.make_user_objects"),

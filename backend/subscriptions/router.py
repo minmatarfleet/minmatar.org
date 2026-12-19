@@ -1,3 +1,4 @@
+import hmac
 import logging
 from typing import List
 
@@ -27,6 +28,14 @@ def map_sub(sub: UserSubscription) -> Subscription:
         user_id=sub.user.id,
         subscription=sub.subscription,
     )
+
+
+def shared_secret_matches(supplied: str | None) -> bool:
+    """True only for the configured secret; an unset secret matches nothing."""
+    expected = getattr(settings, "SHARED_SECRET", "") or ""
+    if not expected or not supplied:
+        return False
+    return hmac.compare_digest(supplied.encode(), expected.encode())
 
 
 @router.get(
@@ -75,7 +84,7 @@ def delete_user_subscription(request, sub_id: int, code: str = None):
     sub = UserSubscription.objects.filter(id=sub_id).first()
     if not sub:
         return 404, ErrorResponse(detail=f"Subscription {sub_id} not found")
-    if (code != settings.SHARED_SECRET) and (sub.user != request.user):
+    if not shared_secret_matches(code) and sub.user != request.user:
         return 403, ErrorResponse(
             detail="Not permitted to delete this subscription"
         )

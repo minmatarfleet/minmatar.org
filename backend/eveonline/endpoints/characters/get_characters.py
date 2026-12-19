@@ -24,6 +24,8 @@ def get_characters(request, primary_character_id: int = None):
         ).exists():
             return 404, ErrorResponse(detail="Primary character not found")
         character = EveCharacter.objects.get(character_id=primary_character_id)
+        if character.token is None:
+            return 404, ErrorResponse(detail="Primary character not found")
         characters = user_characters(character.token.user)
     else:
         characters = user_characters(request.user)

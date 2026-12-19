@@ -23,6 +23,7 @@ from voice.models import (
     VoiceGrant,
 )
 from voice.tests.helpers import VoiceTestCase
+from esi.models import Token
 
 BASE = "/api/voice"
 SECRET = {"HTTP_X_VOICE_SECRET": "voice-test-secret"}
@@ -96,6 +97,47 @@ class SignInTest(VoiceApiTestCase):
         query = parse_qs(urlsplit(response["Location"]).query)
         self.assertEqual(query["state"], ["s" * 43])
         self.assertTrue(query["token"][0])
+
+    def _sign_in_as(self, character, owner_hash):
+        request = RequestFactory().get("/api/voice/complete/")
+        request.session = {
+            SESSION_KEY: "https://my.minmatar.org/voice/login",
+            STATE_SESSION_KEY: "s" * 43,
+        }
+        token = SimpleNamespace(
+            character_id=character.character_id,
+            character_name=character.character_name,
+            character_owner_hash=owner_hash,
+            user_id=None,
+            delete=lambda: None,
+        )
+        with patch(
+            "voice.views._public_affiliation", return_value=(None, None)
+        ):
+            return voice_sso_complete.__wrapped__(request, token)
+
+    def test_linked_character_needs_the_verified_owner_to_sign_in(self):
+
+        user, character = self.pilot("linked")
+        character.token = Token.objects.create(
+            user=user,
+            character_id=character.character_id,
+            character_name="linked",
+            character_owner_hash="verified-hash",
+        )
+        character.save()
+
+        refused = self._sign_in_as(character, "someone-elses-hash")
+        self.assertIn("error=CHARACTER_OWNER_CHANGED", refused["Location"])
+        self.assertNotIn("token=", refused["Location"])
+
+        accepted = self._sign_in_as(character, "verified-hash")
+        self.assertIn("token=", accepted["Location"])
+
+    def test_linked_character_with_no_verified_owner_is_refused(self):
+        _, character = self.pilot("unverified")
+        response = self._sign_in_as(character, "any-hash")
+        self.assertIn("error=CHARACTER_NOT_VERIFIED", response["Location"])
 
     def test_voice_token_is_not_a_site_token(self):
         _, character = self.pilot("guest", user=False)

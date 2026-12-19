@@ -13421,7 +13421,7 @@ export interface paths {
         };
         /**
          * Login with discord
-         * @description This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter.
+         * @description This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter. An optional state (16-128 letters, digits, - or _) is sent back unchanged next to the token.
          */
         get: operations["users_router_login"];
         put?: never;
@@ -75190,6 +75190,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
+                state?: string | null;
             };
             header?: never;
             path?: never;

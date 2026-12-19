@@ -68,12 +68,19 @@ def reset_api_session_if_unbound_for_esi_add(request) -> None:
 def discord_account_mismatch_redirect(
     request, redirect_url: str, account_user_id=None
 ):
-    """Stop ESI if the API Discord session is not the frontend JWT user."""
+    """Stop ESI if the API Discord session is not the frontend JWT user.
+
+    Every link says which site account it adds for (``account_user_id``);
+    one that does not is refused, so a character is never attached to
+    whichever account the API session happens to hold.
+    """
     if account_user_id is not None:
         request.session[ESI_ACCOUNT_USER_ID_SESSION_KEY] = int(account_user_id)
     expected = request.session.get(ESI_ACCOUNT_USER_ID_SESSION_KEY)
     if expected is None:
-        return None
+        return redirect(
+            redirect_with_params(redirect_url, error="missing_account")
+        )
     if not getattr(request.user, "is_authenticated", False):
         return None
     if request.user.id == int(expected):

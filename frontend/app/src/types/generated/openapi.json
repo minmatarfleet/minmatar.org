@@ -119264,6 +119264,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Search for user profiles",
         "tags": [
           "Authentication"
@@ -119321,7 +119326,7 @@
     },
     "/api/users/login": {
       "get": {
-        "description": "This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter.",
+        "description": "This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter. An optional state (16-128 letters, digits, - or _) is sent back unchanged next to the token.",
         "operationId": "users_router_login",
         "parameters": [
           {
@@ -119331,6 +119336,22 @@
             "schema": {
               "title": "Redirect Url",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
             }
           }
         ],
@@ -119664,6 +119685,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Search for user profiles",
         "tags": [
           "Authentication"
@@ -119740,6 +119766,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get user by ID",
         "tags": [
           "Authentication"

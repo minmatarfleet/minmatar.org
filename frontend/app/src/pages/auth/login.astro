@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { User } from '@dtypes/jwt'
 import { decode_user } from '@helpers/request_user'
 import { site_return_path } from '@helpers/site_return'
+import { take_login_state } from '@helpers/login_state'
 
 import { get_characters } from '@helpers/api.minmatar.org/characters'
 
@@ -25,6 +26,10 @@ try {
 
     if (!token)
         throw new Error(t('invalid_token'))
+
+    // Only a sign-in this browser started: the state comes back from the backend and matches the cookie.
+    if (!take_login_state(Astro))
+        throw new Error(sign_in_error_message(t, 'LOGIN_STATE', null))
     
     user = decode_user(token)
     await get_characters(token)

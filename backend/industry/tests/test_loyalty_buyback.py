@@ -55,6 +55,7 @@ from industry.tasks import (
 )
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from tribes.tests.publishing_fixtures import ROLE_ID, make_tribe_group
+from users.test_service_account import grant_service_account
 
 TLIB_CORP_ID = 1000182
 
@@ -2047,6 +2048,7 @@ class LpBuybackDiscordAckApiTestCase(LoyaltyBuybackApiTestCase):
             id=2002, discord_tag="manager#0001", user=self.manager
         )
         self.staff = User.objects.create(username="bot_service", is_staff=True)
+        grant_service_account(self.staff)
         self.staff_token = jwt.encode(
             {"user_id": self.staff.id},
             settings.SECRET_KEY,

@@ -19,6 +19,8 @@ from app.monitoring import (
     monitored_schedules,
     unmonitored_schedules_pattern,
 )
+from app.monitoring import scrub_query_string
+from app.monitoring import before_send
 
 
 class ComponentTestCase(SimpleTestCase):
@@ -322,3 +324,31 @@ class SentryCronsClientTestCase(SimpleTestCase):
             put.call_args.args[0],
         )
         self.assertEqual({"status": "disabled"}, put.call_args.kwargs["json"])
+
+
+class SentryScrubTests(SimpleTestCase):
+    def test_sign_in_parameters_are_filtered_from_the_request(self):
+
+        event = {
+            "request": {
+                "url": "https://api.example/oauth2/login/redirect?code=SECRET&state=S1&next=%2Fadmin",
+                "query_string": "code=SECRET&token=T&keep=1",
+            }
+        }
+        out = before_send(event, {})
+        blob = str(out)
+        for secret in ("SECRET", "S1", "=T&"):
+            self.assertNotIn(secret, blob)
+        self.assertIn("keep=1", out["request"]["query_string"])
+        self.assertIn("next=", out["request"]["url"])
+
+    def test_list_and_dict_query_strings_are_filtered(self):
+
+        self.assertEqual(
+            scrub_query_string([["refresh_token", "R"], ["a", "b"]]),
+            [["refresh_token", "[Filtered]"], ["a", "b"]],
+        )
+        self.assertEqual(
+            scrub_query_string({"code_verifier": "V", "a": "b"}),
+            {"code_verifier": "[Filtered]", "a": "b"},
+        )

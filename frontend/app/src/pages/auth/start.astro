@@ -1,0 +1,16 @@
+---
+// Starts the Discord sign-in. A random state goes in a cookie here and through the backend and Discord;
+// /auth/login (or /friend/login) keeps the token only when the same state comes back, so a sign-in link
+// someone else started can't sign this browser in.
+import { get_discord_oauth_login_action, get_discord_oauth_redirect_url, get_friend_oauth_redirect_url } from '@helpers/env'
+import { LOGIN_STATE_COOKIE, login_state_cookie_options, new_login_state } from '@helpers/login_state'
+
+const state = new_login_state()
+Astro.cookies.set(LOGIN_STATE_COOKIE, state, login_state_cookie_options())
+
+const return_url = Astro.url.searchParams.get('flow') === 'friend'
+    ? get_friend_oauth_redirect_url()
+    : get_discord_oauth_redirect_url()
+
+return Astro.redirect(`${get_discord_oauth_login_action()}?redirect_url=${encodeURIComponent(return_url)}&state=${encodeURIComponent(state)}`)
+---

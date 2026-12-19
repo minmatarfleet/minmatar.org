@@ -40,6 +40,7 @@ from buyback.tests.helpers import BASE_URL, ensure_type
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
 from eveonline.models import EveLocation
 from market.models import EveMarketItemLocationPrice
+from users.test_service_account import grant_service_account
 
 
 class PurchaseDiscordButtonsTestCase(TestCase):
@@ -292,6 +293,7 @@ class PurchaseDiscordAckApiTestCase(TestCase):
             username="stock_manager", is_staff=True
         )
         self.staff = User.objects.create(username="bot_service", is_staff=True)
+        grant_service_account(self.staff)
         self.staff_token = jwt.encode(
             {"user_id": self.staff.id},
             settings.SECRET_KEY,

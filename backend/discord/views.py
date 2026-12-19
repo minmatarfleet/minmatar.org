@@ -13,6 +13,7 @@ from app.dev_switches import fake_login_user_id
 
 from .client import DiscordClient, DiscordError, discord_authorize_url
 from users.helpers import make_user_objects
+from users.oauth_state import begin_state, consume_state
 from users.redirects import (
     default_login_redirect_url,
     safe_login_redirect_url,
@@ -21,9 +22,8 @@ from users.redirects import (
 discord = DiscordClient()
 
 logger = logging.getLogger(__name__)
-auth_url_discord = discord_authorize_url(
-    settings.DISCORD_CLIENT_ID, settings.DISCORD_ADMIN_REDIRECT_URL
-)
+LOGIN_STATE_FLOW = "backend_login"
+LOGIN_STATE_ERROR = "LOGIN_STATE"
 
 
 def discord_login(request: HttpRequest):  # pylint: disable=unused-argument
@@ -47,9 +47,12 @@ def discord_login(request: HttpRequest):  # pylint: disable=unused-argument
     # get next and store in session
     logger.debug("Adding redirect URL to session: %s", request.GET.get("next"))
     request.session["next"] = safe_next_url(request, request.GET.get("next"))
-    logger.info(
-        "Redirecting to Discord for backend login %s", auth_url_discord
+    auth_url_discord = discord_authorize_url(
+        settings.DISCORD_CLIENT_ID,
+        settings.DISCORD_ADMIN_REDIRECT_URL,
+        state=begin_state(request, LOGIN_STATE_FLOW),
     )
+    logger.info("Redirecting to Discord for backend login")
     return redirect(auth_url_discord)
 
 
@@ -72,6 +75,9 @@ def discord_logout(request: HttpRequest):
 def discord_login_redirect(request: HttpRequest):
     logger.debug("[DISCORD VIEW] :: Received discord callback")
     code = request.GET.get("code")
+    if not consume_state(request, LOGIN_STATE_FLOW, request.GET.get("state")):
+        logger.warning("Backend Discord login refused: state mismatch")
+        return redirect_to_error_page(request, LOGIN_STATE_ERROR)
     try:
         user = discord.complete_oauth_login(
             code, settings.DISCORD_ADMIN_REDIRECT_URL

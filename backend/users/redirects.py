@@ -15,6 +15,8 @@ LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 APP_SCHEMES = {"mobile", "minmatar"}
 
 # Expo Go during mobile development: exp://<LAN IP>:8081/--/auth/callback.
+# Accepted only while DEBUG is on; a production login never hands its token
+# to a LAN address.
 EXPO_SCHEMES = {"exp"}
 
 
@@ -70,7 +72,7 @@ def is_allowed_login_redirect(url: str) -> bool:
     if scheme in APP_SCHEMES:
         return True
     if scheme in EXPO_SCHEMES:
-        return _is_local_network_host(host)
+        return bool(settings.DEBUG) and _is_local_network_host(host)
     if scheme not in ("http", "https") or not host:
         return False
     if parts.username or parts.password:

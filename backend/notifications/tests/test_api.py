@@ -12,6 +12,7 @@ from notifications.models import (
     NotificationTopicSubscription,
 )
 from app.testing import make_token
+from users.test_service_account import grant_service_account
 
 BASE = "/api/notifications"
 
@@ -107,6 +108,7 @@ class AckDeliveryApiTestCase(TestCase):
         self.client = Client()
         self.user = User.objects.create_user("ackapi", password="x")
         self.bot = User.objects.create_user("bot", password="x", is_staff=True)
+        grant_service_account(self.bot)
         DiscordUser.objects.create(
             id=777888999,
             discord_tag="ackapi#0001",
