@@ -18,7 +18,8 @@ if (!user || !auth_token)
 if (Astro.request.method !== 'POST')
     return HTTP_404_Not_Found()
 
-if (!can(await get_gates(Astro), 'tribes.structure.manage'))
+const structure_gates = await get_gates(Astro)
+if (!can(structure_gates, 'tribes.structure.manage') && !can(structure_gates, 'tribes.configure'))
     return HTTP_403_Forbidden()
 
 const action = parse_structure_action(Astro.url.searchParams)

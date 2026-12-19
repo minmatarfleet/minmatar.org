@@ -226,6 +226,7 @@ def serialize_requirements(tg) -> list[RequirementSchema]:
     return [
         RequirementSchema(
             id=req.pk,
+            locked=req.locked,
             asset_types=[
                 QualifyingAssetTypeSchema(
                     type_id=at.eve_type_id,

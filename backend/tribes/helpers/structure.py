@@ -20,10 +20,10 @@ from django.contrib.auth.models import Group
 from django.db import transaction
 from django.utils.text import slugify
 
-from audit.helpers import record_audit
 from discord.client import DiscordClient
 from discord.models import DiscordRole
 from groups.helpers.feature_access import can_use_feature, user_has_legacy_perm
+from tribes.helpers.config_log import log_change
 from tribes.models import Tribe, TribeGroup
 
 logger = logging.getLogger(__name__)
@@ -45,8 +45,11 @@ def can_manage_structure(user) -> bool:
     always)."""
     if user is None or not getattr(user, "is_authenticated", False):
         return False
-    return can_use_feature(user, FEATURE) or user_has_legacy_perm(
-        user, LEGACY_PERMISSION
+    # Superusers who configure tribes (tribes.configure) manage them too.
+    return (
+        can_use_feature(user, FEATURE)
+        or user_has_legacy_perm(user, LEGACY_PERMISSION)
+        or can_use_feature(user, "tribes.configure")
     )
 
 
@@ -160,7 +163,7 @@ def create_tribe(by, *, name: str, slug: str = "", description: str = ""):
         tribe = Tribe.objects.create(
             name=name, slug=slug, description=description
         )
-        record_audit(by, f"Created tribe {name}")
+        log_change(by, "structure", f"Created tribe {name}", tribe=tribe)
         tribe.group = new_auth_group(name)
         tribe.save(update_fields=["group", "updated_at"])
     return tribe
@@ -182,7 +185,13 @@ def create_tribe_group(by, tribe: Tribe, *, name: str, description: str = ""):
             tribe=tribe, name=name, description=description
         )
         tribe_group.save()
-        record_audit(by, f"Created group {name} in {tribe.name}")
+        log_change(
+            by,
+            "structure",
+            f"Created group {name} in {tribe.name}",
+            tribe=tribe,
+            group=tribe_group,
+        )
         tribe_group.group = new_auth_group(name)
         tribe_group.save(update_fields=["group"])
     return tribe_group
@@ -218,7 +227,12 @@ def update_tribe(
             tribe.is_active = is_active
         tribe.save(update_fields=["name", "is_active", "updated_at"])
         summary = ", ".join(changes)
-        record_audit(by, f"Tribe {tribe.name}: {summary}")
+        log_change(
+            by,
+            "structure",
+            f"Tribe {tribe.name}: {summary}",
+            tribe=tribe,
+        )
         rename_discord_role(role_id, tribe.name)
     return tribe
 
@@ -268,10 +282,12 @@ def update_tribe_group(
             tribe_group.is_active = is_active
         tribe_group.save()
         summary = ", ".join(changes)
-        record_audit(
+        log_change(
             by,
+            "structure",
             f"Group {tribe_group.name} in {tribe_group.tribe.name}: "
             f"{summary}",
+            group=tribe_group,
         )
         rename_discord_role(role_id, tribe_group.name)
     return tribe_group

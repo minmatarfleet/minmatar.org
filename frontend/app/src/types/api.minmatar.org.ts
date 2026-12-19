@@ -144,6 +144,16 @@ export type Tribe = ApiResponse<'TribeSchema'>
 export type TribeChiefVolunteer = ApiResponse<'ChiefVolunteerSchema'>
 export type TribeChiefCandidate = ApiResponse<'ChiefCandidateSchema'>
 export type TribeChiefSeat = ApiResponse<'ChiefSeatSchema'>
+// Superuser configuration and chief tools (docs/tribes/group-settings.md)
+export type TribeGroupConfig = ApiResponse<'GroupConfigSchema'>
+export type TribeGroupRules = ApiResponse<'GroupRulesSchema'>
+export type TribeGroupRulesPatch = ApiRequest<'GroupRulesPatch'>
+export type TribeGroupGrant = ApiResponse<'GrantSchema'>
+export type TribeConfigLog = ApiResponse<'ConfigLogSchema'>
+export type TribeConfigChange = ApiResponse<'ConfigChangeSchema'>
+export type TribeSettingsPatch = ApiRequest<'TribeSettingsPatch'>
+export type TribeGroupAboutPatch = ApiRequest<'GroupAboutPatch'>
+export type TribeChiefStepDown = ApiResponse<'StepDownOut'>
 
 export type TribeGroupRosterEntry = ApiResponse<'TribeGroupRosterEntrySchema'>
 

@@ -1,0 +1,151 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { TribeGroupConfig } from '@dtypes/api.minmatar.org'
+
+/**
+ * Settings tab, join rules and switches (superusers, tribes.configure): the
+ * ESI token a pilot needs, whether trial pilots may apply, which
+ * affiliations may apply, and the group's fleets, events, open fleets,
+ * alliance posts and hidden roster switches.
+ */
+interface Props {
+    config:         TribeGroupConfig;
+    tribe_id:       number;
+    group_id:       number;
+    status?:        { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    config,
+    tribe_id,
+    group_id,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const rules = config.rules
+const allowed = new Set(rules.allowed_affiliation_ids)
+const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=rules&tribe_id=${tribe_id}&group_id=${group_id}`)
+
+import Button from '@components/blocks/Button.astro'
+import Select from '@components/blocks/Select.astro'
+import Switch from '@components/blocks/Switch.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<form
+    class:list={['[ tribe-settings-section ]', Astro.props.class]}
+    hx-post={PARTIAL_URL}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-indicator=".loader"
+    aria-labelledby="tribe-settings-rules-title"
+    {...attributes}
+>
+    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
+        <Flexblock gap="var(--space-s)">
+            <div class="[ tribe-settings-section__head ]">
+                <h2 id="tribe-settings-rules-title">{t('tribes.rules.title')}</h2>
+                <p>{t('tribes.rules.lead')}</p>
+            </div>
+
+            <div class="[ tribe-settings-section__row ]">
+                <label class="[ tribe-settings-section__label ]" for="tribe-rules-token">
+                    <b>{t('tribes.rules.token')}</b>
+                    <small>{t('tribes.rules.token_help')}</small>
+                </label>
+                <div class="[ tribe-settings-section__control ]">
+                    <Select id="tribe-rules-token" name="required_token_type" size="sm">
+                        <option value="" selected={!rules.required_token_type}>{t('tribes.rules.token_none')}</option>
+                        {config.token_types.map((token) =>
+                            <option value={token} selected={token === rules.required_token_type}>{token}</option>
+                        )}
+                    </Select>
+                </div>
+            </div>
+
+            <Switch shape="square"
+                name="require_off_trial"
+                checked={rules.require_off_trial}
+                label={t('tribes.rules.off_trial')}
+                description={t('tribes.rules.off_trial_help')}
+            />
+
+            <fieldset class="[ tribe-rules__affiliations ]">
+                <legend><b>{t('tribes.rules.affiliations')}</b></legend>
+                <small>{t('tribes.rules.affiliations_help')}</small>
+                {config.affiliations.map((affiliation) =>
+                    <Switch shape="square"
+                        name="allowed_affiliation_ids"
+                        value={affiliation.id}
+                        checked={allowed.has(affiliation.id)}
+                        label={affiliation.name}
+                    />
+                )}
+            </fieldset>
+
+            <Switch shape="square"
+                name="fleets_enabled"
+                checked={rules.fleets_enabled}
+                label={t('tribes.settings.fleets_enabled')}
+                description={t('tribes.settings.fleets_enabled_help')}
+            />
+            <Switch shape="square"
+                name="events_enabled"
+                checked={rules.events_enabled}
+                label={t('tribes.settings.events_enabled')}
+                description={t('tribes.settings.events_enabled_help')}
+            />
+            <Switch shape="square"
+                name="allow_alliance_posts"
+                checked={rules.allow_alliance_posts}
+                label={t('tribes.settings.allow_posts')}
+                description={t('tribes.settings.allow_posts_help').replaceAll('{group}', '')}
+            />
+            <Switch shape="square"
+                name="allow_open_fleets"
+                checked={rules.allow_open_fleets}
+                label={t('tribes.settings.allow_fleets')}
+                description={t('tribes.settings.allow_fleets_help')}
+            />
+            <Switch shape="square"
+                name="roster_hidden"
+                checked={rules.roster_hidden}
+                label={t('tribes.rules.roster_hidden')}
+                description={t('tribes.rules.roster_hidden_help')}
+            />
+
+            <div class="[ tribe-settings-section__foot ]">
+                {status &&
+                    <p
+                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
+                        role={status.kind === 'error' ? 'alert' : 'status'}
+                    >{status.message}</p>
+                }
+                <Button variant="primary" type="submit" size="sm">{t('tribes.rules.save')}</Button>
+            </div>
+        </Flexblock>
+    </ComponentBlock>
+</form>
+
+<style lang="scss" is:global>
+    .tribe-rules__affiliations {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: var(--space-xs) 0 0;
+        border: 0;
+        border-top: 1px solid var(--border-color);
+
+        small {
+            color: var(--faded);
+        }
+    }
+</style>

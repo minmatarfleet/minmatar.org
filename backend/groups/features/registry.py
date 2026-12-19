@@ -514,6 +514,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         default_auth_group_names=_aff("People Team"),
         legacy_permission="tribes.change_tribe",
     ),
+    "tribes.configure": FeatureDefinition(
+        code="tribes.configure",
+        label="Configure tribes and groups",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Change a group's join rules and feature switches, lock its "
+            "requirements and ranks, grant it pilot features, bind its "
+            "Discord server, and read the configuration log."
+        ),
+        legacy_permission="tribes.change_tribegroup",
+        staff_permission="tribes.change_tribegroup",
+    ),
     "corporations.affiliation.manage": FeatureDefinition(
         code="corporations.affiliation.manage",
         label="Set corporation affiliations",
