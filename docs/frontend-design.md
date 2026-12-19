@@ -32,6 +32,7 @@ This is the reason this spec exists. Recent changes introduced Alpine `fetch()` 
 - Load a partial into a page with `LazyPartial` (`src/components/blocks/LazyPartial.astro`): `url`, `trigger` (`load` or `reveal`), `swap`, and a skeleton as its children. It sets `hx-target="this"` (so it never inherits a surrounding form's target inside a `DialogButton`) and clears `aria-busy` after the request.
 - A partial's own CSS, and the CSS of components only the partial renders, reaches the page through `src/helpers/htmx_partial_styles.ts` (htmx drops the leading `<link>`/`<style>` tags of a partial response). The page does not need to render a component just to ship its styles.
 - Disable a button while its request runs with `hx-disabled-elt="this"`.
+- `hx-push-url`, `HX-Push-Url` and `HX-Replace-Url` change the address bar, but the ClientRouter owns the history. htmx's own history is off (`src/helpers/htmx_history.ts`, the `htmx-config` meta in `HeadScripts`/`GuestsHeadScripts`): htmx keeps no snapshots of the page, and the URL it pushes or replaces becomes an ordinary ClientRouter entry, so Back and Forward fetch the page like any other navigation. htmx's snapshot was the HTML Alpine had rendered, and writing it back into `<body>` on Back threw "`item` / `expanded` / `more_hidden` is not defined" (#3594). Don't turn htmx history back on.
 
 ### Alpine is for minor, local interactivity only
 
