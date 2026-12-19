@@ -94,6 +94,7 @@ const tabs = [
     ...(has_notifications ? [{ id: 'notifications', label: t('account.tab.notifications') }] : []),
     { id: 'display', label: t('account.tab.display') },
     { id: 'referrals', label: t('account.tab.referrals') },
+    ...(can(gates, 'agent.mcp.use') ? [{ id: 'assistants', label: t('account.tab.assistants') }] : []),
     { id: 'account', label: t('account.tab.account') },
 ]
 
@@ -105,6 +106,7 @@ const REFRESH_DISCORD_ROLES_PARTIAL_URL = `${translatePath('/partials/refresh_di
 const DISCORD_NICKNAME_PARTIAL_URL = translatePath('/partials/discord_nickname_component/')
 const PRIME_TIMEZONE_PARTIAL_URL = `${translatePath('/partials/prime_timezone_component/')}?row=1`
 const ACCOUNT_REFERRALS_PARTIAL_URL = translatePath('/partials/account_referrals_component/')
+const ASSISTANTS_PARTIAL_URL = translatePath('/partials/assistants_component/')
 const TRAINING_PARTIAL_URL = translatePath('/partials/training_component/')
 const TRIAL_PARTIAL_URL = translatePath('/partials/trial_component/')
 
@@ -306,6 +308,17 @@ const page_title = t('account.page_title');
                         </FlexInline>
                     </LazyPartial>
                 </SectionTabPanel>
+
+                {can(gates, 'agent.mcp.use') &&
+                    <SectionTabPanel id="assistants" id_prefix="account">
+                        <LazyPartial url={ASSISTANTS_PARTIAL_URL} trigger="reveal">
+                            <FlexInline class="[ items-center ]" gap='var(--space-3xs)'>
+                                <RifterIcon class="small" />
+                                <p class="[ loading ]">{t('loading')}</p>
+                            </FlexInline>
+                        </LazyPartial>
+                    </SectionTabPanel>
+                }
 
                 <SectionTabPanel id="account" id_prefix="account">
                     <Flexblock gap='var(--space-l)'>

@@ -160,7 +160,10 @@ def authorize(request):
         return _redirect_error(req, e)
 
     user = request.user
-    if req.wants_admin and not oauth.may_use_admin(user):
+    if req.wants_admin and (
+        not oauth.may_use_admin(user)
+        or not oauth.may_ask_for_admin(req.client)
+    ):
         # Clients may ask for admin for everyone: sign in with what the
         # pilot may have instead of refusing.
         req.drop_admin()
@@ -176,10 +179,11 @@ def authorize(request):
             {
                 "pilot": user,
                 "host": req.redirect_host,
-                "client_name": req.client.name,
+                "client_name": oauth.client_app_name(req.client),
                 "client_registered": req.client.created_at,
                 "admin": req.wants_admin,
                 "offer_admin": oauth.may_use_admin(user)
+                and oauth.may_ask_for_admin(req.client)
                 and not oauth.admin_client_too_old(req.client),
                 "fields": fields,
             },

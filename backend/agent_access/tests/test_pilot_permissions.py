@@ -23,19 +23,30 @@ CORP_LEADER_TOOLS = frozenset(
     }
 )
 EXECUTOR_TOOLS = frozenset({"list_corporations", "list_corporation_members"})
+# Read-only industry planning: every member who may use the MCP.
+INDUSTRY_TOOLS = frozenset(
+    {
+        "plan_industry_job",
+        "quote_invention",
+        "list_industry_facilities",
+        "get_system_industry",
+        "get_refine_rate",
+    }
+)
+MEMBER_TOOLS = frozenset({"whoami"}) | INDUSTRY_TOOLS
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
 # sign-in itself is refused (test_oauth.AuthorizeTest).
 PERMISSIONS = {
-    "member": frozenset({"whoami"}),
-    "recruiter": frozenset({"whoami"}),
-    "people_team": frozenset({"whoami"}),
-    "outside_ceo": frozenset({"whoami"}),
-    "director": frozenset({"whoami"}) | CORP_LEADER_TOOLS,
-    "ceo": frozenset({"whoami"}) | CORP_LEADER_TOOLS,
-    "executor": frozenset({"whoami"}) | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
-    "superuser": frozenset({"whoami"}) | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
-    "superuser_admin": frozenset({"whoami"})
+    "member": MEMBER_TOOLS,
+    "recruiter": MEMBER_TOOLS,
+    "people_team": MEMBER_TOOLS,
+    "outside_ceo": MEMBER_TOOLS,
+    "director": MEMBER_TOOLS | CORP_LEADER_TOOLS,
+    "ceo": MEMBER_TOOLS | CORP_LEADER_TOOLS,
+    "executor": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "superuser": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "superuser_admin": MEMBER_TOOLS
     | CORP_LEADER_TOOLS
     | EXECUTOR_TOOLS
     | ADMIN_TOOLS,

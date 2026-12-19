@@ -1,11 +1,12 @@
 {% extends "agent_access/_base.html" %}
 {% block content %}
-<h1>Let an AI assistant act as {{ pilot.username }}?</h1>
-<p>Sign-in requested by <span class="host">{{ host }}</span>{% if client_name %} (it calls itself “{{ client_name }}”){% endif %}, a connector added {{ client_registered|timesince }} ago.</p>
+<h1>Let {{ client_name }} act as {{ pilot.username }}?</h1>
+<p>Sign-in requested by <span class="host">{{ host }}</span> (the app calls itself “{{ client_name }}”; we can't verify that name), a connector added {{ client_registered|timesince }} ago.</p>
 <p>If you allow it, it can use the Minmatar Fleet tools your account may use, for up to {% if admin %}24 hours{% else %}30 days{% endif %}. It can't do more than you can, and if your roles change, so does what it can do.</p>
 <ul>
   <li>See who you are and your characters</li>
   <li>Read what your roles let you read, such as your corporation's members</li>
+  <li>Plan industry jobs and look up facilities (read-only)</li>
 </ul>
 <p><small>Only allow this if you started it yourself, just now. We'll DM you on Discord about every sign-in.</small></p>
 <form method="post">

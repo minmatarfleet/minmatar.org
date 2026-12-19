@@ -5,7 +5,11 @@ from unittest import mock
 
 from alliance.models import AllianceHealthSnapshot
 from agent_access.models import AgentGrant, AgentPilotCall
-from agent_access.tests.pilot_helpers import BUILD, PilotTestCase
+from agent_access.tests.pilot_helpers import (
+    BUILD,
+    INDUSTRY_TOOL_NAMES,
+    PilotTestCase,
+)
 from applications.models import EveCorporationApplication
 from eveonline.helpers.corporations.update import refresh_alliance_executors
 from eveonline.models import EveAlliance
@@ -53,7 +57,9 @@ class CorporationScopeTest(PilotTestCase):
         outsider = self.member("outsider")
         self.corporation(98000003, alliance_id=99000001, ceo=outsider)
         token = self.sign_in(outsider)["access_token"]
-        self.assertEqual(self.tool_names(token), {"whoami"})
+        self.assertEqual(
+            self.tool_names(token), {"whoami", *INDUSTRY_TOOL_NAMES}
+        )
 
     def test_a_director_of_two_corporations_must_say_which(self):
         director = self.member("director")
