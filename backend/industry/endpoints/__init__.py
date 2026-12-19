@@ -2,6 +2,7 @@ from ninja import Router
 
 from industry.endpoints.breakdown import router as breakdown_router
 from industry.endpoints.blueprints import router as blueprints_router
+from industry.endpoints.manage import router as manage_router
 from industry.endpoints.orders import router as orders_router
 from industry.endpoints.planetary import router as planetary_router
 from industry.endpoints.planner import router as planner_router
@@ -14,6 +15,7 @@ router.add_router("blueprints", blueprints_router)
 router.add_router("planetary", planetary_router)
 router.add_router("planner", planner_router)
 router.add_router("loyalty", loyalty_router)
+router.add_router("manage", manage_router)
 router.add_router("orders", orders_router)
 router.add_router("orders", breakdown_router)
 router.add_router("products", products_router)

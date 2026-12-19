@@ -10033,6 +10033,21 @@
         "title": "CampaignWarOut",
         "type": "object"
       },
+      "CancelOrderRequest": {
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CancelOrderRequest",
+        "type": "object"
+      },
       "CandidateFleetCommanderResponse": {
         "properties": {
           "character_id": {
@@ -39513,6 +39528,103 @@
         "title": "ManageLearningSchema",
         "type": "object"
       },
+      "ManageLocationAdd": {
+        "properties": {
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Name"
+          }
+        },
+        "required": [
+          "location_id"
+        ],
+        "title": "ManageLocationAdd",
+        "type": "object"
+      },
+      "ManageLocationPatch": {
+        "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Name"
+          }
+        },
+        "title": "ManageLocationPatch",
+        "type": "object"
+      },
+      "ManageLocationResponse": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "order_count": {
+            "title": "Order Count",
+            "type": "integer"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "staging": {
+            "title": "Staging",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "short_name",
+          "solar_system_name",
+          "staging",
+          "active",
+          "order_count"
+        ],
+        "title": "ManageLocationResponse",
+        "type": "object"
+      },
       "ManageOnboardingSchema": {
         "properties": {
           "acknowledgments": {
@@ -39539,6 +39651,72 @@
           "acknowledgments"
         ],
         "title": "ManageOnboardingSchema",
+        "type": "object"
+      },
+      "ManageProductList": {
+        "properties": {
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ManageProductResponse"
+            },
+            "title": "Products",
+            "type": "array"
+          },
+          "strategies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strategies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products",
+          "strategies"
+        ],
+        "title": "ManageProductList",
+        "type": "object"
+      },
+      "ManageProductPatch": {
+        "properties": {
+          "strategy": {
+            "maxLength": 16,
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "strategy"
+        ],
+        "title": "ManageProductPatch",
+        "type": "object"
+      },
+      "ManageProductResponse": {
+        "properties": {
+          "can_produce": {
+            "title": "Can Produce",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "strategy": {
+            "title": "Strategy",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "strategy",
+          "can_produce"
+        ],
+        "title": "ManageProductResponse",
         "type": "object"
       },
       "ManageQueueResponse": {
@@ -92932,6 +93110,372 @@
         ]
       }
     },
+    "/api/industry/manage/delivery-location-candidates": {
+      "get": {
+        "operationId": "industry_endpoints_manage_get_location_candidates_get_location_candidates",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageLocationResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Known locations not yet taking industry deliveries",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      }
+    },
+    "/api/industry/manage/delivery-locations": {
+      "get": {
+        "operationId": "industry_endpoints_manage_get_delivery_locations_get_delivery_locations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageLocationResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delivery locations for order managers, inactive ones too",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      },
+      "post": {
+        "operationId": "industry_endpoints_manage_post_delivery_location_post_delivery_location",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageLocationAdd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageLocationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Add a known location as an industry delivery location",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      }
+    },
+    "/api/industry/manage/delivery-locations/{location_id}": {
+      "patch": {
+        "operationId": "industry_endpoints_manage_patch_delivery_location_patch_delivery_location",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageLocationPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageLocationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Edit a delivery location. Deactivating never deletes it, so orders that use it keep it.",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      }
+    },
+    "/api/industry/manage/pricing": {
+      "get": {
+        "operationId": "industry_endpoints_manage_get_pricing_get_pricing",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageProductList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Catalog entries and their sourcing strategy",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      }
+    },
+    "/api/industry/manage/pricing/{type_id}": {
+      "patch": {
+        "operationId": "industry_endpoints_manage_patch_pricing_patch_pricing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "title": "Type Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageProductPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageProductResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set a catalog entry's strategy (changes its build cost plan)",
+        "tags": [
+          "Industry",
+          "Industry - Manage"
+        ]
+      }
+    },
     "/api/industry/orders": {
       "get": {
         "operationId": "industry_endpoints_orders_get_orders_get_orders",
@@ -93728,6 +94272,77 @@
         "tags": [
           "Industry",
           "Industry - Breakdown"
+        ]
+      }
+    },
+    "/api/industry/orders/{order_id}/cancel": {
+      "post": {
+        "operationId": "industry_endpoints_orders_post_order_cancel_post_order_cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Cancel an industry order with a reason. Order managers only; the owner and every claimer are told.",
+        "tags": [
+          "Industry",
+          "Industry - Orders"
         ]
       }
     },

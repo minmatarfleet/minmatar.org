@@ -62,7 +62,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | Code | Scope | Legacy permission | Default wiring |
 |------|-------|-------------------|----------------|
 | `industry.order.submit` | `tribe_chief` | — | Supply tribe groups (`supply.production`, `supply.mining`, `supply.planetary-interaction`) |
-| `industry.order.manage` | `tribe_chief` | `industry.change_industryorder` | Supply tribe groups (same as `industry.order.submit`); edit order deadline, location, contract recipient, campaign and fulfilled state |
+| `industry.order.manage` | `tribe_chief` | `industry.change_industryorder` | Supply tribe groups (same as `industry.order.submit`); edit order deadline, location, contract recipient, campaign and fulfilled state; cancel any order with a reason; maintain delivery locations and catalog strategy |
 | `industry.order.submit.produced` | `tribe_membership` | — | Supply Market tribe group (`supply.market`); orders limited to produced catalog items |
 | `industry.loyalty.trade` | `affiliation` | — | Alliance, Militia, Associate (post LP sell orders on the buyback board) |
 | `industry.loyalty.manage` | `tribe_membership` | — | LP buyback tribe group (`supply.loyalty-points`): post buy orders, claim and settle |

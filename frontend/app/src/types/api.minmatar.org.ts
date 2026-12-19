@@ -3205,3 +3205,9 @@ export type PublishingSchedule = ApiResponse<'ScheduleOut'>
 export type PublishingScheduleEntry = ApiResponse<'ScheduleEntryOut'>
 export type PublishingOut = ApiResponse<'OutOut'>
 export type PublishingOutStory = ApiResponse<'OutStoryOut'>
+
+export type ManageDeliveryLocation = ApiResponse<'ManageLocationResponse'>
+export type ManageDeliveryLocationAdd = ApiRequest<'ManageLocationAdd'>
+export type ManageDeliveryLocationPatch = ApiRequest<'ManageLocationPatch'>
+export type ManageProduct = ApiResponse<'ManageProductResponse'>
+export type ManageProductList = ApiResponse<'ManageProductList'>
