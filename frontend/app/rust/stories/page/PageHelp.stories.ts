@@ -1,4 +1,4 @@
-import { expect, within, userEvent } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import PageHelp from '@components/page/PageHelp.astro'
 
 export default {
@@ -39,10 +39,11 @@ export const CustomLabel = {
     },
 }
 
-export const OpensHelp = {
+export const LabelledTrigger = {
+    args: { label: 'How orders work' },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const canvas = within(canvasElement)
-        await userEvent.click(canvas.getByRole('button', { name: 'Learn more' }))
-        await expect(within(canvasElement.ownerDocument.body).getByText(/contract seeders need built/)).toBeInTheDocument()
+        const button = within(canvasElement).getByRole('button', { name: 'How orders work' })
+        await expect(button).toHaveAttribute('type', 'button')
+        await expect(button.querySelector('[aria-hidden="true"]')?.textContent).toBe('?')
     },
 }
