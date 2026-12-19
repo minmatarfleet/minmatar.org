@@ -5,8 +5,9 @@ can be reviewed by an agent, and is published only when a person approves it (a 
 #3654 every post belongs to a **story**: one approval covers each channel's version (YouTube, Instagram, TikTok and a
 Discord #news post) and the time each goes out. Videos upload to the alliance YouTube channel as **private** and go
 public at their time by themselves, or wait for Make public when the approver keeps them private first. Screenshots post to the
-alliance Instagram as one image or a carousel of up to 10. Clips go to the **drafts** of the alliance TikTok account;
-the account holder posts them from the TikTok app and a superuser pastes the post's link on the site (#3632).
+alliance Instagram as one image or a carousel of up to 10. Clips post **directly** to the alliance TikTok account when
+**Post TikTok clips directly** is on in the Publishing settings (admin), and otherwise go to its **drafts**, where the
+account holder posts them from the TikTok app and a superuser pastes the post's link on the site (#3632).
 
 The design and the reasons behind it: [member-uploads-design.md](member-uploads-design.md). This page is how it works
 now.
@@ -84,11 +85,21 @@ uploading -> checking -> waiting -> publishing -> private -> published     (vide
 4. **Approve.** Video: a resumable upload to YouTube as private, in 32 MB chunks, resumed across runs from the session
    saved on the row (`upload_youtube`); then `check_youtube_processing` waits for YouTube to finish. Screenshots: one
    container per image (plus the carousel's), saved on the row before `media_publish`, so a retry never posts twice.
-   Clip: a draft upload to TikTok (Content Posting API, `video.upload`; `upload_tiktok`). The file goes whole up to
+   Clip: a direct post or a draft upload to TikTok (Content Posting API; `upload_tiktok`). It is a direct post
+   (`video.publish`) when `tiktok_direct_post` is on and the account was linked with `video.publish`: the site reads
+   the creator info, checks the privacy level (`tiktok_privacy_level`, Only the account by default) is one TikTok
+   offers and the clip isn't too long, and sends the approved caption, the account's own comment, duet and stitch
+   settings, and TikTok's AI-generated label (`is_aigc`) from the submission's `ai_generated`. Any of those failing,
+   or TikTok refusing the post (an unaudited app on a public account, a missing scope), sends the clip to the drafts
+   instead and saves why on the post (`drafts_reason`). The draft upload (`video.upload`) carries no caption or
+   label, so the caption template's ", AI-altered" is the only flag there. The file goes whole up to
    64 MB, else in 20 MB chunks with the last taking the rest. The publish_id is saved before the first chunk; a retry
    asks TikTok about it first, so a clip TikTok has is never sent again, and an expired upload address starts a new
-   upload. `check_tiktok_status` moves it to **In TikTok drafts** once TikTok says it sent it to the account's inbox,
-   deletes the file and tells superusers.
+   upload. `check_tiktok_status` moves a draft to **In TikTok drafts** once TikTok says it sent it to the account's
+   inbox, deletes the file and tells superusers. A public direct post is **Posted** once TikTok gives its post id: the
+   link is saved, the member gets a DM and the TikTok Discord channel an announcement. A private one (and a public one
+   TikTok gives no id for within a day) is **On TikTok, waiting for its link** and waits like a draft: someone makes it public in
+   the app and pastes the link.
 5. **Make public** (videos) sets the video public; only after YouTube confirms are the files deleted and the video
    announced in Discord through the official account's creator sync. **Discard** deletes the private video on YouTube
    and the files. **Mark as posted** (clips): TikTok doesn't say when a draft is posted, so a superuser posts it from
@@ -143,10 +154,15 @@ Open `/media/setup/` as a superuser. Each step says what is missing. The person-
    **Connect**, sign in and choose only the alliance account. The token belongs to the business portfolio and has no
    refresh; `refresh_instagram_token` checks it weekly and tells superusers when it needs linking again.
 6. **TikTok** (optional; the page is ready without it). On TikTok for Developers, make an app with Login Kit and the
-   Content Posting API, add the scopes `user.info.basic` and `video.upload`, the privacy and terms links
+   Content Posting API (Direct Post on), add the scopes `user.info.basic`, `video.upload` and `video.publish`, the
+   privacy and terms links
    (`/legal/privacy/`, `/legal/terms/`), a verified domain, and the redirect URI the page shows
    (`/api/publishing/tiktok/callback`), and submit it for TikTok's review. The maintainer sets `TIKTOK_CLIENT_KEY` and
-   `TIKTOK_CLIENT_SECRET`. Press **Connect** and sign in as the alliance account. Access tokens last hours and are
+   `TIKTOK_CLIENT_SECRET` from the **production** app: a sandbox key (it starts `sb`) only reaches the sandbox's test
+   users, and the setup page says so. Press **Connect** and sign in as the alliance account; connect again after
+   adding `video.publish`. Until TikTok's Direct Post audit passes, direct posts can only be private (and TikTok may
+   refuse them for a public account, which sends clips to the drafts), so leave `tiktok_direct_post` off or the
+   privacy at Only the account until then. Access tokens last hours and are
    refreshed when needed and daily (`refresh_tiktok_token`, which also stores the new refresh token TikTok issues
    each time); the refresh token lasts about a year and superusers are warned 14 days before it ends.
 7. **Discord channels.** Type the channel IDs for YouTube, Instagram and TikTok announcements and press Save. The YouTube one

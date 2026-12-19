@@ -1,10 +1,17 @@
-"""TikTok: link the alliance account, send approved clips to its drafts.
+"""TikTok: link the alliance account, post approved clips or send them to
+its drafts.
 
-Uses the Content Posting API's draft upload (scope `video.upload`): the
-clip lands in the account's TikTok inbox and the account holder posts it
-from the app, where TikTok's own posting screen sets the caption, privacy
-and comments. Direct posting (`video.publish`) needs TikTok's app audit
-and isn't used.
+With PublishingSettings.tiktok_direct_post on and the account linked with
+`video.publish`, a clip is posted directly (Direct Post): the creator info
+is read first, the privacy level must be one TikTok offers the account,
+and the post carries the caption and TikTok's AI-generated label
+(`is_aigc`). Until TikTok audits the app, direct posts are private
+(SELF_ONLY), and TikTok may refuse them for a public account; any such
+refusal sends the clip to the drafts instead.
+
+Otherwise it is the draft upload (scope `video.upload`): the clip lands in
+the account's TikTok inbox and the account holder posts it from the app,
+where TikTok's own posting screen sets the caption, privacy and comments.
 
 The upload is a chunked FILE_UPLOAD read from B2 in ranges. The publish_id
 is saved before the first chunk, and a retry asks TikTok about that
@@ -28,12 +35,22 @@ from django.utils import timezone
 
 from publishing import credentials, crypto
 from publishing.crypto import EncryptionNotConfigured
-from publishing.models import Platform, PublishingCredential, TikTokPost
+from publishing.models import (
+    Platform,
+    PublishingCredential,
+    PublishingSettings,
+    TikTokPost,
+    TikTokPrivacy,
+)
 
 AUTHORIZE_URL = "https://www.tiktok.com/v2/auth/authorize/"
 API = "https://open.tiktokapis.com/v2"
 TOKEN_URL = f"{API}/oauth/token/"
-SCOPES = ("user.info.basic", "video.upload")
+# Asked for at sign-in; every one in REQUIRED_SCOPES must be granted.
+# Without video.publish clips go to the drafts.
+PUBLISH_SCOPE = "video.publish"
+REQUIRED_SCOPES = ("user.info.basic", "video.upload")
+SCOPES = (*REQUIRED_SCOPES, PUBLISH_SCOPE)
 TIMEOUT = 30
 CHUNK_TIMEOUT = 300
 # TikTok's chunks are 5 to 64 MB and the last may be up to 128 MB; these
@@ -51,6 +68,15 @@ SEND_TO_USER_INBOX = "SEND_TO_USER_INBOX"
 PUBLISH_COMPLETE = "PUBLISH_COMPLETE"
 FAILED = "FAILED"
 TOO_MANY_DRAFTS = "spam_risk_too_many_pending_share"
+TOO_MANY_POSTS = "spam_risk_too_many_posts"
+# Direct-post refusals that send the clip to the drafts instead of failing.
+DRAFTS_INSTEAD = (
+    "unaudited_client_can_only_post_to_private_accounts",
+    "privacy_level_option_mismatch",
+    "scope_not_authorized",
+    "scope_permission_missed",
+    "url_ownership_unverified",
+)
 DRAFT_CAP_MESSAGE = (
     "the account holds 5 unposted drafts from the last 24 hours; post or "
     "delete some in the TikTok app"
@@ -80,6 +106,12 @@ def configured() -> bool:
         getattr(settings, "TIKTOK_CLIENT_KEY", "")
         and getattr(settings, "TIKTOK_CLIENT_SECRET", "")
     )
+
+
+def sandbox() -> bool:
+    """A sandbox app's key ("sb..."): uploads reach only its test users,
+    never the alliance account."""
+    return getattr(settings, "TIKTOK_CLIENT_KEY", "").startswith("sb")
 
 
 def redirect_url() -> str:
@@ -153,7 +185,7 @@ def link(code: str, user) -> PublishingCredential:
         }
     )
     granted = [s for s in (tokens.get("scope") or "").split(",") if s]
-    if any(scope not in granted for scope in SCOPES):
+    if any(scope not in granted for scope in REQUIRED_SCOPES):
         raise TikTokError("Tick every permission TikTok asks for")
     if not tokens.get("refresh_token"):
         raise TikTokError("TikTok sent no refresh token; connect again")
@@ -274,6 +306,9 @@ def _api(path: str, access: str, *, method="POST", **kwargs) -> dict:
         if code == TOO_MANY_DRAFTS:
             message = DRAFT_CAP_MESSAGE
             retry = True
+        elif code == TOO_MANY_POSTS:
+            message = "the account has posted the most TikTok allows today"
+            retry = True
         raise TikTokError(
             f"TikTok refused ({message or code or reply.status_code})",
             retry=retry,
@@ -326,21 +361,70 @@ def chunk_range(post: TikTokPost, index: int, count: int) -> tuple[int, int]:
     return start, end
 
 
+def direct_post_info(post: TikTokPost, access: str, seconds: float = 0):
+    """The post_info for a direct post, or (None, why it goes to the
+    drafts). (None, "") when direct posting is off."""
+    row = PublishingSettings.get()
+    if not row.tiktok_direct_post:
+        return None, ""
+    credential = credentials.get(Platform.TIKTOK)
+    if PUBLISH_SCOPE not in (credential.scopes or []):
+        return None, "TikTok is linked without video.publish; connect again"
+    creator = _api("/post/publish/creator_info/query/", access, json={})
+    privacy = row.tiktok_privacy_level or TikTokPrivacy.ONLY_ME
+    if privacy not in (creator.get("privacy_level_options") or []):
+        return None, f"TikTok doesn't offer the account {privacy}"
+    longest = int(creator.get("max_video_post_duration_sec") or 0)
+    if longest and seconds > longest:
+        return None, f"TikTok lets the account post at most {longest} s"
+    post.account_username = (creator.get("creator_username") or "")[:100]
+    return {
+        "title": post.caption,
+        "privacy_level": privacy,
+        # The account's own settings: TikTok refuses what it has turned off.
+        "disable_comment": bool(creator.get("comment_disabled")),
+        "disable_duet": bool(creator.get("duet_disabled")),
+        "disable_stitch": bool(creator.get("stitch_disabled")),
+        "brand_content_toggle": False,
+        "brand_organic_toggle": False,
+        "is_aigc": post.submission.ai_generated,
+    }, ""
+
+
 def start_upload(post: TikTokPost) -> None:
-    """Ask TikTok for an upload; saves the publish_id and its URL."""
+    """Ask TikTok for an upload, posted directly when allowed, else to the
+    drafts; saves the publish_id, its URL and which it was."""
     size, count = chunk_plan(post.total_bytes)
-    data = _api(
-        "/post/publish/inbox/video/init/",
-        access_token(),
-        json={
-            "source_info": {
-                "source": "FILE_UPLOAD",
-                "video_size": post.total_bytes,
-                "chunk_size": size,
-                "total_chunk_count": count,
-            }
-        },
+    source = {
+        "source": "FILE_UPLOAD",
+        "video_size": post.total_bytes,
+        "chunk_size": size,
+        "total_chunk_count": count,
+    }
+    access = access_token()
+    seconds = float(
+        ((post.submission.probe or {}).get("format") or {}).get("duration")
+        or 0
     )
+    data = None
+    try:
+        info, reason = direct_post_info(post, access, seconds)
+        if info is not None:
+            data = _api(
+                "/post/publish/video/init/",
+                access,
+                json={"post_info": info, "source_info": source},
+            )
+    except TikTokError as e:
+        if e.code not in DRAFTS_INSTEAD:
+            raise
+        info, reason = None, str(e)
+    if info is None:
+        data = _api(
+            "/post/publish/inbox/video/init/",
+            access,
+            json={"source_info": source},
+        )
     if not data.get("publish_id") or not data.get("upload_url"):
         raise TikTokError("TikTok gave no upload address", retry=True)
     post.publish_id = data["publish_id"]
@@ -348,6 +432,10 @@ def start_upload(post: TikTokPost) -> None:
     post.upload_started_at = timezone.now()
     post.chunk_size = size
     post.bytes_sent = 0
+    post.direct = info is not None
+    post.privacy_level = info["privacy_level"] if info else ""
+    post.ai_label = bool(info and info["is_aigc"])
+    post.drafts_reason = reason[:300]
     post.save(
         update_fields=[
             "publish_id",
@@ -355,6 +443,11 @@ def start_upload(post: TikTokPost) -> None:
             "upload_started_at",
             "chunk_size",
             "bytes_sent",
+            "direct",
+            "privacy_level",
+            "ai_label",
+            "account_username",
+            "drafts_reason",
             "updated_at",
         ]
     )
@@ -421,12 +514,21 @@ def upload_chunks(post: TikTokPost, bucket, key: str, content_type: str):
 
 
 def fetch_status(publish_id: str) -> dict:
-    """{"status", "fail_reason", "uploaded_bytes"} for an upload."""
+    """{"status", "fail_reason", "uploaded_bytes",
+    "publicaly_available_post_id"} for an upload (TikTok's spelling)."""
     return _api(
         "/post/publish/status/fetch/",
         access_token(),
         json={"publish_id": publish_id},
     )
+
+
+def public_post_url(post: TikTokPost, state: dict) -> str:
+    """The link to a direct post once TikTok shows it publicly, else ""."""
+    ids = state.get("publicaly_available_post_id") or []
+    if not ids or not post.account_username:
+        return ""
+    return f"https://www.tiktok.com/@{post.account_username}/video/{ids[0]}"
 
 
 def post_url(url: str) -> str:

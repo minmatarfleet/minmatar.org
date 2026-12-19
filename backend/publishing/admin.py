@@ -108,11 +108,12 @@ class TikTokPostAdmin(admin.ModelAdmin):
     list_display = (
         "submission",
         "status",
+        "direct",
         "tiktok_status",
         "in_drafts_at",
         "posted_url",
     )
-    list_filter = ("status",)
+    list_filter = ("status", "direct")
     exclude = ("upload_url",)
 
     def has_add_permission(self, request):

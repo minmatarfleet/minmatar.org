@@ -1,4 +1,5 @@
-"""TikTok: vertical clips sent to the alliance account's drafts."""
+"""TikTok: vertical clips posted to the alliance account, or sent to its
+drafts."""
 
 from datetime import timedelta
 from unittest import mock
@@ -17,6 +18,7 @@ from publishing.models import (
     SubmissionKind,
     SubmissionStatus,
     TikTokPost,
+    TikTokPrivacy,
     TikTokStatus,
 )
 from publishing.tests.helpers import (
@@ -183,12 +185,14 @@ class TikTokLinkTests(PublishingTestMixin, TestCase):
             },
         )
 
-    def test_the_sign_in_link_asks_for_both_scopes(self):
+    def test_the_sign_in_link_asks_to_post_directly_too(self):
         url = tiktok.authorize_url("st")
         query = parse_qs(urlsplit(url).query)
         self.assertTrue(url.startswith("https://www.tiktok.com/v2/auth/"))
         self.assertEqual(query["client_key"], ["tt-key"])
-        self.assertEqual(query["scope"], ["user.info.basic,video.upload"])
+        self.assertEqual(
+            query["scope"], ["user.info.basic,video.upload,video.publish"]
+        )
         self.assertEqual(
             query["redirect_uri"],
             ["https://api.minmatar.org/api/publishing/tiktok/callback"],
@@ -942,3 +946,318 @@ class TikTokSetupTests(PublishingTestMixin, TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(response.json()["tiktok_discord_channel_id"], "777")
+
+
+CREATOR = {
+    "creator_username": "minmatarfleet",
+    "creator_nickname": "Minmatar Fleet",
+    "privacy_level_options": [
+        "PUBLIC_TO_EVERYONE",
+        "MUTUAL_FOLLOW_FRIENDS",
+        "SELF_ONLY",
+    ],
+    "comment_disabled": False,
+    "duet_disabled": True,
+    "stitch_disabled": False,
+    "max_video_post_duration_sec": 600,
+}
+
+
+class TikTokDirectPostTests(PublishingTestMixin, TestCase):
+    """Direct Post: on behind a setting, with the drafts as the fallback."""
+
+    SIZE = 4_000_000
+
+    def setUp(self):
+        super().setUp()
+        credential = self.link(
+            Platform.TIKTOK,
+            account_id="open-1",
+            expires_at=timezone.now() + timedelta(hours=1),
+        )
+        credential.scopes = list(tiktok.SCOPES)
+        credential.save(update_fields=["scopes"])
+        PublishingSettings.objects.update_or_create(
+            pk=1,
+            defaults={
+                "tiktok_direct_post": True,
+                "tiktok_privacy_level": TikTokPrivacy.ONLY_ME,
+            },
+        )
+        self.submission = Submission.objects.create(
+            kind=SubmissionKind.CLIP,
+            submitter=self.submitter,
+            caption="Rifter knife fight",
+            credit_name="Pilot One",
+            object_key="incoming/1/c.mp4",
+            content_type="video/mp4",
+            size_bytes=self.SIZE,
+            probe={"format": {"duration": "30.0"}, "streams": []},
+            ai_generated=True,
+            status=SubmissionStatus.WAITING,
+        )
+        self.bucket.objects["incoming/1/c.mp4"] = b"c" * self.SIZE
+
+    def _approve(self):
+        with self.captureOnCommitCallbacks(execute=False):
+            service.approve(
+                self.submission.pk, self.superuser, {"caption": "Go #EVE"}
+            )
+        return TikTokPost.objects.get(submission=self.submission)
+
+    def _routes(self, creator=None, direct_init=None):
+        init = ok({"publish_id": "p1", "upload_url": UPLOAD_URL})
+        return [
+            ("POST", "/creator_info/query/", ok(creator or CREATOR)),
+            ("POST", "/inbox/video/init/", init),
+            ("POST", "/post/publish/video/init/", direct_init or init),
+            ("PUT", "upload_id=u1", FakeResponse(201)),
+        ]
+
+    def _direct_init(self, fake):
+        return next(
+            c[2]["json"] for c in fake.calls if "/publish/video/init/" in c[1]
+        )
+
+    def test_a_clip_is_posted_directly_with_the_caption_and_ai_label(self):
+        post = self._approve()
+        fake = self.patch_http(tiktok, self._routes())
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
+        sent = self._direct_init(fake)
+        info = sent["post_info"]
+        self.assertEqual(info["title"], "Go #EVE")
+        self.assertEqual(info["privacy_level"], "SELF_ONLY")
+        self.assertTrue(info["is_aigc"])
+        self.assertTrue(info["disable_duet"])  # the account's own setting
+        self.assertFalse(info["disable_comment"])
+        self.assertEqual(sent["source_info"]["video_size"], self.SIZE)
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 0)
+        post.refresh_from_db()
+        self.assertTrue(post.direct)
+        self.assertTrue(post.ai_label)
+        self.assertEqual(post.privacy_level, "SELF_ONLY")
+        self.assertEqual(post.account_username, "minmatarfleet")
+        self.assertEqual(post.status, TikTokStatus.PROCESSING)
+
+    def test_a_clip_not_made_with_ai_has_no_label(self):
+        Submission.objects.filter(pk=self.submission.pk).update(
+            ai_generated=False
+        )
+        self._approve()
+        fake = self.patch_http(tiktok, self._routes())
+        tasks.upload_tiktok(self.submission.pk)
+        self.assertFalse(self._direct_init(fake)["post_info"]["is_aigc"])
+
+    def test_with_the_setting_off_clips_go_to_the_drafts(self):
+        PublishingSettings.objects.filter(pk=1).update(
+            tiktok_direct_post=False
+        )
+        post = self._approve()
+        fake = self.patch_http(tiktok, self._routes())
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
+        self.assertEqual(fake.count("POST", "/creator_info/"), 0)
+        post.refresh_from_db()
+        self.assertFalse(post.direct)
+        self.assertEqual(post.drafts_reason, "")
+
+    def test_without_video_publish_clips_go_to_the_drafts(self):
+        PublishingCredential.objects.filter(platform=Platform.TIKTOK).update(
+            scopes=["user.info.basic", "video.upload"]
+        )
+        post = self._approve()
+        fake = self.patch_http(tiktok, self._routes())
+        tasks.upload_tiktok(self.submission.pk)
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
+        post.refresh_from_db()
+        self.assertFalse(post.direct)
+        self.assertIn("connect again", post.drafts_reason)
+
+    def test_a_privacy_tiktok_doesnt_offer_goes_to_the_drafts(self):
+        PublishingSettings.objects.filter(pk=1).update(
+            tiktok_privacy_level=TikTokPrivacy.FOLLOWERS
+        )
+        post = self._approve()
+        fake = self.patch_http(tiktok, self._routes())
+        tasks.upload_tiktok(self.submission.pk)
+        self.assertEqual(fake.count("POST", "/post/publish/video/init/"), 0)
+        post.refresh_from_db()
+        self.assertFalse(post.direct)
+        self.assertIn("FOLLOWER_OF_CREATOR", post.drafts_reason)
+
+    def test_a_clip_longer_than_tiktok_allows_goes_to_the_drafts(self):
+        post = self._approve()
+        fake = self.patch_http(
+            tiktok,
+            self._routes(
+                creator={**CREATOR, "max_video_post_duration_sec": 15}
+            ),
+        )
+        tasks.upload_tiktok(self.submission.pk)
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
+        post.refresh_from_db()
+        self.assertIn("at most 15 s", post.drafts_reason)
+
+    def test_an_unaudited_app_refused_for_a_public_account_uses_the_drafts(
+        self,
+    ):
+        post = self._approve()
+        fake = self.patch_http(
+            tiktok,
+            self._routes(
+                direct_init=refused(
+                    403, "unaudited_client_can_only_post_to_private_accounts"
+                )
+            ),
+        )
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
+        post.refresh_from_db()
+        self.assertFalse(post.direct)
+        self.assertFalse(post.ai_label)
+        self.assertIn("unaudited_client", post.drafts_reason)
+
+    def test_the_daily_post_cap_waits_without_using_an_attempt(self):
+        post = self._approve()
+        self.patch_http(
+            tiktok,
+            self._routes(direct_init=refused(403, "spam_risk_too_many_posts")),
+        )
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "error")
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.UPLOADING)
+        self.assertEqual(post.attempts, 0)
+
+    def _processing(self, privacy="SELF_ONLY"):
+        post = self._approve()
+        TikTokPost.objects.filter(pk=post.pk).update(
+            status=TikTokStatus.PROCESSING,
+            publish_id="p1",
+            direct=True,
+            privacy_level=privacy,
+            account_username="minmatarfleet",
+            uploaded_at=timezone.now(),
+        )
+        return post
+
+    def test_a_public_post_goes_live_with_its_link(self):
+        PublishingSettings.objects.filter(pk=1).update(
+            tiktok_discord_channel_id="555"
+        )
+        post = self._processing(privacy="PUBLIC_TO_EVERYONE")
+        self.patch_http(
+            tiktok,
+            [
+                (
+                    "POST",
+                    "/status/fetch/",
+                    ok(
+                        {
+                            "status": "PUBLISH_COMPLETE",
+                            "publicaly_available_post_id": [7300000000001],
+                        }
+                    ),
+                )
+            ],
+        )
+        with mock.patch(
+            "publishing.service.notify_user"
+        ) as notify, mock.patch(
+            "discord.outbox.queue_channel_message"
+        ) as announce:
+            self.assertEqual(tasks.check_tiktok_status(), 1)
+        url = "https://www.tiktok.com/@minmatarfleet/video/7300000000001"
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.POSTED)
+        self.assertEqual(post.posted_url, url)
+        self.assertIsNone(post.posted_by)
+        self.submission.refresh_from_db()
+        self.assertEqual(self.submission.status, SubmissionStatus.PUBLISHED)
+        self.assertIn(url, notify.call_args.args[2]["message"])
+        self.assertEqual(announce.call_args.args[0], "555")
+        self.assertEqual(self.bucket.objects, {})
+
+    def test_a_public_post_without_its_id_yet_keeps_waiting(self):
+        post = self._processing(privacy="PUBLIC_TO_EVERYONE")
+        self.patch_http(
+            tiktok,
+            [("POST", "/status/fetch/", ok({"status": "PUBLISH_COMPLETE"}))],
+        )
+        self.assertEqual(tasks.check_tiktok_status(), 0)
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.PROCESSING)
+
+    def test_a_private_post_waits_for_a_person_to_make_it_public(self):
+        post = self._processing()
+        self.patch_http(
+            tiktok,
+            [("POST", "/status/fetch/", ok({"status": "PUBLISH_COMPLETE"}))],
+        )
+        with mock.patch("publishing.service.notify_users") as notify:
+            self.assertEqual(tasks.check_tiktok_status(), 1)
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.AWAITING_LINK)
+        self.submission.refresh_from_db()
+        self.assertEqual(self.submission.status, SubmissionStatus.DRAFTED)
+        self.assertIn("private", notify.call_args.args[2]["title"])
+        # Pasting the link once it's public finishes it as before.
+        with mock.patch("publishing.service.notify_user"):
+            service.mark_tiktok_posted(
+                self.submission.pk,
+                self.superuser,
+                "https://www.tiktok.com/@minmatarfleet/video/1",
+            )
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.POSTED)
+
+    def test_a_public_post_with_no_link_after_a_day_asks_for_it(self):
+        post = self._processing(privacy="PUBLIC_TO_EVERYONE")
+        TikTokPost.objects.filter(pk=post.pk).update(
+            uploaded_at=timezone.now() - timedelta(hours=25)
+        )
+        self.patch_http(
+            tiktok,
+            [("POST", "/status/fetch/", ok({"status": "PUBLISH_COMPLETE"}))],
+        )
+        with mock.patch("publishing.service.notify_users") as notify:
+            self.assertEqual(tasks.check_tiktok_status(), 1)
+        post.refresh_from_db()
+        self.assertEqual(post.status, TikTokStatus.AWAITING_LINK)
+        self.assertIn("without its link", notify.call_args.args[2]["title"])
+
+    def test_a_creator_info_refusal_uses_the_drafts(self):
+        post = self._approve()
+        routes = self._routes()
+        routes[0] = (
+            "POST",
+            "/creator_info/query/",
+            refused(401, "scope_not_authorized"),
+        )
+        fake = self.patch_http(tiktok, routes)
+        self.assertEqual(tasks.upload_tiktok(self.submission.pk), "p1")
+        self.assertEqual(fake.count("POST", "/inbox/video/init/"), 1)
+        post.refresh_from_db()
+        self.assertFalse(post.direct)
+        self.assertIn("scope_not_authorized", post.drafts_reason)
+
+    def test_a_private_post_left_14_days_is_flagged(self):
+        post = self._processing()
+        Submission.objects.filter(pk=self.submission.pk).update(
+            status=SubmissionStatus.DRAFTED
+        )
+        TikTokPost.objects.filter(pk=post.pk).update(
+            status=TikTokStatus.AWAITING_LINK,
+            in_drafts_at=timezone.now() - timedelta(days=15),
+        )
+        with mock.patch("publishing.service.notify_users"):
+            self.assertEqual(tasks.flag_stale_tiktok_drafts(), 1)
+
+    def test_setup_warns_about_a_sandbox_key(self):
+        with self.settings(TIKTOK_CLIENT_KEY="sbawexample"):
+            response = self.client.get(
+                f"{API}/setup", **auth_headers(self.superuser)
+            )
+        step = next(
+            s for s in response.json()["steps"] if s["key"] == "tiktok"
+        )
+        self.assertTrue(any("sandbox key" in c for c in step["checks"]))

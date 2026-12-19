@@ -43,6 +43,7 @@ from publishing.models import (
     SubmissionSource,
     SubmissionStatus,
     TikTokPost,
+    TikTokPrivacy,
     TikTokStatus,
     YouTubePost,
     YouTubeStatus,
@@ -789,8 +790,8 @@ def upload_tiktok(submission_id: int):
             )
     except tiktok.TikTokError as e:
         fields = ["last_error", "updated_at"]
-        if e.code == tiktok.TOO_MANY_DRAFTS:
-            # TikTok's 24-hour draft cap: waiting isn't a failed attempt.
+        if e.code in (tiktok.TOO_MANY_DRAFTS, tiktok.TOO_MANY_POSTS):
+            # TikTok's daily caps: waiting isn't a failed attempt.
             post.attempts -= 1
             fields.append("attempts")
         if e.code == "restart":
@@ -828,12 +829,18 @@ def upload_tiktok(submission_id: int):
 
 
 def _now_in_drafts(post: TikTokPost) -> None:
+    """In the account's drafts, or posted privately: either way a person
+    finishes it in the app and pastes the link."""
     now = timezone.now()
     moved = Submission.objects.filter(
         pk=post.submission_id, status=SubmissionStatus.PUBLISHING
     ).update(status=SubmissionStatus.DRAFTED, updated_at=now)
     if moved:
-        post.status = TikTokStatus.IN_DRAFTS
+        post.status = (
+            TikTokStatus.AWAITING_LINK
+            if post.direct
+            else TikTokStatus.IN_DRAFTS
+        )
         post.in_drafts_at = now
         post.save(
             update_fields=[
@@ -845,13 +852,51 @@ def _now_in_drafts(post: TikTokPost) -> None:
         )
         # TikTok has the file: the bucket's copy goes.
         delete_submission_files.delay(post.submission_id)
-        service.tell_approvers(
-            "A clip is in the TikTok drafts",
-            f"{post.submission.display_title}: post it from the TikTok app "
-            "with the caption on the approvals page, then paste its link "
-            "there.",
-            f"publishing:drafted:{post.submission_id}",
-        )
+        if post.direct and post.privacy_level == TikTokPrivacy.ONLY_ME:
+            service.tell_approvers(
+                "A clip is on TikTok, private",
+                f"{post.submission.display_title}: TikTok posted it for "
+                "the account only. Make it public in the TikTok app, then "
+                "paste its link on the approvals page.",
+                f"publishing:drafted:{post.submission_id}",
+            )
+        elif post.direct:
+            service.tell_approvers(
+                "A clip is on TikTok without its link",
+                f"{post.submission.display_title}: TikTok posted it but "
+                "hasn't given its link. Copy it from the TikTok app and "
+                "paste it on the approvals page.",
+                f"publishing:drafted:{post.submission_id}",
+            )
+        else:
+            service.tell_approvers(
+                "A clip is in the TikTok drafts",
+                f"{post.submission.display_title}: post it from the TikTok "
+                "app with the caption on the approvals page, then paste its "
+                "link there.",
+                f"publishing:drafted:{post.submission_id}",
+            )
+
+
+def _published(post: TikTokPost, state: dict) -> bool:
+    """TikTok finished a direct post. True once it is settled: live with
+    its link, or private (or public with no link in time), waiting for a
+    person."""
+    url = tiktok.public_post_url(post, state)
+    if url:
+        post.save(update_fields=["tiktok_status"])
+        if service.tiktok_published(post.submission_id, url):
+            delete_submission_files.delay(post.submission_id)
+        return True
+    if (
+        post.privacy_level != TikTokPrivacy.ONLY_ME
+        and not _processing_too_long(post)
+    ):
+        # Public posts show their id once TikTok's checks pass.
+        post.save(update_fields=["tiktok_status"])
+        return False
+    _now_in_drafts(post)
+    return True
 
 
 def _processing_too_long(post: TikTokPost) -> bool:
@@ -861,8 +906,9 @@ def _processing_too_long(post: TikTokPost) -> bool:
 
 @app.task(exclusive=10 * 60)
 def check_tiktok_status():
-    """Uploaded clips TikTok is processing: once in the drafts, a superuser
-    posts it from the app."""
+    """Uploaded clips TikTok is processing: a direct post goes live with
+    its link; a draft, or a private post, waits for a superuser to finish
+    it in the app."""
     done = 0
     for post in TikTokPost.objects.select_related("submission").filter(
         status=TikTokStatus.PROCESSING
@@ -878,7 +924,12 @@ def check_tiktok_status():
             continue
         status = state.get("status", "")
         post.tiktok_status = status[:32]
-        if status in (tiktok.SEND_TO_USER_INBOX, tiktok.PUBLISH_COMPLETE):
+        if post.direct and status == tiktok.PUBLISH_COMPLETE:
+            done += _published(post, state)
+        elif not post.direct and status in (
+            tiktok.SEND_TO_USER_INBOX,
+            tiktok.PUBLISH_COMPLETE,
+        ):
             _now_in_drafts(post)
             done += 1
         elif status == tiktok.FAILED:
@@ -931,7 +982,7 @@ def flag_stale_tiktok_drafts():
     now = timezone.now()
     flagged = 0
     for post in TikTokPost.objects.select_related("submission").filter(
-        status=TikTokStatus.IN_DRAFTS,
+        status__in=[TikTokStatus.IN_DRAFTS, TikTokStatus.AWAITING_LINK],
         submission__status=SubmissionStatus.DRAFTED,
         in_drafts_at__lt=now - STALE_DRAFT_AFTER,
         stale_flagged_at__isnull=True,

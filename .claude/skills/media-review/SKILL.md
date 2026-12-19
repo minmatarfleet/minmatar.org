@@ -54,7 +54,7 @@ in bio" instead of "click the link".
 - **Instagram caption**: one or two sentences, the credit, then the hashtags from the draft. At most 2,200
   characters and 30 hashtags.
 - **TikTok caption**: one short sentence that hooks in the first few words, the credit, then the hashtags from the
-  draft. At most 2,200 characters. The account holder pastes it in the TikTok app when posting the draft.
+  draft. At most 2,200 characters. It goes out with the post when the site posts directly, or the account holder pastes it in the TikTok app when posting a draft.
 
 ## Report back
 
