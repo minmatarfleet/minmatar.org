@@ -486,6 +486,25 @@ class ReconcileTest(unittest.TestCase):
             self.murmur.users()[12].channel, self.ids.subchannels[1][L.MAINLINE]
         )
 
+    def test_priority_speaker_granted_by_hand_is_kept(self):
+        self.murmur.connect(11, 2, self.ids.lobby)
+        self.reconciler.tick()
+        self.assertFalse(self.murmur.users()[11].priority)
+        self.murmur.user_map[11].priority = True  # an FC grants it in Mumble
+        self.reconciler.tick()
+        self.reconciler.tick()
+        self.assertTrue(self.murmur.users()[11].priority)
+
+    def test_commander_keeps_priority_speaker_outside_command(self):
+        self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
+        self.reconciler.tick()
+        self.assertTrue(self.murmur.users()[10].priority)
+        self.murmur.move(10, self.ids.subchannels[1][L.MAINLINE])
+        self.reconciler.tick()
+        self.murmur.move(10, self.ids.lobby)
+        self.reconciler.tick()
+        self.assertTrue(self.murmur.users()[10].priority)
+
     def test_losing_commander_moves_out_of_command(self):
         self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
         self.reconciler.tick()
@@ -495,7 +514,8 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(
             self.murmur.users()[10].channel, self.ids.subchannels[1][L.MAINLINE]
         )
-        self.assertFalse(self.murmur.users()[10].priority)
+        # Priority speaker is never stripped.
+        self.assertTrue(self.murmur.users()[10].priority)
 
     def test_a_failed_move_out_of_command_is_retried(self):
         self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
@@ -515,7 +535,8 @@ class ReconcileTest(unittest.TestCase):
         self.assertEqual(
             self.murmur.users()[10].channel, self.ids.subchannels[1][L.MAINLINE]
         )
-        self.assertFalse(self.murmur.users()[10].priority)
+        # Priority speaker is never stripped.
+        self.assertTrue(self.murmur.users()[10].priority)
 
     def test_a_demoted_commander_who_left_command_may_be_dragged_back(self):
         self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
