@@ -923,7 +923,7 @@ The `?` beside a page title (#3619): a round button that opens the page's help i
 - Import: `import PageHelp from '@components/page/PageHelp.astro'`
 - Props: `label?: string = t('learn_more')`, `max_width?: string = '800px'`
 - Slots: `dialog`, `footer`
-- Stories (3): `frontend/app/rust/stories/page/PageHelp.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagehelp--docs: Default, Custom Label, Opens Help
+- Stories (3): `frontend/app/rust/stories/page/PageHelp.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagehelp--docs: Default, Custom Label, Labelled Trigger
 
 ### PageFoot
 
