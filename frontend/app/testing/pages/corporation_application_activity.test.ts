@@ -433,8 +433,9 @@ test("corp history card: the EVE Who link is the main's, not an alt's", async ()
   expect(card).toContain("4 corps in last 12 months");
   expect(card).toContain('href="https://evewho.com/character/2001"');
   expect(card).not.toContain("evewho.com/character/2002");
-  expect(card).toContain("Open EVE Who");
-  expect(card).toContain('aria-label="Muryia Mordu — EVE Who"');
+  expect(card).toMatch(/>\s*EveWho\s*</);
+  expect(card).not.toContain("Open EVE Who");
+  expect(card).toContain('aria-label="Muryia Mordu — EveWho"');
 });
 
 test("corp history card: no corporation names, ids or stint dates", async () => {
