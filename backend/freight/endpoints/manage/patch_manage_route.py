@@ -1,6 +1,7 @@
 """PATCH /manage/routes/{id} - edit pricing or retire a route."""
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 
 from app.errors import ErrorResponse
 from audit.helpers import record_change
@@ -14,7 +15,8 @@ from freight.endpoints.manage.common import (
     forbidden,
     route_schema,
 )
-from freight.models import EveFreightRoute
+from freight.helpers.changelog import log_changes
+from freight.models import EveFreightRoute, FreightChangeLog
 
 PATH = "/manage/routes/{route_id}"
 METHOD = "patch"
@@ -48,6 +50,7 @@ def patch_manage_route(request, route_id: int, payload: RoutePatchRequest):
     ):
         return 400, ErrorResponse.new("Unknown route type")
     changes = []
+    rows = []
     updated_fields = []
     sent = payload.model_fields_set
     for field in FIELDS:
@@ -59,6 +62,7 @@ def patch_manage_route(request, route_id: int, payload: RoutePatchRequest):
             continue
         if value != getattr(route, field):
             changes.append(f"{field} {getattr(route, field)} -> {value}")
+            rows.append((field, getattr(route, field), value))
             updated_fields.append(field)
             setattr(route, field, value)
     if not changes:
@@ -67,8 +71,16 @@ def patch_manage_route(request, route_id: int, payload: RoutePatchRequest):
         route.full_clean()
     except ValidationError as error:
         return 400, ErrorResponse.new("; ".join(error.messages))
-    route.save(update_fields=updated_fields)
-    record_change(
-        request.user, f"Freight route {route}: " + "; ".join(changes)
-    )
+    with transaction.atomic():
+        route.save(update_fields=updated_fields)
+        log_changes(
+            request.user,
+            FreightChangeLog.Target.ROUTE,
+            str(route),
+            rows,
+            target_id=route.pk,
+        )
+        record_change(
+            request.user, f"Freight route {route}: " + "; ".join(changes)
+        )
     return 200, route_schema(route)

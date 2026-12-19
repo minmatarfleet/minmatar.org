@@ -12,7 +12,7 @@ from eveonline.helpers.characters.identity import (
     owner_user_ids,
     primary_refs_for_users,
 )
-from freight.models import FreightContract, FREIGHT_CORPORATION_ID
+from freight.models import FreightContract, freight_corporation_id
 from freight.endpoints.schemas import FreightCharacterStatResponse
 
 router = Router(tags=["Freight"])
@@ -35,7 +35,7 @@ def get_character_statistics(request):
             acceptor_id__isnull=False,
         )
         .exclude(
-            acceptor_id=FREIGHT_CORPORATION_ID,
+            acceptor_id=freight_corporation_id(),
         )
     )
 

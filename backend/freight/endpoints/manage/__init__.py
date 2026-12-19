@@ -124,6 +124,30 @@ from freight.endpoints.manage.patch_manage_discount_code import (
     ROUTE_SPEC as patch_manage_discount_code_spec,
     patch_manage_discount_code,
 )
+from freight.endpoints.manage.delete_manage_route import (
+    METHOD as delete_manage_route_method,
+    PATH as delete_manage_route_path,
+    ROUTE_SPEC as delete_manage_route_spec,
+    delete_manage_route,
+)
+from freight.endpoints.manage.get_manage_settings import (
+    METHOD as get_manage_settings_method,
+    PATH as get_manage_settings_path,
+    ROUTE_SPEC as get_manage_settings_spec,
+    get_manage_settings,
+)
+from freight.endpoints.manage.patch_manage_settings import (
+    METHOD as patch_manage_settings_method,
+    PATH as patch_manage_settings_path,
+    ROUTE_SPEC as patch_manage_settings_spec,
+    patch_manage_settings,
+)
+from freight.endpoints.manage.get_manage_changelog import (
+    METHOD as get_manage_changelog_method,
+    PATH as get_manage_changelog_path,
+    ROUTE_SPEC as get_manage_changelog_spec,
+    get_manage_changelog,
+)
 
 router = Router(tags=["Freight"])
 
@@ -247,6 +271,30 @@ _ROUTES = (
         patch_manage_discount_code_path,
         patch_manage_discount_code_spec,
         patch_manage_discount_code,
+    ),
+    (
+        delete_manage_route_method,
+        delete_manage_route_path,
+        delete_manage_route_spec,
+        delete_manage_route,
+    ),
+    (
+        get_manage_settings_method,
+        get_manage_settings_path,
+        get_manage_settings_spec,
+        get_manage_settings,
+    ),
+    (
+        patch_manage_settings_method,
+        patch_manage_settings_path,
+        patch_manage_settings_spec,
+        patch_manage_settings,
+    ),
+    (
+        get_manage_changelog_method,
+        get_manage_changelog_path,
+        get_manage_changelog_spec,
+        get_manage_changelog,
     ),
 )
 for method, path, spec, view in _ROUTES:

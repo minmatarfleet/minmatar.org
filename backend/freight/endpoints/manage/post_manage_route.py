@@ -1,6 +1,7 @@
 """POST /manage/routes - add a route."""
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 
 from audit.helpers import record_change
 from authentication import AuthBearer
@@ -14,7 +15,12 @@ from freight.endpoints.manage.common import (
     forbidden,
     route_schema,
 )
-from freight.models import EveFreightRoute
+from freight.helpers.changelog import log_event
+from freight.models import (
+    EveFreightRoute,
+    FreightChangeLog,
+    FreightSettings,
+)
 
 PATH = "/manage/routes"
 METHOD = "post"
@@ -48,17 +54,53 @@ def post_manage_route(request, payload: RouteCreateRequest):
     route = EveFreightRoute(
         origin_location=origin,
         destination_location=destination,
-        **{field: getattr(payload, field) for field in FIELDS},
+        **_values(payload),
     )
     try:
         route.full_clean()
     except ValidationError as error:
         return 400, ErrorResponse.new("; ".join(error.messages))
-    route.save()
-    record_change(request.user, f"Freight route added: {route}")
-    if payload.add_return:
-        _add_return(request.user, route)
+    with transaction.atomic():
+        route.save()
+        _record_added(request.user, route)
+        if payload.add_return:
+            _add_return(request.user, route)
     return 200, route_schema(route)
+
+
+# Left out of the request, these start at the chiefs' service settings.
+NULLABLE_DEFAULTS = frozenset({"max_m3", "max_collateral"})
+DEFAULTED = {
+    "max_m3": "default_max_m3",
+    "max_collateral": "default_max_collateral",
+    "expiration_days": "default_expiration_days",
+    "days_to_complete": "default_days_to_complete",
+}
+
+
+def _values(payload: RouteCreateRequest) -> dict:
+    values = {field: getattr(payload, field) for field in FIELDS}
+    sent = payload.model_fields_set
+    settings = None
+    for field, default in DEFAULTED.items():
+        if field in sent and getattr(payload, field) is not None:
+            continue
+        if field in sent and field in NULLABLE_DEFAULTS:
+            continue  # An empty box: no limit.
+        settings = settings or FreightSettings.load()
+        values[field] = getattr(settings, default)
+    return values
+
+
+def _record_added(user, route: EveFreightRoute) -> None:
+    record_change(user, f"Freight route added: {route}")
+    log_event(
+        user,
+        FreightChangeLog.Target.ROUTE,
+        str(route),
+        FreightChangeLog.Action.CREATED,
+        target_id=route.pk,
+    )
 
 
 def _add_return(user, route: EveFreightRoute) -> None:
@@ -79,4 +121,4 @@ def _add_return(user, route: EveFreightRoute) -> None:
     except ValidationError:
         return
     reverse.save()
-    record_change(user, f"Freight route added: {reverse}")
+    _record_added(user, reverse)
