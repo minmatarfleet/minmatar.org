@@ -58,7 +58,9 @@ export const EditingOwnPosts = {
         await expect(canvasElement.querySelectorAll('h3').length).toBe(4)
         // The description is for readers, not editors.
         await expect(canvas.queryByText('Daily news from the Minmatar front lines, written by pilots.')).toBeNull()
-        await expect(canvas.getAllByRole('button', { name: 'Publish' }).length).toBe(2)
+        // Each of the editor's own posts has one Actions menu (#3226).
+        const own = posts_by_state.filter((post) => post.user_id === EDITOR_ID).length
+        await expect(canvas.getAllByRole('button', { name: /^Actions: / }).length).toBe(own)
     },
 }
 

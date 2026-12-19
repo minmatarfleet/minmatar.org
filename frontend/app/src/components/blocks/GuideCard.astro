@@ -14,7 +14,7 @@ import CorporationBadge from '@components/blocks/CorporationBadge.astro'
 import AllianceBadge from '@components/blocks/AllianceBadge.astro'
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import VerticalCenter from '@components/blocks/VerticalCenter.astro'
-import Button from '@components/blocks/Button.astro'
+import ActionMenu from '@components/blocks/ActionMenu.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 
 const { t, translatePath } = i18n(Astro.url)
@@ -43,25 +43,13 @@ const share_url = user
         { 'guide-card--coming-soon': coming_soon },
     ]}
 >
-    {coming_soon ? (
-        <div class="[ guide-card__cover ]" aria-hidden="true">
-            <img src={cover} alt="" loading="lazy" />
-        </div>
-    ) : (
-        <a class="[ guide-card__cover ]" href={guide_href} tabindex="-1" aria-hidden="true">
-            <img src={cover} alt="" loading="lazy" />
-        </a>
-    )}
+    <div class="[ guide-card__cover ]" aria-hidden="true">
+        <img src={cover} alt="" loading="lazy" />
+    </div>
 
     <div class="[ guide-card__body ]">
         <Flexblock gap="var(--space-xs)">
-            {coming_soon ? (
-                <h3 class="[ guide-card__title ]">{guide.title}</h3>
-            ) : (
-                <h3 class="[ guide-card__title ]">
-                    <a href={guide_href}>{guide.title}</a>
-                </h3>
-            )}
+            <h3 class="[ guide-card__title ]">{guide.title}</h3>
 
             {!coming_soon && (
                 <div class="[ guide-card__author ]">
@@ -124,26 +112,33 @@ const share_url = user
 
         <div class="[ guide-card__actions ]">
             {coming_soon ? (
-                <Button size="sm" off_disable={true} disabled>{t('guides.coming_soon')}</Button>
+                <span class="[ guide-card__soon ]">{t('guides.coming_soon')}</span>
             ) : (
-                <>
-                    <Button size="sm" href={guide_href}>{t('view')}</Button>
-                    <ClipboardButton
-                        id={`guide-${guide.slug}`}
-                        text={t('share')}
-                        size="sm"
-                        color="transparent"
-                    >
-                        {share_url}
-                    </ClipboardButton>
-                </>
+                <span class="[ guide-card__cue ]" aria-hidden="true">{t('guides.read_guide')}</span>
             )}
         </div>
     </div>
+    {!coming_soon && (
+        <a class="[ guide-card__hitbox ]" href={guide_href} aria-label={guide.title}></a>
+        <ActionMenu class="[ guide-card__menu ]" trigger_label={`${t('actions')}: ${guide.title}`}>
+            <div class="[ action-menu-item-host ]">
+                <ClipboardButton
+                    id={`guide-${guide.slug}`}
+                    text={t('guides.copy_link')}
+                    iconed={false}
+                    size="sm"
+                    color="transparent"
+                >
+                    {share_url}
+                </ClipboardButton>
+            </div>
+        </ActionMenu>
+    )}
 </article>
 
 <style lang="scss">
     .guide-card {
+        position: relative;
         display: flex;
         flex-direction: column;
         height: 100%;
@@ -197,18 +192,6 @@ const share_url = user
         margin: 0;
         font-size: var(--step-0);
         line-height: 1.2;
-
-        a {
-            color: inherit;
-            text-decoration: none;
-
-            @media (hover: hover) {
-                &:hover,
-                &:focus-visible {
-                    color: var(--highlight);
-                }
-            }
-        }
     }
 
     .guide-card__author {
@@ -228,8 +211,53 @@ const share_url = user
 
     .guide-card__actions {
         display: flex;
-        flex-wrap: wrap;
+        justify-content: flex-end;
         align-items: center;
-        gap: var(--space-3xs) var(--space-xs);
+    }
+
+    .guide-card__cue {
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+    }
+
+    .guide-card__soon {
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    // The card is the link: the hitbox covers the whole card, and the actions
+    // menu sits above it, top right on the cover.
+    .guide-card__hitbox {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .guide-card__menu {
+        position: absolute;
+        top: var(--space-2xs);
+        right: var(--space-2xs);
+        z-index: 2;
+    }
+
+    .guide-card:has(.guide-card__hitbox:focus-visible) {
+        border-color: var(--fleet-yellow);
+    }
+
+    @media (hover: hover) {
+        .guide-card:has(.guide-card__hitbox):hover {
+            border-color: var(--border-color-hover);
+
+            .guide-card__title,
+            .guide-card__cue {
+                color: var(--highlight);
+            }
+        }
     }
 </style>
