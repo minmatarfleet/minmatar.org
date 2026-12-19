@@ -13,6 +13,11 @@
             "feature": "fleets.delete",
             "legacy": { "perms": ["fleets.delete_evefleet"], "superuser": true }
         },
+        "fleets.mail": {
+            "feature": "fleets.mail",
+            "legacy": { "superuser": true, "or_feature": true },
+            "note": "FC mail to a fleet's pilots. The feature opens the page; the API checks the user is the fleet's FC, its group's manager or a superuser."
+        },
         "fleets.manage_any": {
             "feature": "fleets.manage_any",
             "legacy": { "perms": ["fleets.manage_any_fleet"], "superuser": true }

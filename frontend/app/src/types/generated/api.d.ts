@@ -5260,6 +5260,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Mails
+         * @description The FC's mail page: which of their characters can send mail, how many pilots each recipient choice reaches, how many mails are left and every mail sent so far with its batches' status. Only the fleet's FC (a group fleet: its managers) and superusers.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_mails_get_fleet_mails"];
+        put?: never;
+        /**
+         * Post Fleet Mail
+         * @description Mail the fleet's pilots in game from one of the FC's own characters (needs esi-mail.send_mail.v1). Recipients are split into mails of 50 and sent in the background; at most 3 mails per fleet. Only the fleet's FC (a group fleet: its managers) and superusers.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_mail_post_fleet_mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/mails/{mail_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Mail Retry
+         * @description Send the failed batches of one mail again. Batches ESI refused for a CSPA charge are not retried. Only the fleet's FC (a group fleet: its managers) and superusers.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_mail_retry_post_fleet_mail_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/members": {
         parameters: {
             query?: never;
@@ -20637,6 +20681,23 @@ export interface components {
              */
             notes?: string;
         };
+        /** CreateFleetMailRequest */
+        CreateFleetMailRequest: {
+            /** Body */
+            body: string;
+            /**
+             * Include Details
+             * @default false
+             */
+            include_details?: boolean;
+            /** @default all */
+            recipients?: components["schemas"]["FleetMailRecipients"];
+            role?: components["schemas"]["FleetMailRole"] | null;
+            /** Sender Character Id */
+            sender_character_id: number;
+            /** Subject */
+            subject: string;
+        };
         /** CreateHelpTicketRequest */
         CreateHelpTicketRequest: {
             /** Body */
@@ -25354,6 +25415,99 @@ export interface components {
             totals: components["schemas"]["InviteTotals"];
             /** Waves */
             waves: components["schemas"]["InviteWave"][];
+        };
+        /** FleetMailBatchResponse */
+        FleetMailBatchResponse: {
+            /** Attempts */
+            attempts: number;
+            /** Error */
+            error: string;
+            /** Id */
+            id: number;
+            /** Recipients */
+            recipients: number;
+            /** Refused */
+            refused: number;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** FleetMailOverviewResponse */
+        FleetMailOverviewResponse: {
+            /** Can Mail */
+            can_mail: boolean;
+            /** Mails */
+            mails: components["schemas"]["FleetMailResponse"][];
+            /** Mails Left */
+            mails_left: number;
+            /** Max Body Length */
+            max_body_length: number;
+            /** Max Mails */
+            max_mails: number;
+            /** Max Subject Length */
+            max_subject_length: number;
+            /** Recipient Counts */
+            recipient_counts: {
+                [key: string]: number;
+            };
+            /** Role Counts */
+            role_counts: {
+                [key: string]: number;
+            };
+            /** Senders */
+            senders: components["schemas"]["FleetMailSender"][];
+        };
+        /**
+         * FleetMailRecipients
+         * @enum {string}
+         */
+        FleetMailRecipients: "all" | "signed_up" | "role" | "missed";
+        /** FleetMailResponse */
+        FleetMailResponse: {
+            /** Batches */
+            batches: components["schemas"]["FleetMailBatchResponse"][];
+            /** Can Retry */
+            can_retry: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Recipient Count */
+            recipient_count: number;
+            /** Recipients */
+            recipients: string;
+            /** Refused Character Ids */
+            refused_character_ids: number[];
+            /** Role */
+            role: string;
+            /** Sender Character Id */
+            sender_character_id: number;
+            /** Sender Character Name */
+            sender_character_name: string;
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * FleetMailRole
+         * @enum {string}
+         */
+        FleetMailRole: "logi_anchor" | "links" | "cyno" | "scout";
+        /** FleetMailSender */
+        FleetMailSender: {
+            /** Can Send */
+            can_send: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
         };
         /** FleetMiningEvent */
         FleetMiningEvent: {
@@ -53955,6 +54109,143 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_mails_get_fleet_mails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMailOverviewResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_mail_post_fleet_mail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFleetMailRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_mail_retry_post_fleet_mail_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                mail_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Not Found */
             404: {

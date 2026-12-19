@@ -86,6 +86,19 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="fleets.delete_evefleet",
         staff_permission="fleets.delete_evefleet",
     ),
+    # FC mail: the fleet's FC mails its pilots from their own character
+    # (docs/fleets/fc-mail.md). The feature opens the page; the endpoints
+    # still check that the user is this fleet's FC or its group's manager.
+    "fleets.mail": FeatureDefinition(
+        code="fleets.mail",
+        label="Mail fleet pilots",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Mail the pilots of a fleet you command, in game, from your "
+            "own character."
+        ),
+        default_affiliation_names=_aff("Alliance"),
+    ),
     "srp.view": FeatureDefinition(
         code="srp.view",
         label="View SRP",
