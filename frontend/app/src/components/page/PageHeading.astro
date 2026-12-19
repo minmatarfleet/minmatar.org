@@ -1,0 +1,160 @@
+---
+/**
+ * One header for every page (#3619): the title with its count and a ? for help,
+ * one primary action on the right, sibling pages as tabs under the title, and
+ * search, filters and view toggles to the right of the tabs. An identifying
+ * picture (the ship, the character, the system's sun) goes in the `media` slot,
+ * left of the title.
+ *
+ * Put it in a page layout's `header` slot. Below 1280px the primary moves into the
+ * bottom bar, like PageActions; everything else keeps its place at full width.
+ */
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import PageActions from '@components/page/PageActions.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+
+import type { PageHeadingTab } from '@dtypes/layout_components'
+
+interface Props {
+    title:              string;
+    /** Sibling pages. The tab whose `href` is the longest prefix of the page path is the active one. */
+    tabs?:              PageHeadingTab[];
+    /** The tabs' accessible name, e.g. "Orders pages". Required with `tabs`. */
+    tabs_label?:        string;
+    /** Link mode: the id of the active tab, when the path alone can't tell. */
+    active_tab?:        string;
+    /** Passed to PageTitle: where the title links to. */
+    title_path?:        string;
+    [propName: string]: any;
+}
+
+const {
+    title,
+    tabs = [],
+    tabs_label = '',
+    active_tab,
+    title_path,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const has_media = Astro.slots.has('media')
+const has_count = Astro.slots.has('count')
+const has_help = Astro.slots.has('help')
+const has_primary = Astro.slots.has('primary')
+const has_toolbar = Astro.slots.has('toolbar')
+const has_nav = tabs.length > 0 || has_toolbar
+---
+
+<Flexblock
+    gap="var(--space-s)"
+    class:list={['[ page-heading ][ w-full ]', Astro.props.class]}
+    {...attributes}
+>
+    <FlexInline justification="space-between" class="[ page-heading__top ][ items-end! ]" gap="var(--space-s)">
+        <FlexInline gap="var(--space-s)" class="[ page-heading__identity ][ items-center! ]">
+            {has_media && <div class="[ page-heading__media ]"><slot name="media" /></div>}
+            <Flexblock gap="var(--space-3xs)" class="[ page-heading__title ]">
+                <FlexInline gap="var(--space-xs)" class="[ items-center! ]">
+                    <PageTitle path={title_path}>{title}</PageTitle>
+                    {has_help && <slot name="help" />}
+                </FlexInline>
+                {has_count && <small class="[ page-heading__count ]"><slot name="count" /></small>}
+            </Flexblock>
+        </FlexInline>
+
+        {has_primary &&
+            <PageActions class="[ page-heading__primary ]">
+                <slot name="primary" />
+            </PageActions>
+        }
+    </FlexInline>
+
+    {has_nav &&
+        <div class:list={['[ page-heading__nav ]', { 'page-heading__nav--toolbar-only': tabs.length === 0 }]}>
+            {tabs.length > 0 &&
+                <SectionTabs
+                    tabs={tabs}
+                    aria_label={tabs_label}
+                    id_prefix="page-heading"
+                    active_tab={active_tab}
+                    class="[ page-heading__tabs ]"
+                />
+            }
+            {has_toolbar &&
+                <FlexInline gap="var(--space-2xs)" class="[ page-heading__toolbar ]">
+                    <slot name="toolbar" />
+                </FlexInline>
+            }
+        </div>
+    }
+</Flexblock>
+
+<style lang="scss">
+    .page-heading__media {
+        flex: 0 0 auto;
+        line-height: 0;
+    }
+
+    .page-heading__count {
+        color: var(--highlight);
+    }
+
+    /* Tabs on the left, search and filters on the right, one rule under both. */
+    .page-heading__nav {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: var(--space-xs) var(--space-s);
+        box-shadow: inset 0 -1px 0 var(--border-color-hover);
+
+        :global(.section-tabs-bar--overflow) {
+            box-shadow: none;
+        }
+    }
+
+    .page-heading__nav--toolbar-only {
+        grid-template-columns: auto;
+        justify-content: end;
+        box-shadow: none;
+    }
+
+    .page-heading__tabs {
+        min-width: 0;
+    }
+
+    .page-heading__toolbar {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        padding-bottom: var(--space-2xs);
+    }
+
+    /* On phones the order stays the same at full width: tabs, then the toolbar. */
+    @media (max-width: 48rem) {
+        .page-heading__nav {
+            grid-template-columns: minmax(0, 1fr);
+            box-shadow: none;
+
+            :global(.section-tabs-bar--overflow) {
+                box-shadow: inset 0 -1px 0 var(--border-color-hover);
+            }
+        }
+
+        .page-heading__toolbar {
+            justify-content: stretch;
+
+            > :global(*) {
+                flex: 1 1 auto;
+                min-width: 0;
+                max-width: none;
+            }
+
+            :global(input) {
+                max-width: none;
+            }
+        }
+    }
+</style>

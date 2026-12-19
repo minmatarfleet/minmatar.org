@@ -40,7 +40,6 @@ try {
 const CONTENT_SECTIONS_PARTIAL_URL = `${translatePath('/partials/content_sections_component')}?state=published`
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-import PageSubheader from '@components/page/PageSubheader.astro'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import AllianceCampaignStrip from '@components/blocks/AllianceCampaignStrip.astro'
@@ -63,12 +62,6 @@ import Wrapper from '@components/compositions/Wrapper.astro'
     />
     :
     <>
-        <PageSubheader
-            id="subheader-oob"
-            hx-swap-oob="true"
-            is_empty={true}
-        />
-
         <div id="content-sections">
             <Flexblock class="[ pb-[64px] ]" gap='var(--space-2xl)'>
                 <AllianceCampaignStrip />

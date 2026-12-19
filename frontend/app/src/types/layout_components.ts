@@ -12,6 +12,17 @@ export interface BreadcrumbLinkProps {
     page_title:         string;
 }
 
+/** A sibling page in a PageHeading's tab row. */
+export interface PageHeadingTab {
+    id:         string;
+    label:      string;
+    href:       string;
+    /** Small text after the label, e.g. a count. */
+    meta?:      string;
+    /** A dot before `meta`: `attention` (something to do) or `live`. */
+    flag?:      'attention' | 'live';
+}
+
 export type EvEImageServiceSize = 32 | 64 | 128 | 256 | 512 | 1024
 export type ImageSize = 16 | 24 | 32 | 64 | 128 | 256 | 512 | 1024
 export type StructureSlots = 'High Power Slots' | 'Medium Power Slots' | 'Low Power Slots' | 'Rig Slots' | 'Service Slots' | 'Charges'

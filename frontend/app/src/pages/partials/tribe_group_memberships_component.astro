@@ -180,12 +180,10 @@ const TRIBE_GROUP_INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group
 
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
-import PageTitle from '@components/page/PageTitle.astro';
-import PageActions from '@components/page/PageActions.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import Input from '@components/blocks/Input.astro';
@@ -220,29 +218,31 @@ const tribe_filter_url = translatePath(
     :
     tribe_group ?
         <>{reload_page_header &&
-            <FlexInline id="header-oob" hx-swap-oob="true" justification='space-between' class="[ w-full ]">
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle path={`/alliance/tribes/${tribe_id}/${tribe_group.id}/members/`}>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text="count_text">{count_text}</small>
-                </Flexblock>
-                <PageActions>
-                    <Input type="text"
-                        placeholder={t('search')}
-                        x-model="item_name_filter"
-                        x-init="$el.focus()"
-                        width='250px'
-                    >
-                        <MagnifierIcon slot="icon" />
-                    </Input>
-                    <ButtonInvitePilots
-                        tribe_id={tribe_id}
-                        group_id={tribe_group.id}
-                        group_name={tribe_group.name}
-                    />
-                </PageActions>
-            </FlexInline>
+            <PageHeading
+                hx-swap-oob="true"
+                id="header-oob"
+                title={page_title}
+                title_path={`/alliance/tribes/${tribe_id}/${tribe_group.id}/members/`}
+            >
+                <span slot="count" x-text="count_text">{count_text}</span>
+                <ButtonInvitePilots
+                    slot="primary"
+                    variant="primary"
+                    tribe_id={tribe_id}
+                    group_id={tribe_group.id}
+                    group_name={tribe_group.name}
+                />
+                <Input type="text"
+                    slot="toolbar"
+                    placeholder={t('search')}
+                    x-model="item_name_filter"
+                    x-init="$el.focus()"
+                    size="sm"
+                    width='250px'
+                >
+                    <MagnifierIcon slot="icon" />
+                </Input>
+            </PageHeading>
         }</>
 
         <UpdateAlpineVariables

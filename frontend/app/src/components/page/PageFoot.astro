@@ -1,0 +1,72 @@
+---
+/**
+ * Quiet links at the foot of a page (#3619): admin and chief tools such as
+ * "View all SRP", rename or archive, kept out of the header. Each link or button
+ * in the slot should open a modal or go to its own page.
+ *
+ * Render nothing around an empty slot, so pages can gate the links freely.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+interface Props {
+    /** The row's label; "Admin tools" by default. */
+    label?:             string;
+    [propName: string]: any;
+}
+
+const {
+    label = t('page_foot.admin_tools'),
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const content = await Astro.slots.render('default')
+const has_content = content.trim().length > 0
+---
+
+{has_content &&
+    <nav
+        aria-label={label}
+        class:list={['[ page-foot ]', Astro.props.class]}
+        {...attributes}
+    >
+        <FlexInline gap="var(--space-s)" class="[ items-center! ]">
+            <span class="[ page-foot__label ]">{label}</span>
+            <Fragment set:html={content} />
+        </FlexInline>
+    </nav>
+}
+
+<style lang="scss">
+    .page-foot {
+        margin-top: var(--space-xl);
+        padding-top: var(--space-s);
+        border-top: 1px solid var(--border-color);
+        font-size: var(--step--1);
+    }
+
+    .page-foot__label {
+        color: var(--highlight);
+        opacity: 0.7;
+    }
+
+    .page-foot :global(:is(a, button):not(.button)) {
+        color: var(--highlight);
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        .page-foot :global(:is(a, button):not(.button):hover) {
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

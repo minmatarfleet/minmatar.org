@@ -83,9 +83,7 @@ const MOON_TRACKING_SYSTEMS_PARTIAL_URL = `${translatePath('/partials/moon_track
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
@@ -126,36 +124,36 @@ const page_title = t('intel.moon_tracking.page_title');
         }`}
         breadcrumb_page_title={t('intel.moon_tracking.page_title')}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text={`\`\${filtered_systems_count} ${t('systems_found')}\``}>
-                        {filtered_systems?.length ?? 0} {t('systems_found')}
-                    </small>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <FindSystemButton id="moon_select_system" list_partial={MOON_SYSTEMS_LIST_PARTIAL_URL} />
-                <AddMoonButton />
-            </PageActions>
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={page_title}
+        >
+            <span slot="count" x-text={`\`\${filtered_systems_count} ${t('systems_found')}\``}>
+                {filtered_systems?.length ?? 0} {t('systems_found')}
+            </span>
 
-        <PageSubheader slot="subheader">   
+            <AddMoonButton slot="primary" variant="primary" size="sm" iconed={false} />
+
             <FindSystemButton
+                slot="toolbar"
+                id="moon_select_system"
+                variant="secondary"
+                size="sm"
+                list_partial={MOON_SYSTEMS_LIST_PARTIAL_URL}
+            />
+            <FindSystemButton
+                slot="toolbar"
                 id="moon_select_home_system"
                 title={t('change_home_system')}
-                size='sm'
+                variant="secondary"
+                size="sm"
                 iconed={false}
-                list_partial={MOON_SET_HOME_SYSTEMS_LIST_PARTIAL_URL} 
+                list_partial={MOON_SET_HOME_SYSTEMS_LIST_PARTIAL_URL}
             />
-
-            <Button size='sm' x-on:click="toggle_filters()">
+            <Button slot="toolbar" size="sm" x-on:click="toggle_filters()" x-bind:aria-expanded="filters_expanded">
                 {t('filters')}
             </Button>
-        </PageSubheader>
+        </PageHeading>
 
         {fetch_moon_system_data_error ?
             <ErrorRefetch

@@ -9,8 +9,7 @@ import type {
     TribeMembership,
     TribeAvailableCharacter,
 } from '@dtypes/api.minmatar.org'
-import { tribe_group_apply_ui_state } from '@helpers/tribe_group_apply_ui'
-import { tribe_group_can_manage } from '@helpers/tribe_group_viewer'
+import { tribe_group_apply_ui_state, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 import { query_string } from '@helpers/string'
 
 interface Props {
@@ -57,7 +56,6 @@ const {
     blocked_by_trial,
 } = apply_ui
 const status_id = `tribe-group-status-${group.tribe_id}-${group.id}`
-const members_href = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members`)
 const withdraw_url = (membership_id: number) => translatePath(
     `/partials/tribe_group_status_component?${query_string({
         tribe_id: tribe_id,
@@ -67,18 +65,14 @@ const withdraw_url = (membership_id: number) => translatePath(
     })}`,
 )
 const auth_redirect = login_url(Astro)
-const can_manage = tribe_group_can_manage({
-    group,
-    is_leader,
-})
 
-const show_membership_action =
-    !is_leader && (!is_auth || can_apply || has_open_membership)
-const show_actions = show_membership_action || can_manage
+// The page's one primary action (#3619): log in, apply, withdraw or the
+// pilot's own membership. Chiefs manage the group from the page foot.
+const show_actions = tribe_group_shows_membership_action({ is_auth, is_leader, can_apply, has_open_membership })
 
 import FlexInline from '@components/compositions/FlexInline.astro'
-import ActionMenu from '@components/blocks/ActionMenu.astro'
-import ActionMenuItem from '@components/blocks/ActionMenuItem.astro'
+import Button from '@components/blocks/Button.astro'
+import ButtonConfirm from '@components/blocks/ButtonConfirm.astro'
 import ButtonApplyTribe from '@components/blocks/ButtonApplyTribe.astro'
 import ButtonTribeMembership from '@components/blocks/ButtonTribeMembership.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -88,87 +82,69 @@ import Tag from '@components/blocks/Tag.astro'
     <FlexInline
         id={status_id}
         gap="var(--space-2xs)"
-        class:list={['[ tribe-group-actions ]', Astro.props.class]}
+        class:list={['[ tribe-group-actions ][ items-center! ]', Astro.props.class]}
         {...attributes}
     >
         {/* Applying swaps this block back in, so the pending state shows at once. */}
         {is_pending &&
             <Tag text={t('tribes.detail.pending')} color="attention" variant="outline" class="[ animate-rubber-band ]" />
         }
-        <ActionMenu
-            class="[ tribe-group-actions-menu ]"
-            variant="button"
-            color="fleet-red"
-            size="sm"
-        >
-            {show_membership_action &&
-                <>
-                    {!is_auth ?
-                        <ActionMenuItem
-                            x-on:click={`window.location.href = ${JSON.stringify(auth_redirect)}`}
-                        >
-                            {t('tribes.detail.login_to_apply')}
-                        </ActionMenuItem>
-                        : !can_apply && !has_open_membership ?
-                            null
-                        : is_pending && membership ?
-                            <ActionMenuItem
-                                variant="danger"
-                                confirm_label={t('confirm')}
-                                hx-delete={withdraw_url(membership.id)}
-                                hx-target={`#${status_id}`}
-                                hx-indicator=".loader"
-                                hx-swap="outerHTML transition:true"
-                                x-on:click="$el.setAttribute('disabled','')"
-                            >
-                                {t('tribes.detail.withdraw')}
-                            </ActionMenuItem>
-                            : !is_pending && !is_approved ?
-                                (blocked_by_trial ?
-                                    <ActionMenuItem variant="muted" text_only={true}>
-                                        {t('tribes.detail.off_trial_apply_blocked')}
-                                    </ActionMenuItem>
-                                    :
-                                    <div class="[ action-menu-item-host ]">
-                                        <ButtonApplyTribe
-                                            styless={true}
-                                            actions_ui={true}
-                                            target_id={status_id}
-                                            title={group.name}
-                                            tribe_id={tribe_id}
-                                            group_id={group_id}
-                                            pilots={user_characters}
-                                            available_characters={available_characters}
-                                            required_token_type={group.required_token_type}
-                                        />
-                                    </div>
-                                )
-                                : is_approved && membership ?
-                                    <div class="[ action-menu-item-host ]">
-                                        <ButtonTribeMembership
-                                            styless={true}
-                                            actions_ui={true}
-                                            target_id={status_id}
-                                            title={group.name}
-                                            tribe_id={tribe_id}
-                                            group_id={group_id}
-                                            membership_id={membership.id}
-                                            pilots={user_characters}
-                                            membership={membership}
-                                            available_characters={available_characters}
-                                            required_token_type={group.required_token_type}
-                                        />
-                                    </div>
-                                    : null
-                    }
-                </>
-            }
-
-            {can_manage &&
-                <ActionMenuItem href={members_href} x-on:click="close()">
-                    {t('manage_membership')}
-                </ActionMenuItem>
-            }
-        </ActionMenu>
+        {!is_auth ?
+            <Button variant="primary" size="sm" href={auth_redirect}>
+                {t('tribes.detail.login_to_apply')}
+            </Button>
+            : is_pending && membership ?
+                <ButtonConfirm
+                    size="sm"
+                    color="transparent"
+                    label={t('tribes.detail.withdraw')}
+                >
+                    <Button
+                        size="sm"
+                        hx-delete={withdraw_url(membership.id)}
+                        hx-target={`#${status_id}`}
+                        hx-indicator=".loader"
+                        hx-swap="outerHTML transition:true"
+                        x-on:click="$el.setAttribute('disabled','')"
+                    >
+                        {t('confirm')}
+                    </Button>
+                </ButtonConfirm>
+            : !is_pending && !is_approved && can_apply ?
+                (blocked_by_trial ?
+                    <small class="[ tribe-group-actions__blocked ]">{t('tribes.detail.off_trial_apply_blocked')}</small>
+                    :
+                    <ButtonApplyTribe
+                        actions_ui={true}
+                        target_id={status_id}
+                        title={group.name}
+                        tribe_id={tribe_id}
+                        group_id={group_id}
+                        pilots={user_characters}
+                        available_characters={available_characters}
+                        required_token_type={group.required_token_type}
+                    />
+                )
+            : is_approved && membership ?
+                <ButtonTribeMembership
+                    actions_ui={true}
+                    target_id={status_id}
+                    title={group.name}
+                    tribe_id={tribe_id}
+                    group_id={group_id}
+                    membership_id={membership.id}
+                    pilots={user_characters}
+                    membership={membership}
+                    available_characters={available_characters}
+                    required_token_type={group.required_token_type}
+                />
+            : null
+        }
     </FlexInline>
 }
+
+<style lang="scss">
+    .tribe-group-actions__blocked {
+        color: var(--faded);
+    }
+</style>

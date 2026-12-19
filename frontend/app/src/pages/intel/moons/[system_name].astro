@@ -46,9 +46,8 @@ import { number_name } from '@helpers/numbers.ts'
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import ItemPicture from '@components/blocks/ItemPicture.astro';
 
 import TextBox from '@components/layout/TextBox.astro';
 
@@ -58,7 +57,6 @@ import Grid from '@components/compositions/Grid.astro';
 
 import AddMoonButton from '@components/blocks/AddMoonButton.astro';
 import Square from '@components/blocks/Square.astro';
-import ItemPicture from '@components/blocks/ItemPicture.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import FindSystemButton from '@components/blocks/FindSystemButton.astro';
 import Button from '@components/blocks/Button.astro';
@@ -88,35 +86,28 @@ const page_title = `${system_name} ${t('moons')}`;
         }`}
         breadcrumb_page_title={page_title}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <ItemPicture
-                    item_id={sun_type_id ?? 0}
-                    item_name={system_name}
-                />
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text={`\`\${total_scanned} ${t('out_of')} ${moons.length} ${t('moons_scanned')}\``}>
-                        {total_scanned} {t('out_of')} {moons.length} {t('moons_scanned')}
-                    </small>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <FindSystemButton id="moon_select_system" list_partial={MOON_SYSTEMS_LIST_PARTIAL_URL} />
-                <Button href={translatePath('/intel/moons/')}>
-                    {t('region_view')}
-                </Button>
-            </PageActions>
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={page_title}
+        >
+            <ItemPicture slot="media" item_id={sun_type_id ?? 0} item_name={system_name} />
+            <span slot="count" x-text={`\`\${total_scanned} ${t('out_of')} ${moons.length} ${t('moons_scanned')}\``}>
+                {total_scanned} {t('out_of')} {moons.length} {t('moons_scanned')}
+            </span>
 
-        <PageSubheader slot="subheader">   
-            <AddMoonButton
-                size='sm'
-                iconed={false}
+            <AddMoonButton slot="primary" variant="primary" size="sm" iconed={false} />
+
+            <FindSystemButton
+                slot="toolbar"
+                id="moon_select_system"
+                variant="secondary"
+                size="sm"
+                list_partial={MOON_SYSTEMS_LIST_PARTIAL_URL}
             />
-        </PageSubheader>
+            <Button slot="toolbar" size="sm" href={translatePath('/intel/moons/')}>
+                {t('region_view')}
+            </Button>
+        </PageHeading>
         
         <Flexblock gap='var(--space-xl)'>
             <TextBox>
