@@ -37,7 +37,7 @@ jobs:
       - if: steps.plan.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.12"
           cache: pipenv
           cache-dependency-path: backend/Pipfile.lock
       - if: steps.plan.outputs.run == 'true'
