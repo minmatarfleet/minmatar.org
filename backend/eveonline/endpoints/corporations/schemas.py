@@ -787,7 +787,7 @@ class CorporationChannelViewer(Schema):
 class CorporationForwardingRule(Schema):
     """A channel registered for the fleet schedule or fleet pings."""
 
-    # schedule or fleet_pings.
+    # fleet_schedule or fleet_ping.
     event: str
     channel_id: str
     channel_name: str
