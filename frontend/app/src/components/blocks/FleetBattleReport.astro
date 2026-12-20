@@ -4,10 +4,9 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetBattleReport } from '@helpers/api.minmatar.org/fleets'
 import type { BattleScope } from '@helpers/fleet_fights'
-import type { BattlePilotRow } from '@dtypes/layout_components'
 import { format_isk } from '@helpers/numbers'
 import { get_item_icon, get_player_icon, get_corporation_logo, get_alliance_logo, get_group_logo } from '@helpers/eve_image'
-import { eve_clock, format_damage, move_to_side, scope_params, ship_group_rank, strip_bars, strip_position, strip_ticks } from '@helpers/fleet_fights'
+import { battle_pilot_row, eve_clock, format_damage, move_to_side, scope_params, ship_group_rank, strip_bars, strip_position, strip_ticks } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
 import { query_string } from '@helpers/string'
 import IntelBlocTag from '@components/blocks/IntelBlocTag.astro'
@@ -180,39 +179,8 @@ const teams = teams_sorted.map((team, position) => {
     })
 
     const pilot_rows = team.pilots.map(pilot => {
-        const hulls = pilot.ships.filter(ship => ship.type_id && !CAPSULE_IDS.includes(ship.type_id))
-        const lost = hulls.filter(ship => ship.lost)
-        const main = lost[0] ?? hulls[0] ?? pilot.ships[0]
-        const pod = pilot.ships.find(ship => ship.lost && ship.type_id && CAPSULE_IDS.includes(ship.type_id))
-        const loss_value = lost.reduce((sum, ship) => sum + (mail_isk.get(ship.killmail_id ?? 0) ?? 0), 0)
-        const row: BattlePilotRow = {
-            character_id: pilot.character_id,
-            name: pilot.name,
-            icon_type_id: main?.type_id ?? null,
-            ship: main?.name ?? '',
-            killmail_id: main?.lost ? main.killmail_id ?? null : null,
-            pod_killmail_id: pod?.killmail_id ?? null,
-            pod_title: pod ? t('fleets.report.pod_lost').replace('{isk}', format_isk(mail_isk.get(pod.killmail_id ?? 0) ?? 0)) : '',
-            lost: lost.length > 0,
-            loss: loss_value ? format_isk(loss_value) : '',
-            loss_note: lost.length > 1 ? t('fleets.report.hulls').replace('{count}', lost.length.toString()) : '',
-            damage: format_damage(pilot.damage),
-            share: team.totals.damage ? `${(100 * pilot.damage / team.totals.damage).toFixed(1)}%` : '',
-            damage_top: pilot.damage > 0 && pilot.damage === max_damage,
-            kills: pilot.kills,
-            kills_top: pilot.kills > 0 && pilot.kills === max_kills,
-            corporation_id: pilot.corporation_id ?? null,
-            corporation_name: pilot.corporation_name,
-            alliance_id: pilot.alliance_id ?? null,
-            alliance_name: pilot.alliance_name,
-            extras: hulls.filter(ship => ship !== main).map(ship => ({
-                type_id: ship.type_id as number,
-                title: ship.lost ? t('fleets.report.hull_lost').replace('{ship}', ship.name).replace('{isk}', format_isk(mail_isk.get(ship.killmail_id ?? 0) ?? 0)) : ship.name,
-                lost: ship.lost,
-                killmail_id: ship.lost ? ship.killmail_id ?? null : null,
-            })),
-        }
-        return { row, rank: ship_group_rank(group_of(main?.type_id)), damage: pilot.damage }
+        const row = battle_pilot_row(pilot, { team_damage: team.totals.damage, max_damage, max_kills, mail_isk, t })
+        return { row, rank: ship_group_rank(group_of(row.icon_type_id)), damage: pilot.damage }
     })
     const involved = [...pilot_rows].sort((a, b) => a.rank - b.rank || Number(b.row.lost) - Number(a.row.lost) || b.damage - a.damage)
     const by_damage = [...pilot_rows].sort((a, b) => b.damage - a.damage)

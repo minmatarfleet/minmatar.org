@@ -303,6 +303,86 @@ class BattleReportApiTests(TestCase):
         ).json()
         self.assertFalse(reset["custom_sides"])
 
+    def test_creator_moves_one_group_and_the_rest_stay(self):
+        created = self.built()
+        before = self.client.get(f"{BASE}/{created.slug}", **self.auth).json()
+        third_side = next(
+            side["index"]
+            for side in before["sides"]
+            if THIRD in [group["id"] for group in side["groups"]]
+        )
+        target = 1 - third_side
+
+        response = self.client.patch(
+            f"{BASE}/{created.slug}",
+            {"move": {"group": THIRD, "side": target}},
+            content_type="application/json",
+            **self.auth,
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        body = response.json()
+        self.assertTrue(body["custom_sides"])
+        groups = [[g["id"] for g in side["groups"]] for side in body["sides"]]
+        self.assertIn(THIRD, groups[target])
+        self.assertNotIn(THIRD, groups[third_side])
+        self.assertIn(FLEET, groups[0])
+        self.assertIn(THEM, groups[1])
+        # The automatic names stay automatic: none was saved.
+        created.refresh_from_db()
+        self.assertTrue(all(side["name"] == "" for side in created.sides))
+
+        renamed = self.client.patch(
+            f"{BASE}/{created.slug}",
+            {
+                "title": "Dal brawl",
+                "sides": [
+                    {"name": "Us", "groups": groups[0]},
+                    {"name": "Them", "groups": groups[1]},
+                ],
+            },
+            content_type="application/json",
+            **self.auth,
+        ).json()
+        self.assertEqual(renamed["title"], "Dal brawl")
+        moved_back = self.client.patch(
+            f"{BASE}/{created.slug}",
+            {"move": {"group": THIRD, "side": third_side}},
+            content_type="application/json",
+            **self.auth,
+        ).json()
+        # A move keeps the names the creator gave.
+        self.assertEqual(
+            [side["name"] for side in moved_back["sides"]], ["Us", "Them"]
+        )
+        self.assertIn(
+            THIRD,
+            [g["id"] for g in moved_back["sides"][third_side]["groups"]],
+        )
+
+    def test_a_move_to_a_missing_side_or_group_is_refused(self):
+        created = self.built()
+        for move in ({"group": THIRD, "side": 9}, {"group": 123, "side": 0}):
+            response = self.client.patch(
+                f"{BASE}/{created.slug}",
+                {"move": move},
+                content_type="application/json",
+                **self.auth,
+            )
+            self.assertEqual(response.status_code, 400, move)
+
+    def test_names_the_region_and_links_the_fight_elsewhere(self):
+        created = self.built()
+        body = self.client.get(f"{BASE}/{created.slug}", **self.auth).json()
+        self.assertEqual(body["region"], "Placid")
+        self.assertTrue(
+            body["brtools_url"].startswith(
+                f"https://br.evetools.org/related/{DAL}/"
+            )
+        )
+        self.assertTrue(
+            body["zkill_url"].startswith("https://zkillboard.com/")
+        )
+
     def test_only_the_creator_changes_it(self):
         created = self.built()
         other = User.objects.create(username="other")

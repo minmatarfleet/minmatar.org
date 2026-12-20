@@ -22,7 +22,7 @@ import {
 } from '@helpers/api.minmatar.org/brs'
 
 // GET re-renders the report (it polls while building). POST runs the
-// creator's edit, rebuild or delete, then re-renders it; a refused change
+// creator's edit, group move (« »), rebuild or delete, then re-renders it; a refused change
 // shows as an alert over the report as it was.
 let report: BattleReport | null = null
 let alert: Alert | false = false
@@ -39,7 +39,14 @@ if (Astro.request.method === 'POST') {
         }
         if (action === 'rebuild')
             report = await rebuild_battle_report(auth_token, slug)
-        else if (action === 'edit') {
+        else if (action === 'move') {
+            const form = await Astro.request.formData()
+            const group = parseInt(form.get('group')?.toString() ?? '')
+            const side = parseInt(form.get('side')?.toString() ?? '')
+            if (!Number.isInteger(group) || !Number.isInteger(side))
+                return HTTP_404_Not_Found()
+            report = await patch_battle_report(auth_token, slug, { move: { group, side } })
+        } else if (action === 'edit') {
             const form = await Astro.request.formData()
             report = await patch_battle_report(auth_token, slug, {
                 title: form.get('title')?.toString() ?? '',
@@ -51,7 +58,7 @@ if (Astro.request.method === 'POST') {
         } else
             return HTTP_404_Not_Found()
     } catch (error) {
-        const titles: Record<string, string> = { rebuild: t('brs.rebuild'), delete: t('brs.delete') }
+        const titles: Record<string, string> = { rebuild: t('brs.rebuild'), delete: t('brs.delete'), move: t('brs.groups') }
         alert = { title: titles[action ?? ''] ?? t('brs.edit'), content: error.message }
     }
 }

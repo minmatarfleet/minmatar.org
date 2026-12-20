@@ -19,14 +19,6 @@ export const side_color = (index: number): string => SIDE_COLORS[index % SIDE_CO
 
 export const side_letter = (index: number): string => String.fromCharCode(65 + (index % 26))
 
-/** The side's biggest group by pilots: its logo stands for the side. */
-export function top_group(side: BattleReportSide) {
-    let best: BattleReportSide['groups'][number] | null = null
-    for (const group of side.groups)
-        if (!best || group.pilots > best.pilots) best = group
-    return best
-}
-
 export interface BrsHull {
     type_id:    number | null;
     name:       string;
@@ -76,41 +68,74 @@ export function hull_classes(
         ship_group_rank(a.name) - ship_group_rank(b.name) || b.flown - a.flown)
 }
 
-export interface BrsBar {
-    left:   number;
-    width:  number;
-    height: number;
-}
-
-/** The activity strip: ISK lost a minute, every side together, as percentages of the strip. */
-export function activity_bars(report: Pick<BattleReport, 'activity' | 'start' | 'end'>): BrsBar[] {
-    if (!report.start || !report.end || report.activity.length === 0) return []
-    const start = new Date(report.start).getTime()
-    const span = Math.max(60_000, new Date(report.end).getTime() - start + 60_000)
-    const totals = report.activity.map(minute => minute.isk.reduce((sum, isk) => sum + isk, 0))
-    const peak = Math.max(1, ...totals)
-    const width = Math.max(0.6, 100 * 60_000 / span)
-    return report.activity.map((minute, index) => ({
-        left: 100 * (new Date(minute.minute).getTime() - start) / span,
-        width,
-        height: Math.max(4, 100 * Math.sqrt(totals[index] / peak)),
-    }))
+export interface BrsCompositionGroup {
+    id:             number;
+    kind:           string;
+    name:           string;
+    pilots:         number;
+    corporations:   { id: number, name: string, pilots: number }[];
 }
 
 /**
- * The report's title, or "Battle in Dal, Lantorn" when the creator gave
- * none: its systems, or while it builds the fights' systems, else
- * `fallback`.
+ * A team's alliances (and corporations with no alliance), most pilots
+ * first, each alliance with the corporations its pilots flew for.
  */
-export function report_title(
-    report: { title: string, systems: { name: string }[], fights?: { systems: { name: string }[] }[] },
-    untitled: string,
-    fallback: string,
+export function team_composition(side: BattleReportSide): BrsCompositionGroup[] {
+    return [...side.groups]
+        .sort((a, b) => b.pilots - a.pilots || a.name.localeCompare(b.name))
+        .map(group => {
+            const corporations = new Map<number, { id: number, name: string, pilots: number }>()
+            if (group.kind === 'alliance') {
+                for (const pilot of side.pilots) {
+                    if (pilot.group_id !== group.id || !pilot.corporation_id) continue
+                    const entry = corporations.get(pilot.corporation_id) ??
+                        { id: pilot.corporation_id, name: pilot.corporation_name || `${pilot.corporation_id}`, pilots: 0 }
+                    entry.pilots += 1
+                    corporations.set(pilot.corporation_id, entry)
+                }
+            }
+            return {
+                id: group.id,
+                kind: group.kind,
+                name: group.name,
+                pilots: group.pilots,
+                corporations: [...corporations.values()].sort((a, b) => b.pilots - a.pilots || a.name.localeCompare(b.name)),
+            }
+        })
+}
+
+/**
+ * Where the fight was, for "Battle in {place}": its one system, else the
+ * region all its systems are in, else `multiple`. While it builds it reads
+ * the fights' systems. A report from the list carries no region, so
+ * there several systems are named, up to three.
+ */
+export function battle_place(
+    report: { systems: { name: string }[], region?: string, fights?: { systems: { name: string }[] }[] },
+    multiple: string,
 ): string {
-    if (report.title) return report.title
     const systems = report.systems.length ? report.systems : (report.fights ?? []).flatMap(fight => fight.systems)
     const names = [...new Set(systems.map(system => system.name))]
-    return names.length ? untitled.replace('{systems}', names.slice(0, 3).join(', ')) : fallback
+    if (names.length === 0) return ''
+    if (names.length === 1) return names[0]
+    if (report.region) return report.region
+    if (report.region === undefined) return names.slice(0, 3).join(', ')
+    return multiple
+}
+
+/**
+ * The report's title, or "Battle in {place}" when the creator gave none
+ * (see `battle_place`), else `fallback`.
+ */
+export function report_title(
+    report: { title: string, systems: { name: string }[], region?: string, fights?: { systems: { name: string }[] }[] },
+    untitled: string,
+    fallback: string,
+    multiple: string = '',
+): string {
+    if (report.title) return report.title
+    const place = battle_place(report, multiple)
+    return place ? untitled.replace('{systems}', place) : fallback
 }
 
 /** Sides from the edit form: names, and the side each group sits on. */

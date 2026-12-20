@@ -2,29 +2,41 @@
 // Typed with the API's own types, so `npm run check` fails when the schema changes.
 import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 
-const totals = (pilots: number, isk_lost: number): BattleReportSide['totals'] => ({
-    pilots, damage: 0, ships_lost: 0, pods_lost: 0, isk_lost, isk_destroyed: 0, efficiency: null,
+const totals = (pilots: number, isk_lost: number, efficiency: number | null = null): BattleReportSide['totals'] => ({
+    pilots, damage: pilots * 41_000, ships_lost: Math.round(pilots / 4), pods_lost: 0, isk_lost, isk_destroyed: 0, efficiency,
 })
 
-const side = (index: number, name: string, group_id: number, pilots: number, isk_lost: number): BattleReportSide => ({
+type Pilot = BattleReportSide['pilots'][number]
+const pilot = (character_id: number, name: string, group_id: number, ships: Pilot['ships'], damage: number, kills: number): Pilot => ({
+    character_id,
+    name,
+    corporation_id: 98000000 + (character_id % 3),
+    corporation_name: `Corporation ${character_id % 3 + 1}`,
+    alliance_id: group_id,
+    alliance_name: '',
+    group_id,
+    ships,
+    kills,
+    damage,
+})
+
+const side = (index: number, name: string, group_id: number, pilots: number, isk_lost: number, efficiency: number | null = null, roster: Pilot[] = []): BattleReportSide => ({
     index,
     name,
     ours: index === 0,
-    totals: totals(pilots, isk_lost),
+    totals: totals(pilots, isk_lost, efficiency),
     groups: [{ id: group_id, kind: 'alliance', name, pilots, ships_lost: 0, isk_lost, bloc: null }],
-    pilots: [],
+    pilots: roster,
 })
 
 export const brs_two_sides: BattleReportSide[] = [
-    side(0, 'Minmatar Fleet Alliance', 99011978, 290, 31_000_000_000),
-    side(1, 'Slide On Contact', 99012122, 169, 57_500_000_000),
-]
-
-export const brs_many_sides: BattleReportSide[] = [
-    ...brs_two_sides,
-    side(2, 'Third party', 99003581, 81, 12_500_000_000),
-    side(3, 'Late arrivals', 99005338, 45, 4_600_000_000),
-    side(4, 'Everyone else', 1988009451, 5, 689_000_000),
+    side(0, 'Minmatar Fleet Alliance', 99011978, 290, 31_000_000_000, 65, [
+        pilot(2112000001, 'Grus Sun-Stealer', 99011978, [{ type_id: 644, name: 'Typhoon', lost: true, killmail_id: 131000001 }, { type_id: 670, name: 'Capsule', lost: false, killmail_id: null }], 1_200_000, 14),
+        pilot(2112000002, 'Ivy dog', 99011978, [{ type_id: 644, name: 'Typhoon', lost: false, killmail_id: null }], 2_400_000, 31),
+    ]),
+    side(1, 'Slide On Contact', 99012122, 169, 57_500_000_000, 35, [
+        pilot(2112000003, 'Kara Corvinus', 99012122, [{ type_id: 19720, name: 'Revelation', lost: true, killmail_id: 131000003 }], 900_000, 4),
+    ]),
 ]
 
 type Mail = BattleReport['killmails'][number]

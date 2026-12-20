@@ -3182,6 +3182,24 @@
         "title": "BattleReportListItem",
         "type": "object"
       },
+      "BattleReportMoveIn": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "integer"
+          },
+          "side": {
+            "title": "Side",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "side"
+        ],
+        "title": "BattleReportMoveIn",
+        "type": "object"
+      },
       "BattleReportPatchRequest": {
         "properties": {
           "description": {
@@ -3195,6 +3213,16 @@
               }
             ],
             "title": "Description"
+          },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BattleReportMoveIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reset_sides": {
             "default": false,
@@ -3250,6 +3278,11 @@
             },
             "title": "Activity",
             "type": "array"
+          },
+          "brtools_url": {
+            "default": "",
+            "title": "Brtools Url",
+            "type": "string"
           },
           "built_at": {
             "anyOf": [
@@ -3333,6 +3366,11 @@
           "pilots": {
             "title": "Pilots",
             "type": "integer"
+          },
+          "region": {
+            "default": "",
+            "title": "Region",
+            "type": "string"
           },
           "sides": {
             "items": {
@@ -74387,7 +74425,7 @@
         ]
       },
       "patch": {
-        "description": "The creator edits the report. ``sides`` replaces the saved sides\n(any number, each named, groups moved between them); ``reset_sides``\ngoes back to the automatic split.",
+        "description": "The creator edits the report. ``sides`` replaces the saved sides\n(any number, each named, groups moved between them); ``reset_sides``\ngoes back to the automatic split; ``move`` moves one group to another\nside and keeps the rest.",
         "operationId": "battlereports_endpoints_patch_report_patch_battle_report",
         "parameters": [
           {
