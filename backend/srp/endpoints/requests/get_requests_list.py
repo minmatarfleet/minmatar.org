@@ -7,6 +7,7 @@ from app.errors import ErrorResponse
 from authentication import AuthBearer
 from onboarding.srp_gate import require_current_srp_onboarding
 from srp.endpoints.requests.helpers import (
+    can_review_fleet_requests,
     reimbursement_to_response,
     visible_reimbursements_qs,
 )
@@ -53,7 +54,9 @@ def list_srp_requests(
     total = qs.count()
     page = qs[offset : offset + limit]
     items = [
-        SrpRequestResponse.model_validate(reimbursement_to_response(r))
+        SrpRequestResponse.model_validate(
+            reimbursement_to_response(r, request.user)
+        )
         for r in page
     ]
 
@@ -62,4 +65,5 @@ def list_srp_requests(
         total=total,
         limit=limit,
         offset=offset,
+        can_review_fleet=can_review_fleet_requests(request.user, fleet_id),
     )

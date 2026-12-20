@@ -29,6 +29,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `battlereports.manage` | `staff` | — | staff permission `battlereports.change_battlereport` (any battle report, not only your own) |
 | `srp.resolve` | `staff` | `srp.add_evefleetshipreimbursement` | staff permission |
 | `srp.process` | `staff` | `srp.change_evefleetshipreimbursement` | staff permission |
+| `srp.fleet_deny` | `affiliation` | — | Alliance (an FC sees SRP on fleets they **created** and may only reject pending requests, with a reason; the fleet check is in `srp/endpoints/requests/helpers.py`) |
 | `srp.programs.manage` | `staff` | `srp.change_shipreimbursementprogram` | staff permission (edit SRP amounts, recalculate outstanding) |
 
 ## Structures and moons
