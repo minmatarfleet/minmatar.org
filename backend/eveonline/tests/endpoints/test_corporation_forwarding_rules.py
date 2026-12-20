@@ -199,7 +199,7 @@ class CorporationForwardingRuleTests(TestCase):
         self.assertFalse(DiscordChannelForwardingRule.objects.exists())
 
     @patch(CLIENT)
-    def test_queries_do_not_grow_with_alliance_rules(self, client):
+    def test_queries_do_not_grow_with_rules(self, client):
         fake_discord(client)
         self.register()
 
