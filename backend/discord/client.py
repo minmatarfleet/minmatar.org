@@ -24,6 +24,8 @@ def _quote_all(value) -> str:
 
 GUILD_ID = settings.DISCORD_GUILD_ID
 BASE_URL = "https://discord.com/api/v9"
+# Discord's largest page of guild members.
+MEMBER_PAGE = 1000
 
 # One rule for text a message is built from, which can hold text a pilot
 # wrote (an application, a post title, an order note): it may ping the people
@@ -570,22 +572,26 @@ class DiscordClient(DiscordBaseClient):
         )
 
     def get_members(self):
-        """Get all members from a discord server"""
-        member_count = self.get(
-            f"{BASE_URL}/guilds/{self.guild_id}?with_counts=true",
-        )["approximate_member_count"]
+        """Get all members from a discord server.
 
-        # query in limits of 1000 based on member count
+        Reads pages of 1000 until one comes back short. The guild's
+        approximate member count can lag, and paging by it cut the list
+        short without an error (#3639).
+        """
         members = []
         highest_member_id = 0
-        for _ in range(0, member_count, 1000):
+        while True:
             response = self.get(
-                f"{BASE_URL}/guilds/{self.guild_id}/members?limit=1000&after={highest_member_id}",
+                f"{BASE_URL}/guilds/{self.guild_id}/members"
+                f"?limit={MEMBER_PAGE}&after={highest_member_id}",
             )
-            # sort by members[0]['user']['id']
+            if not response:
+                break
             response = sorted(response, key=lambda x: int(x["user"]["id"]))
             highest_member_id = int(response[-1]["user"]["id"])
             members.extend(response)
+            if len(response) < MEMBER_PAGE:
+                break
 
         return members
 

@@ -29,6 +29,7 @@ from eveonline.models.factional_warfare import (
 from eveonline.models.notifications import EveCharacterNotification
 from eveonline.models.character_sync import EveCharacterSyncState
 from eveonline.models.corporations import (
+    CorporationDiscordInvite,
     EveCorporation,
     EveCorporationAllianceHistory,
     EveCorporationAllianceHistorySync,
@@ -43,6 +44,7 @@ from eveonline.models.corporations import (
 from eveonline.models.universe import EveUniverseSchematic
 
 __all__ = [
+    "CorporationDiscordInvite",
     "EveCharacterFwLpPayout",
     "FwPayoutEventCode",
     "EveAlliance",

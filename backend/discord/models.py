@@ -200,6 +200,11 @@ class DiscordGuild(models.Model):
     roles_strip_last_count = models.PositiveIntegerField(
         default=0, db_default=0
     )
+    # Who is on the server (DiscordGuildMember), read by Celery
+    # (discord.guild_members). False after a failed or empty read: the
+    # stored rows are then not used, so nobody reads as missing (#3639).
+    member_list_read_at = models.DateTimeField(null=True, blank=True)
+    member_list_ok = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -208,6 +213,27 @@ class DiscordGuild(models.Model):
 
     def __str__(self) -> str:
         return str(self.name)
+
+
+class DiscordGuildMember(models.Model):
+    """One account on a server at the last member read. Replaced whole by
+    discord.guild_members; read only while the guild's member_list_ok."""
+
+    guild = models.ForeignKey(
+        DiscordGuild, on_delete=models.CASCADE, related_name="members"
+    )
+    discord_id = models.BigIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["guild", "discord_id"],
+                name="discord_guild_member_uniq",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.discord_id} on {self.guild_id}"
 
 
 class DiscordRoleMapping(models.Model):

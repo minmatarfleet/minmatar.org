@@ -90,6 +90,31 @@ def snapshot_guild_roles_task(guild_pk: int):
     snapshot_guild_roles(guild)
 
 
+# A CEO's Refresh reads one server at most once per window (#3639).
+MEMBER_LIST_REFRESH_COOLDOWN = 5 * 60
+
+
+@app.task(expires=25 * 60, exclusive=True)
+def snapshot_corporation_guild_members(guild_pk: int | None = None):
+    """Store who is on each connected corporation server, for the Settings
+    tab's "Invite missing members" (discord.guild_members)."""
+    from discord.guild_members import (  # pylint: disable=import-outside-toplevel
+        snapshot_corporation_guild_members as snapshot,
+    )
+
+    snapshot(guild_pk)
+
+
+@app.task(cooldown=MEMBER_LIST_REFRESH_COOLDOWN)
+def refresh_guild_member_list(guild_pk: int):
+    """A CEO's Refresh of one server's member list."""
+    from discord.guild_members import (  # pylint: disable=import-outside-toplevel
+        snapshot_corporation_guild_members as snapshot,
+    )
+
+    snapshot(guild_pk)
+
+
 @app.task()
 def sync_discord_guilds_task():
     try:
