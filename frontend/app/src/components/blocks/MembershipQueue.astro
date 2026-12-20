@@ -97,7 +97,8 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
         },
         keys(event) {
             if (event.ctrlKey || event.metaKey || event.altKey) return
-            if (event.target.closest('input, textarea, select, [contenteditable], [role=dialog]')) return
+            // Typing goes to text fields; a focused filter chip (a radio) keeps J / K.
+            if (event.target.closest('input:not([type=radio], [type=checkbox]), textarea, select, [contenteditable], [role=dialog]')) return
             if (this.$root.offsetParent === null) return
             if (event.key === 'j') this.move(1)
             if (event.key === 'k') this.move(-1)

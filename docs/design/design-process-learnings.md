@@ -71,3 +71,19 @@ Each entry says what we do and, in a line under it, why.
   who applied is waiting for the answer, and pilots can turn it off in their notification settings.
 - **A decline names a reason and a date.** The pilot sees why, the chief's message, and the date they can apply
   again. The Apply button shows the same date until it passes.
+
+## From board to build
+
+- **Draw the state after an action.** For every button that changes something, draw what the page shows next:
+  the confirmation, where the selection moves, what the other party sees.
+  *Why:* the boards stopped at the dialog. The build found that nothing confirmed a decision and had to invent it.
+- **One rule behind every label.** When a list chip and a detail pane both say "qualified", they come from the same
+  check, with the same inputs (here, where the hull is).
+  *Why:* the first build's chip ignored location, so a pilot showed qualified in the list and "doesn't count" in
+  the pane.
+- **Compare the build with the boards in screenshots, state by state.** Seed invented data that reaches every state
+  the boards show, take the same screenshots, and put them side by side.
+  *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious.
+- **Try keyboard shortcuts after clicking every control near them.** A shortcut that stops working once a filter has
+  focus is a shortcut nobody trusts.
+  *Why:* J and K stopped working after a filter chip was clicked, because the handler ignored every input.
