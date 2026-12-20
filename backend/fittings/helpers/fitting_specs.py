@@ -15,7 +15,8 @@ from fittings.helpers.change_request_api import (
 )
 from fittings.models import ChangeRequestStatus, EveFitting
 
-EVE_CATEGORY_SHIP = 6
+# Ships and Upwell structures take a fit.
+HULL_CATEGORY_IDS = (6, 65)
 MAX_EFT_LENGTH = 20000
 MAX_NAME_LENGTH = 120
 MAX_DESCRIPTION_LENGTH = 5000
@@ -54,10 +55,10 @@ def clean_tags(raw) -> list[str]:
 
 def _hull_type(ship_name: str) -> EveType:
     hull = EveType.objects.filter(
-        name=ship_name, eve_group__eve_category_id=EVE_CATEGORY_SHIP
+        name=ship_name, eve_group__eve_category_id__in=HULL_CATEGORY_IDS
     ).first()
     if hull is None:
-        raise SpecError(f"Unknown ship hull: {ship_name}.")
+        raise SpecError(f"Unknown ship or structure: {ship_name}.")
     return hull
 
 

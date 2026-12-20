@@ -156,4 +156,20 @@ describe('the fitting page of a structure', () => {
         expect(html).toContain('Standup Market Hub I')
         expect(html).not.toContain('<model-viewer')
     })
+
+    it('asks for no skill readiness, signed in or not', async () => {
+        const Page = (await import('../../src/pages/ships/fittings/normal/[fitting_id].astro')).default
+        const container = await AstroContainer.create()
+        Object.assign(request_user, { auth_token: 'token', user: { user_id: 1 } })
+        try {
+            const html = await container.renderToString(Page, {
+                params: { fitting_id: '1-home-staging' },
+                request: new Request('http://localhost/ships/fittings/normal/1-home-staging/'),
+            })
+
+            expect(html).not.toContain('skill_readiness_component')
+        } finally {
+            Object.assign(request_user, { auth_token: null, user: null })
+        }
+    })
 })

@@ -212,7 +212,7 @@ const canonical_url = seo_input.canonicalUrl
             
             <Fit fitting_groups={fitting_groups} />
 
-            {auth_token &&
+            {auth_token && !is_structure &&
                 <LazyPartial url={`${translatePath('/partials/skill_readiness_component/')}?fitting_id=${fitting.id}`} />
             }
 

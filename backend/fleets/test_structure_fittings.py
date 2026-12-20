@@ -65,7 +65,9 @@ def make_type(type_id, name, category_id, effect=None):
         )
 
 
-class StructureFittingTestCase(TestCase):
+class StructureTypesTestCase(TestCase):
+    """The types the structure fit uses."""
+
     def setUp(self):
         super().setUp()
         make_type(FORTIZAR, "Fortizar", 65)
@@ -76,6 +78,8 @@ class StructureFittingTestCase(TestCase):
         make_type(EINHERJI, "Standup Einherji I", 87)
         make_type(FUEL, "Nitrogen Fuel Block", 4)
 
+
+class StructureFittingTestCase(StructureTypesTestCase):
     def test_service_modules_have_the_service_slot(self):
         self.assertEqual(
             {"Standup Market Hub I": "service"},
@@ -112,7 +116,7 @@ def flags(eft):
     ]
 
 
-class StructureFittingEdgeCaseTestCase(StructureFittingTestCase):
+class StructureFittingEdgeCaseTestCase(StructureTypesTestCase):
     def test_crlf_and_trailing_spaces_change_nothing(self):
         messy = "\r\n".join(f"{line}   " for line in EFT.split("\n"))
 
