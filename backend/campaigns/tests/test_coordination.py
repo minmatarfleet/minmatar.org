@@ -7,9 +7,10 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from campaigns.models import CampaignDiscordLink
 from campaigns.services import coordination
 from campaigns.tests.helpers import auth_headers, grant, make_campaign
-from discord.models import DiscordGuild
+from discord.models import DiscordChannelForwardingRule, DiscordGuild
 
 BASE = "/api/campaigns"
 OURS = 1
@@ -84,8 +85,8 @@ class CoordinationTestCase(TestCase):
             [row["name"] for row in body["channels"]],
             ["pings", "timers", "war-pings"],
         )
-        self.assertIn("/discord/bot/connect?purpose=ours", body["invite_url"])
-        self.assertIn("purpose=link", body["link_url"])
+        self.assertIn("/discord/bot/connect?event=ours", body["invite_url"])
+        self.assertIn("event=link", body["link_url"])
         url = coordination.authorize_url("state")
         self.assertIn("client_id=bot-client", url)
         self.assertIn("permissions=8", url)
@@ -163,6 +164,32 @@ class CoordinationTestCase(TestCase):
         self.campaign.refresh_from_db()
         self.assertIsNone(self.campaign.coordination_guild_id)
         self.assertTrue(response.json()["is_default"])
+
+    def test_a_linked_server_shows_its_last_post_and_failures(self):
+        link = CampaignDiscordLink.objects.create(
+            campaign=self.campaign,
+            guild_id=OTHER,
+            guild_name="Allied",
+            timers_channel_id=10,
+            fleets_channel_id=11,
+        )
+        url = f"{BASE}/{self.campaign.slug}/discord-links"
+        headers = auth_headers(self.admin)
+
+        row = self.client.get(url, **headers).json()[0]
+
+        self.assertIsNone(row["last_posted_at"])
+        self.assertFalse(row["post_failed"])
+
+        rows = DiscordChannelForwardingRule.objects.filter(campaign_link=link)
+        posted = timezone.now()
+        rows.filter(event="timerboard").update(last_posted_at=posted)
+        rows.filter(event="fleet_ping").update(last_error="50013")
+
+        row = self.client.get(url, **headers).json()[0]
+
+        self.assertEqual(row["last_posted_at"][:19], posted.isoformat()[:19])
+        self.assertTrue(row["post_failed"])
 
     def test_unknown_server_is_refused(self):
         for server in ("333", "999"):

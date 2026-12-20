@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib.auth.models import Group, User
+from django.utils import timezone
 
 from app.celery import app
 from discord.client import DiscordClient
@@ -13,8 +14,15 @@ from discord.helpers import (
     notify_technology_team,
     remove_all_roles_from_guild_member,
 )
+from .delivery import delivery_error
 from .guilds import sync_discord_guilds
-from .models import DiscordGuild, DiscordRole, DiscordUser
+from .forwarding import boards
+from .models import (
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+    DiscordRole,
+    DiscordUser,
+)
 
 # Registers the outbox tasks with the worker (autodiscovery only imports
 # <app>.tasks).
@@ -241,3 +249,34 @@ def sync_discord_user(user_id: int):
         )
         discord.remove_user_role(discord_user.id, discord_role_id)
         discord_role.members.remove(discord_user)
+
+
+# Deduped while waiting: saves close together share one refresh, and a run
+# that finds the board claimed can still queue itself again.
+@app.task(bind=True, ignore_result=True, max_retries=6)
+def refresh_board(self, channel_id: int, event: str) -> None:
+    """Bring one channel's board up to date."""
+    busy = boards.refresh_board(channel_id, event, discord) == boards.BUSY
+    # Past the retries, the 15 minute beat catches the board up.
+    if busy and self.request.retries < self.max_retries:
+        raise self.retry(countdown=10)
+
+
+@app.task(expires=60 * 60, ignore_result=True)
+def post_channel_ping(rule_id: int, payload: dict, context: str = "") -> bool:
+    """Post a start ping in a registered channel. Never raises: the result
+    is recorded on the rule."""
+    rows = DiscordChannelForwardingRule.objects.filter(
+        pk=rule_id, paused_at__isnull=True
+    )
+    row = rows.select_related("channel").first()
+    if row is None:
+        return False
+    error = ""
+    try:
+        discord.create_message(row.channel.channel_id, payload=payload)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        error = delivery_error(exc)
+        logger.warning("%s failed: %s", context, error, exc_info=True)
+    rows.update(last_posted_at=timezone.now(), last_error=error)
+    return not error

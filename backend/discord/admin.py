@@ -1,10 +1,19 @@
+from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 
 from eveonline.helpers.characters import user_primary_character
 
 from .forms import DiscordChannelAdminForm
 from .guilds import sync_discord_guilds
-from .models import DiscordChannel, DiscordGuild, DiscordUser, DiscordRole
+from .models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+    DiscordRole,
+    DiscordUser,
+)
+from .forwarding.matching import Event, Owner
 
 
 @admin.register(DiscordUser)
@@ -146,3 +155,71 @@ class DiscordChannelAdmin(admin.ModelAdmin):
                 request,
                 "No active Discord guilds are synced yet. Run “Sync guilds from Discord”.",
             )
+
+
+class AllianceRuleForm(forms.ModelForm):
+    """Only the alliance's rules are made here; corporations and campaigns
+    set their own on their screens. The model says which rules can exist."""
+
+    def clean(self):
+        data = super().clean()
+        if data.get("owner") != Owner.ALLIANCE:
+            raise forms.ValidationError("Only alliance rules are edited here.")
+        channel = data.get("channel")
+        if channel and channel.guild.guild_id != settings.DISCORD_GUILD_ID:
+            raise forms.ValidationError(
+                "The channel must be on the alliance server."
+            )
+        if data.get("audience") and data.get("event") == Event.FLEET_PING:
+            if not data.get("campaign"):
+                raise forms.ValidationError(
+                    "Set an audience's ping channel on the fleet audience."
+                )
+        if channel:
+            fields = {
+                name: data.get(name)
+                for name in (
+                    "channel",
+                    "event",
+                    "owner",
+                    "campaign",
+                    "audience",
+                    "tribe_group",
+                )
+            }
+            others = DiscordChannelForwardingRule.objects.filter(
+                rule_key=DiscordChannelForwardingRule(**fields).key()
+            ).exclude(pk=self.instance.pk)
+            if others.exists():
+                raise forms.ValidationError("This rule already exists.")
+        return data
+
+
+@admin.register(DiscordChannelForwardingRule)
+class DiscordChannelForwardingRuleAdmin(admin.ModelAdmin):
+    """Alliance rules are made here (#3556)."""
+
+    form = AllianceRuleForm
+    list_display = (
+        "channel",
+        "event",
+        "owner",
+        "corporation",
+        "last_posted_at",
+        "last_error",
+    )
+    list_filter = ("event", "owner")
+    raw_id_fields = (
+        "channel",
+        "corporation",
+        "campaign",
+        "campaign_link",
+        "audience",
+        "tribe_group",
+        "registered_by",
+    )
+    readonly_fields = ("registered_by", "last_posted_at", "last_error")
+
+    def save_model(self, request, obj, form, change):
+        obj.registered_by = obj.registered_by or request.user
+        super().save_model(request, obj, form, change)

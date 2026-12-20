@@ -143,3 +143,7 @@ if os.environ.get("ALLOW_NETWORK_IN_TESTS", "") != "True":
     from app.test_network_guard import install as _block_network
 
     _block_network()
+
+# No alliance #schedule in tests: discord migration 0034 would otherwise
+# register the production channel in every test database.
+DISCORD_FLEET_SCHEDULE_CHANNEL_ID = 0

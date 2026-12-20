@@ -7205,10 +7205,27 @@
             ],
             "title": "Intel Channel Id"
           },
+          "last_posted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Posted At"
+          },
           "linked_by": {
             "default": "",
             "title": "Linked By",
             "type": "string"
+          },
+          "post_failed": {
+            "default": false,
+            "title": "Post Failed",
+            "type": "boolean"
           },
           "schedule_channel_id": {
             "anyOf": [

@@ -1,0 +1,71 @@
+# Discord channel forwarding rules
+
+One table says which Discord channel gets what: `DiscordChannelForwardingRule`
+in `backend/discord/models.py` (issue #3556). A rule is an **event**, the
+**owner** it belongs to, optional **filters** and a channel. What it may
+receive is worked out when something is sent, never stored.
+
+| Event | Posts | Kind |
+| --- | --- | --- |
+| `fleet_schedule` | One message with upcoming fleets | board, edited in place |
+| `fleet_ping` | The fleet's start ping | one post per fleet |
+| `timerboard` | One message with a campaign's upcoming timers | board |
+| `structure_intel` | New structures of a campaign | one post each |
+| `timer_intel` | New timers of a campaign | one post each |
+
+## Who owns a rule, and what it gets
+
+| Owner | Where it is set | Gets |
+| --- | --- | --- |
+| `alliance` | Django admin, alliance server only; an audience's ping channel on the fleet audience | alliance fleets; pings only for the audience or campaign the rule names |
+| `corporation` | not set anywhere yet | an alliance corporation: what the alliance gets; any other: the tribe groups it follows |
+| `campaign_coordination` | the campaign's coordination settings | that campaign |
+| `campaign_ally` | the campaign's Discord tab | that campaign, within `coordinator_scopes` |
+
+The owner is the ceiling and the filters (campaign, audience, tribe group, own
+fleets only) only narrow it. The rules are pure functions in
+`backend/discord/forwarding/matching.py`; `rule_problem` there says which rules
+can't exist. Private fleets, standing fleets, gangs and cancelled fleets never
+post. Tribe group channels and corporation follows keep their own settings.
+
+## Columns that are copied into rules
+
+Campaigns, their linked servers and fleet audiences still keep their channels
+in columns, and those are what people edit. Every save copies them into rules
+(`backend/discord/forwarding/mirror.py`, called from
+`campaigns/services/forwarding_rules.py` and
+`fleets/helpers/audience_rules.py`). No coordination server id means our own
+server. A queryset `update()` skips the signal, so save the instance; the
+15 minute beat also catches up any row that has a channel or a rule. The
+columns go once no release reads them.
+
+`DISCORD_FLEET_SCHEDULE_CHANNEL_ID` was copied once, by a migration. Changing
+the setting does nothing now: edit the rule in Django admin.
+
+## Boards
+
+`discord.tasks.refresh_board(channel_id, event)` keeps one message per channel
+and event (`DiscordBoard`), whoever owns the rules. The message is claimed
+under a row lock and Discord is called outside it. Unchanged content is not
+sent; a deleted message is posted again the next time the content changes; the
+first post removes the bot's older board messages and nothing else. A finished
+campaign's board is left as it was. Each app registers what its event shows in
+`AppConfig.ready()` (`discord/forwarding/registry.py`), so `discord` imports
+neither `fleets` nor `campaigns`.
+
+The 15 minute `campaigns.tasks.refresh_campaign_boards` beat refreshes every
+board, so fleets whose time has passed drop off.
+
+## Pings
+
+`fleets/helpers/start_ping_router.py` sends the start ping to every matching
+rule's channel, the audience's among them. `DiscordPingSent` holds one row per
+fleet and channel, written before the ping is queued, so no channel is pinged
+twice. A shared channel gets the wording of the highest owner: alliance,
+coordination, corporation, ally. Corporation channels get `@here` without
+custom emoji. A fleet started with "Start now" pings campaign channels only.
+
+## The campaign Discord tab
+
+It shows who linked each server, the newest post across its channels, and says
+when one didn't arrive (`GET /api/campaigns/{slug}/discord-links`).

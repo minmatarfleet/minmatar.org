@@ -1,7 +1,8 @@
 """What the campaign bot posts to Discord, and where.
 
 Four channels, each picked on the coordination server (``Campaign``) and on
-every server a coordinator linked (``CampaignDiscordLink``):
+every server a coordinator linked (``CampaignDiscordLink``), mirrored into
+forwarding rules (``services.forwarding_rules``):
 
 | Slot | Posts | Ping |
 | --- | --- | --- |
@@ -15,37 +16,42 @@ A linked server only gets what its coordinators may see
 for timer intel and the timerboard, fleets for the schedule and the pings.
 
 Single posts go through ``discord.outbox`` after the transaction commits.
-The two boards are refreshed by ``campaigns.tasks.refresh_campaign_boards``,
-which edits the stored message and only posts a new one when the old one is
-gone.
+The timerboard and the schedule are channel boards
+(``discord.forwarding.boards``): one message per channel, edited in place.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
 from dataclasses import dataclass
 
 from django.db.models import Q
 from django.utils import timezone
-from requests import HTTPError
 
-from app.links import new_player_fleet_guide_url, site_url
+from app.links import site_url
 from campaigns.constants import STRUCTURE_TYPE_IDS
 from campaigns.models import (
     Campaign,
-    CampaignDiscordBoard,
     CampaignStatus,
     CampaignStructure,
     StructureAffiliation,
 )
 from campaigns.services import disclosure
+from campaigns.services.forwarding_rules import SLOT_EVENTS
+from campaigns.services.discord_link_access import link_is_active
 from campaigns.services.structures import structure_affiliation
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from campaigns.services.timers import TYPE_NAMES, timer_stage
+from discord.models import DiscordChannelForwardingRule
+from discord.forwarding.matching import RUNNING, Event
 
 logger = logging.getLogger(__name__)
+
+# The intel kinds, each its own event.
+TOPIC_EVENTS = {
+    "structures": Event.STRUCTURE_INTEL,
+    "timers": Event.TIMER_INTEL,
+}
 
 INTEL = "intel"
 TIMERS = "timers"
@@ -92,25 +98,35 @@ def _slot_scope(slot: str, topic: str = "") -> str:
     return TIMERS if slot == TIMERS else FLEETS
 
 
+def _slot_events(slot: str, topic: str) -> tuple:
+    if topic:
+        return (TOPIC_EVENTS[topic],)
+    return SLOT_EVENTS[slot]
+
+
 def destinations(
     campaign: Campaign, slot: str, topic: str = ""
 ) -> list[Destination]:
-    """Channels picked for ``slot``. ``topic`` is the intel kind
+    """Channels registered for ``slot``. ``topic`` is the intel kind
     (``structures`` or ``timers``) and decides what a linked server gets."""
     if campaign.status not in POSTING_STATUSES:
         return []
-    found = []
-    ours = getattr(campaign, f"coordination_{slot}_channel_id")
-    if ours:
-        found.append(Destination(int(ours), relay=False))
-    if disclosure.coordinator_may(campaign, _slot_scope(slot, topic)):
-        seen = {ours}
-        for link in campaign.discord_links.all():
-            channel_id = getattr(link, f"{slot}_channel_id")
-            if channel_id and channel_id not in seen:
-                seen.add(channel_id)
-                found.append(Destination(int(channel_id), relay=True))
-    return found
+    rows = DiscordChannelForwardingRule.objects.filter(
+        event__in=_slot_events(slot, topic), paused_at__isnull=True
+    ).select_related("channel", "campaign_link__linked_by")
+    found = {}
+    for row in rows.filter(campaign=campaign).order_by("pk"):
+        found[row.channel.channel_id] = False
+    # A draft campaign posts to its coordination server only.
+    if campaign.status in RUNNING and disclosure.coordinator_may(
+        campaign, _slot_scope(slot, topic)
+    ):
+        for row in rows.filter(campaign_link__campaign=campaign).order_by(
+            "pk"
+        ):
+            if link_is_active(row.campaign_link):
+                found.setdefault(row.channel.channel_id, True)
+    return [Destination(channel, relay) for channel, relay in found.items()]
 
 
 def campaign_url(campaign: Campaign, tab: str = "") -> str:
@@ -121,13 +137,14 @@ def campaign_url(campaign: Campaign, tab: str = "") -> str:
 
 def _when(at) -> str:
     stamp = int(at.timestamp())
-    return f"{at.strftime('%Y-%m-%d %H:%M')} EVE (<t:{stamp}:R>)"
+    when = at.strftime("%Y-%m-%d %H:%M")
+    return f"{when} EVE (<t:{stamp}:R>)"
 
 
-def _clip(lines: list[str], head: str, foot: str = "") -> str:
+def clip(lines: list[str], head: str, foot: str = "", limit: int = 0) -> str:
     """``head`` and as many lines as fit in one Discord message, then an
     "…and N more" line."""
-    budget = DISCORD_MESSAGE_LIMIT - len(head) - len(foot) - 1
+    budget = (limit or DISCORD_MESSAGE_LIMIT) - len(head) - len(foot) - 1
     shown = []
     used = 0
     for index, line in enumerate(lines):
@@ -212,10 +229,10 @@ def _timer_text(timer) -> str:
     _, final = timer_stage(timer.type, timer.state)
     state = STATE_LABELS.get(timer.state, timer.state.title())
     stamp = int(timer.timer.timestamp())
+    marker = " (final)" if final else ""
+    when = timer.timer.strftime("%Y-%m-%d %H:%M")
     return (
-        f"{state}{' (final)' if final else ''}\n"
-        f"{timer.timer.strftime('%Y-%m-%d %H:%M')} EVE\n"
-        f"<t:{stamp}:F> · <t:{stamp}:R>"
+        f"{state}{marker}\n" f"{when} EVE\n" f"<t:{stamp}:F> · <t:{stamp}:R>"
     )
 
 
@@ -393,13 +410,12 @@ def timerboard(campaign: Campaign) -> dict:
         _, final = timer_stage(timer.type, timer.state)
         state = STATE_LABELS.get(timer.state, timer.state.title())
         owner = _owner(structure) if structure else timer.alliance_name or ""
+        marker = " (final)" if final else ""
         line = (
             f"- {_when(timer.timer)} · {timer.system_name} · "
             f"{TYPE_NAMES.get(timer.type, timer.type)} "
             f"**{structure.name if structure else timer.name}** · "
-            f"{state}{' (final)' if final else ''}"
-            + (f" · {owner}" if owner else "")
-            + "\n"
+            f"{state}{marker}" + (f" · {owner}" if owner else "") + "\n"
         )
         by_side[side].append(line)
 
@@ -413,7 +429,7 @@ def timerboard(campaign: Campaign) -> dict:
         lines = ["No upcoming timers.\n"]
     stamp = int(timezone.now().timestamp())
     return {
-        "content": _clip(lines, head, f"-# Updated <t:{stamp}:R>"),
+        "content": clip(lines, head, f"-# Updated <t:{stamp}:R>"),
         "allowed_mentions": NO_MENTIONS,
         "components": _button("Open timers", campaign_url(campaign, "timers")),
     }
@@ -422,88 +438,7 @@ def timerboard(campaign: Campaign) -> dict:
 # --- Fleet schedule and pings --------------------------------------------
 
 
-def scheduled_fleets(campaign: Campaign):
-    """Campaign fleets still to form up, and the ones forming now.
-
-    Private fleets never show, as on the alliance schedule; standing fleets
-    and gangs form on the spot.
-    """
-    # Imported here: fleets imports campaigns at load time.
-    # pylint: disable=import-outside-toplevel
-    from fleets.models import CAMPAIGN_FLEET_TYPES, EveFleet
-
-    now = timezone.now()
-    return (
-        EveFleet.objects.filter(campaign=campaign, invite_only=False)
-        .exclude(type__in=CAMPAIGN_FLEET_TYPES)
-        .exclude(status__in=("cancelled", "complete"))
-        .filter(Q(start_time__gte=now) | Q(status="active"))
-        .select_related("location", "doctrine", "audience")
-        .order_by("start_time")
-    )
-
-
 NO_FLEETS_LINE = "- No upcoming fleets, go touch grass you nerd"
-
-
-def _schedule_line(fleet) -> str:
-    """A #schedule line: emoji, EVE time, local time, FC; then the
-    objective, and whether it is forming now."""
-    # pylint: disable-next=import-outside-toplevel
-    from fleets.tasks import get_fleet_emoji
-
-    fc = fleet.fleet_commander
-    when = fleet.start_time.strftime("%Y-%m-%d %H:%M")
-    emoji = get_fleet_emoji(fleet.type)
-    line = (
-        f"- {emoji + ' ' if emoji else ''}{when} EVE "
-        f"(<t:{int(fleet.start_time.timestamp())}>)"
-        + (f" {fc.character_name}" if fc else "")
-    )
-    if fleet.objective:
-        line += f" · {fleet.objective}"
-    if fleet.status == "active":
-        line += " · **forming now**"
-    return line + "\n"
-
-
-def schedule(campaign: Campaign) -> dict:
-    """The campaign's fleets in the alliance #schedule format, grouped by
-    formup location."""
-    by_location: dict[str, list[str]] = {}
-    for fleet in scheduled_fleets(campaign):
-        location = fleet.formup_location
-        name = location.location_name if location else "No Location"
-        by_location.setdefault(name, []).append(_schedule_line(fleet))
-    lines = []
-    for name in sorted(by_location):
-        lines.append(f"\n**{name}**\n")
-        lines.extend(by_location[name])
-    if not lines:
-        lines = [NO_FLEETS_LINE]
-    return {
-        "content": _clip(lines, f"## Fleet Schedule · {campaign.name}\n"),
-        "allowed_mentions": NO_MENTIONS,
-        "components": [
-            {
-                "type": 1,
-                "components": [
-                    {
-                        "type": 2,
-                        "style": 5,
-                        "label": "View Fleet Board",
-                        "url": campaign_url(campaign, "fleets"),
-                    },
-                    {
-                        "type": 2,
-                        "style": 5,
-                        "label": "New Player Instructions",
-                        "url": new_player_fleet_guide_url(),
-                    },
-                ],
-            }
-        ],
-    }
 
 
 def campaign_ping_payload(
@@ -530,7 +465,8 @@ def campaign_ping_payload(
 
     voice_line, voice_url = voice
     if relay and voice_line and voice_line.startswith("<#") and voice_url:
-        voice_line = f"[{voice_channel_name or 'Voice'}]({voice_url})"
+        label = voice_channel_name or "Voice"
+        voice_line = f"[{label}]({voice_url})"
     payload = get_fleet_discord_notification(
         fleet_id=fleet_id,
         fleet_type=fleet_type,
@@ -604,21 +540,15 @@ def announce_timer(campaign: Campaign, timer) -> None:
         )
 
 
-def announce_fleet(fleet) -> None:
-    if fleet.campaign_id is None or fleet.invite_only:
-        return
-    for destination in destinations(fleet.campaign, FLEETS):
-        _queue(
-            destination,
-            fleet_ping(fleet, destination.relay),
-            f"campaign {fleet.campaign_id} fleet {fleet.id} ping",
-        )
-
-
 def has_board(campaign: Campaign, kind: str) -> bool:
+    """Whether any channel is registered for the campaign's board. Asked of
+    every status, so a board an ally just lost is taken down."""
     return (
-        bool(destinations(campaign, kind))
-        or campaign.discord_boards.filter(kind=kind).exists()
+        DiscordChannelForwardingRule.objects.filter(
+            event__in=SLOT_EVENTS[kind]
+        )
+        .filter(Q(campaign=campaign) | Q(campaign_link__campaign=campaign))
+        .exists()
     )
 
 
@@ -641,93 +571,3 @@ def queue_all_board_refreshes(campaign_id: int) -> None:
     them out of channels no longer picked."""
     for kind in (TIMERS, SCHEDULE):
         queue_board_refresh(campaign_id, kind)
-
-
-BUILDERS = {TIMERS: timerboard, SCHEDULE: schedule}
-
-
-def _hash(payload: dict) -> str:
-    # The "Updated" footer changes every run; leave it out of the hash.
-    stable = dict(payload)
-    stable["content"] = payload["content"].rsplit("\n-# Updated", 1)[0]
-    return hashlib.sha256(
-        json.dumps(stable, sort_keys=True).encode()
-    ).hexdigest()
-
-
-def refresh_board(campaign: Campaign, kind: str, client=None) -> int:
-    """Bring every ``kind`` board of the campaign up to date. Returns how
-    many messages were posted or edited."""
-    # pylint: disable-next=import-outside-toplevel
-    from discord.client import DiscordClient
-
-    client = client or DiscordClient()
-    if campaign.status not in POSTING_STATUSES:
-        # A finished campaign keeps its last boards as they were.
-        return 0
-    wanted = destinations(campaign, kind)
-    _drop_unused(campaign, kind, {d.channel_id for d in wanted}, client)
-    if not wanted:
-        return 0
-    payload = BUILDERS[kind](campaign)
-    changed = 0
-    for destination in wanted:
-        try:
-            if _upsert(
-                campaign, destination.channel_id, kind, payload, client
-            ):
-                changed += 1
-        except Exception:  # pylint: disable=broad-exception-caught
-            logger.warning(
-                "Campaign %s: could not update the %s board in channel %s",
-                campaign.id,
-                kind,
-                destination.channel_id,
-                exc_info=True,
-            )
-    return changed
-
-
-def _upsert(campaign, channel_id: int, kind: str, payload, client) -> bool:
-    board, _ = CampaignDiscordBoard.objects.get_or_create(
-        campaign=campaign, channel_id=channel_id, kind=kind
-    )
-    digest = _hash(payload)
-    if board.message_id and board.content_hash == digest:
-        return False
-    if board.message_id:
-        try:
-            client.update_message(
-                channel_id, board.message_id, payload=payload
-            )
-            board.content_hash = digest
-            board.save(update_fields=["content_hash", "updated_at"])
-            return True
-        except HTTPError as exc:
-            if exc.response is None or exc.response.status_code != 404:
-                raise
-            # Someone deleted the message: post a new one.
-    message = client.create_message(channel_id, payload=payload).json()
-    board.message_id = int(message["id"])
-    board.content_hash = digest
-    board.save(update_fields=["message_id", "content_hash", "updated_at"])
-    return True
-
-
-def _drop_unused(campaign, kind: str, keep: set[int], client) -> None:
-    """Forget boards in channels no longer picked, and delete their message."""
-    stale = campaign.discord_boards.filter(kind=kind).exclude(
-        channel_id__in=keep
-    )
-    for board in stale:
-        if board.message_id:
-            try:
-                client.delete_message(board.channel_id, board.message_id)
-            except Exception:  # pylint: disable=broad-exception-caught
-                logger.info(
-                    "Campaign %s: old %s board %s already gone",
-                    campaign.id,
-                    kind,
-                    board.message_id,
-                )
-        board.delete()

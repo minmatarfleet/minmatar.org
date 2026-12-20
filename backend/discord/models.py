@@ -147,6 +147,15 @@ class DiscordGuild(models.Model):
         (MEMBER_POLICY_CORPORATION, "Corporation members only"),
         (MEMBER_POLICY_ALLIANCE, "Alliance members only"),
     ]
+    # Stop posting to a corporation's channel while anyone who shouldn't see
+    # it can (discord.channel_exposure).
+    pause_exposed_channels = models.BooleanField(
+        default=False, db_default=False
+    )
+    exposure_checked_at = models.DateTimeField(null=True, blank=True)
+    exposure_check_failed = models.BooleanField(
+        default=False, db_default=False
+    )
     member_policy = models.CharField(
         max_length=16,
         choices=MEMBER_POLICY_CHOICES,
@@ -611,3 +620,67 @@ class DiscordChannelForwardingRule(models.Model):
             rule_key=cls(**fields).key(), defaults=fields
         )
         return rule
+
+
+class DiscordBoard(models.Model):
+    """The one message a channel keeps edited for an event, whoever set
+    the rule (the "Stored Discord message" pattern)."""
+
+    channel_id = models.BigIntegerField()
+    event = models.CharField(max_length=32, choices=Event.choices)
+    message_id = models.BigIntegerField(null=True, blank=True)
+    # Hash of the last content sent, so an unchanged board is not edited.
+    content_hash = models.CharField(max_length=64, blank=True, default="")
+    # Set while one task is posting or editing.
+    sending_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["channel_id", "event"],
+                name="discord_board_unique",
+            )
+        ]
+
+
+class DiscordPingSent(models.Model):
+    """A channel a fleet's start ping went to, written before it is queued
+    so the channel is never pinged twice."""
+
+    # Not a foreign key: ``discord`` doesn't import ``fleets``.
+    fleet_id = models.BigIntegerField()
+    channel_id = models.BigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["fleet_id", "channel_id"],
+                name="discord_ping_sent_unique",
+            )
+        ]
+
+
+class DiscordChannelExposure(models.Model):
+    """Someone who can read a corporation channel that receives alliance
+    fleets and shouldn't (discord.channel_exposure)."""
+
+    guild = models.ForeignKey(
+        DiscordGuild, on_delete=models.CASCADE, related_name="exposures"
+    )
+    channel_id = models.BigIntegerField()
+    discord_id = models.BigIntegerField()
+    username = models.CharField(max_length=100, blank=True, default="")
+    # not_linked or not_alliance.
+    reason = models.CharField(max_length=16)
+    first_seen_at = models.DateTimeField(auto_now_add=True)
+    resolved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["channel_id", "discord_id"],
+                name="discord_exposure_unique",
+            )
+        ]

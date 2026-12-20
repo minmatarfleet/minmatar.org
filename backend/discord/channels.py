@@ -4,7 +4,7 @@ import requests
 from django.db.models import Q
 
 from discord.client import DiscordClient
-from discord.models import DiscordGuild
+from discord.models import DiscordChannel, DiscordGuild
 
 logger = logging.getLogger(__name__)
 discord = DiscordClient()
@@ -43,6 +43,18 @@ def admin_picker_guilds():
             Q(is_primary=True)
             | Q(tribe_group_bindings__isnull=False)
             | (Q(corporations__isnull=True) & Q(tribes__isnull=True))
+        )
+        # A server only a campaign posts to stays out too.
+        .exclude(
+            Q(is_primary=False)
+            & Q(
+                pk__in=DiscordChannel.objects.filter(
+                    forwarding_rules__campaign_link__isnull=False
+                ).values("guild_id")
+                | DiscordChannel.objects.filter(
+                    forwarding_rules__campaign__isnull=False
+                ).values("guild_id")
+            )
         )
         .distinct()
         .order_by("name")

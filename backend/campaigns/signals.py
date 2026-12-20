@@ -40,8 +40,15 @@ from campaigns.models import (
     CampaignRoleMember,
     CampaignStructure,
     CampaignSystem,
+    CampaignDiscordLink,
 )
-from campaigns.services import coordinators, deployments, discord_posts, roles
+from campaigns.services import (
+    forwarding_rules,
+    coordinators,
+    deployments,
+    discord_posts,
+    roles,
+)
 from campaigns.services import structures as structure_service
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
@@ -124,7 +131,10 @@ def campaign_fleet_discord(sender, instance: EveFleet, created, **kwargs):
     _refresh_boards(campaign_ids, discord_posts.SCHEDULE)
     started = instance.status == "active" and before.get("status") != "active"
     if started and instance.campaign_id:
-        discord_posts.announce_fleet(instance)
+        # pylint: disable-next=import-outside-toplevel
+        from fleets.helpers.start_ping_router import route_start_ping
+
+        route_start_ping(instance, campaign_only=True)
 
 
 @receiver(post_delete, sender=EveFleet, dispatch_uid="campaigns_fleet_deleted")
@@ -309,3 +319,19 @@ def campaign_deployment(sender, instance: Campaign, **kwargs):
 )
 def theater_changed(sender, instance, **kwargs):
     _sync_deployment_after_commit(instance.campaign_id)
+
+
+@receiver(
+    post_save, sender=Campaign, dispatch_uid="campaigns_forwarding_rules"
+)
+def campaign_forwarding_rules(sender, instance: Campaign, **kwargs):
+    forwarding_rules.sync_campaign(instance)
+
+
+@receiver(
+    post_save,
+    sender=CampaignDiscordLink,
+    dispatch_uid="campaigns_link_forwarding_rules",
+)
+def link_forwarding_rules(sender, instance: CampaignDiscordLink, **kwargs):
+    forwarding_rules.sync_link(instance)

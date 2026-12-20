@@ -1,0 +1,83 @@
+"""The alliance's forwarding rules are made in Django admin (#3556)."""
+
+from django.conf import settings
+from django.urls import reverse
+
+from app.test import TestCase
+from campaigns.tests.helpers import make_campaign
+from discord.forwarding.matching import Event, Owner
+from discord.models import (
+    DiscordChannel,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+)
+from fleets.models import EveFleetAudience
+
+
+class ForwardingRuleAdminTest(TestCase):
+    def setUp(self):
+        super().setUp()
+        self.user.is_staff = True
+        self.user.is_superuser = True
+        self.user.save()
+        self.client.force_login(self.user)
+        self.ours = self._channel(settings.DISCORD_GUILD_ID, 11)
+        self.theirs = self._channel(900_355_700, 12)
+        self.campaign = make_campaign()
+
+    def _channel(self, guild_id, channel_id):
+        guild, _ = DiscordGuild.objects.get_or_create(
+            guild_id=guild_id, defaults={"name": str(guild_id)}
+        )
+        return DiscordChannel.objects.create(
+            channel_id=channel_id, guild=guild, name="c", channel_type="text"
+        )
+
+    def _add(self, **fields):
+        data = {
+            "channel": self.ours.pk,
+            "event": Event.FLEET_SCHEDULE,
+            "owner": Owner.ALLIANCE,
+            **fields,
+        }
+        return self.client.post(
+            reverse("admin:discord_discordchannelforwardingrule_add"), data
+        )
+
+    def test_a_rule_is_saved_with_who_made_it(self):
+        self.assertEqual(self._add().status_code, 302)
+        rule = DiscordChannelForwardingRule.objects.get()
+        self.assertEqual(rule.registered_by, self.user)
+        self.assertEqual(rule.rule_key, rule.key())
+
+    def test_refused(self):
+        audience = EveFleetAudience.objects.create(name="A")
+        self.assertEqual(self._add().status_code, 302)
+        for fields, message in (
+            ({}, "This rule already exists."),
+            ({"channel": self.theirs.pk}, "on the alliance server"),
+            (
+                {
+                    "owner": Owner.CAMPAIGN_COORDINATION,
+                    "campaign": self.campaign.pk,
+                },
+                "Only alliance rules are edited here.",
+            ),
+            ({"event": Event.FLEET_PING}, "needs an audience or a campaign"),
+            (
+                {"event": Event.FLEET_PING, "audience": audience.pk},
+                "on the fleet audience",
+            ),
+        ):
+            with self.subTest(**fields):
+                self.assertContains(self._add(**fields), message)
+        self.assertEqual(DiscordChannelForwardingRule.objects.count(), 1)
+
+    def test_a_campaign_rule_may_name_an_audience(self):
+        audience = EveFleetAudience.objects.create(name="A")
+        response = self._add(
+            event=Event.FLEET_PING,
+            campaign=self.campaign.pk,
+            audience=audience.pk,
+        )
+        self.assertEqual(response.status_code, 302)

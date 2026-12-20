@@ -28,7 +28,7 @@ FAST_LANE = "celery"
 @dataclass(frozen=True)
 class QueueSpec:
     name: str
-    purpose: str
+    event: str
     # Oldest message waiting longer than this raises a Sentry warning.
     max_wait_seconds: int
     # How long a queued copy holds its dedupe lock when the task sets no
@@ -157,6 +157,10 @@ FAST_TASKS = frozenset(
         "discord.tasks.snapshot_guild_roles_task",
         # Fleet pings that are useless late
         "fleets.tasks.update_fleet_schedule",
+        # One channel's board message (one edit, no fan-out)
+        "discord.tasks.refresh_board",
+        # One registered channel's start ping, useless late
+        "discord.tasks.post_channel_ping",
         # A campaign's timerboard or fleet schedule message (one edit per
         # picked channel for one campaign, no fan-out)
         "campaigns.tasks.refresh_campaign_board",

@@ -22,7 +22,13 @@ from discord.helpers import (
 )
 from discord.sync_context import is_discord_group_sync_disabled
 
-from .models import DiscordRole, DiscordUser
+from discord.forwarding.queue import (
+    SCHEDULE,
+    TIMERBOARD,
+    queue_boards,
+)
+
+from .models import DiscordChannelForwardingRule, DiscordRole, DiscordUser
 
 logger = logging.getLogger(__name__)
 discord = DiscordClient()
@@ -138,9 +144,11 @@ def _discord_role_call(
         handle_discord_guild_member_error(
             user, exc, context, offboard_if_missing=False
         )
+        action = "add" if add else "remove"
+        user_id = getattr(user, "id", None)
         raise DiscordRoleAssignmentError(
-            f"Discord role {'add' if add else 'remove'} failed for "
-            f"user={getattr(user, 'id', None)} role={role.name}: {exc}"
+            f"Discord role {action} failed for "
+            f"user={user_id} role={role.name}: {exc}"
         ) from exc
     return True
 
@@ -300,3 +308,13 @@ def discord_user_deleting(
 ):  # pylint: disable=unused-argument
     logger.info("Discord user deleting, removing roles")
     remove_all_roles_from_guild_member(instance.id)
+
+
+@receiver(
+    [signals.post_save, signals.post_delete],
+    sender=DiscordChannelForwardingRule,
+    dispatch_uid="discord_forwarding_boards",
+)
+def refresh_boards_on_rule_change(sender, instance, **kwargs):
+    if instance.event in (SCHEDULE, TIMERBOARD):
+        queue_boards(instance.event)

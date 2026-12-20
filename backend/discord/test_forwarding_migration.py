@@ -1,0 +1,148 @@
+"""Migration 0034 copies every picked channel into a rule."""
+
+from datetime import timedelta
+
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TransactionTestCase, override_settings, tag
+from django.utils import timezone
+
+from discord.models import DiscordChannelForwardingRule
+
+BEFORE = [("discord", "0033_boards_pings_exposure")]
+AFTER = [("discord", "0034_copy_channels_to_rules")]
+ALLIANCE_GUILD = 900_355_610
+
+
+@tag("migration")
+@override_settings(
+    DISCORD_GUILD_ID=ALLIANCE_GUILD, DISCORD_FLEET_SCHEDULE_CHANNEL_ID=100
+)
+class CopyChannelsMigrationTest(TransactionTestCase):
+    def setUp(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(BEFORE)
+        apps = executor.loader.project_state(BEFORE).apps
+        guild = apps.get_model("discord", "DiscordGuild")
+        campaign = apps.get_model("campaigns", "Campaign")
+        link = apps.get_model("campaigns", "CampaignDiscordLink")
+        board = apps.get_model("campaigns", "CampaignDiscordBoard")
+
+        guild.objects.create(guild_id=ALLIANCE_GUILD, name="Alliance")
+        audiences = apps.get_model("fleets", "EveFleetAudience").objects
+        self.audience = audiences.create(name="A", discord_channel_id=150)
+        audiences.create(name="No channel")
+        now = timezone.now()
+        self.campaign = campaign.objects.create(
+            slug="copy",
+            short_code="COPY",
+            public_key="copy-key",
+            name="Copy",
+            start_at=now,
+            end_at=now + timedelta(days=7),
+            coordination_guild_id=900_355_611,
+            coordination_timers_channel_id=201,
+            coordination_schedule_channel_id=202,
+        )
+        self.link = link.objects.create(
+            campaign=self.campaign,
+            guild_id=900_355_612,
+            guild_name="Allies",
+            fleets_channel_id=301,
+            intel_channel_id=302,
+        )
+        board.objects.create(
+            campaign=self.campaign,
+            channel_id=202,
+            kind="schedule",
+            message_id=555,
+            content_hash="abc",
+        )
+
+        # A second campaign's board in one channel: they merge.
+        second = campaign.objects.create(
+            slug="copy-2",
+            short_code="COPY2",
+            public_key="copy-key-2",
+            name="Copy 2",
+            start_at=now,
+            end_at=now + timedelta(days=7),
+            # No server on record: our own.
+            coordination_fleets_channel_id=204,
+        )
+        for owner, message_id in ((self.campaign, 601), (second, 602)):
+            board.objects.create(
+                campaign=owner,
+                channel_id=203,
+                kind="timers",
+                message_id=message_id,
+            )
+
+        # A campaign board on our own #schedule.
+        board.objects.create(
+            campaign=second,
+            channel_id=100,
+            kind="schedule",
+            message_id=777,
+        )
+
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(AFTER)
+        self.apps = executor.loader.project_state(AFTER).apps
+
+    def tearDown(self):
+        executor = MigrationExecutor(connection)
+        executor.loader.build_graph()
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def test_every_picked_channel_becomes_a_rule(self):
+        rows = self.apps.get_model(
+            "discord", "DiscordChannelForwardingRule"
+        ).objects.values_list(
+            "channel__channel_id", "event", "owner", "rule_key"
+        )
+        self.assertEqual(
+            {row[:3] for row in rows},
+            {
+                (100, "fleet_schedule", "alliance"),
+                (150, "fleet_ping", "alliance"),
+                (201, "timerboard", "campaign_coordination"),
+                (202, "fleet_schedule", "campaign_coordination"),
+                (204, "fleet_ping", "campaign_coordination"),
+                (301, "fleet_ping", "campaign_ally"),
+                (302, "structure_intel", "campaign_ally"),
+                (302, "timer_intel", "campaign_ally"),
+            },
+        )
+
+        # The keys match what the model computes, so registering again
+        # updates the copied row.
+        for row in DiscordChannelForwardingRule.objects.all():
+            self.assertEqual(row.rule_key, row.key())
+            row.clean()
+        ping = DiscordChannelForwardingRule.objects.get(
+            channel__channel_id=150
+        )
+        self.assertEqual(ping.audience_id, self.audience.pk)
+
+    def test_merged_boards_forget_their_messages(self):
+        board = self.apps.get_model("discord", "DiscordBoard").objects.get(
+            channel_id=203
+        )
+        self.assertIsNone(board.message_id)
+
+    def test_a_board_on_our_schedule_channel_posts_afresh(self):
+        board = self.apps.get_model("discord", "DiscordBoard").objects.get(
+            channel_id=100
+        )
+        self.assertIsNone(board.message_id)
+
+    def test_the_board_keeps_its_message(self):
+        board = self.apps.get_model("discord", "DiscordBoard").objects.get(
+            channel_id=202
+        )
+        self.assertEqual(
+            (board.channel_id, board.event, board.message_id),
+            (202, "fleet_schedule", 555),
+        )

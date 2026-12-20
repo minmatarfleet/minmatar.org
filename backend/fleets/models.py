@@ -370,8 +370,8 @@ class EveFleet(models.Model):
 
     def notify_discord(self) -> None:
         """
-        Send the start ping to the audience's Discord channel (a group
-        fleet: the group's channel), if configured.
+        Send the start ping to a tribe group's own channels, then to every
+        channel a forwarding rule picks (the audience's is one).
         """
         if self.invite_only:
             # A private fleet pings its own thread, never the audience.
@@ -395,41 +395,43 @@ class EveFleet(models.Model):
                 countdown=30,
             )
             return
-        audience = self.effective_audience
-        if not self.host_group_id and (
-            not audience or not audience.discord_channel_id
-        ):
-            return
+        # pylint: disable-next=import-outside-toplevel
+        from fleets.helpers.start_ping_router import route_start_ping
 
+        route_start_ping(self, already=self._ping_group_channels())
+
+    def _ping_group_channels(self) -> list[int]:
+        """Ping the host group's channels; returns those pinged."""
+        if not self.host_group_id:
+            return []
         ping = self.start_ping()
         if ping is None or not ping.channel_id:
-            return
-        logger.info(
-            "Sending fleet notification for fleet %s to discord channel %s",
-            self.id,
-            ping.channel_id,
+            return []
+        # pylint: disable-next=import-outside-toplevel
+        from tribes.helpers.fleet_post_destinations import (
+            group_post_destinations,
+            send_group_post,
         )
-        if self.host_group_id:
-            # pylint: disable-next=import-outside-toplevel
-            from tribes.helpers.fleet_post_destinations import send_group_post
 
-            # The group's role in its channel, @here in each corporation
-            # channel that follows the group, when the fleet is open to
-            # the alliance (a members-only fleet stays in the group).
-            send_group_post(
+        # The group's role in its channel, @here in each corporation
+        # channel that follows the group, when the fleet is open to
+        # the alliance (a members-only fleet stays in the group).
+        send_group_post(
+            self.host_group,
+            "start_ping",
+            ping.payload,
+            f"fleet {self.id} start ping",
+            queue=queue_channel_message,
+            to_follows=self.open_to_alliance,
+        )
+        return [
+            destination.channel_id
+            for destination in group_post_destinations(
                 self.host_group,
                 "start_ping",
-                ping.payload,
-                f"fleet {self.id} start ping",
-                queue=queue_channel_message,
                 to_follows=self.open_to_alliance,
             )
-            return
-        queue_channel_message(
-            ping.channel_id,
-            context=f"fleet {self.id} start ping",
-            payload=ping.payload,
-        )
+        ]
 
     def activate(self) -> None:
         """Mark the fleet as active and persist."""
@@ -1530,6 +1532,8 @@ class EveFleetAudience(models.Model):
 
     name = models.CharField(max_length=255)
     groups = models.ManyToManyField(Group, blank=True)
+    # Copied into a forwarding rule on save, which is what the start ping
+    # reads; it goes once nothing edits it here (#3556).
     discord_channel_id = models.BigIntegerField(null=True, blank=True)
     discord_channel_name = models.CharField(
         max_length=255, null=True, blank=True

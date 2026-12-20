@@ -320,6 +320,9 @@ class CampaignDiscordLinkOut(Schema):
     linked_by: str = ""
     channels: list[CoordinationChannelOut] = []
     channels_unavailable: bool = False
+    # The newest post in any of its channels, and whether one didn't arrive.
+    last_posted_at: datetime | None = None
+    post_failed: bool = False
 
 
 class CampaignCoordinationOut(Schema):

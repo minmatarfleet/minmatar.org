@@ -17925,11 +17925,18 @@ export interface components {
             id: number;
             /** Intel Channel Id */
             intel_channel_id?: string | null;
+            /** Last Posted At */
+            last_posted_at?: string | null;
             /**
              * Linked By
              * @default
              */
             linked_by?: string;
+            /**
+             * Post Failed
+             * @default false
+             */
+            post_failed?: boolean;
             /** Schedule Channel Id */
             schedule_channel_id?: string | null;
             /** Timers Channel Id */
