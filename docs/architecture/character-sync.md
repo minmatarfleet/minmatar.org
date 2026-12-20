@@ -124,7 +124,7 @@ Fanout mode already fixes the backlog, because the rate limit is gone and the ru
 
 Rollout:
 1. **Deploy (fanout).** Check that `eveonline` drains between runs. Watch ESI error-budget dips, and the freight (5-minute) and buyback (10-minute) syncs. After a day, `manage.py character_sync_status` shows the fanout baseline.
-2. **`shadow` for 2 days.** Read the "Character sync shadow tick" logs: due counts per section, cost against the budget, and oldest due age. Tune `CHARACTER_SYNC_COST_PER_TICK` if needed.
+2. **`shadow` for 2 days.** Read the "Character sync shadow tick" logs: due counts per section, cost against the budget, and oldest due age. Tune `CHARACTER_SYNC_COST_PER_TICK` if needed. Wallet and orders (2026-12) raised a character's full weight from 16 to 21 and the daily demand by about 5 per character; an estimate in #3695 puts daily demand above the default budget of 300 per 5 minutes, so check the shadow logs before switching.
 3. **Run `manage.py spread_character_sync`**, then set `scheduled`. Spreading moves every in-scope row's `next_due_at` evenly across its interval, so day one isn't one spike.
 4. **Rollback:** set `fanout` and restart. Already-queued scheduler messages still run once, which is harmless.
 

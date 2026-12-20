@@ -687,11 +687,19 @@ class EsiClient:
     def get_character_order_history(self) -> EsiResponse:
         """Closed and expired orders from the last 90 days, all pages.
         Requires esi-markets.read_character_orders.v1."""
-        return self._raw_get(
-            f"/characters/{self.character_id}/orders/history/",
-            ["esi-markets.read_character_orders.v1"],
-            paged=True,
+        token, status = self._valid_token(
+            ["esi-markets.read_character_orders.v1"]
         )
+        if status > 0:
+            return EsiResponse(status)
+
+        operation = (
+            esi_provider.client.Market.GetCharactersCharacterIdOrdersHistory(
+                character_id=self.character_id,
+                token=token,
+            )
+        )
+        return self._operation_results(operation)
 
     def get_character_wallet_balance(self) -> EsiResponse:
         """The character's ISK balance (a number).

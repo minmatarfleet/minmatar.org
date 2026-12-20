@@ -13,6 +13,7 @@ import logging
 from decimal import Decimal
 
 from django.db import connection
+from django.db.models import Q
 from django.utils import timezone
 
 from eveonline.client import EsiClient
@@ -73,10 +74,10 @@ def _insert_new(model, character, key: str, rows: list) -> int:
         ).values_list(key, flat=True)
     )
     new = [row for row in rows if getattr(row, key) not in known]
-    # ignore_conflicts covers a concurrent sync of the same character.
-    model.objects.bulk_create(
-        new, batch_size=BULK_BATCH, ignore_conflicts=True
-    )
+    # No ignore_conflicts: on MySQL it is INSERT IGNORE, which also hides
+    # truncated values. The character sync lock keeps two syncs of one
+    # character apart, so a duplicate key here is a real error.
+    model.objects.bulk_create(new, batch_size=BULK_BATCH)
     return len(new)
 
 
@@ -248,7 +249,7 @@ def update_character_orders(character_id: int) -> dict:
 
     orders: dict[int, EveCharacterMarketOrder] = {}
     if history_response.success():
-        for raw in history_response.data or []:
+        for raw in history_response.results() or []:
             order = _order(
                 character, raw, EveCharacterMarketOrder.STATE_EXPIRED
             )
@@ -269,10 +270,14 @@ def update_character_orders(character_id: int) -> dict:
             open_ids.add(order.order_id)
 
     # History rows are final: skip the ones already stored as they are.
+    # Only the rows this run can change: stored open orders, and the
+    # orders ESI just returned. Orders are kept forever, so the rest grows.
     stored = {
         order_id: (state, volume_remain)
         for order_id, state, volume_remain in EveCharacterMarketOrder.objects.filter(
-            character=character
+            Q(state=EveCharacterMarketOrder.STATE_OPEN)
+            | Q(order_id__in=list(orders)),
+            character=character,
         ).values_list(
             "order_id", "state", "volume_remain"
         )

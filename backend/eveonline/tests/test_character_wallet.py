@@ -4,11 +4,13 @@ character sync sections."""
 from decimal import Decimal
 from unittest import mock
 
-from django.test import TestCase
+from django.core.cache import cache
+from django.test import SimpleTestCase, TestCase
 
 from eveonline import character_sync
-from eveonline.client import EsiResponse
+from eveonline.client import SUCCESS, EsiClient, EsiResponse
 from eveonline.helpers.characters import wallet
+from eveonline.tests.fake_esi_http import FakeEsi, make_response
 from eveonline.models import (
     EveCharacter,
     EveCharacterMarketOrder,
@@ -314,3 +316,65 @@ class WalletSectionsTestCase(TestCase):
         character_sync.SECTIONS_BY_NAME[character_sync.ORDERS].run(character)
         wallet_sync.assert_called_once_with(101)
         orders_sync.assert_called_once_with(101)
+
+
+class WalletClientRoutesTestCase(SimpleTestCase):
+    """The raw wallet routes: path, token, paging."""
+
+    def setUp(self):
+        cache.clear()
+        token = mock.MagicMock()
+        token.valid_access_token.return_value = "tok"
+        patcher = mock.patch.object(
+            EsiClient, "_valid_token", return_value=(token, SUCCESS)
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.fake = FakeEsi().install(self)
+
+    def test_balance(self):
+        self.fake.add(
+            "GET", "/characters/101/wallet/", make_response(200, 5.5)
+        )
+        response = EsiClient(101).get_character_wallet_balance()
+        self.assertEqual(
+            (SUCCESS, 5.5), (response.response_code, response.data)
+        )
+        self.assertEqual(
+            "Bearer tok", self.fake.calls[0]["headers"]["Authorization"]
+        )
+
+    def test_journal_reads_every_page(self):
+        path = "/characters/101/wallet/journal/"
+        for page, rows in ((1, JOURNAL[:1]), (2, JOURNAL[1:])):
+            self.fake.add(
+                "GET",
+                path,
+                make_response(200, rows, {"X-Pages": "2"}),
+                page=str(page),
+            )
+        response = EsiClient(101).get_character_wallet_journal()
+        self.assertEqual(JOURNAL, response.data)
+        self.assertEqual(
+            [("GET", path, (("page", "1"),)), ("GET", path, (("page", "2"),))],
+            self.fake.requested(),
+        )
+
+    def test_transactions_empty_body_is_an_empty_list(self):
+        self.fake.add(
+            "GET", "/characters/101/wallet/transactions/", make_response(200)
+        )
+        response = EsiClient(101).get_character_wallet_transactions()
+        self.assertEqual(
+            (SUCCESS, []), (response.response_code, response.data)
+        )
+
+    def test_refused_read_is_not_a_success(self):
+        self.fake.add(
+            "GET",
+            "/characters/101/wallet/",
+            make_response(403, {"error": "x"}),
+        )
+        self.assertFalse(
+            EsiClient(101).get_character_wallet_balance().success()
+        )

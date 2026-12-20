@@ -675,7 +675,7 @@ def run_character_sync(
     ) as acquired:
         if not acquired:
             if force:
-                mark_due([character.pk], sections or SECTIONS_BY_NAME.keys())
+                mark_due([character.pk], sections or _forced_all_sections())
             return {"skipped": "running"}
         return _run_character_sync(character, sections, force, audiences)
 
@@ -736,6 +736,12 @@ def _run_character_sync(character, sections, force, audiences) -> dict:
     if stopped:
         result["stopped"] = stopped.value
     return result
+
+
+def _forced_all_sections() -> list[str]:
+    """What a forced run of every section brings forward when it can't run
+    now: all but the sections that keep their interval."""
+    return [s.name for s in SECTIONS if not s.keep_interval_when_forced]
 
 
 def _not_due(row, section, now, force, forced_all) -> bool:

@@ -100,6 +100,7 @@ class SyncTestCase(TestCase):
                     self._recorder(s.name),
                     s.interval,
                     s.weight,
+                    s.keep_interval_when_forced,
                 )
                 for s in sync.SECTIONS
             ),
@@ -529,6 +530,18 @@ class RunCharacterSyncTests(SyncTestCase):
             sync.run_character_sync(self.main), {"skipped": "downtime"}
         )
         self.assertFalse(EveCharacterSyncState.objects.exists())
+
+    def test_blocked_forced_run_leaves_daily_sections_on_their_interval(
+        self,
+    ):
+        sync.run_character_sync(self.main)
+        cache.add(f"character-sync:{self.main.pk}", "other", 60)
+        result = sync.run_character_sync(self.main, force=True)
+        self.assertEqual(result, {"skipped": "running"})
+        now = timezone.now()
+        self.assertLessEqual(state(self.main, "assets").next_due_at, now)
+        self.assertGreater(state(self.main, sync.WALLET).next_due_at, now)
+        self.assertGreater(state(self.main, sync.ORDERS).next_due_at, now)
 
     def test_running_sync_blocks_a_second_and_marks_forced_sections_due(self):
         sync.run_character_sync(self.main)
