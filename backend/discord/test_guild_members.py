@@ -120,3 +120,169 @@ class TaskTest(TestCase):
             self.assertEqual(1, snapshot_corporation_guild_members())
         connected.refresh_from_db()
         self.assertEqual({7}, usable_member_ids(connected))
+
+
+class BreakItTest(TestCase):
+    """Edge cases the plan doesn't cover (#3639)."""
+
+    def setUp(self):
+        self.guild = DiscordGuild.objects.create(guild_id=10, name="Corp")
+
+    def connect(self, guild, corporation_id):
+        return EveCorporation.objects.create(
+            corporation_id=corporation_id,
+            name=f"Corp {corporation_id}",
+            discord_guild=guild,
+            discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+        )
+
+    def test_entries_without_a_user_do_not_break_the_snapshot(self):
+        saved = save_member_snapshot(
+            self.guild, [member(1), {}, {"user": {}}, {"user": None}]
+        )
+        self.assertTrue(saved)
+        self.assertEqual({1}, usable_member_ids(self.guild))
+
+    def test_only_malformed_entries_is_an_unusable_list(self):
+        self.assertFalse(save_member_snapshot(self.guild, [{}, {"user": {}}]))
+        self.assertIsNone(usable_member_ids(self.guild))
+
+    def test_duplicate_ids_in_a_read_are_stored_once(self):
+        save_member_snapshot(self.guild, [member(1), member(1), member(2)])
+        self.assertEqual({1, 2}, usable_member_ids(self.guild))
+        self.assertEqual(
+            2, DiscordGuildMember.objects.filter(guild=self.guild).count()
+        )
+
+    def test_same_read_twice_is_idempotent(self):
+        """A retried task writes the same rows, not doubles."""
+        for _ in range(2):
+            save_member_snapshot(self.guild, [member(1), member(2)])
+        self.assertEqual(
+            2, DiscordGuildMember.objects.filter(guild=self.guild).count()
+        )
+        self.assertEqual({1, 2}, usable_member_ids(self.guild))
+
+    def test_good_read_after_a_failed_one_makes_the_list_usable_again(self):
+        save_member_snapshot(self.guild, [member(1)])
+        save_member_snapshot(self.guild, [])
+        self.assertIsNone(usable_member_ids(self.guild))
+        save_member_snapshot(self.guild, [member(1), member(3)])
+        self.assertEqual({1, 3}, usable_member_ids(self.guild))
+
+    def test_a_failed_read_does_not_wipe_other_servers(self):
+        other = DiscordGuild.objects.create(guild_id=11, name="Other")
+        self.connect(self.guild, 1)
+        self.connect(other, 2)
+        save_member_snapshot(other, [member(9)])
+
+        def read(client):
+            if client.guild_id == self.guild.guild_id:
+                raise requests.ConnectionError("down")
+            return [member(9), member(10)]
+
+        with patch.object(DiscordClient, "get_members", autospec=True) as get:
+            get.side_effect = read
+            try:
+                snapshot_corporation_guild_members()
+            except Exception:  # pylint: disable=broad-except
+                self.fail("one server failing must not stop the pass")
+        self.assertIsNone(usable_member_ids(self.guild))
+        self.assertEqual({9, 10}, usable_member_ids(other))
+
+    def test_failed_read_keeps_old_rows_but_marks_unusable(self):
+        save_member_snapshot(self.guild, [member(1), member(2)])
+        self.connect(self.guild, 1)
+        with patch.object(
+            DiscordClient, "get_members", side_effect=RuntimeError("403")
+        ):
+            try:
+                snapshot_corporation_guild_members()
+            except RuntimeError:
+                pass
+        self.guild.refresh_from_db()
+        self.assertIsNone(usable_member_ids(self.guild))
+
+    def test_snapshot_for_one_guild_pk_only_reads_that_guild(self):
+        other = DiscordGuild.objects.create(guild_id=11, name="Other")
+        self.connect(self.guild, 1)
+        self.connect(other, 2)
+        with patch.object(
+            DiscordClient, "get_members", return_value=[member(5)]
+        ) as get:
+            self.assertEqual(
+                1, snapshot_corporation_guild_members(self.guild.pk)
+            )
+        self.assertEqual(1, get.call_count)
+        self.assertIsNone(usable_member_ids(other))
+
+    def test_snapshot_for_a_guild_that_is_not_connected_reads_nothing(self):
+        with patch.object(
+            DiscordClient, "get_members", return_value=[member(5)]
+        ) as get:
+            self.assertEqual(
+                0, snapshot_corporation_guild_members(self.guild.pk)
+            )
+        get.assert_not_called()
+
+    def test_snapshot_for_a_missing_guild_pk_is_harmless(self):
+        with patch.object(DiscordClient, "get_members") as get:
+            self.assertEqual(0, snapshot_corporation_guild_members(987654))
+        get.assert_not_called()
+
+    def test_two_corporations_on_one_server_are_read_once(self):
+        self.connect(self.guild, 1)
+        self.connect(self.guild, 2)
+        self.assertEqual([self.guild], list(corporation_guilds()))
+
+    def test_snapshot_exactly_at_the_usable_limit(self):
+        save_member_snapshot(self.guild, [member(1)])
+        DiscordGuild.objects.filter(pk=self.guild.pk).update(
+            member_list_read_at=timezone.now()
+            - USABLE_FOR
+            + timedelta(seconds=30)
+        )
+        self.guild.refresh_from_db()
+        self.assertEqual({1}, usable_member_ids(self.guild))
+
+    def test_full_page_then_empty_page_ends_the_read(self):
+        first = [member(i) for i in range(1, 1001)]
+        client = DiscordClient.for_guild(5)
+        with patch.object(
+            DiscordClient, "get", side_effect=[first, []]
+        ) as get:
+            self.assertEqual(1000, len(client.get_members()))
+        self.assertEqual(2, get.call_count)
+
+    def test_a_page_failing_midway_raises_instead_of_returning_partial(self):
+        first = [member(i) for i in range(1, 1001)]
+        client = DiscordClient.for_guild(5)
+        with patch.object(
+            DiscordClient,
+            "get",
+            side_effect=[first, requests.ConnectionError("down")],
+        ):
+            with self.assertRaises(Exception):
+                client.get_members()
+
+    def test_a_page_returning_none_midway_is_not_a_complete_list(self):
+        """A None/error body after a full page must not read as the end."""
+        first = [member(i) for i in range(1, 1001)]
+        client = DiscordClient.for_guild(5)
+        with patch.object(DiscordClient, "get", side_effect=[first, None]):
+            try:
+                members = client.get_members()
+            except Exception:  # pylint: disable=broad-except
+                return
+        self.assertNotEqual(1000, len(members))
+
+    def test_a_dict_error_body_is_not_a_member_list(self):
+        client = DiscordClient.for_guild(5)
+        with patch.object(
+            DiscordClient, "get", return_value={"message": "Missing Access"}
+        ):
+            try:
+                members = client.get_members()
+            except Exception:  # pylint: disable=broad-except
+                return
+        self.assertFalse(members)

@@ -585,6 +585,9 @@ class DiscordClient(DiscordBaseClient):
                 f"{BASE_URL}/guilds/{self.guild_id}/members"
                 f"?limit={MEMBER_PAGE}&after={highest_member_id}",
             )
+            if not isinstance(response, list):
+                # Never a short list: a cut-off read must not look whole.
+                raise DiscordError(f"Unexpected member page: {response!r:.80}")
             if not response:
                 break
             response = sorted(response, key=lambda x: int(x["user"]["id"]))

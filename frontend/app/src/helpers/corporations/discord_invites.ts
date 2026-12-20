@@ -16,8 +16,9 @@ export function parse_invite_form(form: FormData) {
     const action = String(form.get('action') ?? '')
     const user_ids = [...new Set(
         form.getAll('user_ids')
-            .map((value) => parseInt(String(value)))
-            .filter((value) => Number.isInteger(value) && value > 0),
+            .map((value) => String(value).trim())
+            .filter((value) => /^[1-9][0-9]*$/.test(value))
+            .map((value) => Number(value)),
     )]
     return {
         action: (ACTIONS as string[]).includes(action) ? action as InviteAction : 'back',

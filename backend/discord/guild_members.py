@@ -75,6 +75,14 @@ def read_guild_members(guild: DiscordGuild) -> bool:
         )
         mark_unreadable(guild)
         return False
+    except Exception:  # pylint: disable=broad-exception-caught
+        # Anything else (a bad page, a bug): the old list must not stay in
+        # use, and the other servers still get read.
+        logger.exception(
+            "Discord member list for guild %s failed", guild.guild_id
+        )
+        mark_unreadable(guild)
+        return False
     return save_member_snapshot(guild, members)
 
 

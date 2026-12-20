@@ -84,3 +84,91 @@ describe('copy', () => {
             expect(ui.en[invite_status_key(status)]).toBeTruthy()
     })
 })
+
+describe('break it: parse_invite_form', () => {
+    it('drops zero, decimals, exponents and empty values', () => {
+        const form = new FormData()
+        for (const value of ['0', '1.5', '1e3', '', ' ', 'NaN', '7']) form.append('user_ids', value)
+        form.set('action', 'send')
+        expect(parse_invite_form(form).user_ids).toEqual([7])
+    })
+
+    it('a missing action reads as back, and a missing note as empty', () => {
+        const parsed = parse_invite_form(new FormData())
+        expect(parsed.action).toBe('back')
+        expect(parsed.note).toBe('')
+        expect(parsed.user_ids).toEqual([])
+    })
+
+    it('a whitespace-only note becomes empty', () => {
+        const form = new FormData()
+        form.set('action', 'send')
+        form.set('note', ' \n\t ')
+        expect(parse_invite_form(form).note).toBe('')
+    })
+
+    it('does not cut a long note itself: the server decides', () => {
+        const form = new FormData()
+        form.set('action', 'send')
+        form.set('note', 'x'.repeat(301))
+        expect(parse_invite_form(form).note.length).toBe(301)
+    })
+
+    it('ignores a file in the user_ids field', () => {
+        const form = new FormData()
+        form.append('user_ids', new File(['9'], 'a.txt'))
+        form.append('user_ids', '4')
+        expect(parse_invite_form(form).user_ids).toEqual([4])
+    })
+
+    it('only send, review, refresh and back are actions', () => {
+        for (const action of ['send', 'review', 'refresh', 'back']) {
+            const form = new FormData()
+            form.set('action', action)
+            expect(parse_invite_form(form).action).toBe(action)
+        }
+        const form = new FormData()
+        form.set('action', 'SEND')
+        expect(parse_invite_form(form).action).toBe('back')
+    })
+})
+
+describe('break it: invite_row_status', () => {
+    it('invited recently with no can_resend_at does not throw', () => {
+        expect(() => invite_row_status(person({
+            skip_reason: 'invited_recently', last_invited_at: days_ago(1), can_resend_at: null,
+        }), NOW, 'en')).not.toThrow()
+    })
+
+    it('an invite exactly 7 days old is not "recently"', () => {
+        const row = invite_row_status(person({ last_invited_at: days_ago(7), last_status: 'delivered' }), NOW, 'en')
+        expect(row.key).not.toBe('corporations.discord_invites.row_wait')
+    })
+
+    it('every status of an old invite has a string key', () => {
+        for (const status of ['waiting', 'sending', 'delivered', 'failed', 'joined', null]) {
+            const row = invite_row_status(person({ last_invited_at: days_ago(9), last_status: status }), NOW, 'en')
+            expect(ui.en[row.key as keyof typeof ui.en]).toBeTruthy()
+        }
+    })
+
+    it('an unknown status still renders something', () => {
+        const row = invite_row_status(person({ last_invited_at: days_ago(9), last_status: 'bogus' }), NOW, 'en')
+        expect(ui.en[row.key as keyof typeof ui.en]).toBeTruthy()
+    })
+
+    it('a last_invited_at in the future does not throw', () => {
+        expect(() => invite_row_status(person({ last_invited_at: days_ago(-2), last_status: 'delivered' }), NOW, 'en')).not.toThrow()
+    })
+})
+
+describe('break it: error codes', () => {
+    it('an unknown code falls back to the other message', () => {
+        expect(invite_error_key('something_new')).toBe(invite_error_key('other'))
+        expect(invite_error_key('')).toBe(invite_error_key('other'))
+    })
+
+    it('an unknown status falls back to a string', () => {
+        expect(ui.en[invite_status_key('bogus' as never)]).toBeTruthy()
+    })
+})

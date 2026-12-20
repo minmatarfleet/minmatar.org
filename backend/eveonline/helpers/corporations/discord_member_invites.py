@@ -207,7 +207,8 @@ def invite_statuses(
 def roster(corporation: EveCorporation) -> Roster:
     """Everyone with a character in the corporation, one row per person,
     and whether they are on its Discord server."""
-    if not is_connected(corporation) or corporation.discord_guild is None:
+    guild = corporation.discord_guild
+    if not is_connected(corporation) or guild is None or not guild.is_active:
         return Roster(state=STATE_NOT_CONNECTED)
     on_server = usable_member_ids(corporation.discord_guild)
     if on_server is None:

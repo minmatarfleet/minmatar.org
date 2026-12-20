@@ -180,3 +180,142 @@ test("a pilot without access is refused", async () => {
 
   expect(response.status).toBe(403);
 });
+
+// Break-it tests
+
+test("a name with markup is escaped", async () => {
+  get_invites.mockResolvedValue(data({
+    missing: [person(11, '<script>alert(1)</script>')],
+  }));
+  const html = await render();
+
+  expect(html).not.toContain("<script>alert(1)</script>");
+});
+
+test("a note with markup is escaped on the review step", async () => {
+  get_invites.mockResolvedValue(data());
+  const html = await render({ action: "review", user_ids: ["11"], note: '<img src=x onerror=alert(1)>' });
+
+  expect(html).toContain("<blockquote");
+  expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+});
+
+test("review with nobody ticked does not offer to send", async () => {
+  get_invites.mockResolvedValue(data());
+  const html = await render({ action: "review", note: "" });
+
+  expect(send_invites).not.toHaveBeenCalled();
+  expect(html).not.toContain("Send 0 invites?");
+});
+
+test("send with nobody ticked sends nothing", async () => {
+  get_invites.mockResolvedValue(data());
+  await render({ action: "send", note: "" });
+
+  // The server answers nobody_picked; the page may ask, but never with anyone.
+  for (const call of send_invites.mock.calls) expect(call[2]).toEqual([]);
+});
+
+test("a ticked pilot who is not in the list is not reviewed", async () => {
+  get_invites.mockResolvedValue(data());
+  const html = await render({ action: "review", user_ids: ["999"], note: "" });
+
+  expect(html).not.toContain("Send 1 invites?");
+});
+
+test("review never ticks a switched-off or no-Discord pilot", async () => {
+  get_invites.mockResolvedValue(data());
+  const html = await render({ action: "review", user_ids: ["12", "13"], note: "" });
+
+  expect(html).not.toContain("Send 2 invites?");
+  expect(send_invites).not.toHaveBeenCalled();
+});
+
+test("a duplicated user id sends once", async () => {
+  send_invites.mockResolvedValue({ sent: [11], skipped: [], minutes: 1 });
+  get_invites.mockResolvedValue(data());
+  await render({ action: "send", user_ids: ["11", "11"], note: "" });
+
+  expect(send_invites).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, [11], "");
+});
+
+test("an unknown action sends nothing", async () => {
+  get_invites.mockResolvedValue(data());
+  await render({ action: "delete_everything", user_ids: ["11"], note: "" });
+
+  expect(send_invites).not.toHaveBeenCalled();
+  expect(refresh_invites).not.toHaveBeenCalled();
+});
+
+test("the note is trimmed before sending", async () => {
+  send_invites.mockResolvedValue({ sent: [11], skipped: [], minutes: 1 });
+  get_invites.mockResolvedValue(data());
+  await render({ action: "send", user_ids: ["11"], note: "   hi   " });
+
+  expect(send_invites).toHaveBeenCalledWith(AUTH_TOKEN, 98000001, [11], "hi");
+});
+
+test("a too-long note is refused with its message and the list stays", async () => {
+  send_invites.mockRejectedValue(new DiscordMemberInviteError("note_too_long"));
+  get_invites.mockResolvedValue(data());
+  const html = await render({ action: "send", user_ids: ["11"], note: "x".repeat(301) });
+
+  expect(html).toContain("Alice");
+  expect(html).not.toContain("After sending");
+});
+
+test("an unavailable list on send says so and shows no pilots to tick", async () => {
+  send_invites.mockRejectedValue(new DiscordMemberInviteError("unavailable"));
+  get_invites.mockResolvedValue(data({ state: "unavailable", missing: [], without_discord: [] }));
+  const html = await render({ action: "send", user_ids: ["11"], note: "" });
+
+  expect(html).toContain("Server list unavailable");
+  expect(html).not.toContain('value="11"');
+});
+
+test("unavailable never reads as nobody missing, even with members counted", async () => {
+  get_invites.mockResolvedValue(data({ state: "unavailable", missing: [], without_discord: [], on_server: 0 }));
+  const html = await render();
+
+  expect(html).not.toContain("Nobody missing");
+});
+
+test("skipped pilots after a send are listed with a reason", async () => {
+  send_invites.mockResolvedValue({
+    sent: [],
+    skipped: [{ user_id: 11, reason: "invited_recently" }],
+    minutes: 1,
+  });
+  get_invites.mockResolvedValue(data({
+    missing: [person(11, "Alice", { skip_reason: "invited_recently", last_invited_at: "2026-12-20T11:00:00Z", last_status: "waiting" })],
+  }));
+  const html = await render({ action: "send", user_ids: ["11"], note: "" });
+
+  expect(html).toContain("1 weren&#39;t sent");
+  expect(html).not.toContain("Nobody missing");
+});
+
+test("a failed fetch of the list (null) refuses rather than crashing", async () => {
+  get_invites.mockResolvedValue(null);
+  const container = await AstroContainer.create();
+  const response = await container.renderToResponse(Invites, {
+    request: new Request(URL, {
+      method: "POST",
+      headers: { cookie: `auth_token=${AUTH_TOKEN}` },
+      body: (() => { const f = new FormData(); f.set("action", "send"); f.append("user_ids", "11"); return f; })(),
+    }),
+  });
+
+  expect(response.status).toBe(403);
+});
+
+test("signed out with no cookie sends nothing", async () => {
+  get_invites.mockResolvedValue(null);
+  const container = await AstroContainer.create();
+  const body = new FormData();
+  body.set("action", "send");
+  body.append("user_ids", "11");
+  await container.renderToResponse(Invites, { request: new Request(URL, { method: "POST", body }) });
+
+  expect(send_invites).not.toHaveBeenCalled();
+});

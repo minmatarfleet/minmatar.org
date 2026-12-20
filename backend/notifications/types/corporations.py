@@ -101,7 +101,8 @@ def render_discord_invite(ctx: dict) -> dict:
     body = f"{sender} invited you to the corporation’s server."
     lines = [body]
     if note:
-        lines.append(f"> {note}")
+        # Every line quoted, so the note can't pass as the bot's own text.
+        lines.extend(f"> {line}".rstrip() for line in note.splitlines())
     lines.append(
         "You can switch these messages off in your notification settings."
     )

@@ -91,9 +91,16 @@ if (!fetch_error && data === null) return HTTP_403_Forbidden()
 const by_id = new Map<number, CorporationDiscordInvitePerson>(
     data ? [...data.missing, ...data.without_discord].map((person) => [person.user_id, person]) : [],
 )
-const picked_people = picked.map((id) => by_id.get(id)).filter((p): p is CorporationDiscordInvitePerson => !!p)
-const sent_people = (sent?.sent ?? []).map((id) => by_id.get(id)).filter((p): p is CorporationDiscordInvitePerson => !!p)
 const can_pick = (person: CorporationDiscordInvitePerson) => person.skip_reason === null
+// Only pilots who can be invited now: the confirm step never names someone
+// the server would skip.
+const picked_people = picked.map((id) => by_id.get(id)).filter((p): p is CorporationDiscordInvitePerson => !!p && can_pick(p))
+const sent_people = (sent?.sent ?? []).map((id) => by_id.get(id)).filter((p): p is CorporationDiscordInvitePerson => !!p)
+if (view === 'confirm' && picked_people.length === 0) {
+    view = 'list'
+    error_key = invite_error_key('nobody_picked')
+}
+picked = view === 'confirm' ? picked_people.map((p) => p.user_id) : picked
 const default_picked = data ? data.missing.filter(can_pick).map((p) => p.user_id) : []
 const initially_picked = view === 'list' && picked.length ? picked : default_picked
 const now = new Date()
