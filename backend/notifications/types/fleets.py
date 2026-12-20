@@ -347,3 +347,46 @@ FLEET_INVITES = register(
         supports_topic_subscription=False,
     )
 )
+
+
+def render_srp_fleet_denied(ctx: dict) -> dict:
+    ship = (ctx.get("ship_name") or "ship").strip()
+    reason = (ctx.get("reason") or "").strip()
+    message = (
+        f"Your SRP request for your {ship} in fleet {ctx['fleet_id']} was "
+        f"rejected by the fleet commander.\n\nReason: {reason}"
+    )
+    url = (ctx.get("url") or "").strip()
+    payload = {
+        "title": f"SRP rejected: {ship}",
+        "body": message,
+        "url": url,
+        "discord_message": message,
+    }
+    if url:
+        payload["discord_components"] = link_button_components(
+            "My SRP requests", url
+        )
+    return payload
+
+
+# The pilot's FC rejected their SRP request (FLT-61). The website is on; the
+# Discord DM is opt-in, the way every new DM is.
+SRP_FLEET_DENIED = register(
+    NotificationType(
+        key="srp.fleet_denied",
+        feature="srp",
+        label="When my fleet commander rejects my SRP request",
+        description=(
+            "Tells you when the FC of the fleet rejects your SRP request, "
+            "with their reason."
+        ),
+        channels=(NotificationChannel.WEB, NotificationChannel.DISCORD),
+        defaults={
+            NotificationChannel.WEB: True,
+            NotificationChannel.DISCORD: False,
+        },
+        render=render_srp_fleet_denied,
+        supports_topic_subscription=False,
+    )
+)

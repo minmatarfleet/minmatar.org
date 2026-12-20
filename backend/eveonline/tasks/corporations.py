@@ -265,11 +265,11 @@ def sync_freight_contracts() -> int:
     poll would only read the cache.
     """
     # pylint: disable=import-outside-toplevel
-    from freight.models import FREIGHT_CORPORATION_ID
+    from freight.models import freight_corporation_id
 
     if get_esi_downtime_countdown() > 0:
         return 0
-    synced = refresh_corporation_contracts(FREIGHT_CORPORATION_ID) or 0
+    synced = refresh_corporation_contracts(freight_corporation_id()) or 0
     # Store the issuers' names here, so the contracts page never calls ESI
     # (#3511). Contracts synced earlier without one are named too.
     # pylint: disable-next=import-outside-toplevel

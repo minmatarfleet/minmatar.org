@@ -20,6 +20,7 @@ from agent_access.models import (
     AgentToken,
 )
 from agent_access.tests.pilot_helpers import (
+    INDUSTRY_TOOL_NAMES,
     IP,
     LOOPBACK,
     MCP,
@@ -466,7 +467,10 @@ class TokenTest(PilotTestCase):
         tokens = self.sign_in(self.member())
         self.assertTrue(tokens["access_token"].startswith("mfp_"))
         self.assertEqual(tokens["expires_in"], 15 * 60)
-        self.assertEqual(self.tool_names(tokens["access_token"]), {"whoami"})
+        self.assertEqual(
+            self.tool_names(tokens["access_token"]),
+            {"whoami", *INDUSTRY_TOOL_NAMES},
+        )
         self.notify.assert_called_once()
         self.assertEqual(self.notify.call_args.args[1], "agent.sign_in")
 

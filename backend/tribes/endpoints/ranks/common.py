@@ -41,6 +41,7 @@ def ranks_payload(request, group: TribeGroup) -> dict:
                 "name": rank.name,
                 "code": rank.code,
                 "sort_order": rank.sort_order,
+                "locked": rank.locked,
                 "discord_role": rank.group.name if rank.group_id else None,
                 "previous_role": old.name if old else None,
                 "suggested_role": role_name_for(group, rank.name),

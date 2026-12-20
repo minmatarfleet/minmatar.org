@@ -1,0 +1,72 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { TribeGroup } from '@dtypes/api.minmatar.org'
+
+/**
+ * Settings tab, About: the chiefs edit the group's short description and its
+ * About write-up (markdown, shown escaped). Saves on its own through the
+ * settings partial, which swaps this form back with the result.
+ */
+interface Props {
+    group:          TribeGroup;
+    status?:        { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    group,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=about&tribe_id=${group.tribe_id}&group_id=${group.id}`)
+
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<form
+    class:list={['[ tribe-settings-section ]', Astro.props.class]}
+    hx-post={PARTIAL_URL}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-indicator=".loader"
+    aria-labelledby="tribe-settings-about-title"
+    {...attributes}
+>
+    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
+        <Flexblock gap="var(--space-s)">
+            <div class="[ tribe-settings-section__head ]">
+                <h2 id="tribe-settings-about-title">{t('tribes.about_edit.title')}</h2>
+                <p>{t('tribes.about_edit.lead')}</p>
+            </div>
+
+            <Flexblock gap="var(--space-3xs)">
+                <label for="tribe-about-description"><b>{t('tribes.about_edit.description')}</b></label>
+                <Input id="tribe-about-description" name="description" value={group.description} maxlength="2000" />
+            </Flexblock>
+
+            <Flexblock gap="var(--space-3xs)">
+                <label for="tribe-about-content"><b>{t('tribes.about_edit.content')}</b></label>
+                <Textarea id="tribe-about-content" name="content" rows="10" maxlength="20000">{group.content}</Textarea>
+            </Flexblock>
+
+            <div class="[ tribe-settings-section__foot ]">
+                {status &&
+                    <p
+                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
+                        role={status.kind === 'error' ? 'alert' : 'status'}
+                    >{status.message}</p>
+                }
+                <Button variant="primary" type="submit" size="sm">{t('tribes.about_edit.save')}</Button>
+            </div>
+        </Flexblock>
+    </ComponentBlock>
+</form>

@@ -33,6 +33,7 @@ export const FREIGHT_NO_OPTIONS: FreightQuoteOptions = {
     express_fee: 150_000_000,
     express_expiration_days: 1,
     express_days_to_complete: 1,
+    quote_disclaimer: '',
 }
 
 /** Amamake, home: the default end when the page isn't told one. */

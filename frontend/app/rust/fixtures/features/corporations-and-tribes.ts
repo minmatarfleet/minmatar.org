@@ -396,6 +396,7 @@ export const tribe_group_requirements: TribeGroupRequirements = {
     requirements: [
         {
             id: 11,
+            locked: false,
             qualifying_skills: [
                 { skill_type_id: 20525, skill_name: 'Minmatar Dreadnought', minimum_level: 4 },
                 { skill_type_id: 20533, skill_name: 'Capital Ships', minimum_level: 3 },
@@ -406,6 +407,7 @@ export const tribe_group_requirements: TribeGroupRequirements = {
         },
         {
             id: 12,
+            locked: false,
             qualifying_skills: [],
             asset_types: [
                 { type_id: 73790, type_name: 'Naglfar Fleet Issue', location_ids: [] },
@@ -449,9 +451,9 @@ export const tribe_group_requirements_empty: TribeGroupRequirements = {
 
 export const tribe_group_ranks: TribeGroupRanks = {
     ranks: [
-        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Strategic FC', previous_role: null, suggested_role: 'Fleet Commanders Strategic FC', holders: 4 },
-        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, previous_role: null, suggested_role: 'Fleet Commanders Skirmish FC', holders: 9 },
-        { id: 23, name: 'Warzone FC', code: 'warzone', sort_order: 30, discord_role: null, previous_role: 'Warzone FC', suggested_role: 'Fleet Commanders Warzone FC', holders: 2 },
+        { id: 21, name: 'Strategic FC', code: 'strategic', sort_order: 10, discord_role: 'Strategic FC', previous_role: null, suggested_role: 'Fleet Commanders Strategic FC', holders: 4, locked: false },
+        { id: 22, name: 'Skirmish FC', code: 'skirmish', sort_order: 20, discord_role: null, previous_role: null, suggested_role: 'Fleet Commanders Skirmish FC', holders: 9, locked: false },
+        { id: 23, name: 'Warzone FC', code: 'warzone', sort_order: 30, discord_role: null, previous_role: 'Warzone FC', suggested_role: 'Fleet Commanders Warzone FC', holders: 2, locked: false },
     ],
     can_link_roles: false,
 }

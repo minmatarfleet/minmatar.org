@@ -111,10 +111,11 @@ class RouteCreateRequest(BaseModel):
     collateral_modifier: float = Field(default=0, ge=0)
     fixed_fee_millions: float = Field(default=0, ge=0)
     xl_fee_millions: float = Field(default=0, ge=0)
+    # Left out, the first four start at the service settings' defaults.
     max_m3: Optional[int] = Field(default=None, ge=0)
     max_collateral: Optional[int] = Field(default=None, ge=0)
-    expiration_days: int = Field(default=3, ge=1)
-    days_to_complete: int = Field(default=3, ge=1)
+    expiration_days: Optional[int] = Field(default=None, ge=1)
+    days_to_complete: Optional[int] = Field(default=None, ge=1)
     active: bool = True
     shadow_contracts: bool = False
     is_core: bool = True

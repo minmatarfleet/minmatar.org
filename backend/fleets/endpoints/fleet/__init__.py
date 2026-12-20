@@ -267,6 +267,25 @@ from fleets.endpoints.fleet.delete_fleet_fitting import (
     METHOD as delete_fleet_fitting_method,
 )
 
+from fleets.endpoints.fleet.get_fleet_mails import (
+    PATH as get_fleet_mails_path,
+    ROUTE_SPEC as get_fleet_mails_spec,
+    get_fleet_mails,
+    METHOD as get_fleet_mails_method,
+)
+from fleets.endpoints.fleet.post_fleet_mail import (
+    PATH as post_fleet_mail_path,
+    ROUTE_SPEC as post_fleet_mail_spec,
+    post_fleet_mail,
+    METHOD as post_fleet_mail_method,
+)
+from fleets.endpoints.fleet.post_fleet_mail_retry import (
+    PATH as post_fleet_mail_retry_path,
+    ROUTE_SPEC as post_fleet_mail_retry_spec,
+    post_fleet_mail_retry,
+    METHOD as post_fleet_mail_retry_method,
+)
+
 _ROUTES = (
     (
         get_fleet_users_method,
@@ -522,6 +541,25 @@ _ROUTES = (
         post_fleet_pre_ping_spec,
         send_pre_ping,
     ),
+    (
+        get_fleet_mails_method,
+        get_fleet_mails_path,
+        get_fleet_mails_spec,
+        get_fleet_mails,
+    ),
+    (
+        post_fleet_mail_method,
+        post_fleet_mail_path,
+        post_fleet_mail_spec,
+        post_fleet_mail,
+    ),
+    (
+        post_fleet_mail_retry_method,
+        post_fleet_mail_retry_path,
+        post_fleet_mail_retry_spec,
+        post_fleet_mail_retry,
+    ),
 )
+
 
 __all__ = ["_ROUTES"]

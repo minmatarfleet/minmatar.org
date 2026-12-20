@@ -13,6 +13,8 @@ from tribes.endpoints.publishing.schemas import (
 )
 from tribes.endpoints.publishing.serializers import serialize_publishing
 from tribes.helpers import user_can_manage_group
+from tribes.helpers.config import can_configure, toggle_changes
+from tribes.helpers.config_log import log_change
 from tribes.helpers.discord_channels import channels_of_kind
 from tribes.models import TribeGroup, TribeGroupMembership
 
@@ -22,7 +24,9 @@ ROUTE_SPEC = {
     "summary": "Change who may publish as the group, and its channel.",
     "description": (
         "Managers of the group only. Every field is optional. Chosen "
-        "publishers are given as character ids of active members."
+        "publishers are given as character ids of active members. The "
+        "fleets, events, open-fleets and alliance-posts switches change "
+        "only with tribes.configure."
     ),
     "response": {
         200: TribeGroupPublishingSchema,
@@ -126,6 +130,25 @@ def patch_group_publishing(
     if not user_can_manage_group(request.user, group):
         return 403, {"detail": "Only the group's managers can change this."}
 
+    # Fleets, events, open fleets and alliance posts are switches a
+    # superuser sets (tribes.configure). A chief may send them back
+    # unchanged, as the settings form does, but not flip them.
+    switches = {
+        name: getattr(payload, name, None)
+        for name in (
+            "fleets_enabled",
+            "events_enabled",
+            "allow_open_fleets",
+            "allow_alliance_posts",
+        )
+    }
+    flipped = toggle_changes(group, switches)
+    if flipped and not can_configure(request.user):
+        return 403, {
+            "detail": "Only superusers and staff with tribes.change_tribegroup "
+            "can change: " + ", ".join(flipped)
+        }
+
     if not is_freight_group(group) and any(
         getattr(payload, flag) for flag in FREIGHT_FLAGS
     ):
@@ -151,6 +174,15 @@ def patch_group_publishing(
     with transaction.atomic():
         _apply_settings(group, payload)
         group.save()
+        if flipped:
+            log_change(
+                request.user,
+                "switches",
+                f"Group {group.tribe.name} / {group.name}: changed "
+                f"{', '.join(flipped)}",
+                group=group,
+                after={name: switches[name] for name in flipped},
+            )
         for kind, user_ids in publishers.items():
             getattr(group, f"{kind}_publishers").set(user_ids)
     return 200, serialize_publishing(group)

@@ -17,6 +17,7 @@ if (auth_token && user) {
 
 import { load_industry_orders_page } from '@helpers/fetching/industry_orders_page'
 import { fetch_can_submit_order } from '@helpers/fetching/industry'
+import { can, get_gates } from '@helpers/gates'
 
 const {
     orders_locations,
@@ -24,6 +25,7 @@ const {
     manufacturers,
 } = await load_industry_orders_page()
 
+const can_manage_orders = user ? can(await get_gates(Astro), 'industry.order.manage') : false
 const can_submit_order = user ? await fetch_can_submit_order(auth_token) : false
 let active_location_name = Astro.url.searchParams.get('location_name') ?? (orders_locations[0]?.location_name ?? '')
 
@@ -135,6 +137,15 @@ const breadcrumbs = [
         >
             <span slot="count" x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
             <ButtonOrdersLearnMore slot="help" help={true} />
+
+            {can_manage_orders &&
+                <Button
+                    href={translatePath('/industry/orders/manage/')}
+                    size='sm'
+                >
+                    {t('industry.manage.page_title')}
+                </Button>
+            }
 
             {can_submit_order &&
                 <Button

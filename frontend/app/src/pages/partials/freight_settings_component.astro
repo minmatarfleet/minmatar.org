@@ -20,6 +20,9 @@
  * part=discounts        Discount codes (GET; ?code=<id> for one code's usage
  *                       and history); POST action=create, action=switch
  *                       (id, active) or action=last_day (id, last_day)
+ * part=service          Service settings: freight corporation, new-route
+ *                       defaults, quote disclaimer (GET); POST saves
+ * part=log              Change log of routes and settings (GET, ?offset=)
  *
  * part=corporations (the old Corporation service section) answers as addons.
  */
@@ -35,9 +38,11 @@ import type {
     FreightManageRoute,
     FreightManageSystem,
     FreightPricingPreview as PricingPreviewData,
+    FreightChangeLogPage,
     FreightPricingSettings,
     FreightQuote,
     FreightServiceCorporation,
+    FreightServiceSettings as ServiceSettingsData,
 } from '@dtypes/api.minmatar.org'
 import type { FreightPreviewLane, FreightPricingSection } from '@helpers/market_settings'
 import {
@@ -49,6 +54,9 @@ import {
     add_freight_systems,
     block_freight_station_type,
     get_freight_blocked_station_types,
+    get_freight_change_log,
+    get_freight_service_settings,
+    patch_freight_service_settings,
     get_freight_manage_routes,
     get_freight_manage_systems,
     get_freight_pricing,
@@ -65,6 +73,7 @@ import { get_gates, can } from '@helpers/gates'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
 import { read_freight_discount_code } from '@helpers/freight_discounts'
+import { read_freight_service_settings } from '@helpers/freight_service'
 import { eve_today } from '@helpers/tasks'
 import {
     freight_preview_lane,
@@ -82,7 +91,7 @@ const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
 if (!can(await get_gates(Astro), 'freight.manage')) return HTTP_403_Forbidden()
 
-const PARTS = ['routes', 'pricing', 'pricing_preview', 'addons', 'collateral', 'savings_preview', 'systems', 'blocked', 'discounts']
+const PARTS = ['routes', 'pricing', 'pricing_preview', 'addons', 'collateral', 'savings_preview', 'systems', 'blocked', 'discounts', 'service', 'log']
 const ALIASES: Record<string, string> = { corporations: 'addons' }
 const params = Astro.url.searchParams
 const requested = params.get('part') ?? 'routes'
@@ -147,6 +156,18 @@ for (const tier of blackfrog_tiers)
     for (const jumps of blackfrog_jumps)
         pricing_labels[`blackfrog_${jumps.key}_${tier.key}_millions`] = `${t('manage.freight.blackfrog')} ${jumps.label}, ${tier.label}`
 
+const service_labels: Record<string, string> = {
+    corporation_id: t('manage.freight.service_corporation'),
+    default_max_m3: t('manage.freight.service_default_max_m3'),
+    default_max_collateral: t('manage.freight.service_default_max_collateral'),
+    default_expiration_days: t('manage.freight.service_default_expiration'),
+    default_days_to_complete: t('manage.freight.service_default_complete'),
+    quote_disclaimer: t('manage.freight.service_disclaimer'),
+}
+const LOG_PAGE_SIZE = 50
+const log_offset = Math.max(0, parseInt(params.get('offset') ?? '') || 0)
+let service_values: Record<string, string> | undefined
+
 const SAVE_SECTIONS: Record<string, FreightPricingSection> = { pricing: 'pricing', addons: 'addons', collateral: 'collateral' }
 
 if (is_post) {
@@ -163,6 +184,15 @@ if (is_post) {
                 error = t('manage.freight.not_an_amount').replace('~FIELD', pricing_labels[read.invalid] ?? read.invalid)
             else {
                 await patch_freight_pricing(auth_token, read.patch)
+                saved = true
+            }
+        } else if (part === 'service') {
+            const read = read_freight_service_settings(form)
+            if ('invalid' in read) {
+                error = t('manage.freight.service_not_a_number').replace('~FIELD', service_labels[read.invalid] ?? read.invalid)
+                service_values = Object.fromEntries([...form.entries()].map(([name, value]) => [name, String(value)]))
+            } else {
+                await patch_freight_service_settings(auth_token, read.patch)
                 saved = true
             }
         } else if (part === 'systems' && action === 'add') {
@@ -201,6 +231,8 @@ let fetching_error: Error | false = false
 let discount_codes: FreightDiscountCode[] = []
 let discount_detail: DiscountCodeDetail | null = null
 let discount_routes: FreightManageRoute[] = []
+let service_settings: ServiceSettingsData | null = null
+let change_log: FreightChangeLogPage | null = null
 const lane_value = params.get('lane')
 
 try {
@@ -210,6 +242,10 @@ try {
         lanes = freight_preview_lanes((await get_freight_manage_routes(auth_token))?.routes ?? [])
     if (part === 'addons')
         corporations = (await get_freight_service_corporations(auth_token)) ?? []
+    if (part === 'service')
+        service_settings = await get_freight_service_settings(auth_token)
+    if (part === 'log')
+        change_log = await get_freight_change_log(auth_token, log_offset, LOG_PAGE_SIZE)
     if (part === 'systems')
         systems = (await get_freight_manage_systems(auth_token)) ?? []
     if (part === 'blocked')
@@ -314,6 +350,8 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import FreightPricingPreview from '@components/blocks/freight/FreightPricingPreview.astro'
 import FreightSavingsPreview from '@components/blocks/freight/FreightSavingsPreview.astro'
+import FreightServiceSettings from '@components/blocks/freight/FreightServiceSettings.astro'
+import FreightChangeLog from '@components/blocks/freight/FreightChangeLog.astro'
 import FreightDiscountCodes from '@components/blocks/freight/FreightDiscountCodes.astro'
 import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscountCodeDetail.astro'
 ---
@@ -353,6 +391,32 @@ import FreightDiscountCodeDetail from '@components/blocks/freight/FreightDiscoun
     )
     : part === 'discounts'
     ? <FreightDiscountCodes codes={discount_codes} routes={discount_routes} url={self_url()} values={created_code ? undefined : is_post && action === 'create' ? new_code_values : undefined} error={error} created={created_code} today={eve_today()} />
+    : part === 'service'
+    ? (
+        service_settings === null
+            ? <EmptyState title={t('manage.freight.not_found')} />
+            : (
+                <div class="[ freight-settings ]">
+                    <div class="[ freight-settings__intro ]">
+                        <h2>{t('manage.freight.section_service')}</h2>
+                        <p class="[ manage-muted ]">{t('manage.freight.service_lead')}</p>
+                    </div>
+                    <FreightServiceSettings settings={service_settings} url={self_url()} saved={saved} error={error} values={service_values} />
+                </div>
+            )
+    )
+    : part === 'log'
+    ? (
+        <div id="freight-log" class="[ freight-settings ]">
+            <div class="[ freight-settings__intro ]">
+                <h2>{t('manage.freight.section_log')}</h2>
+                <p class="[ manage-muted ]">{t('manage.freight.log_lead')}</p>
+            </div>
+            {change_log === null
+                ? <EmptyState title={t('manage.freight.not_found')} />
+                : <FreightChangeLog log={change_log} limit={LOG_PAGE_SIZE} offset={log_offset} page_url={(offset) => self_url({ offset: String(offset) })} target="#freight-log" />}
+        </div>
+    )
     : (part === 'pricing' || part === 'addons' || part === 'collateral') && pricing === null
     ? <EmptyState title={t('manage.freight.not_found')} />
     : part === 'pricing'

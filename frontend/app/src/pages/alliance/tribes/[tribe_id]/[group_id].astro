@@ -80,7 +80,9 @@ const user_profile = user && user?.username ? await get_user_profile(user.userna
 const gates = await get_gates(Astro)
 const is_alliance_member = can(gates, 'tribes.roster.view')
 // Structure managers (People Team) rename, archive and restore the group.
-const can_manage_structure = Boolean(auth_token) && can(gates, 'tribes.structure.manage')
+const can_manage_structure = Boolean(auth_token) && (can(gates, 'tribes.structure.manage') || can(gates, 'tribes.configure'))
+// Superusers (tribes.configure) also set join rules, switches, grants and locks.
+const can_configure = Boolean(auth_token) && can(gates, 'tribes.configure')
 const user_on_trial = user_profile?.community_status === 'trial'
 
 let tribe: Tribe | null = null
@@ -292,6 +294,11 @@ const show_publishing_settings = Boolean(tribe_group?.can_manage && publishing)
 const show_chiefs = show_publishing_settings
     || Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief)
     || can_manage_structure
+    || can_configure
+// The timezone seats the viewer holds, to step down from.
+const my_seat_regions = (tribe_group?.chiefs ?? [])
+    .filter((seat) => seat.chief && user_characters.some((character) => character.character_id === seat.chief?.character_id))
+    .map((seat) => seat.region)
 const tribe_tab_ids = tribe_group_tab_ids({
     // The year's numbers always have something to say, even with no write-up.
     has_about: true,
@@ -697,7 +704,15 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                             {show_chiefs &&
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
                                     <Flexblock gap="var(--space-l)">
-                                        <TribeGroupChiefSettings group={tribe_group} />
+                                        <TribeGroupChiefSettings group={tribe_group} step_down_regions={my_seat_regions} />
+                                        {tribe_group.can_manage &&
+                                            <LazyPartial
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=about&tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                trigger="reveal"
+                                            >
+                                                <small>{t('loading')}</small>
+                                            </LazyPartial>
+                                        }
                                         {(tribe_group.can_manage || can_manage_structure) &&
                                             <LazyPartial
                                                 url={translatePath(`/partials/tribe_group_settings_component/?section=external_guild&tribe_id=${tribe_id}&group_id=${group_id}`)}
@@ -737,6 +752,14 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                                 <p>{t('loading')}</p>
                                             </LazyPartial>
                                         }
+                                        {can_configure && ['rules', 'grants', 'locks', 'log'].map((config_section) =>
+                                            <LazyPartial
+                                                url={translatePath(`/partials/tribe_group_settings_component/?section=${config_section}&tribe_id=${tribe_id}&group_id=${group_id}`)}
+                                                trigger="reveal"
+                                            >
+                                                <small>{t('loading')}</small>
+                                            </LazyPartial>
+                                        )}
                                         {show_publishing_settings && publishing &&
                                             <TribeGroupPublishingSettings
                                                 settings={publishing}

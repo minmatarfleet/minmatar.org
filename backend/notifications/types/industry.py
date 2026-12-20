@@ -194,6 +194,29 @@ def render_order_job(ctx: dict) -> dict:
     }
 
 
+def render_order_cancelled(ctx: dict) -> dict:
+    short = ctx.get("public_short_code") or str(ctx.get("order_id") or "")
+    reason = (ctx.get("reason") or "").strip()
+    who = ctx.get("cancelled_by") or "An order manager"
+    url = f"{_web_base()}/industry/orders/"
+    title = f"Order {short} was cancelled"
+    body = (
+        f"{who} cancelled it: {reason}" if reason else f"{who} cancelled it."
+    )
+    discord = (
+        f"## Order `{short}` was cancelled\n{body}\n\n[Open orders]({url})"
+    )
+    eve_body = f"Order {short} was cancelled\n\n{body}\n\n{url}\n\n— Bear"
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_message": discord,
+        "subject": title,
+        "eve_mail_body": eve_body,
+    }
+
+
 ORDER_CREATED = register(
     NotificationType(
         key="industry.order.created",
@@ -258,6 +281,30 @@ ORDER_JOB = register(
             NotificationChannel.EVE_MAIL: False,
         },
         render=render_order_job,
+        supports_topic_subscription=False,
+    )
+)
+
+ORDER_CANCELLED = register(
+    NotificationType(
+        key="industry.order.cancelled",
+        feature="industry",
+        label="When an order I own or claimed is cancelled",
+        description=(
+            "Tell me when a manager cancels an order I placed or claimed "
+            "a build on, and why."
+        ),
+        channels=(
+            NotificationChannel.WEB,
+            NotificationChannel.DISCORD,
+            NotificationChannel.EVE_MAIL,
+        ),
+        defaults={
+            NotificationChannel.WEB: True,
+            NotificationChannel.DISCORD: False,
+            NotificationChannel.EVE_MAIL: False,
+        },
+        render=render_order_cancelled,
         supports_topic_subscription=False,
     )
 )

@@ -11,11 +11,14 @@ import type { TribeGroup } from '@dtypes/api.minmatar.org'
  */
 interface Props {
     group:              TribeGroup;
+    /** Seats (US, EU) the viewer holds: each gets a Step down button. */
+    step_down_regions?: string[];
     [propName: string]: any;
 }
 
 const {
     group,
+    step_down_regions = [],
     ...attributes
 } = Astro.props
 
@@ -38,6 +41,7 @@ const volunteers_url = translatePath(`/partials/tribe_chief_volunteers_component
 import PilotBadge from '@components/blocks/PilotBadge.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
+import TribeChiefStepDown from '@components/blocks/TribeChiefStepDown.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
@@ -85,6 +89,14 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                                 <small class="[ tribe-chief-settings__open ]">{t('tribes.chiefs.open')}</small>
                             }
                         </span>
+                        {step_down_regions.includes(seat.region) &&
+                            <TribeChiefStepDown
+                                tribe_id={group.tribe_id}
+                                group_id={group.id}
+                                region={seat.region}
+                                seat_name={`${group.name} (${seat.label})`}
+                            />
+                        }
                         {can_set &&
                             <TribeChiefSwap
                                 tribe_id={group.tribe_id}

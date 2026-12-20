@@ -23,12 +23,13 @@ if (!can_view_srp)
     return HTTP_403_Forbidden()
 
 import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
-import type { SRPProgram, SRPStatsHistory } from '@dtypes/api.minmatar.org'
-import { get_srp_programs, get_srp_stats_history } from '@helpers/api.minmatar.org/srp'
+import type { SRP, SRPProgram, SRPStatsHistory } from '@dtypes/api.minmatar.org'
+import { get_srp_programs, get_srp_stats_history, get_fleet_srp } from '@helpers/api.minmatar.org/srp'
 
 let fetching_error: Error | false = false
 let programs:SRPProgram[] = []
 let srp_stats_history:SRPStatsHistory | null = null
+let my_rejected:SRP[] = []
 
 try {
     if (await should_redirect_to_srp_onboarding( auth_token as string, has_explicit_srp_change))
@@ -36,6 +37,10 @@ try {
 
     programs = await get_srp_programs(auth_token as string)
     srp_stats_history = await get_srp_stats_history(auth_token as string)
+    // The pilot's own rejections, with the reason (never who rejected).
+    my_rejected = (await get_fleet_srp(auth_token as string, { status: 'rejected', user_id: user.user_id }))
+        .filter(request => request.denial_reason)
+        .slice(0, 10)
 } catch (error) {
     fetching_error = error
 }
@@ -61,6 +66,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
+import SRPRejectedMine from '@components/blocks/SRPRejectedMine.astro';
 import SRPTiles from '@components/blocks/SRPTiles.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import ButtonSRPLearnMore from '@components/blocks/ButtonSRPLearnMore.astro'
@@ -125,6 +131,8 @@ const leading_text = t('ships.srp.leading_text');
                     history_groups={srp_stats_history?.groups}
                 />
             }
+
+            {my_rejected.length > 0 && <SRPRejectedMine requests={my_rejected} />}
         </Flexblock>
     </PageLanding>
 </Viewport>

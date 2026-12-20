@@ -1,20 +1,25 @@
 # Pilot sign-in for the agent MCP
 
-Pilots connect Claude to their own Minmatar Fleet account. Claude then gets only the tools that pilot may use, decided
-by the same checks the website uses, on every call. This sits beside the admin-minted agent keys
+Pilots connect an AI assistant (Claude, ChatGPT or Gemini) to their own Minmatar Fleet account. The assistant then gets
+only the tools that pilot may use, decided by the same checks the website uses, on every call. This sits beside the admin-minted agent keys
 ([agent-discord-access.md](agent-discord-access.md)): those keep working, unchanged, on their own endpoints.
 
 Issue: #3591. Plan and security review: the "Pilot sign-in for the Minmatar Fleet MCP" doc linked from the issue.
 
 Code: `backend/agent_access/oauth.py` (the authorization server), `oauth_views.py` (its endpoints and the consent
-page), `pilot.py` (the MCP server and its one permission check). Endpoint: `POST https://api.minmatar.org/api/agent/mcp`.
+page), `pilot.py` (the MCP server and its one permission check), `industry_tools.py` (the industry planning tools),
+`backend/agent_access/endpoints/` (the member's own "AI assistants" API, one module per route).
+Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON replies, no sessions).
 
 ## Connecting
 
-1. In Claude, add a custom connector with the URL `https://api.minmatar.org/api/agent/mcp`.
-2. Claude opens a browser window. Sign in with Discord (the backend login the admin uses), then press **Allow** on the
-   consent page.
-3. Claude's tools are now the ones your roles allow. `whoami` says who it is acting as.
+Members see these steps, with the address to copy, in **Account › AI assistants**.
+
+1. Add the URL `https://api.minmatar.org/api/agent/mcp` as a custom connector (Claude), a custom MCP app in developer
+   mode (ChatGPT), or an `httpUrl` server in `settings.json` followed by `/mcp auth` (Gemini CLI).
+2. The app opens a browser window. Sign in with Discord (the backend login the admin uses), then press **Allow** on the
+   consent page. The page names the app from its registration and the host it will return to.
+3. The app's tools are now the ones your roles allow. `whoami` says who it is acting as.
 
 Superusers get admin tools from claude.ai (cloud sessions included) or Claude Code (`claude mcp add --transport http
 minmatar https://api.minmatar.org/api/agent/mcp`, then `/mcp`): tick **Also give it admin tools** on the consent page.
@@ -26,11 +31,27 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 
 | Who | Gate | Tools |
 | --- | --- | --- |
-| Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami` |
+| Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami`, and the read-only industry tools (below) |
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
 | Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
 | Superusers | pass every gate above, as on the site | all of the above |
 | Superusers who tick **Also give it admin tools** on the consent page (claude.ai or Claude Code) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+
+### Industry planning tools
+
+`plan_industry_job`, `quote_invention`, `list_industry_facilities`, `get_system_industry`, `get_refine_rate`
+(`industry_tools.py`). Each calls the same endpoint function as the website's planner
+(`industry/endpoints/planner/`), with the same inputs and results, only without HTTP, and writes nothing: no ESI
+writes, no site writes, no orders. A `character_id` (skills for the refine rate and plan) must be one of the signed-in
+pilot's own characters; any other is refused like a tool the pilot isn't offered (audited, counted toward revoking).
+Types, enums and ranges of every argument are checked server-side before the tool runs.
+
+### Tool schemas work in every app
+
+Names match `^[a-z0-9_]{1,64}$`, descriptions are plain text under 1,000 characters, and input schemas are flat JSON
+Schema objects (simple types, enums, minimum/maximum, no `$ref`, `oneOf`/`anyOf`, `format` or nesting), so Claude,
+ChatGPT and Gemini all accept them. `agent_access/tests/test_pilot_tools_schema.py` checks every non-admin tool. The admin tools
+(Discord, ESI, Reddit, media) keep their own schemas; they are offered only to Claude's and loopback sign-ins.
 
 The corporation tools are read-only. Every call checks its `corporation_id` against the corporations the pilot
 may see now (`corp_tools.pick_corporation`): asking for another one is refused, looks the same as one that doesn't
@@ -77,9 +98,23 @@ fails the build.
   superuser chooses admin with the consent page's box, which always starts unticked: admin comes only from that box
   on the Allow POST, never from a scope in the link. A request for `admin` from anyone who may not have it is
   signed in with pilot tools, not refused.
-- **Exact redirects.** Clients can only register Claude's callbacks (`https://claude.ai/api/mcp/auth_callback`,
-  `https://claude.com/api/mcp/auth_callback`) or plain-http loopback (Claude Code). The authorize request must name
-  one of the client's own, exactly. Until it does, errors are shown on our page and never redirected.
+- **Exact redirects.** Clients can only register callbacks on the allowlist, or plain-http loopback. The allowlist
+  is `allowed_redirect_uris` on **Agent pilot sign-in settings**: one exact https URL per line, no wildcards, query
+  or fragment (the admin form and `oauth.allowed_redirect_uri` both refuse anything else; saving it is in the admin
+  history and logged). It starts with Claude's callbacks (`https://claude.ai/api/mcp/auth_callback`,
+  `https://claude.com/api/mcp/auth_callback`) and ChatGPT's stable connector callback
+  (`https://chatgpt.com/connector_platform_oauth_redirect`). Loopback (`http://localhost|127.0.0.1|[::1]:<port>/…`,
+  Claude Code and Gemini CLI, which picks a random port) is allowed while `allow_loopback_redirects` is on. The
+  authorize request must name one of the client's own, exactly, and it is checked against the allowlist again then,
+  so removing a line ends that app's sign-ins. Until it matches, errors are shown on our page and never redirected.
+  ChatGPT uses a per-connector callback (`https://chatgpt.com/connector/oauth/<id>`) when an authorization server
+  doesn't meet its issuer-identification rules; ours does (`iss` on every response, RFC 9207), but if an admin sees
+  that URL in a failed sign-in they add that exact line. Sources: OpenAI,
+  [Authentication](https://developers.openai.com/plugins/build/auth); Google,
+  [MCP servers with the Gemini CLI](https://geminicli.com/docs/tools/mcp-server/).
+- **Admin tools stay with Claude and loopback.** The admin scope is offered, and accepted, only for a client whose
+  every callback is Claude's or on the pilot's own machine. Other apps' callbacks (ChatGPT's) are shared and can't be
+  pinned to an address, so those sign-ins get pilot tools only, whatever they ask.
 - **Bound tokens.** Every code is bound to its client, redirect URI, PKCE S256 challenge and resource
   (`/api/agent/mcp`, RFC 8707). `state` is required.
 - **Reuse is theft.** A code or refresh token used twice revokes the sign-in it made.
@@ -98,10 +133,18 @@ fails the build.
   machine). A call or refresh from any other address revokes the sign-in and its key.
 - **Every sign-in is announced.** The pilot gets a Discord DM (`agent.sign_in`), and an admin sign-in reaches Sentry
   as an error. Revocations of admin sign-ins reach Sentry too.
-- **The consent page** names the redirect host (not the name the client gave itself) and how long ago the
-  connector was added, can't be framed, sends a same-origin Referer (Django's CSRF check needs it over HTTPS), and
+- **The consent page** names the app (the name it registered, which we can't verify), the redirect host and how long
+  ago the connector was added, can't be framed, sends a same-origin Referer (Django's CSRF check needs it over HTTPS), and
   has a "not you? sign out" link.
 - **Rate limits**: registration per address; the token endpoint per address and per client.
+
+## The member's own view
+
+**Account › AI assistants** (gate `agent.mcp.use`; htmx partial `assistants_component`) shows the MCP address with setup
+steps for Claude, ChatGPT and Gemini, the member's connected apps (Disconnect revokes the sign-in) and their recent calls (tool, result, which app; no
+arguments or addresses).
+`GET /api/assistants`, `DELETE /api/assistants/apps/{id}` and `GET /api/assistants/calls` touch only the signed-in
+member's rows: another member's id is a 404. Listing and disconnecting never need `agent.mcp.use`.
 
 ## Kill switches and revoking
 
@@ -109,6 +152,7 @@ fails the build.
 
 - `enabled`: off by default until launch. Off refuses every sign-in and every pilot token.
 - `admin_enabled`: off by default. Saving it off revokes every admin sign-in.
+- `allowed_redirect_uris`, `allow_loopback_redirects`: where apps may return to (see Exact redirects).
 
 **Agent sign-ins** lists every sign-in, with actions to revoke the selected ones or every sign-in of those pilots.
 **Agent pilot calls** is the audit log of the pilot endpoint, with refusals marked.

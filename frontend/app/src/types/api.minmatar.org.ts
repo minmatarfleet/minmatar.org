@@ -45,6 +45,8 @@ export interface TribeCharacterRef {
 
 export type DiscordNickname = ApiResponse<'DiscordNicknameSchema'>
 export type AccountDeletionSummary = ApiResponse<'AccountDeletionSummarySchema'>
+export type Assistants = ApiResponse<'AssistantsSchema'>
+export type AssistantCall = ApiResponse<'RecentCallSchema'>
 export type PrimaryCharacter = ApiResponse<'PrimaryCharacterResponse'>
 export type CorporationAffiliations = ApiResponse<'CorporationAffiliations'>
 export type AffiliationTypeSummary = ApiResponse<'AffiliationTypeSummary'>
@@ -144,6 +146,16 @@ export type Tribe = ApiResponse<'TribeSchema'>
 export type TribeChiefVolunteer = ApiResponse<'ChiefVolunteerSchema'>
 export type TribeChiefCandidate = ApiResponse<'ChiefCandidateSchema'>
 export type TribeChiefSeat = ApiResponse<'ChiefSeatSchema'>
+// Superuser configuration and chief tools (docs/tribes/group-settings.md)
+export type TribeGroupConfig = ApiResponse<'GroupConfigSchema'>
+export type TribeGroupRules = ApiResponse<'GroupRulesSchema'>
+export type TribeGroupRulesPatch = ApiRequest<'GroupRulesPatch'>
+export type TribeGroupGrant = ApiResponse<'GrantSchema'>
+export type TribeConfigLog = ApiResponse<'ConfigLogSchema'>
+export type TribeConfigChange = ApiResponse<'ConfigChangeSchema'>
+export type TribeSettingsPatch = ApiRequest<'TribeSettingsPatch'>
+export type TribeGroupAboutPatch = ApiRequest<'GroupAboutPatch'>
+export type TribeChiefStepDown = ApiResponse<'StepDownOut'>
 
 export type TribeGroupRosterEntry = ApiResponse<'TribeGroupRosterEntrySchema'>
 
@@ -1215,12 +1227,14 @@ export const srp_status = [ 'pending', 'approved', 'rejected', 'withdrawn' ] as 
 export type SRPStatus = typeof srp_status[number]
 
 export type SRP = ApiResponse<'SrpRequestResponse'>
+export type SRPList = ApiResponse<'SrpRequestListSchema'>
 /** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
 export interface SRPFilter {
     fleet_id?:  number;
     status?:    SRPStatus;
+    user_id?:   number;
 }
 
 export interface PostRequest {
@@ -2142,6 +2156,7 @@ export type SRPRecalculationResult = ApiResponse<'RecalculationResultResponse'>
 
 export type DoctrineChangeRequestRow = ApiResponse<'ChangeRequestResponse'>
 export type DoctrineChangePreview = ApiResponse<'ChangePreviewResponse'>
+export type NewFittingProposalBody = ApiRequest<'FittingProposalBody'>
 export type DoctrineChangeDiff = ApiResponse<'FieldDiffResponse'>
 export type FittingChangeBody = ApiRequest<'FittingChangeRequest'>
 export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
@@ -2915,6 +2930,12 @@ export type LearningManageAward = ApiRequest<'ManageAwardRequest'>
 export type LearningManageOnboarding = ApiResponse<'ManageOnboardingSchema'>
 export type LearningManageSkillset = ApiResponse<'ManageSkillsetSchema'>
 export type LearningManageSkillsetWrite = ApiRequest<'ManageSkillsetRequest'>
+export type LearningManageSkillImportPreview = ApiResponse<'ManageSkillImportPreview'>
+export type LearningManageSkillPlanLink = ApiResponse<'ManageSkillPlanLink'>
+export type SkillPlanProgress = ApiResponse<'PlanProgress'>
+export type SkillPlanFlyCharacter = ApiResponse<'FlyCharacter'>
+export type SkillPlanFittingStatus = ApiResponse<'FittingFlyStatus'>
+export type DoctrineSkillPlans = ApiResponse<'DoctrineSkillPlans'>
 export type CreatorModerationAccount = ApiResponse<'ModerationAccountSchema'>
 export type CreatorModerationItem = ApiResponse<'ModerationItemSchema'>
 // Corporation recruitment requirements (applications app)
@@ -2997,6 +3018,10 @@ export type FreightPricingPatch = ApiRequest<'PricingSettingsPatch'>
 export type FreightManageSystem = ApiResponse<'ManageFreightSystem'>
 export type FreightAddSystemsResult = ApiResponse<'AddSystemsResponse'>
 export type FreightBlockedStationType = ApiResponse<'BlockedStationType'>
+export type FreightServiceSettings = ApiResponse<'FreightServiceSettings'>
+export type FreightServiceSettingsPatch = ApiRequest<'FreightServiceSettingsPatch'>
+export type FreightChangeLogEntry = ApiResponse<'FreightChangeLogEntry'>
+export type FreightChangeLogPage = ApiResponse<'FreightChangeLogPage'>
 export type FreightQuoteOptions = ApiResponse<'FreightQuoteOptionsResponse'>
 export type FreightQuoteCorporation = ApiResponse<'FreightQuoteCorporation'>
 export type FreightQuotePlace = ApiResponse<'FreightQuotePlace'>
@@ -3207,3 +3232,19 @@ export type PublishingSchedule = ApiResponse<'ScheduleOut'>
 export type PublishingScheduleEntry = ApiResponse<'ScheduleEntryOut'>
 export type PublishingOut = ApiResponse<'OutOut'>
 export type PublishingOutStory = ApiResponse<'OutStoryOut'>
+
+export type ManageDeliveryLocation = ApiResponse<'ManageLocationResponse'>
+export type ManageDeliveryLocationAdd = ApiRequest<'ManageLocationAdd'>
+export type ManageDeliveryLocationPatch = ApiRequest<'ManageLocationPatch'>
+export type ManageProduct = ApiResponse<'ManageProductResponse'>
+export type ManageProductList = ApiResponse<'ManageProductList'>
+
+export type FittingAdmin = ApiResponse<'FittingAdminResponse'>
+export type FittingAdminBody = ApiRequest<'FittingAdminBody'>
+export type RetiredItem = ApiResponse<'RetiredItemResponse'>
+export type HistoryVersion = ApiResponse<'HistoryVersionResponse'>
+export type DoctrineAdminBody = ApiRequest<'DoctrineAdminBody'>
+export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
+export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
+export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
+export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>

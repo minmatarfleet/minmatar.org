@@ -47,6 +47,8 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Button from '@components/blocks/Button.astro'
+import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
+import Textarea from '@components/blocks/Textarea.astro'
 import OrderLpStockpiles from '@components/blocks/OrderLpStockpiles.astro'
 import Select from '@components/blocks/Select.astro'
 import Input from '@components/blocks/Input.astro'
@@ -60,6 +62,11 @@ const COORDINATORS_PARTIAL = translatePath(
 )
 const MANAGE_PARTIAL = translatePath(
     `/partials/order_manage_component?${query_string({
+        order_id: String(order_id),
+    })}`,
+)
+const CANCEL_PARTIAL = translatePath(
+    `/partials/order_cancel_component?${query_string({
         order_id: String(order_id),
     })}`,
 )
@@ -263,6 +270,27 @@ const show_delivery = Boolean(location && (!location.staging || dock_tickers.len
                         </Button>
                     </FlexInline>
                 </DialogButton>
+                <ConfirmAction
+                    label={t('industry.orders.cancel.view')}
+                    title={t('industry.orders.cancel.title').replace('{id}', String(order_id))}
+                    consequence={t('industry.orders.cancel.consequence').replace('{name}', character_name).replace('{id}', String(order_id))}
+                    confirm_label={t('industry.orders.cancel.confirm')}
+                    url={CANCEL_PARTIAL}
+                    target="#order-detail-header"
+                    swap="none"
+                >
+                    <Fragment slot="fields">
+                        <label for={`order-cancel-reason-${order_id}`}>{t('industry.orders.cancel.reason')}</label>
+                        <Textarea
+                            id={`order-cancel-reason-${order_id}`}
+                            name="reason"
+                            rows="3"
+                            minlength="10"
+                            maxlength="500"
+                            required
+                        />
+                    </Fragment>
+                </ConfirmAction>
             </div>
         )}
         {

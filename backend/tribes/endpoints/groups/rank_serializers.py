@@ -11,6 +11,7 @@ def serialize_tribe_group_ranks(tg: TribeGroup) -> list[TribeGroupRankSchema]:
             code=rank.code,
             name=rank.name,
             sort_order=rank.sort_order,
+            locked=rank.locked,
         )
         for rank in tg.ranks.all()
     ]

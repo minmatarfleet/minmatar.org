@@ -34,6 +34,7 @@ describe('the requirements editor form', () => {
         expect(draft_from_requirement(null)).toEqual({ skills: [{ type_id: null, level: 5 }], ships: [] })
         expect(draft_from_requirement({
             id: 1,
+            locked: false,
             qualifying_skills: [{ skill_type_id: 3, skill_name: 'X', minimum_level: 2 }],
             asset_types: [{ type_id: 4, type_name: 'Y', location_ids: [9] }],
         })).toEqual({ skills: [{ type_id: 3, level: 2 }], ships: [{ type_id: 4, location_ids: [9] }] })

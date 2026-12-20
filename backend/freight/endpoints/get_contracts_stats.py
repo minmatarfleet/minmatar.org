@@ -9,7 +9,7 @@ from ninja import Router
 
 from authentication import AuthLenient
 from eveonline.helpers.characters.identity import owner_user_ids
-from freight.models import FreightContract, FREIGHT_CORPORATION_ID
+from freight.models import FreightContract, freight_corporation_id
 from freight.endpoints.schemas import FreightContractsStatsResponse
 
 router = Router(tags=["Freight"])
@@ -27,7 +27,7 @@ def _active_haulers_count(contracts, since) -> int:
     acceptor_ids = {
         int(aid)
         for aid in contracts.filter(acceptor_id__isnull=False)
-        .exclude(acceptor_id=FREIGHT_CORPORATION_ID)
+        .exclude(acceptor_id=freight_corporation_id())
         .exclude(acceptor_id=0)
         .filter(
             Q(status="finished", date_completed__gte=since)

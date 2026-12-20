@@ -79,3 +79,17 @@ class DoctrineChangeRequestBody(BaseModel):
 class ReviewRequest(BaseModel):
     action: str = Field(max_length=32)
     review_note: str = Field(default="", max_length=MAX_NOTE_CHARS)
+
+
+class RestoreBody(BaseModel):
+    note: str = Field(default="", max_length=1000)
+
+
+class HistoryVersionResponse(BaseModel):
+    """An earlier version, with the diff that restoring it would make."""
+
+    id: int
+    version_id: str
+    created_at: str
+    name: str
+    diffs: List[FieldDiffResponse]

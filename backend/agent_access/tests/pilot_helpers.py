@@ -39,6 +39,13 @@ VERIFIER = "v" * 43 + "erifier-for-tests"
 IP = "203.0.113.7"
 OTHER_IP = "198.51.100.9"
 MCP = "/api/agent/mcp"
+INDUSTRY_TOOL_NAMES = (
+    "plan_industry_job",
+    "quote_invention",
+    "list_industry_facilities",
+    "get_system_industry",
+    "get_refine_rate",
+)
 FL33T = 99011978
 BUILD = 99012009
 

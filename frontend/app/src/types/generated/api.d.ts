@@ -296,6 +296,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My connected AI apps */
+        get: operations["agent_access_endpoints_get_assistants_get_assistants"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistants/apps/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect one of my AI apps */
+        delete: operations["agent_access_endpoints_delete_assistant_app_delete_assistant_app"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistants/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My assistants' recent calls */
+        get: operations["agent_access_endpoints_get_assistant_calls_get_assistant_calls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/blog/posts": {
         parameters: {
             query?: never;
@@ -2415,6 +2466,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get My Proposals */
+        get: operations["fittings_endpoints_change_requests_get_my_proposals_get_my_proposals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/change-requests/{kind}/{request_id}/review": {
         parameters: {
             query?: never;
@@ -2426,6 +2494,26 @@ export interface paths {
         put?: never;
         /** Post Review Change Request */
         post: operations["fittings_endpoints_change_requests_post_review_change_request_post_review_change_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/change-requests/{kind}/{request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Withdraw Proposal
+         * @description Owner only: reviewers reject, they do not withdraw for the owner.
+         */
+        post: operations["fittings_endpoints_change_requests_post_withdraw_proposal_post_withdraw_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2750,6 +2838,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctrines/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Admin Doctrine */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_post_admin_doctrine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/admin/retired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admin Retired Doctrines */
+        get: operations["fittings_endpoints_doctrines_get_admin_retired_doctrines_get_admin_retired_doctrines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctrines/market/locations": {
         parameters: {
             query?: never;
@@ -2764,6 +2886,26 @@ export interface paths {
         get: operations["fittings_endpoints_doctrines_get_market_locations_with_doctrines_get_market_locations_with_doctrines"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Doctrine Proposal
+         * @description Propose a NEW doctrine. Approval makes it live.
+         */
+        post: operations["fittings_endpoints_doctrines_post_doctrine_proposal_post_doctrine_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2787,6 +2929,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctrines/{doctrine_id}/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Admin Doctrine */
+        put: operations["fittings_endpoints_doctrines_put_admin_doctrine_put_admin_doctrine"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/admin/protection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Admin Doctrine Protection
+         * @description Set the doctrine's protection level (its type).
+         */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_protection_post_admin_doctrine_protection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/admin/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Admin Doctrine Restore */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_restore_post_admin_doctrine_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/admin/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Admin Doctrine Retire */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_retire_post_admin_doctrine_retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctrines/{doctrine_id}/change-requests": {
         parameters: {
             query?: never;
@@ -2798,6 +3011,63 @@ export interface paths {
         put?: never;
         /** Post Doctrine Change Request */
         post: operations["fittings_endpoints_doctrines_post_doctrine_change_request_post_doctrine_change_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Doctrine History */
+        get: operations["fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/history/{history_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Doctrine History Restore
+         * @description Restore an earlier version as a new change (directly for admins).
+         */
+        post: operations["fittings_endpoints_doctrines_post_doctrine_history_restore_post_doctrine_history_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/retire-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Doctrine Retire Proposal
+         * @description Propose retiring a doctrine.
+         */
+        post: operations["fittings_endpoints_doctrines_post_doctrine_retire_proposal_post_doctrine_retire_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4031,6 +4301,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fittings/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Admin Fitting
+         * @description Create a fitting from EFT, with refits, substitutions and pods.
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_admin_fitting_post_admin_fitting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/admin/retired": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admin Retired Fittings */
+        get: operations["fittings_endpoints_eve_fittings_get_admin_retired_fittings_get_admin_retired_fittings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fitting Proposal
+         * @description Propose a NEW fitting. Approval makes it live.
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_proposal_post_fitting_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fittings/{fitting_id}": {
         parameters: {
             query?: never;
@@ -4042,6 +4369,61 @@ export interface paths {
         get: operations["fittings_endpoints_eve_fittings_get_fitting_get_fitting"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Admin Fitting */
+        get: operations["fittings_endpoints_eve_fittings_get_admin_fitting_get_admin_fitting"];
+        /** Put Admin Fitting */
+        put: operations["fittings_endpoints_eve_fittings_put_admin_fitting_put_admin_fitting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/admin/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Admin Fitting Restore */
+        post: operations["fittings_endpoints_eve_fittings_post_admin_fitting_restore_post_admin_fitting_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/admin/retire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Admin Fitting Retire
+         * @description Retire (soft-delete) a fitting. It can be restored.
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_admin_fitting_retire_post_admin_fitting_retire"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4065,6 +4447,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fittings/{fitting_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Fitting History */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/history/{history_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fitting History Restore
+         * @description Restore an earlier version as a new change (directly for admins).
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_history_restore_post_fitting_history_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/refit-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fitting Refit Proposal
+         * @description Propose adding, changing or removing a refit.
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_refit_proposal_post_fitting_refit_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/retire-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fitting Retire Proposal
+         * @description Propose retiring a fitting.
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_retire_proposal_post_fitting_retire_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/skill-overrides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Fitting Skill Overrides
+         * @description Replace a fitting's skill overrides (and optionally its fleet job).
+         */
+        put: operations["fittings_endpoints_eve_fittings_put_fitting_skill_overrides_put_fitting_skill_overrides"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fittings/{fitting_id}/skill-plan": {
         parameters: {
             query?: never;
@@ -4079,6 +4558,26 @@ export interface paths {
         get: operations["fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fittings/{fitting_id}/substitution-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fitting Substitution Proposal
+         * @description Propose adding or removing a module substitution.
+         */
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_substitution_proposal_post_fitting_substitution_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5312,6 +5811,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Mails
+         * @description The FC's mail page: which of their characters can send mail, how many pilots each recipient choice reaches, how many mails are left and every mail sent so far with its batches' status. Only the fleet's FC (a group fleet: its managers) and superusers.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_mails_get_fleet_mails"];
+        put?: never;
+        /**
+         * Post Fleet Mail
+         * @description Mail the fleet's pilots in game from one of the FC's own characters (needs esi-mail.send_mail.v1). Recipients are split into mails of 50 and sent in the background; at most 3 mails per fleet. Only the fleet's FC (a group fleet: its managers) and superusers.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_mail_post_fleet_mail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/mails/{mail_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Mail Retry
+         * @description Send the failed batches of one mail again. Batches ESI refused for a CSPA charge are not retried. Only the fleet's FC (a group fleet: its managers) and superusers.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_mail_retry_post_fleet_mail_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/members": {
         parameters: {
             query?: never;
@@ -6077,6 +6620,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/freight/manage/changelog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight route and settings change log */
+        get: operations["freight_endpoints_manage_get_manage_changelog_get_manage_changelog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/freight/manage/discount-codes": {
         parameters: {
             query?: never;
@@ -6193,7 +6753,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove a freight route made in error */
+        delete: operations["freight_endpoints_manage_delete_manage_route_delete_manage_route"];
         options?: never;
         head?: never;
         /** Edit or retire a freight route */
@@ -6233,6 +6794,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Freight service settings */
+        get: operations["freight_endpoints_manage_get_manage_settings_get_manage_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit freight service settings */
+        patch: operations["freight_endpoints_manage_patch_manage_settings_patch_manage_settings"];
         trace?: never;
     };
     "/api/freight/manage/systems": {
@@ -6934,6 +7513,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/manage/delivery-location-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Known locations not yet taking industry deliveries */
+        get: operations["industry_endpoints_manage_get_location_candidates_get_location_candidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/manage/delivery-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery locations for order managers, inactive ones too */
+        get: operations["industry_endpoints_manage_get_delivery_locations_get_delivery_locations"];
+        put?: never;
+        /** Add a known location as an industry delivery location */
+        post: operations["industry_endpoints_manage_post_delivery_location_post_delivery_location"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/manage/delivery-locations/{location_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit a delivery location. Deactivating never deletes it, so orders that use it keep it. */
+        patch: operations["industry_endpoints_manage_patch_delivery_location_patch_delivery_location"];
+        trace?: never;
+    };
+    "/api/industry/manage/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog entries and their sourcing strategy */
+        get: operations["industry_endpoints_manage_get_pricing_get_pricing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/manage/pricing/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set a catalog entry's strategy (changes its build cost plan) */
+        patch: operations["industry_endpoints_manage_patch_pricing_patch_pricing"];
+        trace?: never;
+    };
     "/api/industry/orders": {
         parameters: {
             query?: never;
@@ -7105,6 +7770,23 @@ export interface paths {
         get: operations["industry_endpoints_breakdown_get_order_breakdown_get_order_breakdown"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an industry order with a reason. Order managers only; the owner and every claimer are told. */
+        post: operations["industry_endpoints_orders_post_order_cancel_post_order_cancel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8207,6 +8889,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/manage/doctrines/{doctrine_id}/skill-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A doctrine's required and recommended skill plans. */
+        get: operations["learning_endpoints_skill_plans_get_doctrine_skill_plans_get_doctrine_skill_plans"];
+        /** Set a doctrine's required and recommended skill plans. */
+        put: operations["learning_endpoints_skill_plans_put_doctrine_skill_plans_put_doctrine_skill_plans"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/manage/fittings/{fitting_id}/skill-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A fitting's skill plan link, if it has one. */
+        get: operations["learning_endpoints_skill_plans_get_fitting_skill_plan_get_fitting_skill_plan"];
+        /** Set (or clear, with a null plan) a fitting's skill plan. */
+        put: operations["learning_endpoints_skill_plans_put_fitting_skill_plan_put_fitting_skill_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/manage/guides": {
         parameters: {
             query?: never;
@@ -8294,6 +9012,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/manage/skillsets/import-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read EVE skill plan text and preview it, saving nothing. */
+        post: operations["learning_endpoints_skill_plans_post_skillset_import_preview_post_skillset_import_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/manage/skillsets/skill-search": {
         parameters: {
             query?: never;
@@ -8322,7 +9057,42 @@ export interface paths {
         /** Edit a skillset. */
         put: operations["learning_manage_update_skillset"];
         post?: never;
+        /** Delete a skillset that no doctrine or fitting links to. */
+        delete: operations["learning_endpoints_skill_plans_delete_skillset_delete_skillset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/manage/skillsets/{skillset_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a skillset to a doctrine (required or recommended) or to a fitting. */
+        post: operations["learning_endpoints_skill_plans_post_skillset_link_post_skillset_link"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/manage/skillsets/{skillset_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one link from a skillset. */
+        delete: operations["learning_endpoints_skill_plans_delete_skillset_link_delete_skillset_link"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8867,6 +9637,40 @@ export interface paths {
         };
         /** Recommend a Learning Center persona for the authenticated user. */
         get: operations["learning_endpoints_get_persona_recommendation_get_persona_recommendation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/skill-plans/doctrines/{doctrine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your characters against a doctrine's skill plans and fits. */
+        get: operations["learning_endpoints_skill_plans_get_doctrine_get_doctrine"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/skill-plans/fittings/{fitting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your characters against a fitting's skills and skill plan. */
+        get: operations["learning_endpoints_skill_plans_get_fitting_get_fitting"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10658,7 +11462,7 @@ export interface paths {
         head?: never;
         /**
          * Patch Srp Request
-         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.
+         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve.
          */
         patch: operations["srp_endpoints_requests_patch_request_patch_srp_request"];
         trace?: never;
@@ -12137,7 +12941,7 @@ export interface paths {
         put?: never;
         /**
          * Create a tribe; its auth group and Discord role are made too.
-         * @description Needs tribes.structure.manage.
+         * @description Needs tribes.structure.manage or tribes.configure; the Discord server and channel need tribes.configure.
          */
         post: operations["tribes_endpoints_tribes_post_tribe_post_tribe"];
         delete?: never;
@@ -12248,6 +13052,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/config-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The configuration log, newest first (tribes.configure). */
+        get: operations["tribes_endpoints_configuration_get_config_log_get_config_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/current": {
         parameters: {
             query?: never;
@@ -12351,6 +13172,40 @@ export interface paths {
         };
         /** Current user's seat on a tribe group's external Discord guild. */
         get: operations["tribes_endpoints_external_guild_get_external_guild_seat_get_external_guild_seat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit the group's description and About text (the group's chiefs). */
+        patch: operations["tribes_endpoints_configuration_patch_group_about_patch_group_about"];
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A group's join rules, switches and granted features (tribes.configure). */
+        get: operations["tribes_endpoints_configuration_get_group_config_get_group_config"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12478,6 +13333,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Give a pilot feature to the group's members, or take it away (superusers only). */
+        put: operations["tribes_endpoints_configuration_put_group_grant_put_group_grant"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/memberships/{membership_id}/rank": {
         parameters: {
             query?: never;
@@ -12514,7 +13386,7 @@ export interface paths {
         head?: never;
         /**
          * Change who may publish as the group, and its channel.
-         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members.
+         * @description Managers of the group only. Every field is optional. Chosen publishers are given as character ids of active members. The fleets, events, open-fleets and alliance-posts switches change only with tribes.configure.
          */
         patch: operations["tribes_endpoints_publishing_patch_group_publishing_patch_group_publishing"];
         trace?: never;
@@ -12555,6 +13427,23 @@ export interface paths {
         patch: operations["tribes_endpoints_ranks_patch_group_rank_patch_group_rank"];
         trace?: never;
     };
+    "/api/tribes/groups/{group_id}/ranks/{rank_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lock or unlock a rank; chiefs can't change a locked one (tribes.configure). */
+        put: operations["tribes_endpoints_configuration_put_rank_lock_put_rank_lock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/groups/{group_id}/requirements": {
         parameters: {
             query?: never;
@@ -12589,6 +13478,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/requirements/{requirement_id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lock or unlock a requirement; chiefs can't change a locked one (tribes.configure). */
+        put: operations["tribes_endpoints_configuration_put_requirement_lock_put_requirement_lock"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/groups/{group_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a group's join rules and feature switches (tribes.configure). */
+        patch: operations["tribes_endpoints_configuration_patch_group_rules_patch_group_rules"];
         trace?: never;
     };
     "/api/tribes/invitations/mine": {
@@ -12752,6 +13675,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/{tribe_id}/chief/step-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave the tribe chief seat, and put a member forward for the executor to appoint. */
+        post: operations["tribes_endpoints_configuration_post_tribe_step_down_post_tribe_step_down"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/{tribe_id}/discord": {
         parameters: {
             query?: never;
@@ -12861,6 +13801,23 @@ export interface paths {
         /** Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat). */
         put: operations["tribes_endpoints_chief_assign_put_chief_put_group_chief"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/chief/step-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave your chief seat in the group, and put a member forward for the executor to appoint. */
+        post: operations["tribes_endpoints_configuration_post_group_step_down_post_group_step_down"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13163,6 +14120,23 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a tribe's description and Discord channel or server (tribes.configure). */
+        patch: operations["tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings"];
         trace?: never;
     };
     "/api/universe/moons": {
@@ -14366,6 +15340,13 @@ export interface components {
             /** Ticker */
             ticker?: string | null;
         };
+        /** AffiliationOptionSchema */
+        AffiliationOptionSchema: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /** AffiliationRefSchema */
         AffiliationRefSchema: {
             /** Id */
@@ -14889,6 +15870,17 @@ export interface components {
             quantity: number;
             /** Target Unit Price */
             target_unit_price?: string | null;
+        };
+        /** AssistantsSchema */
+        AssistantsSchema: {
+            /** Apps */
+            apps: components["schemas"]["ConnectedAppSchema"][];
+            /** Can Use */
+            can_use: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Mcp Url */
+            mcp_url: string;
         };
         /** AttachProjectRequest */
         AttachProjectRequest: {
@@ -18455,6 +19447,11 @@ export interface components {
              */
             losses?: number;
         };
+        /** CancelOrderRequest */
+        CancelOrderRequest: {
+            /** Reason */
+            reason: string;
+        };
         /** CandidateFleetCommanderResponse */
         CandidateFleetCommanderResponse: {
             /** Character Id */
@@ -18533,6 +19530,21 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+        };
+        /** ChangeLogQuery */
+        ChangeLogQuery: {
+            /**
+             * Limit
+             * @default 50
+             */
+            limit?: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
+            /** Target */
+            target?: string | null;
         };
         /**
          * ChangePreviewResponse
@@ -19067,6 +20079,70 @@ export interface components {
             learning_slug: string;
             /** Newly Awarded */
             newly_awarded: components["schemas"]["CertificateAwardSchema"][];
+        };
+        /** ConfigChangeSchema */
+        ConfigChangeSchema: {
+            /** Action */
+            action: string;
+            /**
+             * After
+             * @default {}
+             */
+            after?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Before
+             * @default {}
+             */
+            before?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Summary */
+            summary: string;
+            /** Tribe Group Id */
+            tribe_group_id?: number | null;
+            /** Tribe Id */
+            tribe_id?: number | null;
+            /** User Name */
+            user_name: string;
+        };
+        /** ConfigLogSchema */
+        ConfigLogSchema: {
+            /** Changes */
+            changes: components["schemas"]["ConfigChangeSchema"][];
+            /** Total */
+            total: number;
+        };
+        /** ConnectedAppSchema */
+        ConnectedAppSchema: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Host */
+            host: string;
+            /** Id */
+            id: number;
+            /** Is Admin */
+            is_admin: boolean;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Name */
+            name: string;
         };
         /** ContactCreateRequest */
         ContactCreateRequest: {
@@ -20820,6 +21896,23 @@ export interface components {
              */
             notes?: string;
         };
+        /** CreateFleetMailRequest */
+        CreateFleetMailRequest: {
+            /** Body */
+            body: string;
+            /**
+             * Include Details
+             * @default false
+             */
+            include_details?: boolean;
+            /** @default all */
+            recipients?: components["schemas"]["FleetMailRecipients"];
+            role?: components["schemas"]["FleetMailRole"] | null;
+            /** Sender Character Id */
+            sender_character_id: number;
+            /** Subject */
+            subject: string;
+        };
         /** CreateHelpTicketRequest */
         CreateHelpTicketRequest: {
             /** Body */
@@ -22269,6 +23362,29 @@ export interface components {
              */
             ticker?: string;
         };
+        /** DoctrineAdminBody */
+        DoctrineAdminBody: {
+            /**
+             * @default {
+             *       "alts": [],
+             *       "capitals": [],
+             *       "primary": [],
+             *       "secondary": [],
+             *       "support": [],
+             *       "utility": []
+             *     }
+             */
+            composition?: components["schemas"]["DoctrineCompositionRequest"];
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+        };
         /** DoctrineCellResponse */
         DoctrineCellResponse: {
             /** Column */
@@ -22358,6 +23474,39 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** DoctrineProposalBody */
+        DoctrineProposalBody: {
+            /**
+             * @default {
+             *       "alts": [],
+             *       "capitals": [],
+             *       "primary": [],
+             *       "secondary": [],
+             *       "support": [],
+             *       "utility": []
+             *     }
+             */
+            composition?: components["schemas"]["DoctrineCompositionRequest"];
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Name */
+            name: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /** Type */
+            type: string;
+        };
         /**
          * DoctrineResponse
          * @description Doctrines API Response
@@ -22438,6 +23587,17 @@ export interface components {
             name: string;
             /** Ship Type Id */
             ship_type_id: number;
+        };
+        /** DoctrineSkillPlans */
+        DoctrineSkillPlans: {
+            /** Doctrine Id */
+            doctrine_id: number;
+            /** Fittings */
+            fittings: components["schemas"]["FittingFlyStatus"][];
+            /** Name */
+            name: string;
+            /** Plans */
+            plans: components["schemas"]["PlanProgress"][];
         };
         /** DoneOut */
         DoneOut: {
@@ -24254,6 +25414,72 @@ export interface components {
              */
             srp_eligible?: boolean;
         };
+        /**
+         * FittingAdminBody
+         * @description A whole fitting, as the admin editor saves it.
+         *
+         *     ``None`` leaves pods, refits, substitutions and tags as they are; a
+         *     list replaces them.
+         */
+        FittingAdminBody: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Eft Format */
+            eft_format: string;
+            /** Minimum Pod */
+            minimum_pod?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Pod Ids */
+            pod_ids?: number[] | null;
+            /** Recommended Pod */
+            recommended_pod?: string | null;
+            /** Refits */
+            refits?: components["schemas"]["RefitInput"][] | null;
+            /** Substitutions */
+            substitutions?: components["schemas"]["SubstitutionInput"][] | null;
+            /** Tags */
+            tags?: string[] | null;
+        };
+        /**
+         * FittingAdminResponse
+         * @description A fitting as the admin editor loads it.
+         */
+        FittingAdminResponse: {
+            /** Capability */
+            capability: string;
+            /** Description */
+            description: string;
+            /** Eft Format */
+            eft_format: string;
+            /** Id */
+            id: number;
+            /** Latest Version */
+            latest_version: string;
+            /** Minimum Pod */
+            minimum_pod: string;
+            /** Name */
+            name: string;
+            /** Pod Ids */
+            pod_ids: number[];
+            /** Recommended Pod */
+            recommended_pod: string;
+            /** Refits */
+            refits: components["schemas"]["RefitAdminResponse"][];
+            /** Retired */
+            retired: boolean;
+            /** Ship Id */
+            ship_id: number;
+            /** Skill Overrides */
+            skill_overrides: components["schemas"]["SkillOverrideResponse"][];
+            /** Substitutions */
+            substitutions: components["schemas"]["SubstitutionResponse"][];
+            /** Tags */
+            tags: string[];
+        };
         /** FittingBuyAllocationSchema */
         FittingBuyAllocationSchema: {
             /** Qty */
@@ -24803,6 +26029,48 @@ export interface components {
             ship_id?: number | null;
             /** Tracked */
             tracked: boolean;
+        };
+        /** FittingFlyStatus */
+        FittingFlyStatus: {
+            /** Characters */
+            characters: components["schemas"]["FlyCharacter"][];
+            /** Fitting Id */
+            fitting_id: number;
+            /** Name */
+            name: string;
+            plan?: components["schemas"]["PlanProgress"] | null;
+            /** Ship Id */
+            ship_id: number;
+        };
+        /**
+         * FittingProposalBody
+         * @description Propose a NEW fitting. The name comes from the EFT header unless set.
+         */
+        FittingProposalBody: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Eft Format */
+            eft_format: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * Preview
+             * @default false
+             */
+            preview?: boolean;
+            /**
+             * Tags
+             * @default []
+             */
+            tags?: string[];
         };
         /**
          * FittingResponse
@@ -25537,6 +26805,108 @@ export interface components {
             totals: components["schemas"]["InviteTotals"];
             /** Waves */
             waves: components["schemas"]["InviteWave"][];
+        };
+        /** FleetMailBatchResponse */
+        FleetMailBatchResponse: {
+            /** Attempts */
+            attempts: number;
+            /** Error */
+            error: string;
+            /** Id */
+            id: number;
+            /** Recipients */
+            recipients: number;
+            /** Refused */
+            refused: number;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Status */
+            status: string;
+        };
+        /** FleetMailOverviewResponse */
+        FleetMailOverviewResponse: {
+            /** Can Mail */
+            can_mail: boolean;
+            /** Mails */
+            mails: components["schemas"]["FleetMailResponse"][];
+            /** Mails Left */
+            mails_left: number;
+            /** Max Body Length */
+            max_body_length: number;
+            /** Max Mails */
+            max_mails: number;
+            /** Max Subject Length */
+            max_subject_length: number;
+            /** Recipient Counts */
+            recipient_counts: {
+                [key: string]: number;
+            };
+            /** Role Counts */
+            role_counts: {
+                [key: string]: number;
+            };
+            /** Senders */
+            senders: components["schemas"]["FleetMailSender"][];
+        };
+        /**
+         * FleetMailRecipients
+         * @enum {string}
+         */
+        FleetMailRecipients: "all" | "signed_up" | "role" | "missed";
+        /** FleetMailRefused */
+        FleetMailRefused: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** FleetMailResponse */
+        FleetMailResponse: {
+            /** Batches */
+            batches: components["schemas"]["FleetMailBatchResponse"][];
+            /** Can Retry */
+            can_retry: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Recipient Count */
+            recipient_count: number;
+            /** Recipients */
+            recipients: string;
+            /** Refused */
+            refused: components["schemas"]["FleetMailRefused"][];
+            /** Refused Character Ids */
+            refused_character_ids: number[];
+            /** Role */
+            role: string;
+            /** Sender Character Id */
+            sender_character_id: number;
+            /** Sender Character Name */
+            sender_character_name: string;
+            /** Subject */
+            subject: string;
+        };
+        /**
+         * FleetMailRole
+         * @enum {string}
+         */
+        FleetMailRole: "logi_anchor" | "links" | "cyno" | "scout";
+        /** FleetMailSender */
+        FleetMailSender: {
+            /** Can Send */
+            can_send: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
         };
         /** FleetMiningEvent */
         FleetMiningEvent: {
@@ -26604,6 +27974,21 @@ export interface components {
             /** Weapons */
             weapons: components["schemas"]["FleetWindowWeaponResponse"][];
         };
+        /** FlyCharacter */
+        FlyCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Missing */
+            missing: components["schemas"]["MissingSkill"][];
+            /** Name */
+            name: string;
+            /** Rated */
+            rated: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Unlocked */
+            unlocked: boolean;
+        };
         /** FormResponse */
         FormResponse: {
             answers?: components["schemas"]["Answers"];
@@ -26679,6 +28064,39 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** FreightChangeLogEntry */
+        FreightChangeLogEntry: {
+            /** Action */
+            action: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Field */
+            field: string;
+            /** Id */
+            id: number;
+            /** New Value */
+            new_value: string;
+            /** Old Value */
+            old_value: string;
+            /** Target */
+            target: string;
+            /** Target Id */
+            target_id?: number | null;
+            /** Target Label */
+            target_label: string;
+            /** User Name */
+            user_name: string;
+        };
+        /** FreightChangeLogPage */
+        FreightChangeLogPage: {
+            /** Entries */
+            entries: components["schemas"]["FreightChangeLogEntry"][];
+            /** Total */
+            total: number;
         };
         /**
          * FreightCharacterStatResponse
@@ -26920,6 +28338,11 @@ export interface components {
             express_expiration_days: number;
             /** Express Fee */
             express_fee: number;
+            /**
+             * Quote Disclaimer
+             * @default
+             */
+            quote_disclaimer?: string;
         };
         /** FreightQuotePlace */
         FreightQuotePlace: {
@@ -27014,6 +28437,51 @@ export interface components {
              * @default false
              */
             urgent?: boolean;
+        };
+        /** FreightServiceSettings */
+        FreightServiceSettings: {
+            /**
+             * Can Edit Corporation
+             * @default false
+             */
+            can_edit_corporation?: boolean;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Default Days To Complete */
+            default_days_to_complete: number;
+            /** Default Expiration Days */
+            default_expiration_days: number;
+            /** Default Max Collateral */
+            default_max_collateral?: number | null;
+            /** Default Max M3 */
+            default_max_m3?: number | null;
+            /** Quote Disclaimer */
+            quote_disclaimer: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Updated By Name
+             * @default
+             */
+            updated_by_name?: string;
+        };
+        /** FreightServiceSettingsPatch */
+        FreightServiceSettingsPatch: {
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Default Days To Complete */
+            default_days_to_complete?: number | null;
+            /** Default Expiration Days */
+            default_expiration_days?: number | null;
+            /** Default Max Collateral */
+            default_max_collateral?: number | null;
+            /** Default Max M3 */
+            default_max_m3?: number | null;
+            /** Quote Disclaimer */
+            quote_disclaimer?: string | null;
         };
         /**
          * FreightStandardRoute
@@ -27156,6 +28624,65 @@ export interface components {
             /** Unlocked */
             unlocked: boolean;
         };
+        /** GrantIn */
+        GrantIn: {
+            /** Code */
+            code: string;
+            /** Granted */
+            granted: boolean;
+        };
+        /** GrantSchema */
+        GrantSchema: {
+            /**
+             * Available
+             * @default true
+             */
+            available?: boolean;
+            /** Code */
+            code: string;
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Granted */
+            granted: boolean;
+            /** Label */
+            label: string;
+        };
+        /** GroupAboutPatch */
+        GroupAboutPatch: {
+            /** Content */
+            content?: string | null;
+            /** Description */
+            description?: string | null;
+        };
+        /** GroupAboutSchema */
+        GroupAboutSchema: {
+            /** Content */
+            content: string;
+            /** Description */
+            description: string;
+            /** Group Id */
+            group_id: number;
+        };
+        /** GroupConfigSchema */
+        GroupConfigSchema: {
+            /** Affiliations */
+            affiliations: components["schemas"]["AffiliationOptionSchema"][];
+            /**
+             * Can Grant
+             * @default false
+             */
+            can_grant?: boolean;
+            /** Grants */
+            grants: components["schemas"]["GrantSchema"][];
+            /** Group Id */
+            group_id: number;
+            rules: components["schemas"]["GroupRulesSchema"];
+            /** Token Types */
+            token_types: string[];
+        };
         /**
          * GroupCorporationFollowSchema
          * @description A corporation that asked for (or gets) the group's fleet posts in
@@ -27191,6 +28718,69 @@ export interface components {
             can_edit: boolean;
             /** Guilds */
             guilds: components["schemas"]["NamedDiscordId"][];
+        };
+        /**
+         * GroupRulesPatch
+         * @description Every field optional; left out means unchanged. null clears the
+         *     token type.
+         */
+        GroupRulesPatch: {
+            /** Allow Alliance Posts */
+            allow_alliance_posts?: boolean | null;
+            /** Allow Open Fleets */
+            allow_open_fleets?: boolean | null;
+            /** Allowed Affiliation Ids */
+            allowed_affiliation_ids?: number[] | null;
+            /** Events Enabled */
+            events_enabled?: boolean | null;
+            /** Fleets Enabled */
+            fleets_enabled?: boolean | null;
+            /** Require Off Trial */
+            require_off_trial?: boolean | null;
+            /** Required Token Type */
+            required_token_type?: string | null;
+            /** Roster Hidden */
+            roster_hidden?: boolean | null;
+        };
+        /** GroupRulesSchema */
+        GroupRulesSchema: {
+            /**
+             * Allow Alliance Posts
+             * @default true
+             */
+            allow_alliance_posts?: boolean;
+            /**
+             * Allow Open Fleets
+             * @default false
+             */
+            allow_open_fleets?: boolean;
+            /**
+             * Allowed Affiliation Ids
+             * @default []
+             */
+            allowed_affiliation_ids?: number[];
+            /**
+             * Events Enabled
+             * @default true
+             */
+            events_enabled?: boolean;
+            /**
+             * Fleets Enabled
+             * @default true
+             */
+            fleets_enabled?: boolean;
+            /**
+             * Require Off Trial
+             * @default false
+             */
+            require_off_trial?: boolean;
+            /** Required Token Type */
+            required_token_type?: string | null;
+            /**
+             * Roster Hidden
+             * @default false
+             */
+            roster_hidden?: boolean;
         };
         /** GroupStat */
         GroupStat: {
@@ -27512,6 +29102,22 @@ export interface components {
             note: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * HistoryVersionResponse
+         * @description An earlier version, with the diff that restoring it would make.
+         */
+        HistoryVersionResponse: {
+            /** Created At */
+            created_at: string;
+            /** Diffs */
+            diffs: components["schemas"]["FieldDiffResponse"][];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Version Id */
+            version_id: string;
         };
         /** HoldingItem */
         HoldingItem: {
@@ -29352,6 +30958,18 @@ export interface components {
             /** Pilots */
             pilots: components["schemas"]["LocationUserPilot"][];
         };
+        /** LockIn */
+        LockIn: {
+            /** Locked */
+            locked: boolean;
+        };
+        /** LockOut */
+        LockOut: {
+            /** Id */
+            id: number;
+            /** Locked */
+            locked: boolean;
+        };
         /**
          * LogAnalysis
          * @description Combat log analysis summary
@@ -29934,6 +31552,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ManageDoctrineSkillPlansRequest
+         * @description A doctrine's plans. A null id clears that slot.
+         */
+        ManageDoctrineSkillPlansRequest: {
+            /** Recommended Plan Id */
+            recommended_plan_id?: number | null;
+            /** Required Plan Id */
+            required_plan_id?: number | null;
+        };
         /** ManageEntityMatchResponse */
         ManageEntityMatchResponse: {
             /**
@@ -29947,6 +31575,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** ManageFittingSkillPlanRequest */
+        ManageFittingSkillPlanRequest: {
+            /** Plan Id */
+            plan_id?: number | null;
         };
         /** ManageFreightSystem */
         ManageFreightSystem: {
@@ -30064,6 +31697,37 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** ManageLocationAdd */
+        ManageLocationAdd: {
+            /** Location Id */
+            location_id: number;
+            /** Short Name */
+            short_name?: string | null;
+        };
+        /** ManageLocationPatch */
+        ManageLocationPatch: {
+            /** Active */
+            active?: boolean | null;
+            /** Short Name */
+            short_name?: string | null;
+        };
+        /** ManageLocationResponse */
+        ManageLocationResponse: {
+            /** Active */
+            active: boolean;
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Order Count */
+            order_count: number;
+            /** Short Name */
+            short_name: string;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Staging */
+            staging: boolean;
+        };
         /** ManageOnboardingSchema */
         ManageOnboardingSchema: {
             /** Acknowledgments */
@@ -30074,6 +31738,29 @@ export interface components {
             program_type: string;
             /** Version */
             version: string;
+        };
+        /** ManageProductList */
+        ManageProductList: {
+            /** Products */
+            products: components["schemas"]["ManageProductResponse"][];
+            /** Strategies */
+            strategies: string[];
+        };
+        /** ManageProductPatch */
+        ManageProductPatch: {
+            /** Strategy */
+            strategy: string;
+        };
+        /** ManageProductResponse */
+        ManageProductResponse: {
+            /** Can Produce */
+            can_produce: boolean;
+            /** Name */
+            name: string;
+            /** Strategy */
+            strategy: string;
+            /** Type Id */
+            type_id: number;
         };
         /** ManageQueueResponse */
         ManageQueueResponse: {
@@ -30180,12 +31867,78 @@ export interface components {
             /** Surplus Jita Buy */
             surplus_jita_buy: number;
         };
+        /** ManageSkillImportError */
+        ManageSkillImportError: {
+            /** Line */
+            line: number;
+            /** Reason */
+            reason: string;
+            /** Text */
+            text: string;
+        };
+        /** ManageSkillImportPreview */
+        ManageSkillImportPreview: {
+            /** Errors */
+            errors: components["schemas"]["ManageSkillImportError"][];
+            /** Skills */
+            skills: components["schemas"]["ManageSkillLine"][];
+            /** Total Skill Points */
+            total_skill_points: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ManageSkillImportRequest */
+        ManageSkillImportRequest: {
+            /** Text */
+            text: string;
+        };
         /** ManageSkillLine */
         ManageSkillLine: {
             /** Level */
             level: number;
             /** Name */
             name: string;
+        };
+        /** ManageSkillPlanLink */
+        ManageSkillPlanLink: {
+            /** Doctrine Id */
+            doctrine_id?: number | null;
+            /**
+             * Doctrine Name
+             * @default
+             */
+            doctrine_name?: string;
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /**
+             * Fitting Name
+             * @default
+             */
+            fitting_name?: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Plan Id */
+            plan_id: number;
+            /** Plan Name */
+            plan_name: string;
+        };
+        /**
+         * ManageSkillPlanLinkRequest
+         * @description Link a plan to a doctrine (with a kind) or to one fitting.
+         */
+        ManageSkillPlanLinkRequest: {
+            /** Doctrine Id */
+            doctrine_id?: number | null;
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /**
+             * Kind
+             * @default required
+             * @enum {string}
+             */
+            kind?: "required" | "recommended";
         };
         /** ManageSkillSearchResult */
         ManageSkillSearchResult: {
@@ -30194,6 +31947,8 @@ export interface components {
         };
         /** ManageSkillsetRequest */
         ManageSkillsetRequest: {
+            /** Active */
+            active?: boolean | null;
             /** Name */
             name: string;
             /** Skills */
@@ -30203,8 +31958,18 @@ export interface components {
         };
         /** ManageSkillsetSchema */
         ManageSkillsetSchema: {
+            /**
+             * Active
+             * @default true
+             */
+            active?: boolean;
             /** Id */
             id: number;
+            /**
+             * Links
+             * @default []
+             */
+            links?: components["schemas"]["ManageSkillPlanLink"][];
             /** Name */
             name: string;
             /** Skills */
@@ -31307,6 +33072,15 @@ export interface components {
             next_nudge_at?: string | null;
             /** Pilots */
             pilots: components["schemas"]["MissingSignupPilot"][];
+        };
+        /** MissingSkill */
+        MissingSkill: {
+            /** Have */
+            have: number;
+            /** Name */
+            name: string;
+            /** Need */
+            need: number;
         };
         /** ModerationAccountSchema */
         ModerationAccountSchema: {
@@ -32950,6 +34724,19 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /** PlanCharacterProgress */
+        PlanCharacterProgress: {
+            /** Character Id */
+            character_id: number;
+            /** Missing */
+            missing: components["schemas"]["MissingSkill"][];
+            /** Name */
+            name: string;
+            /** Progress */
+            progress: number;
+            /** Ready */
+            ready: boolean;
+        };
         /** PlanCharacterResponse */
         PlanCharacterResponse: {
             /** Account */
@@ -33369,6 +35156,21 @@ export interface components {
             quantity: number;
             /** Type Id */
             type_id: number;
+        };
+        /** PlanProgress */
+        PlanProgress: {
+            /** Characters */
+            characters: components["schemas"]["PlanCharacterProgress"][];
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Plan Id */
+            plan_id: number;
+            /** Skill Count */
+            skill_count: number;
+            /** Total Skill Points */
+            total_skill_points: number;
         };
         /** PlanRequestSchema */
         PlanRequestSchema: {
@@ -34721,6 +36523,14 @@ export interface components {
             /** Templates */
             templates: components["schemas"]["ProjectTemplateRowResponse"][];
         };
+        /**
+         * ProtectionBody
+         * @description The protection level is the doctrine's type.
+         */
+        ProtectionBody: {
+            /** Type */
+            type: string;
+        };
         /** PublishableGroupSchema */
         PublishableGroupSchema: {
             /** Allow Alliance Posts */
@@ -34952,6 +36762,11 @@ export interface components {
             holders: number;
             /** Id */
             id: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Name */
             name: string;
             /** Previous Role */
@@ -35185,6 +37000,28 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        /** RecentCallSchema */
+        RecentCallSchema: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Error */
+            error: string;
+            /** Id */
+            id: number;
+            /** Ok */
+            ok: boolean;
+            /** Refused */
+            refused: boolean;
+            /** Tool */
+            tool: string;
+            /** Via */
+            via: string;
+        };
         /** RecentItemSchema */
         RecentItemSchema: {
             /** Count */
@@ -35390,6 +37227,55 @@ export interface components {
             refine_rate: number;
             /** Refine Rate Source */
             refine_rate_source: string;
+        };
+        /** RefitAdminResponse */
+        RefitAdminResponse: {
+            /** Description */
+            description: string;
+            /** Eft Format */
+            eft_format: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /**
+         * RefitInput
+         * @description A refit of the fitting. Its name is the EFT header's.
+         */
+        RefitInput: {
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /** Eft Format */
+            eft_format: string;
+        };
+        /** RefitProposalBody */
+        RefitProposalBody: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "delete";
+            /**
+             * Description
+             * @default
+             */
+            description?: string;
+            /**
+             * Eft Format
+             * @default
+             */
+            eft_format?: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Refit Id */
+            refit_id?: number | null;
         };
         /**
          * RefitResponse
@@ -35671,6 +37557,11 @@ export interface components {
             /** Id */
             id: number;
             /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
+            /**
              * Qualifying Skills
              * @default []
              */
@@ -35763,6 +37654,14 @@ export interface components {
             /** Name */
             name: string;
             timezone?: components["schemas"]["TimezoneTag"] | null;
+        };
+        /** RestoreBody */
+        RestoreBody: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
         };
         /**
          * RestrictedResponse
@@ -35901,6 +37800,23 @@ export interface components {
             campaign_id: number;
             /** Segment Key */
             segment_key: string;
+        };
+        /** RetireProposalBody */
+        RetireProposalBody: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** RetiredItemResponse */
+        RetiredItemResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Retired At */
+            retired_at: string | null;
         };
         /** ReviewOut */
         ReviewOut: {
@@ -36256,18 +38172,12 @@ export interface components {
              * @default 0
              */
             collateral_modifier?: number;
-            /**
-             * Days To Complete
-             * @default 3
-             */
-            days_to_complete?: number;
+            /** Days To Complete */
+            days_to_complete?: number | null;
             /** Destination Location Id */
             destination_location_id: number;
-            /**
-             * Expiration Days
-             * @default 3
-             */
-            expiration_days?: number;
+            /** Expiration Days */
+            expiration_days?: number | null;
             /**
              * Fixed Fee Millions
              * @default 0
@@ -37372,6 +39282,55 @@ export interface components {
             /** System */
             system: string;
         };
+        /** SkillOverrideInput */
+        SkillOverrideInput: {
+            /**
+             * Action
+             * @default set_level
+             * @enum {string}
+             */
+            action?: "set_level" | "exclude";
+            /**
+             * Level
+             * @default 0
+             */
+            level?: number;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Skill Id */
+            skill_id: number;
+            /**
+             * Tier
+             * @default core
+             * @enum {string}
+             */
+            tier?: "required" | "core" | "optimal";
+        };
+        /** SkillOverrideResponse */
+        SkillOverrideResponse: {
+            /** Action */
+            action: string;
+            /** Level */
+            level: number;
+            /** Note */
+            note: string;
+            /** Skill Id */
+            skill_id: number;
+            /** Skill Name */
+            skill_name: string;
+            /** Tier */
+            tier: string;
+        };
+        /** SkillOverridesBody */
+        SkillOverridesBody: {
+            /** Capability */
+            capability?: string | null;
+            /** Overrides */
+            overrides: components["schemas"]["SkillOverrideInput"][];
+        };
         /** SkillPlanSkill */
         SkillPlanSkill: {
             /**
@@ -37450,6 +39409,11 @@ export interface components {
         };
         /** SrpRequestListSchema */
         SrpRequestListSchema: {
+            /**
+             * Can Review Fleet
+             * @default false
+             */
+            can_review_fleet?: boolean;
             /** Items */
             items: components["schemas"]["SrpRequestResponse"][];
             /** Limit */
@@ -37466,6 +39430,11 @@ export interface components {
         SrpRequestResponse: {
             /** Amount */
             amount: number;
+            /**
+             * Can Deny
+             * @default false
+             */
+            can_deny?: boolean;
             category?: components["schemas"]["SrpCategory"] | null;
             /** Character Id */
             character_id: number;
@@ -37477,6 +39446,16 @@ export interface components {
             comments?: string | null;
             /** Corp Id */
             corp_id?: number | null;
+            /** Denial Reason */
+            denial_reason?: string | null;
+            /** Denial Reversed At */
+            denial_reversed_at?: string | null;
+            /** Denial Reversed By Name */
+            denial_reversed_by_name?: string | null;
+            /** Denied At */
+            denied_at?: string | null;
+            /** Denied By Name */
+            denied_by_name?: string | null;
             /** External Killmail Link */
             external_killmail_link: string;
             /** Fleet Id */
@@ -37618,6 +39597,23 @@ export interface components {
             used_today: number;
             /** Video Closed */
             video_closed: string;
+        };
+        /** StepDownIn */
+        StepDownIn: {
+            /** Region */
+            region?: string | null;
+            /** Successor User Id */
+            successor_user_id?: number | null;
+        };
+        /** StepDownOut */
+        StepDownOut: {
+            /** Nominated User Id */
+            nominated_user_id?: number | null;
+            /**
+             * Stepped Down
+             * @default true
+             */
+            stepped_down?: boolean;
         };
         /** StopInvitesResponse */
         StopInvitesResponse: {
@@ -38307,6 +40303,48 @@ export interface components {
             subscription: string;
             /** User Id */
             user_id?: number;
+        };
+        /** SubstitutionInput */
+        SubstitutionInput: {
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Preferred Module Id */
+            preferred_module_id: number;
+            /** Substitute Module Id */
+            substitute_module_id: number;
+        };
+        /** SubstitutionProposalBody */
+        SubstitutionProposalBody: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add" | "remove";
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+            /** Preferred Module Id */
+            preferred_module_id: number;
+            /** Substitute Module Id */
+            substitute_module_id: number;
+        };
+        /** SubstitutionResponse */
+        SubstitutionResponse: {
+            /** Notes */
+            notes: string;
+            /** Preferred Module Id */
+            preferred_module_id: number;
+            /** Preferred Module Name */
+            preferred_module_name: string;
+            /** Substitute Module Id */
+            substitute_module_id: number;
+            /** Substitute Module Name */
+            substitute_module_name: string;
         };
         /** SuggestedTargetLine */
         SuggestedTargetLine: {
@@ -39464,6 +41502,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Discord Channel Id */
+            discord_channel_id?: number | null;
+            /** Discord Guild Id */
+            discord_guild_id?: number | null;
             /** Name */
             name: string;
             /**
@@ -39905,6 +41947,11 @@ export interface components {
             code: string;
             /** Id */
             id: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked?: boolean;
             /** Name */
             name: string;
             /**
@@ -40303,6 +42350,11 @@ export interface components {
              * @default false
              */
             can_set_chief?: boolean;
+            /**
+             * Can Step Down
+             * @default false
+             */
+            can_step_down?: boolean;
             chief?: components["schemas"]["CharacterRefSchema"] | null;
             /**
              * Chief Is Interim
@@ -40315,6 +42367,10 @@ export interface components {
             description: string;
             /** Discord Channel Id */
             discord_channel_id?: number | null;
+            /** Discord Channel Text */
+            discord_channel_text?: string | null;
+            /** Discord Guild Text */
+            discord_guild_text?: string | null;
             /**
              * Group Count
              * @default 0
@@ -40340,6 +42396,30 @@ export interface components {
              * @default 0
              */
             total_member_count?: number;
+        };
+        /**
+         * TribeSettingsPatch
+         * @description A tribe's description and Discord channel or server; every field
+         *     optional. null clears a channel or server.
+         */
+        TribeSettingsPatch: {
+            /** Description */
+            description?: string | null;
+            /** Discord Channel Id */
+            discord_channel_id?: number | null;
+            /** Discord Guild Id */
+            discord_guild_id?: number | null;
+        };
+        /** TribeSettingsSchema */
+        TribeSettingsSchema: {
+            /** Description */
+            description: string;
+            /** Discord Channel Id */
+            discord_channel_id?: number | null;
+            /** Discord Guild Id */
+            discord_guild_id?: number | null;
+            /** Tribe Id */
+            tribe_id: number;
         };
         /** TypeRow */
         TypeRow: {
@@ -42168,6 +44248,77 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    agent_access_endpoints_get_assistants_get_assistants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssistantsSchema"];
+                };
+            };
+        };
+    };
+    agent_access_endpoints_delete_assistant_app_delete_assistant_app: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    agent_access_endpoints_get_assistant_calls_get_assistant_calls: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentCallSchema"][];
+                };
             };
         };
     };
@@ -47269,6 +49420,35 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_change_requests_get_my_proposals_get_my_proposals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_change_requests_post_review_change_request_post_review_change_request: {
         parameters: {
             query?: never;
@@ -47284,6 +49464,65 @@ export interface operations {
                 "application/json": components["schemas"]["ReviewRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_change_requests_post_withdraw_proposal_post_withdraw_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -48100,6 +50339,95 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_doctrines_post_admin_doctrine_post_admin_doctrine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctrineAdminBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_get_admin_retired_doctrines_get_admin_retired_doctrines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetiredItemResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_doctrines_get_market_locations_with_doctrines_get_market_locations_with_doctrines: {
         parameters: {
             query?: never;
@@ -48116,6 +50444,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DoctrineFittingResponse"][];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_post_doctrine_proposal_post_doctrine_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctrineProposalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -48151,6 +50539,246 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_doctrines_put_admin_doctrine_put_admin_doctrine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoctrineAdminBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_post_admin_doctrine_protection_post_admin_doctrine_protection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProtectionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_post_admin_doctrine_restore_post_admin_doctrine_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_post_admin_doctrine_retire_post_admin_doctrine_retire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_doctrines_post_doctrine_change_request_post_doctrine_change_request: {
         parameters: {
             query?: never;
@@ -48163,6 +50791,189 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["DoctrineChangeRequestBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryVersionResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_post_doctrine_history_restore_post_doctrine_history_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+                history_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_post_doctrine_retire_proposal_post_doctrine_retire_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireProposalBody"];
             };
         };
         responses: {
@@ -51565,6 +54376,155 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_eve_fittings_post_admin_fitting_post_admin_fitting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FittingAdminBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_admin_retired_fittings_get_admin_retired_fittings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetiredItemResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_fitting_proposal_post_fitting_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FittingProposalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_eve_fittings_get_fitting_get_fitting: {
         parameters: {
             query?: never;
@@ -51587,6 +54547,242 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_get_admin_fitting_get_admin_fitting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_put_admin_fitting_put_admin_fitting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FittingAdminBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_admin_fitting_restore_post_admin_fitting_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_admin_fitting_retire_post_admin_fitting_retire: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -51658,6 +54854,313 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryVersionResponse"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_fitting_history_restore_post_fitting_history_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+                history_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_fitting_refit_proposal_post_fitting_refit_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefitProposalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_fitting_retire_proposal_post_fitting_retire_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetireProposalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_put_fitting_skill_overrides_put_fitting_skill_overrides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillOverridesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingAdminResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_eve_fittings_get_fitting_skill_plan_get_fitting_skill_plan: {
         parameters: {
             query?: never;
@@ -51680,6 +55183,68 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_eve_fittings_post_fitting_substitution_proposal_post_fitting_substitution_proposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubstitutionProposalBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -54380,6 +57945,143 @@ export interface operations {
             };
         };
     };
+    fleets_endpoints_fleet_get_fleet_mails_get_fleet_mails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMailOverviewResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_mail_post_fleet_mail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFleetMailRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_mail_retry_post_fleet_mail_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                mail_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     fleets_endpoints_fleet_get_fleet_members_get_fleet_members: {
         parameters: {
             query?: never;
@@ -55966,6 +59668,39 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_get_manage_changelog_get_manage_changelog: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                target?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightChangeLogPage"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_discount_codes_get_manage_discount_codes: {
         parameters: {
             query?: never;
@@ -56356,6 +60091,53 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_manage_delete_manage_route_delete_manage_route: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                route_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_patch_manage_route_patch_manage_route: {
         parameters: {
             query?: never;
@@ -56509,6 +60291,68 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_get_manage_settings_get_manage_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightServiceSettings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_manage_patch_manage_settings_patch_manage_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FreightServiceSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreightServiceSettings"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -58126,6 +61970,254 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_manage_get_location_candidates_get_location_candidates: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLocationResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_manage_get_delivery_locations_get_delivery_locations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLocationResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_manage_post_delivery_location_post_delivery_location: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageLocationAdd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLocationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_manage_patch_delivery_location_patch_delivery_location: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageLocationPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageLocationResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_manage_get_pricing_get_pricing: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageProductList"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_manage_patch_pricing_patch_pricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageProductPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageProductResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     industry_endpoints_orders_get_orders_get_orders: {
         parameters: {
             query?: never;
@@ -58646,6 +62738,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderBreakdownResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_orders_post_order_cancel_post_order_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -61360,6 +65503,200 @@ export interface operations {
             };
         };
     };
+    learning_endpoints_skill_plans_get_doctrine_skill_plans_get_doctrine_skill_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_put_doctrine_skill_plans_put_doctrine_skill_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageDoctrineSkillPlansRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_get_fitting_skill_plan_get_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_put_fitting_skill_plan_put_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageFittingSkillPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     learning_manage_list_guides: {
         parameters: {
             query?: never;
@@ -61638,6 +65975,41 @@ export interface operations {
             };
         };
     };
+    learning_endpoints_skill_plans_post_skillset_import_preview_post_skillset_import_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageSkillImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillImportPreview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     learning_manage_search_skills: {
         parameters: {
             query?: {
@@ -61702,6 +66074,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_delete_skillset_delete_skillset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillsetSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_post_skillset_link_post_skillset_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageSkillPlanLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_delete_skillset_link_delete_skillset_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillset_id: number;
+                link_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"];
                 };
             };
             /** @description Forbidden */
@@ -63434,6 +67955,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonaRecommendationSchema"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_get_doctrine_get_doctrine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineSkillPlans"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_endpoints_skill_plans_get_fitting_get_fitting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingFlyStatus"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -71604,6 +76187,7 @@ export interface operations {
             query?: {
                 q?: string;
                 tribe_group_id?: number | null;
+                tribe_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -71982,6 +76566,40 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_get_config_log_get_config_log: {
+        parameters: {
+            query?: {
+                tribe_id?: number | null;
+                group_id?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigLogSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_tribes_get_current_tribes_get_current_tribes: {
         parameters: {
             query?: never;
@@ -72216,6 +76834,99 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_patch_group_about_patch_group_about: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupAboutPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupAboutSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_get_group_config_get_group_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupConfigSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -72595,6 +77306,68 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_put_group_grant_put_group_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantSchema"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_ranks_patch_membership_rank_patch_membership_rank: {
         parameters: {
             query?: never;
@@ -72957,6 +77730,51 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_put_rank_lock_put_rank_lock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                rank_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_requirements_get_group_requirements_get_group_requirements: {
         parameters: {
             query?: never;
@@ -73150,6 +77968,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TribeGroupRequirementsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_put_requirement_lock_put_requirement_lock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                requirement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_patch_group_rules_patch_group_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRulesPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupRulesSchema"];
                 };
             };
             /** @description Bad Request */
@@ -73722,6 +78638,68 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_configuration_post_tribe_step_down_post_tribe_step_down: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepDownIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDownOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_tribe_discord_get_tribe_discord_get_tribe_discord: {
         parameters: {
             query?: never;
@@ -74210,6 +79188,69 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_post_group_step_down_post_group_step_down: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepDownIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepDownOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -75206,6 +80247,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TribeSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TribeSettingsSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

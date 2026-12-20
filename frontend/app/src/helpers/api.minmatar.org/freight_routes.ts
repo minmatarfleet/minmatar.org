@@ -1,6 +1,7 @@
 import type {
     FreightAddSystemsResult,
     FreightBlockedStationType,
+    FreightChangeLogPage,
     FreightDiscountCode,
     FreightDiscountCodeCreate,
     FreightDiscountCodeDetail,
@@ -14,6 +15,8 @@ import type {
     FreightRouteCreate,
     FreightRoutePatch,
     FreightServiceCorporation,
+    FreightServiceSettings,
+    FreightServiceSettingsPatch,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 import type { FreightRouteQuote } from '@dtypes/api.minmatar.org'
@@ -42,6 +45,35 @@ export async function patch_freight_route(access_token: string, route_id: number
         token: access_token,
         body: payload,
     })
+}
+
+/**
+ * Remove a route made in error. Only a retired route nobody used: the API
+ * answers 409 with the reason otherwise, which `api_request` throws.
+ */
+export async function delete_freight_route(access_token: string, route_id: number) {
+    return await api_request<null>(`${API_ENDPOINT}/${route_id}`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
+/** The service settings (corporation, new-route defaults, disclaimer), or null without access. */
+export async function get_freight_service_settings(access_token: string) {
+    return await api_request<FreightServiceSettings>(`${MANAGE_ENDPOINT}/settings`, { token: access_token, allow: [403] })
+}
+
+export async function patch_freight_service_settings(access_token: string, payload: FreightServiceSettingsPatch) {
+    return await api_request<FreightServiceSettings>(`${MANAGE_ENDPOINT}/settings`, {
+        method: 'PATCH',
+        token: access_token,
+        body: payload,
+    })
+}
+
+/** Who changed which route or setting, newest first, or null without access. */
+export async function get_freight_change_log(access_token: string, offset: number = 0, limit: number = 50) {
+    return await api_request<FreightChangeLogPage>(`${MANAGE_ENDPOINT}/changelog?${query_string({ offset: String(offset), limit: String(limit) })}`, { token: access_token, allow: [403] })
 }
 
 /** What the sample haul costs with these (unsaved) pricing values, and whether the XL fee is dead. */

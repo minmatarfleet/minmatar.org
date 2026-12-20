@@ -79,6 +79,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'srp.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.view_evefleetshipreimbursement'),
     'srp.resolve': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.add_evefleetshipreimbursement'),
     'srp.programs.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.change_shipreimbursementprogram'),
+    'fittings.admin': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('fittings.change_evefitting'),
     'srp.process': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.change_evefleetshipreimbursement'),
     'srp.process#strict': (_is_superuser, user_permissions) => user_permissions.includes('srp.change_evefleetshipreimbursement'),
     'structures.timers.view': (is_superuser, user_permissions) => !(!is_superuser && !user_permissions.includes('structures.view_evestructuretimer')),
@@ -140,6 +141,10 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.contracts.view_all': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
+    // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
+    'fleets.mail': (is_superuser) => is_superuser,
+    'agent.mcp.use': (is_superuser) => is_superuser,
+    'tribes.configure': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('tribes.change_tribegroup'),
     'esi_health.manage': (is_superuser) => is_superuser,
     'site.debug_pages': (is_superuser) => is_superuser,
     'characters.lookup': (is_superuser) => is_superuser,

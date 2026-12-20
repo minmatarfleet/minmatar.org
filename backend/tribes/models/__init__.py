@@ -28,6 +28,7 @@ from tribes.models.tribe_external_guild import (
 from tribes.models.tribe_group_corporation_follow import (
     TribeGroupCorporationFollow,
 )
+from tribes.models.tribe_config_change import TribeConfigChange
 
 __all__ = [
     "Tribe",
@@ -47,4 +48,5 @@ __all__ = [
     "TribeGroupInvitation",
     "TribeChiefVolunteer",
     "TribeGroupCorporationFollow",
+    "TribeConfigChange",
 ]

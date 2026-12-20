@@ -6,6 +6,7 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 
 from eveonline.models import EveLocation
+from eveuniverse.models import EveType
 
 from fittings.models import (
     DOCTRINE_TYPE_CAPITAL,
@@ -53,6 +54,10 @@ CHANGE_KIND_LABELS = {
     "refit_create": "Create refit",
     "refit_update": "Update refit",
     "refit_delete": "Delete refit",
+    "substitution_add": "Add module substitution",
+    "substitution_remove": "Remove module substitution",
+    "doctrine_create": "Create doctrine",
+    "doctrine_retire": "Retire doctrine",
 }
 
 _DIFF_PANEL_STYLE = (
@@ -528,6 +533,24 @@ def format_fitting_change_request_html(
             header + "<p style='margin:0;color:#c33;font-weight:600;'>"
             f"This request deletes fitting “{escape(fitting_name)}”."
             "</p>"
+        )
+
+    if kind in {"substitution_add", "substitution_remove"}:
+        names = dict(
+            EveType.objects.filter(
+                pk__in=[
+                    payload.get("preferred_module_id"),
+                    payload.get("substitute_module_id"),
+                ]
+            ).values_list("pk", "name")
+        )
+        return mark_safe(
+            header
+            + "<p style='margin:0;font-weight:600;'>"
+            + escape(names.get(payload.get("preferred_module_id"), "?"))
+            + " &rarr; "
+            + escape(names.get(payload.get("substitute_module_id"), "?"))
+            + "</p>"
         )
 
     if kind == "fitting_create":

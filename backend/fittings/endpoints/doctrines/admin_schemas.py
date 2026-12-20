@@ -1,0 +1,30 @@
+"""Request schemas for doctrine administration and proposals."""
+
+from pydantic import BaseModel, Field
+
+from fittings.endpoints.change_requests.schemas import (
+    DoctrineCompositionRequest,
+)
+from fittings.helpers.fitting_specs import (
+    MAX_DESCRIPTION_LENGTH,
+    MAX_NAME_LENGTH,
+    MAX_NOTE_LENGTH,
+)
+
+
+class DoctrineAdminBody(BaseModel):
+    name: str = Field(max_length=MAX_NAME_LENGTH)
+    type: str = Field(max_length=32)
+    description: str = Field(default="", max_length=MAX_DESCRIPTION_LENGTH)
+    composition: DoctrineCompositionRequest = DoctrineCompositionRequest()
+
+
+class DoctrineProposalBody(DoctrineAdminBody):
+    note: str = Field(default="", max_length=MAX_NOTE_LENGTH)
+    preview: bool = False
+
+
+class ProtectionBody(BaseModel):
+    """The protection level is the doctrine's type."""
+
+    type: str = Field(max_length=32)

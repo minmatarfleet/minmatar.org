@@ -9,13 +9,15 @@ import type {
     TribeGroupPublishingPatch,
 } from '@dtypes/api.minmatar.org'
 
-export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild'
+export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
+
+const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
 
 export const PUBLISHING_KINDS: PublishingKind[] = ['post', 'fleet', 'event']
 export const PUBLISHING_POLICIES: PublishingPolicy[] = ['chiefs', 'chosen', 'members']
 
 export function parse_settings_section(value: string | null | undefined): TribeGroupSettingsSection | null {
-    return value === 'discord' || value === 'publishing' || value === 'requirements' || value === 'ranks' || value === 'external_guild' ? value : null
+    return SETTINGS_SECTIONS.find((section) => section === value) ?? null
 }
 
 interface FormValues {
@@ -73,12 +75,11 @@ export const ROUNDUP_HOURS = Array.from({ length: 24 }, (_, hour) => ({
  */
 export function publishing_settings_patch(form: FormValues): TribeGroupPublishingPatch {
     const patch: TribeGroupPublishingPatch = {
-        allow_alliance_posts: form.get('allow_alliance_posts') === 'on',
-        allow_open_fleets: form.get('allow_open_fleets') === 'on',
-        fleets_enabled: form.get('fleets_enabled') === 'on',
-        events_enabled: form.get('events_enabled') === 'on',
         track_mining_by_default: form.get('track_mining_by_default') === 'on',
     }
+    // The fleets, events, open fleets and alliance posts switches are a
+    // superuser's (tribes.configure, the Rules section): this form never
+    // sends them, so a chief can't flip one by leaving it out.
     for (const kind of PUBLISHING_KINDS) {
         const chosen = policy(form.get(`${kind}_policy`))
         patch[`${kind}_policy`] = chosen

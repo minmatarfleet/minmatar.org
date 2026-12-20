@@ -23,6 +23,8 @@ interface Props {
     /** The partial, with tribe_id and group_id. */
     partial_url:        string;
     status?:            { kind: 'success' | 'error', message: string } | null;
+    /** tribes.configure: may change a rank a superuser locked. */
+    can_configure?:     boolean;
     [propName: string]: any;
 }
 
@@ -30,6 +32,7 @@ const {
     data,
     partial_url,
     status = null,
+    can_configure = false,
     ...attributes
 } = Astro.props
 
@@ -71,16 +74,18 @@ const htmx = (params: Record<string, string>) => ({
                     // A rank with a Discord role is removed by the People Team
                     // only (it takes the role off its holders).
                     const role_locked = rank.discord_role !== null && !data.can_link_roles
+                    // A superuser locked it: chiefs read it, they can't change it.
+                    const held = rank.locked && !can_configure
                     return (
                     <form class="[ tribe-ranks__row ]" {...htmx({ op: 'save', rank: String(rank.id) })}>
                         <FlexInline gap="var(--space-s)" class="[ tribe-ranks__line ]">
                             <div class="[ tribe-ranks__name ]">
                                 <label for={`rank-name-${rank.id}`}>{t('tribes.ranks_edit.name')}</label>
-                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required />
+                                <Input id={`rank-name-${rank.id}`} name="name" value={rank.name} maxlength="128" required readonly={held} />
                             </div>
                             <div class="[ tribe-ranks__order ]">
                                 <label for={`rank-order-${rank.id}`}>{t('tribes.ranks_edit.order')}</label>
-                                <Input id={`rank-order-${rank.id}`} name="sort_order" type="number" min="0" value={rank.sort_order} />
+                                <Input id={`rank-order-${rank.id}`} name="sort_order" type="number" min="0" value={rank.sort_order} readonly={held} />
                             </div>
                             {data.can_link_roles && rank.discord_role === null && (
                                 <>
@@ -101,7 +106,8 @@ const htmx = (params: Record<string, string>) => ({
                                     )}
                                 </>
                             )}
-                            <Button type="submit" size="sm" color="transparent" narrow={true}>{t('tribes.ranks_edit.save')}</Button>
+                            {held && <small class="[ text-muted ]">{t('tribes.locked')}</small>}
+                            {!held && <Button type="submit" size="sm" color="transparent" narrow={true}>{t('tribes.ranks_edit.save')}</Button>}
                             {data.can_link_roles && rank.discord_role !== null && <Button
                                 type="button"
                                 size="sm"
@@ -119,7 +125,7 @@ const htmx = (params: Record<string, string>) => ({
                             >
                                 {t('tribes.ranks_edit.unlink')}
                             </Button>}
-                            {!role_locked && <Button
+                            {!role_locked && !held && <Button
                                 type="button"
                                 size="sm"
                                 color="transparent"

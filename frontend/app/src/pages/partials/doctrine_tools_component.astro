@@ -1,0 +1,207 @@
+---
+// no-error-refetch: a mutation partial that shows the API error inline
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import { get_gates, can } from '@helpers/gates'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
+
+const gates = await get_gates(Astro)
+const is_admin = can_admin_fittings(gates)
+const is_proposer = await can_edit_doctrines(gates)
+// Readiness owns skill plans: linking one to the doctrine needs skillsets.manage.
+const can_link_plans = can(gates, 'skillsets.manage')
+
+if (!is_admin && !is_proposer)
+    return HTTP_403_Forbidden()
+
+import type { Doctrine, HistoryVersion, DoctrineChangePreview } from '@dtypes/api.minmatar.org'
+import * as api from '@helpers/api.minmatar.org/fitting_admin'
+import { get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
+import type { LearningManageSkillPlanLink, LearningManageSkillset } from '@dtypes/api.minmatar.org'
+import {
+    get_manage_doctrine_skill_plans,
+    get_manage_skillsets,
+    set_manage_doctrine_skill_plans,
+} from '@helpers/api.minmatar.org/learning_manage'
+import { doctrine_types } from '@dtypes/layout_components'
+
+const doctrine_id = parseInt(Astro.url.searchParams.get('doctrine_id') ?? '0')
+const intent = Astro.url.searchParams.get('intent') ?? ''
+const PARTIAL_URL = translatePath(`/partials/doctrine_tools_component/?doctrine_id=${doctrine_id}`)
+const token = auth_token as string
+
+let flash:string | false = false
+let error_message:string | false = false
+let preview:DoctrineChangePreview | null = null
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const text = (key:string) => String(form.get(key) ?? '')
+
+    try {
+        if (intent === 'restore') {
+            preview = await api.restore_version(token, 'doctrines', doctrine_id, parseInt(text('history_id')))
+            flash = preview.applied ? t('doctrine_changes.restored') : t('doctrine_changes.restore_filed')
+        } else if (intent === 'propose_retire' && is_proposer) {
+            await api.propose_retire(token, 'doctrines', doctrine_id, text('note'))
+            flash = t('doctrine_changes.proposal_filed')
+        } else if (intent === 'skill_plans' && can_link_plans) {
+            const plan_id = (key:string) => parseInt(text(key)) || null
+            await set_manage_doctrine_skill_plans(token, doctrine_id, {
+                required_plan_id: plan_id('required_plan_id'),
+                recommended_plan_id: plan_id('recommended_plan_id'),
+            })
+            flash = t('skillplans.doctrine_saved')
+        } else if (intent === 'protection' && is_admin) {
+            await api.set_protection(token, doctrine_id, text('type'))
+            flash = t('doctrine_changes.saved')
+        } else if ((intent === 'retire' || intent === 'restore_doctrine') && is_admin) {
+            await (intent === 'retire' ? api.retire_item : api.restore_item)(token, 'doctrines', doctrine_id)
+            return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
+        }
+    } catch (error) {
+        error_message = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
+    }
+}
+
+let doctrine:Doctrine | null = null
+let history:HistoryVersion[] = []
+let load_error:Error | false = false
+let plan_links:LearningManageSkillPlanLink[] = []
+let plans:LearningManageSkillset[] = []
+const linked_plan = (kind:string) => plan_links.find((link) => link.kind === kind)?.plan_id
+// A retired plan stays pickable only where it is already linked.
+const plan_options = (kind:string) => plans.filter((plan) => plan.active || plan.id === linked_plan(kind))
+
+try {
+    doctrine = await get_doctrine_by_id(doctrine_id)
+    history = await api.get_history(token, 'doctrines', doctrine_id)
+    if (can_link_plans) {
+        ;[plan_links, plans] = await Promise.all([
+            get_manage_doctrine_skill_plans(token, doctrine_id),
+            get_manage_skillsets(token),
+        ])
+    }
+} catch (error) {
+    load_error = error as Error
+}
+
+import ChangeDiff from '@components/blocks/ChangeDiff.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+{load_error || !doctrine ?
+    <ErrorRefetch args={{ partial: PARTIAL_URL, error: load_error || new Error(t('doctrine_changes.action_failed')), delay: 0, target: '#doctrine-tools' }} />
+    :
+    <Flexblock gap="var(--space-m)">
+        {error_message && <p role="alert">⚠️ {error_message}</p>}
+        {flash && <p role="status">✅ {flash}</p>}
+        {preview?.request && <ChangeDiff diffs={preview.diffs} />}
+
+        {is_admin &&
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h2>{t('doctrine_changes.admin_title')}</h2>
+                    <form hx-post={`${PARTIAL_URL}&intent=protection`} hx-target="#doctrine-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                        <FlexInline gap="var(--space-xs)">
+                            <Select name="type" aria-label={t('doctrine_changes.protection_level')}>
+                                {doctrine_types.map((type) =>
+                                    <option value={type} selected={type === String(doctrine?.type)}>{t(type)}</option>
+                                )}
+                            </Select>
+                            <Button type="submit">{t('doctrine_changes.set_protection')}</Button>
+                        </FlexInline>
+                    </form>
+                    {doctrine.retired ?
+                        <form hx-post={`${PARTIAL_URL}&intent=restore_doctrine`}>
+                            <Button type="submit">{t('doctrine_changes.restore_now')}</Button>
+                        </form>
+                        :
+                        <form
+                            hx-post={`${PARTIAL_URL}&intent=retire`}
+                            {...destructive_confirm_attributes({ action_label: t('doctrine_changes.retire_now'), target: doctrine.name, consequence: t('doctrine_changes.retire_consequence') })}
+                        >
+                            <Button type="submit" variant="danger">{t('doctrine_changes.retire_now')}</Button>
+                        </form>
+                    }
+                </Flexblock>
+            </ComponentBlock>
+        }
+
+        {can_link_plans &&
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h2>{t('skillplans.doctrine_title')}</h2>
+                    <form hx-post={`${PARTIAL_URL}&intent=skill_plans`} hx-target="#doctrine-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                        <Flexblock gap="var(--space-xs)">
+                            {(['required', 'recommended'] as const).map((kind) => (
+                                <label>
+                                    <span>{t(`skillplans.doctrine_${kind}`)}</span>
+                                    <Select name={`${kind}_plan_id`}>
+                                        <option value="">{t('skillplans.doctrine_none')}</option>
+                                        {plan_options(kind).map((plan) =>
+                                            <option value={String(plan.id)} selected={plan.id === linked_plan(kind)}>
+                                                {plan.name}{plan.active ? '' : ` (${t('skillplans.retired')})`}
+                                            </option>
+                                        )}
+                                    </Select>
+                                </label>
+                            ))}
+                            <FlexInline gap="var(--space-xs)">
+                                <Button type="submit">{t('skillplans.doctrine_save')}</Button>
+                            </FlexInline>
+                        </Flexblock>
+                    </form>
+                </Flexblock>
+            </ComponentBlock>
+        }
+
+        {is_proposer && !doctrine.retired &&
+            <form hx-post={`${PARTIAL_URL}&intent=propose_retire`} hx-target="#doctrine-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                <FlexInline gap="var(--space-xs)">
+                    <Input type="text" name="note" maxlength="1000" placeholder={t('doctrine_changes.retire_note')} aria-label={t('doctrine_changes.retire_note')} />
+                    <Button type="submit">{t('doctrine_changes.propose_retire')}</Button>
+                </FlexInline>
+            </form>
+        }
+
+        <ComponentBlock>
+            <Flexblock gap="var(--space-s)">
+                <h2>{t('doctrine_changes.history')}</h2>
+                {history.length === 0 ?
+                    <EmptyState title={t('doctrine_changes.history_empty')} />
+                    :
+                    history.map((version) =>
+                        <Flexblock gap="var(--space-2xs)">
+                            <FlexInline justification="space-between">
+                                <strong>{version.created_at.slice(0, 16).replace('T', ' ')}</strong>
+                                <form hx-post={`${PARTIAL_URL}&intent=restore`} hx-target="#doctrine-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                                    <input type="hidden" name="history_id" value={version.id} />
+                                    <Button type="submit" size="sm">{t('doctrine_changes.restore_version')}</Button>
+                                </form>
+                            </FlexInline>
+                            <ChangeDiff diffs={version.diffs} />
+                        </Flexblock>
+                    )
+                }
+            </Flexblock>
+        </ComponentBlock>
+    </Flexblock>
+}

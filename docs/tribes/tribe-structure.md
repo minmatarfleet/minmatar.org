@@ -54,6 +54,7 @@ shows the controls. Each opens a dialog (`TribeStructureButton`) that posts to
 `/partials/tribe_structure_component`, which sends the pilot to the changed
 page, or shows the API's reason inside the dialog.
 
+- **Tribes admin** (`/alliance/tribes/admin/`, gate `tribes.configure`, linked from the tribes index): every tribe and its groups, **New tribe** and **New group**, a tribe's description, Discord server and channel, and the latest configuration changes ([group-settings.md](group-settings.md#superuser-configuration)).
 - Tasks › Settings › **Tribes** (`/tasks/settings/tribes/`): **New tribe**, and links to the archived tribes. The public catalog (`/alliance/tribes/`) has no controls.
 - A tribe page: **Rename**, **New group** and **Archive** (or **Restore** on an
   archived tribe, tagged Archived), plus links to its archived groups.

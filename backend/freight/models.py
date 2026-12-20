@@ -1,13 +1,41 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Subquery, Value
+from django.db.models.functions import Coalesce
 
+from app.cache import cache_delete, cache_get, cache_set
 from eveonline.models import EveCorporationContract, EveLocation
 
+# The fallback: the corporation id lives in ``FreightSettings`` and this is
+# what it defaults to, and what is used until that row exists.
 FREIGHT_CORPORATION_ID = 98705678
+FREIGHT_CORPORATION_CACHE_KEY = "freight:corporation_id"
+FREIGHT_CORPORATION_CACHE_SECONDS = 300
 FREIGHT_CONTRACT_TYPE = "courier"
 # The tribe group that hauls freight contracts; its settings switch the
 # freight Discord posts on (tribes.TribeGroup.freight_*).
 FREIGHT_TRIBE_GROUP_CODE = "supply.freighters"
+
+
+def freight_corporation_id() -> int:
+    """The corporation that freight courier contracts are assigned to.
+
+    Read from ``FreightSettings`` (cached; saving the row clears the cache),
+    falling back to ``FREIGHT_CORPORATION_ID`` when there is none.
+    """
+    cached = cache_get(FREIGHT_CORPORATION_CACHE_KEY)
+    if cached is not None:
+        return cached
+    value = (
+        FreightSettings.objects.order_by("pk")
+        .values_list("corporation_id", flat=True)
+        .first()
+    )
+    value = FREIGHT_CORPORATION_ID if value is None else int(value)
+    cache_set(
+        FREIGHT_CORPORATION_CACHE_KEY, value, FREIGHT_CORPORATION_CACHE_SECONDS
+    )
+    return value
 
 
 def _visible_freight_records(
@@ -57,7 +85,15 @@ class FreightContractManager(
             .get_queryset()
             .filter(
                 type=FREIGHT_CONTRACT_TYPE,
-                assignee_id=FREIGHT_CORPORATION_ID,
+                # One query, so a manager never costs an extra round trip.
+                assignee_id=Coalesce(
+                    Subquery(
+                        FreightSettings.objects.order_by("pk").values(
+                            "corporation_id"
+                        )[:1]
+                    ),
+                    Value(FREIGHT_CORPORATION_ID),
+                ),
             )
         )
 
@@ -417,6 +453,117 @@ class FreightPricingSettings(models.Model):
         if row is None:
             row = cls.objects.create()
         return row
+
+
+class FreightSettings(models.Model):
+    """The one row of freight service settings. Freighter chiefs edit it.
+
+    Read it with :meth:`load`. The corporation id is what freight courier
+    contracts are assigned to (``freight_corporation_id``); the defaults
+    pre-fill a new route; the disclaimer shows under the quote calculator.
+    """
+
+    DISCLAIMER_MAX_LENGTH = 1000
+
+    corporation_id = models.BigIntegerField(
+        default=FREIGHT_CORPORATION_ID,
+        help_text="The corporation freight courier contracts go to.",
+    )
+    default_max_m3 = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Max volume a new route starts with. Empty: no limit.",
+    )
+    default_max_collateral = models.BigIntegerField(
+        null=True,
+        blank=True,
+        help_text="Max collateral a new route starts with. Empty: no limit.",
+    )
+    default_expiration_days = models.PositiveSmallIntegerField(
+        default=3,
+        help_text="Days a new route's contract can be accepted.",
+    )
+    default_days_to_complete = models.PositiveSmallIntegerField(
+        default=3,
+        help_text="Days a new route's contract has to be delivered.",
+    )
+    quote_disclaimer = models.TextField(
+        max_length=DISCLAIMER_MAX_LENGTH,
+        blank=True,
+        default="",
+        help_text="Shown under the quote calculator.",
+    )
+    updated_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "freight settings"
+        verbose_name_plural = "freight settings"
+
+    def __str__(self):
+        return "Freight settings"
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        cache_delete(FREIGHT_CORPORATION_CACHE_KEY)
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        cache_delete(FREIGHT_CORPORATION_CACHE_KEY)
+        return result
+
+    @classmethod
+    def load(cls) -> "FreightSettings":
+        row = cls.objects.order_by("pk").first()
+        if row is None:
+            row = cls.objects.create()
+        return row
+
+
+class FreightChangeLog(models.Model):
+    """Who changed a route or the settings, when, and what it was before.
+
+    One row per changed field (``old_value``/``new_value`` are text), or one
+    row for a route added or removed (``field`` blank).
+    """
+
+    class Target(models.TextChoices):
+        ROUTE = "route", "Route"
+        SETTINGS = "settings", "Settings"
+
+    class Action(models.TextChoices):
+        CREATED = "created", "Created"
+        CHANGED = "changed", "Changed"
+        DELETED = "deleted", "Deleted"
+
+    user = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    target = models.CharField(max_length=16, choices=Target.choices)
+    # The route id at the time; the route may be gone, so no foreign key.
+    target_id = models.BigIntegerField(null=True, blank=True)
+    target_label = models.CharField(max_length=255, blank=True, default="")
+    action = models.CharField(max_length=16, choices=Action.choices)
+    field = models.CharField(max_length=64, blank=True, default="")
+    old_value = models.TextField(blank=True, default="")
+    new_value = models.TextField(blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.target} {self.action} {self.field}".strip()
 
 
 class FreightSystem(models.Model):

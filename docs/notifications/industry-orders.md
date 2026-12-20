@@ -11,6 +11,7 @@ Copy tone: short, plain English, one next step. Written for busy pilots — no j
 | `industry.order.created` | Broadcast | Last-30-day participants ∪ topic subscribers ∪ active tribe-group members (excludes creator) | Order created / tribe groups assigned | "New Build Order BTC" |
 | `industry.order.assignment` | Action-ack | Assigning user | Self-assign | "You're on the order!" |
 | `industry.order.job` | External-event | Assignee | Matched active manufacturing/reaction job | "We've detected an order blueprint cooking!" |
+| `industry.order.cancelled` | Action | Order owner and every claimer (not the manager who cancelled) | An order manager cancels the order (`POST /api/industry/orders/{id}/cancel`, reason 10-500 chars) | "Order BTC was cancelled" |
 
 ## Audience: new orders
 
@@ -51,3 +52,11 @@ On first upsert of an `EveCharacterIndustryJob` during any industry job sync pat
 Matching prefers the job's own character over alts, then the most recent claim.
 
 Idempotency: `industry.order.job:{job_id}` so re-syncs do not re-notify.
+
+## Cancelled orders
+
+Holders of `industry.order.manage` cancel any order with a required reason. The order is deleted the way the owner's
+own delete does it, an `IndustryManageAudit` row records who cancelled and why (plus the order's items and who was
+told), and the owner and claimers get `industry.order.cancelled`. It defaults to the website channel only; Discord and
+Eve mail are opt-in per pilot. Delivery locations and catalog strategy edits on `/industry/orders/manage/` write the
+same audit table.

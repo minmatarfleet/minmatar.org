@@ -8,6 +8,9 @@
  * part=editor&id=      the route editor for the page's modal (GET, ?direction=both|<id>)
  * part=save&id=        saves the editor (POST): the editor again, the list out of band
  * part=preview&id=     the editor's checkout preview for the unsaved boxes (POST)
+ * part=delete&id=      removes a route made in error (POST): only a retired route
+ *                      nobody used. Answers with the list out of band and closes the
+ *                      editor, or shows the reason in the editor
  * part=add_form        the Add route dialog's form (GET), loaded when it opens
  * part=add_preview     the Add route dialog's preview (POST)
  *
@@ -19,10 +22,12 @@ import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { FreightManageRoute, FreightPricingSettings, FreightRouteQuote } from '@dtypes/api.minmatar.org'
+import type { FreightManageRoute, FreightPricingSettings, FreightRouteQuote, FreightServiceSettings } from '@dtypes/api.minmatar.org'
 import type { FreightRouteView } from '@helpers/market_settings'
 import {
     add_freight_route,
+    delete_freight_route,
+    get_freight_service_settings,
     get_freight_manage_routes,
     get_freight_pricing,
     patch_freight_route,
@@ -38,6 +43,7 @@ import {
 } from '@helpers/market_settings'
 import { query_string } from '@helpers/string'
 
+import StylessButton from '@components/blocks/StylessButton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import ViewChips from '@components/blocks/manage/ViewChips.astro'
@@ -95,15 +101,19 @@ let saved = false
 let error: string | undefined
 let routes: FreightManageRoute[] = []
 let pricing: FreightPricingSettings | null = null
+let defaults: FreightServiceSettings | null = null
+let removed = false
 let fetching_error: Error | false = false
 
 const load = async () => {
-    const [data, settings] = await Promise.all([
+    const [data, settings, service] = await Promise.all([
         get_freight_manage_routes(auth_token),
         get_freight_pricing(auth_token),
+        get_freight_service_settings(auth_token),
     ])
     routes = data?.routes ?? []
     pricing = settings
+    defaults = service
     return data !== null
 }
 
@@ -143,6 +153,15 @@ if (is_post && fetching_error === false) {
             await load()
         } else if (part === 'switch' && id) {
             await patch_freight_route(auth_token, id, { active: form_flag(form, 'active') })
+            await load()
+        } else if (part === 'delete' && id) {
+            try {
+                await delete_freight_route(auth_token, id)
+                removed = true
+            } catch (caught) {
+                // The reason (still live, or used by contracts) shows in the editor.
+                error = error_text(caught, failed)
+            }
             await load()
         } else if (part === 'save' && id) {
             const read = read_freight_pricing(form)
@@ -206,7 +225,7 @@ const direction: 'both' | number = editing && editing.lane.same && (direction_pa
     ? 'both'
     : (editing?.route.route_id ?? 0)
 // After a switch or a save, the list and its chips follow out of band.
-const list_oob = is_post && (part === 'switch' || saved)
+const list_oob = is_post && (part === 'switch' || saved || removed)
 const oob = list_oob ? { 'hx-swap-oob': 'true' } : {}
 ---
 
@@ -227,15 +246,34 @@ const oob = list_oob ? { 'hx-swap-oob': 'true' } : {}
         />
     )
     : fetching_error !== false
-    ? <ErrorRefetch args={{ partial: partial_url({ part: part === 'save' ? 'editor' : part, id: String(id) }), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') }} />
-    : (part === 'editor' || part === 'save') && !editing
+    ? <ErrorRefetch args={{ partial: partial_url({ part: part === 'save' || part === 'delete' ? 'editor' : part, id: String(id) }), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') }} />
+    : part === 'delete' && removed
+    ? (
+        <Fragment>
+            {/* The editor's modal closes: this stands in for the form it replaced. */}
+            <div id="freight-route-editor" x-data x-init="$nextTick(() => $refs.close?.click())">
+                <StylessButton type="button" hidden modal-action="cancel" x-ref="close" aria-label={t('cancel')} />
+            </div>
+            <ViewChips {...chips} {...oob}>
+                <div class="[ manage-toolbar ]">
+                    <ManageSearch id="freight-routes-search" value={q} label={t('manage.freight.search')} />
+                </div>
+            </ViewChips>
+            <div id="freight-routes-list" class="[ manage-list ]" aria-live="polite" {...oob}>
+                {shown.length === 0 && off_routes.length === 0
+                    ? <EmptyState title={routes.length === 0 ? t('freight.routes.empty') : t('manage.freight.none_in_view')} />
+                    : <FreightRouteLanes lanes={shown} off_routes={off_routes} />}
+            </div>
+        </Fragment>
+    )
+    : (part === 'editor' || part === 'save' || part === 'delete') && !editing
     ? <EmptyState title={t('manage.freight.not_found')} />
     : (
         <Fragment>
-            {(part === 'editor' || part === 'save') && editing &&
+            {(part === 'editor' || part === 'save' || part === 'delete') && editing &&
                 <FreightRouteEditor lane={editing.lane} route={editing.route} direction={direction} pricing={pricing} saved={saved} error={error} />
             }
-            {part === 'add_form' && <FreightAddRouteForm lanes={lanes} pricing={pricing} />}
+            {part === 'add_form' && <FreightAddRouteForm lanes={lanes} pricing={pricing} defaults={defaults} />}
             {list_oob
                 ? (
                     <Fragment>

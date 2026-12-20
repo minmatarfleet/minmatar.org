@@ -25,6 +25,7 @@ from notifications.audiences import topic_subscribers, union_audiences
 from notifications.service import notify_user, notify_users
 from notifications.types.industry import (
     ORDER_ASSIGNMENT,
+    ORDER_CANCELLED,
     ORDER_CREATED,
     ORDER_JOB,
 )
@@ -323,3 +324,42 @@ def emit_order_jobs_for_created_job_ids(created_job_ids: list[int]) -> int:
                 job.job_id,
             )
     return emitted
+
+
+def order_cancel_audience(order: IndustryOrder) -> set[int]:
+    """The order's owner and every pilot who claimed a line on it."""
+    character_pks = set(
+        IndustryOrderItemAssignment.objects.filter(
+            order_item__order=order
+        ).values_list("character_id", flat=True)
+    )
+    if order.character_id:
+        character_pks.add(order.character_id)
+    return set(
+        EveCharacter.objects.filter(pk__in=character_pks)
+        .exclude(user_id__isnull=True)
+        .values_list("user_id", flat=True)
+    )
+
+
+def emit_order_cancelled(
+    *,
+    order_id: int,
+    public_short_code: str,
+    user_ids: set[int],
+    reason: str,
+    cancelled_by: str,
+):
+    """Tell the owner and claimers. Discord and mail stay opt-in."""
+    users = User.objects.filter(id__in=user_ids)
+    return notify_users(
+        users,
+        ORDER_CANCELLED.key,
+        {
+            "order_id": order_id,
+            "public_short_code": public_short_code,
+            "reason": reason,
+            "cancelled_by": cancelled_by,
+        },
+        idempotency_key=f"industry.order.cancelled:{order_id}",
+    )

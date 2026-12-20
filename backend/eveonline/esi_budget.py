@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 GROUP_LIMITS = {
     "char-notification": 15,
     "char-killmail": 30,
+    # Sending mail (fleets.helpers.fleet_mail): 600 tokens per character.
+    "char-social": 600,
     "killmail": 3600,
     "factional-warfare": 150,
     "fleet": 1800,

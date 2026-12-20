@@ -1,0 +1,261 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FleetMailOverview, FleetMailRequest, FleetMail } from '@helpers/api.minmatar.org/fleets'
+
+/**
+ * The FC's Mail tab: mail the fleet's pilots from one of their own
+ * characters, and see how each mail is going. Rendered by
+ * `partials/fleet_mail_component`; its forms post back to that partial.
+ * A mail's batches are sent in the background, so while any is waiting the
+ * block refreshes itself.
+ */
+interface Props {
+    fleet_id:       number;
+    /** Null when the viewer may not mail this fleet. */
+    overview:       FleetMailOverview | null;
+    partial_url:    string;
+    /** Where each sender without the mail scope signs in again, by character id. */
+    add_scope_urls: Record<number, string>;
+    notice?:        string | false;
+    send_error?:    string | false;
+    /** What the FC typed, kept when the send was refused. */
+    draft?:         Partial<FleetMailRequest>;
+}
+
+const {
+    fleet_id,
+    overview,
+    partial_url,
+    add_scope_urls,
+    notice = false,
+    send_error = false,
+    draft = {},
+} = Astro.props
+
+const senders = overview?.senders ?? []
+const ready_senders = senders.filter(sender => sender.can_send)
+const blocked_senders = senders.filter(sender => !sender.can_send)
+const mails = overview?.mails ?? []
+const waiting = mails.some(mail => (mail.counts.queued ?? 0) + (mail.counts.retrying ?? 0) > 0)
+
+const count_of = (mail:FleetMail, status:string) => mail.counts[status] ?? 0
+const total_of = (mail:FleetMail) => mail.batches.length
+
+const progress = (mail:FleetMail) => {
+    const sent = count_of(mail, 'sent')
+    const waiting_count = count_of(mail, 'queued') + count_of(mail, 'retrying')
+    const failed = count_of(mail, 'failed')
+    const text = failed > 0 ? 'fleets.mail.progress_failed' : waiting_count > 0 && count_of(mail, 'retrying') > 0 ? 'fleets.mail.progress_retrying' : 'fleets.mail.progress'
+    return t(text)
+        .replace('{sent}', sent.toString())
+        .replace('{total}', total_of(mail).toString())
+        .replace('{waiting}', waiting_count.toString())
+        .replace('{failed}', failed.toString())
+}
+
+// EVE time, as the rest of the fleet pages print it.
+const eve_time = (iso:string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} EVE`
+
+const chosen_recipients = draft.recipients ?? 'all'
+const chosen_sender = draft.sender_character_id ?? ready_senders[0]?.character_id ?? 0
+const chosen_role = draft.role ?? Object.keys(overview?.role_counts ?? {})[0] ?? ''
+// Alpine rebuilds the confirm dialog's text from what the FC picked, so it names who gets the mail.
+const confirm_state = JSON.stringify({
+    recipients: chosen_recipients,
+    role: chosen_role,
+    sender: chosen_sender,
+    counts: overview?.recipient_counts ?? {},
+    roles: overview?.role_counts ?? {},
+    names: Object.fromEntries(ready_senders.map(sender => [sender.character_id, sender.character_name])),
+    title: t('fleets.mail.confirm_title'),
+    text: t('fleets.mail.confirm_text'),
+    accept: t('fleets.mail.send'),
+    cancel: t('cancel'),
+})
+
+import { HTMX_CONFIRM_HANDLER } from '@helpers/confirm_dialog'
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import Switch from '@components/blocks/Switch.astro'
+import Tag from '@components/blocks/Tag.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Wrapper from '@components/compositions/Wrapper.astro'
+---
+
+<div
+    id="fleet-mail"
+    {...(waiting ? { 'hx-get': partial_url, 'hx-trigger': 'every 15s', 'hx-swap': 'outerHTML' } : {})}
+>
+    <Wrapper padding_block='0' padding_inline='0' max_width='var(--max-col-width)'>
+        <Flexblock gap="var(--space-m)">
+            {!overview ?
+                <EmptyState title={t('fleets.mail.forbidden')} />
+                :
+                <>
+                    <FlexInline justification="space-between">
+                        <h3>{t('fleets.mail.title')}</h3>
+                        <small class="[ text-muted ]">
+                            {t('fleets.mail.left').replace('{left}', overview.mails_left.toString()).replace('{max}', overview.max_mails.toString())}
+                        </small>
+                    </FlexInline>
+
+                    {notice && <p role="status">{notice}</p>}
+                    {send_error && <p role="alert" class="[ fleet-mail__error ]">{send_error}</p>}
+
+                    {blocked_senders.length > 0 &&
+                        <Flexblock gap="var(--space-2xs)">
+                            {ready_senders.length === 0 && <p>{t('fleets.mail.no_sender')}</p>}
+                            {blocked_senders.map(sender =>
+                                <FlexInline justification="space-between">
+                                    <small>{t('fleets.mail.add_scope_hint').replace('{name}', sender.character_name)}</small>
+                                    <Button href={add_scope_urls[sender.character_id]} size="sm">
+                                        {t('fleets.mail.add_scope')}
+                                    </Button>
+                                </FlexInline>
+                            )}
+                        </Flexblock>
+                    }
+
+                    {overview.mails_left === 0 ?
+                        <p>{t('fleets.mail.none_left').replace('{max}', overview.max_mails.toString())}</p>
+                        : ready_senders.length > 0 &&
+                        <form
+                            hx-post={partial_url}
+                            hx-target="#fleet-mail"
+                            hx-swap="outerHTML"
+                            hx-disabled-elt="find button[type=submit]"
+                            x-data={`{
+                                ...${confirm_state},
+                                get count() { return this.recipients === 'role' ? (this.roles[this.role] ?? 0) : (this.counts[this.recipients] ?? 0) },
+                                get confirm() {
+                                    return JSON.stringify({
+                                        title: this.title,
+                                        content: this.text.replace('{count}', this.count).replace('{sender}', String(this.names[this.sender] ?? '').replace(/[<>&]/g, '')),
+                                        accept_label: this.accept,
+                                        cancel_label: this.cancel,
+                                    })
+                                },
+                            }`}
+                            x-bind:data-confirm="confirm"
+                            {...{ 'x-on:htmx:confirm': HTMX_CONFIRM_HANDLER }}
+                        >
+                            <ComponentBlock>
+                                <Flexblock gap="var(--space-s)">
+                                    <Flexblock gap="var(--space-3xs)">
+                                        <label for="fleet-mail-sender"><b>{t('fleets.mail.sender')}</b></label>
+                                        <Select id="fleet-mail-sender" name="sender_character_id" x-model="sender" required>
+                                            {ready_senders.map(sender =>
+                                                <option value={sender.character_id} selected={sender.character_id === draft.sender_character_id}>
+                                                    {sender.character_name}
+                                                </option>
+                                            )}
+                                        </Select>
+                                    </Flexblock>
+
+                                    <Flexblock gap="var(--space-3xs)">
+                                        <label for="fleet-mail-to"><b>{t('fleets.mail.to')}</b></label>
+                                        <Select id="fleet-mail-to" name="recipients" x-model="recipients">
+                                            <option value="all">{t('fleets.mail.to_all').replace('{count}', (overview.recipient_counts.all ?? 0).toString())}</option>
+                                            <option value="signed_up">{t('fleets.mail.to_signed_up').replace('{count}', (overview.recipient_counts.signed_up ?? 0).toString())}</option>
+                                            <option value="missed">{t('fleets.mail.to_missed').replace('{count}', (overview.recipient_counts.missed ?? 0).toString())}</option>
+                                            <option value="role">{t('fleets.mail.to_role')}</option>
+                                        </Select>
+                                    </Flexblock>
+
+                                    <Flexblock gap="var(--space-3xs)" x-show="recipients === 'role'" x-cloak>
+                                        <label for="fleet-mail-role"><b>{t('fleets.mail.role')}</b></label>
+                                        <Select id="fleet-mail-role" name="role" x-model="role" x-bind:disabled="recipients !== 'role'">
+                                            {Object.entries(overview.role_counts).map(([role, count]) =>
+                                                <option value={role} selected={role === draft.role}>
+                                                    {t('fleets.mail.role_option').replace('{role}', t(t_key('fleets.mail.role.', role))).replace('{count}', count.toString())}
+                                                </option>
+                                            )}
+                                        </Select>
+                                    </Flexblock>
+
+                                    <Flexblock gap="var(--space-3xs)">
+                                        <label for="fleet-mail-subject"><b>{t('fleets.mail.subject')}</b></label>
+                                        <Input
+                                            id="fleet-mail-subject"
+                                            name="subject"
+                                            required
+                                            maxlength={overview.max_subject_length}
+                                            value={draft.subject ?? ''}
+                                        />
+                                    </Flexblock>
+
+                                    <Flexblock gap="var(--space-3xs)">
+                                        <label for="fleet-mail-body"><b>{t('fleets.mail.body')}</b></label>
+                                        <Textarea
+                                            id="fleet-mail-body"
+                                            name="body"
+                                            rows="8"
+                                            required
+                                            maxlength={overview.max_body_length}
+                                        >{draft.body ?? ''}</Textarea>
+                                    </Flexblock>
+
+                                    <Switch name="include_details" value="1" checked={Boolean(draft.include_details)} label={t('fleets.mail.details')} />
+
+                                    <FlexInline justification="flex-end">
+                                        <Button type="submit" variant="primary" x-bind:disabled="count === 0">{t('fleets.mail.send')}</Button>
+                                    </FlexInline>
+                                </Flexblock>
+                            </ComponentBlock>
+                        </form>
+                    }
+
+                    <Flexblock gap="var(--space-xs)">
+                        <h4>{t('fleets.mail.sent_title')}</h4>
+                        {mails.length === 0 ?
+                            <EmptyState title={t('fleets.mail.empty')} />
+                            :
+                            mails.map(mail =>
+                                <ComponentBlock>
+                                    <Flexblock gap="var(--space-2xs)">
+                                        <FlexInline justification="space-between">
+                                            <b>{mail.subject}</b>
+                                            <Tag
+                                                text={progress(mail)}
+                                                color={count_of(mail, 'failed') > 0 ? 'fleet-red' : count_of(mail, 'queued') + count_of(mail, 'retrying') > 0 ? 'fleet-yellow' : 'green'}
+                                            />
+                                        </FlexInline>
+                                        <small class="[ text-muted ]">{mail.sender_character_name} · {eve_time(mail.created_at)}</small>
+
+                                        {mail.refused.length > 0 &&
+                                            <details>
+                                                <summary>{t('fleets.mail.refused').replace('{count}', mail.refused.length.toString())}</summary>
+                                                <small>{mail.refused.map(pilot => pilot.character_name).join(', ')}</small>
+                                            </details>
+                                        }
+
+                                        {mail.can_retry &&
+                                            <form hx-post={partial_url} hx-target="#fleet-mail" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+                                                <input type="hidden" name="action" value="retry" />
+                                                <input type="hidden" name="mail_id" value={mail.id} />
+                                                <Button type="submit" size="sm" color="transparent">{t('fleets.mail.retry')}</Button>
+                                            </form>
+                                        }
+                                    </Flexblock>
+                                </ComponentBlock>
+                            )
+                        }
+                    </Flexblock>
+                </>
+            }
+        </Flexblock>
+    </Wrapper>
+</div>
+
+<style lang="scss">
+    .fleet-mail__error {
+        color: var(--fleet-red);
+    }
+</style>

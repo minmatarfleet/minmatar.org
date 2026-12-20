@@ -489,6 +489,15 @@ SCOPE_PILOT = "pilot"
 SCOPE_ADMIN = "admin"
 
 
+DEFAULT_REDIRECT_URIS = "\n".join(
+    (
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+        "https://chatgpt.com/connector_platform_oauth_redirect",
+    )
+)
+
+
 class AgentPilotSettings(models.Model):
     """Kill switches and limits for pilot sign-in. A single row (pk=1)."""
 
@@ -518,6 +527,25 @@ class AgentPilotSettings(models.Model):
             "Refused tool calls within 10 minutes that revoke the grant."
         ),
     )
+    allowed_redirect_uris = models.TextField(
+        default=DEFAULT_REDIRECT_URIS,
+        blank=True,
+        help_text=(
+            "Callback URLs AI apps may sign in through, one per line, "
+            "matched exactly (no wildcards). Each must be https. "
+            "ChatGPT's connector callback with a per-connector id "
+            "(https://chatgpt.com/connector/oauth/<id>) must be added here "
+            "by hand, copied from the app's connector page. Anything not "
+            "listed is refused."
+        ),
+    )
+    allow_loopback_redirects = models.BooleanField(
+        default=True,
+        help_text=(
+            "Allow http callbacks on the pilot's own machine (localhost, "
+            "127.0.0.1, [::1]): Claude Code and Gemini CLI use them."
+        ),
+    )
 
     class Meta:
         verbose_name = "Agent pilot sign-in settings"
@@ -530,6 +558,47 @@ class AgentPilotSettings(models.Model):
     def get(cls) -> "AgentPilotSettings":
         row, _ = cls.objects.get_or_create(pk=1)
         return row
+
+    @property
+    def redirect_uri_list(self) -> list[str]:
+        return [
+            line.strip()
+            for line in (self.allowed_redirect_uris or "").splitlines()
+            if line.strip()
+        ]
+
+    def clean(self):
+        # pylint: disable-next=import-outside-toplevel
+        from django.core.exceptions import ValidationError
+
+        problems = []
+        for uri in self.redirect_uri_list:
+            problem = redirect_uri_problem(uri)
+            if problem:
+                problems.append(f"{uri[:80]}: {problem}")
+        if problems:
+            raise ValidationError({"allowed_redirect_uris": problems})
+
+
+def redirect_uri_problem(uri: str) -> str:
+    """Why this can't be an allowlisted callback, or "" when it can."""
+    # pylint: disable-next=import-outside-toplevel
+    from urllib.parse import urlsplit
+
+    if len(uri) > 500:
+        return "longer than 500 characters"
+    try:
+        parts = urlsplit(uri)
+        parts.port  # pylint: disable=pointless-statement
+    except ValueError:
+        return "not a valid URL"
+    if parts.scheme != "https" or not parts.hostname:
+        return "must be an https URL"
+    if "@" in parts.netloc or parts.query or parts.fragment:
+        return "no user, query or fragment allowed"
+    if "*" in uri or any(c.isspace() for c in uri):
+        return "no wildcards or spaces"
+    return ""
 
 
 class AgentOAuthClient(models.Model):

@@ -83,17 +83,33 @@ class ManageSkillLine(Schema):
     level: int
 
 
+class ManageSkillPlanLink(Schema):
+    id: int
+    plan_id: int
+    plan_name: str
+    kind: str
+    doctrine_id: int | None = None
+    doctrine_name: str = ""
+    fitting_id: int | None = None
+    fitting_name: str = ""
+
+
 class ManageSkillsetSchema(Schema):
     id: int
     name: str
     total_skill_points: int
     skills: list[ManageSkillLine]
+    # False once retired: hidden from pilots, can't be newly linked.
+    active: bool = True
+    links: list[ManageSkillPlanLink] = []
 
 
 class ManageSkillsetRequest(Schema):
     name: str
     skills: list[ManageSkillLine]
     total_skill_points: int | None = None
+    # None leaves it as it is; false retires the plan, true restores it.
+    active: bool | None = None
 
 
 class ManageSkillSearchResult(Schema):

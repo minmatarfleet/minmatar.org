@@ -86,6 +86,19 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="fleets.delete_evefleet",
         staff_permission="fleets.delete_evefleet",
     ),
+    # FC mail: the fleet's FC mails its pilots from their own character
+    # (docs/fleets/fc-mail.md). The feature opens the page; the endpoints
+    # still check that the user is this fleet's FC or its group's manager.
+    "fleets.mail": FeatureDefinition(
+        code="fleets.mail",
+        label="Mail fleet pilots",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "Mail the pilots of a fleet you command, in game, from your "
+            "own character."
+        ),
+        default_affiliation_names=_aff("Alliance"),
+    ),
     "srp.view": FeatureDefinition(
         code="srp.view",
         label="View SRP",
@@ -116,6 +129,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         description="Approve, deny, and manage SRP reimbursements.",
         legacy_permission="srp.change_evefleetshipreimbursement",
         staff_permission="srp.change_evefleetshipreimbursement",
+    ),
+    "srp.fleet_deny": FeatureDefinition(
+        code="srp.fleet_deny",
+        label="Deny SRP on your fleets",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See the SRP requests filed against fleets you created and "
+            "reject pending ones with a reason. Never approve."
+        ),
+        default_affiliation_names=_aff("Alliance"),
     ),
     "srp.programs.manage": FeatureDefinition(
         code="srp.programs.manage",
@@ -290,7 +313,9 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.TRIBE_CHIEF,
         description=(
             "Edit any industry order's deadline, location, contract "
-            "recipient, campaign and fulfilled state on the order page."
+            "recipient, campaign and fulfilled state on the order page, "
+            "cancel any order with a reason, and maintain delivery "
+            "locations and catalog sourcing."
         ),
         legacy_permission="industry.change_industryorder",
         default_tribe_group_codes=_tribe_codes(*_INDUSTRY_TRIBE_CODES),
@@ -430,7 +455,8 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         label="Sign in to the agent MCP",
         scope=FeatureScope.AFFILIATION,
         description=(
-            "Connect an AI assistant (Claude) to the pilot's account. What it "
+            "Connect an AI assistant (Claude, ChatGPT, Gemini) to the pilot's "
+            "account. What it "
             "can do is still each tool's own check "
             "(docs/auth/agent-pilot-sign-in.md)."
         ),
@@ -514,6 +540,19 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         default_auth_group_names=_aff("People Team"),
         legacy_permission="tribes.change_tribe",
     ),
+    "tribes.configure": FeatureDefinition(
+        code="tribes.configure",
+        label="Configure tribes and groups",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Change a group's join rules and feature switches, lock its "
+            "requirements and ranks, bind its Discord server, and read the "
+            "configuration log. Granting a group pilot features stays with "
+            "superusers."
+        ),
+        legacy_permission="tribes.change_tribegroup",
+        staff_permission="tribes.change_tribegroup",
+    ),
     "corporations.affiliation.manage": FeatureDefinition(
         code="corporations.affiliation.manage",
         label="Set corporation affiliations",
@@ -538,6 +577,18 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.TRIBE_MEMBERSHIP,
         description="Propose doctrine and fitting changes.",
         default_tribe_group_codes=_tribe_codes("pulse.readiness"),
+    ),
+    "fittings.admin": FeatureDefinition(
+        code="fittings.admin",
+        label="Administer fittings and doctrines",
+        scope=FeatureScope.STAFF,
+        description=(
+            "Create, edit, retire and restore fittings and doctrines on the "
+            "site without review, set a doctrine's protection level and "
+            "edit fitting skill overrides."
+        ),
+        staff_permission="fittings.change_evefitting",
+        legacy_permission="fittings.change_evefitting",
     ),
     "surveys.manage": FeatureDefinition(
         code="surveys.manage",
@@ -784,9 +835,12 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         code="skillsets.manage",
         label="Author skillsets",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
-        description="Create and edit skillsets on the Learning page.",
+        description=(
+            "Create, edit, import, retire and delete skill plans, and link "
+            "them to doctrines and fittings (Readiness owns skill plans)."
+        ),
         legacy_permission="eveonline.change_eveskillset",
-        default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
+        default_tribe_group_codes=_tribe_codes("pulse.readiness"),
     ),
     "creators.moderate": FeatureDefinition(
         code="creators.moderate",

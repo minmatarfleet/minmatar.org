@@ -1,0 +1,134 @@
+---
+// The Account tab's "AI assistants" section: how to connect Claude, ChatGPT or Gemini
+// (the MCP URL), the member's own connected apps (OAuth sign-ins) with Disconnect, and the
+// recent calls their assistants made.
+// GET renders it all. POST acts on the member's own rows only (the backend answers 404
+// for anyone else's): ?action=disconnect_app&id=.
+// no-error-refetch: a failed read says so in place; every action re-renders this partial.
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
+import {
+    disconnect_assistant_app,
+    get_assistant_calls,
+    get_assistants,
+} from '@helpers/api.minmatar.org/assistants'
+import { get_gates, can } from '@helpers/gates'
+import type { Assistants, AssistantCall } from '@dtypes/api.minmatar.org'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'agent.mcp.use')) return HTTP_403_Forbidden()
+// Actions come only from this partial's own htmx buttons.
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath('/partials/assistants_component/')
+const ROOT_ID = 'assistants'
+
+let action_error: string | null = null
+
+if (Astro.request.method === 'POST') {
+    const action = Astro.url.searchParams.get('action')
+    const id = parseInt(Astro.url.searchParams.get('id') ?? '')
+    try {
+        if (action === 'disconnect_app' && Number.isInteger(id)) {
+            if (!await disconnect_assistant_app(auth_token, id)) action_error = t('assistants.action_failed')
+        }
+    } catch (error) {
+        console.log(error)
+        action_error = t('assistants.action_failed')
+    }
+}
+
+let assistants: Assistants | null = null
+let calls: AssistantCall[] = []
+try {
+    assistants = await get_assistants(auth_token)
+    calls = (await get_assistant_calls(auth_token, 10)) ?? []
+} catch (error) {
+    console.log(error)
+}
+
+const when = (iso: string | null) => iso ? iso.slice(0, 16).replace('T', ' ') + ' UTC' : t('assistants.never')
+
+import Button from '@components/blocks/Button.astro'
+import ButtonConfirm from '@components/blocks/ButtonConfirm.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+---
+
+<div id={ROOT_ID}>
+    {assistants === null ?
+        <p role="alert">{t('assistants.unavailable')}</p>
+        :
+        <Flexblock gap="var(--space-l)">
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h3>{t('assistants.setup_title')}</h3>
+                    <p>{t('assistants.setup_intro')}</p>
+                    <SettingRow title={t('assistants.mcp_url')} description={t('assistants.mcp_url_hint')}>
+                        <ClipboardButton id="copy-mcp-url">{assistants.mcp_url}</ClipboardButton>
+                    </SettingRow>
+                    <ol>
+                        <li><strong>Claude</strong>: {t('assistants.step_claude')}</li>
+                        <li><strong>ChatGPT</strong>: {t('assistants.step_chatgpt')}</li>
+                        <li><strong>Gemini</strong>: {t('assistants.step_gemini')}</li>
+                    </ol>
+                    {!assistants.enabled && <small role="status">{t('assistants.switched_off')}</small>}
+                </Flexblock>
+            </ComponentBlock>
+
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h3>{t('assistants.apps_title')}</h3>
+                    {action_error && <p role="alert">{action_error}</p>}
+                    {assistants.apps.length === 0 ?
+                        <EmptyState title={t('assistants.apps_empty')} />
+                        :
+                        assistants.apps.map(app =>
+                            <SettingRow
+                                title={app.name}
+                                description={`${app.host} · ${t('assistants.connected')} ${when(app.created_at)} · ${t('assistants.last_used')} ${when(app.last_used_at)}${app.is_admin ? ` · ${t('assistants.admin_tools')}` : ''}`}
+                            >
+                                <ButtonConfirm label={t('assistants.disconnect')} size="sm">
+                                    <Button
+                                        size="sm"
+                                        color="fleet-red"
+                                        hx-post={`${PARTIAL_URL}?action=disconnect_app&id=${app.id}`}
+                                        hx-target={`#${ROOT_ID}`}
+                                        hx-swap="outerHTML"
+                                    >
+                                        {t('assistants.disconnect_confirm')}
+                                    </Button>
+                                </ButtonConfirm>
+                            </SettingRow>
+                        )
+                    }
+                </Flexblock>
+            </ComponentBlock>
+
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h3>{t('assistants.calls_title')}</h3>
+                    {calls.length === 0 ?
+                        <EmptyState title={t('assistants.calls_empty')} />
+                        :
+                        calls.map(call =>
+                            <SettingRow
+                                title={call.tool}
+                                description={`${call.via} · ${when(call.created_at)}`}
+                            >
+                                <small>{call.refused ? t('assistants.call_refused') : call.ok ? t('assistants.call_ok') : t('assistants.call_error')}</small>
+                            </SettingRow>
+                        )
+                    }
+                </Flexblock>
+            </ComponentBlock>
+        </Flexblock>
+    }
+</div>

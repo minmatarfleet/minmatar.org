@@ -787,3 +787,36 @@ def poll_fleet_mining():
     if queued:
         logger.info("Queued %s mining reading(s)", queued)
     return queued
+
+
+# FC mail to fleet members (docs/fleets/fc-mail.md). One task per batch of at
+# most 50 recipients; batches are spaced apart by their countdown. A refusal
+# that may pass (ESI rate limit, 5xx, mail spam) retries with a backoff, at
+# most FLEET_MAIL_MAX_RETRIES times: the batch row counts the real attempts,
+# the task's own limit only leaves room for waiting out a held bucket.
+@app.task(bind=True, max_retries=30, exclusive=120)
+def send_fleet_mail_batch(self, batch_id: int):
+    """Send one batch of an FC's fleet mail."""
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.fleet_mail import BATCH_SPACING_SECONDS, send_batch
+    from fleets.models import EveFleetMailBatch
+
+    batch = (
+        EveFleetMailBatch.objects.select_related("mail")
+        .filter(id=batch_id)
+        .exclude(status=EveFleetMailBatch.STATUS_SENT)
+        .first()
+    )
+    if batch is None or batch.status == EveFleetMailBatch.STATUS_FAILED:
+        return None
+    reason, wait, extra = send_batch(batch)
+    # A CSPA split re-queues this very batch next to its new sibling. This
+    # run still holds the exclusive lock for the batch id, so no requeue may
+    # start at countdown 0: the first one waits a full spacing, the rest follow.
+    for index, other in enumerate(extra):
+        send_fleet_mail_batch.apply_async(
+            args=[other.id], countdown=(index + 1) * BATCH_SPACING_SECONDS
+        )
+    if wait:
+        raise self.retry(countdown=wait)
+    return reason

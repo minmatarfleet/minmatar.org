@@ -27,7 +27,7 @@ from freight.helpers.permissions import (
     can_view_reward_check,
 )
 from freight.helpers.reward_check import checks_for, verdict
-from freight.models import FREIGHT_CORPORATION_ID, FreightContract
+from freight.models import freight_corporation_id, FreightContract
 
 router = Router(tags=["Freight"])
 
@@ -67,7 +67,7 @@ def _build_contract_response(
 
     completed_by_id = None
     completed_by_character_name = None
-    if c.acceptor_id == FREIGHT_CORPORATION_ID:
+    if c.acceptor_id == freight_corporation_id():
         # Corp-accepted: no character portrait; name only for servicing column.
         completed_by_character_name = (
             freight_corp_name or FREIGHT_CORP_FALLBACK_NAME
@@ -136,7 +136,7 @@ def prepare_contract_responses(contracts, user=None):
             location_ids.add(int(c.end_location_id))
         if c.issuer_id:
             character_ids.add(c.issuer_id)
-        if c.acceptor_id == FREIGHT_CORPORATION_ID:
+        if c.acceptor_id == freight_corporation_id():
             has_freight_corp_acceptor = True
         elif c.acceptor_id:
             character_ids.add(c.acceptor_id)

@@ -12,7 +12,7 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!user) return login_redirect(Astro)
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates, can, can_custom } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
 const can_view_fleets = can(gates, 'fleets.view')
@@ -30,7 +30,7 @@ if (isNaN(fleet_id))
     return HTTP_404_Not_Found()
 
 import type { FleetUI, FleetCombatLog } from '@dtypes/layout_components'
-import type { EveCharacterProfile, FleetMetrics, FleetCommanderMetrics, RestrictedResponse, TribeGroup } from '@dtypes/api.minmatar.org'
+import type { EveCharacterProfile, FleetMetrics, FleetCommanderMetrics, RestrictedResponse, TribeGroup, SRP } from '@dtypes/api.minmatar.org'
 import { fetch_fleet_access } from '@helpers/fetching/fleets'
 import { get_tribe_group } from '@helpers/api.minmatar.org/tribes'
 import { get_user_character } from '@helpers/fetching/characters'
@@ -48,6 +48,7 @@ import {
     type FleetCompositionEntry,
 } from '@helpers/api.minmatar.org/fleets'
 import { settled_value } from '@helpers/settled'
+import { get_fleet_srp_review } from '@helpers/api.minmatar.org/srp'
 
 let fetch_fleets_error: Error | false = false
 let fleet:FleetUI | null = null
@@ -148,6 +149,19 @@ if (fleet?.tracking) {
         } catch (error) {
             console.log(`Skipping SRP losses: ${error.message}`)
         }
+    }
+}
+
+// Every SRP request on the fleet, only when the backend says the viewer reviews
+// it (its creator with srp.fleet_deny, or an SRP processor). Others get nothing.
+let srp_review:SRP[] | null = null
+// srp.fleet_deny is new, so the legacy check has nothing to allow.
+if (fleet && !restricted && (await can_custom(gates, 'srp.fleet_deny', () => false) || can(gates, 'srp.process'))) {
+    try {
+        const review = await get_fleet_srp_review(auth_token as string, fleet_id)
+        if (review.can_review_fleet) srp_review = review.items
+    } catch (error) {
+        console.log(`Skipping SRP review: ${error.message}`)
     }
 }
 
@@ -266,6 +280,7 @@ const breadcrumbs = [
                 fleet_commander_metrics={fleet_commander_metrics}  
                 fleet_kills={fleet_kills}
                 srp_losses={srp_losses}
+                srp_review={srp_review}
                 fights={fights}
                 participants={participants}
                 composition={composition}

@@ -19,6 +19,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `fleets.view_alliance` | `affiliation` | — | Alliance (no `on_leave` deny, and alumni keep it too). Militia and Associate pilots see only their groups' fleets, forwarded fleets and their campaigns' fleets |
 | `fleets.create` | `affiliation` | `fleets.add_evefleet` | Alliance |
 | `fleets.delete` | `staff` | `fleets.delete_evefleet` | staff permission |
+| `fleets.mail` | `affiliation` | — | Alliance (only the fleet's creator, its group's managers or a superuser may send; asks for the executor scope on the sending character; see `docs/fleets/fc-mail.md`) |
 
 ## SRP
 
@@ -29,6 +30,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `battlereports.manage` | `staff` | — | staff permission `battlereports.change_battlereport` (any battle report, not only your own) |
 | `srp.resolve` | `staff` | `srp.add_evefleetshipreimbursement` | staff permission |
 | `srp.process` | `staff` | `srp.change_evefleetshipreimbursement` | staff permission |
+| `srp.fleet_deny` | `affiliation` | — | Alliance (an FC sees SRP on fleets they **created** and may only reject pending requests, with a reason; the fleet check is in `srp/endpoints/requests/helpers.py`) |
 | `srp.programs.manage` | `staff` | `srp.change_shipreimbursementprogram` | staff permission (edit SRP amounts, recalculate outstanding) |
 
 ## Structures and moons
@@ -62,7 +64,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | Code | Scope | Legacy permission | Default wiring |
 |------|-------|-------------------|----------------|
 | `industry.order.submit` | `tribe_chief` | — | Supply tribe groups (`supply.production`, `supply.mining`, `supply.planetary-interaction`) |
-| `industry.order.manage` | `tribe_chief` | `industry.change_industryorder` | Supply tribe groups (same as `industry.order.submit`); edit order deadline, location, contract recipient, campaign and fulfilled state |
+| `industry.order.manage` | `tribe_chief` | `industry.change_industryorder` | Supply tribe groups (same as `industry.order.submit`); edit order deadline, location, contract recipient, campaign and fulfilled state; cancel any order with a reason; maintain delivery locations and catalog strategy |
 | `industry.order.submit.produced` | `tribe_membership` | — | Supply Market tribe group (`supply.market`); orders limited to produced catalog items |
 | `industry.loyalty.trade` | `affiliation` | — | Alliance, Militia, Associate (post LP sell orders on the buyback board) |
 | `industry.loyalty.manage` | `tribe_membership` | — | LP buyback tribe group (`supply.loyalty-points`): post buy orders, claim and settle |
@@ -70,7 +72,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `market.manage` | `tribe_membership` | `eveonline.change_evelocation` | Market tribe group (`supply.market`): hubs and stocking expectations |
 | `market.fitting_buy_orders.create` | `affiliation` | — | Alliance, Associate (create a fitting buy order; everyone else gets 403 and no Create order button) |
 | `buyback.manage` | `tribe_membership` | `buyback.change_evebuybacksettings` | Mining tribe group (`supply.mining`): buyback rates, location, accepted items |
-| `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief manage freight standard routes, freeform pricing, add-ons (Express, the alliance logistics list), collateral and the PushX / Black Frog comparison prices, the supported systems, kickout station models, and visibility. Only Fleet Commanders (`pulse.fleet-commanders`) can mark a haul Urgent; alliance logistics is for the CEOs of listed corporations. See `docs/freight/pricing.md`. |
+| `freight.manage` | `tribe_chief` | `freight.change_evefreightroute` | Freighters tribe group (`supply.freighters`). Every timezone chief of the group and that tribe's chief manage freight standard routes, freeform pricing, add-ons (Express, the alliance logistics list), collateral and the PushX / Black Frog comparison prices, the supported systems, kickout station models, visibility, the service settings (freight corporation, new-route defaults, quote disclaimer), removing a route made in error and reading the change log. Only Fleet Commanders (`pulse.fleet-commanders`) can mark a haul Urgent; alliance logistics is for the CEOs of listed corporations. See `docs/freight/pricing.md`. |
 | `freight.contracts.view_all` | `tribe_membership` | — | Freighters tribe group (`supply.freighters`): see every open contract on `/market/freight/contracts/` and the note on taking them from the top. Everyone else sees only the contracts their own characters issued; visitors see none. `freight.manage` holders and superusers also see every contract. |
 
 In Freight Routes, managers can enable **Shadow contracts** for one direction. The calculator and contract listings show those routes and contracts to signed-in Alliance members and site superusers. A shadow toggle applies to every route and existing contract with the same origin and destination. Retire a shadow route to stop new quotes and keep its contract history private. The public homepage excludes shadow contracts from its freight count and volume.
@@ -115,8 +117,9 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `characters.delete_staff` | `staff` | `eveonline.delete_evecharacter` | staff permission |
 | `fittings.doctrine.approve` | `tribe_chief` | — | Readiness tribe group (`pulse.readiness`) chiefs; the tier approve permissions still grant it in the API |
 | `fittings.doctrine.propose` | `tribe_membership` | — | Readiness tribe group (`pulse.readiness`); the tier change permissions still grant it in the API |
+| `fittings.admin` | `staff` | `fittings.change_evefitting` | staff permission (superusers too): create, edit, retire and restore fittings and doctrines on the site without review |
 | `tech.ops` | `auth_group` | — | Technology Team auth group (no `on_leave` deny) |
-| `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
+| `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP from Claude, ChatGPT or Gemini, plan industry jobs; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
 | `agent.mcp.admin` | `auth_group` | — | none: superusers only, and `is_superuser` is also checked in code, so wiring never widens it; superusers pass every feature, so the admin kill switch is the real off switch (no `on_leave` deny) |
 | `publishing.submit` | `auth_group` | — | group `Media Submitters`: wire the Thinkspeak Media submitter rank's group (`docs/media/README.md`) |
 | `publishing.approve` | `staff` | `publishing.approve_submission` | staff permission; superusers and the `Media Editors` group, which a migration gives the permission (approve, schedule, send back, publish; no `on_leave` deny) |
@@ -124,6 +127,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `alliance.health` | `staff` | `alliance.view_alliancehealth` | staff permission (no `on_leave` deny) |
 | `alliance.health.executor` | `auth_group` | — | People Team auth group (every corporation on the health board, change any member's community status) |
 | `tribes.structure.manage` | `auth_group` | `tribes.change_tribe` | People Team auth group (create, rename and archive tribes and groups, change any chief; see [tribes/tribe-structure.md](../tribes/tribe-structure.md)) |
+| `tribes.configure` | `staff` | `tribes.change_tribegroup` | staff permission; superusers (a group's join rules and switches, locks, a tribe's description and Discord channel, the configuration log; *granting* pilot features to a group is superusers only; see [tribes/group-settings.md](../tribes/group-settings.md#superuser-configuration)) |
 | `corporations.affiliation.manage` | `auth_group` | `groups.change_affiliationtype` | People Team auth group (put a corporation on an affiliation type or take it off, with history; see [authorization.md](authorization.md#setting-a-corporations-affiliation)) |
 | `surveys.manage` | `staff` | `surveys.change_surveycampaign` | staff permission (no `on_leave` deny); survey managers also read the responses (`surveys.results.view`) |
 | `tasks.manage` | `staff` | `taskboard.change_taskrulesetting` | staff permission (no `on_leave` deny); automatic task settings and the weekly DM |
@@ -144,7 +148,7 @@ Added to move frontend gating off Django permission strings ([frontend-feature-g
 | `skillsets.admin` | `staff` | `eveonline.change_eveskillset` (staff: `eveonline.view_eveskillset`) | staff permission |
 | `learning.mentors` | `affiliation` | — | Alliance |
 | `learning.manage` | `tribe_membership` | `learning.change_certificate` | Thinkspeak (`pulse.thinkspeak`) |
-| `skillsets.manage` | `tribe_membership` | `eveonline.change_eveskillset` | Thinkspeak (`pulse.thinkspeak`) |
+| `skillsets.manage` | `tribe_membership` | `eveonline.change_eveskillset` | Readiness (`pulse.readiness`); a data migration also granted it to the existing Thinkspeak group, so no access was lost: a superuser can remove that grant. Skill plans: import, retire, delete, link to doctrines and fittings. |
 | `creators.moderate` | `tribe_membership` | `creators.change_creatoraccount` | Thinkspeak (`pulse.thinkspeak`) |
 | `content.manage` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`), no `on_leave` deny |
 | `surveys.results.view` | `staff` | `surveys.change_surveycampaign` | staff permission, the same one as `surveys.manage`: survey managers read the results (owner decision 2026-12-07; no `on_leave` deny) |

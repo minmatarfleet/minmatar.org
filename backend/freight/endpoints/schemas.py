@@ -135,6 +135,8 @@ class FreightQuoteOptionsResponse(BaseModel):
     express_fee: int
     express_expiration_days: int
     express_days_to_complete: int
+    # The chiefs' disclaimer for the calculator; blank when there is none.
+    quote_disclaimer: str = ""
 
 
 class FreightQuoteDiscount(BaseModel):

@@ -1,0 +1,135 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { SRP } from '@dtypes/api.minmatar.org'
+import { format_date_short } from '@helpers/date'
+import { query_string } from '@helpers/string'
+
+/**
+ * Every SRP request filed on a fleet, for the FC who created it (reject only)
+ * and SRP processors (who decide in the SRP queue). The server decides who may
+ * reject (`can_deny`); this block only shows what it is told.
+ * The reason is user text: it is rendered as text, never as HTML.
+ */
+interface Props {
+    fleet_id:           number;
+    requests:           SRP[];
+    [propName: string]: any;
+}
+
+const {
+    fleet_id,
+    requests,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const PARTIAL_URL = translatePath('/partials/fleet_srp_review_component')
+
+const status_labels = {
+    pending: t('srp.fleet_review.status_pending'),
+    approved: t('srp.fleet_review.status_approved'),
+    rejected: t('srp.fleet_review.status_rejected'),
+    withdrawn: t('srp.fleet_review.status_withdrawn'),
+}
+
+const reject_url = (request_id:number) => `${PARTIAL_URL}?${query_string({
+    fleet_id: fleet_id,
+    reimbursement_id: request_id,
+    status: 'rejected',
+})}`
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Badge from '@components/blocks/Badge.astro'
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import { get_item_icon } from '@helpers/eve_image'
+---
+
+<div id="fleet-srp-review" {...attributes}>
+    <Flexblock gap="var(--space-s)">
+        <h3>{t('srp.fleet_review.title')}</h3>
+        {requests.length === 0 ?
+            <EmptyState title={t('srp.fleet_review.empty')} /> :
+            <ul class="[ flex flex-col gap-[var(--space-xs)] ]" role="list">
+                {requests.map(request =>
+                    <li class="[ flex flex-wrap items-center gap-[var(--space-s)] ]">
+                        <div class="[ grow basis-[16rem] ]">
+                            <Badge
+                                title={`${request.character_name}’s ${request.ship_name}`}
+                                subtitle={`${request.amount.toLocaleString(lang)} ${t('isk')} · ${status_labels[request.status] ?? request.status}`}
+                                image={get_item_icon(request.ship_type_id, 64)}
+                                size={40}
+                            />
+                            <a
+                                class="[ text-[length:var(--step--1)] ]"
+                                href={`https://zkillboard.com/kill/${request.killmail_id}/`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >{t('srp.fleet_review.killmail').replace('{id}', String(request.killmail_id))}</a>
+                            {request.status === 'rejected' && request.denial_reason &&
+                                <p class="[ text-[length:var(--step--1)] ]">
+                                    {t('srp.fleet_review.reason').replace('{reason}', request.denial_reason)}
+                                    {request.denied_by_name && ` · ${t('srp.fleet_review.rejected_by').replace('{name}', request.denied_by_name)}`}
+                                    {request.denied_at && ` · ${format_date_short(lang, request.denied_at)}`}
+                                </p>
+                            }
+                            {request.denial_reversed_at && request.status !== 'rejected' &&
+                                <p class="[ text-[length:var(--step--1)] ]">
+                                    {request.denial_reversed_by_name ?
+                                        t('srp.fleet_review.reversed_by').replace('{name}', request.denial_reversed_by_name) :
+                                        t('srp.fleet_review.status_pending')}
+                                    {` · ${format_date_short(lang, request.denial_reversed_at)}`}
+                                </p>
+                            }
+                        </div>
+                        {request.can_deny &&
+                            <DialogButton variant="danger" size="sm" max_width="32rem">
+                                {t('srp.fleet_review.reject')}
+                                <form
+                                    slot="dialog"
+                                    class="[ w-full ]"
+                                    hx-patch={reject_url(request.id)}
+                                    hx-target="#fleet-srp-review"
+                                    hx-swap="outerHTML"
+                                    x-data="{ reason: '' }"
+                                    {...{ 'x-on:htmx:after-request': 'close_dialog()' }}
+                                >
+                                    <Flexblock gap="var(--space-s)">
+                                        <h3>{t('srp.fleet_review.reject_title').replace('{name}', request.character_name).replace('{ship}', request.ship_name)}</h3>
+                                        <p>{t('srp.fleet_review.reject_hint').replace('{amount}', request.amount.toLocaleString(lang)).replace('{name}', request.character_name)}</p>
+                                        <label for={`fleet-srp-reason-${request.id}`}>{t('srp.fleet_review.reason_label')}</label>
+                                        <Textarea
+                                            id={`fleet-srp-reason-${request.id}`}
+                                            name="reason"
+                                            rows="3"
+                                            minlength="10"
+                                            maxlength="500"
+                                            required
+                                            x-model="reason"
+                                        />
+                                        <FlexInline justification="flex-end">
+                                            <Button
+                                                type="submit"
+                                                variant="danger"
+                                                size="sm"
+                                                x-bind:disabled="reason.trim().length < 10"
+                                            >
+                                                {t('srp.fleet_review.reject')}
+                                            </Button>
+                                        </FlexInline>
+                                    </Flexblock>
+                                </form>
+                            </DialogButton>
+                        }
+                    </li>
+                )}
+            </ul>
+        }
+    </Flexblock>
+</div>

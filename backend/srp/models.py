@@ -71,6 +71,26 @@ class EveFleetShipReimbursement(models.Model):
     updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
     approved_at = models.DateTimeField(null=True, blank=True)
 
+    # Who rejected it, when and why (FLT-64). An FC of the fleet or an SRP
+    # processor rejects; only a processor reverses it back to pending.
+    denied_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    denied_at = models.DateTimeField(null=True, blank=True)
+    denial_reason = models.CharField(max_length=500, blank=True, default="")
+    denial_reversed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    denial_reversed_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         indexes = [
             models.Index(fields=["status", "fleet", "user"]),

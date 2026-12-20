@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import admin, messages
 from django.utils import timezone
 
@@ -20,6 +22,8 @@ from .models import (
     AgentRedditCall,
     AgentRedditSettings,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @admin.register(AgentKey)
@@ -289,6 +293,7 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
         "calls_per_minute",
         "calls_per_day",
         "refusals_to_revoke",
+        "allow_loopback_redirects",
     )
 
     def has_add_permission(self, request):
@@ -299,6 +304,13 @@ class AgentPilotSettingsAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
+        if "allowed_redirect_uris" in form.changed_data:
+            # Who changed which callbacks is also in the admin history.
+            logger.warning(
+                "Agent sign-in callbacks changed by %s: %s",
+                request.user.username,
+                obj.redirect_uri_list,
+            )
         if not obj.admin_enabled:
             count = oauth.revoke_admin_grants("admin sign-ins switched off")
             if count:

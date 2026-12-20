@@ -27,6 +27,7 @@ from tech.testdata import setup_test_data
 from tech.router import router as tech_router
 
 from agent_access import oauth_views
+from agent_access.endpoints import router as assistants_router
 from agent_access.views import (
     esi_mcp_endpoint,
     mcp_endpoint,
@@ -132,6 +133,7 @@ api.add_router("exits", exits_router)
 api.add_router("publishing", publishing_router)
 api.add_router("voice", voice_router)
 api.add_router("esi-health", esi_health_router)
+api.add_router("assistants", assistants_router)
 
 
 @api.exception_handler(UnauthorizedError)

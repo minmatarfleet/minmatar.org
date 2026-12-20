@@ -28,7 +28,10 @@ def get_skillsets_for_character_by_id(request, character_id: int):
         return 403, {
             "detail": "You do not have permission to view this character."
         }
-    skillsets = EveCharacterSkillset.objects.filter(character=character)
+    # Retired plans are hidden from pilots.
+    skillsets = EveCharacterSkillset.objects.filter(
+        character=character, eve_skillset__is_active=True
+    ).select_related("eve_skillset")
     return [
         {
             "name": s.eve_skillset.name,
