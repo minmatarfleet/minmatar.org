@@ -151,19 +151,26 @@ class FittingToolsTest(PilotTestCase):
             {"kind": "fitting", "request_id": 99999, "action": "approve"},
         )
         self.assertTrue(missing["isError"])
+        self.assertEqual(
+            "Change request not found", missing["content"][0]["text"]
+        )
 
         cancel = self.call_tool(
             self.token,
             "review_change_request",
             {"kind": "fitting", "request_id": 1, "action": "cancel"},
         ).json()
-        reply = cancel.get("result") or cancel.get("error")
-        self.assertTrue("error" in cancel or reply.get("isError"), cancel)
+        self.assertEqual(
+            "action must be one of approve, reject", cancel["error"]["message"]
+        )
 
     def test_only_the_review_tool_says_it_writes(self):
         listed = self.call(self.token).json()["result"]["tools"]
         hints = {
-            tool["name"]: tool["annotations"]["readOnlyHint"]
+            tool["name"]: (
+                tool["annotations"]["readOnlyHint"],
+                tool["annotations"]["destructiveHint"],
+            )
             for tool in listed
             if tool["name"]
             in {
@@ -176,11 +183,11 @@ class FittingToolsTest(PilotTestCase):
         }
         self.assertEqual(
             {
-                "list_doctrines": True,
-                "get_doctrine": True,
-                "get_fitting": True,
-                "list_change_requests": True,
-                "review_change_request": False,
+                "list_doctrines": (True, False),
+                "get_doctrine": (True, False),
+                "get_fitting": (True, False),
+                "list_change_requests": (True, False),
+                "review_change_request": (False, True),
             },
             hints,
         )

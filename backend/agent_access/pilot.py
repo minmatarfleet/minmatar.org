@@ -177,7 +177,9 @@ def _local_tool(
         },
         "annotations": {
             "readOnlyHint": read_only,
-            "destructiveHint": False,
+            # A writing tool here can delete or retire (approving a removal):
+            # let clients ask the pilot before they call it.
+            "destructiveHint": not read_only,
             "openWorldHint": False,
         },
     }

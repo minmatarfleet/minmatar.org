@@ -12022,7 +12022,7 @@ export const ui = {
         'mcp.persona.executor': 'Executors',
         'mcp.persona.executor.lead': 'Every member corporation, not just your own.',
         'mcp.persona.readiness': 'Readiness chief',
-        'mcp.persona.readiness.lead': 'The chief of the Readiness tribe, who reviews doctrine and fitting changes.',
+        'mcp.persona.readiness.lead': 'Readiness group chiefs and the Pulse chief, who review doctrine and fitting changes.',
         'mcp.persona.superuser': 'Superusers',
         'mcp.persona.superuser.lead': 'All of the above. Admin tools need admin ticked on the consent page. They work in Claude, Claude Code and the Gemini CLI, not ChatGPT, for 24 hours.',
         'mcp.group.admin': 'Admin',
