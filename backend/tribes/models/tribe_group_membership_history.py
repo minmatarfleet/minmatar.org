@@ -29,6 +29,12 @@ class TribeGroupMembershipHistory(models.Model):
         help_text="Optional machine-readable reason (e.g. 'denied', 'left', 'removed', 'approved').",
     )
 
+    # A chief's decision: why, what they told the pilot, and until when the
+    # pilot has to wait before applying again.
+    decision_reason = models.CharField(max_length=32, blank=True, default="")
+    message = models.TextField(blank=True, default="", max_length=1000)
+    reapply_after = models.DateTimeField(null=True, blank=True)
+
     def __str__(self):
         return (
             f"{self.membership} {self.from_status}→{self.to_status} "

@@ -3,11 +3,16 @@
 from eveonline.helpers.characters import user_primary_character
 
 from tribes.endpoints.memberships.schemas import MembershipSchema
+from tribes.helpers.membership_decisions import (
+    reapply_blocked_until,
+    reason_label,
+)
 from tribes.helpers.requirements import check_character_meets_requirements
 from tribes.helpers.token_requirements import character_has_required_token
 from tribes.models import (
     TribeGroupMembership,
     TribeGroupMembershipCharacterHistory,
+    TribeGroupMembershipHistory,
 )
 
 
@@ -29,6 +34,30 @@ def _character_committed_at(membership_id: int, character_id: int) -> str:
 
 
 _LOOKUP = object()
+
+
+def _decision_fields(m: TribeGroupMembership) -> dict:
+    """The latest decline on an inactive membership: why, the message and
+    when the pilot may apply again."""
+    if m.status != TribeGroupMembership.STATUS_INACTIVE:
+        return {}
+    row = (
+        TribeGroupMembershipHistory.objects.filter(
+            membership=m, reason="denied"
+        )
+        .order_by("-changed_at")
+        .first()
+    )
+    if row is None:
+        return {}
+    wait = reapply_blocked_until(m)
+    return {
+        "reapply_after": wait.isoformat() if wait else None,
+        "decision_reason": row.decision_reason or None,
+        "decision_reason_label": reason_label(row.decision_reason) or None,
+        "decision_message": row.message or None,
+        "decided_at": row.changed_at.isoformat(),
+    }
 
 
 def serialize_membership(
@@ -107,4 +136,5 @@ def serialize_membership(
         primary_character_id=primary_character_id,
         primary_character_name=primary_character_name,
         characters=character_list,
+        **_decision_fields(m),
     )

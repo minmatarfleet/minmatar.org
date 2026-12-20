@@ -58,6 +58,8 @@ class TribeGroupPublishingSchema(BaseModel):
     effective_discord_channel_id: Optional[str] = None
     effective_discord_channel_name: Optional[str] = None
     discord_role_name: Optional[str] = None
+    # The note each approval starts from (sent in the pilot's DM).
+    welcome_note: str = ""
 
 
 class TribeGroupPublishingPatch(BaseModel):
@@ -85,6 +87,7 @@ class TribeGroupPublishingPatch(BaseModel):
     # null clears the group's channel (the tribe's channel is used). A
     # string of digits is accepted (Discord ids don't fit a JS number).
     discord_channel_id: Optional[int] = None
+    welcome_note: Optional[str] = Field(default=None, max_length=1000)
 
 
 class PublishableGroupSchema(HostGroupRef):

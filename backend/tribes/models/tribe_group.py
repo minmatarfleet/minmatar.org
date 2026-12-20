@@ -61,6 +61,15 @@ class TribeGroup(models.Model):
             "If set, characters must have this ESI token type to apply or be added."
         ),
     )
+    welcome_note = models.TextField(
+        blank=True,
+        default="",
+        max_length=1000,
+        help_text=(
+            "The note a chief's approval starts from. Sent to the pilot in "
+            "the approval DM; the chief can edit it each time."
+        ),
+    )
     require_off_trial = models.BooleanField(
         default=False,
         help_text=(

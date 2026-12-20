@@ -48,6 +48,9 @@ from tribes.endpoints.memberships.delete_membership_character import (
 from tribes.endpoints.memberships.get_membership_history import (
     router as get_membership_history_router,
 )
+from tribes.endpoints.memberships.get_membership_review import (
+    router as get_membership_review_router,
+)
 from tribes.endpoints.memberships.get_membership_character_history import (
     router as get_membership_character_history_router,
 )
@@ -67,6 +70,8 @@ router.post(
     CHARACTERS_AVAILABLE_REFRESH_PATH, **POST_CHARACTERS_AVAILABLE_REFRESH_SPEC
 )(post_membership_characters_available_refresh)
 
+# The chief's queue and audit log sit beside the collection, not under an id.
+router.add_router("", get_membership_review_router)
 router.add_router("", post_membership_approve_router)
 router.add_router("", post_membership_deny_router)
 router.add_router("", delete_membership_router)

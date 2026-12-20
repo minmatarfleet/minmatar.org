@@ -174,6 +174,18 @@ def _discord_components(
         components = yes_no_components(delivery_id)
     else:
         components = mark_as_read_components(delivery_id)
+        # A link to open with it, e.g. "Open Dreads", before Mark as read.
+        link = payload.get("discord_link")
+        if link and link.get("url"):
+            components[0]["components"].insert(
+                0,
+                {
+                    "type": 2,  # BUTTON
+                    "style": 5,  # Link
+                    "label": link["label"],
+                    "url": link["url"],
+                },
+            )
     if payload.get("ask_helpful") and delivery_id is not None:
         components = with_helpful_button(components or [], delivery_id)
     return components
