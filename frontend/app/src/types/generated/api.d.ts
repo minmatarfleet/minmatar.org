@@ -12101,7 +12101,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find pilots to make chief, by any of their characters' names. */
+        /** Find pilots to make chief, by their main character's name. */
         get: operations["tribes_endpoints_chief_assign_get_candidates_get_chief_candidates"];
         put?: never;
         post?: never;
@@ -12222,7 +12222,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
+         * @description Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -12857,7 +12857,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find pilots to invite, by any of their characters' names. */
+        /** Find pilots to invite, by their main character's name. */
         get: operations["tribes_endpoints_invitations_get_invitation_candidates_get_invitation_candidates"];
         put?: never;
         post?: never;
@@ -51437,6 +51437,15 @@ export interface operations {
                     "application/json": components["schemas"]["EveFleetCommanderMetric"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     fleets_endpoints_metrics_get_fleet_commanders_get_fleet_commanders: {
@@ -51455,6 +51464,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EveFleetCommander"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -51928,6 +51946,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EveFleetMetric"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

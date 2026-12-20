@@ -39,6 +39,21 @@ def _tribe_group_ids(post: EvePost) -> List[int]:
     return [group.id for group in post.tribe_groups.all()]
 
 
+def _pin_denied(
+    user, tribe_group_ids: List[int] | None, pinned: set[int]
+) -> tuple | None:
+    """A post goes on a group's page only from someone who may post as that
+    group (or when it is already there)."""
+    if not tribe_group_ids:
+        return None
+    for group in TribeGroup.objects.filter(
+        id__in=tribe_group_ids, is_active=True
+    ).select_related("tribe"):
+        if group.id not in pinned and not can_publish(user, group, KIND_POST):
+            return 403, {"detail": f"You can't post to {group.name}."}
+    return None
+
+
 def _set_tribe_groups(
     post: EvePost, tribe_group_ids: List[int] | None
 ) -> None:
@@ -411,6 +426,10 @@ def create_post(request, payload: CreateEvePostRequest):
     elif not can_use_feature(request.user, "posts.create"):
         return 403, {"detail": "You do not have permission to create a post."}
 
+    denied = _pin_denied(request.user, payload.tribe_group_ids, set())
+    if denied:
+        return denied
+
     if EvePost.objects.filter(title=payload.title).exists():
         return 400, {"detail": "A post with this title already exists."}
 
@@ -475,6 +494,12 @@ def update_post(request, post_id: int, payload: UpdateEvePostRequest):
     error = _update_denied(request.user, post) or _apply_post_host(
         request.user, post, payload
     )
+    if not error and payload.tribe_group_ids is not None:
+        error = _pin_denied(
+            request.user,
+            payload.tribe_group_ids,
+            set(post.tribe_groups.values_list("id", flat=True)),
+        )
     if error:
         return error
 

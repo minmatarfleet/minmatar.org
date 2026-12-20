@@ -544,7 +544,11 @@ class EveCorporationApplicationTestCase(TestCase):
             corporation_id=123, name="Source Corporation"
         )
         target_corporation = EveCorporation.objects.create(
-            corporation_id=456, name="Target Corporation"
+            corporation_id=456,
+            name="Target Corporation",
+            alliance=EveAlliance.objects.get_or_create(
+                alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+            )[0],
         )
         application = EveCorporationApplication.objects.create(
             user=self.user,
@@ -586,6 +590,31 @@ class EveCorporationApplicationTestCase(TestCase):
             source_corporation.corporation_id,
             self.user.username,
         )
+
+    def test_transfer_needs_a_recruiting_corporation(self):
+        source = EveCorporation.objects.create(
+            corporation_id=123, name="Source Corporation"
+        )
+        EveCorporation.objects.create(
+            corporation_id=456, name="Public Corporation"
+        )
+        application = EveCorporationApplication.objects.create(
+            user=self.user,
+            corporation_id=source.corporation_id,
+            description="Test application",
+        )
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="change_evecorporationapplication")
+        )
+        response = self.client.post(
+            f"{BASE_URL}corporations/{source.corporation_id}/applications/{application.id}/transfer",
+            data={"corporation_id": 456},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 404)
+        application.refresh_from_db()
+        self.assertEqual(application.corporation_id, 123)
 
     @patch("applications.tasks.notify_application_transferred")
     def test_transfer_notice_task_posts_and_survives_errors(self, notify_mock):

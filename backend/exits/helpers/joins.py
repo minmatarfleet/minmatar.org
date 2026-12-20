@@ -5,6 +5,7 @@ from datetime import datetime
 from django.contrib.auth.models import User
 from django.utils import timezone
 
+from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.corporations.permissions import (
     user_is_ceo,
     user_is_director,
@@ -16,14 +17,16 @@ from exits.models import FlaggedJoin
 
 
 def can_lead(user: User, corporation: EveCorporation) -> bool:
-    """CEO, directors and superusers: who sees a member's alliance history."""
-    return bool(
-        user
-        and (
-            user.is_superuser
-            or user_is_ceo(user, corporation)
-            or user_is_director(user, corporation)
-        )
+    """Superusers, and the CEO and directors of an alliance corporation:
+    who sees a member's alliance history (other corporations' CEOs' notes)."""
+    if not user:
+        return False
+    if user.is_superuser:
+        return True
+    if not member_corporations().filter(pk=corporation.pk).exists():
+        return False
+    return user_is_ceo(user, corporation) or user_is_director(
+        user, corporation
     )
 
 

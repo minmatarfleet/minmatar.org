@@ -3,13 +3,18 @@
 from datetime import timedelta
 from typing import List, Optional
 
-from django.db.models import Count, F, OuterRef, Subquery
+from django.db.models import Count, F, OuterRef, Q, Subquery
 from django.utils import timezone
 
+from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.models import EveCorporation
 
-from fleets.endpoints.helpers import time_region
+from fleets.endpoints.helpers import (
+    community_view_denied,
+    is_strategic_fc,
+    time_region,
+)
 from fleets.endpoints.schemas import EveFleetMetric
 from fleets.helpers.visibility import (
     alliance_metric_fleets_q,
@@ -17,12 +22,13 @@ from fleets.helpers.visibility import (
     visible_fleets_q,
 )
 from fleets.models import CAMPAIGN_FLEET_TYPES, EveFleet
+from groups.helpers.feature_access import fleet_audience_q
 
 PATH = "/metrics"
 METHOD = "get"
 ROUTE_SPEC = {
     "auth": AuthBearer(),
-    "response": {200: List[EveFleetMetric]},
+    "response": {200: List[EveFleetMetric], 403: ErrorResponse},
     "summary": "Get fleet metrics",
     "description": (
         "Alliance fleets of the last year, or just fleet_id. characters "
@@ -35,6 +41,9 @@ ROUTE_SPEC = {
 
 def get_fleet_metrics(request, fleet_id: Optional[int] = None):
     """All fleets of the last year, or just ``fleet_id`` (same filters)."""
+    denied = community_view_denied(getattr(request, "user", None))
+    if denied:
+        return denied
     metrics = []
     one_year_ago = timezone.now() - timedelta(days=365)
     # Members-only tribe group fleets and allied FCs' fleets are not
@@ -48,6 +57,11 @@ def get_fleet_metrics(request, fleet_id: Optional[int] = None):
         # A subquery, so the visibility joins can't inflate the counts below.
         seen = EveFleet.objects.filter(visible_fleets_q(user))
         fleets = fleets.filter(pk__in=seen.values("pk"))
+    # Only fleets whose audience includes the viewer, as the fleet list does.
+    if user is not None and not is_strategic_fc(user):
+        audience_q = fleet_audience_q(user)
+        if audience_q:  # an empty Q means every audience
+            fleets = fleets.filter(audience_q | Q(created_by_id=user.pk))
     if fleet_id is not None:
         fleets = fleets.filter(id=fleet_id)
     fleets = (

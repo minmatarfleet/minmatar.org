@@ -2,6 +2,9 @@
 
 import logging
 
+from django.contrib.auth.models import User
+from django.db import transaction
+
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
@@ -76,6 +79,14 @@ def create_srp_request(request, payload: CreateSrpRequest):
     if isinstance(details, tuple):
         return details
 
+    # One filing at a time per pilot, so two simultaneous requests for the
+    # same killmail cannot both pass the duplicate check.
+    with transaction.atomic():
+        User.objects.select_for_update().filter(pk=request.user.pk).first()
+        return _create_locked(request, payload, fleet, details)
+
+
+def _create_locked(request, payload, fleet, details):
     if duplicate_kill(details):
         return 400, {"detail": "SRP already exists for this killmail"}
 

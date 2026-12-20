@@ -3,6 +3,7 @@
 from datetime import timedelta
 from itertools import count
 
+from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.utils import timezone
 from eveuniverse.models import (
@@ -16,6 +17,7 @@ from eveuniverse.models import (
 from alliance.helpers.landing_week import build_week, landing_week
 from app.test import TestCase
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID
+from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter, EveCharacterIndustryJob
 
 JOB_IDS = count(1)
@@ -96,6 +98,23 @@ class LandingIndustryTestCase(TestCase):
         self.assertEqual(row["subject_id"], self.rifter.id)
         self.assertEqual(row["amount"], 5_000_000)
         self.assertEqual(row["occurred_at"], self.now - timedelta(hours=2))
+
+    def test_a_job_run_by_an_alt_names_the_main(self):
+        main_user = User.objects.create(username="owner")
+        main = EveCharacter.objects.create(
+            character_id=2002,
+            character_name="Main Pilot",
+            user=main_user,
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
+        )
+        EveCharacter.objects.filter(pk=self.pilot.pk).update(user=main_user)
+        set_primary_character(main_user, main)
+        self._job(1, timedelta(hours=1))
+
+        rows = self._rows()
+
+        self.assertEqual(["Main Pilot"], [r["character_name"] for r in rows])
+        self.assertNotIn("Orion Sa-Solo", str(rows))
 
     def test_running_and_cancelled_jobs_never_show(self):
         # Still running: ends in an hour. Its start must not leak.

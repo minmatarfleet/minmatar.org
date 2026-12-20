@@ -35,6 +35,7 @@ from campaigns.services import objectives, plan, stats
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from eveonline.models import EveCharacter
 from fleets.helpers.fleet_boss import in_game_fleet_commander
+from fleets.helpers.private_visibility import private_hidden_q
 from fleets.helpers.visibility import limited_to_own_groups, visible_fleets_q
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.helpers.feature_access import require_feature
@@ -563,13 +564,18 @@ def get_fleets(request, slug: str, limit: int = 50):
         return denied
 
     shown = campaign.fleets.select_related("created_by", "doctrine")
-    # Associates don't learn of fleets outside their own groups.
-    if limited_to_own_groups(request.user):
-        shown = shown.filter(
-            pk__in=EveFleet.objects.filter(
-                visible_fleets_q(request.user)
-            ).values("pk")
-        )
+    # Never a private fleet the viewer was not invited to. Associates and
+    # anonymous viewers also never see another group's members-only fleet.
+    visible = EveFleet.objects.filter(visible_fleets_q(request.user)).values(
+        "pk"
+    )
+    if (
+        limited_to_own_groups(request.user)
+        or not request.user.is_authenticated
+    ):
+        shown = shown.filter(pk__in=visible)
+    else:
+        shown = shown.filter(~private_hidden_q() | Q(pk__in=visible))
     fleets = list(shown.order_by("-start_time")[: _clamp(limit)])
     if not fleets:
         return []

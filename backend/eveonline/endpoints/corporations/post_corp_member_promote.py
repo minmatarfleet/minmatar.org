@@ -7,6 +7,7 @@ superuser can promote their own account: trial review is someone else's.
 
 from ninja import Router, Schema
 
+from alliance.helpers.access import can_mutate_status
 from alliance.helpers.status_change import members_tab_reason
 from alliance.helpers.status_notice import notify_status_change
 from app.errors import ErrorResponse
@@ -61,6 +62,11 @@ def post_corp_member_promote(request, corporation_id: int, character_id: int):
         or not in_corporation(character, corporation_id)
     ):
         return 404, ErrorResponse(detail="Member not found")
+    # The same rule as every other status change: the officers of the pilot's
+    # own corporation, or the People team. Having an alt in this corporation
+    # is not enough.
+    if not can_mutate_status(request.user, character.user):
+        return 403, ErrorResponse(detail="Not authorised")
     if is_self_promotion(request.user, character.user):
         return 403, ErrorResponse(detail=SELF_PROMOTE_ERROR)
     reason = members_tab_reason("promote", corporation.ticker)

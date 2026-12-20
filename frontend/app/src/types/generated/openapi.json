@@ -83699,6 +83699,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -83730,6 +83740,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -84418,6 +84438,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -112913,7 +112943,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Find pilots to make chief, by any of their characters' names.",
+        "summary": "Find pilots to make chief, by their main character's name.",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -113404,7 +113434,7 @@
     },
     "/api/tribes/discord-channels": {
       "get": {
-        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
+        "description": "Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
         "operationId": "tribes_endpoints_publishing_get_discord_channels_get_discord_channels",
         "parameters": [
           {
@@ -117034,7 +117064,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Find pilots to invite, by any of their characters' names.",
+        "summary": "Find pilots to invite, by their main character's name.",
         "tags": [
           "Tribes - Invitations",
           "Tribes - Invitations"

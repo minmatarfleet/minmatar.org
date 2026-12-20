@@ -273,7 +273,7 @@ class CorporationRouterTestCase(TestCase):
         self.assertEqual(200, response.status_code)
         self.assertTrue(response.json()["leadership"][0]["on_leave"])
 
-    def test_public_leadership_shows_mains_once(self):
+    def test_public_leadership_names_role_holders_once(self):
         corp = self.create_corp(12345, "TestCorp")
         boss = User.objects.create(username="boss")
         boss_main = EveCharacter.objects.create(
@@ -378,22 +378,22 @@ class CorporationRouterTestCase(TestCase):
             by_role.setdefault(row["role"], []).append(row)
 
         self.assertEqual(
-            ["Boss Main"],
+            ["Boss Alt"],
             [row["character_name"] for row in by_role["ceo"]],
         )
-        self.assertEqual(40001, by_role["ceo"][0]["character_id"])
+        self.assertEqual(40002, by_role["ceo"][0]["character_id"])
 
         director_names = {row["character_name"] for row in by_role["director"]}
         self.assertEqual(
-            {"Director Main", "Lone Wolf", "Token Main"},
+            {"Director Main", "Lone Wolf", "Token Alt"},
             director_names,
         )
         recruiter_rows = by_role["recruiter"]
         self.assertEqual(
-            ["Recruiter Main"],
+            ["Recruiter Alt"],
             [row["character_name"] for row in recruiter_rows],
         )
-        self.assertEqual(40005, recruiter_rows[0]["character_id"])
+        self.assertEqual(40006, recruiter_rows[0]["character_id"])
         self.assertEqual(
             {
                 "brackets": ["EUTZ"],
@@ -408,10 +408,10 @@ class CorporationRouterTestCase(TestCase):
             by_role["ceo"][0]["timezone"],
         )
         self.assertEqual(
-            ["Gunner Main"],
+            ["Gunner Alt"],
             [row["character_name"] for row in by_role["steward"]],
         )
-        self.assertEqual(40011, by_role["steward"][0]["character_id"])
+        self.assertEqual(40012, by_role["steward"][0]["character_id"])
         names = [row["character_name"] for row in leadership]
         self.assertEqual(len(names), len(set(names)))
 
