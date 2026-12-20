@@ -7,6 +7,8 @@ from unittest.mock import patch
 from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import signals as django_signals
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.test import Client, TestCase
 from django.utils import timezone
 
@@ -283,6 +285,15 @@ class DeclineTestCase(ReviewFixture):
         self.assertEqual(row["decision_message"], "Train up.")
         self.assertIsNotNone(row["reapply_after"])
         self.assertEqual(row["decided_by_name"], "Chief Main")
+
+    def test_chief_list_reads_declines_in_one_query(self, deliver):
+        self.deny(reason="on_trial", message="Finish trial.", cooldown_days=7)
+        url = self.url("memberships?status=inactive")
+        with CaptureQueriesContext(connection) as one:
+            rows = self.client.get(url, **self.as_chief()).json()
+        self.assertEqual(rows[0]["decision_message"], "Finish trial.")
+        history = [q for q in one if "membershiphistory" in q["sql"]]
+        self.assertEqual(len(history), 1)
 
     def test_reapplying_clears_the_old_decline(self, deliver):
         self.deny(reason="on_trial", message="Finish trial.", cooldown_days=0)

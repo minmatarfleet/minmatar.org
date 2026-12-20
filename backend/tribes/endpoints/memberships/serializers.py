@@ -37,19 +37,34 @@ def _character_committed_at(membership_id: int, character_id: int) -> str:
 _LOOKUP = object()
 
 
-def _decision_fields(m: TribeGroupMembership) -> dict:
+def latest_history_rows(memberships) -> dict:
+    """The latest history row of each inactive membership, in one query,
+    for list callers (serialize_membership's ``latest``)."""
+    ids = [
+        m.pk
+        for m in memberships
+        if m.status == TribeGroupMembership.STATUS_INACTIVE
+    ]
+    latest = {}
+    rows = (
+        TribeGroupMembershipHistory.objects.filter(membership_id__in=ids)
+        .select_related("changed_by")
+        .order_by("membership_id", "-changed_at", "-pk")
+    )
+    for row in rows:
+        latest.setdefault(row.membership_id, row)
+    return latest
+
+
+def _decision_fields(m: TribeGroupMembership, row=_LOOKUP) -> dict:
     """The latest decline on an inactive membership: why, the message and
     when the pilot may apply again."""
     if m.status != TribeGroupMembership.STATUS_INACTIVE:
         return {}
     # Only while the decline is the latest event: a member who later left
     # or was removed isn't shown an old decline.
-    row = (
-        TribeGroupMembershipHistory.objects.filter(membership=m)
-        .select_related("changed_by")
-        .order_by("-changed_at", "-pk")
-        .first()
-    )
+    if row is _LOOKUP:
+        row = latest_history_rows([m]).get(m.pk)
     if row is None or row.reason != "denied":
         return {}
     wait = reapply_blocked_until(m)
@@ -71,12 +86,14 @@ def serialize_membership(
     include_requirement_status: bool = False,
     include_characters: bool = True,
     primary=_LOOKUP,
+    latest=None,
 ):
     """
     Serialize a TribeGroupMembership to MembershipSchema.
 
-    List callers pass ``primary`` (the user's main, or None) from one batch
-    lookup; otherwise it is looked up here.
+    List callers pass ``primary`` (the user's main, or None) and ``latest``
+    (latest_history_rows) from one batch lookup each; otherwise they are
+    looked up here.
 
     Always includes primary_character_id/primary_character_name for the
     membership's user. The characters list (committed alts) is only
@@ -141,5 +158,5 @@ def serialize_membership(
         primary_character_id=primary_character_id,
         primary_character_name=primary_character_name,
         characters=character_list,
-        **_decision_fields(m),
+        **_decision_fields(m, _LOOKUP if latest is None else latest.get(m.pk)),
     )
