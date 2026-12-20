@@ -54,7 +54,7 @@ describe('brs helpers', () => {
         expect(report_title({ title: '', systems: [] }, 'x', 'BR')).toBe('BR')
     })
 
-    it('lists a team\'s alliances with their corporations, biggest first', () => {
+    it('lists the alliances of a team with their corporations, biggest first', () => {
         const groups = team_composition(side({
             pilots: [
                 { character_id: 1, name: 'A', corporation_id: 5, corporation_name: 'Corp five', alliance_id: 2, alliance_name: 'Big', group_id: 2, ships: [], kills: 0, damage: 0 },
