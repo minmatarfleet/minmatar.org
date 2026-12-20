@@ -444,6 +444,23 @@ class SendBatchTests(FleetMailTestBase):
             ],
         )
 
+    def test_a_character_that_moved_or_a_closed_account_sends_nothing(
+        self, esi
+    ):
+        batch = self.make_batch()
+        other = make_user("someone-else")
+        EveCharacter.objects.filter(character_id=SENDER).update(user=other)
+        reason, _, _ = fleet_mail.send_batch(batch)
+        self.assertEqual(reason, "permanent")
+        batch.refresh_from_db()
+        self.assertEqual(batch.status, "failed")
+        EveCharacter.objects.filter(character_id=SENDER).update(user=self.user)
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        batch.status = "queued"
+        batch.save()
+        self.assertEqual(fleet_mail.send_batch(batch)[0], "permanent")
+        esi.return_value.send_evemail.assert_not_called()
+
     def test_rate_limit_retries_with_backoff(self, esi):
         esi.return_value.send_evemail.return_value = esi_error(429)
         batch = self.make_batch()

@@ -377,10 +377,28 @@ def _split_for_cspa(batch: EveFleetMailBatch) -> Optional[EveFleetMailBatch]:
     return sibling
 
 
+def _sender_still_theirs(mail: EveFleetMail) -> bool:
+    return bool(
+        mail.sender_user_id
+        and EveCharacter.objects.filter(
+            character_id=mail.sender_character_id,
+            user_id=mail.sender_user_id,
+            user__is_active=True,
+        ).exists()
+    )
+
+
 def send_batch(batch: EveFleetMailBatch) -> tuple[str, int, list]:
     """One attempt. Updates the batch and returns (reason, wait, new batches
     to queue). ``wait`` is the seconds before the next try for a retry."""
     mail = batch.mail
+    if not _sender_still_theirs(mail):
+        # Queued mail goes out only under the FC's own, still active
+        # account: not after the character moved or the account was shut.
+        batch.status = EveFleetMailBatch.STATUS_FAILED
+        batch.error = "The sending character is no longer the FC's"
+        batch.save(update_fields=["status", "error", "updated_at"])
+        return REASON_PERMANENT, 0, []
     pause = pause_remaining(RATE_GROUP, mail.sender_character_id)
     if pause > 0:
         # ESI is holding this character's mail bucket: not an attempt.
