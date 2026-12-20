@@ -16,6 +16,7 @@ Tests use `FakeStorage` through `use_storage`; nothing reaches B2.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone as dt_timezone
@@ -24,7 +25,9 @@ from django.conf import settings
 
 GET_SECONDS = 10 * 60
 INSTAGRAM_GET_SECONDS = 60 * 60
-PUT_SECONDS = 60 * 60
+# Long enough for a big file on a slow line; the file is checked again
+# before it is published, so a late second upload cannot slip through.
+PUT_SECONDS = 30 * 60
 
 
 # What the bucket's CORS rules must allow: the setup page shows these to
@@ -141,6 +144,19 @@ class B2Storage:
             raise StorageError(f"B2 refused: {e}") from e
         return int(head["ContentLength"])
 
+    def etag(self, key: str) -> str | None:
+        """The object's ETag (changes when its bytes are replaced)."""
+        # pylint: disable=import-outside-toplevel
+        from botocore.exceptions import ClientError
+
+        try:
+            head = self.client.head_object(Bucket=self.bucket, Key=key)
+        except ClientError as e:
+            if e.response.get("Error", {}).get("Code") in ("404", "NoSuchKey"):
+                return None
+            raise StorageError(f"B2 refused: {e}") from e
+        return str(head.get("ETag") or "").strip('"')
+
     def read_range(self, key: str, start: int, end: int) -> bytes:
         """Bytes start..end inclusive."""
         reply = self._wrap(
@@ -250,6 +266,14 @@ class FakeStorage:
     def size(self, key):
         data = self.objects.get(key)
         return None if data is None else len(data)
+
+    def etag(self, key):
+        data = self.objects.get(key)
+        return (
+            None
+            if data is None
+            else hashlib.md5(data, usedforsecurity=False).hexdigest()
+        )
 
     def read_range(self, key, start, end):
         return self.objects[key][start : end + 1]

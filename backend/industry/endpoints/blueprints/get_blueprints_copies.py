@@ -7,6 +7,9 @@ from django.db.models.functions import Coalesce
 from eveuniverse.models import EveType
 from ninja import Query, Router
 
+from app.errors import ErrorResponse
+from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from eveonline.models import (
     EveCharacter,
     EveCharacterBlueprint,
@@ -32,7 +35,11 @@ ROUTE_SPEC = {
         "and whether each item is in a current industry job (in_job / activity_id). "
         "Pass query param q (non-empty) to filter by blueprint type name; omit q for an empty list."
     ),
-    "response": {200: List[BlueprintCopyResponse]},
+    "auth": AuthBearer(),
+    "response": {
+        200: List[BlueprintCopyResponse],
+        403: ErrorResponse,
+    },
 }
 
 router = Router(tags=["Industry - Blueprints"])
@@ -48,6 +55,9 @@ def get_blueprints_copies(
         ),
     ),
 ) -> List[BlueprintCopyResponse]:
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     search = (q or "").strip()
     if not search:
         return []

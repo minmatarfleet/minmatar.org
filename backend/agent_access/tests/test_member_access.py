@@ -263,8 +263,10 @@ class RedirectAllowlistTest(PilotTestCase):
             self.authorize_params(client_id),
             HTTP_X_FORWARDED_FOR=IP,
         )
-        self.assertContains(page, "Let Claude act as")
-        self.assertNotContains(page, "Let an AI assistant")
+        # The heading stays generic (the name is the app's own claim);
+        # the registered name is shown as what it calls itself.
+        self.assertContains(page, "Let an AI assistant act as")
+        self.assertContains(page, "it calls itself “Claude”")
 
 
 class IndustryToolsTest(AssistantsCase):

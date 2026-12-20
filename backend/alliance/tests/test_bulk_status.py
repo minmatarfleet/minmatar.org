@@ -176,6 +176,36 @@ class BulkStatusTestCase(MembersTabTestCase):
             ["queued", "duplicate", "skipped", "not_found", "not_found"],
         )
 
+    def test_an_alt_parked_in_the_corp_does_not_hand_over_the_pilot(self):
+        trial = self._trial("trial", 4001, "Vosk Arran", OTHER_CORP_ID)
+        EveCharacter.objects.create(
+            character_id=4009,
+            character_name="Vosk Alt",
+            user=trial,
+            corporation_id=CORP_ID,
+        )
+        response = self._post(self.director, "promote", 4009)
+        self.assertEqual(self._outcomes(response), ["denied"])
+        self.assertEqual(self._status(trial), "trial")
+
+        single = self.client.post(
+            f"/api/eveonline/corporations/corporations/{CORP_ID}"
+            "/members/4009/promote",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(self.director)}",
+        )
+        self.assertEqual(single.status_code, 403)
+        self.assertEqual(self._status(trial), "trial")
+
+    def test_the_corps_own_director_still_promotes_one_endpoint(self):
+        trial = self._trial("trial", 4001, "Vosk Arran")
+        single = self.client.post(
+            f"/api/eveonline/corporations/corporations/{CORP_ID}"
+            "/members/4001/promote",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(self.director)}",
+        )
+        self.assertEqual(single.status_code, 200, single.content)
+        self.assertEqual(self._status(trial), "active")
+
     def test_leave_is_the_ceos_call(self):
         own = self._pilot("own", 4001, "Own Pilot", status="active")
 

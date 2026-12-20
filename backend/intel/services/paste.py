@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-MAX_PASTE_CHARS = 200_000
+from app.limits import MAX_PASTE_CHARS
+
 MAX_DSCAN_LINES = 5_000
 MAX_LOCAL_NAMES = 1_000
 
@@ -38,6 +39,7 @@ class DscanLine:
 
 
 _KM_PER_AU = 149_597_870.7
+MAX_DISTANCE_CHARS = 40
 _DISTANCE = re.compile(r"^([\d.,\s\u00a0\u202f']+)\s*(m|km|AU|au|AE)$")
 
 
@@ -48,7 +50,12 @@ def parse_distance_km(text: str) -> float | None:
     whole numbers with a thousands separator (``,`` ``.`` space or ``'``),
     AU have one decimal written with ``.`` or ``,``.
     """
-    match = _DISTANCE.match((text or "").strip())
+    text = (text or "").strip()
+    # A printed distance is a few characters; the pattern backtracks over its
+    # separators, so a long field is refused instead of matched.
+    if len(text) > MAX_DISTANCE_CHARS:
+        return None
+    match = _DISTANCE.match(text)
     if not match:
         return None
     number, unit = match.group(1), match.group(2).lower()

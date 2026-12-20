@@ -95,7 +95,8 @@ fails the build.
 
 - **Clients are told to ask for `pilot` only.** The 401 challenge names `scope="pilot"`, and both metadata
   documents list only `pilot`: MCP clients ask for the challenge's scope, or else every scope the metadata lists. A
-  superuser chooses admin with the consent page's box. A request for `admin` from anyone who may not have it is
+  superuser chooses admin with the consent page's box, which always starts unticked: admin comes only from that box
+  on the Allow POST, never from a scope in the link. A request for `admin` from anyone who may not have it is
   signed in with pilot tools, not refused.
 - **Exact redirects.** Clients can only register callbacks on the allowlist, or plain-http loopback. The allowlist
   is `allowed_redirect_uris` on **Agent pilot sign-in settings**: one exact https URL per line, no wildcards, query

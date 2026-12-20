@@ -105,6 +105,13 @@ def readonly_database_from_env():
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DEBUG", "False") == "True"
 
+# Whether a staff user who is not a superuser still counts as the Discord bot.
+# On until the bot's user is confirmed to hold users.service_account
+# (manage.py service_account --list); then set it to False.
+SERVICE_ACCOUNT_ALLOW_STAFF = (
+    os.environ.get("SERVICE_ACCOUNT_ALLOW_STAFF", "True") == "True"
+)
+
 ALLOWED_HOSTS = [os.environ.get("ALLOWED_HOSTS", "*")]
 SITE_URL = os.environ.get("CSRF_TRUSTED_ORIGIN", "http://localhost:8000")
 CSRF_TRUSTED_ORIGINS = [

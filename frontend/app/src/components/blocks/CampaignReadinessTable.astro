@@ -1,4 +1,5 @@
 ---
+import { remember_include_script } from '@helpers/campaign_include'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -47,7 +48,10 @@ const include_on_return = (character_id:number) => {
 }
 
 const build_action_url = (action_url:string, redirect_to:string) => {
-    const url = new URL(action_url, get_public_api_url())
+    const api_url = new URL(get_public_api_url())
+    const url = new URL(action_url, api_url)
+    // The sign-in link always points at our own API, whatever the stored address says.
+    if (url.origin !== api_url.origin || !['http:', 'https:'].includes(url.protocol)) return '#'
     url.searchParams.set('redirect_url', redirect_to)
 
     return `${url.toString()}${account_query}`
@@ -227,7 +231,7 @@ import DataGrid from '@components/blocks/DataGrid.astro'
                     {mode === 'campaign' ? (
                         character.action_url ?
                             <span role="cell" class="[ data-grid-cell campaign-readiness-action ]">
-                                <Button size='sm' color='green' narrow={true} href={build_action_url(character.action_url, include_on_return(character.character_id))}>
+                                <Button size='sm' color='green' narrow={true} href={build_action_url(character.action_url, include_on_return(character.character_id))} x-on:click={remember_include_script(character.character_id)}>
                                     {t('campaigns.readiness.add_to_campaign')}
                                 </Button>
                             </span>

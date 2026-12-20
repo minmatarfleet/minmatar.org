@@ -470,7 +470,10 @@ def transfer_corporation_application(
     target_corporation = EveCorporation.objects.filter(
         corporation_id=target_corporation_id
     ).first()
-    if not target_corporation:
+    if (
+        not target_corporation
+        or target_corporation.type not in RECRUITING_CORPORATION_TYPES
+    ):
         return 404, {"detail": "Target corporation not found."}
 
     previous_corporation_id = application.corporation_id

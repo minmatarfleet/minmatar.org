@@ -7,7 +7,8 @@ from django.utils import timezone
 
 from app.test import TestCase
 from app.testing import auth_headers
-from eveonline.models import EveCharacter, EveCorporation
+from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
+from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 from exits.helpers.answers import answer
 from exits.helpers.snapshots import record_members
 from exits.models import Departure, FlaggedJoin, MemberSnapshot
@@ -174,7 +175,34 @@ class FlaggedJoinTest(TestCase):
             403,
         )
 
+    def _in_the_alliance(self):
+        alliance = EveAlliance.objects.create(
+            alliance_id=min(FL33T_MEMBER_ALLIANCE_IDS),
+            name="Alliance",
+            ticker="ALL",
+        )
+        EveCorporation.objects.filter(corporation_id=98000002).update(
+            alliance=alliance
+        )
+
+    def test_history_is_for_alliance_corporations_only(self):
+        EveCharacter.objects.filter(character_id=35).update(
+            corporation_id=98000002
+        )
+        history = self.client.get(
+            "/api/exits/corporations/98000002/members/35/history",
+            **auth_headers(self.director),
+        )
+        self.assertEqual(history.status_code, 403)
+        self._in_the_alliance()
+        history = self.client.get(
+            "/api/exits/corporations/98000002/members/35/history",
+            **auth_headers(self.director),
+        )
+        self.assertEqual(history.status_code, 200)
+
     def test_history_tag_only_for_leadership(self):
+        self._in_the_alliance()
         EveCharacter.objects.filter(character_id=35).update(
             corporation_id=98000002
         )

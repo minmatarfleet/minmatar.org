@@ -1,6 +1,7 @@
 """POST /stock/fill – preview a purchase against remaining buyback stock."""
 
 from app.errors import ErrorResponse
+from app.throttles import CallerRateThrottle
 from authentication import AuthOptional
 from buyback.endpoints.purchase.serialization import fill_response
 from buyback.endpoints.schemas import (
@@ -15,6 +16,7 @@ METHOD = "post"
 ROUTE_SPEC = {
     "summary": "Match a need list to remaining buyback stock",
     "auth": AuthOptional(),
+    "throttle": [CallerRateThrottle("30/m", scope="buyback-fill")],
     "response": {
         200: BuybackPurchaseFillResponse,
         400: ErrorResponse,

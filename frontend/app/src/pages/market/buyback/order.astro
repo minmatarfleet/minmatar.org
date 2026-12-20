@@ -17,6 +17,7 @@ import type {
     BuybackPurchaseFill,
     BuybackPurchaseOrder,
 } from '@dtypes/api.minmatar.org'
+import { forwarded_for } from '@helpers/forwarded_for'
 import { number_thousand_separator } from '@helpers/numbers.ts'
 
 import Viewport from '@layouts/Viewport.astro'
@@ -84,6 +85,7 @@ try {
         fill = await post_buyback_stock_fill(paste, source, {
             ...refine_options,
             access_token: auth_token || undefined,
+            headers: forwarded_for(Astro.request),
         })
     }
 } catch (error) {

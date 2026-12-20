@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 
 from app.celery import app
+from alliance.helpers.access import can_mutate_status
 from alliance.helpers.health import save_snapshot
 from alliance.helpers.landing_pulse import FAST, build_fast
 from alliance.helpers.landing_week import WEEK, build_week
@@ -96,6 +97,7 @@ def apply_status_change(
         if action == "promote":
             if (
                 not can_promote_corporation_trials(actor, corporation)
+                or not can_mutate_status(actor, target)
                 or is_self_promotion(actor, target)
                 or not promote_from_trial(target, actor, reason)
             ):

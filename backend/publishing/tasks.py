@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from urllib.parse import urlsplit
 
 import requests
 from celery.exceptions import SoftTimeLimitExceeded
@@ -20,6 +21,7 @@ from django.utils import timezone
 from app.cache import cache_set
 from app.celery import app
 from app.links import site_url
+from app.safe_fetch import UnsafeAddress, pinned_to, public_address
 from discord.outbox import on_commit_enqueue, queue_channel_message
 from publishing import (
     instagram,
@@ -106,6 +108,7 @@ def _check_video(submission: Submission, bucket) -> None:
             "Doesn't fit: the file never arrived.",
         )
         return
+    etag = bucket.etag(submission.object_key)
     url = bucket.presign_get(submission.object_key)
     data = probe.probe(url)
     check = {
@@ -131,6 +134,14 @@ def _check_video(submission: Submission, bucket) -> None:
         )
     ]
     thumbnail = probe.frame_at(url, result.seconds * 0.1, width=1280)
+    if bucket.etag(submission.object_key) != etag:
+        _fail_check(
+            submission,
+            ["the file changed while it was being checked."],
+            "Doesn't fit: the file changed while it was being checked.",
+        )
+        return
+    submission.checked_etag = etag or ""
     prefix = f"derived/{submission.pk}"
     submission.thumbnail_key = storage.new_key(prefix, "jpg")
     submission.frame_sheet_key = storage.new_key(prefix, "jpg")
@@ -148,6 +159,7 @@ def _check_video(submission: Submission, bucket) -> None:
         fields=[
             "probe",
             "size_bytes",
+            "checked_etag",
             "thumbnail_key",
             "frame_sheet_key",
             "is_short",
@@ -258,9 +270,15 @@ class _Limited:
         return chunk
 
 
-def _fetch_into_bucket(url: str, key: str, allowed: dict, limit: int, bucket):
+def fetch_into_bucket(url: str, key: str, allowed: dict, limit: int, bucket):
     service.check_source_url(url)
-    with requests.get(
+    host = urlsplit(url).hostname
+    try:
+        address = public_address(host)
+    except UnsafeAddress as exc:
+        raise storage.StorageError(f"That host isn't public: {host}") from exc
+    # Connect to the address just checked, not to a second lookup.
+    with pinned_to(host, address), requests.get(
         url, stream=True, timeout=FETCH_TIMEOUT, allow_redirects=False
     ) as reply:
         if reply.status_code != 200:
@@ -288,7 +306,7 @@ def fetch_agent_media(submission_id: int):
     try:
         if submission.kind != SubmissionKind.SCREENSHOTS:
             key = storage.new_key(f"incoming/{submission.pk}", "video")
-            content_type, size = _fetch_into_bucket(
+            content_type, size = fetch_into_bucket(
                 submission.source_urls[0],
                 key,
                 specs.VIDEO_TYPES,
@@ -306,7 +324,7 @@ def fetch_agent_media(submission_id: int):
         else:
             for position, url in enumerate(submission.source_urls):
                 key = storage.new_key(f"incoming/{submission.pk}", "img")
-                content_type, size = _fetch_into_bucket(
+                content_type, size = fetch_into_bucket(
                     url, key, specs.IMAGE_TYPES, s["image_max_bytes"], bucket
                 )
                 SubmissionImage.objects.update_or_create(
@@ -425,6 +443,16 @@ def _publishing_failed(submission: Submission, post, error: str) -> None:
     )
 
 
+def _file_is_the_checked_one(submission: Submission, post) -> bool:
+    """False, with the post failed, when the file isn't the one checked."""
+    try:
+        service.require_checked_file(submission, storage.storage())
+    except storage.StorageError as e:
+        _publishing_failed(submission, post, str(e))
+        return False
+    return True
+
+
 @app.task(exclusive=60 * 60, soft_time_limit=50 * 60, time_limit=55 * 60)
 def upload_youtube(submission_id: int):
     post = (
@@ -440,6 +468,8 @@ def upload_youtube(submission_id: int):
         _publishing_failed(
             submission, post, post.last_error or "Too many upload attempts."
         )
+        return "error"
+    if not _file_is_the_checked_one(submission, post):
         return "error"
     post.attempts += 1
     post.save(update_fields=["attempts", "updated_at"])
@@ -651,6 +681,10 @@ def post_instagram(submission_id: int):
             submission, post, post.last_error or "Too many posting attempts."
         )
         return "error"
+    if submission.kind == SubmissionKind.REEL and (
+        not _file_is_the_checked_one(submission, post)
+    ):
+        return "error"
     post.attempts += 1
     post.save(update_fields=["attempts", "updated_at"])
     try:
@@ -710,10 +744,14 @@ def post_instagram(submission_id: int):
     if channel:
         queue_channel_message(
             channel,
-            message=(
-                f"New on Instagram, shot by {submission.credit_name}: "
-                f"**{submission.caption[:200]}**\n{link}"
-            ),
+            payload={
+                # The approved caption, and nobody is pinged by the text.
+                "content": (
+                    f"New on Instagram, shot by {submission.credit_name}: "
+                    f"**{post.caption[:200]}**\n{link}"
+                ),
+                "allowed_mentions": {"parse": []},
+            },
             context=f"instagram post {post.pk} announcement",
         )
     service.tell_submitter(
@@ -775,6 +813,8 @@ def upload_tiktok(submission_id: int):
         _publishing_failed(
             submission, post, post.last_error or "Too many upload attempts."
         )
+        return "error"
+    if not _file_is_the_checked_one(submission, post):
         return "error"
     post.attempts += 1
     post.save(update_fields=["attempts", "updated_at"])

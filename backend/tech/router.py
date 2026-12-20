@@ -320,9 +320,12 @@ def character_flags(request):
 @router.get(
     "/errortest",
     summary="Test error handling",
-    response={200: None, 400: ErrorResponse},
+    response={200: None, 400: ErrorResponse, 403: ErrorResponse},
+    auth=AuthBearer(),
 )
 def test_error_id(request):
+    if not request.user.is_superuser:
+        return 403, ErrorResponse(detail="Permission denied")
     err = ErrorResponse.new(detail="Fake error")
     logger.error("Fake error for testing (%s): %s", err.id, err.detail)
     return 400, err

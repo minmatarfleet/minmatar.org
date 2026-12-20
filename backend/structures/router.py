@@ -9,9 +9,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from ninja import Router
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
 from intel.services.tasks import claimed_task, delivery_label, link_delivery
@@ -72,16 +73,16 @@ class StructureResponse(BaseModel):
 class EveStructureTimerRequest(BaseModel):
     """Request model for structure timer API"""
 
-    selected_item_window: str
-    corporation_name: str
+    selected_item_window: str = Field(max_length=MAX_NOTE_CHARS)
+    corporation_name: str = Field(max_length=255)
     state: EveStructureState
     type: EveStructureType
 
-    structure_name: str = None
-    location: str = None
+    structure_name: str = Field(default=None, max_length=255)
+    location: str = Field(default=None, max_length=255)
     timer: datetime = None
     campaign_id: int | None = None
-    fitting: str | None = None
+    fitting: str | None = Field(default=None, max_length=MAX_FITTING_CHARS)
     # The intel task this timer is for. A taken task also lets its scout add
     # a timer for its system without the timers feature.
     task_id: int | None = None

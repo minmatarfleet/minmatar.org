@@ -13,7 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from discord.client import DiscordClient
+from discord.client import DiscordClient, mention_only_roles
 from discord.outbox import queue_channel_message
 from tribes.helpers.events import (
     DEFAULT_LENGTH,
@@ -23,6 +23,7 @@ from tribes.helpers.events import (
     discord_event_url,
     event_ends,
 )
+from tribes.helpers.publishing import group_role_id
 from tribes.models import TribeEvent
 
 logger = logging.getLogger(__name__)
@@ -62,9 +63,15 @@ def create_discord_event(event_id: int) -> bool:
     if event.announce and channel_id:
         queue_channel_message(
             channel_id,
-            message=announcement_content(
-                event, discord_event_url(event.discord_event_id)
-            ),
+            payload={
+                "content": announcement_content(
+                    event, discord_event_url(event.discord_event_id)
+                ),
+                # The group's role pings; the event title never does.
+                "allowed_mentions": mention_only_roles(
+                    group_role_id(event.tribe_group)
+                ),
+            },
             context=f"tribe event {event.id} announcement",
         )
     return True

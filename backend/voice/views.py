@@ -7,6 +7,8 @@ from esi.decorators import token_required
 
 from app.links import site_url
 from eveonline.client import EsiClient
+from eveonline.models import EveCharacter
+from users.eve_sso import CharacterOwnerNotVerified, verify_character_owner
 from users.redirects import oauth_redirect, safe_login_redirect_url
 from voice.identity import issue_voice_jwt, upsert_identity
 from voice.models import VoiceAuditEvent
@@ -42,6 +44,15 @@ def voice_sso_complete(request, token):
     )
     state = request.session.pop(STATE_SESSION_KEY, "") or ""
     try:
+        # A character linked to a site account signs in only as the EVE
+        # account that account verified.
+        linked = (
+            EveCharacter.objects.filter(character_id=token.character_id)
+            .select_related("token")
+            .first()
+        )
+        if linked is not None and (linked.user_id or linked.token_id):
+            verify_character_owner(linked, token)
         corporation_id, alliance_id = _public_affiliation(token.character_id)
         identity = upsert_identity(
             token.character_id,
@@ -51,6 +62,9 @@ def voice_sso_complete(request, token):
             alliance_id=alliance_id,
             look_up_tickers=True,
         )
+    except CharacterOwnerNotVerified as refused:
+        logger.warning("Voice sign-in refused: %s", refused.code)
+        return oauth_redirect(f"{redirect_url}?error={refused.code}")
     except Exception:  # pylint: disable=broad-exception-caught
         logger.exception("Voice sign-in failed")
         return oauth_redirect(f"{redirect_url}?error=LOGIN_FAILED")

@@ -360,8 +360,14 @@ def accept_invitation(
     )
     if not owned:
         raise InvitationError("Pick at least one of your characters.")
+    if not tribe_group.is_active:
+        raise InvitationError("This group is closed.")
     if application_blocked_by_trial(user, tribe_group):
         raise InvitationError(OFF_TRIAL_REQUIRED_DETAIL)
+    # The same right applying needs, checked again now: it can have changed
+    # since the invite went out.
+    if not can_use_feature(user, "tribes.apply", tribe_group=tribe_group):
+        raise InvitationError("You can't join this group.", status_code=403)
     missing_token = characters_missing_required_token(owned, tribe_group)
     if missing_token:
         raise InvitationError(

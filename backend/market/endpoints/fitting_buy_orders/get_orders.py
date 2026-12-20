@@ -2,7 +2,9 @@
 
 from django.db.models import Count
 
+from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from market.helpers.fitting_buy_serialize import (
     FittingBuyOrderListItemSchema,
     serialize_order_list_item,
@@ -15,7 +17,7 @@ from market.models.fitting_buy_order import (
 PATH = "/fitting-buy-orders"
 METHOD = "get"
 ROUTE_SPEC = {
-    "response": list[FittingBuyOrderListItemSchema],
+    "response": {200: list[FittingBuyOrderListItemSchema], 403: ErrorResponse},
     "auth": AuthBearer(),
     "summary": "List fitting buy orders (global)",
 }
@@ -27,6 +29,9 @@ def get_fitting_buy_orders(
     mine: bool = False,
     include_completed: bool = False,
 ):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     qs = (
         FittingBuyOrder.objects.select_related("owner")
         .prefetch_related("lines__fitting")

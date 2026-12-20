@@ -1,4 +1,5 @@
 ---
+import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -16,7 +17,7 @@ import { post_page_path } from '@helpers/content_viewer'
 // A failed EVE SSO login comes back here with an auth_error cookie: show it once.
 const auth_error = Astro.cookies.get('auth_error')?.value ?? false
 if (auth_error) Astro.cookies.delete('auth_error', { path: '/' })
-const alert = auth_error ? { title: t('auth_error_dialog_title'), content: auth_error } as Alert : false
+const alert = auth_error ? { title: t('auth_error_dialog_title'), content: escape_html(auth_error) } as Alert : false
 
 // The pulse, the week's tab counts (the rows load through the partial) and
 // the news don't depend on each other, so fetch them together.

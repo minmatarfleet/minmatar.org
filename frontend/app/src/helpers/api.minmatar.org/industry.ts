@@ -23,7 +23,7 @@ import type {
     PlannerInventionInfo,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
-import { api_request, api_response } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/industry`
 
@@ -176,7 +176,7 @@ type PlannerInventionQuoteParams = {
 }
 
 /** Cheapest way to invent a lot's copies at a freeport (same maths as the plan). */
-export async function get_planner_invention_quote(type_id: number, params: PlannerInventionQuoteParams) {
+export async function get_planner_invention_quote(type_id: number, params: PlannerInventionQuoteParams, headers?: Record<string, string>) {
     const ENDPOINT = `${API_ENDPOINT}/planner/invention/${type_id}/quote?${query_string({
         quantity: params.quantity,
         facility_key: params.facility_key,
@@ -185,14 +185,16 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     })}`
 
     return await api_request<PlannerInvention>(ENDPOINT, {
+        headers,
         error: 'Error fetching invention quote',
     })
 }
 
-export async function get_blueprints(query:string, is_copy:boolean = false) {
+export async function get_blueprints(query:string, is_copy:boolean = false, token?: ApiToken) {
     const ENDPOINT = `${API_ENDPOINT}/blueprints${is_copy ? '/copies/copies' : ''}?q=${query}`
 
     return await api_request<Blueprint[]>(ENDPOINT, {
+        token,
         error: 'Error fetching blueprints',
     })
 }

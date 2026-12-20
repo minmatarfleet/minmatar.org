@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.test import Client, SimpleTestCase, TestCase
 
 from app.testing import make_token
+from users.test_service_account import grant_service_account
 from discord.models import DiscordUser
 from notifications.channels import send_channel
 from notifications.discord_buttons import (
@@ -153,6 +154,7 @@ class FeedbackApiTestCase(TestCase):
             id=111222333, discord_tag="ceo#0001", user=self.user
         )
         self.bot = User.objects.create_user("bot", password="x", is_staff=True)
+        grant_service_account(self.bot)
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.bot)}"}
         self.delivery = NotificationDelivery.objects.create(
             user=self.user,

@@ -11,6 +11,7 @@ from eveuniverse.models import EveCategory, EveGroup, EveType
 from unittest.mock import patch
 
 from app.test import TestCase as AppTestCase
+from app.testing import make_community_member
 from industry.helpers.order_coordinator_materials import (
     BASIC_MINERAL_TYPE_IDS,
     NAVY_HULL_PI_TYPE_IDS,
@@ -32,6 +33,7 @@ from onboarding.models import (
 
 
 def _acknowledge_orders_onboarding(user):
+    make_community_member(user)
     program, _ = OnboardingProgram.objects.get_or_create(
         program_type=OnboardingProgramType.ORDERS,
         defaults={"version": uuid.uuid4()},

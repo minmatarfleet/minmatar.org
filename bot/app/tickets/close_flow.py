@@ -99,6 +99,14 @@ async def close_ticket(
         )
         return
 
+    if ticket.thread_id != interaction.channel.id:
+        # The button's ticket id must be this thread's own ticket.
+        await interaction.followup.send(
+            "That button doesn't belong to this ticket thread.",
+            ephemeral=True,
+        )
+        return
+
     if not await _can_close_ticket(
         interaction.user,
         interaction.channel,

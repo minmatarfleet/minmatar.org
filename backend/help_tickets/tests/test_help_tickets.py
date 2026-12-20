@@ -13,6 +13,7 @@ from help_tickets.models import (
 )
 from tribes.models import Tribe, TribeGroup
 from app.testing import make_token
+from users.test_service_account import grant_service_account
 
 BASE_URL = "/api/help-tickets"
 
@@ -24,6 +25,7 @@ class HelpTicketPanelConfigTestCase(TestCase):
         self.user = User.objects.create_user(
             username="bot", password="x", is_staff=True
         )
+        grant_service_account(self.user)
         self.token = make_token(self.user)
         self.tribe = Tribe.objects.create(name="Pulse", slug="pulse")
         self.enabled_group = TribeGroup.objects.create(
@@ -84,6 +86,7 @@ class HelpTicketApiTestCase(TestCase):
         self.user = User.objects.create_user(
             username="bot", password="x", is_staff=True
         )
+        grant_service_account(self.user)
         self.token = make_token(self.user)
         self.tribe = Tribe.objects.create(name="Pulse", slug="pulse")
         self.group = TribeGroup.objects.create(
@@ -351,6 +354,7 @@ class HelpTicketBotOnlyTestCase(TestCase):
         bot = User.objects.create_user(
             username="bot", password="x", is_staff=True
         )
+        grant_service_account(bot)
         for path in (
             "/open",
             f"/{self.ticket.id}/",

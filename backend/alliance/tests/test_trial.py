@@ -456,6 +456,27 @@ class PromoteFromTrialTestCase(TestCase):
             UserCommunityStatus.objects.get(user=self.user).status, "trial"
         )
 
+    def test_alt_parked_here_does_not_let_this_corp_promote_the_main(self):
+        # The trial pilot's main is in another corporation; only their
+        # character 2001 sits in this one.
+        main = EveCharacter.objects.create(
+            character_id=2007,
+            character_name="Main Elsewhere",
+            user=self.user,
+            corporation_id=CORP_ID + 1,
+        )
+        set_primary_character(self.user, main)
+        response = self.client.post(PROMOTE_URL, **self._as(self.director))
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            UserCommunityStatus.objects.get(user=self.user).status, "trial"
+        )
+
+    def test_director_promotes_a_main_in_their_corporation(self):
+        set_primary_character(self.user, self.character)
+        response = self.client.post(PROMOTE_URL, **self._as(self.director))
+        self.assertEqual(response.status_code, 200)
+
     def test_insights_hide_promote_on_own_row(self):
         self.corporation.directors.add(self.character)
         data = self.client.get(INSIGHTS_URL, **self._as(self.user)).json()

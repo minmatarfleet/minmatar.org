@@ -16,10 +16,9 @@ WORKDIR /opt/minmatar
 RUN adduser --disabled-password --gecos '' minmatar && \
   cp /opt/minmatar/app/settings.py.example /opt/minmatar/app/settings.py && \
   chmod +x app-start.sh && \
-  pip install pipenv && \
+  pip install pipenv==2025.0.4 && \
   pipenv requirements > requirements.txt && \
   pip3 install -r requirements.txt && \
-  pip install docker && \
   python3 manage.py collectstatic --noinput
 
 # keep open for debugging

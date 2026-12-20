@@ -8,6 +8,7 @@ import type { Doctrine, Location } from '@dtypes/api.minmatar.org'
 import { get_doctrines, get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
 import { get_fitting_item } from '@helpers/fetching/ships'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
+import type { ApiToken } from '@helpers/api.minmatar.org/client'
 
 function normalize_doctrine_type(type: string): DoctrineTypes {
     if (type === 'training') {
@@ -40,7 +41,8 @@ export async function fetch_doctrine_options(): Promise<DoctrineType[]> {
     }))
 }
 
-export async function fetch_doctrines() {
+/** `auth_token`: the locations are the ones this viewer may see (alliance stagings for members). */
+export async function fetch_doctrines(auth_token?:ApiToken) {
     let api_doctrines:Doctrine[]
 
     api_doctrines = await get_doctrines()
@@ -61,7 +63,7 @@ export async function fetch_doctrines() {
     let locations_map: Map<number, Location> = new Map()
     if (all_location_ids.length > 0) {
         try {
-            const locations = await get_locations_by_ids(all_location_ids)
+            const locations = await get_locations_by_ids(all_location_ids, auth_token)
             locations.forEach(location => {
                 locations_map.set(location.location_id, location)
             })

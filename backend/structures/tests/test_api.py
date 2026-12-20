@@ -408,3 +408,39 @@ class StructureTimerCorrectionTests(TestCase):
             "/api/structures/pings?failed_only=true", **self.headers
         )
         self.assertEqual(["bad"], [p["summary"] for p in failed.json()])
+
+
+class StructureTimerBadPasteTest(StructureTimertests):
+    """The timer endpoint answers 400 to a paste it cannot read, never 500."""
+
+    def _paste(self, text, **extra):
+        permission = Permission.objects.get(codename="add_evestructuretimer")
+        self.user.user_permissions.add(permission)
+        payload = {
+            "selected_item_window": text,
+            "corporation_name": "Test",
+            "state": "anchoring",
+            "type": "fortizar",
+            **extra,
+        }
+        return self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(payload),
+        )
+
+    def test_unreadable_pastes_are_400(self):
+        for text in (
+            "",
+            "Orbital Skyhook with nothing else",
+            "no separator at all",
+            "Sosala - X\n0 m\nReinforced",
+        ):
+            self.assertEqual(400, self._paste(text).status_code, text)
+
+    def test_an_oversize_paste_is_refused(self):
+        response = self._paste("x" * 5000)
+        self.assertEqual(422, response.status_code)
+        response = self._paste("Sosala - X", corporation_name="c" * 256)
+        self.assertEqual(422, response.status_code)

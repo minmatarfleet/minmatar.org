@@ -2,6 +2,12 @@ from typing import List
 
 from pydantic import BaseModel, Field
 
+from app.limits import (
+    MAX_DESCRIPTION_CHARS,
+    MAX_FITTING_CHARS,
+    MAX_NOTE_CHARS,
+)
+
 
 class DiffLineResponse(BaseModel):
     kind: str
@@ -44,9 +50,9 @@ class ChangePreviewResponse(BaseModel):
 
 
 class FittingChangeRequest(BaseModel):
-    eft_format: str
-    description: str
-    tags: List[str]
+    eft_format: str = Field(max_length=MAX_FITTING_CHARS)
+    description: str = Field(max_length=MAX_DESCRIPTION_CHARS)
+    tags: List[str] = Field(max_length=50)
     preview: bool = False
 
 
@@ -60,23 +66,23 @@ class DoctrineCompositionRequest(BaseModel):
 
 
 class DoctrineChangeRequestBody(BaseModel):
-    name: str
-    type: str
-    description: str
+    name: str = Field(max_length=255)
+    type: str = Field(max_length=64)
+    description: str = Field(max_length=MAX_DESCRIPTION_CHARS)
     composition: DoctrineCompositionRequest
     # None keeps the doctrine's current state (older clients send nothing).
     retired: bool | None = None
-    note: str = ""
+    note: str = Field(default="", max_length=MAX_NOTE_CHARS)
     preview: bool = False
 
 
 class ReviewRequest(BaseModel):
-    action: str
-    review_note: str = ""
+    action: str = Field(max_length=32)
+    review_note: str = Field(default="", max_length=MAX_NOTE_CHARS)
 
 
 class RestoreBody(BaseModel):
-    note: str = Field(default="", max_length=1000)
+    note: str = Field(default="", max_length=MAX_NOTE_CHARS)
 
 
 class HistoryVersionResponse(BaseModel):

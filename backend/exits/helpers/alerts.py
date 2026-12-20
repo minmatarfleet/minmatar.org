@@ -10,9 +10,13 @@ import logging
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from applications.discord import _recruiter_role_mention, application_url
+from applications.discord import (
+    _recruiter_role_mention,
+    application_url,
+    recruiter_role_id,
+)
 from applications.models import EveCorporationApplication
-from discord.client import DiscordClient
+from discord.client import DiscordClient, mention_only_roles
 from discord.forum_threads import flagged_channel_row
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacter, EveCorporation
@@ -107,7 +111,12 @@ def send_alert(application_id: int) -> bool:
         return False
     response = discord.create_message(
         channel_id=channel[0],
-        message=alert_message(application, corporation, reason),
+        payload={
+            "content": alert_message(application, corporation, reason),
+            "allowed_mentions": mention_only_roles(
+                recruiter_role_id(corporation)
+            ),
+        },
     )
     try:
         alert.message_id = int(response.json()["id"])

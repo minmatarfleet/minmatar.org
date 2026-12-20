@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
@@ -25,7 +26,7 @@ def remove_link(request, slug: str, link_id: int):
         id=link_id,
     )
     if not _may_edit(request.user, link):
-        return 403, {"detail": "Not authorised"}
+        raise Http404
     link.delete()
     # Take the timerboard and schedule messages out of that server.
     discord_posts.queue_all_board_refreshes(link.campaign_id)

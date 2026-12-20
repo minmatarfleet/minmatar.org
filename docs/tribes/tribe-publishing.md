@@ -278,8 +278,9 @@ weekday as `starts_at` (e.g. 2nd Saturday).
 - `GET /api/tribes/publishable-groups?kind=post|fleet|event`:
   `[PublishableGroupSchema]` = HostGroupRef + `member_count`,
   `allow_alliance_posts`, `allow_open_fleets`.
-- `GET /api/tribes/discord-channels?kind=text|voice` (anyone who can
-  manage a group or publish events for one): `[{id, name, type}]`, voice
+- `GET /api/tribes/discord-channels?kind=text|voice` (`voice`: anyone who
+  can manage a group or publish events for one; `text`: group managers
+  only): `[{id, name, type}]`, voice
   includes stage channels, cached 10 minutes; 503 when Discord can't be
   reached, so the event form shows its "channels did not load" warning
   instead of an empty list. (`DiscordChannelSchema`; checked

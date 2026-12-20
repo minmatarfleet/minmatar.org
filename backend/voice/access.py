@@ -22,6 +22,7 @@ from campaigns.models import (
     PartySide,
 )
 from eveonline.helpers.characters.identity import (
+    owned_by_q,
     primary_character_for_user,
     primary_characters_for_users,
 )
@@ -162,7 +163,18 @@ def display_name(
 
 
 def is_banned(character_id: int) -> bool:
-    return VoiceBan.active().filter(character_id=character_id).exists()
+    """A ban on a character covers every character of its account, so
+    switching main does not lift it."""
+    bans = VoiceBan.active()
+    if bans.filter(character_id=character_id).exists():
+        return True
+    owner = _owner_user_id(_character(int(character_id)))
+    if owner is None:
+        return False
+    account_characters = EveCharacter.objects.filter(owned_by_q(owner)).values(
+        "character_id"
+    )
+    return bans.filter(character_id__in=account_characters).exists()
 
 
 def is_exempt(character_id: int, now=None) -> bool:

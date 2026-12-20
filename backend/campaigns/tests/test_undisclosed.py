@@ -273,7 +273,7 @@ class CoordinatorInviteTestCase(TestCase):
 
     def test_members_cannot_invite(self):
         response = self._invite(self.member, "Ally Pilot")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 404)
 
     def test_local_character_resolves_without_esi(self):
         EveCharacter.objects.create(character_id=555, character_name="Known")

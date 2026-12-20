@@ -10,7 +10,7 @@ from surveys.models import (
     SurveyCampaign,
     SurveyResponse,
 )
-from app.testing import make_token
+from app.testing import make_community_member, make_token
 
 BASE = "/api/surveys"
 
@@ -23,6 +23,7 @@ class SurveyRouterTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = User.objects.create(username="pilot")
+        make_community_member(self.user)
         self.manager = User.objects.create(username="exec", is_superuser=True)
         self.campaign = SurveyCampaign.objects.create(
             year=2027,
@@ -74,6 +75,24 @@ class SurveyRouterTests(TestCase):
         self.assertIn("tenure_cohort", r.json())
 
     # ---- submission + idempotency ----
+    def test_outsider_cannot_read_or_answer_a_survey(self):
+        outsider = User.objects.create(username="outsider")
+        for path in ("questions", "context", "giveback"):
+            r = self.client.get(
+                f"{BASE}/{self.campaign.pk}/{path}", **_auth(outsider)
+            )
+            self.assertIn(r.status_code, (403, 404), path)
+        r = self.client.post(
+            f"{BASE}/{self.campaign.pk}/responses",
+            data=json.dumps({"answers": []}),
+            content_type="application/json",
+            **_auth(outsider),
+        )
+        self.assertEqual(r.status_code, 403)
+        self.assertFalse(
+            SurveyResponse.objects.filter(campaign=self.campaign).exists()
+        )
+
     def test_submit_is_idempotent(self):
         payload = {
             "answers": [
@@ -98,7 +117,8 @@ class SurveyRouterTests(TestCase):
         resp = SurveyResponse.objects.get(
             campaign=self.campaign, user=self.user
         )
-        self.assertEqual(resp.prime_time, "EU")  # local correction snapshotted
+        # The context is what the site derives; a pilot cannot overwrite it.
+        self.assertNotEqual(resp.prime_time, "EU")
         self.assertEqual(
             SurveyAnswer.objects.filter(
                 response=resp, question_key="core.satisfaction"

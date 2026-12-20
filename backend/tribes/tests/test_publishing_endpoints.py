@@ -258,6 +258,16 @@ class PublishingEndpointTests(TestCase):
         self.assertEqual(client.return_value.get_guild_channels.call_count, 1)
 
     @patch("tribes.helpers.discord_channels.DiscordClient")
+    def test_event_publishers_list_voice_channels_but_not_text(self, client):
+        client.return_value.get_guild_channels.return_value = CHANNELS
+        self.group.event_policy = TribeGroup.POLICY_MEMBERS
+        self.group.save()
+        voice = self.call("get", "/discord-channels?kind=voice", self.member)
+        self.assertEqual(voice.status_code, 200)
+        text = self.call("get", "/discord-channels?kind=text", self.member)
+        self.assertEqual(text.status_code, 403)
+
+    @patch("tribes.helpers.discord_channels.DiscordClient")
     def test_discord_channels_unreachable_is_503(self, client):
         """TRB-15: Discord down is a 503 the form can warn on, not 200 []."""
         cache.clear()

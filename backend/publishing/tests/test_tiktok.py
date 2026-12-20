@@ -779,7 +779,12 @@ class TikTokPostedTests(PublishingTestMixin, TestCase):
         self.assertEqual(self.post.posted_by, self.superuser)
         self.assertIn(url, notify.call_args.args[2]["message"])
         self.assertEqual(announce.call_args.args[0], "555")
-        self.assertIn("Pilot One", announce.call_args.kwargs["message"])
+        payload = announce.call_args.kwargs["payload"]
+        self.assertIn("Pilot One", payload["content"])
+        # The approved caption is announced, and nothing in it pings.
+        self.assertIn("**Go**", payload["content"])
+        self.assertNotIn("knife fight", payload["content"])
+        self.assertEqual({"parse": []}, payload["allowed_mentions"])
 
     def test_the_link_is_stored_without_its_tracking_query(self):
         url = "https://www.tiktok.com/@minmatarfleet/video/73?is_from_webapp=1&sender_device=pc"

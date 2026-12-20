@@ -2,16 +2,14 @@
 
 import logging
 
+from django.db import transaction
 from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import can_use_feature
 from onboarding.srp_gate import require_current_srp_onboarding
-from srp.endpoints.requests.helpers import (
-    can_fleet_deny,
-    can_update,
-    is_srp_processor,
-)
+from srp.endpoints.requests.helpers import can_fleet_deny, can_update
 from srp.endpoints.requests.schemas import SrpPatchResult, UpdateSrpRequest
 from srp.helpers import (
     DecisionMailFailed,
@@ -108,34 +106,97 @@ def _send_decision_mail(reimbursement, reason: str) -> str:
         return f"Error sending mail: {err}"
 
 
-def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
-    reimbursement = EveFleetShipReimbursement.objects.filter(
-        id=request_id
-    ).first()
+def _own_request_denied(user, reimbursement, payload):
+    """The 403 when a processor decides their own request, or None.
 
+    Someone else decides a processor's own request; they may only withdraw
+    it while it is pending. Superusers are exempt.
+    """
+    if (
+        reimbursement.user_id == user.id
+        and (
+            payload.status != "withdrawn" or reimbursement.status != "pending"
+        )
+        and not user.is_superuser
+    ):
+        return 403, {"detail": "You cannot decide your own request"}
+    return None
+
+
+def _apply_decision(user, reimbursement, status: str, reason: str) -> None:
+    """A processor's or owner's status change, with the denial record."""
+    old_status = reimbursement.status
+    reimbursement.status = status
+    if status == "approved" and old_status != "approved":
+        reimbursement.approved_at = timezone.now()
+    if status == "rejected" and old_status != "rejected":
+        reimbursement.denied_by = user
+        reimbursement.denied_at = timezone.now()
+        reimbursement.denial_reason = reason
+        reimbursement.denial_reversed_by = None
+        reimbursement.denial_reversed_at = None
+    elif old_status == "rejected" and status != "rejected":
+        # A processor undoing a denial: kept on the row, with who reversed it.
+        reimbursement.denial_reversed_by = user
+        reimbursement.denial_reversed_at = timezone.now()
+    reimbursement.save()
+
+
+def _decide(request, request_id: int, payload: UpdateSrpRequest):
+    """Check and save under a row lock; returns (error, reimbursement,
+    fleet_denial, reason)."""
+    reimbursement = (
+        EveFleetShipReimbursement.objects.select_for_update()
+        .filter(id=request_id)
+        .first()
+    )
     if not reimbursement:
-        return 404, {"detail": "Reimbursement does not exist"}
+        return (
+            (404, {"detail": "Reimbursement does not exist"}),
+            None,
+            False,
+            "",
+        )
 
     if not can_update(request.user, reimbursement):
-        return 403, {
-            "detail": "User missing permission srp.change_evefleetshipreimbursement"
-        }
+        return (
+            (
+                403,
+                {
+                    "detail": "User missing permission "
+                    "srp.change_evefleetshipreimbursement"
+                },
+            ),
+            None,
+            False,
+            "",
+        )
 
     denied = require_current_srp_onboarding(request)
     if denied:
-        return denied
+        return denied, None, False, ""
 
     reason = (payload.reason or "").strip()
     fleet_denial = False
-    if not is_srp_processor(request.user):
+    # The same check as helpers.is_srp_processor, named here so tests stub it.
+    if can_use_feature(request.user, "srp.process"):
+        denied = _own_request_denied(request.user, reimbursement, payload)
+        if denied:
+            return denied, None, False, ""
+    else:
         error, fleet_denial = _check_non_processor(
             request.user, reimbursement, payload.status, reason
         )
         if error:
-            return error
+            return error, None, False, ""
 
     if payload.status == "rejected" and not reason:
-        return 400, {"detail": "Enter a reason to reject this request."}
+        return (
+            (400, {"detail": "Enter a reason to reject this request."}),
+            None,
+            False,
+            "",
+        )
 
     if fleet_denial:
         # Conditional update: two decisions at once cannot both win.
@@ -151,8 +212,33 @@ def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
             updated_at=timezone.now(),
         )
         if not won:
-            return 403, {"detail": "Only a pending request can be rejected"}
+            return (
+                (403, {"detail": "Only a pending request can be rejected"}),
+                None,
+                False,
+                "",
+            )
         reimbursement.refresh_from_db()
+        return None, reimbursement, True, reason
+
+    _apply_decision(request.user, reimbursement, payload.status, reason)
+    return None, reimbursement, False, reason
+
+
+def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
+    if not EveFleetShipReimbursement.objects.filter(id=request_id).exists():
+        return 404, {"detail": "Reimbursement does not exist"}
+
+    # The row is locked from the status check to the save, so a withdrawal
+    # and a decision on the same request cannot both succeed.
+    with transaction.atomic():
+        error, reimbursement, fleet_denial, reason = _decide(
+            request, request_id, payload
+        )
+    if error:
+        return error
+
+    if fleet_denial:
         logger.info(
             "SRP request %s rejected by FC user %s",
             reimbursement.pk,
@@ -162,22 +248,6 @@ def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
         return SrpPatchResult(
             database_update_status="Success", evemail_status="N/A"
         )
-
-    old_status = reimbursement.status
-    reimbursement.status = payload.status
-    if payload.status == "approved" and old_status != "approved":
-        reimbursement.approved_at = timezone.now()
-    if payload.status == "rejected" and old_status != "rejected":
-        reimbursement.denied_by = request.user
-        reimbursement.denied_at = timezone.now()
-        reimbursement.denial_reason = reason
-        reimbursement.denial_reversed_by = None
-        reimbursement.denial_reversed_at = None
-    elif old_status == "rejected" and payload.status != "rejected":
-        # A processor undoing a denial: kept on the row, with who reversed it.
-        reimbursement.denial_reversed_by = request.user
-        reimbursement.denial_reversed_at = timezone.now()
-    reimbursement.save()
 
     mail_result = _send_decision_mail(reimbursement, reason)
 

@@ -1,4 +1,5 @@
 ---
+import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 import { login_redirect } from '@helpers/http_responses'
 const { t, translatePath } = i18n(Astro.url)
@@ -42,7 +43,7 @@ let alert: Alert | null = null
 if (Astro.cookies.has('buyback_order_error')) {
     alert = {
         title: page_title,
-        content: Astro.cookies.get('buyback_order_error')?.value as string,
+        content: escape_html(Astro.cookies.get('buyback_order_error')?.value as string),
     }
     Astro.cookies.delete('buyback_order_error', { path: '/' })
 }

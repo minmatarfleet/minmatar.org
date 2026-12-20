@@ -1,5 +1,6 @@
 ---
 import { get_internal_api_url, get_app_url } from '@helpers/env'
+import { site_return_path } from '@helpers/site_return'
 
 const api = get_internal_api_url()
 const qs = Astro.url.searchParams.toString()
@@ -12,11 +13,9 @@ try {
         { redirect: 'manual' },
     )
     const header = upstream.headers.get('location')
-    if (header) {
-        location = header.startsWith('http')
-            ? header
-            : new URL(header, Astro.url.origin).toString()
-    }
+    // Only a page of this site: whatever the API's Location holds, another host is never followed.
+    const path = site_return_path(header, Astro.url.origin)
+    if (path) location = get_app_url(path)
 } catch {
     location = fallback
 }

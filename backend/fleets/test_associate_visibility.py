@@ -31,6 +31,7 @@ from fleets.helpers.visibility import (
     visible_fleets_q,
 )
 from fleets.models import (
+    EveFleetAudience,
     EveFleet,
     EveFleetInstance,
     EveFleetInstanceMember,
@@ -512,3 +513,58 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             discord_guild=None
         )
         self.assert_hidden(self.lone, self.group_fleet(open_to_alliance=True))
+
+    def test_community_figures_need_a_community_affiliation(self):
+        stranger = make_user("stranger")
+        for path in ("/metrics", "/commander-metrics", "/commanders"):
+            self.assertEqual(
+                self.call("get", path, stranger).status_code, 403, path
+            )
+            for member in (self.line, self.militia, self.associate):
+                self.assertEqual(
+                    self.call("get", path, member).status_code, 200, path
+                )
+
+    def test_metrics_keep_to_the_viewers_audience(self):
+        closed_audience = EveFleetAudience.objects.create(
+            name="Leadership", hidden=True
+        )
+        with factory.django.mute_signals(signals.post_save):
+            leadership = Group.objects.create(name="Leadership")
+        closed_audience.groups.add(leadership)
+        closed = self.alliance_fleet(audience=closed_audience)
+        open_fleet = self.alliance_fleet()
+        response = self.call("get", "/metrics", self.line)
+        self.assertEqual(response.status_code, 200, response.content)
+        ids = {row["fleet_id"] for row in response.json()}
+        self.assertIn(open_fleet.id, ids)
+        self.assertNotIn(closed.id, ids)
+
+    def test_srp_candidates_leave_out_private_and_members_only_fleets(self):
+        shown = self.alliance_fleet()
+        private = self.alliance_fleet(invite_only=True)
+        members_only = self.group_fleet(open_to_alliance=False)
+        details = SimpleNamespace(
+            timestamp=shown.start_time,
+            killmail_id=1,
+            victim_character=SimpleNamespace(
+                character_id=1, character_name="Pilot", user_id=None
+            ),
+            ship=SimpleNamespace(id=1, name="Rifter"),
+        )
+        module = "srp.endpoints.resolve.post_resolve_killmail"
+        with (
+            patch(f"{module}.require_feature", return_value=None),
+            patch(
+                f"{module}.require_current_srp_onboarding", return_value=None
+            ),
+            patch(f"{module}.killmail_details_or_error", return_value=details),
+        ):
+            response = resolve_killmail_for_srp(
+                SimpleNamespace(user=self.line),
+                SimpleNamespace(external_killmail_link=""),
+            )
+        ids = {f.id for f in response.candidate_fleets}
+        self.assertIn(shown.id, ids)
+        self.assertNotIn(private.id, ids)
+        self.assertNotIn(members_only.id, ids)

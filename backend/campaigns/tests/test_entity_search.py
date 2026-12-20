@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 from django.contrib.auth.models import User
 from django.test import Client, TestCase
 
+from app.testing import make_community_member
 from campaigns.services.entities import search_entities
 from campaigns.tests.helpers import auth_headers
 from eveonline.client import EsiResponse, NO_VALID_ESI_TOKEN
@@ -18,6 +19,16 @@ class EntitySearchApiTests(TestCase):
     def setUp(self):
         self.client = Client()
         self.user = User.objects.create(username="scout")
+        make_community_member(self.user)
+
+    def test_outsider_is_refused(self):
+        outsider = User.objects.create(username="outsider")
+        response = self.client.get(
+            BASE,
+            {"kind": "character", "q": "pilot"},
+            **auth_headers(outsider),
+        )
+        self.assertEqual(response.status_code, 403)
 
     def test_anonymous_is_refused(self):
         response = self.client.get(BASE, {"kind": "corporation", "q": "host"})
@@ -36,7 +47,7 @@ class EntitySearchApiTests(TestCase):
         response = self.client.get(
             BASE,
             {"kind": "corporation", "q": "host"},
-            **auth_headers(self.user)
+            **auth_headers(self.user),
         )
         self.assertEqual(response.status_code, 200)
         body = response.json()

@@ -238,6 +238,24 @@ class ReadTests(McpTestCase):
         self.assertTrue(result["isError"])
         self.assertIn("blocked", result["content"][0]["text"])
 
+    def test_blocked_category_hides_its_active_threads(self):
+        listing = {"threads": [CHANNELS[THREAD]]}
+        base = self.get.side_effect
+
+        def get(path, params=None):
+            if path.endswith("/threads/active"):
+                return listing
+            return base(path, params)
+
+        self.get.side_effect = get
+        shown = self.call("list_active_threads", guild_id=GUILD)
+        self.assertEqual(len(shown["structuredContent"]["threads"]), 1)
+        AgentDiscordReadBlock.objects.create(
+            guild_id=GUILD, channel_id=CATEGORY
+        )
+        hidden = self.call("list_active_threads", guild_id=GUILD)
+        self.assertEqual(hidden["structuredContent"]["threads"], [])
+
     def test_list_channels_queries_targets_once(self):
         AgentDiscordPostTarget.objects.create(
             guild_id=GUILD, channel_id=CHANNEL

@@ -55,3 +55,37 @@ def time_limit(seconds):
         signal.signal(signal.SIGALRM, previous)
     if expired:
         raise AssertionError(f"took longer than {seconds} seconds")
+
+
+def make_community_member(user, affiliation_name: str = "Alliance"):
+    """Give ``user`` an affiliation that opens the community features
+    (``fleets.view``): what a member of the alliance, militia or an
+    associate corporation has and a bare Discord login lacks."""
+    # pylint: disable=import-outside-toplevel
+    import factory
+    from django.contrib.auth.models import Group
+    from django.db.models import signals
+
+    from groups.helpers.feature_access import clear_feature_cache
+    from groups.management.commands.sync_pilot_features import (
+        Command as SyncCommand,
+    )
+    from groups.models import AffiliationType, UserAffiliation
+
+    with factory.django.mute_signals(signals.post_save):
+        names = ("Alliance", "Militia", "Associate")
+        if not AffiliationType.objects.filter(name=affiliation_name).exists():
+            for priority, name in enumerate(names):
+                if not AffiliationType.objects.filter(name=name).exists():
+                    AffiliationType.objects.create(
+                        name=name,
+                        group=Group.objects.create(name=name),
+                        priority=priority,
+                    )
+            SyncCommand().handle()
+        UserAffiliation.objects.get_or_create(
+            user=user,
+            affiliation=AffiliationType.objects.get(name=affiliation_name),
+        )
+    clear_feature_cache()
+    return user

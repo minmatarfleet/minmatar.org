@@ -107,7 +107,7 @@ class SameRuleParityTest(ParityFixture):
 
     def test_corp_profile_leadership(self):
         entries = [(c, "Director") for c in self.chars]
-        rows = corp_profile._collapse_leadership_to_mains(entries)
+        rows = corp_profile._one_row_per_leader(entries)
         old_users = {_old_token_aware_owner(c) for c in self.chars} - {None}
         self.assertEqual(
             {row["user_id"] for row in rows if row["user_id"]}, old_users

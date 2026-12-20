@@ -620,6 +620,36 @@ def require_feature(
     )
 
 
+COMMUNITY_FEATURE = "fleets.view"
+
+
+def is_community_member(user, *, include_away: bool = False) -> bool:
+    """Whether ``user`` has an affiliation that opens the community
+    features (Alliance, Militia, Associate by default). With
+    ``include_away`` a pilot on leave or an alumnus still counts."""
+    if can_use_feature(user, COMMUNITY_FEATURE):
+        return True
+    if not include_away:
+        return False
+    if user is None or isinstance(user, AnonymousUser):
+        return False
+    if not user.is_active:
+        return False
+    feature = _get_feature(COMMUNITY_FEATURE)
+    return bool(feature and _evaluate_affiliation(feature, user))
+
+
+def community_denied(
+    user, *, include_away: bool = False
+) -> tuple[int, dict] | None:
+    """None for a community member, else the 403 to return. Gate
+    member-only reads with it: a login without an affiliation (and an
+    anonymous caller) sees none of them."""
+    if is_community_member(user, include_away=include_away):
+        return None
+    return 403, feature_denied_body(user, COMMUNITY_FEATURE)
+
+
 def check_feature(request, code: str, **context):
     """Ninja helper: return error response tuple or None."""
     return require_feature(request.user, code, **context)

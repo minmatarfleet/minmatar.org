@@ -1,10 +1,11 @@
 ---
-import { i18n, dynamic_key } from '@helpers/i18n'
+import { i18n, sign_in_error_message } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { User } from '@dtypes/jwt'
 import { decode_user } from '@helpers/request_user'
 import { site_return_path } from '@helpers/site_return'
+import { take_login_state } from '@helpers/login_state'
 
 import { get_characters } from '@helpers/api.minmatar.org/characters'
 
@@ -18,15 +19,17 @@ try {
     const id = Astro.url.searchParams.get('id') as string
 
     if (error) {
-        const error_text = t(dynamic_key(error)) ?? error
-        const error_message = error_text !== undefined ? error_text : t('exchange_token_failed')
-        throw new Error(`${error_message}. ${t('code_hint').replace('CODE', id ?? '---')}`)
+        throw new Error(sign_in_error_message(t, error, id))
     }
 
     token = Astro.url.searchParams.get('token') as string
 
     if (!token)
         throw new Error(t('invalid_token'))
+
+    // Only a sign-in this browser started: the state comes back from the backend and matches the cookie.
+    if (!take_login_state(Astro))
+        throw new Error(sign_in_error_message(t, 'LOGIN_STATE', null))
     
     user = decode_user(token)
     await get_characters(token)

@@ -13,6 +13,7 @@ from eveuniverse.models import EveType
 from ninja import Router
 
 from app.errors import ErrorResponse
+from app.links import is_safe_link
 from audit.helpers import record_audit
 from authentication import AuthBearer
 from eveonline.models import EveCharacter, EveSkillset
@@ -113,6 +114,11 @@ def _validate_guide(payload: ManageLearningRequest) -> str | None:
         return "Title is required."
     if not payload.url.strip():
         return "URL is required."
+    # Shown as a link to pilots: http(s) or a site path only.
+    if not is_safe_link(payload.url):
+        return "URL must be an http(s) link or a site path."
+    if payload.thumbnail_url and not is_safe_link(payload.thumbnail_url):
+        return "Thumbnail URL must be an http(s) link or a site path."
     if not payload.slug or slugify(payload.slug) != payload.slug:
         return "Slug must be lowercase letters, numbers and dashes."
     if payload.content_kind not in ContentKind.values:

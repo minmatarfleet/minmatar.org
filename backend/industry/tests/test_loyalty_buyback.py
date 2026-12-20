@@ -34,6 +34,7 @@ from industry.helpers.lp_buyback_discord import (
     notify_order_status_changed,
     order_starter_message,
     order_thread_title,
+    starter_mentions,
 )
 from industry.helpers.lp_buyback_discord_buttons import (
     isk_sent_custom_id,
@@ -55,6 +56,7 @@ from industry.tasks import (
 )
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 from tribes.tests.publishing_fixtures import ROLE_ID, make_tribe_group
+from users.test_service_account import grant_service_account
 
 TLIB_CORP_ID = 1000182
 
@@ -268,7 +270,10 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
         older = post_ledger_entry(seller, 50_000, 825, notes="admin intake")
         newer = post_ledger_entry(self.stockpile, -10_000, 800, notes="draw")
 
-        response = self.client.get("/api/industry/loyalty/ledger")
+        response = self.client.get(
+            "/api/industry/loyalty/ledger",
+            HTTP_AUTHORIZATION=f"Bearer {self.manager_token}",
+        )
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertGreaterEqual(len(data), 3)
@@ -286,7 +291,8 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
         )
 
         filtered = self.client.get(
-            f"/api/industry/loyalty/ledger?account_id={seller.pk}"
+            f"/api/industry/loyalty/ledger?account_id={seller.pk}",
+            HTTP_AUTHORIZATION=f"Bearer {self.manager_token}",
         )
         self.assertEqual(filtered.status_code, 200)
         filtered_ids = {row["id"] for row in filtered.json()}
@@ -296,7 +302,10 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
     def test_get_ledger_respects_limit(self):
         for i in range(3):
             post_ledger_entry(self.stockpile, 1_000, 800, notes=f"lot {i}")
-        response = self.client.get("/api/industry/loyalty/ledger?limit=2")
+        response = self.client.get(
+            "/api/industry/loyalty/ledger?limit=2",
+            HTTP_AUTHORIZATION=f"Bearer {self.manager_token}",
+        )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json()), 2)
 
@@ -671,7 +680,10 @@ class LoyaltyBuybackApiTestCase(AppTestCase):
         )
         self.assertEqual(account_balance(self.stockpile), 600_000)
 
-        ledger = self.client.get("/api/industry/loyalty/ledger")
+        ledger = self.client.get(
+            "/api/industry/loyalty/ledger",
+            HTTP_AUTHORIZATION=f"Bearer {self.manager_token}",
+        )
         self.assertEqual(ledger.status_code, 200)
         row = next(r for r in ledger.json() if r["id"] == entry.pk)
         self.assertEqual(row["market_order_id"], order_id)
@@ -1504,9 +1516,17 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
         self.order.tier = IndustryLoyaltyPointMarketOrder.Tier.EXPRESS
         first_line = order_starter_message(self.order).split("\n")[0]
         self.assertEqual(first_line, f"test <@&{ROLE_ID}>")
+        # Only the team's role may ping, never one typed in the order notes.
+        self.assertEqual(
+            {"parse": ["users"], "roles": [str(ROLE_ID)]},
+            starter_mentions(self.order),
+        )
 
         self.order.tier = IndustryLoyaltyPointMarketOrder.Tier.STANDARD
         self.assertNotIn(f"<@&{ROLE_ID}>", order_starter_message(self.order))
+        self.assertEqual(
+            {"parse": ["users"], "roles": []}, starter_mentions(self.order)
+        )
 
         manage.is_active = False
         manage.save()
@@ -2047,6 +2067,7 @@ class LpBuybackDiscordAckApiTestCase(LoyaltyBuybackApiTestCase):
             id=2002, discord_tag="manager#0001", user=self.manager
         )
         self.staff = User.objects.create(username="bot_service", is_staff=True)
+        grant_service_account(self.staff)
         self.staff_token = jwt.encode(
             {"user_id": self.staff.id},
             settings.SECRET_KEY,

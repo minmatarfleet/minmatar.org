@@ -210,6 +210,15 @@ def visible_fleets_q(user) -> Q:
     return q | (private_hidden_q() & listed_private_q(user))
 
 
+def srp_candidate_fleets_q(user) -> Q:
+    """Fleets a pilot may be offered when filing a loss: the ones they can
+    see, plus any fleet one of their characters was tracked in."""
+    q = visible_fleets_q(user)
+    if getattr(user, "is_authenticated", False) and user.pk:
+        q |= Q(pk__in=_flown_ids(user))
+    return q
+
+
 def public_kills_allowed(fleet) -> bool:
     """Whether anyone with the link may see the fleet's kills page."""
     if fleet.status == "cancelled":
