@@ -30,7 +30,7 @@ from taskboard.models import (
     TeamKind,
     Weight,
 )
-from taskboard.queries import my_tasks, needs_you_count
+from taskboard.queries import my_tasks, needs_you_count, task_count
 from taskboard.rules import RULES
 from taskboard.teams import Membership
 from tribes.models import (
@@ -222,9 +222,31 @@ class MyTasksTestCase(TestCase):
         self.assertEqual(board["snoozed"], 1)
         self.assertEqual(needs_you_count(self.pilot), 2)
 
+    def test_badge_counts_every_open_task_the_pilot_holds(self):
+        # Suggestions count in the badge; only needs-you tasks turn it yellow.
+        self.assertEqual(task_count(self.pilot), {"needs_you": 3, "open": 4})
+
+    def test_badge_counts_a_lone_suggestion(self):
+        Task.objects.filter(weight=Weight.NEEDS_YOU).delete()
+        self.assertEqual(task_count(self.pilot), {"needs_you": 0, "open": 1})
+
+    def test_badge_leaves_out_snoozed_closed_and_up_for_grabs_tasks(self):
+        services.snooze(self.pilot, self.suggestion)
+        Task.objects.filter(pk=self.relaxed.pk).update(status=Task.STATUS_DONE)
+        Task.objects.create(
+            title="Up for grabs",
+            kind=Task.KIND_ASSIGNED,
+            team_kind=TeamKind.STAFF,
+            team_role="applications",
+            opened_at=timezone.now(),
+            last_activity_at=timezone.now(),
+        )
+        self.assertEqual(task_count(self.pilot), {"needs_you": 2, "open": 2})
+
     def test_hiding_suggestions(self):
         TaskPreferences.objects.create(user=self.pilot, show_suggestions=False)
         self.assertEqual(my_tasks(self.pilot)["minute"], [])
+        self.assertEqual(task_count(self.pilot), {"needs_you": 3, "open": 3})
 
     def test_pausing_and_on_leave_zero_the_count(self):
         prefs = TaskPreferences.objects.create(user=self.pilot, paused=True)
@@ -241,6 +263,7 @@ class MyTasksTestCase(TestCase):
             ]
         )
         self.assertEqual(needs_you_count(self.pilot), 0)
+        self.assertEqual(task_count(self.pilot), {"needs_you": 0, "open": 0})
         self.assertTrue(my_tasks(self.pilot)["paused"])
 
     def test_not_now_is_for_suggestions_only(self):
@@ -436,7 +459,9 @@ class TasksApiTestCase(TestCase):
         titles = [row["title"] for row in response.json()["this_week"]]
         self.assertIn("Re-add Teysha", titles)
         self.assertEqual(
-            self.get("/mine/count", self.pilot).json(), {"needs_you": 1}
+            self.get("/mine/count", self.pilot).json(),
+            # The re-add task, plus the pilot's automatic suggestion.
+            {"needs_you": 1, "open": 2},
         )
 
     def test_actions(self):

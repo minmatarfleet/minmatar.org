@@ -16,6 +16,12 @@ from groups.models import PilotFeature, UserAffiliation, UserCommunityStatus
 from tribes.models import TribeGroup, TribeGroupMembership
 
 FEATURE_DENIED_DETAIL = "feature_denied"
+
+# Why can_use_feature said no, sent as ``reason`` next to
+# FEATURE_DENIED_DETAIL so the site can tell the pilot what to do.
+DENIAL_ACCOUNT_INACTIVE = "account_inactive"
+DENIAL_AFFILIATION = "affiliation"
+DENIAL_NOT_ELIGIBLE = "not_eligible"
 _CACHE_TTL_SECONDS = 30
 
 
@@ -537,6 +543,59 @@ def can_use_feature(
     return False
 
 
+def feature_denial_reason(
+    user, code: str, *, tribe=None, tribe_group=None, fleet=None
+) -> str:
+    """Why ``user`` may not use ``code``, for a pilot-facing message.
+
+    Call it after ``can_use_feature`` said no, with the same resource
+    context. The first matching cause wins:
+
+    - ``account_inactive``: the account is deactivated.
+    - ``on_leave`` / ``alumni`` (the status itself): the feature is paused
+      for that status and the pilot would have it otherwise. A pilot who
+      would still be refused once active gets the reason below instead,
+      so nobody is sent to their CEO for something that won't help.
+    - ``affiliation``: an affiliation-scoped feature the pilot's
+      affiliation (or lack of one) doesn't include.
+    - ``not_eligible``: anything else (a tribe group, a chief seat, a
+      permission, a fleet's audience).
+    """
+    if user is None or isinstance(user, AnonymousUser):
+        return DENIAL_NOT_ELIGIBLE
+    if not user.is_active:
+        return DENIAL_ACCOUNT_INACTIVE
+    feature = _get_feature(code)
+    if feature is None:
+        return DENIAL_NOT_ELIGIBLE
+    status = user_community_status(user)
+    if (
+        status in UserCommunityStatus.AWAY_STATUSES
+        and _community_status_blocks_scope(feature, user)
+        and not fleet_hidden_from(user, fleet)
+        and _evaluate_scope(
+            feature, user, tribe=tribe, tribe_group=tribe_group, fleet=fleet
+        )
+    ):
+        return status
+    if feature.scope in (
+        FeatureScope.AFFILIATION,
+        FeatureScope.RESOURCE_MATCH,
+    ) and not _evaluate_affiliation(feature, user):
+        return DENIAL_AFFILIATION
+    return DENIAL_NOT_ELIGIBLE
+
+
+def feature_denied_body(user, code: str, **context) -> dict:
+    """The 403 body for a feature ``user`` may not use. ``context`` is the
+    resource (tribe, tribe_group, fleet) the check was made against."""
+    return {
+        "detail": FEATURE_DENIED_DETAIL,
+        "feature": code,
+        "reason": feature_denial_reason(user, code, **context),
+    }
+
+
 def require_feature(
     user,
     code: str,
@@ -556,7 +615,39 @@ def require_feature(
         allow_legacy=allow_legacy,
     ):
         return None
-    return 403, {"detail": FEATURE_DENIED_DETAIL, "feature": code}
+    return 403, feature_denied_body(
+        user, code, tribe=tribe, tribe_group=tribe_group, fleet=fleet
+    )
+
+
+COMMUNITY_FEATURE = "fleets.view"
+
+
+def is_community_member(user, *, include_away: bool = False) -> bool:
+    """Whether ``user`` has an affiliation that opens the community
+    features (Alliance, Militia, Associate by default). With
+    ``include_away`` a pilot on leave or an alumnus still counts."""
+    if can_use_feature(user, COMMUNITY_FEATURE):
+        return True
+    if not include_away:
+        return False
+    if user is None or isinstance(user, AnonymousUser):
+        return False
+    if not user.is_active:
+        return False
+    feature = _get_feature(COMMUNITY_FEATURE)
+    return bool(feature and _evaluate_affiliation(feature, user))
+
+
+def community_denied(
+    user, *, include_away: bool = False
+) -> tuple[int, dict] | None:
+    """None for a community member, else the 403 to return. Gate
+    member-only reads with it: a login without an affiliation (and an
+    anonymous caller) sees none of them."""
+    if is_community_member(user, include_away=include_away):
+        return None
+    return 403, feature_denied_body(user, COMMUNITY_FEATURE)
 
 
 def check_feature(request, code: str, **context):

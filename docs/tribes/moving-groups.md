@@ -87,3 +87,33 @@ python3 manage.py move_tribe_groups --to pulse --from combat \
   --codes pulse.fleet-commanders pulse.readiness pulse.tournaments \
     pulse.fishermen --archive-empty --apply
 ```
+
+## Support (December 2026)
+
+Support took Intel's Scouts group (renamed Recon) and Readiness from Combat,
+Intel was archived, and Tournaments went back to Pulse:
+
+```bash
+python3 manage.py move_tribe_groups --to pulse --from combat \
+  --codes pulse.tournaments --apply
+python3 manage.py move_tribe_groups --to support --create-name Support \
+  --from intel --from combat --codes intel.scouts pulse.readiness \
+  --archive-empty --apply
+```
+
+Then Scouts was renamed Recon, and Diplomacy and Structures were created in
+Support, with the site's tribe tools (`tribes.helpers.structure`, the same
+calls the tribe admin pages make). Migration `tribes.0063_support_tribe`
+makes fresh databases match and fills in descriptions that are blank; it
+makes no auth groups or Discord roles.
+
+Undo:
+
+```bash
+python3 manage.py move_tribe_groups --to combat --from pulse \
+  --codes pulse.tournaments --apply
+python3 manage.py move_tribe_groups --to intel --from support \
+  --codes intel.scouts --restore-target --apply
+python3 manage.py move_tribe_groups --to combat --from support \
+  --codes pulse.readiness --archive-empty --apply
+```

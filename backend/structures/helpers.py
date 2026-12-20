@@ -17,6 +17,7 @@ class StructureResponse(BaseModel):
     structure_name: str
     location: str
     timer: datetime
+    owner: str = ""
 
 
 def get_generic_details(structure_name: str, location: str, timer: datetime):
@@ -27,6 +28,69 @@ def get_generic_details(structure_name: str, location: str, timer: datetime):
     )
 
 
+_SKYHOOK_SHAPE = (
+    "Paste the skyhook as 'Name (System) [Owner]', its distance, "
+    "and 'state until date time'."
+)
+_STRUCTURE_SHAPE = (
+    "Paste the structure as 'System - Name', its distance, "
+    "and 'state until date time'."
+)
+# The first line of a paste names the structure; it is short, holds no
+# newline, and the location and owner hold no closing bracket of their own.
+_STRUCTURE_LINE = re.compile(r"([^\n]*) - ([^\n]*)")
+_UNTIL = re.compile(r" until ([^\n]*)")
+MAX_NAME_LINE_CHARS = 500
+# A pilot copying from Discord brings the poster's line along, so a skyhook
+# line is looked for in the first few lines, not only the first.
+MAX_LEADING_LINES = 5
+ORBITAL_NAMES = ("Orbital Skyhook", "Customs Office", "Mercenary Den")
+# The orbital's own name holds no brackets or parentheses, so a Discord
+# poster line such as "[A-RAT] Bob (alt) [RAT]" is not taken for it.
+_ORBITAL_LINE = re.compile(r"([^\n\[\]()]*) \(([^()\n]*)\) \[([^\]\n]*)\]")
+# A skyhook's location is its planet ("KBP7-G III"); the system is the rest.
+_PLANET_SUFFIX = re.compile(r" [IVXLC]+( - Moon \d+)?$")
+
+
+def _first_line(selected_item_window: str) -> str:
+    line = (selected_item_window or "").split("\n", 1)[0]
+    if len(line) > MAX_NAME_LINE_CHARS:
+        raise ValueError("The structure's name line is too long.")
+    return line
+
+
+def _orbital_match(selected_item_window: str):
+    """The `Name (Location) [Owner]` match in the paste's first lines, or
+    None. Lines over MAX_NAME_LINE_CHARS are skipped unread."""
+    lines = [
+        line.strip()
+        for line in (selected_item_window or "").split("\n")[
+            :MAX_LEADING_LINES
+        ]
+    ]
+    for line in lines:
+        if not line or len(line) > MAX_NAME_LINE_CHARS:
+            continue
+        match = _ORBITAL_LINE.match(line)
+        if match is not None:
+            return match
+    return None
+
+
+def is_orbital_paste(selected_item_window: str) -> bool:
+    """Whether the paste is a skyhook, customs office or mercenary den."""
+    match = _orbital_match(selected_item_window)
+    return match is not None and match.group(1).strip().endswith(ORBITAL_NAMES)
+
+
+def _parse_until(selected_item_window: str) -> datetime:
+    """The ``until <date time>`` of a pasted timer; ValueError if absent."""
+    timer_match = _UNTIL.search(selected_item_window)
+    if timer_match is None:
+        raise ValueError("The paste has no 'until <date time>' line.")
+    return datetime.strptime(timer_match.group(1).strip(), "%Y.%m.%d %H:%M:%S")
+
+
 def get_skyhook_details(selected_item_window: str):
     """
     Orbital Skyhook (KBP7-G III) [Sukanan Inititive]
@@ -34,28 +98,24 @@ def get_skyhook_details(selected_item_window: str):
     Reinforced until 2024.07.17 11:10:47
 
 
-    Parse the following using regex:
-    Structure (Location) [Owner]
-    distance
-    state until datetime
+    Structure (Location) [Owner], distance, state until datetime. The name
+    keeps its location, "Orbital Skyhook (KBP7-G III)": the planet is what
+    tells one skyhook in a system from the next. The system is the location
+    without its planet.
     """
-    # regex pattern for structure name, location, and owner
-    structure_pattern = re.compile(r"(.*) \((.*)\) \[(.*)\]")
-    # get the entire timer out
-    timer_pattern = re.compile(r" until (.*)")
-
-    # parse the structure name, location, and owner
-    structure_match = structure_pattern.match(selected_item_window)
-    structure_name = structure_match.group(1)
-    location = structure_match.group(2)
-
-    # parse the timer
-    timer_match = timer_pattern.search(selected_item_window)
+    # Each part holds no newline and only short leading lines are read, so
+    # the pattern cannot run over a long multi-line paste.
+    structure_match = _orbital_match(selected_item_window)
+    if structure_match is None:
+        raise ValueError(_SKYHOOK_SHAPE)
+    name = structure_match.group(1).strip()
+    location = structure_match.group(2).strip()
 
     return StructureResponse(
-        structure_name=structure_name,
-        location=location,
-        timer=datetime.strptime(timer_match.group(1), "%Y.%m.%d %H:%M:%S"),
+        structure_name=f"{name} ({location})",
+        location=_PLANET_SUFFIX.sub("", location),
+        owner=structure_match.group(3).strip(),
+        timer=_parse_until(selected_item_window),
     )
 
 
@@ -70,23 +130,21 @@ def get_structure_details(selected_item_window: str):
     distance
     state until datetime
     """
-    # regex pattern for system name and structure name
-    structure_pattern = re.compile(r"(.*) - (.*)")
-    # get the entire timer out
-    timer_pattern = re.compile(r" until (.*)")
+    structure_pattern = _STRUCTURE_LINE
 
     # parse the structure name, location, and owner
-    structure_match = structure_pattern.match(selected_item_window)
+    structure_match = structure_pattern.match(
+        _first_line(selected_item_window)
+    )
+    if structure_match is None:
+        raise ValueError(_STRUCTURE_SHAPE)
     system_name = structure_match.group(1)
     structure_name = structure_match.group(2)
-
-    # parse the timer
-    timer_match = timer_pattern.search(selected_item_window)
 
     return StructureResponse(
         structure_name=structure_name,
         location=system_name,
-        timer=datetime.strptime(timer_match.group(1), "%Y.%m.%d %H:%M:%S"),
+        timer=_parse_until(selected_item_window),
     )
 
 

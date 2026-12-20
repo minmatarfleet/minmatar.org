@@ -30,6 +30,11 @@ class PurchaseOrderError(Exception):
     """Buyer-facing purchase order failure."""
 
 
+# Pending orders hold hangar stock until they are completed or cancelled, so
+# one pilot may hold only a few at a time.
+MAX_PENDING_ORDERS_PER_USER = 3
+
+
 def _clear_stall(order: BuybackPurchaseOrder) -> None:
     """Start the reminder clock over. A step change is progress."""
     order.settlement_changed_at = timezone.now()
@@ -297,6 +302,17 @@ def create_purchase_order(
             raise PurchaseOrderError("source must be planner or stockpile")
 
         _lock_hangar_sales()
+        if (
+            BuybackPurchaseOrder.objects.filter(
+                created_by=user, status=BuybackPurchaseOrder.Status.PENDING
+            ).count()
+            >= MAX_PENDING_ORDERS_PER_USER
+        ):
+            raise PurchaseOrderError(
+                "You already have "
+                f"{MAX_PENDING_ORDERS_PER_USER} pending purchases. "
+                "Finish or cancel one first."
+            )
         settings = EveBuybackSettings.load()
         fill = fill_purchase(
             paste,

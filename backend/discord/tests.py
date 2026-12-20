@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch, Mock, MagicMock
 
 from django.contrib.auth.models import User, Group
+
 from django.conf import settings
 from django.db import transaction
 from django.test import SimpleTestCase, Client
@@ -16,6 +17,7 @@ from eveonline.models import (
 )
 from eveonline.helpers.characters import set_primary_character
 
+from app.testing import auth_headers
 from app.test import TestCase
 from discord.client import (
     DiscordClient,
@@ -48,6 +50,7 @@ from discord.tasks import sync_discord_nickname, sync_discord_user
 from discord.testing import reconnect_discord_group_signals
 from discord.views import discord_login_redirect, fake_login
 from users.helpers import offboard_user
+from users.test_service_account import grant_service_account
 
 
 class DiscordSimpleTests(SimpleTestCase):
@@ -455,8 +458,14 @@ class DiscordTests(TestCase):
                 }
 
                 redirect_request_mock = Mock()
-                redirect_request_mock.GET.get.return_value = None
-                redirect_request_mock.session = {}
+                redirect_request_mock.GET.get.side_effect = (
+                    lambda key, default=None: (
+                        "st" if key == "state" else None
+                    )
+                )
+                redirect_request_mock.session = {
+                    "oauth_state:backend_login": "st"
+                }
 
                 discord_login_redirect(redirect_request_mock)
 
@@ -481,8 +490,12 @@ class DiscordTests(TestCase):
             discord_client_mock.complete_oauth_login.side_effect = error
 
             redirect_request_mock = Mock()
-            redirect_request_mock.GET.get.return_value = "used-code"
-            redirect_request_mock.session = {}
+            redirect_request_mock.GET.get.side_effect = (
+                lambda key, default=None: (
+                    "st" if key == "state" else "used-code"
+                )
+            )
+            redirect_request_mock.session = {"oauth_state:backend_login": "st"}
 
             redirect_response = discord_login_redirect(redirect_request_mock)
 
@@ -652,6 +665,7 @@ class VoiceTrackingRouterTestCase(TestCase):
         # The Discord bot's service account.
         self.user.is_staff = True
         self.user.save()
+        grant_service_account(self.user)
         self.guild, _ = DiscordGuild.objects.get_or_create(
             guild_id=1041384161505722368,
             defaults={
@@ -676,6 +690,14 @@ class VoiceTrackingRouterTestCase(TestCase):
             channel_type=DiscordChannel.VOICE,
             track_voice_activity=False,
         )
+
+        # Only the bot's service account reads the tracked channels.
+        pilot = User.objects.create(username="plain-pilot")
+        for headers in ({}, auth_headers(pilot)):
+            denied = self.client.get(
+                "/api/discord/voicetracking/channels", **headers
+            )
+            self.assertIn(denied.status_code, (401, 403))
 
         response = self.client.get(
             "/api/discord/voicetracking/channels",
@@ -767,6 +789,7 @@ class DiscordGuildSyncTestCase(TestCase):
         # The Discord bot's service account.
         self.user.is_staff = True
         self.user.save()
+        grant_service_account(self.user)
 
     @patch("discord.guilds.discord.get_bot_guilds")
     def test_sync_discord_guilds_from_api(self, mock_get_bot_guilds):

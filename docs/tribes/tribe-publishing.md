@@ -56,7 +56,8 @@ file disagree, fix one of them in the same change.
 The intel switch is in the same Discord section, shown and accepted only for
 the intel group (`intel.scouts`, `intel.constants.INTEL_SCOUTS_CODE`); the
 publishing API returns `intel_task_alerts_available` for it. The Intel tribe
-and its Scouts group are seeded by migration `tribes.0061_intel_tribe`.
+and its Scouts group are seeded by migration `tribes.0061_intel_tribe`;
+`tribes.0063_support_tribe` folds the group into the Support tribe as Recon.
 
 The two freight switches are in the Discord section of the Settings tab,
 shown and accepted only for the freight group (`supply.freighters`,
@@ -277,8 +278,9 @@ weekday as `starts_at` (e.g. 2nd Saturday).
 - `GET /api/tribes/publishable-groups?kind=post|fleet|event`:
   `[PublishableGroupSchema]` = HostGroupRef + `member_count`,
   `allow_alliance_posts`, `allow_open_fleets`.
-- `GET /api/tribes/discord-channels?kind=text|voice` (anyone who can
-  manage a group or publish events for one): `[{id, name, type}]`, voice
+- `GET /api/tribes/discord-channels?kind=text|voice` (`voice`: anyone who
+  can manage a group or publish events for one; `text`: group managers
+  only): `[{id, name, type}]`, voice
   includes stage channels, cached 10 minutes; 503 when Discord can't be
   reached, so the event form shows its "channels did not load" warning
   instead of an empty list. (`DiscordChannelSchema`; checked

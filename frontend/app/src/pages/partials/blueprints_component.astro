@@ -1,6 +1,7 @@
 ---
 import type { Blueprint } from '@dtypes/api.minmatar.org'
 import { fetch_blueprints } from '@helpers/fetching/industry'
+import { get_request_user } from '@helpers/request_user'
 
 const blueprint_query = Astro.url.searchParams.get('blueprint_query') as string
 const is_copy = Astro.url.searchParams.get('is_copy') ? JSON.parse(Astro.url.searchParams.get('is_copy') ?? 'false') : false
@@ -9,7 +10,7 @@ let blueprints:Blueprint[] = []
 let fetching_error:Error | false = false
 
 try {
-    blueprints = await fetch_blueprints(blueprint_query, is_copy)
+    blueprints = await fetch_blueprints(blueprint_query, is_copy, get_request_user(Astro).auth_token)
 } catch (error) {
     fetching_error = error
 }

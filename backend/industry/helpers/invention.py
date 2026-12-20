@@ -190,17 +190,47 @@ def attempts_for_confidence(
         mean = successes / chance
         stdev = math.sqrt(successes * (1 - chance)) / chance
         return int(math.ceil(mean + 1.2816 * stdev))
-    attempts = successes
-    while True:
-        # P(at least `successes` in `attempts` tries)
-        q = 1.0 - chance
-        below = sum(
-            math.comb(attempts, k) * chance**k * q ** (attempts - k)
-            for k in range(successes)
+    # P(at least `successes` in `attempts` tries) only grows with the
+    # attempts, so double to a bound that is enough, then bisect.
+    low = successes
+    if _enough_attempts(low, successes, chance, confidence):
+        return low
+    high = low * 2
+    while not _enough_attempts(high, successes, chance, confidence):
+        low, high = high, high * 2
+        if high > _MAX_ATTEMPTS:
+            raise ValueError("The chance of invention is too low to quote")
+    while high - low > 1:
+        middle = (low + high) // 2
+        if _enough_attempts(middle, successes, chance, confidence):
+            high = middle
+        else:
+            low = middle
+    return high
+
+
+_MAX_ATTEMPTS = 100_000_000
+
+
+def _enough_attempts(
+    attempts: int, successes: int, chance: float, confidence: float
+) -> bool:
+    """Whether ``attempts`` tries give at least ``successes`` successes with
+    this confidence. The binomial terms are summed in log space, so a large
+    lot cannot overflow."""
+    log_chance = math.log(chance)
+    log_miss = math.log1p(-chance)
+    log_n = math.lgamma(attempts + 1)
+    below = 0.0
+    for k in range(successes):
+        below += math.exp(
+            log_n
+            - math.lgamma(k + 1)
+            - math.lgamma(attempts - k + 1)
+            + k * log_chance
+            + (attempts - k) * log_miss
         )
-        if 1.0 - below >= confidence:
-            return attempts
-        attempts += 1
+    return 1.0 - below >= confidence
 
 
 def quote(

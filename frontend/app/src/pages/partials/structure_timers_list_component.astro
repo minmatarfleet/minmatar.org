@@ -36,7 +36,7 @@ try {
     if (active)
         structure_timers = structure_timers.filter(timer => hours_diff(new Date(), timer.timer) < 200)
     else
-        structure_timers = structure_timers.filter(timer => new Date(timer.timer) < new Date())
+        structure_timers = structure_timers.filter(timer => new Date(timer.repair_ends ?? timer.timer) < new Date())
     
     structure_timers.sort(function(a, b) {
         return new Date(a.timer).getTime() - new Date(b.timer).getTime();
@@ -49,7 +49,8 @@ try {
         duplicated_count = unfiltered_count - structure_timers.length
     }
 
-    timers_clipboard = structure_timers.reduce((c, item) => `${c}${item.timer}: ${t(dynamic_key(item.structure_type)) ?? item.structure_type} [${item.corporation_name}] [${item.system_name} - ${remove_line_breaks(item.name)}]\r`, '')
+    // On Active, copy only timers still to come: a pasted line reads as a future timer.
+    timers_clipboard = structure_timers.filter(item => !active || new Date(item.timer) > new Date()).reduce((c, item) => `${c}${item.timer}: ${t(dynamic_key(item.structure_type)) ?? item.structure_type} [${item.corporation_name}] [${item.system_name} - ${remove_line_breaks(item.name)}]\r`, '')
 } catch (error) {
     structure_timers_error = error
 }
@@ -80,6 +81,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
     <FlexInline
         id="subheader-oob"
         hx-swap-oob="true"
+        gap="var(--space-2xs)"
     >
         <Button
             size='sm'
@@ -98,14 +100,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
             }
         </Button>
 
-        <Button
-            href={translatePath('/intel/timers/history/')}
-            size='sm'
-        >
-            {t('timers_history')}
-        </Button>
-
-        {structure_timers.length > 0 &&
+        {timers_clipboard !== '' &&
             <ClipboardButton id="active-timers-to-clipboard">
                 {timers_clipboard}
             </ClipboardButton>

@@ -219,6 +219,13 @@ def _timer_text(timer) -> str:
     )
 
 
+def _sent_by(timer) -> str:
+    """The party outside the alliance that sent it with a timer token."""
+    if not timer.submitted_via_id:
+        return ""
+    return f"{timer.submitted_via.party_name} (timer API)"
+
+
 def _intel_embed(
     campaign: Campaign,
     *,
@@ -243,6 +250,7 @@ def _intel_embed(
 
     if timer is not None:
         add("Timer", _timer_text(timer), inline=False)
+        add("Sent by", _sent_by(timer))
     add("Side", SIDE_WORDS[side])
     add("System", system)
     add("Type", type_name)

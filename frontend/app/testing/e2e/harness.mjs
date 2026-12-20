@@ -110,13 +110,17 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
     const problems = []
     const allowed = []
 
-    async function visit(persona, path, { width = 'desktop', expect_status } = {}) {
+    // `token_fix`: let the "Your tokens need updating" dialog open. The seeded
+    // pilots' characters have no token, so without the snooze cookie it would
+    // cover every page; only its own test turns it on.
+    async function visit(persona, path, { width = 'desktop', expect_status, token_fix = false } = {}) {
         const context = await browser.newContext({ viewport: WIDTHS[width], baseURL: stack.base_url })
         contexts.push(context)
         if (persona !== 'anonymous') {
             const who = stack.personas[persona]
             if (!who) throw new Error(`No persona "${persona}". Personas: anonymous, ${Object.keys(stack.personas).join(', ')}.`)
             await context.addCookies([{ name: 'auth_token', value: who.token, url: stack.base_url }])
+            if (!token_fix) await context.addCookies([{ name: 'token_fix_snoozed', value: '1', url: stack.base_url }])
         }
         await context.route('**/*', serve_offsite)
         await context.addInitScript(page_probe)

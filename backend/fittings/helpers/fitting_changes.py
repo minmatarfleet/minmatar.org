@@ -9,6 +9,7 @@ from fittings.models import (
     EVE_FITTING_VERSIONED_SCALAR_FIELDS,
     EveFitting,
     EveFittingChangeRequest,
+    EveFittingModuleSubstitution,
     EveFittingRefit,
     PROTECTION_TIER_NON_STRATEGIC,
     _eve_fitting_versioned_field_equal,
@@ -145,6 +146,23 @@ def apply_refit_payload(
     refit.save()
 
 
+def apply_substitution_payload(
+    fitting: EveFitting, payload: dict, *, remove: bool = False
+):
+    """Add or remove one module substitution of the fitting."""
+    keys = {
+        "fitting": fitting,
+        "preferred_module_id": payload["preferred_module_id"],
+        "substitute_module_id": payload["substitute_module_id"],
+    }
+    if remove:
+        EveFittingModuleSubstitution.objects.filter(**keys).delete()
+        return
+    EveFittingModuleSubstitution.objects.update_or_create(
+        **keys, defaults={"notes": payload.get("notes", "")}
+    )
+
+
 def submit_fitting_change_request(
     fitting: EveFitting,
     *,
@@ -152,6 +170,7 @@ def submit_fitting_change_request(
     payload: dict,
     user,
     refit=None,
+    note: str = "",
 ) -> EveFittingChangeRequest | None:
     tier = fitting_change_request_tier(fitting)
 
@@ -173,6 +192,7 @@ def submit_fitting_change_request(
         change_kind=change_kind,
         payload=payload,
         submitted_by=user,
+        submit_note=(note or "").strip(),
     )
 
 
@@ -209,6 +229,13 @@ def approve_fitting_change_request(
 
     if kind == "fitting_create":
         if fitting.deleted:
+            derived = EveFitting.fitting_name_from_eft(
+                payload.get("eft_format") or ""
+            )
+            if EveFitting.objects.filter(name=derived).exists():
+                raise ValueError(
+                    f"A fitting named {derived!r} already exists."
+                )
             fitting.undelete()
         apply_fitting_payload(fitting, payload)
     elif kind == "fitting_versioned":
@@ -224,6 +251,10 @@ def approve_fitting_change_request(
         apply_refit_payload(None, fitting, payload)
     elif kind == "refit_update":
         apply_refit_payload(change_request.refit, fitting, payload)
+    elif kind in ("substitution_add", "substitution_remove"):
+        apply_substitution_payload(
+            fitting, payload, remove=kind == "substitution_remove"
+        )
     elif kind == "refit_delete":
         # Drop the cached FK before delete(); otherwise the in-memory
         # refit has pk=None and change_request.save() raises

@@ -73,10 +73,11 @@ pipenv run python manage.py town_hall_report \
 **Manual (narrative only — no query data):**
 
 - Supply: `supply.market`, `supply.loyalty-points`
-- Combat: `pulse.readiness`, `pulse.tournaments`, `pulse.fishermen`
-- Pulse: `pulse.technology`, `pulse.thinkspeak`, `pulse.fanfest`
+- Combat: `pulse.fishermen`
+- Support: `pulse.readiness`, `intel.scouts` (Recon), `support.diplomacy`, `support.structures`
+- Pulse: `pulse.technology`, `pulse.thinkspeak`, `pulse.tournaments`, `pulse.fanfest`
 
-Codes keep their old prefix: the capital and fleet groups moved to the Combat tribe in December 2026 (docs/tribes/moving-groups.md), and town hall output groups them by their tribe now.
+Codes keep their old prefix: in December 2026 the capital and fleet groups moved to the Combat tribe, Readiness and Intel's Scouts (now Recon) to Support, and Tournaments back to Pulse (docs/tribes/moving-groups.md). Town hall output groups them by their tribe now.
 
 Manual groups return `manual: true` and a message; note them in **Slide readiness**, do not invent numbers.
 

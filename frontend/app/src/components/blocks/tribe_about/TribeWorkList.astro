@@ -1,4 +1,5 @@
 ---
+import { safe_href } from '@helpers/safe_html'
 import { i18n } from '@helpers/i18n'
 const { lang, translatePath } = i18n(Astro.url)
 
@@ -15,7 +16,7 @@ const { work: pieces } = Astro.props
 const work = pieces
     .map((piece) => ({
         ...piece,
-        href: piece.post_id ? translatePath(`/alliance/propaganda/${piece.post_id}`) : piece.url,
+        href: piece.post_id ? translatePath(`/alliance/propaganda/${piece.post_id}`) : safe_href(piece.url),
         external: !piece.post_id,
     }))
     .filter((piece) => piece.href)

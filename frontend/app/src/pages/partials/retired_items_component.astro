@@ -1,0 +1,77 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import { get_gates } from '@helpers/gates'
+import { can_admin_fittings } from '@helpers/doctrine_editor'
+
+if (!can_admin_fittings(await get_gates(Astro)))
+    return HTTP_403_Forbidden()
+
+import type { RetiredItem } from '@dtypes/api.minmatar.org'
+import { get_retired, restore_item, type CatalogKind } from '@helpers/api.minmatar.org/fitting_admin'
+
+const PARTIAL_URL = translatePath('/partials/retired_items_component/')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const KINDS:CatalogKind[] = ['fittings', 'doctrines']
+
+let flash:string | false = false
+
+if (Astro.request.method === 'POST') {
+    const kind = Astro.url.searchParams.get('kind') === 'doctrines' ? 'doctrines' : 'fittings'
+    try {
+        await restore_item(auth_token as string, kind, parseInt(Astro.url.searchParams.get('id') ?? '0'))
+    } catch (error) {
+        flash = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
+    }
+}
+
+let fetch_error:Error | false = false
+const retired:Record<CatalogKind, RetiredItem[]> = { fittings: [], doctrines: [] }
+
+try {
+    for (const kind of KINDS)
+        retired[kind] = await get_retired(auth_token as string, kind)
+} catch (error) {
+    fetch_error = error
+}
+
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: delay, target: '#retired-items' }} />
+    :
+    <Flexblock gap="var(--space-m)">
+        {flash && <p role="alert">⚠️ {flash}</p>}
+        {retired.fittings.length + retired.doctrines.length === 0 && <EmptyState title={t('doctrine_changes.retired_empty')} />}
+        {KINDS.map((kind) => retired[kind].length > 0 &&
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h2>{t(kind === 'fittings' ? 'doctrine_changes.fittings_heading' : 'doctrine_changes.doctrines_heading')}</h2>
+                    {retired[kind].map((item) =>
+                        <FlexInline justification="space-between">
+                            <span>{item.name}</span>
+                            <form hx-post={`${PARTIAL_URL}?kind=${kind}&id=${item.id}`} hx-target="#retired-items" hx-swap="innerHTML" hx-indicator=".loader">
+                                <Button type="submit" size="sm">{t('doctrine_changes.restore_now')}</Button>
+                            </form>
+                        </FlexInline>
+                    )}
+                </Flexblock>
+            </ComponentBlock>
+        )}
+    </Flexblock>
+}

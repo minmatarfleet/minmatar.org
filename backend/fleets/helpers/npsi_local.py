@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import requests
 from django.contrib.auth.models import Permission, User
 from django.utils import timezone
 
@@ -14,6 +13,7 @@ from eveonline.models import EveCharacter, EveCorporation, EveLocation
 from fleets.helpers.npsi_actions import NpsiActionError, post_event_to_schedule
 from fleets.helpers.npsi_ingest import (
     event_fingerprint,
+    fetch_feed,
     parse_feed_datetime,
     resolve_fc_user,
     upsert_feed_item,
@@ -237,7 +237,7 @@ def sample_feed_item(
 
 
 def fetch_next_feed_item(source: NpsiEventSource) -> dict:
-    response = requests.get(source.feed_url, timeout=15)
+    response = fetch_feed(source.feed_url)
     response.raise_for_status()
     payload = response.json()
     if not isinstance(payload, list) or not payload:

@@ -6,6 +6,9 @@ from datetime import datetime
 from typing import Dict, List, Optional
 
 from ninja import Schema
+from pydantic import Field
+
+from app.limits import MAX_PASTE_CHARS
 
 
 class FacilityFittingPieceSchema(Schema):
@@ -129,7 +132,9 @@ class PlanRequestSchema(Schema):
     # ISK per LP for navy/faction BPC acquisition cost (omit to skip).
     isk_per_lp: Optional[float] = None
     # Optional EVE inventory / assets / Multibuy paste; subtracts from shopping list.
-    stock_paste: Optional[str] = None
+    stock_paste: Optional[str] = Field(
+        default=None, max_length=MAX_PASTE_CHARS
+    )
     # Cap each job at this many runs (blueprint copy limit). Omit for one job.
     # Materials and install cost are rounded per job, then summed.
     max_runs_per_job: Optional[int] = None

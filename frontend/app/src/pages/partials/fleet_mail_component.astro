@@ -1,0 +1,112 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { local_path } from '@helpers/local_path'
+import { get_public_api_url, get_app_url } from '@helpers/env'
+import { account_user_id_query } from '@helpers/account_user_query'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+// The API checks the pilot is this fleet's FC; the gate keeps the partial to pilots with the feature.
+if (!can(await get_gates(Astro), 'fleets.mail'))
+    return HTTP_403_Forbidden()
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
+
+if (!fleet_id)
+    return HTTP_404_Not_Found()
+
+import {
+    get_fleet_mail,
+    retry_fleet_mail,
+    send_fleet_mail,
+    type FleetMailOverview,
+    type FleetMailRequest,
+} from '@helpers/api.minmatar.org/fleets'
+
+type Recipients = FleetMailRequest['recipients']
+type Role = NonNullable<FleetMailRequest['role']>
+
+const RECIPIENTS: Recipients[] = ['all', 'signed_up', 'role', 'missed']
+const ROLES: Role[] = ['logi_anchor', 'links', 'cyno', 'scout']
+
+const form_value = (form:FormData, name:string) => ((form.get(name) as string) ?? '')
+
+let notice:string | false = false
+let send_error:string | false = false
+// What the FC typed, kept when the send is refused.
+let draft:Partial<FleetMailRequest> = {}
+
+if (Astro.request.method === 'POST') {
+    try {
+        const form = await Astro.request.formData()
+        if (form_value(form, 'action') === 'retry') {
+            await retry_fleet_mail(auth_token as string, fleet_id, parseInt(form_value(form, 'mail_id')))
+            notice = t('fleets.mail.retried')
+        } else {
+            const recipients = form_value(form, 'recipients') as Recipients
+            const role = form_value(form, 'role') as Role
+            draft = {
+                sender_character_id: parseInt(form_value(form, 'sender_character_id')),
+                subject: form_value(form, 'subject'),
+                body: form_value(form, 'body'),
+                recipients: RECIPIENTS.includes(recipients) ? recipients : 'all',
+                ...(recipients === 'role' && ROLES.includes(role) ? { role } : {}),
+                include_details: form_value(form, 'include_details') === '1',
+            }
+            await send_fleet_mail(auth_token as string, fleet_id, draft as FleetMailRequest)
+            draft = {}
+            notice = t('fleets.mail.queued')
+        }
+    } catch (error) {
+        send_error = error.message
+    }
+}
+
+let fetch_error:Error | false = false
+let overview:FleetMailOverview | null = null
+
+try {
+    overview = await get_fleet_mail(auth_token as string, fleet_id)
+} catch (error) {
+    fetch_error = error
+}
+
+// A character that can't send yet signs in again with the executor scopes, then lands back on this page.
+const back = local_path(Astro.url.searchParams.get('back'), translatePath('/fleets/upcoming/'))
+const account_user_query = account_user_id_query(auth_token)
+const add_scope_url = (character_id:number) =>
+    `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${back.split('#')[0]}#mail`))}${account_user_query}&token_type=Executor&character_id=${character_id}`
+
+const PARTIAL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet_id), back })}`
+
+import FleetMail from '@components/blocks/FleetMail.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch
+        args={{
+            partial: PARTIAL_URL,
+            error: fetch_error,
+            delay: parseInt(Astro.url.searchParams.get('delay') ?? '0'),
+        }}
+    />
+    :
+    <FleetMail
+        fleet_id={fleet_id}
+        overview={overview}
+        partial_url={PARTIAL_URL}
+        add_scope_urls={Object.fromEntries((overview?.senders ?? []).map(sender => [sender.character_id, add_scope_url(sender.character_id)]))}
+        notice={notice}
+        send_error={send_error}
+        draft={draft}
+    />
+}

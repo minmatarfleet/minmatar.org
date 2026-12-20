@@ -977,3 +977,37 @@ export async function get_my_target_hangar(access_token:string, fleet_id:number)
         token: access_token,
     }) ?? { lines_by_ship: [], hangars: [] }
 }
+
+// An FC mails their fleet's pilots from their own character (docs/fleets/fc-mail.md).
+
+export type FleetMailOverview = ApiResponse<'FleetMailOverviewResponse'>
+export type FleetMail = ApiResponse<'FleetMailResponse'>
+export type FleetMailBatch = ApiResponse<'FleetMailBatchResponse'>
+export type FleetMailSender = ApiResponse<'FleetMailSender'>
+export type FleetMailRequest = ApiRequest<'CreateFleetMailRequest'>
+
+/** The compose options and every mail sent so far. 403 when the viewer may not mail this fleet. */
+export async function get_fleet_mail(access_token:string, fleet_id:number) {
+    return await api_request<FleetMailOverview | null>(`${API_ENDPOINT}/${fleet_id}/mails`, {
+        token: access_token,
+        allow: [403],
+        error: 'Error fetching fleet mail',
+    })
+}
+
+/** Queue a mail to the fleet's pilots. Throws with the backend's reason. */
+export async function send_fleet_mail(access_token:string, fleet_id:number, mail:FleetMailRequest) {
+    return await api_request<FleetMail>(`${API_ENDPOINT}/${fleet_id}/mails`, {
+        method: 'POST',
+        token: access_token,
+        body: mail,
+    })
+}
+
+/** Send a mail's failed batches again. Throws with the backend's reason. */
+export async function retry_fleet_mail(access_token:string, fleet_id:number, mail_id:number) {
+    return await api_request<FleetMail>(`${API_ENDPOINT}/${fleet_id}/mails/${mail_id}/retry`, {
+        method: 'POST',
+        token: access_token,
+    })
+}

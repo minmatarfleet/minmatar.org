@@ -1,0 +1,61 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'publishing.setup')) return HTTP_403_Forbidden()
+
+// After signing in to YouTube or Instagram the API sends the browser back
+// here with ?connected=<platform> or ?error=<code>.
+const connected = Astro.url.searchParams.get('connected') ?? ''
+const error_code = Astro.url.searchParams.get('error') ?? ''
+const KNOWN_ERRORS = ['state_mismatch', 'denied', 'not_allowed', 'link_failed']
+const banner = ['youtube', 'instagram', 'tiktok'].includes(connected)
+    ? t('media.setup.connected').replace('{platform}', t(t_key('media.platform.', connected)))
+    : KNOWN_ERRORS.includes(error_code) ? t(t_key('media.setup.error_', error_code)) : null
+
+const PANEL_URL = translatePath('/partials/media_setup_component/')
+const page_title = t('media.setup.title')
+
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import Button from '@components/blocks/Button.astro'
+---
+
+<Viewport title={page_title} meta_description={t('media.setup.lead')} components={{ confirm_dialog: true }}>
+    <PageDefault>
+        <Flexblock slot="header" gap="var(--space-3xs)">
+            <PageTitle>{page_title}</PageTitle>
+            <p class="[ media-setup__lead ]">{t('media.setup.lead')}</p>
+        </Flexblock>
+
+        <Flexblock gap="var(--space-m)">
+            {banner && <p role="status">{banner}</p>}
+            <FlexInline>
+                <Button size="sm" variant="tertiary" href={translatePath('/media/approvals/')}>{t('media.setup.approvals')}</Button>
+            </FlexInline>
+            <LazyPartial url={PANEL_URL}>
+                <p>{t('loading')}</p>
+            </LazyPartial>
+        </Flexblock>
+    </PageDefault>
+</Viewport>
+
+<style lang="scss">
+    .media-setup__lead {
+        margin: 0;
+        font-size: var(--step-1);
+        color: var(--foreground);
+    }
+</style>

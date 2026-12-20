@@ -6,7 +6,7 @@ Files for the production database backup job. How the backups work and how to re
 | --- | --- |
 | `config.example` | Every setting the job reads, with placeholder values only. |
 
-The job's scripts and scheduling files are added to this folder separately; each is listed here when it is added.
+The job's scripts and its cron and systemd files are on the production server only (`/etc/cron.d/` and the job's own folder), with a copy in the team's private operations notes. They hold no secrets, but they name storage and monitors, so they are not committed here. [production-host.md](../../docs/operations/production-host.md) lists the scheduled jobs.
 
 ## Real configuration lives only on the server
 

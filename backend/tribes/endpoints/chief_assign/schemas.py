@@ -15,7 +15,7 @@ class ChiefCandidateSchema(BaseModel):
 class SetChiefRequest(BaseModel):
     # None empties the seat.
     user_id: Optional[int] = None
-    # A group's timezone seat (US, EU, AU). Filling one without it uses the
+    # A group's timezone seat (US, EU). Filling one without it uses the
     # pilot's own timezone; emptying one needs it.
     region: Optional[str] = None
 

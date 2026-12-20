@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
@@ -130,9 +130,9 @@ def _apply_timeline(campaign: Campaign, payload, fields: list) -> str:
 def patch_campaign(request, slug: str, payload: schemas.CampaignPatchRequest):
     """Rename, reschedule, switch features, or move a campaign between
     draft and live."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     if payload.status is not None and payload.status not in (
         CampaignStatus.values

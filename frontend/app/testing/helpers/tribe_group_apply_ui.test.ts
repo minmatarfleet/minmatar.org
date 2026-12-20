@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { TribeGroup, TribeMembership } from '@dtypes/api.minmatar.org'
-import { tribe_group_apply_ui_state } from '@helpers/tribe_group_apply_ui'
+import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 
 function group(overrides: Partial<TribeGroup> = {}): TribeGroup {
     return {
@@ -69,5 +69,56 @@ describe('tribe_group_apply_ui_state', () => {
 
         expect(state.can_show_apply).toBe(false)
         expect(state.blocked_by_trial).toBe(true)
+    })
+})
+
+describe('tribe_group_shows_membership_action', () => {
+    const base = { is_auth: true, is_leader: false, can_apply: false, has_open_membership: false }
+
+    it('shows Log in to apply to a logged-out pilot', () => {
+        expect(tribe_group_shows_membership_action({ ...base, is_auth: false })).toBe(true)
+    })
+
+    it('shows Apply when the pilot can apply', () => {
+        expect(tribe_group_shows_membership_action({ ...base, can_apply: true })).toBe(true)
+    })
+
+    it('shows Withdraw or Membership while a membership is open', () => {
+        expect(tribe_group_shows_membership_action({ ...base, has_open_membership: true })).toBe(true)
+    })
+
+    it('never shows a chief their own Apply', () => {
+        expect(tribe_group_shows_membership_action({ ...base, is_leader: true, can_apply: true })).toBe(false)
+        expect(tribe_group_shows_membership_action({ ...base, is_leader: true, is_auth: false })).toBe(false)
+    })
+
+    it('shows nothing to a pilot who cannot apply and has no membership', () => {
+        expect(tribe_group_shows_membership_action(base)).toBe(false)
+    })
+})
+
+describe('tribe_group_chief_links', () => {
+    const base = { can_manage: false, can_manage_structure: false, group_active: true, tribe_active: true }
+
+    it('gives a pilot without rights no chief links', () => {
+        expect(tribe_group_chief_links(base)).toEqual([])
+    })
+
+    it('gives a group manager only Manage membership', () => {
+        expect(tribe_group_chief_links({ ...base, can_manage: true })).toEqual(['manage_membership'])
+    })
+
+    it('lets a structure manager rename and archive an active group', () => {
+        expect(tribe_group_chief_links({ ...base, can_manage_structure: true })).toEqual(['rename', 'archive'])
+    })
+
+    it('offers restore for an archived group in an active tribe', () => {
+        expect(tribe_group_chief_links({ ...base, can_manage_structure: true, group_active: false }))
+            .toEqual(['rename', 'restore'])
+    })
+
+    it('offers no restore while the tribe is archived', () => {
+        expect(tribe_group_chief_links({ ...base, can_manage_structure: true, group_active: false, tribe_active: false }))
+            .toEqual(['rename'])
     })
 })

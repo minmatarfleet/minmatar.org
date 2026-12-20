@@ -10,7 +10,7 @@ from app.test import TestCase
 from app.testing import make_token
 from tribes.helpers import event_sync
 from tribes.helpers.events import discord_event_payload, recurrence_rule
-from tribes.models import TribeEvent, TribeGroup
+from tribes.models import TribeEvent, TribeGroup, TribeGroupMembership
 from tribes.models import TribeGroupChief
 from tribes.tests.publishing_fixtures import (
     GROUP_CHANNEL_ID,
@@ -210,7 +210,13 @@ class TribeEventTests(TestCase):
         self.assertEqual(event.discord_event_id, 1300000000000000001)
         queue.assert_called_once()
         self.assertEqual(queue.call_args[0][0], GROUP_CHANNEL_ID)
-        message = queue.call_args[1]["message"]
+        payload = queue.call_args[1]["payload"]
+        message = payload["content"]
+        # Only the group's role pings; a title can't name another.
+        self.assertEqual(
+            {"parse": ["users"], "roles": [str(ROLE_ID)]},
+            payload["allowed_mentions"],
+        )
         self.assertTrue(
             message.startswith(f"<@&{ROLE_ID}> **Dread practice**")
         )
@@ -228,6 +234,25 @@ class TribeEventTests(TestCase):
         client.return_value.create_scheduled_event.return_value = {"id": "5"}
         event_sync.create_discord_event(self.event(announce=False).id)
         queue.assert_not_called()
+
+    def test_a_creator_who_left_the_group_loses_the_event(self, channels):
+        self.group.event_policy = TribeGroup.POLICY_MEMBERS
+        self.group.save()
+        event = self.event(created_by=self.member)
+        mine = self.call("get", f"/groups/{self.group.id}/events", self.member)
+        self.assertEqual(mine.status_code, 200, mine.content)
+        with patch("tribes.tasks.update_tribe_discord_event.apply_async"):
+            response = self.call(
+                "patch", f"/events/{event.id}", self.member, {"title": "Mine"}
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        TribeGroupMembership.objects.filter(
+            user=self.member, tribe_group=self.group
+        ).update(status=TribeGroupMembership.STATUS_INACTIVE)
+        response = self.call(
+            "patch", f"/events/{event.id}", self.member, {"title": "Again"}
+        )
+        self.assertEqual(response.status_code, 403)
 
     @patch("tribes.helpers.event_sync.DiscordClient")
     def test_edit_and_cancel(self, client, channels):

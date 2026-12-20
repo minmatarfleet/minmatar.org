@@ -74,7 +74,9 @@ const vitals = [
 ].filter(Boolean) as TribeAboutVital[]
 
 // Structure managers (People Team) rename, archive and add groups here.
-const can_manage_structure = Boolean(auth_token) && can(await get_gates(Astro), 'tribes.structure.manage')
+const tribe_gates = await get_gates(Astro)
+// People Team, and superusers with tribes.configure: both may restructure.
+const can_manage_structure = Boolean(auth_token) && (can(tribe_gates, 'tribes.structure.manage') || can(tribe_gates, 'tribes.configure'))
 const archived_groups = can_manage_structure
     ? await get_archived_tribe_groups(auth_token as string, tribe_id).catch(() => [])
     : []
@@ -105,6 +107,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import TribeChiefHelpWanted from '@components/blocks/TribeChiefHelpWanted.astro'
 import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
+import TribeChiefStepDown from '@components/blocks/TribeChiefStepDown.astro'
 import Tag from '@components/blocks/Tag.astro'
 import TribeAboutBody from '@components/blocks/tribe_about/TribeAboutBody.astro'
 import TribeAboutIntro from '@components/blocks/tribe_about/TribeAboutIntro.astro'
@@ -170,6 +173,9 @@ import TribeAboutGrowth from '@components/blocks/tribe_about/TribeAboutGrowth.as
                                 : <TribeStructureButton mode="restore" tribe_id={tribe.id} name={tribe.name} />
                             }
                         </>
+                    }
+                    {tribe.is_active && tribe.can_step_down &&
+                        <TribeChiefStepDown tribe_id={tribe.id} seat_name={tribe.name} />
                     }
                     {tribe.is_active &&
                         <Button href={groups_url} size="sm">{t('tribes.about.browse_groups')}</Button>

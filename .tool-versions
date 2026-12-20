@@ -6,4 +6,4 @@
 # better-sqlite3 and fail to compile it during `npm i` in frontend/app.
 # python: matches `python_version` in backend/Pipfile.
 nodejs 22.23.3
-python 3.10.12
+python 3.12.16

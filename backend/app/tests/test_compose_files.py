@@ -112,3 +112,25 @@ class BackendSdeMountTestCase(SimpleTestCase):
             with self.subTest(service=name):
                 volumes = compose["services"][name].get("volumes") or []
                 self.assertIn(wanted, volumes)
+
+
+class MetabaseSecretsTestCase(SimpleTestCase):
+    """Metabase is a third-party app on the internet: it gets its own MB_
+    settings only, never the backend's .env (SECRET_KEY signs every pilot's
+    sign-in token)."""
+
+    @skipUnless(
+        (REPO / "docker-compose-prod.yml").exists(),
+        "compose files are outside the image",
+    )
+    def test_metabase_gets_only_its_own_settings(self):
+        compose = yaml.safe_load(
+            (REPO / "docker-compose-prod.yml").read_text()
+        )
+        service = compose["services"]["metabase"]
+        self.assertNotIn("env_file", service)
+        environment = service.get("environment") or {}
+        self.assertIn("MB_DB_HOST", environment)
+        for name in environment:
+            with self.subTest(name=name):
+                self.assertTrue(name.startswith("MB_"), name)

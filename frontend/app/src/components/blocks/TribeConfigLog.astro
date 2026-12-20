@@ -1,0 +1,86 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { TribeConfigLog } from '@dtypes/api.minmatar.org'
+
+/**
+ * The configuration log (superusers, tribes.configure): who changed what and
+ * when, newest first, with the values before and after. Values are text:
+ * Astro escapes them.
+ */
+interface Props {
+    log:            TribeConfigLog;
+    [propName: string]: any;
+}
+
+const {
+    log,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const when = (iso: string) => new Date(iso).toISOString().slice(0, 16).replace('T', ' ')
+const shown = (values: Record<string, unknown>) => Object.entries(values)
+    .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+    .join(', ')
+
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<section class:list={['[ tribe-settings-section tribe-config-log ]', Astro.props.class]} aria-labelledby="tribe-config-log-title" {...attributes}>
+    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
+        <Flexblock gap="var(--space-s)">
+            <div class="[ tribe-settings-section__head ]">
+                <h2 id="tribe-config-log-title">{t('tribes.log.title')}</h2>
+                <p>{t('tribes.log.lead')}</p>
+            </div>
+
+            {log.changes.length === 0 ?
+                <EmptyState title={t('tribes.log.empty')} />
+                :
+                <ul class="[ tribe-config-log__list ]" role="list">
+                    {log.changes.map((change) =>
+                        <li class="[ tribe-config-log__row ]">
+                            <b>{change.summary}</b>
+                            <small>{change.user_name} · <time datetime={change.created_at}>{when(change.created_at)} UTC</time></small>
+                            {(Object.keys(change.before).length > 0 || Object.keys(change.after).length > 0) &&
+                                <details>
+                                    <summary>{t('tribes.log.show_changes')}</summary>
+                                    <small>{shown(change.before)}</small>
+                                    <small>→ {shown(change.after)}</small>
+                                </details>
+                            }
+                        </li>
+                    )}
+                </ul>
+            }
+        </Flexblock>
+    </ComponentBlock>
+</section>
+
+<style lang="scss">
+    .tribe-config-log__list {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .tribe-config-log__row {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding-block: var(--space-xs);
+        border-top: 1px solid var(--border-color);
+
+        small {
+            color: var(--faded);
+            overflow-wrap: anywhere;
+        }
+    }
+</style>

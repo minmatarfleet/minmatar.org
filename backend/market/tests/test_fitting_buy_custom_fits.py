@@ -8,6 +8,7 @@ from django.test import TestCase
 from eveuniverse.models import EveCategory, EveGroup, EveType
 from ninja.testing import TestClient
 
+from app.limits import MAX_FITTING_CHARS
 from fittings.models import EveFitting
 from market.endpoints.fitting_buy_orders import router
 from market.helpers.fitting_buy_custom import resolve_custom_fit
@@ -234,6 +235,14 @@ class CustomFitCheckEndpointTestCase(TestCase):
         self.assertTrue(body["ok"])
         self.assertEqual(body["ship_id"], 1619)
         self.assertEqual(body["item_count"], 4)
+
+    def test_an_oversize_fit_is_refused(self):
+        response = self.client.post(
+            "/fitting-buy-orders/custom-fit-check",
+            json={"eft": "x" * (MAX_FITTING_CHARS + 1)},
+            headers=_auth_headers(self.user),
+        )
+        self.assertEqual(response.status_code, 422)
 
     def test_unknown_items(self):
         response = self.client.post(

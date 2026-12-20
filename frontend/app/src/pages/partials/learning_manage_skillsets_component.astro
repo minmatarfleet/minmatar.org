@@ -5,6 +5,9 @@
  * part=list  the skillsets table (GET); new=1 adds an open blank row
  * part=edit  an open row's form (GET, id=)
  * part=save  save a skillset (POST): the row, open, inside a RowSwapFrame
+ * part=retire|restore|link|unlink  plan tools (POST): the same row, open
+ * part=delete  delete a plan nothing links to (POST): refreshes the page
+ * part=import  the paste-from-EVE form (GET); part=import_preview reads it (POST)
  * ?q=        skill-name typeahead: <option>s for the form's datalist
  *
  * Writes go through the learning manage API, which writes the audit log.
@@ -16,11 +19,17 @@ import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
 import {
+    delete_manage_skillset,
     get_manage_skillsets,
+    link_manage_skillset,
+    preview_manage_skill_import,
     save_manage_skillset,
     search_manage_skills,
+    unlink_manage_skillset,
 } from '@helpers/api.minmatar.org/learning_manage'
-import type { LearningManageSkillset } from '@dtypes/api.minmatar.org'
+import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
+import { get_fittings } from '@helpers/api.minmatar.org/ships'
+import type { LearningManageSkillImportPreview, LearningManageSkillset } from '@dtypes/api.minmatar.org'
 import { error_text, form_text } from '@helpers/manage_forms'
 import { query_string } from '@helpers/string'
 import { distinct_skills } from '@helpers/learning_manage'
@@ -28,10 +37,13 @@ import { distinct_skills } from '@helpers/learning_manage'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Button from '@components/blocks/Button.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
 import ManageTable from '@components/blocks/manage/ManageTable.astro'
 import RowSwapFrame from '@components/blocks/manage/RowSwapFrame.astro'
 import LearningSkillsetRow from '@components/blocks/learning_manage/LearningSkillsetRow.astro'
 import LearningSkillsetForm from '@components/blocks/learning_manage/LearningSkillsetForm.astro'
+import LearningSkillsetLinks from '@components/blocks/learning_manage/LearningSkillsetLinks.astro'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -55,11 +67,13 @@ if (query !== null) {
     })
 }
 
-// part=save
+// Plan actions on an open row: save, retire, restore, link, unlink, delete.
+const ROW_ACTIONS = ['save', 'retire', 'restore', 'link', 'unlink', 'delete']
+const is_row_action = ROW_ACTIONS.includes(part) && Astro.request.method === 'POST'
 let saved: LearningManageSkillset | null = null
 let save_error: string | null = null
 let posted: { id: number | null; name: string; skills: { name: string; level: number }[]; row_id: string } | null = null
-if (part === 'save' && Astro.request.method === 'POST') {
+if (is_row_action) {
     const form = await Astro.request.formData()
     const names = form.getAll('skill_name').map(String)
     const levels = form.getAll('skill_level').map((value) => parseInt(String(value)) || 5)
@@ -71,11 +85,53 @@ if (part === 'save' && Astro.request.method === 'POST') {
         row_id: form_text(form, 'row_id') || (id ? row_id_of(id) : 'skillset-new'),
     }
     try {
-        saved = await save_manage_skillset(auth_token, id, { name: posted.name, skills: posted.skills })
+        if (part === 'save') {
+            saved = await save_manage_skillset(auth_token, id, { name: posted.name, skills: posted.skills })
+        } else if (!id) {
+            throw new Error(t('skillplans.link_save_first'))
+        } else if (part === 'retire' || part === 'restore') {
+            // The stored plan, not the form: unsaved edits are not saved by accident.
+            const stored = (await get_manage_skillsets(auth_token)).find((skillset) => skillset.id === id)
+            if (!stored) throw new Error(t('learning_admin.skillset_gone'))
+            saved = await save_manage_skillset(auth_token, id, {
+                name: stored.name,
+                skills: stored.skills,
+                active: part === 'restore',
+            })
+        } else if (part === 'link') {
+            const [target_kind, target_id] = form_text(form, 'link_target').split(':')
+            const target = parseInt(target_id)
+            if (!target || !['doctrine', 'fitting'].includes(target_kind)) throw new Error(t('skillplans.link_pick'))
+            await link_manage_skillset(auth_token, id, {
+                kind: form_text(form, 'link_kind') === 'recommended' ? 'recommended' : 'required',
+                doctrine_id: target_kind === 'doctrine' ? target : null,
+                fitting_id: target_kind === 'fitting' ? target : null,
+            })
+        } else if (part === 'unlink') {
+            await unlink_manage_skillset(auth_token, id, parseInt(form_text(form, 'link_id')) || 0)
+        } else if (part === 'delete') {
+            await delete_manage_skillset(auth_token, id)
+            return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
+        }
     } catch (error) {
         save_error = error_text(error, t('learning_manage.error_save'))
     }
 }
+
+// part=import_preview: read EVE's plan text; clean lines open a new, filled-in row.
+let import_text = ''
+let import_preview: LearningManageSkillImportPreview | null = null
+let import_error: string | null = null
+if (part === 'import_preview' && Astro.request.method === 'POST') {
+    import_text = String((await Astro.request.formData()).get('text') ?? '')
+    try {
+        import_preview = await preview_manage_skill_import(auth_token, import_text)
+    } catch (error) {
+        import_error = error_text(error, t('learning_manage.error_save'))
+    }
+}
+const import_ok = !!import_preview && import_preview.errors.length === 0 && import_preview.skills.length > 0
+const show_import_form = part === 'import' || (part === 'import_preview' && !import_ok)
 
 let skillsets: LearningManageSkillset[] = []
 let error: Error | null = null
@@ -85,28 +141,45 @@ try {
     error = failure as Error
 }
 
+// Doctrines and fittings for the link picker, only where a plan's form opens.
+let doctrines: { id: number; name: string }[] = []
+let fittings: { id: number; name: string }[] = []
+if (part === 'edit' || is_row_action) {
+    const [doctrine_rows, fitting_rows] = await Promise.allSettled([get_doctrines(), get_fittings()])
+    if (doctrine_rows.status === 'fulfilled') doctrines = doctrine_rows.value.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+    if (fitting_rows.status === 'fulfilled') fittings = fitting_rows.value.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+}
+const action_urls = Object.fromEntries(
+    ['retire', 'restore', 'link', 'unlink', 'delete'].map((action) => [action, partial_url({ part: action })]),
+)
+
 const COLUMNS = [
     { label: t('learning_admin.col_skillset') },
     { label: t('learning_admin.col_skills'), align: 'num' as const },
     { label: t('learning_admin.col_skill_points'), align: 'num' as const, phone: false },
 ]
-const show_new = params.get('new') === '1'
+const show_new = params.get('new') === '1' || import_ok
 const edit_skillset = part === 'edit' ? skillsets.find((skillset) => skillset.id === parseInt(params.get('id') ?? '')) ?? null : null
 const row_skillset = saved ?? (posted?.id ? skillsets.find((skillset) => skillset.id === posted?.id) ?? null : null)
+// After a plan tool (not Save) the row shows what the server now holds.
+const from_server = part !== 'save' && !!row_skillset
+const row_links = row_skillset?.links ?? []
+const row_active = row_skillset?.active ?? true
 ---
 
-{part === 'list' && (
+{(part === 'list' || import_ok) && (
     error
         ? <div id={ROOT_ID}><ErrorRefetch args={{ partial: partial_url({ part: 'list' }), error, delay: 0 }} /></div>
         : (
             <div id={ROOT_ID} class="[ manage-list ]">
+                {import_ok && <p role="status">{t('skillplans.import_read').replace('~COUNT', String(import_preview?.skills.length ?? 0))}</p>}
                 {skillsets.length === 0 && !show_new
                     ? <EmptyState title={t('learning_admin.no_skillsets')} />
                     : (
                         <ManageTable caption={t('learning_admin.skillsets_caption')} columns={COLUMNS}>
                             {show_new &&
                                 <LearningSkillsetRow skillset={null} row_id="skillset-new" open={true}>
-                                    <LearningSkillsetForm slot="detail" name="" skills={[]} skillset_id={null} row_id="skillset-new" post_url={save_url} search_url={search_url} />
+                                    <LearningSkillsetForm slot="detail" name="" skills={distinct_skills(import_preview?.skills ?? [])} skillset_id={null} row_id="skillset-new" post_url={save_url} search_url={search_url} />
                                 </LearningSkillsetRow>
                             }
                             {skillsets.map((skillset) => (
@@ -130,35 +203,95 @@ const row_skillset = saved ?? (posted?.id ? skillsets.find((skillset) => skillse
                             hx-target={`#${ROOT_ID}`}
                             hx-swap="outerHTML"
                         >{t('learning_manage.skillsets_new')}</Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            color="transparent"
+                            narrow={true}
+                            hx-get={partial_url({ part: 'import' })}
+                            hx-target={`#${ROOT_ID}`}
+                            hx-swap="outerHTML"
+                        >{t('skillplans.import_open')}</Button>
                     </div>
                 }
             </div>
         )
 )}
 
+{show_import_form && (
+    <div id={ROOT_ID} class="[ manage-list ]">
+        <form
+            class="[ manage-form ]"
+            hx-post={partial_url({ part: 'import_preview' })}
+            hx-target={`#${ROOT_ID}`}
+            hx-swap="outerHTML"
+            hx-disinherit="*"
+        >
+            <h3>{t('skillplans.import_title')}</h3>
+            <ManageField label={t('skillplans.import_label')} for="skillset-import-text" hint={t('skillplans.import_hint')}>
+                <Textarea id="skillset-import-text" name="text" rows="10" maxlength="20000" required>{import_text}</Textarea>
+            </ManageField>
+            {(import_error || (import_preview && import_preview.errors.length > 0) || (import_preview && import_preview.skills.length === 0)) &&
+                <div role="alert" class="[ manage-field__error ]">
+                    {import_error && <p>{import_error}</p>}
+                    {import_preview && import_preview.errors.length > 0 && <p>{t('skillplans.import_errors')}</p>}
+                    {import_preview && import_preview.errors.length === 0 && import_preview.skills.length === 0 && <p>{t('skillplans.import_empty')}</p>}
+                    {import_preview && import_preview.errors.length > 0 &&
+                        <ul>
+                            {import_preview.errors.map((line) => (
+                                <li>{t('skillplans.import_line').replace('~LINE', String(line.line)).replace('~REASON', line.reason)}</li>
+                            ))}
+                        </ul>
+                    }
+                </div>
+            }
+            <div class="[ manage-actions ]">
+                <Button type="submit" size="sm">{t('skillplans.import_preview')}</Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    color="transparent"
+                    narrow={true}
+                    hx-get={partial_url({ part: 'list' })}
+                    hx-target={`#${ROOT_ID}`}
+                    hx-swap="outerHTML"
+                >{t('skillplans.import_cancel')}</Button>
+            </div>
+        </form>
+    </div>
+)}
+
 {part === 'edit' && (
     edit_skillset
-        ? <LearningSkillsetForm name={edit_skillset.name} skills={distinct_skills(edit_skillset.skills)} skillset_id={edit_skillset.id} row_id={row_id_of(edit_skillset.id)} post_url={save_url} search_url={search_url} />
+        ? (
+            <LearningSkillsetForm name={edit_skillset.name} skills={distinct_skills(edit_skillset.skills)} skillset_id={edit_skillset.id} row_id={row_id_of(edit_skillset.id)} post_url={save_url} search_url={search_url}>
+                <LearningSkillsetLinks slot="tools" skillset_id={edit_skillset.id} name={edit_skillset.name} row_id={row_id_of(edit_skillset.id)} active={edit_skillset.active} links={edit_skillset.links} doctrines={doctrines} fittings={fittings} action_urls={action_urls} />
+            </LearningSkillsetForm>
+        )
         : error
             ? <ErrorRefetch args={{ partial: partial_url({ part: 'edit', id: params.get('id') ?? '' }), error, delay: 0 }} />
             : <EmptyState title={t('learning_admin.skillset_gone')} />
 )}
 
-{part === 'save' && posted &&
+{is_row_action && posted &&
     // The row keeps its id (a new skillset stays "skillset-new") so later saves find it.
     <RowSwapFrame>
         <LearningSkillsetRow skillset={row_skillset} row_id={posted.row_id} open={true}>
             <LearningSkillsetForm
                 slot="detail"
-                name={saved?.name ?? posted.name}
-                skills={distinct_skills(saved?.skills ?? posted.skills)}
+                name={(from_server ? row_skillset?.name : saved?.name) ?? posted.name}
+                skills={distinct_skills((from_server ? row_skillset?.skills : saved?.skills) ?? posted.skills)}
                 skillset_id={saved?.id ?? posted.id}
                 row_id={posted.row_id}
                 post_url={save_url}
                 search_url={search_url}
-                saved={saved !== null}
+                saved={saved !== null || (from_server && !save_error)}
                 error={save_error}
-            />
+            >
+                {(saved?.id ?? posted.id) &&
+                    <LearningSkillsetLinks slot="tools" skillset_id={(saved?.id ?? posted.id) as number} name={row_skillset?.name ?? posted.name} row_id={posted.row_id} active={row_active} links={row_links} doctrines={doctrines} fittings={fittings} action_urls={action_urls} />
+                }
+            </LearningSkillsetForm>
         </LearningSkillsetRow>
     </RowSwapFrame>
 }

@@ -1,0 +1,318 @@
+---
+// no-error-refetch: an optional prompt; a failed fetch renders nothing and the next page asks again.
+/**
+ * The "Your tokens need updating" dialog, loaded on every page for a signed-in
+ * pilot (Viewport). It lists the pilot's characters whose token EVE stopped
+ * (`SUSPENDED`) or that lack scopes added since (`SCOPES_OUTDATED`), each with
+ * a Fix link to EVE's login for that character, and recommends 2FA on the EVE
+ * account. It opens in the site's persistent modal.
+ *
+ * - Nothing to fix: renders nothing and sets `token_fix_ok` for an hour, so
+ *   the next pages don't fetch again.
+ * - Closing it (corner button, "Remind me tomorrow", Done) sets
+ *   `token_fix_snoozed` for a day.
+ * - A Fix comes back to the page it was clicked on with `?token_fix=1`
+ *   (`fixed`): the dialog opens again with what is left, or with "All tokens
+ *   fixed" once nothing is.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
+import { get_public_api_url, get_app_url } from '@helpers/env'
+import { account_user_id_query } from '@helpers/account_user_query'
+import { get_player_icon } from '@helpers/eve_image'
+import { local_path } from '@helpers/local_path'
+import { TOKEN_FIX_OK_COOKIE, TOKEN_FIX_SNOOZE_COOKIE, TOKEN_FIX_PARAM, characters_to_fix } from '@helpers/token_fix'
+import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
+
+const { auth_token, user } = get_request_user(Astro)
+const fixed = Astro.url.searchParams.get('fixed') === '1'
+// The page the dialog opened on: a Fix comes back there. Only its path is kept.
+const page_path = new URL(local_path(Astro.url.searchParams.get('path'), translatePath('/')), 'http://local.invalid').pathname
+
+let to_fix: SummaryCharacter[] | null = null
+if (auth_token && user) {
+    try {
+        const summary = await get_characters_summary(auth_token)
+        to_fix = characters_to_fix(summary.characters ?? [])
+    } catch {
+        to_fix = null
+    }
+}
+
+if (to_fix !== null && to_fix.length === 0 && !fixed)
+    Astro.cookies.set(TOKEN_FIX_OK_COOKIE, '1', { path: '/', maxAge: 60 * 60, sameSite: 'lax' })
+
+const open = to_fix !== null && (to_fix.length > 0 || fixed)
+const done = to_fix !== null && to_fix.length === 0
+
+const account_user_query = account_user_id_query(auth_token)
+const fix_url = (character_id: number) =>
+    `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${get_app_url()}${page_path}?${TOKEN_FIX_PARAM}=1${account_user_query}&character_id=${character_id}`
+
+// Any close snoozes it for a day and drops `?token_fix=1`, so a reload doesn't open it again.
+const open_script = `
+    show_persistent_modal({ content: $refs.token_fix_body.innerHTML }).then(() => {
+        document.cookie = '${TOKEN_FIX_SNOOZE_COOKIE}=1; max-age=86400; path=/; samesite=lax'
+        const url = new URL(location.href)
+        if (url.searchParams.has('${TOKEN_FIX_PARAM}')) {
+            url.searchParams.delete('${TOKEN_FIX_PARAM}')
+            history.replaceState(history.state, '', url)
+        }
+    })
+`
+
+const TFA_GUIDE_URL = 'https://support.eveonline.com/hc/en-us/articles/203465601-Authenticator'
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Tag from '@components/blocks/Tag.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import LockIcon from '@components/icons/LockIcon.astro'
+---
+
+{open
+    ? (
+        <div id="token-fix" x-data x-init={open_script}>
+            <template x-ref="token_fix_body">
+                <section class="[ token-fix ]" aria-labelledby="token-fix-title" data-token-fix={done ? 'done' : 'fix'}>
+                    <header class="[ token-fix__head ]">
+                        <img class="[ token-fix__sneak ]" src="/images/sneak.png" alt="" width="96" height="96" />
+                        <div class="[ token-fix__heading ]">
+                            <h2 id="token-fix-title">{done ? t('token_fix.done_title') : t('token_fix.title')}</h2>
+                            <p>{done ? t('token_fix.done_lead') : t('token_fix.lead')}</p>
+                        </div>
+                    </header>
+
+                    <div class="[ token-fix__body ]">
+                        {!done &&
+                            <ul class="[ token-fix__list ]">
+                                {(to_fix ?? []).map((pilot) => {
+                                    const expired = pilot.token_status === 'SUSPENDED'
+                                    return (
+                                        <li class="[ token-fix__row ]" data-character-id={pilot.character_id}>
+                                            <img class="[ token-fix__portrait ]" src={get_player_icon(pilot.character_id, 64)} alt="" width="48" height="48" />
+                                            <div class="[ token-fix__text ]">
+                                                <div class="[ token-fix__name ]">
+                                                    <b>{pilot.character_name}</b>
+                                                    {pilot.is_primary && <Tag text={t('account.main_tag')} variant="outline" color="fleet-yellow" />}
+                                                    {expired
+                                                        ? <Tag text={t('token_fix.expired')} />
+                                                        : <Tag text={t('token_fix.outdated')} variant="outline" />}
+                                                </div>
+                                                <small>{expired ? t('token_fix.expired_hint') : t('token_fix.outdated_hint')}</small>
+                                            </div>
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                href={fix_url(pilot.character_id)}
+                                                aria-label={t('token_fix.fix_label').replace('~NAME', pilot.character_name)}
+                                            >
+                                                {t('token_fix.fix')}
+                                            </Button>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
+                        }
+
+                        <aside
+                            class="[ token-fix__tfa ]"
+                            aria-labelledby="token-fix-tfa-title"
+                            x-data="{ has_2fa: $persist(false).as('token_fix_has_2fa') }"
+                            x-show="!has_2fa"
+                        >
+                            <div class="[ token-fix__tfa-head ]">
+                                <span class="[ token-fix__lock ]"><LockIcon size={20} /></span>
+                                <h3 id="token-fix-tfa-title">{t('token_fix.tfa_title')}</h3>
+                            </div>
+                            <p>{t('token_fix.tfa_body')}</p>
+                            <ol>
+                                <li>{t('token_fix.tfa_step_1')}</li>
+                                <li>{t('token_fix.tfa_step_2')}</li>
+                                <li>{t('token_fix.tfa_step_3')}</li>
+                            </ol>
+                            <small>{t('token_fix.tfa_warning')}</small>
+                            <div class="[ token-fix__tfa-actions ]">
+                                <Button href={TFA_GUIDE_URL} size="sm" new_tab={true}>{t('token_fix.tfa_link')}</Button>
+                                <RadioCheckInput type="checkbox" label={t('token_fix.tfa_done')} x-model="has_2fa" />
+                            </div>
+                        </aside>
+                    </div>
+
+                    <footer class="[ token-fix__foot ]">
+                        <StylessButton class="[ token-fix__later ]" persistent-modal-action="cancel">
+                            {done ? t('token_fix.done') : t('token_fix.later')}
+                        </StylessButton>
+                    </footer>
+                </section>
+            </template>
+        </div>
+    )
+    : <div id="token-fix"></div>
+}
+
+<style lang="scss">
+    // The persistent modal is thin (no padding) and doesn't scroll. The dialog keeps
+    // one height however many characters there are: the heading and the button stay
+    // put and the list and the 2FA tip scroll between them.
+    :global(.token-fix) {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        block-size: min(40rem, calc(100dvh - var(--space-3xl)));
+        padding: var(--space-s);
+        color: var(--foreground);
+    }
+
+    :global(.token-fix[data-token-fix='done']) {
+        block-size: auto;
+    }
+
+    :global(.token-fix__body) {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: var(--space-m);
+        min-block-size: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+        padding-inline-end: var(--space-2xs);
+    }
+
+    :global(.token-fix__head) {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: var(--space-s);
+        padding-inline-end: var(--space-l);
+    }
+
+    :global(.token-fix__sneak) {
+        flex: none;
+        width: var(--space-3xl);
+        height: auto;
+    }
+
+    :global(.token-fix__heading) {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+
+        h2 {
+            margin: 0;
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    :global(.token-fix__list) {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-block-end: 1px solid var(--border-color-hover);
+    }
+
+    :global(.token-fix__row) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding-block: var(--space-xs);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    :global(.token-fix__portrait) {
+        flex: none;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        border-radius: 50%;
+    }
+
+    :global(.token-fix__text) {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    :global(.token-fix__name) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        b {
+            color: var(--highlight);
+        }
+    }
+
+    :global(.token-fix__tfa) {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-s) var(--space-m);
+        background-color: var(--surface-sunken);
+        border: 1px solid var(--fleet-yellow-900);
+
+        h3, p, ol {
+            margin: 0;
+        }
+
+        h3 {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    :global(.token-fix__tfa-head) {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+    }
+
+    :global(.token-fix__lock) {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        border: 1px solid var(--fleet-yellow-900);
+    }
+
+    :global(.token-fix__tfa-actions) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    :global(.token-fix__foot) {
+        display: flex;
+        flex: none;
+        justify-content: flex-end;
+        padding-block-start: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    :global(.token-fix__later) {
+        min-height: 44px;
+        padding-inline: var(--space-s);
+        color: var(--highlight);
+        font-weight: 600;
+    }
+</style>

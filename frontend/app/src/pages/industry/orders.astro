@@ -17,6 +17,7 @@ if (auth_token && user) {
 
 import { load_industry_orders_page } from '@helpers/fetching/industry_orders_page'
 import { fetch_can_submit_order } from '@helpers/fetching/industry'
+import { can, get_gates } from '@helpers/gates'
 
 const {
     orders_locations,
@@ -24,6 +25,7 @@ const {
     manufacturers,
 } = await load_industry_orders_page()
 
+const can_manage_orders = user ? can(await get_gates(Astro), 'industry.order.manage') : false
 const can_submit_order = user ? await fetch_can_submit_order(auth_token) : false
 let active_location_name = Astro.url.searchParams.get('location_name') ?? (orders_locations[0]?.location_name ?? '')
 
@@ -58,12 +60,10 @@ import {
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import { orders_tabs } from '@helpers/page_tabs';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Input from '@components/blocks/Input.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -129,33 +129,27 @@ const breadcrumbs = [
             },
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-s)">
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</small>
-                </Flexblock>
-            </Flexblock>
-            <PageActions>
-                <Input type="text"
-                    placeholder={t('search')}
-                    x-model="item_name_filter"
-                    x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
-                    x-init="$el.focus()"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-            </PageActions>
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={orders_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.orders_label')}
+        >
+            <span slot="count" x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
+            <ButtonOrdersLearnMore slot="help" help={true} />
 
-        <PageSubheader slot="subheader">
-            <ButtonOrdersLearnMore />
+            {can_manage_orders &&
+                <Button
+                    href={translatePath('/industry/orders/manage/')}
+                    size='sm'
+                >
+                    {t('industry.manage.page_title')}
+                </Button>
+            }
 
             {can_submit_order &&
                 <Button
+                    slot="primary"
                     variant="primary"
                     href={translatePath('/industry/orders/create/')}
                     size='sm'
@@ -164,20 +158,18 @@ const breadcrumbs = [
                 </Button>
             }
 
-            <Button
-                href={translatePath('/industry/orders/summary/')}
-                size='sm'
+            <Input type="text"
+                slot="toolbar"
+                placeholder={t('search')}
+                x-model="item_name_filter"
+                x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
+                x-init="$el.focus()"
+                size="sm"
+                width='250px'
             >
-                {t('view_orders_summary')}
-            </Button>
-
-            <Button
-                href={translatePath('/industry/orders/history/')}
-                size='sm'
-            >
-                {t('view_orders_history')}
-            </Button>
-        </PageSubheader>
+                <MagnifierIcon slot="icon" />
+            </Input>
+        </PageHeading>
 
         <Flexblock gap="var(--space-xl)" class="[ compensate-bottom-bar ]">
             <TextBox>

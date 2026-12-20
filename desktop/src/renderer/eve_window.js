@@ -83,12 +83,14 @@
         wire_drag(send)
     }
 
-    // Unpinned windows move by the header and resize from the bottom-right grip, both driven from here with
+    // Unpinned windows move by the header (or, in a window without one, by its [data-drag-handle]) and resize
+    // from the bottom-right grip, both driven from here with
     // pointer capture. The header can't be a native drag region (-webkit-app-region): Chromium treats it as
     // window frame, so the page sees the cursor leave as it reaches the header, main turns click-through back
     // on, and the press lands on EVE. Transparent windows have no native resize border either.
     function wire_drag(send) {
         const handle = (el, kind, accepts) => {
+            if (!el) return   // a window without that handle (the FC Weapon Timer has no resize grip)
             el.addEventListener('pointerdown', event => {
                 if (event.button !== 0 || document.body.classList.contains('is-locked') || !accepts(event)) return
                 el.setPointerCapture(event.pointerId)
@@ -105,7 +107,7 @@
             el.addEventListener('pointerup', end)
             el.addEventListener('pointercancel', end)
         }
-        handle(document.querySelector('.eve-window__header'), 'move', event => !event.target.closest('button'))
+        handle(document.querySelector('[data-drag-handle]') || document.querySelector('.eve-window__header'), 'move', event => !event.target.closest('button'))
         handle(document.getElementById('resize'), 'resize', () => true)
     }
 

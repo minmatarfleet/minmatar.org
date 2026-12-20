@@ -9,14 +9,18 @@ import uuid
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils.text import slugify
-from eveuniverse.models import EveType, EveTypeDogmaAttribute
+from eveuniverse.models import EveType
 from ninja import Router
 
 from app.errors import ErrorResponse
+from app.links import is_safe_link
 from audit.helpers import record_audit
 from authentication import AuthBearer
 from eveonline.models import EveCharacter, EveSkillset
 from groups.helpers.feature_access import require_feature
+from learning import skill_plans
+from learning.endpoints.skill_plans import register_manage
+from learning.endpoints.skill_plans.common import skillset_schema
 from learning.manage_schemas import (
     ManageAwardRequest,
     ManageAwardResponse,
@@ -37,6 +41,7 @@ from learning.models import (
     ContentKind,
     Learning,
     Persona,
+    SkillPlanLink,
     UserCertificateAward,
 )
 from onboarding.models import (
@@ -48,9 +53,8 @@ from onboarding.models import (
 FEATURE_LEARNING = "learning.manage"
 FEATURE_SKILLSETS = "skillsets.manage"
 SKILL_CATEGORY_ID = 16
-ATTR_SKILL_RANK = 275
-# Skill points to train one rank of a level (250 * 2^(2.5 * (level - 1))).
-LEVEL_POINTS = {1: 250, 2: 1414, 3: 8000, 4: 45255, 5: 256000}
+SKILLSET_NAME_MAX = 255
+LEVEL_POINTS = skill_plans.LEVEL_POINTS
 
 router = Router(tags=["Learning Center management"], auth=AuthBearer())
 
@@ -110,6 +114,11 @@ def _validate_guide(payload: ManageLearningRequest) -> str | None:
         return "Title is required."
     if not payload.url.strip():
         return "URL is required."
+    # Shown as a link to pilots: http(s) or a site path only.
+    if not is_safe_link(payload.url):
+        return "URL must be an http(s) link or a site path."
+    if payload.thumbnail_url and not is_safe_link(payload.thumbnail_url):
+        return "Thumbnail URL must be an http(s) link or a site path."
     if not payload.slug or slugify(payload.slug) != payload.slug:
         return "Slug must be lowercase letters, numbers and dashes."
     if payload.content_kind not in ContentKind.values:
@@ -485,43 +494,17 @@ def bump_onboarding(request, program_type: str):
 # --- Skillsets -------------------------------------------------------------
 
 
-def _parse_skills(text: str) -> list[ManageSkillLine]:
-    lines = []
-    for raw in (text or "").split("\n"):
-        name, _, level = raw.strip().rpartition(" ")
-        if name and level.isdigit():
-            lines.append(ManageSkillLine(name=name, level=int(level)))
-    return lines
-
-
-def _skillset_schema(skillset: EveSkillset) -> ManageSkillsetSchema:
-    return ManageSkillsetSchema(
-        id=skillset.pk,
-        name=skillset.name,
-        total_skill_points=skillset.total_skill_points,
-        skills=_parse_skills(skillset.skills),
-    )
-
-
 def _skill_points(lines: list[ManageSkillLine]) -> int:
-    ranks = {
-        row.eve_type.name: row.value
-        for row in EveTypeDogmaAttribute.objects.filter(
-            dogma_attribute_id=ATTR_SKILL_RANK,
-            eve_type__name__in=[line.name for line in lines],
-        ).select_related("eve_type")
-    }
-    return int(
-        sum(
-            LEVEL_POINTS[line.level] * ranks.get(line.name, 1)
-            for line in lines
-        )
+    return skill_plans.skill_points(
+        [(line.name, line.level) for line in lines]
     )
 
 
 def _validate_skillset(payload: ManageSkillsetRequest) -> str | None:
     if not payload.name.strip():
         return "Name is required."
+    if len(payload.name.strip()) > SKILLSET_NAME_MAX:
+        return f"Name is at most {SKILLSET_NAME_MAX} characters."
     if not payload.skills:
         return "Pick at least one skill."
     if any(line.level not in LEVEL_POINTS for line in payload.skills):
@@ -549,6 +532,8 @@ def _apply_skillset(skillset: EveSkillset, payload: ManageSkillsetRequest):
         if payload.total_skill_points is not None
         else _skill_points(payload.skills)
     )
+    if payload.active is not None:
+        skillset.is_active = payload.active
     skillset.save()
 
 
@@ -560,7 +545,13 @@ def _apply_skillset(skillset: EveSkillset, payload: ManageSkillsetRequest):
 def list_skillsets(request):
     if denied := require_feature(request.user, FEATURE_SKILLSETS):
         return denied
-    return [_skillset_schema(s) for s in EveSkillset.objects.order_by("name")]
+    by_plan: dict[int, list[SkillPlanLink]] = {}
+    for link in skill_plans.links_for_plan():
+        by_plan.setdefault(link.plan_id, []).append(link)
+    return [
+        skillset_schema(s, by_plan.get(s.pk, []))
+        for s in EveSkillset.objects.order_by("name")
+    ]
 
 
 @router.get(
@@ -599,7 +590,13 @@ def create_skillset(request, payload: ManageSkillsetRequest):
     skillset = EveSkillset()
     _apply_skillset(skillset, payload)
     record_audit(request.user, f"Created skillset {skillset.name}")
-    return _skillset_schema(skillset)
+    return skillset_schema(skillset)
+
+
+# The skill plan views (import-preview, links, delete, doctrine and fitting
+# plans) live in learning/endpoints/skill_plans. Literal paths such as
+# "skillsets/import-preview" must be added before "skillsets/{skillset_id}".
+register_manage(router)
 
 
 @router.put(
@@ -620,6 +617,13 @@ def update_skillset(request, skillset_id: int, payload: ManageSkillsetRequest):
         return _error("Skillset not found.", 404)
     if message := _validate_skillset(payload):
         return _error(message)
+    was_active = skillset.is_active
     _apply_skillset(skillset, payload)
     record_audit(request.user, f"Edited skillset {skillset.name}")
-    return _skillset_schema(skillset)
+    if skillset.is_active != was_active:
+        record_audit(
+            request.user,
+            f"{'Restored' if skillset.is_active else 'Retired'} skillset "
+            f"{skillset.name}",
+        )
+    return skillset_schema(skillset)

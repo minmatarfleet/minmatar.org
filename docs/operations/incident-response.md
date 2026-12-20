@@ -86,7 +86,7 @@ Short first moves for the incidents we expect. Each one ends in the steps above.
 ### Site or API down
 
 1. Look at Sentry for a spike of errors, and at the last deploy.
-2. If the last deploy is the cause, revert it with a pull request. `scripts/deploy.sh` rolls back a container that never gets healthy on its own, so a half-finished deploy usually leaves the previous release serving.
+2. If the last deploy is the cause, revert it with a pull request. `scripts/deploy.sh` rolls back a container that never gets healthy on its own, so a half-finished deploy usually leaves the previous release serving. The Celery workers restart before `app`, so they may already be on the new release.
 3. On the host: are the Compose services running and healthy, is the host MariaDB up, is the disk full, is nginx up?
 4. Everything up but unreachable: check DNS for minmatar.org and the TLS certificate's expiry.
 

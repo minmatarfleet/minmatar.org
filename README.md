@@ -4,7 +4,7 @@ Platform for Minmatar Fleet
 
 # Technical Architecture
 
-The [my.minmatar.org](https://my.minmatar.org/) site is built with a [JavaScript/Astro](https://astro.build/) front-end and a [Python/Django](https://www.djangoproject.com/) back-end. It runs on a single dedicated server: the app, workers, Discord bot, Redis, Metabase and Mumble voice are [Docker](https://www.docker.com/) containers in `docker-compose-prod.yml`, behind a Traefik proxy (`edge`) and the host's nginx, and the MariaDB database runs on the host itself. [docs/operations/production-host.md](docs/operations/production-host.md) shows what runs where.
+The [my.minmatar.org](https://my.minmatar.org/) site is built with a [JavaScript/Astro](https://astro.build/) front-end and a [Python/Django](https://www.djangoproject.com/) back-end. It runs on a single dedicated server: the app, workers, Discord bot, Redis, Metabase and Mumble voice are [Docker](https://www.docker.com/) containers in `docker-compose-prod.yml`, behind a Traefik proxy (`edge`) and the host's nginx, and the MariaDB database runs on the host itself. [docs/operations/infrastructure-overview.md](docs/operations/infrastructure-overview.md) maps the whole system and its outside services; [docs/operations/production-host.md](docs/operations/production-host.md) shows what runs where on the server.
 
 Authentication is handled via single-sign-on with [Discord](https://discord.com/), and the site also integrates with the [Eve Swagger Interface](https://esi.evetech.net/ui/#/).
 
@@ -40,7 +40,7 @@ Use these when you only need part of the stack, or when debugging a single proce
 | --- | --- | --- |
 | MariaDB + Redis | repo root | `docker compose up -d` |
 | Django API | `backend/` | `pipenv run python manage.py runserver` |
-| Celery worker (all queues) | `backend/` | `pipenv run celery -A app worker -l info -Q celery,feed,intel,fleets,campaigns,eveonline,notifications_esi,market,industry,community,voice` |
+| Celery worker (all queues) | `backend/` | `pipenv run celery -A app worker -l info -Q celery,feed,intel,fleets,campaigns,eveonline,notifications_esi,market,industry,media,community,voice` |
 | Celery worker (one queue, e.g. the fast lane) | `backend/` | `pipenv run celery -A app worker -l info -Q celery` (queues: [docs/architecture/celery-queues.md](docs/architecture/celery-queues.md)) |
 | Celery Beat | `backend/` | `pipenv run celery -A app beat -l info` |
 | Discord bot | `bot/` | `pipenv run python main.py` |
@@ -62,7 +62,7 @@ Further setup: [Discord](docs/developer_discord_setup.md), [data seeding](docs/d
 | Mobile (Expo proof of concept) | `mobile/` | [mobile/README.md](mobile/README.md) |
 | MCP servers for agents (Discord, Reddit, ...) | `mcps/` | [mcps/README.md](mcps/README.md) |
 
-Agent rules, skills and hooks live in `.claude/`; `.cursor/` is generated from it (`python3 scripts/sync_agent_config.py`). Run the CI checks your changes need with `python3 scripts/ci_local.py` ([docs/agent-ci-hooks.md](docs/agent-ci-hooks.md)); the agent hooks run it before every push and pull request.
+Agent rules, skills and hooks live in `.claude/`; `.cursor/` is generated from it (`python3 scripts/sync_agent_config.py`). Run the CI checks your changes need with `python3 scripts/ci_local.py` ([docs/agent-ci-hooks.md](docs/agent-ci-hooks.md)); it is optional, as GitHub CI runs every check on the pull request.
 
 # Prerequisites
 
@@ -74,7 +74,7 @@ Install these before the quickstart. Versions match CI and `backend/Pipfile` unl
 
 | Requirement | Version | Install |
 | --- | --- | --- |
-| Python | 3.10 | [asdf](https://asdf-vm.com/guide/getting-started.html) / [mise](https://mise.jdx.dev/getting-started.html) (see [Toolchain versions](#toolchain-versions)), [pyenv](https://github.com/pyenv/pyenv#installation), or [python.org](https://www.python.org/downloads/) |
+| Python | 3.12 | [asdf](https://asdf-vm.com/guide/getting-started.html) / [mise](https://mise.jdx.dev/getting-started.html) (see [Toolchain versions](#toolchain-versions)), [pyenv](https://github.com/pyenv/pyenv#installation), or [python.org](https://www.python.org/downloads/) |
 | Node.js | 22 LTS | [asdf](https://asdf-vm.com/guide/getting-started.html) / [mise](https://mise.jdx.dev/getting-started.html) (see [Toolchain versions](#toolchain-versions)), [nvm](https://github.com/nvm-sh/nvm#installing-and-updating), or [nodejs.org](https://nodejs.org/) |
 | Docker | current | [Get Docker](https://docs.docker.com/get-docker/) (includes Compose on Mac/Windows; [Linux Compose install](https://docs.docker.com/compose/install/linux/) if needed) |
 | Pipenv | latest | [pipenv installation](https://pipenv.pypa.io/en/latest/installation.html) |

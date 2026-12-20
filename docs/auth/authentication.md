@@ -11,6 +11,7 @@ Access decisions (what you may do) are authorization: see [authorization.md](aut
 | `GET /api/users/login?redirect_url=` → Discord → `GET /api/users/callback` | Website, desktop app | Discord OAuth (`identify` + `guilds.join`) | `redirect_url?token=` | User token (`issue_discord_user_jwt`) |
 | `GET /api/users/login/eve?redirect_url=` → EVE SSO → `GET /api/users/eve/complete/` | Mobile app | EVE SSO via django-esi (`publicData`) | `redirect_url?token=` (default `mobile://auth/callback`) | Character token (`issue_eve_character_jwt`) |
 | `GET /admin/login/` or `/oauth2/login/` → Discord → `/oauth2/login/redirect` | Django admin, ESI token flows on the backend | Discord OAuth | `?next=` when it stays on the backend host, else `/admin`; Django session cookie, no JWT | None |
+| `/api/agent/mcp` → `401` → `GET /api/agent/oauth/authorize` → the admin Discord login above → consent page | AI assistants (Claude) acting as a pilot | Discord OAuth, through the backend login | the client's registered callback, `?code=` | Pilot access and refresh tokens, hashed, for the agent MCP only ([agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
 | Any of the above with `FAKE_LOGIN_USER_ID` set | Local development only | None | `redirect_url?token=` (or `/admin` for the admin login) | User token for that user id (`issue_fake_login_jwt`) |
 
 Errors come back as `redirect_url?error=<CODE>&id=<error id>` instead of `?token=`.
@@ -69,7 +70,7 @@ Every login appends the token to `redirect_url`, so `users/redirects.py` only le
 - an origin from `app.cors.allowed_origins()` (`CORS_ALLOWED_ORIGINS`, or the built-in website origins), plus the `WEB_LINK_URL` origin;
 - `http://` on a loopback host (`localhost`, `127.0.0.1`, `::1`), for the desktop app and local development;
 - the app schemes `mobile://` and `minmatar://`;
-- the Expo Go schemes `exp://` and `exps://`, only on loopback or private-network hosts (mobile development).
+- the Expo Go scheme `exp://`, only on loopback or private-network hosts and only while `DEBUG` is on (mobile development).
 
 Anything else (other hosts, other schemes, URLs with credentials) falls back to the default: `<WEB_LINK_URL>/auth/login` for Discord logins, `mobile://auth/callback` for EVE logins. **To add a client**, add its origin to `CORS_ALLOWED_ORIGINS` or its scheme to `APP_SCHEMES` and `DeepLinkRedirect.allowed_schemes`, and extend the redirect tests in `users/tests.py`.
 
@@ -121,6 +122,10 @@ Requests with neither header don't come from a browser page and pass. Partials a
 
 Rejections are logged at debug level on the `authentication` logger. Browser redirects can't send a header, so the Reddit and creator OAuth connect starts (`/api/reddit/connect`, `/api/creators/{provider}/connect`) take the token as a `?token=` query parameter and pass it to `AuthBearer().authenticate` directly.
 
+## Sign-in state
+
+Every Discord sign-in carries a random `state` that lives in the API session (`users/oauth_state.py`): `/api/users/login` and `/oauth2/login/` store it and send it to Discord, and the callback refuses a `code` that does not return it (error `LOGIN_STATE`), so a code made in another browser is never accepted. The website adds its own: `/auth/start` and the friend flow set a `login_state` cookie and pass the value as `state` to `/api/users/login`, which hands it back unchanged as `&state=` after the token; `/auth/login` and `/friend/login` keep a token only when it matches the cookie. The desktop app does not send a state: its one-shot loopback path already carries a nonce. Add-character links must carry `account_user_id` (error `missing_account` otherwise). Inactive accounts (`is_active=False`) get a 401 from every bearer class. Profile reads for another pilot (`/api/users/{id}/profile`, `?username=`, `/profiles`) leave out permissions, Discord account, ESI scopes and the superuser flag unless the caller is that pilot or a superuser.
+
 ## Service account (the Discord bot)
 
 The bot calls the API with a long-lived user token from its `MINMATAR_API_TOKEN` setting. Locally, `make_test_user` prints one (see `docs/developer_data_seeding.md`). Endpoints and actions only the bot may perform call `authentication.require_service_account(request)` (403 otherwise) or `is_service_account(user)`:
@@ -137,7 +142,7 @@ pipenv run python manage.py service_account --grant <user_id>
 pipenv run python manage.py service_account --revoke <user_id>
 ```
 
-**Shadow mode (current).** Any `is_staff` or `is_superuser` user also still passes, as before. Each such pass logs a warning on the `authentication` logger, at most once an hour per user: `Service-account check passed by staff fallback (user_id=…)`. Once the bot's user holds the permission and the log shows no other users, the staff fallback can be removed.
+**Shadow mode (current).** A superuser also still passes, as before. A staff user who is not a superuser passes while `SERVICE_ACCOUNT_ALLOW_STAFF` is on (the default). Once `service_account --list` shows the bot's user, set `SERVICE_ACCOUNT_ALLOW_STAFF=False` in production to drop the staff fallback. Each such pass logs a warning on the `authentication` logger, at most once an hour per user: `Service-account check passed by staff fallback (user_id=…)`. Once the bot's user holds the permission and the log shows no other users, the fallback can be removed.
 
 ## Code map
 

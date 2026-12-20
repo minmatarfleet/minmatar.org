@@ -10,9 +10,9 @@ seat flows: https://claude.ai/artifact/7UgQVr8dBXR2PPAHkzKtuH
 
 ## Timezone seats
 
-A tribe has one chief. A **tribe group** has up to three, one per timezone
-seat: **USTZ**, **EUTZ** and **AUTZ** (`tribes.TribeGroupChief`, region `US`,
-`EU`, `AU`; one pilot per seat, one seat per pilot). It works like a
+A tribe has one chief. A **tribe group** has up to two, one per timezone
+seat: **USTZ** and **EUTZ** (`tribes.TribeGroupChief`, region `US` or `EU`;
+one pilot per seat, one seat per pilot). It works like a
 corporation's directors spread across timezones: every seated chief leads
 the group.
 
@@ -22,10 +22,14 @@ the group.
 - Every seated chief is pinged: new applications, the pending-application
   reminder, help tickets, and external-guild alerts.
 - Every seated chief is in the `Tribe - Chief` auth group.
-- `chief` on the API is the first seated chief (US, EU, AU order);
-  `chiefs` lists all three seats, filled or open.
+- `chief` on the API is the first seated chief (US, EU order);
+  `chiefs` lists both seats, filled or open.
 - Migration `0052` seated each group's old single chief in their
   `PilotTimezone` home (else first bracket, else US).
+- Migration `0062` removed the AUTZ seat: AU chiefs were unseated (they stay
+  members), a pending AU offer moved to a free seat (or was closed when both
+  were filled), and decided AU offers lost their region. An AU pilot
+  volunteering lands in the first free seat.
 
 ## Who shows as chief
 
@@ -95,7 +99,7 @@ are, by `ensure_tribe_chiefs_have_group_memberships`).
 
 ## Data model
 
-`tribes.TribeGroupChief`: `tribe_group`, `region` (`US`, `EU`, `AU`),
+`tribes.TribeGroupChief`: `tribe_group`, `region` (`US`, `EU`),
 `user`.
 
 `tribes.TribeChiefVolunteer`: `tribe`, `tribe_group` (empty for the tribe
@@ -109,8 +113,8 @@ meaning: the real chief, or null.
 
 | Field | Meaning |
 |---|---|
-| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open), `is_open`, `has_volunteered`, `offer_count` (waiting offers, only for viewers who seat chiefs) |
-| `acting_chief` | Who the page shows as chief. Null if nobody. A hidden roster hides the members, never the chief |
+| `chiefs` (groups) | The three timezone seats: `region`, `label` (USTZ...), `chief` (null if open, or on a hidden roster the viewer can't see), `is_open`, `has_volunteered`, `offer_count` (waiting offers, only for viewers who seat chiefs) |
+| `acting_chief` | Who the page shows as chief. Null if nobody. A hidden roster names its chief only to signed-in members who can see alliance rosters or that group's roster; logged-out visitors get null. An interim stand-in stays public |
 | `chief_is_interim` | The seat is open: show Help wanted |
 | `can_appoint_chief` | The viewer is the executor |
 | `has_volunteered` | The viewer has a pending offer for this seat |
@@ -144,7 +148,7 @@ meaning: the real chief, or null.
   can volunteer from, and a volunteer sees their offer waiting and
   **Withdraw**. Non-members and signed-out visitors see only the chiefs.
 - Members also see a one-line notice above the group tabs ("Looking for
-  chiefs in EUTZ and AUTZ", linking to the Members tab) and the open-seat
+  chiefs in EUTZ", linking to the Members tab) and the open-seat
   count on the Members tab. Nobody else does, and the group page has no
   Help wanted banner.
 - The executor reviews offers on the group's Chiefs tab

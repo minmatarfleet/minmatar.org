@@ -4,7 +4,7 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-django = "~=5.2.16"
+django = "~=5.2.20"
 uvicorn = "*"
 celery = "*"
 mysqlclient = ">=2.2.1,<3"
@@ -22,7 +22,7 @@ django-ninja = "*"
 pyjwt = "*"
 whitenoise = "*"
 gunicorn = "*"
-sentry-sdk = {extras = ["django","celery"], version = "*"}
+sentry-sdk = {extras = ["django","celery"], version = "~=2.66"}
 gitpython = "*"
 upsidedown = "*"
 factory-boy = "*"
@@ -34,6 +34,8 @@ pytz = "*"
 pywebpush = "*"
 django-admin-tabs = {git = "https://github.com/mehmetakyuz/django-admin-tabs.git", ref = "441780aa16a8650ce93aa0cf6816f60178b23201"}
 better-profanity = "~=0.7.0"
+boto3 = "*"
+cryptography = "*"
 
 [dev-packages]
 pylint = "*"
@@ -47,5 +49,4 @@ factory-boy = "*"
 pytest-django = "*"
 
 [requires]
-python_version = "3.10"
-python_full_version = "3.10.12"
+python_version = "3.12"

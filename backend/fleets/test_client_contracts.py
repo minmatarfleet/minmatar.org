@@ -15,6 +15,7 @@ from django.test import Client, TestCase
 
 from app import contracts
 from app.testing import make_token
+from capabilities.tests.helpers import fixture_eft, store_fixture_snapshot
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
@@ -37,10 +38,12 @@ from fleets.test_fleet_roles import (
 )
 from fleets.test_fleet_window import (
     AMAMAKE,
+    NAPOC_ID,
     RIFTER_ID,
     cover_with_srp,
     no_kills,
 )
+from fleets.test_weapon_fittings import hull
 from fleets.tests import disconnect_fleet_signals, setup_fleet_reference_data
 from srp.models import EveFleetShipReimbursement
 from users.helpers import add_user_permission
@@ -130,6 +133,24 @@ class FleetContractTests(TestCase):
             ),
         )
         return user
+
+    def _weapon_fit(self):
+        """Two fits with weapons, so the window lists more than one."""
+        store_fixture_snapshot()
+        fits = [
+            (404, "Navy Apocalypse", NAPOC_ID, "napoc", "primary"),
+            (405, "Bifrost", 37480, "mjfg_bifrost", "support"),
+        ]
+        for pk, name, ship_id, fixture, role in fits:
+            fitting = EveFitting.objects.create(
+                id=pk,
+                name=name,
+                ship_id=ship_id,
+                eft_format=fixture_eft(fixture),
+            )
+            EveDoctrineFitting.objects.create(
+                doctrine_id=301, fitting=fitting, role=role
+            )
 
     def _live(self):
         self.instance = EveFleetInstance.objects.create(
@@ -230,6 +251,7 @@ class FleetContractTests(TestCase):
         )
 
     def test_fleet_window_member(self):
+        self._weapon_fit()
         self._live()
         contracts.check(
             self,
@@ -258,11 +280,40 @@ class FleetContractTests(TestCase):
         )
 
     def test_fleet_window_fc(self):
+        self._weapon_fit()
         self._live()
         contracts.check(
             self,
             contracts.DESKTOP / "fleet_window_fc.json",
             self._get(f"/api/fleets/{LIVE_FLEET}/window", self.fc),
+        )
+
+    def test_fleet_window_weapons(self):
+        self._weapon_fit()
+        self._live()
+        contracts.check(
+            self,
+            contracts.DESKTOP / "fleet_window_weapons.json",
+            self._get(f"/api/fleets/{LIVE_FLEET}/window/weapons", self.fc),
+        )
+
+    def test_weapon_fittings(self):
+        self._weapon_fit()
+        # Hull classes come from the universe cache; one hull is not in it.
+        hull(NAPOC_ID, "Apocalypse Navy Issue", 27, "Battleship")
+        contracts.check(
+            self,
+            contracts.DESKTOP / "weapon_fittings.json",
+            self._get("/api/fleets/window/weapon-fittings", self.fc),
+        )
+
+    def test_weapon_fitting(self):
+        self._weapon_fit()
+        hull(NAPOC_ID, "Apocalypse Navy Issue", 27, "Battleship")
+        contracts.check(
+            self,
+            contracts.DESKTOP / "weapon_fitting.json",
+            self._get("/api/fleets/window/weapon-fittings/404", self.fc),
         )
 
     def test_my_fleets(self):

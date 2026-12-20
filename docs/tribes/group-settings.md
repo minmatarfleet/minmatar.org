@@ -1,6 +1,6 @@
 # Tribe group settings for chiefs
 
-A group's chiefs (anyone `user_can_manage_group` allows: the group's chiefs, the tribe chief, an interim chief, superusers) change these on the group page's **Chiefs** tab, without the Django admin (#3001). The admin pages stay for superusers as break-glass.
+A group's chiefs (anyone `user_can_manage_group` allows: the group's chiefs, the tribe chief, an interim chief, superusers) change these on the group page's **Settings** tab (it was the Chiefs tab; the `#chiefs` and `#settings` links both open it), without the Django admin (#3001). The admin pages stay for superusers as break-glass.
 
 ## Requirements
 
@@ -90,3 +90,36 @@ The Fishermen binding is still seeded by `seed_fishermen_external_guild` (`FISHE
 ## Shared by every Chiefs-tab section
 
 Each section of the tab is a `section=` of `tribe_group_settings_component`, with the shared saved/error line (`tribe-settings-section__status`). The partial takes only htmx POSTs. The endpoints load the group with `tribes.helpers.permissions.load_managed_group` (404 unknown, 403 for anyone `user_can_manage_group` refuses), raise `StructureError` for a refused change and turn it into a response with `tribes/endpoints/structure_errors.run`.
+
+## About page
+
+Chiefs edit the group's short description and its About write-up (markdown) in the **About page** section of the Settings tab: `PATCH /api/tribes/groups/{id}/about` with `{description, content}`, either optional (`description` up to 2000 characters, `content` up to 20,000). 403 for anyone `user_can_manage_group` refuses, including a chief of another tribe. The text is stored as written and rendered escaped. The guides on the Guides tab are not edited here: they live in the site's guide catalogue and the group only links to them. Code: `update_group_about` in `tribes/helpers/config.py`.
+
+## Superuser configuration
+
+Holders of `tribes.configure` (a `staff` feature: the `tribes.change_tribegroup` permission, and superusers) change what a chief must not. The Settings tab shows these sections only to them (gate `tribes.configure`), and the API refuses everyone else (403, anonymous 401). Holders also pass the `tribes.structure.manage` checks, so one person can create tribes and groups.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/tribes/groups/{id}/config` | join rules, switches, the grantable features, `can_grant` (whether the viewer may change them), the affiliations and token types to pick from |
+| PATCH | `/api/tribes/groups/{id}/rules` | `required_token_type` (`""` clears it), `require_off_trial`, `allowed_affiliation_ids`, `fleets_enabled`, `events_enabled`, `allow_open_fleets`, `allow_alliance_posts`, `roster_hidden`; every field optional |
+| PUT | `/api/tribes/groups/{id}/grants` | `{code, granted}`: give or take a pilot feature for the group's members. **Superusers only** (403 for staff holding `tribes.configure`) |
+| PUT | `/api/tribes/groups/{id}/requirements/{requirement_id}/lock` | `{locked}` |
+| PUT | `/api/tribes/groups/{id}/ranks/{rank_id}/lock` | `{locked}` |
+| PATCH | `/api/tribes/{tribe_id}/settings` | a tribe's `description`, `discord_channel_id` and `discord_guild_id` (null clears the last two) |
+| GET | `/api/tribes/config-log?tribe_id=&group_id=&limit=&offset=` | the configuration log, newest first (limit up to 100) |
+
+- **Switches.** `PATCH /groups/{id}/publishing` no longer lets a chief flip `fleets_enabled`, `events_enabled`, `allow_open_fleets` or `allow_alliance_posts` (403). Sending the current value back is not a change, so older forms keep working. The settings form no longer shows these four; they live in the Rules section.
+- **Grants.** Granting and revoking is the one `tribes.configure` action reserved to superusers (owner decision): staff with `tribes.change_tribegroup` keep join rules, switches, locks, tribe settings and structure, and see the grants read-only (`can_grant` is false in the config response, the Pilot features section shows no Save button). The features a group can be given are the `tribe_membership`-scoped ones in `groups/features/registry.py`: every active member holds the feature when the group is in the feature's `PilotFeature.tribe_groups`. Other scopes can't be granted here (400): adding a group to a chief-scoped feature would narrow it to that group. A feature `sync_pilot_features` hasn't created yet answers 409.
+- **Locks.** A locked requirement or rank can't be replaced, renamed, reordered or removed by anyone without `tribes.configure` (403), chiefs and People Team alike. Chiefs can still add new ones, and their list shows a "Locked by a superuser" note. `requirement.locked` and `rank.locked` are in the group payload.
+- **External Discord server.** Binding a group to a second server stays with `tribes.structure.manage` (or `tribes.configure`), see above.
+- **Create, rename, archive.** Tribes and groups are created, renamed and archived through the structure endpoints ([tribe-structure.md](tribe-structure.md)); the tribes admin page at `/alliance/tribes/admin/` (linked from the tribes index for `tribes.configure`) lists every tribe and group, creates them, edits a tribe's description, Discord server and channel, and shows the latest log rows. **New tribe** on that page also takes the Discord server and channel (`POST /api/tribes/` with `discord_guild_id` / `discord_channel_id`; those two need `tribes.configure`, People Team gets 403 and nothing is created). Holders also see Rename, New group and Archive on the tribe and group pages.
+
+### The configuration log
+
+Every configuration change writes a `TribeConfigChange` row (who, a short `action`, a one-line summary, the tribe and group, the values before and after, when) next to the site-wide audit entry. Rows are only added. It records structure changes, rules, switches, grants, locks, tribe settings, About edits, requirement and rank edits, the external server binding and chiefs stepping down. Tribe configuration changes by a chief (requirements, ranks, About) are logged too, so a superuser can see what a lock was needed for. Code: `tribes/helpers/config_log.py`, `tribes/helpers/config.py`, `tribes/endpoints/configuration/`.
+
+## Stepping down
+
+A chief leaves their seat from the Chiefs section of the Settings tab (**Step down**): `POST /api/tribes/{tribe_id}/groups/{group_id}/chief/step-down` (or `/api/tribes/{tribe_id}/chief/step-down` for the tribe chief, with a **Step down** button on the tribe page, `tribe.can_step_down`), body `{successor_user_id?, region?}`. The seat is emptied at once; the group is led by its interim chief until someone is appointed ([interim-chiefs.md](interim-chiefs.md)). A chief can never seat a successor. Naming one only adds a **pending offer** (`TribeChiefVolunteer.nominated_by` is the chief who named them) and tells the executor through the notification system (`tribes.chief_stepped_down`: website on by default, a Discord DM only if the executor turns it on in their notification settings; never an unsolicited DM). The executor appoints it with the existing flow; a structure manager can still seat anyone directly. The successor must be an active member of the group (the tribe, for the tribe seat) and not the chief themselves; otherwise nothing changes. A pilot who isn't a chief of that seat gets 403, and the successor search (`GET /chief-candidates?tribe_group_id=` or `?tribe_id=`) is open to the group's seated chiefs for their own members, and to the tribe's chief for the tribe's members, only.
+

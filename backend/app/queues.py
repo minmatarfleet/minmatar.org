@@ -106,6 +106,14 @@ QUEUES: dict[str, QueueSpec] = {
             dedupe_ttl_seconds=5 * 60,
         ),
         QueueSpec(
+            "media",
+            "Member media: spec checks and frame sheets (ffmpeg), YouTube "
+            "uploads, Instagram posts. Kept off community, so a multi-GB "
+            "upload never holds up Discord or groups work",
+            max_wait_seconds=30 * 60,
+            dedupe_ttl_seconds=60 * 60,
+        ),
+        QueueSpec(
             "community",
             "Discord, groups, tribes, applications, content and upkeep",
             max_wait_seconds=30 * 60,
@@ -205,6 +213,8 @@ ROUTES: dict[str, str] = {
     "timezones.": "community",
     "taskboard.": "community",
     "app.": "community",
+    "agent_access.": "community",
+    "publishing.": "media",
     "voice.": "voice",
     # Celery's built-ins (backend_cleanup, chord_unlock)
     "celery.": "community",

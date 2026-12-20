@@ -5,6 +5,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
+from groups.helpers.feature_access import clear_feature_cache
 from tribes.helpers.publishing import (
     KINDS,
     can_publish,
@@ -23,6 +24,11 @@ from tribes.tests.publishing_fixtures import (
 class CanPublishTests(TestCase):
     def setUp(self):
         super().setUp()
+        # The feature cache lives for the whole process and expires after
+        # 30 seconds: one an earlier test filled could expire mid-test and
+        # add its rebuild to one query count but not the other.
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
         self.group = make_tribe_group()
         self.other = make_tribe_group(
             "Carriers", "capitals.carriers", role_id=None

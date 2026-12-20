@@ -4,6 +4,7 @@ from app.test import TestCase
 
 from alliance.helpers.hygiene import (
     MIN_APPROVE_DAYS,
+    assemble_hygiene,
     build_hygiene_payload,
     classify_leave,
     classify_onboarding_need,
@@ -180,6 +181,46 @@ class ClassifyLeaveTestCase(TestCase):
         self.assertEqual(result["decision"], "keep")
         self.assertEqual(result["story"], "Rejoin grace")
 
+    def test_new_join_grace_keeps_pilot_under_window(self):
+        # Rejoined two days ago, dark in the 90d window: not on leave.
+        result = classify_leave(
+            fleets=0, kills=0, voice_hours=0.0, alliance_days=2
+        )
+        self.assertEqual(result["decision"], "keep")
+        self.assertEqual(result["story"], "New join grace")
+
+    def test_new_join_grace_ends_at_full_window(self):
+        just_under = classify_leave(
+            fleets=0,
+            kills=0,
+            voice_hours=0.0,
+            alliance_days=89,
+        )
+        full = classify_leave(
+            fleets=0,
+            kills=0,
+            voice_hours=0.0,
+            alliance_days=90,
+        )
+        self.assertEqual(just_under["decision"], "keep")
+        self.assertEqual(full["decision"], "recommend")
+
+    def test_unknown_tenure_still_judged(self):
+        result = classify_leave(
+            fleets=0, kills=0, voice_hours=0.0, alliance_days=None
+        )
+        self.assertEqual(result["decision"], "recommend")
+
+    def test_exempt_wins_over_new_join(self):
+        result = classify_leave(
+            fleets=0,
+            kills=0,
+            voice_hours=0.0,
+            exempt="People Team",
+            alliance_days=5,
+        )
+        self.assertEqual(result["decision"], "exempt")
+
     def test_keep_soft_line_with_support(self):
         result = classify_leave(fleets=3, kills=8, voice_hours=2.0)
         self.assertEqual(result["decision"], "keep")
@@ -277,3 +318,44 @@ class ClassifyOnboardingNeedTestCase(TestCase):
     def test_enough_fleets_is_clear(self):
         self.assertIsNone(classify_onboarding_need(fleets=3, alliance_days=2))
         self.assertIsNone(classify_onboarding_need(fleets=8, alliance_days=40))
+
+
+class AssembleHygieneNewJoinTestCase(TestCase):
+    """The snapshot's to-leave list leaves out pilots new to the alliance."""
+
+    def _assemble(self, alliance_days):
+        uids = {1, 2}
+        empty: dict = {}
+        return assemble_hygiene(
+            trial_user_ids=set(),
+            active_user_ids=uids,
+            on_leave_user_ids=set(),
+            usernames={1: "veteran", 2: "rejoined"},
+            display_name={},
+            primary_corp={},
+            primary_character={},
+            corp_by_id={},
+            linked_character_count={1: 1, 2: 1},
+            fleets_90d=empty,
+            fleets_30d=empty,
+            kills_90d=empty,
+            kills_30d=empty,
+            kills_small_90d=empty,
+            voice_hours_90d=empty,
+            voice_hours_30d=empty,
+            days_since_activity=empty,
+            alliance_days=alliance_days,
+            affiliation_meta={
+                uid: {"affiliation": "Alliance", "requires_trial": False}
+                for uid in uids
+            },
+            exempt_labels={},
+            restored_from_leave_at={},
+            rejoin_grace=set(),
+            corp_display_name=lambda meta: "—",
+        )
+
+    def test_recent_joiner_not_recommended(self):
+        hygiene = self._assemble({1: 400, 2: 2})
+        names = {r["username"] for r in hygiene["leave"]["recommended"]}
+        self.assertEqual(names, {"veteran"})

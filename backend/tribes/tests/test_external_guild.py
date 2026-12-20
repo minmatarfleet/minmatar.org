@@ -16,6 +16,8 @@ from discord.signals import group_post_save, user_group_changed
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter
 from tribes.helpers.external_guild import (
+    allowlisted_redirect_url,
+    site_url,
     CLEANUP_FAILURE_ALERT_THRESHOLD,
     CLEANUP_PERMISSION_RETRY,
     FISHERMEN_ALERT_CHANNEL_ID,
@@ -981,3 +983,32 @@ class ExternalGuildJoinEndpointTestCase(TestCase):
             response["Location"],
             "https://my.minmatar.org/alliance/tribes/?external_guild=expired",
         )
+
+
+class AllowlistedRedirectUrlTestCase(TestCase):
+    """The return page signed into the OAuth state is always a page of this website."""
+
+    def setUp(self):
+        self.base = site_url()
+
+    def test_site_paths_and_site_urls_are_kept(self):
+        self.assertEqual(
+            allowlisted_redirect_url("/alliance/tribes/"),
+            f"{self.base.rstrip('/')}/alliance/tribes/",
+        )
+        own = f"{self.base.rstrip('/')}/alliance/tribes/1/2/"
+        self.assertEqual(allowlisted_redirect_url(own), own)
+
+    def test_other_hosts_and_hostless_schemes_become_the_site_root(self):
+        for url in (
+            "http:evil.example/x",
+            "https:evil.example",
+            "//evil.example/x",
+            "https://evil.example/x",
+            "javascript:alert(1)",
+            "evil.example/x",
+            f"https://user@evil.example@{urlsplit(self.base).netloc}/x",
+            "ftp://" + urlsplit(self.base).netloc + "/x",
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(allowlisted_redirect_url(url), self.base)

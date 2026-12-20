@@ -1,17 +1,18 @@
 """The Discord tools an agent may call, and the rules around them.
 
 Reads reach every server the bot is in, except what `AgentDiscordReadBlock`
-excludes. Writes are three: send a message, add a reaction, and close a
-#help ticket. They need a key that may write, writes switched on, the
-per-key rate limits, and an `AgentDiscordPostTarget` for the channel; the
-ticket threads under `settings.DISCORD_HELP_CHANNEL_ID` count as one.
-Messages never ping @everyone, @here or roles. There are no tools for moderation, roles, permissions,
+excludes. Writes are three: send a message (text, embeds or both), add a
+reaction, and close a #help ticket. They need a key that may write, writes
+switched on, the per-key rate limits, and an `AgentDiscordPostTarget` for the
+channel; the ticket threads under `settings.DISCORD_HELP_CHANNEL_ID` count as
+one. A superuser's admin sign-in may post in any channel of a server that has
+a post target. Messages never ping @everyone, @here or roles. There are no tools for moderation, roles, permissions,
 webhooks, invites, edits or deletes, so the bot's other rights (including
 Administrator on some servers) are out of reach.
 """
 
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Callable
 
 from django.conf import settings as django_settings
@@ -34,6 +35,11 @@ THREAD_TYPES = {10, 11, 12}
 MAX_MESSAGE_LENGTH = 2000
 MAX_MENTIONS = 10
 MAX_CLOSE_REASON = 500
+# Discord's embed limits.
+MAX_EMBEDS = 10
+MAX_EMBED_FIELDS = 25
+MAX_EMBED_TOTAL = 6000
+EMBED_TEXT_LIMITS = {"title": 256, "description": 4096}
 
 
 class ToolRefused(Exception):
@@ -143,10 +149,21 @@ def is_help_thread(channel: dict) -> bool:
     )
 
 
+def is_admin_sign_in(ctx: Context) -> bool:
+    """The key a superuser's own admin sign-in runs under (not a stored
+    key): only superusers get one (`oauth.is_admin_user`)."""
+    return ctx.key.grant_id is not None
+
+
 def can_post(ctx: Context, channel: dict) -> bool:
     if is_help_thread(channel):
         return True
-    for target in ctx.post_targets(channel.get("guild_id") or ""):
+    targets = ctx.post_targets(channel.get("guild_id") or "")
+    if targets and is_admin_sign_in(ctx):
+        # A server with any post target is allowed for superusers: every
+        # channel that isn't read-blocked (check_channel refuses those).
+        return True
+    for target in targets:
         if not target.channel_id or target.channel_id == channel["id"]:
             return True
         if (
@@ -302,11 +319,18 @@ def _visible_threads(ctx: Context, guild_id: str, threads: list) -> list:
             "channel_id", flat=True
         )
     )
-    return [
-        _channel(t, ctx)
-        for t in threads
-        if t.get("id") not in blocks and t.get("parent_id") not in blocks
-    ]
+    if not blocks:
+        return [_channel(t, ctx) for t in threads]
+    visible = []
+    for t in threads:
+        parent_id = t.get("parent_id")
+        if t.get("id") in blocks or parent_id in blocks:
+            continue
+        # A block on the category holds for the threads of its channels.
+        if parent_id and ctx.channel(parent_id).get("parent_id") in blocks:
+            continue
+        visible.append(_channel(t, ctx))
+    return visible
 
 
 # --- read tools --------------------------------------------------------------
@@ -454,11 +478,156 @@ def list_roles(ctx: Context, args: dict) -> dict:
 # --- write tools -----------------------------------------------------------
 
 
+def _text(value, name: str, limit: int, required: bool = False) -> str:
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise ToolRefused(f"{name} must be text")
+    if required and not value.strip():
+        raise ToolRefused(f"{name} is required")
+    if len(value) > limit:
+        raise ToolRefused(f"{name} is over {limit} characters")
+    return value
+
+
+def _url(value, name: str) -> str:
+    url = _text(value, name, 2048).strip()
+    if not url.startswith(("https://", "http://")):
+        raise ToolRefused(f"{name} must be an http(s) link")
+    return url
+
+
+def _color(value, at: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ToolRefused(f"{at}.color must be a number like 0xB33A3A")
+    if not 0 <= value <= 0xFFFFFF:
+        raise ToolRefused(f"{at}.color must be 0 to 16777215 (0xFFFFFF)")
+    return value
+
+
+def _timestamp(value, at: str) -> str:
+    stamp = _text(value, f"{at}.timestamp", 40)
+    try:
+        datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    except ValueError as e:
+        raise ToolRefused(f"{at}.timestamp must be ISO 8601") from e
+    return stamp
+
+
+def _byline(part, at: str, key: str, text_key: str, limit: int) -> dict:
+    """An embed's author (name) or footer (text), with optional links."""
+    if not isinstance(part, dict):
+        raise ToolRefused(f"{at}.{key} must be an object")
+    out = {
+        text_key: _text(
+            part.get(text_key), f"{at}.{key}.{text_key}", limit, True
+        )
+    }
+    if part.get("icon_url"):
+        out["icon_url"] = _url(part["icon_url"], f"{at}.{key}.icon_url")
+    if key == "author" and part.get("url"):
+        out["url"] = _url(part["url"], f"{at}.author.url")
+    return out
+
+
+def _flag(value, name: str) -> bool:
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise ToolRefused(f"{name} must be true or false")
+    return value
+
+
+def _fields(fields, at: str) -> list:
+    if not isinstance(fields, list) or len(fields) > MAX_EMBED_FIELDS:
+        raise ToolRefused(
+            f"{at}.fields must be a list of at most {MAX_EMBED_FIELDS}"
+        )
+    out = []
+    for i, item in enumerate(fields):
+        name = f"{at}.fields[{i}]"
+        if not isinstance(item, dict):
+            raise ToolRefused(f"{name} must be an object")
+        out.append(
+            {
+                "name": _text(item.get("name"), f"{name}.name", 256, True),
+                "value": _text(item.get("value"), f"{name}.value", 1024, True),
+                "inline": _flag(item.get("inline"), f"{name}.inline"),
+            }
+        )
+    return out
+
+
+EMBED_BODY = {"title", "description", "fields", "image", "thumbnail"}
+EMBED_BODY |= {"author", "footer"}
+
+
+def _embed_size(embed: dict) -> int:
+    """The characters Discord counts toward its 6000 for all embeds."""
+    return (
+        len(embed.get("title", ""))
+        + len(embed.get("description", ""))
+        + len(embed.get("author", {}).get("name", ""))
+        + len(embed.get("footer", {}).get("text", ""))
+        + sum(
+            len(f["name"]) + len(f["value"]) for f in embed.get("fields", [])
+        )
+    )
+
+
+def _embed(raw, n: int) -> dict:
+    """One embed for Discord, checked against Discord's limits."""
+    at = f"embeds[{n}]"
+    if not isinstance(raw, dict):
+        raise ToolRefused(f"{at} must be an object")
+    embed = {
+        key: _text(raw[key], f"{at}.{key}", limit)
+        for key, limit in EMBED_TEXT_LIMITS.items()
+        if raw.get(key)
+    }
+    if raw.get("url"):
+        embed["url"] = _url(raw["url"], f"{at}.url")
+    if raw.get("color") is not None:
+        embed["color"] = _color(raw["color"], at)
+    if raw.get("timestamp"):
+        embed["timestamp"] = _timestamp(raw["timestamp"], at)
+    if raw.get("author") is not None:
+        embed["author"] = _byline(raw["author"], at, "author", "name", 256)
+    if raw.get("footer") is not None:
+        embed["footer"] = _byline(raw["footer"], at, "footer", "text", 2048)
+    for key in ("image", "thumbnail"):
+        if raw.get(key):
+            embed[key] = {"url": _url(raw[key], f"{at}.{key}")}
+    if raw.get("fields"):
+        embed["fields"] = _fields(raw["fields"], at)
+    if not set(embed) & EMBED_BODY:
+        raise ToolRefused(f"{at} is empty: give it a title or description")
+    return embed
+
+
+def _embeds(raw) -> list:
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or len(raw) > MAX_EMBEDS:
+        raise ToolRefused(f"embeds must be a list of at most {MAX_EMBEDS}")
+    embeds, total = [], 0
+    for n, item in enumerate(raw):
+        embed = _embed(item, n)
+        embeds.append(embed)
+        total += _embed_size(embed)
+    if total > MAX_EMBED_TOTAL:
+        raise ToolRefused(
+            f"The embeds' text is over {MAX_EMBED_TOTAL} characters in all"
+        )
+    return embeds
+
+
 def send_message(ctx: Context, args: dict) -> dict:
     channel = check_channel(ctx, args.get("channel_id"))
     content = str(args.get("content") or "")
-    if not content.strip():
-        raise ToolRefused("content is required")
+    embeds = _embeds(args.get("embeds"))
+    if not content.strip() and not embeds:
+        raise ToolRefused("content or embeds is required")
     if len(content) > MAX_MESSAGE_LENGTH:
         raise ToolRefused(f"content is over {MAX_MESSAGE_LENGTH} characters")
     mention_ids = [
@@ -470,6 +639,7 @@ def send_message(ctx: Context, args: dict) -> dict:
     check_write(ctx, channel)
     payload = {
         "content": content,
+        "embeds": embeds,
         # Never @everyone, @here or roles; only the users named here ping.
         "allowed_mentions": {
             "parse": [],
@@ -548,6 +718,58 @@ def close_help_ticket(ctx: Context, args: dict) -> dict:
 
 _ID = {"type": "string", "description": "A Discord id (snowflake)."}
 _LIMIT = {"type": "integer", "minimum": 1}
+_URL = {"type": "string", "description": "An http(s) link."}
+_EMBED = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string", "maxLength": 256},
+        "description": {"type": "string", "maxLength": 4096},
+        "url": {**_URL, "description": "Where the title links to."},
+        "color": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 0xFFFFFF,
+            "description": "The side bar's colour, e.g. 11745850 (0xB33A3A).",
+        },
+        "timestamp": {"type": "string", "description": "ISO 8601."},
+        "author": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "maxLength": 256},
+                "url": _URL,
+                "icon_url": _URL,
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "footer": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string", "maxLength": 2048},
+                "icon_url": _URL,
+            },
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+        "image": {**_URL, "description": "A large image's link."},
+        "thumbnail": {**_URL, "description": "A small image's link."},
+        "fields": {
+            "type": "array",
+            "maxItems": MAX_EMBED_FIELDS,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "maxLength": 256},
+                    "value": {"type": "string", "maxLength": 1024},
+                    "inline": {"type": "boolean"},
+                },
+                "required": ["name", "value"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "additionalProperties": False,
+}
 
 TOOLS = [
     Tool(
@@ -655,12 +877,19 @@ TOOLS = [
     Tool(
         "send_message",
         "Post a message as the bot, in a channel or thread that allows "
-        "agent posts (see get_channel_info's can_post). It never pings "
-        "@everyone, @here or roles; users ping only when listed in "
-        "mention_user_ids. Plain text up to 2000 characters.",
+        "agent posts (see get_channel_info's can_post; a superuser's admin "
+        "sign-in can post in every channel of a server with a post target). "
+        "It never pings @everyone, @here or roles; users ping only when "
+        "listed in mention_user_ids. Text up to 2000 characters, embeds "
+        "(up to 10, Discord's limits), or both.",
         {
             "channel_id": _ID,
             "content": {"type": "string", "maxLength": MAX_MESSAGE_LENGTH},
+            "embeds": {
+                "type": "array",
+                "maxItems": MAX_EMBEDS,
+                "items": _EMBED,
+            },
             "reply_to_message_id": _ID,
             "mention_user_ids": {
                 "type": "array",
@@ -668,7 +897,7 @@ TOOLS = [
                 "maxItems": MAX_MENTIONS,
             },
         },
-        ["channel_id", "content"],
+        ["channel_id"],
         send_message,
         is_write=True,
     ),

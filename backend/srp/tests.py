@@ -281,6 +281,33 @@ class SrpRouterTestCase(TestCase):
         self.assertFalse(EveFleetShipReimbursement.objects.exists())
 
     @patch("srp.helpers.EsiClient")
+    def test_a_loss_long_outside_the_fleets_time_is_refused(self, esi_mock):
+        self._fleet_kill_setup(esi_mock, [KM_CHAR])
+        instance = EveFleetInstance.objects.get(id=987654321)
+        long_before = timezone.datetime(
+            2025, 3, 1, 10, 0, 0, tzinfo=dt_timezone.utc
+        )
+        EveFleetInstance.objects.filter(id=instance.id).update(
+            start_time=long_before, end_time=long_before + timedelta(hours=2)
+        )
+
+        response = self._post_fleet_srp()
+
+        self.assertEqual(403, response.status_code)
+        self.assertIn("outside the fleet", response.json()["detail"])
+        self.assertFalse(EveFleetShipReimbursement.objects.exists())
+
+    @patch("srp.helpers.EsiClient")
+    def test_a_never_tracked_fleet_files_with_the_warning(self, esi_mock):
+        self._fleet_kill_setup(esi_mock, [KM_CHAR])
+        EveFleetInstance.objects.filter(id=987654321).delete()
+
+        response = self._post_fleet_srp()
+
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertTrue(response.json()["not_tracked_in_fleet"])
+
+    @patch("srp.helpers.EsiClient")
     def test_non_fleet_srp(self, esi_mock):
         self._ensure_srp_program_for_jaguar_killmails()
         esi = esi_mock.return_value
@@ -1183,7 +1210,7 @@ class SrpRouterTestCase(TestCase):
             eve_group=EveGroup(),
         )
 
-        combat_log = CombatLog.objects.create()
+        combat_log = CombatLog.objects.create(created_by=self.user)
 
         data = {
             "external_killmail_link": KM_LINK,
@@ -1209,6 +1236,43 @@ class SrpRouterTestCase(TestCase):
             combat_log.id,
             EveFleetShipReimbursement.objects.get(id=data["id"]).combat_log_id,
         )
+
+    def test_a_combat_log_of_another_pilot_is_refused(self):
+        other = User.objects.create(username="someone-else")
+        combat_log = CombatLog.objects.create(created_by=other)
+        response = self.client.post(
+            BASE_URL,
+            {
+                "external_killmail_link": KM_LINK,
+                "fleet_id": self.fleet.id,
+                "combat_log_id": combat_log.id,
+            },
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
+        self.assertFalse(EveFleetShipReimbursement.objects.exists())
+
+    def test_an_unknown_fleet_is_not_found_not_a_server_error(self):
+        response = self.client.post(
+            BASE_URL,
+            {"external_killmail_link": KM_LINK, "fleet_id": 987654},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
+
+    def test_a_private_fleet_the_pilot_cannot_see_is_not_found(self):
+        hidden = make_test_fleet("Private", User.objects.create(username="fc"))
+        hidden.invite_only = True
+        hidden.save()
+        response = self.client.post(
+            BASE_URL,
+            {"external_killmail_link": KM_LINK, "fleet_id": hidden.id},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
 
 
 class SrpWithdrawTestCase(TestCase):
@@ -1263,6 +1327,51 @@ class SrpWithdrawTestCase(TestCase):
         self.assertEqual("approved", reimbursement.status)
         # So the same killmail still can't be filed again.
         self.assertTrue(duplicate_kill(SimpleNamespace(killmail_id=KM_ID)))
+
+    def test_a_processor_cannot_decide_their_own_request(self):
+        reimbursement = self._reimbursement("pending")
+        with patch(
+            "srp.endpoints.requests.patch_request.can_use_feature"
+        ) as f:
+            f.return_value = True
+            response = self.client.patch(
+                f"{BASE_URL}/{reimbursement.id}",
+                {"status": "approved"},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+        self.assertEqual(403, response.status_code)
+        reimbursement.refresh_from_db()
+        self.assertEqual("pending", reimbursement.status)
+
+    def test_a_processor_can_still_decide_someone_elses_request(self):
+        other = User.objects.create(username="pilot2")
+        reimbursement = self._reimbursement("pending")
+        EveFleetShipReimbursement.objects.filter(pk=reimbursement.pk).update(
+            user=other
+        )
+        with (
+            patch(
+                "srp.endpoints.requests.patch_request.can_use_feature",
+                return_value=True,
+            ),
+            patch(
+                "srp.endpoints.requests.helpers.can_use_feature",
+                return_value=True,
+            ),
+            patch(
+                "srp.endpoints.requests.patch_request.send_decision_notification"
+            ),
+        ):
+            response = self.client.patch(
+                f"{BASE_URL}/{reimbursement.id}",
+                {"status": "approved"},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+        self.assertEqual(200, response.status_code, response.content)
+        reimbursement.refresh_from_db()
+        self.assertEqual("approved", reimbursement.status)
 
     def test_owner_cannot_withdraw_rejected_request(self):
         reimbursement = self._reimbursement("rejected")

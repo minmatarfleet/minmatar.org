@@ -181,6 +181,26 @@
         "ship_name": "Guardian",
         "ship_type_id": 11987,
         "signed_up": 1
+      },
+      {
+        "flying": 0,
+        "key": "f:404",
+        "name": "[FL33T] Pulse Apocalypse Navy Issue",
+        "role": "primary",
+        "role_label": "Mainline",
+        "ship_name": "Apocalypse Navy Issue",
+        "ship_type_id": 17726,
+        "signed_up": 0
+      },
+      {
+        "flying": 0,
+        "key": "f:405",
+        "name": "[FL33T] 0X Bifrost",
+        "role": "support",
+        "role_label": "Support",
+        "ship_name": "Bifrost",
+        "ship_type_id": 37480,
+        "signed_up": 0
       }
     ]
   }

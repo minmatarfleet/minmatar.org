@@ -57,9 +57,10 @@ class MeGatesTestCase(TestCase):
         # lookups, led corporations) and 4 for the rebuild. Before it, the
         # rebuild added 3 for each of the registry's features. One of the 15
         # reads the pilot's tribe memberships, once, because a seeded group
-        # (intel.scouts) is wired to a feature.
-        self.assertEqual(len(warm), 15)
-        self.assertEqual(len(cold), 19)
+        # (intel.scouts) is wired to a feature, and one reads the pilot's
+        # auth groups, because a seeded group (Media Submitters, #3654) is.
+        self.assertEqual(len(warm), 16)
+        self.assertEqual(len(cold), 20)
 
     def test_returns_features_and_legacy_permissions(self):
         self.user.user_permissions.add(

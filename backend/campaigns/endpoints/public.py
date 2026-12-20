@@ -35,6 +35,7 @@ from campaigns.services import objectives, plan, stats
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from eveonline.models import EveCharacter
 from fleets.helpers.fleet_boss import in_game_fleet_commander
+from fleets.helpers.private_visibility import private_hidden_q
 from fleets.helpers.visibility import limited_to_own_groups, visible_fleets_q
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.helpers.feature_access import require_feature
@@ -194,12 +195,21 @@ def list_campaigns(request, status: str = ""):
 
 @router.get(
     "/entities",
-    response={200: list[schemas.UniverseEntityMatch], 400: ErrorResponse},
+    response={
+        200: list[schemas.UniverseEntityMatch],
+        400: ErrorResponse,
+        403: ErrorResponse,
+    },
     auth=AuthBearer(),
 )
 def search_entities(request, kind: str, q: str = ""):
     """Autocomplete corporations and alliances for structure scouting, and
-    characters for campaign roles."""
+    characters for campaign roles. Campaign members only: it searches the
+    pilots on the site. Campaign coordinators (who may belong to an ally) may
+    search too."""
+    denied = require_feature(request.user, VIEW_FEATURE)
+    if denied and not disclosure.coordinated_ids(request.user):
+        return denied
     if kind not in entity_service.KINDS:
         return 400, {
             "detail": "kind must be corporation, alliance or character"
@@ -246,12 +256,30 @@ def get_campaign(request, slug: str):
         if denied:
             return denied
         return serializers.redacted_detail(campaign, user)
-    if viewer != disclosure.COORDINATOR:
+    # A role holder who reads none of the plan (IT, an invited coordinator
+    # nothing was shared with) gets what any other viewer would.
+    scoped = viewer == disclosure.COORDINATOR and bool(
+        disclosure.scopes(user, campaign)
+    )
+    if not scoped:
         if _may_read(request, campaign):
             # Anyone may open a disclosed campaign; without the feature
             # they get its Overview (briefing, dates, sides), not the
             # alliance's plans.
-            return serializers.public_detail(campaign, user)
+            detail = serializers.public_detail(campaign, user)
+            if viewer == disclosure.COORDINATOR:
+                detail.update(
+                    {
+                        "viewer_role": viewer,
+                        "undisclosed": campaign.undisclosed,
+                        "coordinator_scopes": [],
+                        "viewer_roles": sorted(
+                            role_service.kinds_for(user, campaign)
+                        ),
+                        "can_edit": _editable(user, campaign, viewer),
+                    }
+                )
+            return detail
 
     enlistment = (
         campaign.enlistments.filter(user=user, status="active").first()
@@ -563,13 +591,18 @@ def get_fleets(request, slug: str, limit: int = 50):
         return denied
 
     shown = campaign.fleets.select_related("created_by", "doctrine")
-    # Associates don't learn of fleets outside their own groups.
-    if limited_to_own_groups(request.user):
-        shown = shown.filter(
-            pk__in=EveFleet.objects.filter(
-                visible_fleets_q(request.user)
-            ).values("pk")
-        )
+    # Never a private fleet the viewer was not invited to. Associates and
+    # anonymous viewers also never see another group's members-only fleet.
+    visible = EveFleet.objects.filter(visible_fleets_q(request.user)).values(
+        "pk"
+    )
+    if (
+        limited_to_own_groups(request.user)
+        or not request.user.is_authenticated
+    ):
+        shown = shown.filter(pk__in=visible)
+    else:
+        shown = shown.filter(~private_hidden_q() | Q(pk__in=visible))
     fleets = list(shown.order_by("-start_time")[: _clamp(limit)])
     if not fleets:
         return []

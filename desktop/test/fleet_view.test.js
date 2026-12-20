@@ -50,6 +50,41 @@ const LOSS = { killmail_id: 77, killmail_time: '2026-10-16T20:01:00Z', ship_type
 
 const all_html = parts => Object.values(parts).filter(v => typeof v === 'string').join('')
 
+test('FC overview: a Weapon timer switch on the Doctrine heading, whatever the doctrine', () => {
+    const GUNS = [{ key: 'f:1', ship_name: 'Hurricane Fleet Issue', ship_type_id: 33157, role: 'primary', type_id: 2913, name: '425mm AutoCannon II', cycle_s: 3.93, reload_s: 10, charges: [{ type_id: 12777, name: 'Hail M' }] }]
+    const overview = (fleet, ui) => fleet_tab(snapshot({ fleet }), { fc_view: 'overview', ...ui }).main
+    const armed = fleet_view_of({ weapons: GUNS })
+    // Off: one click turns the window on. It sits on the Doctrine heading, before "flying / signed up".
+    const off = overview(armed, { weapon_timer: false })
+    assert.match(off, /<div class="fw-section"><span>Doctrine<\/span><button class="fw-section__toggle" data-interactive data-window-toggle="fc_weapon" aria-pressed="false" title="Show the FC Weapon Timer[^"]*">Weapon timer<\/button><span class="fw-section__aside">flying \/ signed up<\/span><\/div>/)
+    // On (and not closed to the tray): the same switch turns it off.
+    assert.match(overview(armed, { weapon_timer: true }), /data-window-toggle="fc_weapon" aria-pressed="true" title="Hide the FC Weapon Timer/)
+    // The timer takes any catalog fitting, so the switch is there with no weapon in the doctrine too, and on
+    // an older backend that sends no weapons.
+    for (const weapons of [[], undefined, null]) {
+        assert.match(overview(fleet_view_of({ weapons }), { weapon_timer: false }), /data-window-toggle="fc_weapon" aria-pressed="false"/)
+    }
+    // A fleet with no doctrine at all keeps the heading for the switch, and says there is none.
+    const bare = overview(fleet_view_of({ ships: [], roles: [], weapons: [] }), { weapon_timer: false })
+    assert.match(bare, /<div class="fw-section"><span>Doctrine<\/span><button class="fw-section__toggle"[^>]*>Weapon timer<\/button><span class="fw-section__aside">none set<\/span><\/div>/)
+    // An app without the window: no switch, the heading as it was, and none for a fleet with no doctrine.
+    const plain = '<div class="fw-section"><span>Doctrine</span><span class="fw-section__aside">flying / signed up</span></div>'
+    for (const ui of [{}, { weapon_timer: null }]) {
+        assert.doesNotMatch(overview(armed, ui), /data-window-toggle/)
+        assert.ok(overview(armed, ui).includes(plain))
+        assert.doesNotMatch(overview(fleet_view_of({ ships: [], roles: [] }), ui), /Doctrine|none set/)
+    }
+    // The weapon itself lives in its own window: nothing of it in Overview, the other views or the glance strip.
+    for (const ui of [{ fc_view: 'overview' }, { fc_view: 'pilots' }, { fc_view: 'kills' }, { compact: true }]) {
+        const html = fleet_tab(snapshot({ fleet: armed }), { ...ui, weapon_timer: true }).main
+        assert.doesNotMatch(html, /AutoCannon|Hail|wp-slot|fw-slot|fw-ammo/)
+        if (ui.fc_view !== 'overview') assert.doesNotMatch(html, /data-window-toggle/)
+    }
+    // A pilot in the fleet never gets the switch.
+    const member = fleet_view_of({ weapons: GUNS, mode: 'member', you: KESRA, jumps: 3, pilots: [], attention: [] })
+    assert.doesNotMatch(fleet_tab(snapshot({ fleet: member }), { weapon_timer: false }).main, /data-window-toggle|Weapon timer/)
+})
+
 test('FC overview: three numbers, sub-view chips, short ships in amber, role gaps, attention grouped and escaped', () => {
     const parts = fleet_tab(snapshot(), { fc_view: 'overview' })
     assert.match(parts.main, /fw-stat">24</)
@@ -286,6 +321,78 @@ test('no view ever writes an inline style (CSP is style-src self)', () => {
         all_html(upcoming_tab(s, LIST)), strip(snapshot({ live: { id: 7, title: 'x', started_at: FLEET.started_at, mode: 'fc' } })),
     ].join('')
     assert.doesNotMatch(html, /style=/)
+})
+
+// fleets.js, the window script, against a small stand-in for the page: enough to draw the Fleet tab and click.
+function fleets_window() {
+    const vm = require('vm')
+    const make = () => {
+        const classes = new Set()
+        const el = {
+            hidden: false, dataset: {}, textContent: '', scrollTop: 0, parentElement: null, innerHTML: '', style: { setProperty() {} },
+            classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), contains: name => classes.has(name) },
+            setAttribute() {}, focus() {}, addEventListener() {}, querySelectorAll: () => [], querySelector: () => null,
+        }
+        return el
+    }
+    const ids = {}
+    const by_id = id => (ids[id] = ids[id] || make())
+    by_id('tab-fleet').parentElement = make()
+    const handlers = {}
+    const api = {}
+    const sent = []
+    const context = vm.createContext({
+        document: {
+            hidden: false, body: make(), documentElement: make(), getElementById: by_id,
+            addEventListener: (type, fn) => { handlers[type] = fn },
+            querySelectorAll: () => [], querySelector: () => make(),
+        },
+        innerHeight: 600, innerWidth: 400, console,
+        setInterval() {}, clearInterval() {}, setTimeout() {}, clearTimeout() {}, addEventListener() {},
+        minmatar: {
+            send: (...args) => sent.push(args),
+            on_state: fn => { api.state = fn }, on_fleet: fn => { api.fleet = fn }, on_visibility: fn => { api.visibility = fn },
+        },
+    })
+    context.window = context
+    const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'fleets.html'), 'utf8')
+    for (const [, name] of html.matchAll(/<script src="([^"]+)">/g)) {
+        vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', name), 'utf8'), context, { filename: name })
+    }
+    return {
+        sent, view: by_id('view'), state: api.state, fleet: api.fleet,
+        // A click on the element the view drew with these attributes.
+        click: (dataset, pressed) => handlers.click({ target: { closest: () => ({ disabled: false, dataset, getAttribute: () => pressed }) } }),
+    }
+}
+
+test('the Weapon timer switch follows the window, and a click turns it on or off like Settings does', () => {
+    const GUNS = [{ key: 'f:1', ship_name: 'Hurricane Fleet Issue', ship_type_id: 33157, role: 'primary', type_id: 2913, name: '425mm AutoCannon II', cycle_s: 3.93, reload_s: 10, charges: [{ type_id: 12777, name: 'Hail M' }] }]
+    const w = fleets_window()
+    const windows = timer => [{ id: 'fleets', enabled: true, hidden: false }, ...(timer ? [{ id: 'fc_weapon', ...timer }] : [])]
+    w.fleet(snapshot({ fleet: fleet_view_of({ weapons: GUNS }) }))
+
+    // Off: the switch reads off, and a click turns the window on.
+    w.state({ fleets: [], windows: windows({ enabled: false, hidden: false }) })
+    assert.match(w.view.innerHTML, /data-window-toggle="fc_weapon" aria-pressed="false"/)
+    w.click({ windowToggle: 'fc_weapon' }, 'false')
+    assert.equal(JSON.stringify(w.sent), JSON.stringify([['window:set-enabled', { id: 'fc_weapon', enabled: true }]]))
+
+    // On: it reads on, and a click turns it off.
+    w.state({ fleets: [], windows: windows({ enabled: true, hidden: false }) })
+    assert.match(w.view.innerHTML, /data-window-toggle="fc_weapon" aria-pressed="true"/)
+    w.click({ windowToggle: 'fc_weapon' }, 'true')
+    assert.equal(JSON.stringify(w.sent.at(-1)), JSON.stringify(['window:set-enabled', { id: 'fc_weapon', enabled: false }]))
+
+    // On but closed to the tray with its ×: it reads off, and a click brings the window back.
+    w.state({ fleets: [], windows: windows({ enabled: true, hidden: true }) })
+    assert.match(w.view.innerHTML, /data-window-toggle="fc_weapon" aria-pressed="false"/)
+
+    // An app state without that window (or without the list): no switch.
+    w.state({ fleets: [], windows: windows(null) })
+    assert.doesNotMatch(w.view.innerHTML, /data-window-toggle/)
+    w.state({ fleets: [] })
+    assert.doesNotMatch(w.view.innerHTML, /data-window-toggle/)
 })
 
 // Two functions with one name in a classic script: the later silently replaces the earlier (v0.9.1).

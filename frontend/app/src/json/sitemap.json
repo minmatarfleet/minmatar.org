@@ -667,6 +667,45 @@
         }
     },
     {
+        "slug": "media_submit",
+        "path": "/media/submit/",
+        "publish": true,
+        "description": "page_finder.media_submit.description",
+        "keywords": ["media", "video", "screenshots", "youtube", "instagram", "submit"],
+        "permissions": {
+            "gate": "publishing.submit"
+        }
+    },
+    {
+        "slug": "media_submissions",
+        "path": "/media/submissions/",
+        "publish": true,
+        "description": "page_finder.media_submissions.description",
+        "permissions": {
+            "gate": "publishing.submit"
+        }
+    },
+    {
+        "slug": "media_approvals",
+        "path": "/media/approvals/",
+        "publish": true,
+        "description": "page_finder.media_approvals.description",
+        "keywords": ["media", "youtube", "instagram", "approve"],
+        "permissions": {
+            "gate": "publishing.approve"
+        }
+    },
+    {
+        "slug": "media_setup",
+        "path": "/media/setup/",
+        "publish": true,
+        "description": "page_finder.media_setup.description",
+        "keywords": ["socials", "youtube", "instagram", "publishing", "connect"],
+        "permissions": {
+            "gate": "publishing.setup"
+        }
+    },
+    {
         "slug": "universe",
         "path": "/universe/",
         "publish": true,

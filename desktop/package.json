@@ -21,11 +21,11 @@
     "release": "electron-builder --win --publish always"
   },
   "dependencies": {
-    "electron-updater": "6.6.2"
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
     "electron": "35.7.5",
-    "electron-builder": "26.0.12"
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "org.minmatar.desktop",

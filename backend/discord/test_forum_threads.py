@@ -60,7 +60,7 @@ class ForumThreadMirrorTestCase(TestCase):
             channel_id=9001,
             payload={
                 "content": "bye",
-                "allowed_mentions": {"parse": ["users", "roles"]},
+                "allowed_mentions": {"parse": ["users"]},
             },
         )
         self.client.close_thread.assert_not_called()

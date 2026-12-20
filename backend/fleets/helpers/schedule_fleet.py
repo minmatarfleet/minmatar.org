@@ -327,7 +327,7 @@ def resolve_campaign(campaign_id, user=None, invite_only: bool = False):
         CampaignStatus.PAUSED,
     ):
         return 400, ErrorResponse.new(
-            f"Campaign {campaign.slug} is {campaign.status}"
+            f"Campaign {campaign_id} is {campaign.status}"
         )
     if campaign.undisclosed and user is not None:
         # pylint: disable-next=import-outside-toplevel

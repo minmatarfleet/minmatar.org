@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { forwarded_for } from "@helpers/forwarded_for";
+import { client_ip, forwarded_for } from "@helpers/forwarded_for";
 
 const from = (chain?: string) =>
   forwarded_for(new Request("http://localhost/", { headers: chain ? { "x-forwarded-for": chain } : {} }));
@@ -19,5 +19,18 @@ describe("forwarded_for", () => {
 
   test("sends nothing without a proxy in front", () => {
     expect(from()).toEqual({});
+  });
+});
+
+describe("client_ip", () => {
+  const ip_for = (headers: Record<string, string>) => client_ip(new Request("http://localhost/", { headers }));
+
+  test("is the proxy's hop, not the whole header the visitor can write", () => {
+    expect(ip_for({ "x-forwarded-for": "6.6.6.6, 203.0.113.9" })).toBe("203.0.113.9");
+  });
+
+  test("falls back to the other headers, then to nothing", () => {
+    expect(ip_for({ "cf-connecting-ip": "198.51.100.7" })).toBe("198.51.100.7");
+    expect(ip_for({})).toBe("");
   });
 });

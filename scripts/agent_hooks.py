@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Claude Code and Cursor hooks that run CI's checks before they are needed.
+"""Claude Code and Cursor hooks: fast checks before work leaves the machine.
 
 Two hooks, registered in `.claude/settings.json` (and generated into
 `.cursor/hooks.json` by `scripts/sync_agent_config.py`):
 
-- pre-shell: before `git push`, run `scripts/ci_local.py` (the CI checks
-  this diff needs). `gh pr create`, `gh pr ready` and `gh pr edit --body`
-  run `scripts/check_pull_request.py` on the description, then
-  `scripts/verify_test_plan.py` on its test plan (the push already
-  ran the CI checks). A failure blocks the command and tells the agent why.
+- pre-shell: `gh pr create`, `gh pr ready` and `gh pr edit --body` run
+  `scripts/check_pull_request.py` on the description (a second or two).
+  A failure blocks the command and tells the agent why. `git push` is not
+  gated: GitHub runs CI (and the test plan, verification.yml) on the pull
+  request, and the agent watches it and fixes what fails.
   `gh issue create` runs `scripts/check_issue.py` on its labels and body: a
   type label, and for a significant feature a design or a person's sign-off.
 - pre-shell, `gh pr create`: every open issue the description closes or
@@ -23,12 +23,11 @@ Two hooks, registered in `.claude/settings.json` (and generated into
   After it edits a website source file, report the frontend convention
   rules (design tokens, Rust components, usability copy) it breaks.
 
-    python3 scripts/agent_hooks.py claude pre-shell [push|pr|issue]  # JSON on stdin
+    python3 scripts/agent_hooks.py claude pre-shell [pr|issue]  # JSON on stdin
     python3 scripts/agent_hooks.py cursor post-edit
     python3 scripts/agent_hooks.py claude prompt
 
-A person can bypass the gate with `CI_LOCAL_SKIP=1 git push ...`. Agents
-don't, unless the person asks. Standard library only.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -47,8 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import issue_claims  # noqa: E402  (scripts/ isn't a package)
 
 HERE = Path(__file__).resolve().parent.parent
-SKIP = "CI_LOCAL_SKIP=1"
-HOOK_TIMEOUT = 1500  # seconds; the hook itself is given 1800
+HOOK_TIMEOUT = 100  # seconds; the hook itself is given 120
 
 HEREDOC = re.compile(
     r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|\)|$)", re.S
@@ -60,7 +58,6 @@ WRITE_HEREDOC = re.compile(
 )
 QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 SEPARATOR = r"(?:^|[;&|(\n]|\$\()\s*(?:[A-Z_]+=\S*\s+)*"
-GIT_PUSH = re.compile(SEPARATOR + r"git\s+(?:-C\s+(\S+)\s+)?push\b(.*)", re.M)
 GH_PR = re.compile(SEPARATOR + r"gh\s+pr\s+(create|ready|edit)\b(.*)", re.M)
 GH_ISSUE = re.compile(SEPARATOR + r"gh\s+issue\s+create\b(.*)", re.M)
 LABEL = re.compile(
@@ -87,12 +84,10 @@ def _unquote(word: str) -> str:
 
 
 def _directory(blank: str, match: re.Match, cwd: Path) -> Path:
-    """Where the matched command runs: the last `cd` before it, or -C."""
+    """Where the matched command runs: the last `cd` before it."""
     where = cwd
     for cd in CD.finditer(blank, 0, match.start()):
         where = (where / os.path.expanduser(_unquote(cd.group(1)))).resolve()
-    if match.re is GIT_PUSH and match.group(1):
-        where = (where / _unquote(match.group(1))).resolve()
     return where
 
 
@@ -207,23 +202,6 @@ def _check_body(repo: Path, body: str) -> tuple[bool, str]:
     return ok, "\n".join(errors) or text
 
 
-def _verify_plan(repo: Path, body: str) -> tuple[bool, str]:
-    """Run the tests the description's test plan names, here and on the
-    base branch (scripts/verify_test_plan.py)."""
-    with tempfile.NamedTemporaryFile(
-        "w", suffix=".md", delete=False, encoding="utf-8"
-    ) as out:
-        out.write(body)
-    try:
-        ok, text = _run(
-            repo,
-            ["python3", "scripts/verify_test_plan.py", "--body-file", out.name],
-        )
-    finally:
-        os.unlink(out.name)
-    return ok, text
-
-
 def issue_labels(command: str) -> list[str]:
     """Every label a `gh issue create` passes (repeated or comma-separated)."""
     text = HEREDOC.sub("", command)
@@ -256,10 +234,6 @@ def _check_issue(repo: Path, body: str, labels: list[str]) -> tuple[bool, str]:
         os.unlink(out.name)
 
 
-def _ci(repo: Path) -> tuple[bool, str]:
-    return _run(repo, ["python3", "scripts/ci_local.py"])
-
-
 def _issue_problems(command: str, blank: str, cwd: Path) -> list[str]:
     """Why a `gh issue create` in the command must not run yet."""
     problems: list[str] = []
@@ -290,36 +264,12 @@ def _issue_problems(command: str, blank: str, cwd: Path) -> list[str]:
 def gate(command: str, cwd: Path, only: str | None = None) -> str | None:
     """Why the command must not run yet, or None to let it run.
 
-    `only` ("push", "pr" or "issue") limits the gate to that kind of
+    `only` ("pr" or "issue") limits the gate to that kind of
     command: Claude runs one filtered hook per kind (`if` in
     .claude/settings.json), so a compound command is checked once.
     """
-    if SKIP in command:
-        return None
     blank = _blank(command)
     problems: list[str] = []
-    ran_ci: set[Path] = set()
-
-    def ci(repo: Path) -> None:
-        if repo in ran_ci:
-            return
-        ran_ci.add(repo)
-        ok, text = _ci(repo)
-        if not ok:
-            problems.append(
-                "CI checks failed (scripts/ci_local.py). Fix these first:\n"
-                + text
-            )
-
-    for match in GIT_PUSH.finditer(blank) if only in (None, "push") else ():
-        rest = match.group(2)
-        if re.search(r"(^|\s)(--delete|-d|--tags|--dry-run|-n)(\s|$)", rest):
-            continue
-        if re.search(r"\s:\S", rest):  # git push origin :branch deletes
-            continue
-        repo = _repo(_directory(blank, match, cwd))
-        if repo:
-            ci(repo)
 
     for match in GH_PR.finditer(blank) if only in (None, "pr") else ():
         verb, rest = match.group(1), match.group(2)
@@ -357,14 +307,6 @@ def gate(command: str, cwd: Path, only: str | None = None) -> str | None:
                     "(scripts/check_pull_request.py, "
                     ".github/pull_request_template.md):\n" + text
                 )
-            else:
-                ok, text = _verify_plan(repo, body)
-                if not ok:
-                    problems.append(
-                        "The test plan doesn't hold "
-                        "(scripts/verify_test_plan.py, "
-                        "docs/testing/verification.md):\n" + text
-                    )
 
     if only in (None, "issue"):
         problems.extend(_issue_problems(command, blank, cwd))
@@ -674,8 +616,8 @@ def main(argv: list[str]) -> int:
             out = {
                 "permission": "deny",
                 "agent_message": reason,
-                "user_message": "Blocked: CI checks, the PR checklist or "
-                "an unclaimed issue.",
+                "user_message": "Blocked: the PR checklist, the issue "
+                "checklist or an unclaimed issue.",
             }
         elif ask:
             out = {

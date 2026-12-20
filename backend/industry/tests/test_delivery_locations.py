@@ -8,6 +8,7 @@ from django.test import Client
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
+from app.testing import make_community_member
 from app.test import TestCase
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter, EveLocation
@@ -113,6 +114,7 @@ class DeliveryLocationTestCase(TestCase):
             program=program,
             defaults={"acknowledged_version": program.version},
         )
+        make_community_member(self.user)
 
     def _auth(self):
         return {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}

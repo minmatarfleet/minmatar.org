@@ -9,9 +9,10 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from ninja import Router
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
 from authentication import AuthBearer
 from groups.helpers.feature_access import can_use_feature
 from intel.services.tasks import claimed_task, delivery_label, link_delivery
@@ -21,8 +22,10 @@ from feed.models import FeedMonitoredSystem
 from structures.helpers import (
     get_skyhook_details,
     get_structure_details,
+    is_orbital_paste,
     get_generic_details,
 )
+from structures.repair_window import LONGEST_REPAIR, repair_ends
 from structures.reported import solar_system_id
 from .models import EveStructure, EveStructurePing, EveStructureTimer
 
@@ -72,16 +75,16 @@ class StructureResponse(BaseModel):
 class EveStructureTimerRequest(BaseModel):
     """Request model for structure timer API"""
 
-    selected_item_window: str
-    corporation_name: str
+    selected_item_window: str = Field(max_length=MAX_NOTE_CHARS)
+    corporation_name: str = Field(max_length=255)
     state: EveStructureState
     type: EveStructureType
 
-    structure_name: str = None
-    location: str = None
+    structure_name: str = Field(default=None, max_length=255)
+    location: str = Field(default=None, max_length=255)
     timer: datetime = None
     campaign_id: int | None = None
-    fitting: str | None = None
+    fitting: str | None = Field(default=None, max_length=MAX_FITTING_CHARS)
     # The intel task this timer is for. A taken task also lets its scout add
     # a timer for its system without the timers feature.
     task_id: int | None = None
@@ -112,6 +115,9 @@ class EveStructureTimerResponse(BaseModel):
     structure_id: int | None = None
     campaign_id: int | None = None
     fitting: str | None = None
+    # When the structure has repaired after the timer ends; the active board
+    # keeps the timer until then.
+    repair_ends: datetime
 
 
 class CreatedTimerResponse(EveStructureTimerResponse):
@@ -161,31 +167,18 @@ def get_structure_timers(request, active: bool = True):
     if not can_use_feature(request.user, "structures.timers.view"):
         return 403, None
 
+    now = timezone.now()
+    timers = EveStructureTimer.objects.all()
     if active:
-        # get timers that are not expired
-        timers = EveStructureTimer.objects.filter(timer__gte=datetime.now())
-    else:
-        timers = EveStructureTimer.objects.all()
+        # Timers still to come, and lapsed ones until the structure repairs.
+        timers = timers.filter(timer__gte=now - LONGEST_REPAIR)
 
     response = []
     for timer in timers:
-        response_item = {
-            "id": timer.id,
-            "name": timer.name,
-            "state": timer.state,
-            "type": timer.type,
-            "timer": timer.timer,
-            "created_at": timer.created_at,
-            "updated_at": timer.updated_at,
-            "created_by": timer.created_by.id if timer.created_by else None,
-            "system_name": timer.system_name,
-            "corporation_name": timer.corporation_name,
-            "alliance_name": timer.alliance_name,
-            "structure_id": timer.structure.id if timer.structure else None,
-            "campaign_id": timer.campaign_id,
-            "fitting": timer.fitting,
-        }
-        response.append(response_item)
+        item = _timer_response(timer)
+        if active and item["repair_ends"] < now:
+            continue
+        response.append(item)
 
     return response
 
@@ -233,7 +226,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 payload.location,
                 payload.timer,
             )
-        elif "Orbital Skyhook" in payload.selected_item_window:
+        elif is_orbital_paste(payload.selected_item_window):
             structure_response = get_skyhook_details(
                 payload.selected_item_window
             )
@@ -244,6 +237,9 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     except ValueError as e:
         return 400, ErrorResponse.warn("Invalid request", str(e))
 
+    # The Discord form leaves the owner optional; a skyhook's paste names it.
+    if not (payload.corporation_name or "").strip():
+        payload.corporation_name = structure_response.owner
     invalid = _timer_input_error(payload, structure_response)
     if invalid:
         return 400, ErrorResponse(detail=invalid)
@@ -286,6 +282,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 name=structure_response.structure_name,
                 campaign_id=payload.campaign_id,
                 fitting=payload.fitting or None,
+                selected_item_window=payload.selected_item_window or "",
             )
             if payload.campaign_id:
                 _attach_timer_to_campaign(
@@ -471,20 +468,7 @@ def verify_structure_timer(
     timer.alliance_name = payload.alliance_name
     timer.save()
 
-    response = {
-        "id": timer.id,
-        "state": timer.state,
-        "type": timer.type,
-        "timer": timer.timer,
-        "created_at": timer.created_at,
-        "updated_at": timer.updated_at,
-        "created_by": timer.created_by.id,
-        "updated_by": timer.updated_by.id,
-        "system_name": timer.system_name,
-        "name": timer.name,
-    }
-
-    return response
+    return _timer_response(timer)
 
 
 CORRECT_FEATURE = "structures.timers.correct"
@@ -540,6 +524,7 @@ def _timer_response(timer: EveStructureTimer) -> dict:
         "structure_id": timer.structure_id,
         "campaign_id": timer.campaign_id,
         "fitting": timer.fitting,
+        "repair_ends": repair_ends(timer.type, timer.state, timer.timer),
     }
 
 

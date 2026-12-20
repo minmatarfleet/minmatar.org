@@ -7,7 +7,6 @@ export const BASIC_SCOPES = [
     'esi-assets.read_assets.v1',
     'esi-skills.read_skills.v1',
     'esi-skills.read_skillqueue.v1',
-    'esi-characters.read_loyalty.v1',
     'esi-killmails.read_killmails.v1',
     'esi-clones.read_clones.v1',
     'esi-clones.read_implants.v1',
@@ -19,6 +18,12 @@ export const BASIC_SCOPES = [
     'esi-characters.read_freelance_jobs.v1',
     'esi-fittings.read_fittings.v1',
     'esi-universe.read_structures.v1',
+    'esi-wallet.read_character_wallet.v1',
+    'esi-access.read_lists.v1',
+    'esi-activities.read_character.v1',
+    'esi-structures.read_character.v1',
+    'esi-contracts.read_character_contracts.v1',
+    'esi-markets.read_character_orders.v1',
 ] as const
 
 export const DIRECTOR_SCOPES = [
@@ -60,9 +65,7 @@ export const INDUSTRY_SCOPES = [
 ] as const
 
 export const MARKET_SCOPES = [
-    'esi-contracts.read_character_contracts.v1',
     'esi-contracts.read_corporation_contracts.v1',
-    'esi-markets.read_character_orders.v1',
     'esi-markets.read_corporation_orders.v1',
     'esi-markets.structure_markets.v1',
 ] as const
@@ -70,6 +73,8 @@ export const MARKET_SCOPES = [
 /** Mirrors backend FLEET_COMMANDER_SCOPES. */
 export const FLEET_COMMANDER_SCOPES = [
     'esi-fittings.write_fittings.v1',
+    'esi-characters.read_contacts.v1',
+    'esi-characters.write_contacts.v1',
 ] as const
 
 /** Mirrors backend DESKTOP_SCOPES. Optional, on by default for new characters. */
@@ -84,11 +89,15 @@ export const DESKTOP_SCOPES = [
 
 const EXECUTOR_SCOPES = [
     'esi-mail.send_mail.v1',
+    'esi-mail.read_mail.v1',
+    'esi-mail.organize_mail.v1',
+    'esi-alliances.read_contacts.v1',
 ] as const
 
 /** Mirrors backend FACTION_WARFARE_SCOPES. Requested for every new character. */
 export const FACTION_WARFARE_SCOPES = [
     'esi-characters.read_fw_stats.v1',
+    'esi-characters.read_loyalty.v1',
     'esi-characters.read_notifications.v1',
 ] as const
 

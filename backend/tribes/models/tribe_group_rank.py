@@ -40,6 +40,11 @@ class TribeGroupRank(models.Model):
         help_text="The group this rank had before; linking it again reuses it.",
     )
 
+    locked = models.BooleanField(
+        default=False,
+        help_text="Set by a superuser: chiefs can't change or remove it.",
+    )
+
     def __str__(self):
         return f"{self.tribe_group} — {self.name}"
 

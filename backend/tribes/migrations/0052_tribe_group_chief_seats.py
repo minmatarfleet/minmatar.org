@@ -15,11 +15,14 @@ from tribes.helpers.chief_regions import (
     pick_region,
 )
 
+# The seats this migration made; 0062 removed AU.
+REGIONS = ("US", "EU", "AU")
+
 
 def _regions_by_user(apps, user_ids):
     pilot_timezone = apps.get_model("timezones", "PilotTimezone")
     return {
-        row.user_id: home_region(row.home, row.brackets)
+        row.user_id: home_region(row.home, row.brackets, REGIONS)
         for row in pilot_timezone.objects.filter(user_id__in=set(user_ids))
     }
 
@@ -47,7 +50,9 @@ def seat_existing_chiefs(apps, schema_editor):
         taken[group.pk] = {region}
     for offer in offers:
         region = pick_region(
-            regions.get(offer.user_id), taken.get(offer.tribe_group_id, ())
+            regions.get(offer.user_id),
+            taken.get(offer.tribe_group_id, ()),
+            REGIONS,
         )
         offer.region = region or FALLBACK_REGION
         offer.save(update_fields=["region"])

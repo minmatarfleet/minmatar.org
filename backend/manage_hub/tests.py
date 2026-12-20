@@ -144,6 +144,13 @@ class SummaryTestCase(ManageApiTestCase):
         )
         self.assertEqual(["payout_codes"], [q["key"] for q in body["queues"]])
 
+    def test_tribe_structure_opens_the_tribes_screen(self):
+        user = self.grant(self.user, "tribes.change_tribe")
+        body = self.get("/summary", user).json()
+        self.assertEqual(
+            [{"key": "tribes", "group": "people"}], body["screens"]
+        )
+
     @override_settings(FRONTEND_GATE_SOURCE="features")
     def test_features_mode_reads_pilot_features(self):
         self.assertEqual([], self.get("/summary").json()["screens"])
@@ -343,6 +350,18 @@ class SearchTestCase(ManageApiTestCase):
         rows = self.get("/search?kind=location&q=amam").json()
         self.assertEqual("1022734985679", rows[0]["id"])
         self.assertEqual("Amamake", rows[0]["detail"])
+
+    def test_locations_follow_who_may_see_them(self):
+        EveLocation.objects.create(
+            location_id=1022734985680,
+            location_name="Amamake - Private Keep",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            short_name="Keep",
+            audience=EveLocation.AUDIENCE_GROUPS,
+        )
+        rows = self.get("/search?kind=location&q=amam").json()
+        self.assertEqual([], [r for r in rows if "Private" in r["name"]])
 
     def test_people_and_channels_are_for_managers(self):
         guild = DiscordGuild.objects.create(guild_id=777001, name="Minmatar")

@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'A guide card: the category cover, a category tag, the title, an excerpt and a View button. The cover comes from the guide slug or, failing that, its category.',
+                    'A guide card: the category cover, a category tag, the title and an excerpt. The whole card is the link, with a "Read guide →" cue bottom right. The cover comes from the guide slug or, failing that, its category.',
                     'It fills the guide catalogue on `/guides/` and the guide hubs. The scenarios show an onboarding guide, a ship guide, a capital guide, long text and a guide that lives at a custom path.',
                 ].join('\n\n'),
             },
@@ -26,8 +26,10 @@ export const Onboarding = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Your first fleet' })).toBeVisible()
         await expect(canvas.getByText('Onboarding')).toBeVisible()
-        const view = canvas.getByRole('link', { name: 'View' })
-        await expect(view).toHaveAttribute('href', '/guides/onboarding-first-fleet/')
+        // The whole card is the link, named by the title, with a cue bottom right (#3226).
+        const link = canvas.getByRole('link', { name: 'Your first fleet' })
+        await expect(link).toHaveAttribute('href', '/guides/onboarding-first-fleet/')
+        await expect(canvas.getByText('Read guide →')).toBeVisible()
     },
 }
 
@@ -35,7 +37,7 @@ export const ShipGuide = {
     args: { guide: guide_cruiser },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         await expect(within(canvasElement).getByText('Faction Warfare Ships')).toBeVisible()
-        await expect(within(canvasElement).getByRole('link', { name: 'View' })).toHaveAttribute('href', '/guides/faction-warfare-cruiser-guide/')
+        await expect(within(canvasElement).getByRole('link')).toHaveAttribute('href', '/guides/faction-warfare-cruiser-guide/')
     },
 }
 
@@ -57,6 +59,6 @@ export const LongText = {
 export const CustomPath = {
     args: { guide: guide_custom_path },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        await expect(within(canvasElement).getByRole('link', { name: 'View' })).toHaveAttribute('href', '/alliance/town-halls/')
+        await expect(within(canvasElement).getByRole('link')).toHaveAttribute('href', '/alliance/town-halls/')
     },
 }

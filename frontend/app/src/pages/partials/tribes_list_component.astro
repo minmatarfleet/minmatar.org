@@ -24,7 +24,7 @@ try {
     tribes = await get_tribes()
     const groups_lists = await Promise.all(
         tribes.map(async (tribe) => {
-            const groups = await get_tribe_groups(tribe.id)
+            const groups = await get_tribe_groups(tribe.id, auth_token)
             return groups.map((group) => ({ group, tribe }))
         }),
     )

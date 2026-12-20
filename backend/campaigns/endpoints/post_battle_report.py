@@ -29,7 +29,7 @@ def post_campaign_battle_report(
     pulled from zKillboard in the background and count toward the war."""
     campaign = _get(request, slug)
     if not battle_views.may_add_report(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     try:
         battle = battle_reports.add_report(campaign, payload.url, request.user)
     except battle_reports.ReportError as error:

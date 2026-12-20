@@ -22,6 +22,9 @@ const { change_request } = Astro.props
 const QUEUE_PARTIAL_URL = translatePath('/partials/doctrine_change_queue_component/')
 const review_url = `${QUEUE_PARTIAL_URL}?kind=${change_request.kind}&id=${change_request.id}`
 
+// A proposed fitting or doctrine is not public until it is approved.
+const is_create = change_request.change_kind === 'fitting_create' || change_request.change_kind === 'doctrine_create'
+
 const target_path = change_request.kind === 'doctrine'
     ? `/ships/doctrines/${change_request.target_id}/`
     : `/ships/fittings/${change_request.target_id}/`
@@ -32,7 +35,11 @@ const target_path = change_request.kind === 'doctrine'
         <FlexInline justification="space-between">
             <Flexblock gap="var(--space-3xs)">
                 <strong>
-                    <a href={translatePath(target_path)}>{change_request.target_name}</a>
+                    {is_create && change_request.status !== 'approved' ?
+                        change_request.target_name
+                        :
+                        <a href={translatePath(target_path)}>{change_request.target_name}</a>
+                    }
                 </strong>
                 <small>
                     {t('doctrine_changes.submitted_by')} {change_request.submitted_by ?? '?'}

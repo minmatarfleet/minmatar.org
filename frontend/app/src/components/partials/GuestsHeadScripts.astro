@@ -1,6 +1,7 @@
 ---
 import TippyBootstrap from '@components/partials/TippyBootstrap.astro'
 import AlpineCdn from '@components/partials/AlpineCdn.astro'
+import { HTMX_HISTORY_CONFIG } from '@helpers/htmx_history'
 import LandingAlpine from '@components/partials/LandingAlpine.astro'
 ---
 
@@ -21,11 +22,16 @@ import LandingAlpine from '@components/partials/LandingAlpine.astro'
 
 <AlpineCdn />
 
+<!-- The ClientRouter owns the history: htmx neither snapshots nor restores pages (helpers/htmx_history.ts) -->
+<meta name="htmx-config" content={JSON.stringify(HTMX_HISTORY_CONFIG)} />
 <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@1.9.10/dist/htmx.min.js"></script>
 
-<!-- Partial responses carry their CSS in what DOMParser treats as <head>, which htmx drops. -->
+<!-- Partial responses carry their CSS in what DOMParser treats as <head>, which htmx drops.
+	 The URLs htmx pushes or replaces become ClientRouter history entries. -->
 <script>
 	import { bind_partial_styles } from '@helpers/htmx_partial_styles'
+	import { bind_htmx_history } from '@helpers/htmx_history'
 
 	bind_partial_styles(window)
+	bind_htmx_history(window)
 </script>

@@ -1,0 +1,318 @@
+---
+// no-error-refetch: a mutation partial that shows the API error inline
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import { get_gates } from '@helpers/gates'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { can_admin_fittings, can_edit_doctrines, FITTING_TAG_SLUGS } from '@helpers/doctrine_editor'
+import { fitting_tag_label } from '@helpers/fitting_tags'
+
+const gates = await get_gates(Astro)
+const is_admin = can_admin_fittings(gates)
+const is_proposer = await can_edit_doctrines(gates)
+
+if (!is_admin && !is_proposer)
+    return HTTP_403_Forbidden()
+
+import type { SkillOverridesBody, FittingAdmin, HistoryVersion, DoctrineChangePreview } from '@dtypes/api.minmatar.org'
+import * as api from '@helpers/api.minmatar.org/fitting_admin'
+import { get_item_id } from '@helpers/sde/items'
+
+const fitting_id = parseInt(Astro.url.searchParams.get('fitting_id') ?? '0')
+const intent = Astro.url.searchParams.get('intent') ?? ''
+const PARTIAL_URL = translatePath(`/partials/fitting_tools_component/?fitting_id=${fitting_id}`)
+const token = auth_token as string
+
+let flash:string | false = false
+let error_message:string | false = false
+let preview:DoctrineChangePreview | null = null
+
+const module_id = async (name:string) => {
+    const id = await get_item_id(name.trim())
+    if (!id) throw new Error(`${t('doctrine_changes.unknown_item')}: ${name}`)
+    return id
+}
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const text = (key:string) => String(form.get(key) ?? '')
+    const all = (key:string) => form.getAll(key).map(String)
+
+    try {
+        if (intent === 'restore') {
+            preview = await api.restore_version(token, 'fittings', fitting_id, parseInt(text('history_id')))
+            flash = preview.applied ? t('doctrine_changes.restored') : t('doctrine_changes.restore_filed')
+        } else if (intent === 'propose_retire' && is_proposer) {
+            await api.propose_retire(token, 'fittings', fitting_id, text('note'))
+            flash = t('doctrine_changes.proposal_filed')
+        } else if (intent === 'propose_refit' && is_proposer) {
+            await api.propose_refit(token, fitting_id, {
+                action: text('action') as 'create' | 'update' | 'delete',
+                refit_id: text('refit_id') ? parseInt(text('refit_id')) : null,
+                eft_format: text('eft_format'),
+                description: text('description'),
+                note: text('note'),
+            })
+            flash = t('doctrine_changes.proposal_filed')
+        } else if (intent === 'propose_sub' && is_proposer) {
+            await api.propose_substitution(token, fitting_id, {
+                action: text('action') as 'add' | 'remove',
+                preferred_module_id: await module_id(text('preferred')),
+                substitute_module_id: await module_id(text('substitute')),
+                notes: text('notes'),
+            })
+            flash = t('doctrine_changes.proposal_filed')
+        } else if (intent === 'retire' && is_admin) {
+            await api.retire_item(token, 'fittings', fitting_id)
+            return new Response(null, { status: 200, headers: { 'HX-Redirect': translatePath('/ships/fittings/retired/') } })
+        } else if (intent === 'admin_save' && is_admin) {
+            const refit_eft = all('refit_eft')
+            const refit_description = all('refit_description')
+            const sub_preferred = all('sub_preferred')
+            const sub_substitute = all('sub_substitute')
+            const sub_notes = all('sub_notes')
+            const substitutions:{ preferred_module_id:number, substitute_module_id:number, notes:string }[] = []
+            for (let i = 0; i < sub_preferred.length; i++) {
+                if (!sub_preferred[i].trim() || !sub_substitute[i].trim()) continue
+                substitutions.push({
+                    preferred_module_id: await module_id(sub_preferred[i]),
+                    substitute_module_id: await module_id(sub_substitute[i]),
+                    notes: sub_notes[i] ?? '',
+                })
+            }
+            await api.update_fitting(token, fitting_id, {
+                eft_format: text('eft_format'),
+                description: text('description'),
+                tags: all('tags'),
+                minimum_pod: text('minimum_pod'),
+                recommended_pod: text('recommended_pod'),
+                refits: refit_eft
+                    .map((eft, i) => ({ eft_format: eft, description: refit_description[i] ?? '' }))
+                    .filter((refit) => refit.eft_format.trim()),
+                substitutions,
+            })
+            flash = t('doctrine_changes.saved')
+        } else if (intent === 'admin_skills' && is_admin) {
+            const names = all('skill_name')
+            const overrides:SkillOverridesBody['overrides'] = []
+            for (let i = 0; i < names.length; i++) {
+                if (!names[i].trim()) continue
+                overrides.push({
+                    skill_id: await module_id(names[i]),
+                    action: all('skill_action')[i] as 'set_level' | 'exclude',
+                    tier: all('skill_tier')[i] as 'required' | 'core' | 'optimal',
+                    level: parseInt(all('skill_level')[i] ?? '0') || 0,
+                    note: all('skill_note')[i] ?? '',
+                })
+            }
+            await api.set_skill_overrides(token, fitting_id, { overrides, capability: text('capability') })
+            flash = t('doctrine_changes.saved')
+        }
+    } catch (error) {
+        error_message = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
+    }
+}
+
+let admin:FittingAdmin | null = null
+let history:HistoryVersion[] = []
+let load_error:Error | false = false
+
+try {
+    if (is_admin)
+        admin = await api.get_admin_fitting(token, fitting_id)
+    history = await api.get_history(token, 'fittings', fitting_id)
+} catch (error) {
+    load_error = error as Error
+}
+
+const blank = (rows:number) => Array.from({ length: rows })
+const SKILL_TIERS = ['required', 'core', 'optimal']
+
+import ChangeDiff from '@components/blocks/ChangeDiff.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+{load_error ?
+    <ErrorRefetch args={{ partial: PARTIAL_URL, error: load_error, delay: 0, target: '#fitting-tools' }} />
+    :
+    <Flexblock gap="var(--space-m)">
+        {error_message && <p role="alert">⚠️ {error_message}</p>}
+        {flash && <p role="status">✅ {flash}</p>}
+        {preview?.request && <ChangeDiff diffs={preview.diffs} />}
+
+        {is_admin && admin &&
+            <ComponentBlock>
+                <form hx-post={`${PARTIAL_URL}&intent=admin_save`} hx-target="#fitting-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                    <Flexblock gap="var(--space-s)">
+                        <h2>{t('doctrine_changes.admin_title')}</h2>
+                        <small>{t('doctrine_changes.admin_fitting_hint')}</small>
+                        <label for="admin-eft">{t('doctrine_changes.eft')}</label>
+                        <Textarea id="admin-eft" name="eft_format" rows="14" maxlength="20000" required>{admin.eft_format}</Textarea>
+                        <label for="admin-description">{t('doctrine_changes.description')}</label>
+                        <Textarea id="admin-description" name="description" rows="3" maxlength="5000">{admin.description}</Textarea>
+                        <fieldset>
+                            <legend>{t('doctrine_changes.tags')}</legend>
+                            <FlexInline gap="var(--space-s)">
+                                {FITTING_TAG_SLUGS.map((slug) =>
+                                    <RadioCheckInput type="checkbox" name="tags" value={slug} checked={admin?.tags.includes(slug)} label={fitting_tag_label(slug, t)} />
+                                )}
+                            </FlexInline>
+                        </fieldset>
+                        <label for="admin-min-pod">{t('doctrine_changes.pod_min')}</label>
+                        <Textarea id="admin-min-pod" name="minimum_pod" rows="3" maxlength="2000">{admin.minimum_pod}</Textarea>
+                        <label for="admin-rec-pod">{t('doctrine_changes.pod_rec')}</label>
+                        <Textarea id="admin-rec-pod" name="recommended_pod" rows="3" maxlength="2000">{admin.recommended_pod}</Textarea>
+
+                        <fieldset>
+                            <legend>{t('doctrine_changes.refits')}</legend>
+                            <small>{t('doctrine_changes.refit_hint')}</small>
+                            {admin.refits.map((refit) =>
+                                <Flexblock gap="var(--space-3xs)">
+                                    <Textarea name="refit_eft" rows="8" maxlength="20000" aria-label={refit.name}>{refit.eft_format}</Textarea>
+                                    <Input type="text" name="refit_description" value={refit.description} maxlength="5000" aria-label={t('doctrine_changes.description')} />
+                                </Flexblock>
+                            )}
+                            <Textarea name="refit_eft" rows="4" maxlength="20000" placeholder={t('doctrine_changes.new_refit')} aria-label={t('doctrine_changes.new_refit')}></Textarea>
+                            <Input type="text" name="refit_description" maxlength="5000" aria-label={t('doctrine_changes.description')} />
+                        </fieldset>
+
+                        <fieldset>
+                            <legend>{t('doctrine_changes.substitutions')}</legend>
+                            {[...admin.substitutions.map((sub) => [sub.preferred_module_name, sub.substitute_module_name, sub.notes]), ...blank(1).map(() => ['', '', ''])].map(([preferred, substitute, notes]) =>
+                                <FlexInline gap="var(--space-xs)">
+                                    <Input type="text" name="sub_preferred" value={preferred} placeholder={t('doctrine_changes.sub_preferred')} aria-label={t('doctrine_changes.sub_preferred')} />
+                                    <Input type="text" name="sub_substitute" value={substitute} placeholder={t('doctrine_changes.sub_substitute')} aria-label={t('doctrine_changes.sub_substitute')} />
+                                    <Input type="text" name="sub_notes" value={notes} maxlength="255" placeholder={t('doctrine_changes.sub_notes')} aria-label={t('doctrine_changes.sub_notes')} />
+                                </FlexInline>
+                            )}
+                        </fieldset>
+                        <FlexInline gap="var(--space-xs)">
+                            <Button type="submit">{t('doctrine_changes.save_now')}</Button>
+                        </FlexInline>
+                    </Flexblock>
+                </form>
+            </ComponentBlock>
+        }
+
+        {is_admin && admin &&
+            <ComponentBlock>
+                <form hx-post={`${PARTIAL_URL}&intent=admin_skills`} hx-target="#fitting-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                    <Flexblock gap="var(--space-s)">
+                        <h2>{t('doctrine_changes.skill_overrides')}</h2>
+                        <small>{t('doctrine_changes.overrides_hint')}</small>
+                        {[...admin.skill_overrides, ...blank(1).map(() => null)].map((override) =>
+                            <FlexInline gap="var(--space-xs)">
+                                <Input type="text" name="skill_name" value={override?.skill_name ?? ''} placeholder={t('doctrine_changes.skill_name')} aria-label={t('doctrine_changes.skill_name')} />
+                                <Select name="skill_action" aria-label={t('doctrine_changes.skill_action')}>
+                                    <option value="set_level" selected={override?.action !== 'exclude'}>{t('doctrine_changes.skill_set')}</option>
+                                    <option value="exclude" selected={override?.action === 'exclude'}>{t('doctrine_changes.skill_exclude')}</option>
+                                </Select>
+                                <Select name="skill_tier" aria-label={t('doctrine_changes.skill_tier')}>
+                                    {SKILL_TIERS.map((tier) => <option value={tier} selected={(override?.tier ?? 'core') === tier}>{tier}</option>)}
+                                </Select>
+                                <Input type="number" name="skill_level" min="0" max="5" value={String(override?.level ?? 3)} aria-label={t('doctrine_changes.skill_level')} />
+                                <Input type="text" name="skill_note" value={override?.note ?? ''} maxlength="255" aria-label={t('doctrine_changes.sub_notes')} />
+                            </FlexInline>
+                        )}
+                        <label for="admin-capability">{t('doctrine_changes.fleet_job')}</label>
+                        <Input id="admin-capability" type="text" name="capability" value={admin.capability} maxlength="32" />
+                        <Button type="submit">{t('doctrine_changes.save_now')}</Button>
+                    </Flexblock>
+                </form>
+            </ComponentBlock>
+        }
+
+        {is_proposer &&
+            <ComponentBlock>
+                <Flexblock gap="var(--space-m)">
+                    <form hx-post={`${PARTIAL_URL}&intent=propose_refit`} hx-target="#fitting-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                        <Flexblock gap="var(--space-s)">
+                            <h2>{t('doctrine_changes.propose_refit')}</h2>
+                            <Select name="action" aria-label={t('doctrine_changes.propose_refit')}>
+                                <option value="create">{t('doctrine_changes.refit_create')}</option>
+                                <option value="update">{t('doctrine_changes.refit_update')}</option>
+                                <option value="delete">{t('doctrine_changes.refit_delete')}</option>
+                            </Select>
+                            <Select name="refit_id" aria-label={t('doctrine_changes.refit_pick')}>
+                                <option value="">—</option>
+                                {(admin?.refits ?? []).map((refit) => <option value={refit.id}>{refit.name}</option>)}
+                            </Select>
+                            <Textarea name="eft_format" rows="8" maxlength="20000" aria-label={t('doctrine_changes.refit_eft')}></Textarea>
+                            <Input type="text" name="description" maxlength="5000" aria-label={t('doctrine_changes.description')} />
+                            <Input type="text" name="note" maxlength="1000" placeholder={t('doctrine_changes.proposal_note')} aria-label={t('doctrine_changes.proposal_note')} />
+                            <Button type="submit">{t('doctrine_changes.submit')}</Button>
+                        </Flexblock>
+                    </form>
+                    <form hx-post={`${PARTIAL_URL}&intent=propose_sub`} hx-target="#fitting-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                        <Flexblock gap="var(--space-s)">
+                            <h2>{t('doctrine_changes.propose_sub')}</h2>
+                            <Select name="action" aria-label={t('doctrine_changes.propose_sub')}>
+                                <option value="add">{t('doctrine_changes.sub_add')}</option>
+                                <option value="remove">{t('doctrine_changes.sub_remove')}</option>
+                            </Select>
+                            <Input type="text" name="preferred" required placeholder={t('doctrine_changes.sub_preferred')} aria-label={t('doctrine_changes.sub_preferred')} />
+                            <Input type="text" name="substitute" required placeholder={t('doctrine_changes.sub_substitute')} aria-label={t('doctrine_changes.sub_substitute')} />
+                            <Input type="text" name="notes" maxlength="255" aria-label={t('doctrine_changes.sub_notes')} />
+                            <Button type="submit">{t('doctrine_changes.submit')}</Button>
+                        </Flexblock>
+                    </form>
+                    <form hx-post={`${PARTIAL_URL}&intent=propose_retire`} hx-target="#fitting-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                        <FlexInline gap="var(--space-xs)">
+                            <Input type="text" name="note" maxlength="1000" placeholder={t('doctrine_changes.retire_note')} aria-label={t('doctrine_changes.retire_note')} />
+                            <Button type="submit">{t('doctrine_changes.propose_retire')}</Button>
+                        </FlexInline>
+                    </form>
+                </Flexblock>
+            </ComponentBlock>
+        }
+
+        <ComponentBlock>
+            <Flexblock gap="var(--space-s)">
+                <h2>{t('doctrine_changes.history')}</h2>
+                {history.length === 0 ?
+                    <EmptyState title={t('doctrine_changes.history_empty')} />
+                    :
+                    history.map((version) =>
+                        <Flexblock gap="var(--space-2xs)">
+                            <FlexInline justification="space-between">
+                                <strong>{version.created_at.slice(0, 16).replace('T', ' ')}</strong>
+                                <form hx-post={`${PARTIAL_URL}&intent=restore`} hx-target="#fitting-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                                    <input type="hidden" name="history_id" value={version.id} />
+                                    <Button type="submit" size="sm">{t('doctrine_changes.restore_version')}</Button>
+                                </form>
+                            </FlexInline>
+                            <ChangeDiff diffs={version.diffs} />
+                        </Flexblock>
+                    )
+                }
+            </Flexblock>
+        </ComponentBlock>
+
+        {is_admin &&
+            <form
+                hx-post={`${PARTIAL_URL}&intent=retire`}
+                {...destructive_confirm_attributes({ action_label: t('doctrine_changes.retire_now'), target: admin?.name ?? '', consequence: t('doctrine_changes.retire_consequence') })}
+            >
+                <Button type="submit" variant="danger">{t('doctrine_changes.retire_now')}</Button>
+            </form>
+        }
+    </Flexblock>
+}

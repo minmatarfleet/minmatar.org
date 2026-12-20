@@ -1,0 +1,102 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { TribeGroupRanks, TribeGroupRequirements } from '@dtypes/api.minmatar.org'
+
+/**
+ * Settings tab, locks (superusers, tribes.configure): tick a requirement or
+ * rank to stop chiefs changing or removing it.
+ */
+interface Props {
+    requirements:   TribeGroupRequirements | null;
+    ranks:          TribeGroupRanks | null;
+    tribe_id:       number;
+    group_id:       number;
+    status?:        { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    requirements,
+    ranks,
+    tribe_id,
+    group_id,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const requirement_rows = requirements?.requirements ?? []
+const rank_rows = ranks?.ranks ?? []
+const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=locks&tribe_id=${tribe_id}&group_id=${group_id}`)
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Switch from '@components/blocks/Switch.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<form
+    class:list={['[ tribe-settings-section ]', Astro.props.class]}
+    hx-post={PARTIAL_URL}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-indicator=".loader"
+    aria-labelledby="tribe-settings-locks-title"
+    {...attributes}
+>
+    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
+        <Flexblock gap="var(--space-s)">
+            <div class="[ tribe-settings-section__head ]">
+                <h2 id="tribe-settings-locks-title">{t('tribes.locks.title')}</h2>
+                <p>{t('tribes.locks.lead')}</p>
+            </div>
+
+            {requirement_rows.length === 0 && rank_rows.length === 0 ?
+                <EmptyState title={t('tribes.locks.empty')} />
+                :
+                <>
+                    {requirement_rows.length > 0 &&
+                        <Flexblock gap="var(--space-xs)">
+                            <h3>{t('tribes.locks.requirements')}</h3>
+                            {requirement_rows.map((requirement, index) =>
+                                <Switch shape="square"
+                                    name="lock_requirements"
+                                    value={requirement.id}
+                                    checked={requirement.locked}
+                                    label={t('tribes.locks.requirement').replace('{n}', String(index + 1))}
+                                />
+                            )}
+                        </Flexblock>
+                    }
+                    {rank_rows.length > 0 &&
+                        <Flexblock gap="var(--space-xs)">
+                            <h3>{t('tribes.locks.ranks')}</h3>
+                            {rank_rows.map((rank) =>
+                                <Switch shape="square"
+                                    name="lock_ranks"
+                                    value={rank.id}
+                                    checked={rank.locked}
+                                    label={rank.name}
+                                />
+                            )}
+                        </Flexblock>
+                    }
+                </>
+            }
+
+            <div class="[ tribe-settings-section__foot ]">
+                {status &&
+                    <p
+                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
+                        role={status.kind === 'error' ? 'alert' : 'status'}
+                    >{status.message}</p>
+                }
+                <Button variant="primary" type="submit" size="sm">{t('tribes.locks.save')}</Button>
+            </div>
+        </Flexblock>
+    </ComponentBlock>
+</form>

@@ -11,6 +11,7 @@ from eveuniverse.models import EveType
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from campaigns.helpers import resolve_attachable_campaign
+from groups.helpers.feature_access import feature_denied_body
 from industry.endpoints.orders.schemas import (
     CreateOrderRequest,
     CreateOrderResponse,
@@ -227,10 +228,7 @@ def _resolve_create_context(request, payload: CreateOrderRequest):
     if not user_can_submit_orders(request.user):
         return None, (
             403,
-            {
-                "detail": "feature_denied",
-                "feature": ORDER_SUBMIT_FEATURE,
-            },
+            feature_denied_body(request.user, ORDER_SUBMIT_FEATURE),
         )
     character, err = _resolve_order_character(request, payload)
     if err:
@@ -305,7 +303,7 @@ def post_order(request, payload: CreateOrderRequest):
     existing = _existing_order_for_key(request.user, key)
     if existing:
         return _replayed_order_response(existing)
-    campaign = resolve_attachable_campaign(payload.campaign_id)
+    campaign = resolve_attachable_campaign(payload.campaign_id, request.user)
     if isinstance(campaign, tuple):
         return campaign
     eve_types = context["eve_types"]

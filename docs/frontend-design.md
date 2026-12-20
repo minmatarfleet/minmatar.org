@@ -32,6 +32,7 @@ This is the reason this spec exists. Recent changes introduced Alpine `fetch()` 
 - Load a partial into a page with `LazyPartial` (`src/components/blocks/LazyPartial.astro`): `url`, `trigger` (`load` or `reveal`), `swap`, and a skeleton as its children. It sets `hx-target="this"` (so it never inherits a surrounding form's target inside a `DialogButton`) and clears `aria-busy` after the request.
 - A partial's own CSS, and the CSS of components only the partial renders, reaches the page through `src/helpers/htmx_partial_styles.ts` (htmx drops the leading `<link>`/`<style>` tags of a partial response). The page does not need to render a component just to ship its styles.
 - Disable a button while its request runs with `hx-disabled-elt="this"`.
+- `hx-push-url`, `HX-Push-Url` and `HX-Replace-Url` change the address bar, but the ClientRouter owns the history. htmx's own history is off (`src/helpers/htmx_history.ts`, the `htmx-config` meta in `HeadScripts`/`GuestsHeadScripts`): htmx keeps no snapshots of the page, and the URL it pushes or replaces becomes an ordinary ClientRouter entry, so Back and Forward fetch the page like any other navigation. htmx's snapshot was the HTML Alpine had rendered, and writing it back into `<body>` on Back threw "`item` / `expanded` / `more_hidden` is not defined" (#3594). Don't turn htmx history back on.
 
 ### Alpine is for minor, local interactivity only
 
@@ -187,6 +188,7 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `campaigns/etherium-reach/CampaignDataTable` | Real `<table>` rendered from row data (CSV export, search); used by the war reports. |
 | `StatCard` | Big-number stat: label, value, hint (`value`/`hint` slots for tooltips). |
 | `ActionMenu` + `ActionMenuItem` | Every action dropdown. Items can be links (`href`), submit buttons, status lines (`text_only`) or two-step confirms (`confirm_label`). |
+| `PageHeading` + `PageHelp` + `PageFoot` | Every page header, its `?` help and the admin links at the page foot. See below. |
 | `SectionTabs` + `SectionTabPanel` | Page-level tabs synced with the URL hash; `hash_aliases` maps deep-link prefixes to a tab. The default row is priority+: tabs that don't fit go into a "More" menu, and the active tab always stays in the row. |
 | `HtmxPager` | Paging a partial: `total_pages` (Previous/Next) or `has_more` (Newer/Older). |
 | `FilterChip` + `ChipGroup` | Filter chips over rendered content (`aria-pressed`) or filtered-view links (`aria-current`). |
@@ -194,6 +196,23 @@ Reach for these before building a variant of your own (all in `src/components/bl
 | `ContentViewer` + `ContentViewerLink` | Opening a page in a modal without leaving the one you are on. See below. |
 | `FittingView` + `FittingViewLink` | Opening a fitting, or its Minimum / Optimal skill plan, in a modal (the Fleet Roles ship cards' View fitting and View skill plan). One `FittingView` per page; the link is a `Button` to the fitting page. |
 | `SettingsLayout` + `SettingsGroup` + `SettingRow` + `SaveBar` | Every settings page. See below. |
+
+### The page header
+
+Every page header follows one rule (#3619; design in `docs/design/page-header/`). Build it with `PageHeading`
+(`src/components/page/`) in the layout's `header` slot:
+
+- **Title**, with an identifying picture before it when the page is about one thing (`media` slot: the ship,
+  the character, the system's sun), the count under it (`count` slot) and the page's help as a `?` beside it (`help` slot, a
+  `PageHelp`; `ButtonOrdersLearnMore` and `ButtonSRPLearnMore` take `help={true}`). No "Learn more" button.
+- **One primary action** on the right of the title (`primary` slot, a `Button variant="primary"`), hidden when the
+  pilot can't do it. Below the `xl` breakpoint it moves into the bottom bar.
+- **Sibling pages are tabs** under the title (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so
+  every page of the group shows the same tabs. Not buttons in the header.
+- **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
+- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`.
+
+A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
 
 ### Settings pages
 

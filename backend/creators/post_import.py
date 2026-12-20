@@ -645,6 +645,15 @@ def partition_candidates(
             skipped.append(candidate)
             continue
         to_import.append(candidate)
+        # Later candidates in this run are checked against this one too: a
+        # video and the Reddit post sharing it arrive in the same run.
+        if _norm_title(candidate.title):
+            titles.add(_norm_title(candidate.title))
+        youtube_ids.update(YOUTUBE_ID_RE.findall(candidate.content or ""))
+        if candidate.provider == CreatorProvider.YOUTUBE:
+            youtube_ids.add(candidate.external_id)
+        if candidate.provider == CreatorProvider.REDDIT:
+            reddit_ids.add(candidate.external_id.lower())
     return to_import, skipped
 
 

@@ -5,10 +5,13 @@ from unittest.mock import patch
 
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.test import Client
 from django.utils import timezone
 
 from app.test import TestCase
+from app.testing import auth_headers, make_community_member
+from buyback.helpers.purchase_orders import MAX_PENDING_ORDERS_PER_USER
 from buyback.helpers.auth import can_manage_stock_sales
 from buyback.helpers.pricing import get_baseline_buy_prices
 from buyback.helpers.purchase_fill import fill_purchase
@@ -650,6 +653,7 @@ class PurchaseOrderEndpointTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.setup_character()
+        make_community_member(self.user)
         self.client = Client()
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
         self.water = ensure_type(
@@ -757,6 +761,28 @@ class PurchaseOrderEndpointTestCase(TestCase):
             content_type="application/json",
         )
         self.assertEqual(response.status_code, 400)
+
+    def test_outsider_cannot_place(self):
+        outsider = User.objects.create(username="outsider")
+        response = self.client.post(
+            f"{BASE_URL}/stock/orders",
+            data={"paste": "Water\t1", "source": "stockpile"},
+            content_type="application/json",
+            **auth_headers(outsider),
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_pending_orders_per_pilot_are_capped(self):
+        placed = []
+        for _ in range(MAX_PENDING_ORDERS_PER_USER + 1):
+            response = self.client.post(
+                f"{BASE_URL}/stock/orders",
+                data={"paste": "Water\t1", "source": "stockpile"},
+                content_type="application/json",
+                **self.auth,
+            )
+            placed.append(response.status_code)
+        self.assertEqual(placed, [201] * MAX_PENDING_ORDERS_PER_USER + [400])
 
     def test_guest_cannot_place(self):
         response = self.client.post(

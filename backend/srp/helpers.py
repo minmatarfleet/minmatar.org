@@ -225,7 +225,8 @@ def select_fleet_instance_for_killmail(
 ) -> EveFleetInstance | None:
     """
     When multiple EveFleetInstance rows exist for a fleet, pick the instance
-    whose time window best matches the killmail time; otherwise the latest.
+    whose time window best matches the killmail time. None when the fleet has
+    no instance, or none that was running near the killmail.
     """
     qs = EveFleetInstance.objects.filter(eve_fleet=fleet).order_by(
         "-start_time"
@@ -247,7 +248,7 @@ def select_fleet_instance_for_killmail(
             plausible,
             key=lambda fi: abs((fi.start_time - kill_time).total_seconds()),
         )
-    return instances[0]
+    return None
 
 
 UNTRACKED_IN_FLEET = "Character not tracked in fleet"
@@ -289,7 +290,12 @@ def is_valid_for_reimbursement(
         fleet, killmail.timestamp
     )
     if fleet_instance is None:
-        return True, "Non-fleet SRP"
+        if EveFleetInstance.objects.filter(eve_fleet=fleet).exists():
+            # The fleet was tracked, but not when this ship was lost.
+            return False, "Lost outside the fleet's time"
+        # A fleet that was never tracked: nothing to check the loss against,
+        # so reviewers get the untracked warning.
+        return True, UNTRACKED_IN_FLEET
 
     untracked = not EveFleetInstanceMember.objects.filter(
         eve_fleet_instance=fleet_instance,
@@ -572,3 +578,37 @@ def keep_filed_amounts(ship_type_id: int) -> dict:
         reimbursement.reimbursement_program_amount = row
         reimbursement.save(update_fields=["reimbursement_program_amount"])
     return {"updated": len(requests), "errors": 0}
+
+
+def notify_fleet_denial(reimbursement: EveFleetShipReimbursement) -> None:
+    """Tell the pilot their FC rejected the request (FLT-61).
+
+    Goes through the notifications app: website on, Discord DM only if the
+    pilot turned it on. The reason is never logged. A failure here never
+    undoes the rejection.
+    """
+    # pylint: disable=import-outside-toplevel
+    from app.links import site_url
+    from notifications.service import notify_user
+
+    if not reimbursement.user_id:
+        return
+    try:
+        notify_user(
+            reimbursement.user,
+            "srp.fleet_denied",
+            {
+                "fleet_id": reimbursement.fleet_id,
+                "ship_name": reimbursement.ship_name,
+                "reason": reimbursement.denial_reason,
+                "url": site_url("/ships/srp/killmails"),
+            },
+            idempotency_key=(
+                f"srp.fleet_denied:{reimbursement.pk}:"
+                f"{int(reimbursement.denied_at.timestamp())}"
+            ),
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "SRP denial notice failed for reimbursement %s", reimbursement.pk
+        )

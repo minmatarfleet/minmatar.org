@@ -82,10 +82,24 @@ def validate_needed_by(needed_by: date) -> str | None:
     return None
 
 
-def delivery_locations():
+def delivery_locations(user=None):
     """Where orders can deliver: the staging plus every location with
-    Industry delivery on. The staging stays first, then by short name."""
-    return EveLocation.objects.filter(
+    Industry delivery on. The staging stays first, then by short name.
+
+    With ``user``, only locations that pilot may see on the structure
+    browser, and a campaign's deployment locations only for the alliance
+    (as ``/api/structures/locations/stagings`` does)."""
+    # pylint: disable=import-outside-toplevel
+    from structures import locations as structure_locations
+
+    queryset = (
+        EveLocation.objects.all()
+        if user is None
+        else structure_locations.visible_locations(user)
+    )
+    if user is not None and not structure_locations.can_view_alliance(user):
+        queryset = queryset.filter(deployment_campaign__isnull=True)
+    return queryset.filter(
         Q(staging_active=True) | Q(industry_delivery=True)
     ).order_by("-staging_active", "-deployment_active", "short_name")
 

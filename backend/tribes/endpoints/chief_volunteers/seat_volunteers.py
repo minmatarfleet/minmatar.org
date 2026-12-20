@@ -2,7 +2,7 @@
 
 POST: the viewer volunteers (tribe seat, or one of ``tribe_group_id``'s
 timezone seats).
-GET: the executor lists a seat's pending offers (a group's three seats
+GET: the executor lists a seat's pending offers (a group's two seats
 together unless ``region`` names one).
 """
 

@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 from django.conf import settings
-from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
 
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
-from campaigns.models import Campaign
 from campaigns.services import coordination, discord_posts
 
 
@@ -39,9 +38,9 @@ def put_coordination(
     denied = require_feature(request.user, coordination.FEATURE)
     if denied:
         return denied
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     server_id = _snowflake(payload.guild_id) or coordination.guild_id(campaign)
     if not server_id or not coordination.is_bot_server(server_id):

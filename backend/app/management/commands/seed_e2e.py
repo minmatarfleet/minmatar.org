@@ -3,7 +3,7 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a live disclosed campaign
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a Fortizar (structure) fit, a live disclosed campaign
 (``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
 signs in as:
 
@@ -191,6 +191,7 @@ class Command(BaseCommand):
         testdata.setup_fittings()
         testdata.setup_fleets(main)
         seed_fleet_ships(EveFleet.objects.get(id=123))
+        seed_structure_fit()
         campaign = seed_campaign()
         # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
         call_command(
@@ -241,6 +242,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight_route()
         seed_capital_intel()
+        seed_media()
 
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):
@@ -377,6 +379,81 @@ def seed_capital_intel():
         )
 
 
+def seed_media():
+    """Stories on /media/approvals/: one waiting for approval (a TikTok clip,
+    an Instagram Reel and a Discord #news post, proposed for two days from now), and two
+    approved clips in the TikTok drafts waiting for their post's link.
+    Agent drafts (no submitter), so marking one posted sends no Discord DM
+    in the stack."""
+    # pylint: disable=import-outside-toplevel
+    from publishing.models import (
+        Story,
+        StoryStatus,
+        Submission,
+        SubmissionKind,
+        SubmissionSource,
+        SubmissionStatus,
+        TikTokPost,
+        TikTokStatus,
+    )
+
+    proposed = (timezone.now() + timedelta(days=2)).replace(
+        hour=18, minute=0, second=0, microsecond=0
+    )
+    story = Story.objects.create(
+        title="Rifter knife fight in Amamake",
+        origin_note="From the AAR",
+        source=SubmissionSource.AGENT,
+        proposed_for=proposed,
+        discord_text="New clip: a Rifter knife fight in Amamake.",
+    )
+    Submission.objects.create(
+        story=story,
+        kind=SubmissionKind.CLIP,
+        source=SubmissionSource.AGENT,
+        caption="Rifter knife fight in Amamake",
+        credit_name="Member Pilot",
+        music="eve",
+        fit_line="Fits: TikTok clip, 1080p60, 0:42.",
+        status=SubmissionStatus.WAITING,
+    )
+    Submission.objects.create(
+        story=story,
+        kind=SubmissionKind.REEL,
+        source=SubmissionSource.AGENT,
+        caption="Rifter knife fight in Amamake",
+        credit_name="Member Pilot",
+        music="eve",
+        fit_line="Fits: Instagram Reel, 1080p60, 0:42.",
+        status=SubmissionStatus.WAITING,
+    )
+    for caption in ("Slasher kites a Punisher", "Wolf solo in Huola"):
+        approved = Story.objects.create(
+            title=caption,
+            source=SubmissionSource.AGENT,
+            status=StoryStatus.APPROVED,
+            approved_at=timezone.now(),
+        )
+        drafted = Submission.objects.create(
+            story=approved,
+            kind=SubmissionKind.CLIP,
+            source=SubmissionSource.AGENT,
+            caption=caption,
+            credit_name="Member Pilot",
+            music="none",
+            fit_line="Fits: TikTok clip, 1080p30, 0:18.",
+            status=SubmissionStatus.DRAFTED,
+            files_deleted_at=timezone.now(),
+        )
+        TikTokPost.objects.create(
+            submission=drafted,
+            caption=f"{caption}\n\nShot by Member Pilot for Minmatar Fleet"
+            "\n\n#EVEOnline #Minmatar",
+            status=TikTokStatus.IN_DRAFTS,
+            in_drafts_at=timezone.now(),
+        )
+
+
 def seed_freight_route():
     """A standard route Jita → Amamake, so the freight calculator has its two
     preset stations and can price a haul. The systems come from migrations."""
@@ -455,6 +532,37 @@ def seed_fleet_ships(fleet):
         eve_fleet=fleet,
         fitting=fitting,
         defaults={"name": fitting.name, "ship_id": fitting.ship_id},
+    )
+
+
+def seed_structure_fit():
+    """A Fortizar fit, so the fitting pages show a structure's service rack."""
+    EveFitting.objects.get_or_create(
+        name="[FL33T] Home Fortizar",
+        defaults={
+            "ship_id": 35833,
+            "description": "Staging citadel",
+            "eft_format": "\n".join(
+                [
+                    "[Fortizar, [FL33T] Home Fortizar]",
+                    "[Empty Low slot]",
+                    "",
+                    "[Empty Med slot]",
+                    "",
+                    "Standup Anticapital Missile Launcher I",
+                    "",
+                    "Standup L-Set Ammunition Manufacturing Efficiency I",
+                    "",
+                    "Standup Market Hub I",
+                    "Standup Cloning Center I",
+                    "[Empty Service slot]",
+                    "",
+                    "",
+                    "Standup Einherji I x6",
+                    "Nitrogen Fuel Block x500",
+                ]
+            ),
+        },
     )
 
 

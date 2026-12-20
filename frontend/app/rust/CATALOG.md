@@ -907,6 +907,32 @@ The `<h1>` at the top of a page, linked to the page itself by default (so reload
 - Slots: `default`
 - Stories (6): `frontend/app/rust/stories/page/PageTitle.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagetitle--docs: Default, No Link, Landing, Custom Path, Long Title, With Attributes
 
+### PageHeading
+
+The one page header (#3619).
+
+- Import: `import PageHeading from '@components/page/PageHeading.astro'`
+- Props: `title: string`, `tabs?: PageHeadingTab[] = []`, `tabs_label?: string = ''`, `active_tab?: string`, `title_path?: string`
+- Slots: `media`, `help`, `count`, `primary`, `toolbar`
+- Stories (4): `frontend/app/rust/stories/page/PageHeading.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pageheading--docs: Default, Active Tab, With Help, No Tabs
+
+### PageHelp
+
+The `?` beside a page title (#3619): a round button that opens the page's help in a dialog, in place of a "Learn more" button in the header.
+
+- Import: `import PageHelp from '@components/page/PageHelp.astro'`
+- Props: `label?: string = t('learn_more')`, `max_width?: string = '800px'`
+- Slots: `dialog`, `footer`
+- Stories (3): `frontend/app/rust/stories/page/PageHelp.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagehelp--docs: Default, Custom Label, Labelled Trigger
+
+### PageFoot
+
+Quiet links at the foot of a page (#3619): admin and chief tools such as "View all SRP", rename or archive, kept out of the page header.
+
+- Import: `import PageFoot from '@components/page/PageFoot.astro'`
+- Props: `label?: string = t('page_foot.admin_tools')`
+- Stories (3): `frontend/app/rust/stories/page/PageFoot.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagefoot--docs: Default, Chief Tools, With Button
+
 ### Hero
 
 The page masthead: an image, the title as the landing heading, a meta row and actions on the right.
@@ -915,15 +941,6 @@ The page masthead: an image, the title as the landing heading, a meta row and ac
 - Props: `title: string = "LP desk" image={logo} eyebrow="Industry">`, `eyebrow?: string = "Industry">`, `image?: string = {logo} eyebrow="Industry">`, `image_alt?: string = ''`, `variant?: 'default' | 'compact' = "compact"` drops the title to page-title size and the image to a`, `path?: string`, `meta_gap?: string = 'var(--space-3xs) var(--space-xs)'`, `meta_size?: string = 'var(--step--1)'`, `actions_align?: 'center' | 'flex-start' = 'center'`, `actions_id?: string`
 - Slots: `meta`, `default`, `actions`
 - Stories (5): `frontend/app/rust/stories/page/Hero.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-hero--docs: Default, Compact, With Eyebrow And Body, Title Only, Actions with an anchor id, top-aligned
-
-### PageSubheader
-
-The line of context under a page title: a short description, badges, a fleet time.
-
-- Import: `import PageSubheader from '@components/page/PageSubheader.astro'`
-- Props: `is_empty?: boolean = false`
-- Slots: `default`
-- Stories (5): `frontend/app/rust/stories/page/PageSubheader.stories.ts`, https://my.minmatar.org/rust/?path=/docs/page-pagesubheader--docs: Default, With Badges, Empty, With Class And Attributes, Long Content
 
 ### PageActions
 
@@ -1080,7 +1097,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Intel and combat/RepairBadge**: `frontend/app/rust/stories/features/intel-and-combat/RepairBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Armor Repairer, Shield Booster Overheal, Fully Effective Remote, All Wasted, Rep Type Icon
 - **Intel and combat/StructurePingsPanel**: `frontend/app/rust/stories/features/intel-and-combat/StructurePingsPanel.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: All Pings, Failed View, Nothing Failed, No Pings, Busy History
 - **Intel and combat/StructureTimerHistoryGrid**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerHistoryGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Empty
-- **Intel and combat/StructureTimerList**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Expired Timer, Verifier View, Unknown Owner, Long Name, Busy, Empty
+- **Intel and combat/StructureTimerList**: `frontend/app/rust/stories/features/intel-and-combat/StructureTimerList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/intel-and-combat`. Scenarios: Typical, Expired Timer, Repairing, Verifier View, Unknown Owner, Long Name, Busy, Empty
 - **Ships/DamageBadge**: `frontend/app/rust/stories/features/ships/DamageBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Dealt And Taken, Only Dealt, Only Taken, No Damage, Capital Scale
 - **Ships/DoctrineBadge**: `frontend/app/rust/stories/features/ships/DoctrineBadge.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Default, Long Name
 - **Ships/DoctrineCard**: `frontend/app/rust/stories/features/ships/DoctrineCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Non Strategic, Strategic Multiple Locations, Capital, Experimental Three Locations, Long Name, Title Override

@@ -37,7 +37,7 @@ from creators.service import (
     upsert_account_from_oauth,
 )
 from groups.helpers.feature_access import (
-    FEATURE_DENIED_DETAIL,
+    feature_denied_body,
     require_feature,
 )
 from users.redirects import is_allowed_login_redirect, oauth_redirect
@@ -80,9 +80,9 @@ def _connect_user(request, token: Optional[str]):
     return user
 
 
-def _denied_response(redirect_url: str, code: str):
+def _denied_response(user, redirect_url: str, code: str):
     if not redirect_url:
-        return 403, {"detail": FEATURE_DENIED_DETAIL, "feature": code}
+        return 403, feature_denied_body(user, code)
     sep = "&" if "?" in redirect_url else "?"
     return oauth_redirect(f"{redirect_url}{sep}error=FEATURE_DENIED")
 
@@ -255,7 +255,7 @@ def connect_provider(
 
     denied = require_feature(user, FEATURE_CONNECT)
     if denied:
-        return _denied_response(redirect_url, FEATURE_CONNECT)
+        return _denied_response(user, redirect_url, FEATURE_CONNECT)
     if provider == CreatorProvider.REDDIT:
         return 400, {"detail": "use_put_reddit_username"}
     if provider not in OAUTH_PROVIDERS:

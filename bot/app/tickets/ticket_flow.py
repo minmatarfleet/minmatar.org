@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 
 import discord
 
@@ -20,6 +21,28 @@ logger = logging.getLogger(__name__)
 # 2000, so a field cut the report off. An embed description holds 4096.
 # Anything longer continues in another embed.
 EMBED_DESCRIPTION_MAX = 4096
+
+# One new ticket per pilot per minute, so the form can't flood the team's
+# channel with threads and mentions.
+TICKET_COOLDOWN_SECONDS = 60
+_last_ticket_at: dict[int, float] = {}
+
+
+def ticket_cooldown_left(user_id: int, now: float | None = None) -> int:
+    """Seconds until this pilot may open another ticket (0: now)."""
+    now = time.monotonic() if now is None else now
+    last = _last_ticket_at.get(user_id)
+    if last is None:
+        return 0
+    return max(0, int(last + TICKET_COOLDOWN_SECONDS - now + 0.999))
+
+
+def start_ticket_cooldown(user_id: int, now: float | None = None) -> None:
+    _last_ticket_at[user_id] = time.monotonic() if now is None else now
+    if len(_last_ticket_at) > 1000:
+        cutoff = _last_ticket_at[user_id] - TICKET_COOLDOWN_SECONDS
+        for key in [k for k, v in _last_ticket_at.items() if v < cutoff]:
+            del _last_ticket_at[key]
 
 
 def ticket_detail_embeds(body: str) -> list[discord.Embed]:
@@ -45,6 +68,14 @@ async def create_ticket_from_modal(
 ):
     await interaction.response.defer(ephemeral=True)
 
+    wait = ticket_cooldown_left(interaction.user.id)
+    if wait:
+        await interaction.followup.send(
+            f"You opened a ticket a moment ago. Try again in {wait}s.",
+            ephemeral=True,
+        )
+        return
+
     config = await asyncio.to_thread(fetch_panel_config)
     category = _find_category(config, category_id)
     if category is None:
@@ -61,6 +92,7 @@ async def create_ticket_from_modal(
         )
         return
 
+    start_ticket_cooldown(interaction.user.id)
     thread_name = sanitize_thread_name(category.code, interaction.user.name)
     try:
         thread = await interaction.channel.create_thread(

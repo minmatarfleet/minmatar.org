@@ -13,6 +13,11 @@
             "feature": "fleets.delete",
             "legacy": { "perms": ["fleets.delete_evefleet"], "superuser": true }
         },
+        "fleets.mail": {
+            "feature": "fleets.mail",
+            "legacy": { "superuser": true, "or_feature": true },
+            "note": "FC mail to a fleet's pilots. The feature opens the page; the API checks the user is the fleet's FC, its group's manager or a superuser."
+        },
         "fleets.manage_any": {
             "feature": "fleets.manage_any",
             "legacy": { "perms": ["fleets.manage_any_fleet"], "superuser": true }
@@ -65,6 +70,12 @@
             "feature": "srp.process",
             "legacy": { "perms": ["srp.change_evefleetshipreimbursement"], "superuser": true }
         },
+        "srp.fleet_deny": {
+            "feature": "srp.fleet_deny",
+            "legacy": { "custom": true },
+            "parity": "custom",
+            "note": "New: FCs see and reject SRP on fleets they created. The fleet check is the backend's."
+        },
         "srp.programs.manage": {
             "feature": "srp.programs.manage",
             "legacy": { "perms": ["srp.change_shipreimbursementprogram"], "superuser": true }
@@ -74,6 +85,10 @@
             "legacy": { "custom": true },
             "parity": "custom",
             "note": "No site editor existed. The legacy check is superuser or the pilot feature (helpers/doctrine_editor.ts)."
+        },
+        "fittings.admin": {
+            "feature": "fittings.admin",
+            "legacy": { "perms": ["fittings.change_evefitting"], "superuser": true }
         },
         "srp.process#strict": {
             "feature": "srp.process",
@@ -224,6 +239,11 @@
             "legacy": { "perms": ["tribes.change_tribe"], "superuser": true },
             "note": "Create, rename and archive tribes and groups (People Team)."
         },
+        "tribes.configure": {
+            "feature": "tribes.configure",
+            "legacy": { "perms": ["tribes.change_tribegroup"], "superuser": true },
+            "note": "Join rules, feature switches, locks, grants and the configuration log for tribes and groups."
+        },
         "corporations.affiliation.manage": {
             "feature": "corporations.affiliation.manage",
             "legacy": { "perms": ["groups.change_affiliationtype"], "superuser": true },
@@ -294,6 +314,24 @@
         "characters.lookup": {
             "feature": "characters.lookup",
             "legacy": { "perms": [], "superuser": true }
+        },
+        "publishing.submit": {
+            "feature": "publishing.submit",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "New with #3607: members of the Media Submitters group send videos and screenshots. No permission expresses it, so legacy mode reads the feature too."
+        },
+        "publishing.approve": {
+            "feature": "publishing.approve",
+            "legacy": { "perms": ["publishing.approve_submission"], "superuser": true }
+        },
+        "publishing.setup": {
+            "feature": "publishing.setup",
+            "legacy": { "perms": ["publishing.manage_setup"], "superuser": true }
+        },
+        "agent.mcp.use": {
+            "feature": "agent.mcp.use",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "New: the account page's AI assistants tab. No permission expresses it, so legacy mode reads the feature too."
         },
         "site.all_pages": {
             "feature": "site.all_pages",

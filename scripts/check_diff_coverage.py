@@ -132,7 +132,8 @@ def coveragerc_omit(path: Path = ROOT / "backend/.coveragerc") -> tuple[str, ...
     raw = parser.get("run", "omit", fallback="")
     patterns = [line.strip() for line in raw.splitlines() if line.strip()]
     return tuple(
-        p if p.startswith("*") else "backend/" + p for p in patterns
+        p if p.startswith("*") else "backend/" + p.removeprefix("./")
+        for p in patterns
     )
 
 

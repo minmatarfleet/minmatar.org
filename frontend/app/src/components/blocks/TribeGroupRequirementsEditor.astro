@@ -31,6 +31,8 @@ interface Props {
     /** The requirement being edited (id null for a new one), with type names for its rows. */
     editing?:           { id: number | null, draft: RequirementDraft, names: Record<number, string> } | null;
     status?:            { kind: 'success' | 'error', message: string } | null;
+    /** tribes.configure: may change a requirement a superuser locked. */
+    can_configure?:     boolean;
     [propName: string]: any;
 }
 
@@ -39,6 +41,7 @@ const {
     partial_url,
     editing = null,
     status = null,
+    can_configure = false,
     ...attributes
 } = Astro.props
 
@@ -199,13 +202,16 @@ const selected = (type_id: number | null) => type_id && editing
                     <SettingsGroup>
                         {data.requirements.map((requirement, index) => {
                             const where = staging(requirement)
+                            // A superuser locked it: chiefs read it, they can't change it.
+                            const held = requirement.locked && !can_configure
                             return (
                                 <Flexblock gap="var(--space-2xs)" class="[ tribe-requirements__item ]">
                                 <SettingRow
                                     title={t('tribes.requirements_edit.option').replace('~N', String(index + 1))}
                                     description={where ? t('tribes.requirements_edit.staging').replace('~WHERE', where) : undefined}
                                 >
-                                    <Button
+                                    {held && <small class="[ text-muted ]">{t('tribes.locked')}</small>}
+                                    {!held && <Button
                                         size="sm"
                                         color="transparent"
                                         narrow={true}
@@ -214,8 +220,8 @@ const selected = (type_id: number | null) => type_id && editing
                                         hx-swap="outerHTML"
                                     >
                                         {t('tribes.requirements_edit.edit')}
-                                    </Button>
-                                    <Button
+                                    </Button>}
+                                    {!held && <Button
                                         size="sm"
                                         color="transparent"
                                         narrow={true}
@@ -233,7 +239,7 @@ const selected = (type_id: number | null) => type_id && editing
                                         })`}
                                     >
                                         {t('tribes.requirements_edit.remove')}
-                                    </Button>
+                                    </Button>}
                                 </SettingRow>
                                 <TribalGroupRequirements requirement={requirement} />
                                 </Flexblock>

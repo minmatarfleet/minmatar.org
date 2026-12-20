@@ -1,0 +1,292 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+import { get_out, decide_submission } from '@helpers/api.minmatar.org/publishing'
+import type { ApprovalAction } from '@helpers/api.minmatar.org/publishing'
+import { destructive_confirm_attributes, confirm_attributes } from '@helpers/confirm_dialog'
+import { safe_href } from '@helpers/safe_html'
+import { escape_html } from '@helpers/string'
+import { media_status_color, publishing_label_key } from '@helpers/media'
+import { format_date_short, eve_clock, eve_day_short } from '@helpers/date'
+import type { PublishingApprovalItem, PublishingOutStory } from '@dtypes/api.minmatar.org'
+
+// Out (#3654): what still needs a person on top (publishing, a video kept
+// private, a TikTok draft, a failed post), then the stories that went out in
+// the last 30 days with a link to each post. POST runs one decision
+// (action, id) and answers the tab with a notice.
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'publishing.approve')) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath('/partials/media_out_component/')
+const ACTIONS: ApprovalAction[] = ['make-public', 'discard', 'retry', 'posted']
+
+let notice: string | null = null
+let error: string | null = null
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const text = (key: string) => String(form.get(key) ?? '').trim()
+    const action = text('action') as ApprovalAction
+    const id = parseInt(text('id'))
+    if (!ACTIONS.includes(action) || !(id > 0)) return HTTP_400_Bad_Request()
+    const body = action === 'discard' ? { note: text('note') }
+        : action === 'posted' ? { url: text('url') }
+        : null
+    try {
+        await decide_submission(auth_token, id, action, body)
+        notice = t(t_key('media.approvals.done_', action.replace('-', '_')))
+    } catch (failure) {
+        if ((failure as Error).cause === 403) return HTTP_403_Forbidden()
+        error = (failure as Error).message
+    }
+}
+
+let items: PublishingApprovalItem[] = []
+let stories: PublishingOutStory[] = []
+let fetch_error: Error | false = false
+try {
+    const out = await get_out(auth_token)
+    items = out?.attention ?? []
+    stories = out?.stories ?? []
+} catch (failure) {
+    fetch_error = failure as Error
+}
+const when = (at: string | null | undefined) => at ? `${eve_day_short(lang, at, { weekday: true })} ${eve_clock(at)}` : ''
+
+let NOTE_N = 0
+
+const name_of = (item: PublishingApprovalItem) => item.draft_title || item.title || item.caption || `#${item.id}`
+const drafted_on = (item: PublishingApprovalItem) => item.in_drafts_at ? format_date_short(lang, item.in_drafts_at) : ''
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Button from '@components/blocks/Button.astro'
+import Tag from '@components/blocks/Tag.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Grid from '@components/compositions/Grid.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<div id="media-out">
+    {fetch_error ?
+        <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0 }} />
+    :
+        <Flexblock gap="var(--space-m)">
+            {notice && <p role="status">{notice}</p>}
+            {error && <p role="alert" class="[ media-out__error ]">{error}</p>}
+
+            {items.length > 0 && <h3 class="[ media-out__heading ]">{t('media.publishing.needs_you')}</h3>}
+            {items.map((item) =>
+                <ComponentBlock
+                    id={`media-item-${item.id}`}
+                    {...(item.status === 'publishing' ? { 'hx-get': PARTIAL_URL, 'hx-trigger': 'every 15s', 'hx-select': `#media-item-${item.id}`, 'hx-swap': 'outerHTML' } : {})}
+                >
+                    <Flexblock gap="var(--space-s)">
+                        <FlexInline justification="space-between">
+                            <h4 class="[ media-out__title ]">{name_of(item)}</h4>
+                            <Tag text={item.status_label} color={media_status_color(item.status)} />
+                        </FlexInline>
+                        <small>
+                            {t(t_key('media.kind.', item.kind))} · {item.source === 'agent' ? t('media.approvals.from_agent') : item.submitter}
+                            {item.credit_name && <> · {t('media.approvals.credit').replace('{name}', item.credit_name)}</>}
+                            {item.ai_generated && <> · {t('media.approvals.ai')}</>}
+                        </small>
+                        {item.fit_line && <p>{item.fit_line}</p>}
+
+                        {item.kind !== 'screenshots' ?
+                            <Flexblock gap="var(--space-2xs)">
+                                {item.video_url && <video class="[ media-out__video ]" controls preload="none" src={item.video_url} poster={item.thumbnail_url || undefined}></video>}
+                                {item.frame_sheet_url && <img class="[ media-out__sheet ]" src={item.frame_sheet_url} alt={t('media.approvals.frame_sheet')} loading="lazy" />}
+                                {item.summary && <p>{item.summary}</p>}
+                                {item.music && <small>{t(t_key('media.music.', item.music))}{item.music_source && <> · {item.music_source}</>}</small>}
+                            </Flexblock>
+                            :
+                            <Grid min_item_width="14rem" column_gap="var(--space-xs)" row_gap="var(--space-xs)">
+                                {item.images.map((image) =>
+                                    <figure class="[ media-out__image ]">
+                                        {image.url && <img src={image.url} alt={image.alt_text || t('media.approvals.no_alt')} loading="lazy" />}
+                                        <figcaption><small>{image.width}×{image.height} · {image.alt_text || t('media.approvals.no_description')}</small></figcaption>
+                                    </figure>
+                                )}
+                            </Grid>
+                        }
+                        {safe_href(item.original_link) && <a href={safe_href(item.original_link)} target="_blank" rel="noopener">{t('media.approvals.original')}</a>}
+
+                        {item.status === 'publishing' &&
+                            <p>{t(publishing_label_key(item.kind)).replace('{percent}', String(item.upload_percent))}</p>
+                        }
+
+                        {item.status === 'private' &&
+                            <Flexblock gap="var(--space-s)">
+                                {safe_href(item.link) && <a href={safe_href(item.link)} target="_blank" rel="noopener">{t('media.approvals.watch_private')}</a>}
+                                <form
+                                    hx-post={PARTIAL_URL}
+                                    hx-target="#media-out"
+                                    hx-swap="outerHTML"
+                                    {...confirm_attributes({ title: t('media.approvals.make_public'), content: escape_html(t('media.approvals.make_public_text')), accept_label: t('media.approvals.make_public'), cancel_label: t('cancel') })}
+                                >
+                                    <input type="hidden" name="action" value="make-public" />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <Button size="sm" type="submit">{t('media.approvals.make_public')}</Button>
+                                </form>
+                                <form
+                                    hx-post={PARTIAL_URL}
+                                    hx-target="#media-out"
+                                    hx-swap="outerHTML"
+                                    {...destructive_confirm_attributes({ action_label: t('media.approvals.discard'), target: name_of(item), consequence: t('media.approvals.discard_text') })}
+                                >
+                                    <input type="hidden" name="action" value="discard" />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <FlexInline>
+                                        <ManageField label={t('media.approvals.note')} for={`media-${item.id}-note-${NOTE_N++}`}>
+                                            <Input id={`media-${item.id}-note-${NOTE_N - 1}`} name="note" size="sm" width="24rem" maxlength="1000" required />
+                                        </ManageField>
+                                        <Button variant="danger" size="sm" type="submit">{t('media.approvals.discard')}</Button>
+                                    </FlexInline>
+                                </form>
+                            </Flexblock>
+                        }
+
+                        {item.status === 'drafted' &&
+                            <Flexblock gap="var(--space-s)">
+                                <p>{item.in_drafts_at && `${t('media.approvals.drafted_since').replace('{date}', drafted_on(item))} `}{t('media.approvals.drafted')}</p>
+                                <Flexblock gap="var(--space-2xs)" x-data={`{ copied: false, labels: ${JSON.stringify([t('media.approvals.copy_caption'), t('media.approvals.copied')])} }`}>
+                                    <ManageField label={t('media.approvals.post_caption')} for={`media-${item.id}-post-caption`}>
+                                        <Textarea id={`media-${item.id}-post-caption`} rows="5" readonly x-ref="caption">{item.post_caption}</Textarea>
+                                    </ManageField>
+                                    <FlexInline>
+                                        <Button size="sm" type="button" x-on:click="navigator.clipboard.writeText($refs.caption.value).then(() => copied = true)">
+                                            <span x-text="labels[copied ? 1 : 0]">{t('media.approvals.copy_caption')}</span>
+                                        </Button>
+                                    </FlexInline>
+                                </Flexblock>
+                                <form hx-post={PARTIAL_URL} hx-target="#media-out" hx-swap="outerHTML" hx-disabled-elt="find button">
+                                    <input type="hidden" name="action" value="posted" />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <FlexInline>
+                                        <ManageField label={t('media.approvals.post_link')} for={`media-${item.id}-url`}>
+                                            <Input id={`media-${item.id}-url`} name="url" type="url" size="sm" width="24rem" maxlength="500" placeholder="https://www.tiktok.com/@…" required />
+                                        </ManageField>
+                                        <Button size="sm" type="submit">{t('media.approvals.mark_posted')}</Button>
+                                    </FlexInline>
+                                </form>
+                                <form
+                                    hx-post={PARTIAL_URL}
+                                    hx-target="#media-out"
+                                    hx-swap="outerHTML"
+                                    {...destructive_confirm_attributes({ action_label: t('media.approvals.not_posting'), target: name_of(item), consequence: t('media.approvals.not_posting_text') })}
+                                >
+                                    <input type="hidden" name="action" value="discard" />
+                                    <input type="hidden" name="id" value={item.id} />
+                                    <FlexInline>
+                                        <ManageField label={t('media.approvals.note')} for={`media-${item.id}-note-${NOTE_N++}`}>
+                                            <Input id={`media-${item.id}-note-${NOTE_N - 1}`} name="note" size="sm" width="24rem" maxlength="1000" required />
+                                        </ManageField>
+                                        <Button variant="danger" size="sm" type="submit">{t('media.approvals.not_posting')}</Button>
+                                    </FlexInline>
+                                </form>
+                            </Flexblock>
+                        }
+
+                        {item.status === 'failed' &&
+                            <form hx-post={PARTIAL_URL} hx-target="#media-out" hx-swap="outerHTML" hx-disabled-elt="find button">
+                                <input type="hidden" name="action" value="retry" />
+                                <input type="hidden" name="id" value={item.id} />
+                                <Flexblock gap="var(--space-2xs)">
+                                    {item.publishing_error && <p>{item.publishing_error}</p>}
+                                    <FlexInline>
+                                        <Button size="sm" type="submit">{t('media.approvals.retry')}</Button>
+                                    </FlexInline>
+                                </Flexblock>
+                            </form>
+                        }
+                    </Flexblock>
+                </ComponentBlock>
+            )}
+
+            {stories.length === 0 && items.length === 0 &&
+                <EmptyState title={t('media.publishing.out_empty')} />
+            }
+            {stories.length > 0 && <h3 class="[ media-out__heading ]">{t('media.publishing.went_out_heading')}</h3>}
+            {stories.length > 0 &&
+                <ul class="[ media-out__list ]">
+                    {stories.map((story) =>
+                        <li class="[ media-out__story ]">
+                            <Flexblock gap="var(--space-3xs)">
+                                <strong>{story.title}</strong>
+                                <small>{when(story.links.map((link) => link.at).filter(Boolean).sort()[0])}</small>
+                                <FlexInline gap="var(--space-2xs)">
+                                    {story.links.map((link) =>
+                                        safe_href(link.url) ?
+                                            <a href={safe_href(link.url)} target="_blank" rel="noopener">{t(t_key('media.platform.', link.platform))}</a>
+                                        :
+                                            <small>{t(t_key('media.platform.', link.platform))}: {link.status_label}</small>
+                                    )}
+                                </FlexInline>
+                            </Flexblock>
+                            <small class="[ media-out__touches ]">{t(story.human_touches === 1 ? 'media.publishing.touch' : 'media.publishing.touches').replace('{n}', String(story.human_touches))}</small>
+                        </li>
+                    )}
+                </ul>
+            }
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    .media-out__title {
+        margin: 0;
+        font-size: var(--step-0);
+    }
+
+    .media-out__error {
+        color: var(--fleet-red);
+    }
+
+    .media-out__video,
+    .media-out__sheet {
+        inline-size: 100%;
+        max-inline-size: var(--max-text-width);
+    }
+
+    .media-out__image {
+        margin: 0;
+
+        img {
+            inline-size: 100%;
+            block-size: auto;
+        }
+    }
+
+    .media-out__heading {
+        margin: 0;
+        font-size: var(--step-0);
+    }
+
+    .media-out__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .media-out__story {
+        display: flex;
+        gap: var(--space-s);
+        justify-content: space-between;
+        align-items: center;
+        padding-block: var(--space-xs);
+        border-block-end: 1px solid var(--border-color);
+    }
+
+    .media-out__touches {
+        white-space: nowrap;
+    }
+</style>

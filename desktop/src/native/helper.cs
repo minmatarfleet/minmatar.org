@@ -10,8 +10,9 @@
 //
 // Protocol: JSON lines on stdout, plain-text commands on stdin.
 //   out: {"t":"ready"} {"t":"fg",...} {"t":"clients","list":[...]} {"t":"glass","hwnd":"..","ok":true,"code":0}
+//        {"t":"noframe","hwnd":"..","cornerHr":0,"captionRemoved":true}
 //        {"t":"btn","b":"r","down":true,"x":..,"y":..,"eve":true}
-//   in : glass <hwnd> <AABBGGRR hex>     stack <eve hwnd> <hwnd>...     buttons on|off     quit
+//   in : glass <hwnd> <AABBGGRR hex>     noframe <hwnd>     stack <eve hwnd> <hwnd>...     buttons on|off     quit
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -194,19 +195,10 @@ public static class MfoHelper {
     foreach (var id in gone) ownHwnds.Remove(id);
   }
 
-  static void Glass(string[] p) {
-    // glass <hwnd> <AABBGGRR>: live blur-behind that keeps working while the window is NOT focused.
-    // (Windows 11's DWMWA_SYSTEMBACKDROP_TYPE acrylic falls back to a flat colour when inactive - see evidence/.)
-    var h = new IntPtr(long.Parse(p[1]));
+  // Our window's own frame, with or without glass: square corners, no native caption, and a repaint when it
+  // loses focus (Repaint). Returns (cornerHr, captionRemoved).
+  static int Frame(IntPtr h, out bool caption) {
     ownHwnds.Add(h.ToInt64());
-    uint tint = Convert.ToUInt32(p.Length > 2 ? p[2] : "B0080808", 16);
-    var a = new ACCENT { State = 4 /*ACCENT_ENABLE_ACRYLICBLURBEHIND*/, Flags = 2, Gradient = tint, Anim = 0 };
-    int sz = Marshal.SizeOf(a); IntPtr mem = Marshal.AllocHGlobal(sz);
-    Marshal.StructureToPtr(a, mem, false);
-    var d = new WCAD { Attr = 19 /*WCA_ACCENT_POLICY*/, Data = mem, Size = sz };
-    int ok = SetWindowCompositionAttribute(h, ref d);
-    int err = Marshal.GetLastWin32Error();
-    Marshal.FreeHGlobal(mem);
     int corner = 1; // DWMWCP_DONOTROUND: EVE windows are square; Windows 11 rounds top-level windows by default
     int hr = DwmSetWindowAttribute(h, 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, ref corner, 4);
     // Don't set DWMWA_TRANSITIONS_FORCEDISABLED here: on Electron's frameless windows it makes Windows draw
@@ -215,13 +207,39 @@ public static class MfoHelper {
     // whenever the window gets a non-client activation: clicking the drag-region header, or a screenshot tool
     // taking focus. Without the style there is no caption to paint; dragging by the header still works.
     long style = GetWindowLongPtr(h, GWL_STYLE).ToInt64();
-    bool caption = (style & WS_CAPTION) != 0;
+    caption = (style & WS_CAPTION) != 0;
     if (caption) {
       SetWindowLongPtr(h, GWL_STYLE, new IntPtr(style & ~WS_CAPTION));
       SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
+    return hr;
+  }
+
+  static void Glass(string[] p) {
+    // glass <hwnd> <AABBGGRR>: live blur-behind that keeps working while the window is NOT focused.
+    // (Windows 11's DWMWA_SYSTEMBACKDROP_TYPE acrylic falls back to a flat colour when inactive - see evidence/.)
+    var h = new IntPtr(long.Parse(p[1]));
+    uint tint = Convert.ToUInt32(p.Length > 2 ? p[2] : "B0080808", 16);
+    var a = new ACCENT { State = 4 /*ACCENT_ENABLE_ACRYLICBLURBEHIND*/, Flags = 2, Gradient = tint, Anim = 0 };
+    int sz = Marshal.SizeOf(a); IntPtr mem = Marshal.AllocHGlobal(sz);
+    Marshal.StructureToPtr(a, mem, false);
+    var d = new WCAD { Attr = 19 /*WCA_ACCENT_POLICY*/, Data = mem, Size = sz };
+    int ok = SetWindowCompositionAttribute(h, ref d);
+    int err = Marshal.GetLastWin32Error();
+    Marshal.FreeHGlobal(mem);
+    bool caption;
+    int hr = Frame(h, out caption);
     Out("{\"t\":\"glass\",\"hwnd\":\"" + p[1] + "\",\"ok\":" + (ok != 0 ? "true" : "false") + ",\"err\":" + err + ",\"cornerHr\":" + hr +
         ",\"captionRemoved\":" + (caption ? "true" : "false") + "}");
+  }
+
+  static void NoFrame(string[] p) {
+    // noframe <hwnd>: a window that draws its own see-through controls (no glass) still loses the native
+    // caption Windows would paint over it, and is repainted with the rest when it loses focus.
+    var h = new IntPtr(long.Parse(p[1]));
+    bool caption;
+    int hr = Frame(h, out caption);
+    Out("{\"t\":\"noframe\",\"hwnd\":\"" + p[1] + "\",\"cornerHr\":" + hr + ",\"captionRemoved\":" + (caption ? "true" : "false") + "}");
   }
 
   static void Stack(string[] p) {
@@ -282,6 +300,7 @@ public static class MfoHelper {
         var p = c.Trim().Split(' ');
         try {
           if (p[0] == "glass") Glass(p);
+          else if (p[0] == "noframe") NoFrame(p);
           else if (p[0] == "stack") Stack(p);
           else if (p[0] == "buttons") { buttonsWanted = p.Length > 1 && p[1] == "on"; watchButtons = buttonsWanted && clientHwnds.Contains(lastFg); }
           else if (p[0] == "quit") return;

@@ -1,4 +1,5 @@
-"""Discord UI for notification Mark as read buttons."""
+"""Discord UI for notification buttons: Mark as read, Was this helpful?,
+Yes and No."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from app.custom_ids import custom_id
 
 from .helpful import HelpfulButton
 from .service import ack_delivery
+from .yes_no import NoButton, YesButton
 
 logger = logging.getLogger(__name__)
 
@@ -88,4 +90,6 @@ class MarkAsReadButton(
 
 
 def register_notification_buttons(client: discord.Client) -> None:
-    client.add_dynamic_items(MarkAsReadButton, HelpfulButton)
+    client.add_dynamic_items(
+        MarkAsReadButton, HelpfulButton, YesButton, NoButton
+    )

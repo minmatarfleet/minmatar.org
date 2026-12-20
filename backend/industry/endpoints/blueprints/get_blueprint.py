@@ -8,6 +8,8 @@ from django.db.models import QuerySet
 from eveuniverse.models import EveType
 
 from app.errors import ErrorResponse
+from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from eveonline.helpers.characters.identity import (
     primary_characters_for_characters,
 )
@@ -32,8 +34,10 @@ ROUTE_SPEC = {
         "Get a single blueprint by ESI item_id with current and historical "
         "industry jobs (from synced character and corporation job data)."
     ),
+    "auth": AuthBearer(),
     "response": {
         200: BlueprintDetailResponse,
+        403: ErrorResponse,
         404: ErrorResponse,
     },
 }
@@ -142,6 +146,9 @@ def _split_current_historical(
 
 
 def get_blueprint(request, item_id: int):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     char_bp = (
         EveCharacterBlueprint.objects.filter(item_id=item_id)
         .select_related("character")

@@ -8,9 +8,9 @@ role at a Discord role.
 from __future__ import annotations
 
 from django.core.cache import cache
-from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.manage import _can_edit, _can_manage, _denied
 from campaigns.models import (
@@ -26,10 +26,12 @@ LABELS = dict(CampaignRoleKind.choices)
 
 def _campaign(request, slug: str):
     """The campaign and what the caller may do, or a 403/404."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     manager = _can_manage(request.user, campaign)
-    if not manager and not role_service.kinds_for(request.user, campaign):
-        return campaign, None, _denied()
+    # The roster names pilots and their Discord accounts: managers and the
+    # roles that add and remove role holders read it, not every role.
+    if not manager and not _can_edit(request.user, campaign, "roles"):
+        return campaign, None, _denied(request.user)
     return campaign, manager, None
 
 

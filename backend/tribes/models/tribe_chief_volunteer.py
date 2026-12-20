@@ -41,7 +41,7 @@ class TribeChiefVolunteer(models.Model):
         max_length=2,
         blank=True,
         default="",
-        help_text="A group seat's timezone region (US, EU, AU). Empty for "
+        help_text="A group seat's timezone region (US, EU). Empty for "
         "the tribe chief seat.",
     )
     user = models.ForeignKey(
@@ -54,6 +54,14 @@ class TribeChiefVolunteer(models.Model):
         max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    nominated_by = models.ForeignKey(
+        "auth.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="nominated_tribe_chief_volunteers",
+        help_text="The chief who stepped down and named this pilot.",
+    )
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by = models.ForeignKey(
         "auth.User",

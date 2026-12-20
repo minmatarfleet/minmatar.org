@@ -1,4 +1,4 @@
-import { can_custom, feature_allows, legacy_superuser, type GateContext } from '@helpers/gates'
+import { can, can_custom, feature_allows, legacy_superuser, type GateContext } from '@helpers/gates'
 
 /** The fitting tags the editor offers (backend FittingTag). */
 export const FITTING_TAG_SLUGS = [
@@ -24,6 +24,14 @@ export async function can_edit_doctrines(gates: GateContext): Promise<boolean> {
     return can_custom(gates, 'fittings.doctrine.edit', () =>
         legacy_superuser(gates) || feature_allows(gates, 'fittings.doctrine.edit')
     )
+}
+
+/**
+ * The fittings.admin gate: create, edit, retire and restore fittings and
+ * doctrines without review. The API enforces it on every route.
+ */
+export function can_admin_fittings(gates: GateContext): boolean {
+    return can(gates, 'fittings.admin')
 }
 
 /** Doctrine roles in display order. The stored key "secondary" is Academy. */

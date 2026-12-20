@@ -5,7 +5,10 @@ from typing import List
 from ninja import Router
 
 from authentication import AuthBearer
-from eveonline.helpers.characters.characters import user_primary_character
+from eveonline.helpers.characters.characters import (
+    main_characters_only,
+    user_primary_character,
+)
 from eveonline.models import EveCharacter
 from tribes.endpoints.invitations.schemas import InvitationCandidateSchema
 from tribes.helpers import user_can_manage_group
@@ -18,7 +21,7 @@ MAX_RESULTS = 12
 PATH = "/{tribe_id}/groups/{group_id}/invitations/candidates"
 METHOD = "get"
 ROUTE_SPEC = {
-    "summary": "Find pilots to invite, by any of their characters' names.",
+    "summary": "Find pilots to invite, by their main character's name.",
     "response": {
         200: List[InvitationCandidateSchema],
         403: dict,
@@ -44,8 +47,10 @@ def get_invitation_candidates(
         return 200, []
 
     matches = (
-        EveCharacter.objects.filter(
-            character_name__icontains=q, user__isnull=False
+        main_characters_only(
+            EveCharacter.objects.filter(
+                character_name__icontains=q, user__isnull=False
+            )
         )
         .select_related("user")
         .order_by("character_name")[: MAX_RESULTS * 4]
@@ -66,11 +71,7 @@ def get_invitation_candidates(
                 "user_id": user.pk,
                 "character_id": primary.character_id,
                 "character_name": primary.character_name,
-                "matched_character_name": (
-                    character.character_name
-                    if character.character_id != primary.character_id
-                    else ""
-                ),
+                "matched_character_name": "",
                 "blocker": code,
                 "membership_id": detail.get("membership_id"),
                 "blocker_date": when.isoformat() if when else None,

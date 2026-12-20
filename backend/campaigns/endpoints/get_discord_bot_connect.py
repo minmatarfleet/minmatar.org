@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import secrets
 
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from campaigns.services import disclosure
 from campaigns.endpoints.base import router
 from campaigns.endpoints.discord_link_helpers import (
     PURPOSES,
     SESSION_KEY,
     _may_link,
 )
-from campaigns.models import Campaign
 from campaigns.services import coordination
 
 
@@ -33,7 +33,7 @@ def connect_bot(request, slug: str, purpose: str = "link", token: str = ""):
     user = AuthBearer().authenticate(request, token) if token else None
     if user is None:
         return 401, {"detail": "Unauthorized"}
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if purpose not in PURPOSES or not _may_link(user, campaign, purpose):
         return 403, {"detail": "Not authorised"}
     if not coordination.bot_configured():

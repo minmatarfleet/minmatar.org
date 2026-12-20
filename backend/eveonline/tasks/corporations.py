@@ -7,6 +7,7 @@ from eveonline.helpers.corporations import (
     SCOPE_CORPORATION_INDUSTRY_JOBS,
     SCOPE_CORPORATION_MEMBERSHIP,
     SCOPE_CORPORATION_WALLET,
+    refresh_alliance_executors as refresh_executors_from_esi,
     resolve_directors_by_scope,
     sync_alliance_corporations_from_esi,
     update_corporation_blueprints as refresh_corporation_blueprints,
@@ -138,6 +139,14 @@ def sync_alliance_corporations():
     return total_created
 
 
+@app.task
+def refresh_alliance_executors():
+    """Store FL33T's and BUILD's executor corporations from ESI (daily)."""
+    refreshed = refresh_executors_from_esi()
+    logger.info("refresh_alliance_executors: %d alliances", refreshed)
+    return refreshed
+
+
 @app.task(rate_limit="10/m")
 def update_corporation(corporation_id):
     """Update a corporation's public info and, when a director has scope, members/roles, contracts, industry jobs."""
@@ -256,11 +265,11 @@ def sync_freight_contracts() -> int:
     poll would only read the cache.
     """
     # pylint: disable=import-outside-toplevel
-    from freight.models import FREIGHT_CORPORATION_ID
+    from freight.models import freight_corporation_id
 
     if get_esi_downtime_countdown() > 0:
         return 0
-    synced = refresh_corporation_contracts(FREIGHT_CORPORATION_ID) or 0
+    synced = refresh_corporation_contracts(freight_corporation_id()) or 0
     # Store the issuers' names here, so the contracts page never calls ESI
     # (#3511). Contracts synced earlier without one are named too.
     # pylint: disable-next=import-outside-toplevel

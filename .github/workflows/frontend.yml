@@ -19,6 +19,9 @@ on:
       - "frontend/app/**"
       - ".github/workflows/frontend.yml"
 
+permissions:
+  contents: read
+
 jobs:
   frontend-check:
     runs-on: ubuntu-22.04
@@ -27,15 +30,16 @@ jobs:
       run:
         working-directory: frontend/app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           # The app, and the changed-line coverage check, which diffs
           # against the base branch.
           sparse-checkout: |
             frontend/app
             scripts
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           # Same major as frontend/Dockerfile.
           node-version: 22
@@ -51,7 +55,9 @@ jobs:
       # (scripts/check_diff_coverage.py, docs/testing/verification.md).
       - name: Changed-line coverage
         if: github.event_name == 'pull_request'
-        run: python3 ../../scripts/check_diff_coverage.py --base "origin/${{ github.base_ref }}" --istanbul coverage-diff/coverage-final.json
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 ../../scripts/check_diff_coverage.py --base "origin/$BASE_REF" --istanbul coverage-diff/coverage-final.json
       - name: Type-check ratchet
         run: npm run check
 
@@ -66,10 +72,11 @@ jobs:
       run:
         working-directory: frontend/app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           sparse-checkout: frontend/app
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm

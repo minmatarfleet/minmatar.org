@@ -8,14 +8,14 @@ from eveonline.helpers.corporation_contract_display import (
     resolve_characters,
     resolve_location_names,
 )
-from freight.models import FREIGHT_CORPORATION_ID
+from freight.models import freight_corporation_id
 
 FREIGHT_CORP_FALLBACK_NAME = "Freight corp"
 
 
 def freight_corp_display_name():
     return corp_display_name(
-        FREIGHT_CORPORATION_ID, FREIGHT_CORP_FALLBACK_NAME
+        freight_corporation_id(), FREIGHT_CORP_FALLBACK_NAME
     )
 
 

@@ -35,7 +35,7 @@ Web push is off until `VAPID_PRIVATE_KEY` is set: the web channel is not enqueue
 - `GET/PUT /api/notifications/preferences`
 - `POST/DELETE /api/notifications/topics/{type_key}`
 - `POST /api/notifications/deliveries/{id}/ack` — Mark as read (body: `{ "discord_user_id": <snowflake> }`). Delivery owners or staff/bot service tokens only.
-- `POST /api/notifications/deliveries/{id}/feedback` — Was this helpful? (body: `{ "discord_user_id", "helpful", "comment" }`). Same rules as ack; answering again replaces the answer.
+- `POST /api/notifications/deliveries/{id}/feedback` — Was this helpful?, or Yes / No (body: `{ "discord_user_id", "helpful", "comment" }`). Same rules as ack; answering again replaces the answer.
 
 ## Discord Mark as read
 
@@ -59,6 +59,16 @@ calls `POST /api/notifications/deliveries/{id}/feedback`. Each delivery keeps on
 (`NotificationFeedback`); answering again replaces it. Answers are in the admin under **Notification feedback**,
 filtered by type and answer. Mark as read deletes the DM, and the question with it.
 
+## Yes and No
+
+A type registered with `ask_yes_no=True` asks its message as a question: its Discord DMs carry **Yes** and **No**
+buttons (`custom_id`: `notif_yes:{delivery_id}`, `notif_no:{delivery_id}`) instead of Mark as read, so the question
+isn't deleted unanswered (`yes_no_components` in `backend/notifications/discord_buttons.py`). On click the bot
+(`bot/app/notifications/yes_no.py`) saves the answer through the same `POST /api/notifications/deliveries/{id}/feedback`
+(no comment) and answers privately; clicking the other button changes it. The answer is the delivery's
+`NotificationFeedback` row, with `helpful` holding yes or no. The alliance assistant reads it with `get_dm_answer`
+(`docs/auth/agent-discord-access.md`).
+
 ## Registered types
 
 | Key | Who gets it | Channels (default) |
@@ -66,11 +76,15 @@ filtered by type and answer. Mark as read deletes the DM, and the question with 
 | `industry.*` | Industry order participants | see [Industry orders](industry-orders.md) |
 | `fleets.closed` | The FC, when tracking stops | Web (on), Eve mail (on) |
 | `fleets.cancelled` | Each pilot who picked a ship for a fleet on the site, once, when the FC cancels it (`fleets/helpers/cancel_notice.py`, Fleet page button). Never sent before a fleet | Discord (on) |
+| `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.invited` | A pilot a chief invites to a tribe group (Open invite / Decline buttons) | Discord (on), Web (on) |
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |
 | `agent.direct_message` | A member an officer messages through the alliance assistant (`docs/auth/agent-discord-access.md`) | Discord (on) |
+| `agent.permission_request` | A member an officer asks a yes or no question through the alliance assistant, such as permission to share their clip (Yes / No) | Discord (on) |
+| `agent.sign_in` | The pilot, every time an AI assistant signs in as them ([agent-pilot-sign-in](../auth/agent-pilot-sign-in.md)) | Discord (on) |
 | `recruitment.lead` | A corporation's CEO, when the recruitment scout routes a pilot to them and the person running it says send (Was this helpful?) | Discord (on) |
+| `community.status_changed` | A pilot, when an officer on their corp's Members tab promotes them off trial, puts them on leave (names the CEO; says the trial is paused when it was one) or takes them off leave (`alliance/helpers/status_notice.py`). Every notice names the pilot's own alliance corp, even when another corp's tab made the change, and falls back to the tab's corp when their main isn't in one. Once per status history row. Alumni keep their own DM; the admin CSV upload and automatic affiliation changes send nothing | Discord (on) |
 | `tribes.external_guild_cleanup_failed` | The group's chiefs, once, when the bot can't kick a pilot who left the group from its own Discord server (only when the binding has no alert channel, or posting there fails). The chiefs' `external_guild_cleanup` task stays open until the pilot is removed | Discord (on), Web (off) |
 
 ## Discord outside notifications

@@ -5,8 +5,10 @@ const { translatePath } = i18n(Astro.url)
 import type {
     NewsletterIssue,
     NewsletterCta,
+    NewsletterFc,
     NewsletterFigure,
     NewsletterItem,
+    NewsletterRollupSection,
     NewsletterVideo,
 } from '@/data/newsletter/types'
 import { get_item_icon, get_player_icon } from '@helpers/eve_image'
@@ -16,6 +18,8 @@ import XFadeScroll from '@components/compositions/XFadeScroll.astro'
 import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
+import { post_page_path } from '@helpers/content_viewer'
 
 interface Props {
     issue: NewsletterIssue
@@ -35,6 +39,9 @@ type CtaLink = NewsletterCta['links'][number]
 const cta_links = (cta?: NewsletterCta): CtaLink[] => cta?.links ?? []
 const figure_list = (figures?: NewsletterFigure[]): NewsletterFigure[] => figures ?? []
 const item_list = (items?: NewsletterItem[]): NewsletterItem[] => items ?? []
+/** The FC list as groups: the section's own groups, or one untitled group of every FC. */
+const fc_groups = (section: NewsletterRollupSection): { title?: string; fcs: NewsletterFc[] }[] =>
+    section.fc_groups?.filter((group) => group.fcs.length > 0) ?? [{ fcs: section.fcs ?? [] }]
 // Portrait screenshots get a narrower column so one image doesn't fill the screen.
 const is_tall = (figure: NewsletterFigure): boolean => figure.height > figure.width * 1.05
 
@@ -148,7 +155,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                         </div>
                         {figure_list(section.figures).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -192,7 +204,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <Fragment>
                         {figure_list(section.figures).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -233,17 +250,22 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     )}
                 </ol>
                 <h3 class="[ nl-h3 ]">{section.fcs_title}</h3>
-                <ul class="[ nl-fcs ]">
-                    {section.fcs.map((fc) =>
-                        <li class:list={['[ nl-fc ]', { 'nl-fc--new': fc.first_fleets }]}>
-                            <img src={get_player_icon(fc.character_id, 64)} width="44" height="44" alt="" loading="lazy" />
-                            <div>
-                                <b>{fc.character_name}</b>
-                                <span>{fc.fleets} {fc.fleets === 1 ? 'fleet' : 'fleets'}{fc.first_fleets && <> · <span class="[ nl-fc__new ]">{fc.fleets === 1 ? 'first fleet' : 'first fleets'}</span></>}</span>
-                            </div>
-                        </li>
-                    )}
-                </ul>
+                {fc_groups(section).map((group) =>
+                    <div class="[ nl-fc-group ]">
+                        {group.title && <h4 class="[ nl-fc-group__title ]">{group.title}</h4>}
+                        <ul class="[ nl-fcs ]">
+                            {group.fcs.map((fc) =>
+                                <li class:list={['[ nl-fc ]', { 'nl-fc--new': fc.first_fleets }]}>
+                                    <img src={get_player_icon(fc.character_id, 64)} width="44" height="44" alt="" loading="lazy" />
+                                    <div>
+                                        <b>{fc.character_name}</b>
+                                        <span>{fc.fleets} {fc.fleets === 1 ? 'fleet' : 'fleets'}{fc.first_fleets && <> · <span class="[ nl-fc__new ]">{fc.fleets === 1 ? 'first fleet' : 'first fleets'}</span></>}</span>
+                                    </div>
+                                </li>
+                            )}
+                        </ul>
+                    </div>
+                )}
                 {section.welcome &&
                     <p class="[ nl-callout ]"><span class="[ nl-callout__tag ]">{section.welcome.tag}</span><span set:html={section.welcome.text} /></p>
                 }
@@ -284,6 +306,41 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
             </div>
         )}
 
+        {section.kind === 'features' && (
+            <Flexblock gap="var(--space-m)">
+                {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
+                <div class="[ nl-feature-blocks ]">
+                    {section.blocks.map((block) =>
+                        <div class="[ nl-panel nl-feature-block ]">
+                            <Flexblock gap="var(--space-3xs)">
+                                <span class="[ nl-kicker ]">{block.kicker}</span>
+                                <h3 class="[ nl-h3 ]">{block.title}</h3>
+                            </Flexblock>
+                            {block.text && <p class="[ nl-feature-block__text ]" set:html={block.text} />}
+                            {item_list(block.items).length > 0 &&
+                                <ul class="[ nl-hits ]">
+                                    {item_list(block.items).map((item) =>
+                                        <li>
+                                            <b>{item.title}</b>
+                                            <span set:html={item.text} />
+                                            {item.href && <a class="[ nl-hits__link ]" href={resolve_href(item.href)}>Check it out</a>}
+                                        </li>
+                                    )}
+                                </ul>
+                            }
+                            {block.cta &&
+                                <div class="[ nl-cta ]">
+                                    {cta_links(block.cta).map((link) =>
+                                        <Button href={resolve_href(link.href)} new_tab={is_external(link.href)} size="sm" color={link.secondary ? 'transparent' : 'fleet-red'} class={link.secondary ? 'nl-btn--secondary' : undefined}>{link.label}</Button>
+                                    )}
+                                </div>
+                            }
+                        </div>
+                    )}
+                </div>
+            </Flexblock>
+        )}
+
         {section.kind === 'hits' && (
             <Flexblock gap="var(--space-m)">
                 {section.callout &&
@@ -293,7 +350,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <div class:list={['[ nl-figures ]', { 'nl-figures--pair': figure_list(section.figures).length > 1 }]} style={figure_list(section.figures).length > 1 ? `--nl_pair_columns: ${pair_columns(section.figures)}` : undefined}>
                         {figure_list(section.figures).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -333,7 +395,12 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                     <div class="[ nl-figures nl-figures--pair ]" style={`--nl_pair_columns: ${pair_columns(section.figures_after_orders)}`}>
                         {figure_list(section.figures_after_orders).map((figure) =>
                             <figure class:list={['[ nl-shot ]', { 'nl-shot--wide': figure.wide, 'nl-shot--tall': is_tall(figure) }]}>
-                                {figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
+                                {figure.post ?
+                                    <ContentViewerLink href={translatePath(post_page_path({ post_id: figure.post.post_id, slug: figure.post.slug }))} post={figure.post.post_id} title={figure.post.title} class="[ nl-shot__frame nl-shot__video ]" aria-label={`Play ${figure.post.title}`}>
+                                        <img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" />
+                                        <span class="[ nl-watch__play nl-watch__play--center ]" aria-hidden="true"></span>
+                                    </ContentViewerLink>
+                                : figure.wide ? <XFadeScroll below="40rem" class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></XFadeScroll> : <div class="[ nl-shot__frame ]"><img src={figure.src} width={figure.width} height={figure.height} alt={figure.alt} loading="lazy" /></div>}
                                 <figcaption>{figure.caption}</figcaption>
                             </figure>
                         )}
@@ -353,6 +420,50 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
                         </li>
                     )}
                 </ul>
+                {section.cta &&
+                    <div class="[ nl-cta ]">
+                        {cta_links(section.cta).map((link) =>
+                            <Button href={resolve_href(link.href)} new_tab={is_external(link.href)} size="sm" color={link.secondary ? 'transparent' : 'fleet-red'} class={link.secondary ? 'nl-btn--secondary' : undefined}>{link.label}</Button>
+                        )}
+                        {section.cta.note && <span class="[ nl-cta__note ]" set:html={section.cta.note} />}
+                    </div>
+                }
+            </Flexblock>
+        )}
+
+        {section.kind === 'roles' && (
+            <Flexblock gap="var(--space-m)">
+                {section.lede && <p class="[ nl-lede ]">{section.lede}</p>}
+                <div class="[ nl-changelog ]">
+                    {section.changes.map((change) =>
+                        <div class="[ nl-changelog__group ]">
+                            <b>{change.title}</b>
+                            <ul class="[ nl-list ]">
+                                {change.items.map((item) => <li set:html={item} />)}
+                            </ul>
+                        </div>
+                    )}
+                </div>
+                <Flexblock gap="var(--space-2xs)">
+                    <h3 class="[ nl-h3 ]">{section.seats_title}</h3>
+                    {section.seats_lede && <p set:html={section.seats_lede} />}
+                </Flexblock>
+                {section.tribes.some((tribe) => tribe.groups.some((group) => group.seats.length > 1)) &&
+                    <div class="[ nl-seat-cards ]">
+                            {section.tribes.flatMap((tribe) => tribe.groups.filter((group) => group.seats.length > 1).map((group) =>
+                                <a class="[ nl-seat-card ]" href={resolve_href(group.href)}>
+                                    <span class="[ nl-seat-card__tribe ]">{tribe.name}</span>
+                                    <span class="[ nl-h3 ]">{group.group}</span>
+                                    <span class="[ nl-seats__open ]">
+                                        {group.seats.map((seat) => <Tag text={seat} color="fleet-red" variant="outline" />)}
+                                    </span>
+                                </a>
+                            ))}
+                    </div>
+                }
+                {section.callout &&
+                    <p class="[ nl-callout ]"><span class="[ nl-callout__tag ]">{section.callout.tag}</span><span set:html={section.callout.text} /></p>
+                }
                 {section.cta &&
                     <div class="[ nl-cta ]">
                         {cta_links(section.cta).map((link) =>
@@ -553,6 +664,42 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         border-top: 2px solid var(--border-color-hover);
     }
 
+    .nl-feature-blocks {
+        display: grid;
+        gap: var(--space-s);
+    }
+
+    .nl-feature-block.nl-panel {
+        max-width: none;
+        gap: var(--space-2xs);
+    }
+
+    .nl-feature-block__text {
+        max-width: var(--max-landing-width);
+        color: var(--fleet-yellow);
+    }
+
+    .nl-hits__link {
+        justify-self: start;
+        font-size: var(--step--1);
+        color: var(--highlight);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    /* A video still: the whole image is the play button. */
+    .nl-shot__video {
+        position: relative;
+        display: block;
+    }
+
+    @media (hover: hover) {
+        .nl-shot__video:hover .nl-watch__play,
+        .nl-shot__video:focus-visible .nl-watch__play {
+            transform: scale(1.06);
+        }
+    }
+
     .nl-panel {
         display: grid;
         gap: var(--space-xs);
@@ -594,6 +741,18 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     }
 
     .nl-pilot,
+    .nl-fc-group + .nl-fc-group {
+        margin-top: var(--space-s);
+    }
+
+    .nl-fc-group__title {
+        margin: 0 0 var(--space-2xs);
+        font-size: var(--step--1);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
     .nl-fc {
         display: flex;
         align-items: center;
@@ -703,6 +862,20 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         max-width: none;
     }
 
+    /* A panel with no list beside it spans the row, its paragraphs side by side */
+    .nl-split:has(> .nl-split__panel):not(:has(> .nl-split__list)) {
+        grid-template-columns: minmax(0, 1fr);
+
+        .nl-split__panel {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-xs) var(--space-l);
+        }
+
+        .nl-split__panel > :is(h3, p:last-child:nth-child(even)) {
+            grid-column: 1 / -1;
+        }
+    }
+
     .nl-split .nl-split__shot {
         max-width: none;
     }
@@ -762,6 +935,11 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         .nl-shot--wide img {
             width: 44rem;
             max-width: none;
+        }
+
+        /* A video still plays rather than scrolls, so it shrinks to fit. */
+        .nl-shot--wide .nl-shot__video img {
+            width: 100%;
         }
     }
 
@@ -826,8 +1004,15 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
+    /* Three briefs (steps) sit in one row */
+    .nl-hits:has(> li:nth-child(3):last-child) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
     @media (max-width: 40rem) {
-        .nl-hits {
+        .nl-hits,
+        .nl-hits:has(> li:nth-child(3):last-child),
+        .nl-split:has(> .nl-split__panel):not(:has(> .nl-split__list)) .nl-split__panel {
             grid-template-columns: minmax(0, 1fr);
         }
     }
@@ -997,6 +1182,79 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         }
     }
 
+    /* Tribe changelog: one block per tribe, four across on desktop */
+    .nl-changelog {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-s) var(--space-l);
+        margin-bottom: var(--space-s);
+    }
+
+    .nl-changelog__group {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2xs);
+        padding-top: var(--space-xs);
+        border-top: 1px solid var(--border-color-hover);
+
+        > b {
+            color: var(--highlight);
+        }
+
+        ul {
+            display: grid;
+            gap: var(--space-3xs);
+            font-size: var(--step--1);
+        }
+    }
+
+    /* Groups with both chief seats open: cards first, three across */
+    .nl-seat-cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-s);
+    }
+
+    .nl-seat-card {
+        display: grid;
+        align-content: start;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        background: var(--component-background);
+        border-top: 3px solid var(--fleet-red);
+        color: var(--foreground);
+        text-decoration: none;
+        transition: border-color var(--fast-transition);
+
+        &:hover,
+        &:focus-visible {
+            border-top-color: var(--highlight);
+        }
+
+        .nl-seats__open {
+            justify-content: start;
+        }
+    }
+
+    .nl-seat-card__tribe {
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
+    @media (max-width: 40rem) {
+        .nl-seat-cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .nl-seats__open {
+        display: flex;
+        gap: var(--space-3xs);
+        justify-content: end;
+    }
+
     /* Orders: one card per ship, two per row */
     .nl-orders {
         display: grid;
@@ -1126,6 +1384,10 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
         gap: var(--space-s);
     }
 
+    .nl-shelf:has(> :nth-child(4):last-child) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .nl-book {
         display: grid;
         align-content: start;
@@ -1144,7 +1406,8 @@ const lead_video: NewsletterVideo | undefined = issue.lead_video
     }
 
     @media (max-width: 46rem) {
-        .nl-shelf {
+        .nl-shelf,
+        .nl-shelf:has(> :nth-child(4):last-child) {
             grid-template-columns: minmax(0, 1fr);
         }
     }

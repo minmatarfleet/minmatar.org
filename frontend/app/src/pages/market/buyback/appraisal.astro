@@ -10,6 +10,7 @@ import type {
     BuybackAppraisal,
     BuybackSettings,
 } from '@dtypes/api.minmatar.org'
+import { forwarded_for } from '@helpers/forwarded_for'
 import { format_isk_full, number_name } from '@helpers/numbers.ts'
 
 let settings: BuybackSettings | null = null
@@ -31,7 +32,7 @@ try {
     if (!paste)
         throw new Error(t('buyback.invalid_paste'), { cause: 400 })
 
-    appraisal = await post_buyback_appraisal(paste)
+    appraisal = await post_buyback_appraisal(paste, forwarded_for(Astro.request))
 
     if (!appraisal.lines.length)
         throw new Error(t('buyback.invalid_paste'), { cause: 400 })

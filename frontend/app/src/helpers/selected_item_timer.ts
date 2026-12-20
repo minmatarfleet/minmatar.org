@@ -43,8 +43,10 @@ export const parse_selected_item_timer = (text: string): SelectedItemTimer => {
     const parsed: SelectedItemTimer = { system_name: '', name: '', state: '', date: '', time: '', corporation_name: '', structure_type: '' }
     if (lines.length === 0) return parsed
 
-    const first = lines[0]
-    const bracketed = first.match(/^(.+?) \((.+)\) \[(.+)\]$/)
+    // Pastes from Discord carry the poster's line first: start at the item's own line.
+    const BRACKETED = /^([^[\]()]+?) \(([^()]+)\) \[([^\]]+)\]$/
+    const first = lines.find((line) => BRACKETED.test(line)) ?? lines[0]
+    const bracketed = first.match(BRACKETED)
     if (bracketed) {
         const [, name, location, owner] = bracketed
         parsed.name = `${name} (${location})`

@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_market_locations } from '@helpers/api.minmatar.org/locations'
+import { get_request_user } from '@helpers/request_user'
 import { query_string } from '@helpers/string'
 import {
     ops_params_need_canonicalization,
@@ -18,7 +19,7 @@ let locations: Awaited<ReturnType<typeof get_market_locations>> = []
 let location_id: number | undefined
 
 try {
-    locations = await get_market_locations()
+    locations = await get_market_locations(get_request_user(Astro).auth_token)
     location_id = locations[0]?.location_id
 } catch (error) {
     fetch_error = error as Error

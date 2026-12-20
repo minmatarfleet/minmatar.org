@@ -18,7 +18,7 @@ let user_characters_ids: number[] = []
 
 if (blueprint_query) {
     try {
-        blueprints = await fetch_blueprints(blueprint_query, true)
+        blueprints = await fetch_blueprints(blueprint_query, true, auth_token)
     } catch (error) {
         fetching_error = error.message
     }
@@ -38,18 +38,15 @@ const BLUEPRINTS_PARTIAL_URL = translatePath('/partials/blueprints_component?is_
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import { blueprints_tabs } from '@helpers/page_tabs';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
 import BlockList from '@components/compositions/BlockList.astro';
-import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astro';
-import Wrapper from '@components/compositions/Wrapper.astro';
 
 import BlueprintTableAlpine from '@components/blocks/BlueprintTableAlpine.astro'
 import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
 import Button from '@components/blocks/Button.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Form from '@components/blocks/Form.astro'
@@ -106,84 +103,57 @@ const page_title = t('industry.blueprint.copies.page_title');
         }`}
         x-init={blueprint_query ? 'filter()' : undefined}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <PageTitle>
-                {page_title}
-            </PageTitle>
-            <PageActions>
-                <Button href={translatePath('/industry/blueprints/')}>
-                    {t('find_originals')}
-                </Button>
-            </PageActions>
-        </FlexInline>
-
-        <PageSubheader slot="subheader" justification='center' class="[ w-full ]">
-            <Wrapper padding_block='0' padding_inline='0' max_width='48rem' class="[ w-full ]">
-                <Flexblock gap='var(--space-2xs)'>
-                    <Form
-                        class="[ w-full ]"
-                        hx-get={BLUEPRINTS_PARTIAL_URL}
-                        hx-trigger="submit"
-                        hx-target="#blueprint-table"
-                        hx-indicator=".loader"
-                        block_submit={true}
+        <PageHeading
+            slot="header"
+            title={page_title}
+            tabs={blueprints_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.blueprints_label')}
+        >
+            <Form
+                slot="toolbar"
+                hx-get={BLUEPRINTS_PARTIAL_URL}
+                hx-trigger="submit"
+                hx-target="#blueprint-table"
+                hx-indicator=".loader"
+                block_submit={true}
+            >
+                <FlexInline gap="var(--space-2xs)" class="[ blueprint-search ][ flex-nowrap! ]">
+                    <Input
+                        type="text"
+                        placeholder={t('find_blueprint_copies_placeholder')}
+                        aria-label={t('find_blueprint_copies_placeholder')}
+                        name="blueprint_query"
+                        x-model="blueprint_query"
+                        x-init="$el.focus()"
+                        size="sm"
+                        width='320px'
                     >
-                        <FlexInlineSiblings
-                            min-shink-width='250px'
-                            shrinkable-sibbling='first'
-                        >
-                            <Input
-                                class="[ min-w-[560px] ]"
-                                type="text"
-                                placeholder={t('find_blueprint_copies_placeholder')}
-                                name="blueprint_query"
-                                x-model="blueprint_query"
-                                x-init="$el.focus()"
-                            >
-                                <MagnifierIcon slot="icon" />
-                            </Input>
-                            <Button
-                                variant="primary"
-                                type="submit"
-                                off_disable={true}
-                                x-bind:disabled="blueprint_query.trim().length < 2"
-                                disabled
-                            >
-                                {t('search')}
-                            </Button>
-                        </FlexInlineSiblings>
-                    </Form>
+                        <MagnifierIcon slot="icon" />
+                    </Input>
+                    <Button
+                        type="submit"
+                        size="sm"
+                        off_disable={true}
+                        x-bind:disabled="blueprint_query.trim().length < 2"
+                        disabled
+                    >
+                        {t('search')}
+                    </Button>
+                </FlexInline>
+            </Form>
 
-                    <FlexInline>
-                        <h4>{t('sort_by')}</h4>
-
-                        <RadioCheckInput bare
-                            label={t('best_efficiency')}
-                            type='radio'
-                            x-model="sorting"
-                            value="best_efficiency"
-                            x-on:change="filter()"
-                        />
-
-                        <RadioCheckInput bare
-                            label={t('material_efficiency')}
-                            type='radio'
-                            x-model="sorting"
-                            value="material_efficiency"
-                            x-on:change="filter()"
-                        />
-
-                        <RadioCheckInput bare
-                            label={t('time_efficiency')}
-                            type='radio'
-                            x-model="sorting"
-                            value="time_efficiency"
-                            x-on:change="filter()"
-                        />
-                    </FlexInline>
-                </Flexblock>
-            </Wrapper>
-        </PageSubheader>
+            <Select
+                slot="toolbar"
+                size="sm"
+                aria-label={t('sort_by')}
+                x-model="sorting"
+                x-on:change="filter()"
+            >
+                <option value="best_efficiency" selected>{t('sort_by')} {t('best_efficiency')}</option>
+                <option value="material_efficiency">{t('sort_by')} {t('material_efficiency')}</option>
+                <option value="time_efficiency">{t('sort_by')} {t('time_efficiency')}</option>
+            </Select>
+        </PageHeading>
         
         <BlockList>
             <FlexInline justification='space-between' class="[ items-start! ]">
@@ -301,3 +271,11 @@ const page_title = t('industry.blueprint.copies.page_title');
         </defs>
     </svg>
 </Viewport>
+
+<style lang="scss">
+    /* The search field takes the room; Search keeps its width beside it. */
+    :global(.blueprint-search > .input-group) {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+</style>

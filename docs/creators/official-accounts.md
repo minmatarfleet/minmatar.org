@@ -25,3 +25,11 @@ and the next sync pulls the videos again.
 
 Moderators (`creators.moderate`) see these accounts on the creator moderation page with "Minmatar Fleet" as the owner,
 and can suspend them or hide and feature items like any other account.
+
+## Posting to them
+
+Linking here lets the site **read** the official channel. **Uploading** member videos to it, and posting screenshots
+to the alliance Instagram, is a separate sign-in on `/media/setup/` with its own scopes and an encrypted token
+([../media/README.md](../media/README.md)). Videos made public there are announced in the official YouTube account's
+Discord channel set on this account (the setup page's Discord step writes the same field).
+

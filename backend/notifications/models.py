@@ -138,10 +138,12 @@ class NotificationDelivery(models.Model):
 
 
 class NotificationFeedback(models.Model):
-    """A recipient's answer to "Was this helpful?" on one delivery.
+    """A recipient's yes or no on one delivery.
 
-    Only types registered with ask_helpful show the button. Answering again
-    updates the row.
+    Types registered with ask_helpful ask "Was this helpful?"; types
+    registered with ask_yes_no ask the message itself, with Yes and No
+    buttons (`helpful` then holds the answer). Answering again updates the
+    row.
     """
 
     delivery = models.OneToOneField(

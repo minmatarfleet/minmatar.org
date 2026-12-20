@@ -128,13 +128,18 @@ def current_snapshot() -> SdeSnapshot | None:
     )
 
 
-def current_sde() -> sde_mod.SdeData | None:
-    snap = (
+def current_sde_build() -> int | None:
+    """The current static data build, without loading the static data."""
+    return (
         SdeSnapshot.objects.filter(is_current=True)
         .order_by("-build")
         .values_list("build", flat=True)
         .first()
     )
+
+
+def current_sde() -> sde_mod.SdeData | None:
+    snap = current_sde_build()
     if snap is None:
         return None
     if snap not in _SDE_CACHE:

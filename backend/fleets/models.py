@@ -1834,3 +1834,91 @@ class FleetInviteFeedback(models.Model):
 
     def __str__(self):
         return f"{self.round_id} → {self.user_id} ({self.cohort})"
+
+
+class EveFleetMail(models.Model):
+    """
+    An in-game mail an FC sends to the pilots of their fleet, from their own
+    character. At most ``fleets.helpers.fleet_mail.MAX_MAILS_PER_FLEET`` per
+    fleet. The body is kept so a failed batch can be sent again; it is never
+    logged. Recipients are split into ``EveFleetMailBatch`` rows of at most
+    50 characters (ESI's limit). See docs/fleets/fc-mail.md.
+    """
+
+    RECIPIENTS_ALL = "all"
+    RECIPIENTS_SIGNED_UP = "signed_up"
+    RECIPIENTS_ROLE = "role"
+    RECIPIENTS_MISSED = "missed"
+    RECIPIENT_CHOICES = (
+        (RECIPIENTS_ALL, "Everyone who was in the fleet"),
+        (RECIPIENTS_SIGNED_UP, "Pilots who signed up"),
+        (RECIPIENTS_ROLE, "Pilots in a role"),
+        (RECIPIENTS_MISSED, "Signed up but never in the fleet"),
+    )
+
+    eve_fleet = models.ForeignKey(
+        EveFleet, on_delete=models.CASCADE, related_name="mails"
+    )
+    sender_user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="fleet_mails",
+    )
+    sender_character_id = models.BigIntegerField()
+    sender_character_name = models.CharField(max_length=255, blank=True)
+    subject = models.CharField(max_length=1000)
+    body = models.TextField()
+    recipient_filter = models.CharField(
+        max_length=16, choices=RECIPIENT_CHOICES, default=RECIPIENTS_ALL
+    )
+    # Set when the filter is "role": one of EveFleetInstanceMemberRole.
+    recipient_role = models.CharField(max_length=32, blank=True, default="")
+    recipient_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        indexes = [models.Index(fields=["eve_fleet", "created_at"])]
+
+    def __str__(self):
+        return f"Mail {self.pk} for fleet {self.eve_fleet_id}"
+
+
+class EveFleetMailBatch(models.Model):
+    """One ESI mail of an ``EveFleetMail``: up to 50 character recipients."""
+
+    STATUS_QUEUED = "queued"
+    STATUS_SENT = "sent"
+    STATUS_RETRYING = "retrying"
+    STATUS_FAILED = "failed"
+    STATUS_CHOICES = (
+        (STATUS_QUEUED, "Queued"),
+        (STATUS_SENT, "Sent"),
+        (STATUS_RETRYING, "Retrying"),
+        (STATUS_FAILED, "Failed"),
+    )
+
+    mail = models.ForeignKey(
+        EveFleetMail, on_delete=models.CASCADE, related_name="batches"
+    )
+    recipient_ids = models.JSONField(default=list)
+    status = models.CharField(
+        max_length=16, choices=STATUS_CHOICES, default=STATUS_QUEUED
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    error = models.CharField(max_length=255, blank=True, default="")
+    # Recipients ESI refused for a CSPA charge (we always send approved_cost
+    # 0): they were not mailed and a retry would be refused again.
+    refused_ids = models.JSONField(default=list, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["mail", "status"])]
+
+    def __str__(self):
+        return f"Batch {self.pk} of mail {self.mail_id} ({self.status})"

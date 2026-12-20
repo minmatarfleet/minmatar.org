@@ -3,6 +3,7 @@
 from ninja import Router
 
 from tribes.endpoints.chief_assign import router as chief_assign_router
+from tribes.endpoints.configuration import router as configuration_router
 from tribes.endpoints.chief_volunteers import router as chief_volunteers_router
 from tribes.endpoints.events import router as events_router
 from tribes.endpoints.external_guild import router as external_guild_router
@@ -29,6 +30,9 @@ router.add_router("", group_external_guild_router)
 router.add_router("", ranks_router)
 # "/groups/{group_id}/requirements" (#3001), fixed prefix like publishing.
 router.add_router("", requirements_router)
+# Superuser configuration and chief tools: fixed "/groups/..." and
+# "/config-log" paths, and "/{tribe_id}/settings" and ".../step-down".
+router.add_router("", configuration_router)
 router.add_router("", events_router)
 # "/invitations/..." before "/{tribe_id}/..." routes.
 router.add_router("", invitations_router)

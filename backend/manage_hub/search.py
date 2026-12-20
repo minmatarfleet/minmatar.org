@@ -12,9 +12,10 @@ from django.db.models import Case, IntegerField, Q, Value, When
 
 from campaigns.services.entities import search_entities
 from discord.models import DiscordChannel
-from eveonline.models import EveCharacter, EveCorporation, EveLocation
+from eveonline.models import EveCharacter, EveCorporation
 from eveuniverse.models import EveSolarSystem, EveType
 from market.helpers.type_search import search_types
+from structures.locations import visible_locations
 
 MIN_QUERY = 2
 LIMIT = 15
@@ -131,9 +132,11 @@ def _ships(needle: str) -> list[dict]:
     ]
 
 
-def _locations(needle: str) -> list[dict]:
+def _locations(user, needle: str) -> list[dict]:
+    """Only locations this user may see on the structure browser."""
     rows = (
-        EveLocation.objects.filter(
+        visible_locations(user)
+        .filter(
             Q(location_name__icontains=needle)
             | Q(short_name__icontains=needle)
             | Q(solar_system_name__icontains=needle)
@@ -211,7 +214,7 @@ def search(user, kind: str, query: str) -> list[dict]:
     if kind == "ship":
         return _ships(needle)
     if kind == "location":
-        return _locations(needle)
+        return _locations(user, needle)
     if kind == "character":
         return _characters(needle)
     if kind == "discord_channel":

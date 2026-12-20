@@ -956,6 +956,8 @@ class EveFittingChangeRequest(models.Model):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     review_note = models.TextField(blank=True)
+    # Why the submitter proposed the change, shown to reviewers.
+    submit_note = models.TextField(blank=True, default="")
 
     class Meta:
         ordering = ["-submitted_at"]

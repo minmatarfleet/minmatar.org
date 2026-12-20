@@ -3,12 +3,14 @@
 from typing import List
 
 from app.eve_time import month_bounds
+from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
 from eveonline.models import EveCorporation
 
+from fleets.endpoints.helpers import community_view_denied
 from fleets.endpoints.schemas import EveFleetCommanderMetric
 from fleets.helpers.metrics import fleets_led_by_user, led_fleets
 
@@ -16,12 +18,16 @@ PATH = "/commander-metrics"
 METHOD = "get"
 ROUTE_SPEC = {
     "auth": AuthBearer(),
-    "response": {200: List[EveFleetCommanderMetric]},
+    "response": {200: List[EveFleetCommanderMetric], 403: ErrorResponse},
     "summary": "Fleet counts per commander for the current calendar month",
 }
 
 
 def get_fleet_commander_metrics(request):
+    denied = community_view_denied(request.user)
+    if denied:
+        return denied
+
     month_start, month_end = month_bounds()
     rows = fleets_led_by_user(led_fleets(month_start, month_end))
 

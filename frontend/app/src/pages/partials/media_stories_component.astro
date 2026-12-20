@@ -1,0 +1,376 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+import { get_stories, decide_story, get_tiktok_creator } from '@helpers/api.minmatar.org/publishing'
+import type { StoryAction } from '@helpers/api.minmatar.org/publishing'
+import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { safe_href } from '@helpers/safe_html'
+import { escape_html } from '@helpers/string'
+import { eve_input_value, kind_platform, story_approval } from '@helpers/media'
+import type { PublishingStory, PublishingStoryChannel, PublishingTikTokCreator } from '@dtypes/api.minmatar.org'
+
+// To approve (#3654): the queue of stories, and one story with every
+// channel's version. GET ?story=<id> picks the story; POST approve or
+// send-back answers with the queue and a notice.
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'publishing.approve')) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath('/partials/media_stories_component/')
+const ACTIONS: StoryAction[] = ['approve', 'send-back']
+
+let notice: string | null = null
+let error: string | null = null
+let selected_id = parseInt(Astro.url.searchParams.get('story') ?? '')
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const action = String(form.get('action') ?? '') as StoryAction
+    const id = parseInt(String(form.get('id') ?? ''))
+    if (!ACTIONS.includes(action) || !(id > 0)) return HTTP_400_Bad_Request()
+    const body = action === 'approve' ? story_approval(form) : { note: String(form.get('note') ?? '').trim() }
+    try {
+        await decide_story(auth_token, id, action, body)
+        notice = t(t_key('media.publishing.done_', action.replace('-', '_')))
+    } catch (failure) {
+        if ((failure as Error).cause === 403) return HTTP_403_Forbidden()
+        error = (failure as Error).message
+        selected_id = id
+    }
+}
+
+let stories: PublishingStory[] = []
+let fetch_error: Error | false = false
+try {
+    stories = await get_stories(auth_token) ?? []
+} catch (failure) {
+    fetch_error = failure as Error
+}
+
+const index = Math.max(0, stories.findIndex((story) => story.id === selected_id))
+const story = stories[index] as PublishingStory | undefined
+const next = stories[(index + 1) % Math.max(stories.length, 1)]
+const has_video = story?.channels.some((channel) => channel.kind === 'video') ?? false
+// A direct TikTok post: TikTok wants a person to choose who sees it and
+// what viewers may do, with nothing preset, and the account's own limits.
+let tiktok: PublishingTikTokCreator | null = null
+if (story?.channels.some((channel) => channel.kind === 'clip')) {
+    try {
+        tiktok = await get_tiktok_creator(auth_token)
+    } catch (failure) {
+        tiktok = { direct: true, problem: (failure as Error).message } as PublishingTikTokCreator
+    }
+}
+const TIKTOK_INTERACTIONS = ['comment', 'duet', 'stitch'] as const
+const TIKTOK_MUSIC_URL = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
+const TIKTOK_BRANDED_URL = 'https://www.tiktok.com/legal/page/global/bc-policy/en'
+const default_at = (channel: PublishingStoryChannel) => eve_input_value(channel.scheduled_for ?? story?.proposed_for)
+const story_url = (id: number) => `${PARTIAL_URL}?story=${id}`
+const RECOMMENDATIONS = ['approve', 'needs_changes', 'deny']
+const CHECKS = ['spec', 'frames', 'personal_details', 'music', 'copy']
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import FixedFluid from '@components/compositions/FixedFluid.astro'
+import Grid from '@components/compositions/Grid.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Button from '@components/blocks/Button.astro'
+import Switch from '@components/blocks/Switch.astro'
+import Select from '@components/blocks/Select.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Tag from '@components/blocks/Tag.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+---
+
+<div id="media-stories">
+    {fetch_error ?
+        <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetch_error, delay: 0 }} />
+    :
+        <Flexblock gap="var(--space-m)">
+            {notice && <p role="status">{notice}</p>}
+            {error && <p role="alert" class="[ media-stories__error ]">{error}</p>}
+
+            {!story ?
+                <EmptyState title={t('media.publishing.empty')} />
+            :
+                <FixedFluid width="18rem" gap="var(--space-m)">
+                    <nav class="[ media-stories__queue ]" aria-label={t('media.publishing.queue')}>
+                        <Flexblock gap="var(--space-2xs)">
+                            {stories.map((item) =>
+                                <a
+                                    href={`#story-${item.id}`}
+                                    class:list={['[ media-stories__queue-item ]', { 'is-active': item.id === story.id }]}
+                                    aria-current={item.id === story.id ? 'true' : undefined}
+                                    hx-get={story_url(item.id)}
+                                    hx-target="#media-stories"
+                                    hx-swap="outerHTML"
+                                >
+                                    <strong>{item.title}</strong>
+                                    <small>{item.channels.map((channel) => t(t_key('media.platform.', kind_platform(channel.kind)))).concat(item.discord_text ? [t('media.platform.discord')] : []).join(' · ')}</small>
+                                </a>
+                            )}
+                        </Flexblock>
+                    </nav>
+
+                    <Flexblock gap="var(--space-s)" id={`story-${story.id}`}>
+                        <FlexInline justification="space-between" class="[ items-center ]">
+                            <h3 class="[ media-stories__title ]">{story.title}</h3>
+                            {stories.length > 1 &&
+                                <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
+                                    <small>{t('media.publishing.position').replace('{n}', String(index + 1)).replace('{total}', String(stories.length))}</small>
+                                    <Button size="sm" variant="tertiary" hx-get={story_url(next.id)} hx-target="#media-stories" hx-swap="outerHTML">{t('media.publishing.next')}</Button>
+                                </FlexInline>
+                            }
+                        </FlexInline>
+                        {(story.origin_note || safe_href(story.origin_link)) &&
+                            <small>
+                                {story.origin_note}
+                                {safe_href(story.origin_link) && <> <a href={safe_href(story.origin_link)} target="_blank" rel="noopener">{t('media.publishing.origin')}</a></>}
+                            </small>
+                        }
+
+                        <form
+                            hx-post={PARTIAL_URL}
+                            hx-target="#media-stories"
+                            hx-swap="outerHTML"
+                            hx-disabled-elt="find button[type=submit]"
+                            {...confirm_attributes({ title: t('media.publishing.approve'), content: escape_html(t('media.publishing.approve_text').replace('{title}', story.title)), accept_label: t('media.publishing.approve'), cancel_label: t('cancel') })}
+                        >
+                            <input type="hidden" name="action" value="approve" />
+                            <input type="hidden" name="id" value={story.id} />
+                            <Flexblock gap="var(--space-s)">
+                                <small>{t('media.publishing.eve_time')}</small>
+                                <Grid min_item_width="24rem" column_gap="var(--space-s)" row_gap="var(--space-s)">
+                                    {story.channels.map((channel) =>
+                                        <ComponentBlock>
+                                            <input type="hidden" name="channel" value={channel.id} />
+                                            <Flexblock gap="var(--space-xs)">
+                                                <FlexInline justification="space-between" class="[ items-center ]">
+                                                    <Tag text={t(t_key('media.platform.', kind_platform(channel.kind)))} color="alliance-blue" />
+                                                    <Switch name={`include-${channel.id}`} checked={true} aria-label={t('media.publishing.include').replace('{channel}', t(t_key('media.platform.', kind_platform(channel.kind))))} />
+                                                </FlexInline>
+                                                <ManageField label={t('media.publishing.goes_out')} for={`at-${channel.id}`}>
+                                                    <Input id={`at-${channel.id}`} name={`at-${channel.id}`} type="datetime-local" size="sm" value={default_at(channel)} />
+                                                </ManageField>
+
+                                                {channel.kind === 'screenshots' ?
+                                                    <div class="[ media-stories__carousel ]">
+                                                        {channel.images.slice(0, 4).map((image) =>
+                                                            image.url && <img src={image.url} alt={image.alt_text || t('media.approvals.no_alt')} loading="lazy" />
+                                                        )}
+                                                    </div>
+                                                : channel.video_url ?
+                                                    <video class="[ media-stories__video ]" controls preload="none" src={channel.video_url} poster={channel.thumbnail_url || undefined}></video>
+                                                : channel.frame_sheet_url &&
+                                                    <img class="[ media-stories__video ]" src={channel.frame_sheet_url} alt={t('media.approvals.frame_sheet')} loading="lazy" />
+                                                }
+
+                                                {channel.kind === 'video' ?
+                                                    <>
+                                                        <ManageField label={t('media.approvals.yt_title')} for={`title-${channel.id}`}>
+                                                            <Input id={`title-${channel.id}`} name={`title-${channel.id}`} size="sm" maxlength="100" value={channel.draft_title} />
+                                                        </ManageField>
+                                                        <ManageField label={t('media.approvals.yt_description')} for={`description-${channel.id}`}>
+                                                            <Textarea id={`description-${channel.id}`} name={`description-${channel.id}`} rows="5" maxlength="5000">{channel.draft_description}</Textarea>
+                                                        </ManageField>
+                                                        <ManageField label={t('media.approvals.yt_tags')} hint={t('media.approvals.yt_tags_hint')} for={`tags-${channel.id}`}>
+                                                            <Input id={`tags-${channel.id}`} name={`tags-${channel.id}`} size="sm" value={channel.draft_tags.join(', ')} />
+                                                        </ManageField>
+                                                    </>
+                                                :
+                                                    <ManageField label={channel.kind === 'clip' ? t('media.approvals.tt_caption') : t('media.approvals.ig_caption')} for={`caption-${channel.id}`}>
+                                                        <Textarea id={`caption-${channel.id}`} name={`caption-${channel.id}`} rows="5" maxlength="2200">{channel.draft_caption}</Textarea>
+                                                    </ManageField>
+                                                }
+                                                {channel.warnings.map((warning) => <p role="note" class="[ media-stories__warning ]">{warning}</p>)}
+
+                                                {channel.kind === 'clip' && tiktok?.direct && (tiktok.problem ?
+                                                    <p role="note" class="[ media-stories__warning ]">{t('media.tiktok.cant_post').replace('{problem}', tiktok.problem)}</p>
+                                                :
+                                                    <Flexblock gap="var(--space-2xs)" x-data="{ disclose: false, branded: false }">
+                                                        <small>{t('media.tiktok.posting_as').replace('{name}', tiktok.nickname || tiktok.username)}</small>
+                                                        <ManageField label={t('media.tiktok.who_sees')} for={`tt-privacy-${channel.id}`}>
+                                                            <Select id={`tt-privacy-${channel.id}`} name={`tt-privacy-${channel.id}`} size="sm">
+                                                                <option value="" selected disabled>{t('media.tiktok.choose')}</option>
+                                                                {tiktok.privacy_options.map((option) =>
+                                                                    <option value={option} x-bind:disabled={option === 'SELF_ONLY' ? 'branded' : 'false'}>{t(t_key('media.tiktok.privacy.', option))}</option>
+                                                                )}
+                                                            </Select>
+                                                        </ManageField>
+                                                        <fieldset class="[ media-stories__tiktok-allow ]">
+                                                            <legend><small>{t('media.tiktok.allow')}</small></legend>
+                                                            <FlexInline gap="var(--space-s)">
+                                                                {TIKTOK_INTERACTIONS.map((interaction) => tiktok?.[`${interaction}_disabled`] ?
+                                                                    <RadioCheckInput type="checkbox" name={`tt-${interaction}-${channel.id}`} disabled label={`${t(t_key('media.tiktok.', interaction))} (${t('media.tiktok.turned_off')})`} />
+                                                                :
+                                                                    <RadioCheckInput type="checkbox" name={`tt-${interaction}-${channel.id}`} label={t(t_key('media.tiktok.', interaction))} />
+                                                                )}
+                                                            </FlexInline>
+                                                        </fieldset>
+                                                        <RadioCheckInput type="checkbox" name={`tt-disclose-${channel.id}`} label={t('media.tiktok.disclose')} x-model="disclose" />
+                                                        <FlexInline gap="var(--space-s)" x-show="disclose" x-cloak>
+                                                            <RadioCheckInput type="checkbox" name={`tt-brand-organic-${channel.id}`} label={t('media.tiktok.brand_organic')} />
+                                                            <RadioCheckInput type="checkbox" name={`tt-brand-content-${channel.id}`} label={t('media.tiktok.brand_content')} x-model="branded" />
+                                                        </FlexInline>
+                                                        <small>
+                                                            {t('media.tiktok.consent')}{' '}
+                                                            <span x-show="disclose && branded" x-cloak><a href={TIKTOK_BRANDED_URL} target="_blank" rel="noopener noreferrer">{t('media.tiktok.branded_policy')}</a> {t('media.tiktok.and')} </span>
+                                                            <a href={TIKTOK_MUSIC_URL} target="_blank" rel="noopener noreferrer">{t('media.tiktok.music')}</a>.
+                                                        </small>
+                                                    </Flexblock>
+                                                )}
+
+                                                {channel.review &&
+                                                    <details class="[ media-stories__review ]">
+                                                        <summary>
+                                                            {t('media.approvals.review')}: {RECOMMENDATIONS.includes(channel.review.recommendation) ? t(t_key('media.approvals.recommendation.', channel.review.recommendation)) : channel.review.recommendation}
+                                                        </summary>
+                                                        {channel.review.notes && <p>{channel.review.notes}</p>}
+                                                        <ul>
+                                                            {Object.entries(channel.review.checklist ?? {}).map(([check, value]) =>
+                                                                <li>{CHECKS.includes(check) ? t(t_key('media.approvals.check.', check)) : check}: {String(value).toLowerCase() === 'pass' ? t('media.approvals.check_pass') : String(value)}</li>
+                                                            )}
+                                                        </ul>
+                                                    </details>
+                                                }
+                                                <small>
+                                                    {channel.source === 'agent' ? t('media.approvals.from_agent') : channel.submitter}
+                                                    {channel.credit_name && <> · {t('media.approvals.credit').replace('{name}', channel.credit_name)}</>}
+                                                    {channel.ai_generated && <> · {t('media.approvals.ai')}</>}
+                                                </small>
+                                            </Flexblock>
+                                        </ComponentBlock>
+                                    )}
+
+                                    {story.discord_text &&
+                                        <ComponentBlock>
+                                            <Flexblock gap="var(--space-xs)">
+                                                <FlexInline justification="space-between" class="[ items-center ]">
+                                                    <Tag text={t('media.platform.discord')} color="alliance-blue" />
+                                                    <Switch name="include-discord" checked={true} aria-label={t('media.publishing.include').replace('{channel}', t('media.platform.discord'))} />
+                                                </FlexInline>
+                                                <ManageField label={t('media.publishing.goes_out')} for="at-discord">
+                                                    <Input id="at-discord" name="at-discord" type="datetime-local" size="sm" value={eve_input_value(story.proposed_for)} />
+                                                </ManageField>
+                                                <ManageField label={t('media.publishing.discord_text')} for="discord-text">
+                                                    <Textarea id="discord-text" name="discord_text" rows="5" maxlength="1800">{story.discord_text}</Textarea>
+                                                </ManageField>
+                                            </Flexblock>
+                                        </ComponentBlock>
+                                    }
+                                </Grid>
+
+                                {has_video &&
+                                    <RadioCheckInput type="checkbox" name="private_first" label={t('media.publishing.private_first')} />
+                                }
+                                <FlexInline>
+                                    <Button variant="primary" type="submit">{t('media.publishing.approve')}</Button>
+                                </FlexInline>
+                            </Flexblock>
+                        </form>
+
+                        <form
+                            hx-post={PARTIAL_URL}
+                            hx-target="#media-stories"
+                            hx-swap="outerHTML"
+                            hx-disabled-elt="find button"
+                            {...destructive_confirm_attributes({ action_label: t('media.publishing.send_back'), target: story.title, consequence: t('media.publishing.send_back_text') })}
+                        >
+                            <input type="hidden" name="action" value="send-back" />
+                            <input type="hidden" name="id" value={story.id} />
+                            <FlexInline class="[ items-end ]">
+                                <ManageField label={t('media.publishing.send_back_note')} for={`send-back-${story.id}`}>
+                                    <Input id={`send-back-${story.id}`} name="note" size="sm" width="24rem" maxlength="500" required />
+                                </ManageField>
+                                <Button size="sm" type="submit">{t('media.publishing.send_back')}</Button>
+                            </FlexInline>
+                        </form>
+                    </Flexblock>
+                </FixedFluid>
+            }
+        </Flexblock>
+    }
+</div>
+
+<style lang="scss">
+    .media-stories__title {
+        margin: 0;
+        font-size: var(--step-1);
+    }
+
+    .media-stories__error {
+        color: var(--fleet-red);
+    }
+
+    #media-stories :global([x-cloak]) {
+        display: none;
+    }
+
+    .media-stories__tiktok-allow {
+        border: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .media-stories__tiktok-allow :global(label:has(input:disabled)) {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .media-stories__warning {
+        margin: 0;
+        color: var(--fleet-yellow);
+    }
+
+    .media-stories__queue-item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-xs);
+        border: 1px solid var(--border-color);
+        color: var(--foreground);
+        text-decoration: none;
+
+        &.is-active {
+            border-color: var(--highlight);
+        }
+    }
+
+    // Phone: one story at a time with "1 of 3" and Next, as the design shows.
+    @media (max-width: 50em) {
+        .media-stories__queue {
+            display: none;
+        }
+    }
+
+    .media-stories__carousel {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: var(--space-3xs);
+
+        img {
+            inline-size: 100%;
+            aspect-ratio: 4 / 5;
+            object-fit: cover;
+        }
+    }
+
+    .media-stories__video {
+        inline-size: 100%;
+    }
+
+    .media-stories__review summary {
+        cursor: pointer;
+    }
+
+    .media-stories__review ul {
+        margin: 0;
+    }
+</style>

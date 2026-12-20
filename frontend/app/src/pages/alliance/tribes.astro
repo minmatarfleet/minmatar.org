@@ -3,13 +3,12 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
 
 const { auth_token, user } = get_request_user(Astro)
 
 import type { Tribe, TribeGroup, TribeMembership } from '@dtypes/api.minmatar.org'
-import { get_tribes, get_tribe_groups, get_memberships, get_archived_tribes } from '@helpers/api.minmatar.org/tribes'
-import { get_gates, can } from '@helpers/gates'
-import { tribe_page_path } from '@helpers/tribe_structure'
+import { get_tribes, get_tribe_groups, get_memberships } from '@helpers/api.minmatar.org/tribes'
 
 let tribes: Tribe[] = []
 let directory_groups: {
@@ -19,13 +18,16 @@ let directory_groups: {
 }[] = []
 let get_tribes_error: Error | false = false
 
+// Superusers reach the tribes admin page from here.
+const can_configure = Boolean(auth_token) && can(await get_gates(Astro), 'tribes.configure')
+
 const initial_tribe_slug = Astro.url.searchParams.get('tribe') ?? 'all'
 
 try {
     tribes = await get_tribes()
     const groups_lists = await Promise.all(
         tribes.map(async (tribe) => {
-            const groups = await get_tribe_groups(tribe.id)
+            const groups = await get_tribe_groups(tribe.id, auth_token)
             return groups.map((group) => ({ group, tribe }))
         }),
     )
@@ -66,12 +68,6 @@ try {
     get_tribes_error = error as Error
 }
 
-// Structure managers (People Team) create tribes and reach archived ones.
-const can_manage_structure = Boolean(auth_token) && can(await get_gates(Astro), 'tribes.structure.manage')
-const archived_tribes = can_manage_structure
-    ? await get_archived_tribes(auth_token as string).catch(() => [])
-    : []
-
 const TRIBES_LIST_PARTIAL_URL = translatePath('/partials/tribes_list_component')
 
 import Viewport from '@layouts/Viewport.astro'
@@ -82,8 +78,6 @@ import TextBox from '@components/layout/TextBox.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import TribesGroupsCatalog from '@components/blocks/TribesGroupsCatalog.astro'
-import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 
 const page_title = t('tribes.page_title')
@@ -118,18 +112,10 @@ const leading_text = t('tribes.leading_text')
                 <p class="[ excerpt ]">{leading_text}</p>
             </TextBox>
 
-            {can_manage_structure &&
-                <FlexInline gap="var(--space-2xs)" class="[ tribes-structure ]">
-                    <TribeStructureButton mode="new_tribe" />
-                    {archived_tribes.length > 0 &&
-                        <>
-                            <small>{t('tribes.structure.archived_tribes')}</small>
-                            {archived_tribes.map((tribe) =>
-                                <Button href={translatePath(tribe_page_path(tribe.id))} size="sm" color="transparent">{tribe.name}</Button>
-                            )}
-                        </>
-                    }
-                </FlexInline>
+            {can_configure &&
+                <div>
+                    <Button href={translatePath('/alliance/tribes/admin/')} size="sm" color="transparent">{t('tribes.admin.link')}</Button>
+                </div>
             }
 
             {get_tribes_error ?

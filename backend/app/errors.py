@@ -11,6 +11,10 @@ class ErrorResponse(BaseModel):
 
     detail: str
     id: str | None = None
+    # Set on ``feature_denied`` 403s: the pilot feature that refused, and
+    # why (groups.helpers.feature_access.feature_denial_reason).
+    feature: str | None = None
+    reason: str | None = None
 
     @classmethod
     def new(cls, detail: str):

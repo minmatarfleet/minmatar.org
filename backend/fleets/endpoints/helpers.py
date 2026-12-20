@@ -11,7 +11,7 @@ from discord.outbox import queue_channel_message
 from eveonline.helpers.characters import user_characters
 from eveonline.helpers.prime_time import prime_bucket
 from fittings.models import EveDoctrine
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import can_use_feature, require_feature
 
 from fleets.models import (
     EveFleet,
@@ -394,6 +394,15 @@ def is_strategic_fc(user) -> bool:
     if user is None or not getattr(user, "is_authenticated", False):
         return False
     return can_use_feature(user, "fleets.manage_any")
+
+
+def community_view_denied(user):
+    """None when the pilot may read community-wide fleet figures (the
+    ``fleets.view`` feature, or a strategic FC), else the 403 to return."""
+    denied = require_feature(user, "fleets.view")
+    if denied and not is_strategic_fc(user):
+        return denied
+    return None
 
 
 def sees_all_volunteers(user, fleet: EveFleet) -> bool:

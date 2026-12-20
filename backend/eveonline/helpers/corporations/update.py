@@ -9,6 +9,7 @@ from django.utils import timezone
 from esi.models import Token
 
 from eveonline.client import EsiClient
+from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.helpers.characters.tokens import first_character_with_scopes
 from eveonline.helpers.db_sync import replace_with_bulk_create
 from eveonline.helpers.esi import esi_contract_defaults, parse_esi_date
@@ -137,6 +138,31 @@ def sync_alliance_corporations_from_esi() -> int:
                     corporation_id,
                 )
     return total_created
+
+
+def refresh_alliance_executors() -> int:
+    """Store each member alliance's executor corporation from ESI.
+
+    One public ESI call per member alliance. On an ESI error the stored
+    value is kept; returns how many alliances were refreshed."""
+    refreshed = 0
+    for alliance in EveAlliance.objects.filter(
+        alliance_id__in=FL33T_MEMBER_ALLIANCE_IDS
+    ):
+        response = EsiClient(None).get_alliance(alliance.alliance_id)
+        if not response.success():
+            logger.warning(
+                "ESI error %s getting the executor of alliance %s",
+                response.response_code,
+                alliance.alliance_id,
+            )
+            continue
+        executor = (response.results() or {}).get("executor_corporation_id")
+        EveAlliance.objects.filter(pk=alliance.pk).update(
+            executor_corporation_id=executor
+        )
+        refreshed += 1
+    return refreshed
 
 
 def _all_roles_for_member(role_data):

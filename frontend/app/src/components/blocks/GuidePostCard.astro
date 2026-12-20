@@ -17,16 +17,14 @@ const href = guide.path
     ? translatePath(guide.path)
     : translatePath(`/guides/${guide.slug}/`)
 const cover = getGuideCoverImage(guide)
-const view_label = t('view')
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import PictureCard from '@components/blocks/PictureCard.astro'
-import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 ---
 
+<div class="[ guide-post-card-link ]">
 <PictureCard
     class="[ guide-post-card ]"
     src={cover}
@@ -41,19 +39,50 @@ import Tag from '@components/blocks/Tag.astro'
     />
 
     <Flexblock gap='var(--space-2xs)'>
-        <a href={href}>
-            <h3>{guide.title}</h3>
-        </a>
+        <h3>{guide.title}</h3>
         <p class="[ guide-excerpt ]">{guide.excerpt}</p>
-        <FlexInline>
-            <Button href={href} size='sm'>
-                {view_label}
-            </Button>
-        </FlexInline>
+        <span class="[ guide-post-card-cue ]" aria-hidden="true">{t('guides.read_guide')}</span>
     </Flexblock>
 </PictureCard>
 
+    <a class="[ guide-post-card-link__hitbox ]" href={href} aria-label={guide.title}></a>
+</div>
+
 <style lang="scss">
+    // The card is the link: the hitbox covers the whole card, and the cue
+    // bottom right says where it goes.
+    .guide-post-card-link {
+        position: relative;
+    }
+
+    .guide-post-card-link__hitbox {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .guide-post-card-cue {
+        align-self: flex-end;
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--fleet-yellow);
+    }
+
+    @media (hover: hover) {
+        .guide-post-card-link:hover {
+            h3,
+            .guide-post-card-cue {
+                color: var(--highlight);
+            }
+        }
+    }
+
     h3 {
         font-size: var(--step-1);
         font-family: var(--heading-font);
@@ -62,7 +91,7 @@ import Tag from '@components/blocks/Tag.astro'
 
     .guide-excerpt {
         font-size: var(--step--1);
-        color: inherit;
+        color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
         margin: 0;
         display: -webkit-box;
         -webkit-line-clamp: 2;

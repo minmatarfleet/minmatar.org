@@ -14,6 +14,9 @@ MIN_APPROVE_DAYS = 60
 RECENT_DAYS = 30
 FIRST_WEEK_DAYS = 7
 FLEET_INVITE_GOAL = 3
+# Leave is judged on a 90-day window: a pilot in the alliance for less than
+# that hasn't had a full window to show up in, so they are never put on leave.
+NEW_JOIN_GRACE_DAYS = 90
 
 TrialDecision = Literal[
     "approve",
@@ -341,6 +344,7 @@ def classify_leave(
     exempt: Optional[str] = None,
     restored_from_leave_at: Optional[str] = None,
     rejoin_grace: bool = False,
+    alliance_days: Optional[int] = None,
 ) -> dict[str, Any]:
     """Classify one active Alliance member for imposed leave.
 
@@ -371,6 +375,16 @@ def classify_leave(
             "reason": (
                 "Recent rejoin grace — first 90d fleet within 30d "
                 "after a long gap."
+            ),
+        }
+    if alliance_days is not None and alliance_days < NEW_JOIN_GRACE_DAYS:
+        return {
+            "decision": "keep",
+            "story": "New join grace",
+            "conf": "—",
+            "reason": (
+                f"New join grace — {alliance_days}d in alliance, under the "
+                f"{NEW_JOIN_GRACE_DAYS}d leave window."
             ),
         }
     if linked_character_count == 0:
@@ -679,6 +693,7 @@ def assemble_hygiene(
             exempt=exempt_labels.get(uid),
             restored_from_leave_at=restored_from_leave_at.get(uid),
             rejoin_grace=uid in rejoin_grace,
+            alliance_days=alliance_days.get(uid),
         )
         corp_id = primary_corp.get(uid)
         corp_meta = corp_by_id.get(corp_id) if corp_id else None

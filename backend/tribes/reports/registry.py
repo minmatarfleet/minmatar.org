@@ -65,7 +65,13 @@ _CAPITALS_CODES = (
 )
 
 # Nothing stored to measure yet; the group page shows these as coming soon.
-_MANUAL_PULSE_CODES = ("pulse.tournaments", "pulse.fanfest")
+_MANUAL_CODES = (
+    "pulse.tournaments",
+    "pulse.fanfest",
+    "intel.scouts",
+    "support.diplomacy",
+    "support.structures",
+)
 
 
 def _activity_binding(
@@ -224,7 +230,7 @@ for _code in _CAPITALS_CODES:
         },
     )
 
-for _code in _MANUAL_PULSE_CODES:
+for _code in _MANUAL_CODES:
     REPORT_BINDINGS[_code] = ReportBinding(
         code=_code,
         manual=True,

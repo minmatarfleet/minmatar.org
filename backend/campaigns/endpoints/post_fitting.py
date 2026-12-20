@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 
-from django.shortcuts import get_object_or_404
-
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas, serializers
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
 from campaigns.models import (
-    Campaign,
     CampaignFitting,
 )
 from fittings.models import EveFitting
@@ -28,9 +26,9 @@ from fittings.models import EveFitting
     auth=AuthBearer(),
 )
 def add_fitting(request, slug: str, payload: schemas.FittingAddRequest):
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     fitting = EveFitting.objects.filter(id=payload.fitting_id).first()
     if not fitting:
         return 400, {"detail": f"unknown fitting id: {payload.fitting_id}"}

@@ -56,7 +56,7 @@ Override only from session context (quiet war window, user-named exempts).
 ```
 Task Progress:
 - [ ] Fetch (--max-fleets 6)
-- [ ] Drop auto-exempts (staff, directors) + rejoin/restore grace + named exempts
+- [ ] Drop auto-exempts (staff, directors) + new-join/rejoin/restore grace + named exempts
 - [ ] Decide leave/keep; Story + Conf + reason
 - [ ] Emit report + CSV
 - [ ] Stop for executor review/upload
@@ -82,6 +82,14 @@ falls within the last **30 days**, and no fleets in the **30–180d** band befor
 that (returning after a long gap). Example: one fleet yesterday after months
 dark → keep, do not flip.
 
+**New join grace** (omit from recommend): in the alliance for less than
+**90 days** (the current alliance stint, from corporation history, not the site
+account's age). They haven't had a full window to show up in. A returning pilot
+counts from when they rejoined: e.g. an old account that rejoined two days ago
+stays active. The health snapshot applies this from `alliance_days`
+(`NEW_JOIN_GRACE_DAYS` in `alliance/helpers/hygiene.py`); `fetch_alliance_activity.py`
+doesn't compute it, so check each recommend's join date before handing over a CSV.
+
 **Recent restore grace** (omit from recommend): any
 `UserCommunityStatusHistory` row in the last **30 days** with
 `from_status=on_leave` → `to_status=active` (or other non-leave). Someone a CEO
@@ -104,7 +112,8 @@ when they matter.
 
 ## Decision rules (90d)
 
-1. Exempt / director / recent-rejoin grace / recent-restore grace → keep (omit).
+1. Exempt / director / new-join grace (<90d in alliance) / recent-rejoin grace /
+   recent-restore grace → keep (omit).
 2. Fleets ≥ 6 → keep (even low kills).
 3. Fleets 0–2, weak support (under ~5 kills and under ~5h voice) → **recommend**.
    Away if kills≈0 and voice≈0; else OPSEC. Conf **high**.

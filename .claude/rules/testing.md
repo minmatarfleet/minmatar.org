@@ -7,8 +7,9 @@ least one fails on the base branch, and the changed lines run in them (`docs/tes
 
 `python3 scripts/ci_local.py` (repo root) runs the CI checks this branch's changes need: backend lint and tests
 (with changed-line coverage), bot, voice service, frontend (with changed-line coverage), desktop, agent config, and the
-open pull request's test plan (`--e2e` adds the e2e tests). The agent hooks run it before every `git push` and pull request
-(`docs/agent-ci-hooks.md`). Use the commands below to run a narrower set while you work.
+open pull request's test plan (`--e2e` adds the e2e tests). No hook runs it: GitHub runs CI on every pull request
+(`docs/agent-ci-hooks.md`). Before pushing, run the tests for what you changed (the commands below, or `ci_local.py` when the
+change is wide); after opening a pull request, watch it (`subscribe_pr_activity` in Claude Code on the web) and fix what CI reports.
 
 Use Django's test runner with the test settings (SQLite, no external DB):
 

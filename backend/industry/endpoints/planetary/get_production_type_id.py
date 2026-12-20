@@ -3,6 +3,9 @@
 from django.db.models import F, Sum, Value
 from django.db.models.functions import Coalesce
 
+from app.errors import ErrorResponse
+from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from eveonline.models import EveCharacter, EveCharacterPlanetOutput
 from eveonline.helpers.characters import character_primary
 
@@ -17,11 +20,15 @@ PATH = "{int:type_id}"
 METHOD = "get"
 ROUTE_SPEC = {
     "summary": "Who has factories for this type: list of characters and per-character factory count",
-    "response": {200: ProductionDrillDownResponse},
+    "auth": AuthBearer(),
+    "response": {200: ProductionDrillDownResponse, 403: ErrorResponse},
 }
 
 
 def get_production_type_id(request, type_id: int):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     alliance_cids = get_alliance_character_ids()
     qs = (
         EveCharacterPlanetOutput.objects.filter(

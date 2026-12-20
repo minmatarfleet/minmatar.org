@@ -1,5 +1,5 @@
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.test import Client
 from django.contrib.auth.models import Permission
@@ -73,6 +73,36 @@ class StructureTimertests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
+    def test_discord_skyhook_timer_keeps_planet_owner_and_raw_paste(self):
+        permission = Permission.objects.get(codename="add_evestructuretimer")
+        self.user.user_permissions.add(permission)
+        pasted = (
+            "Orbital Skyhook (I-MGAB VII) [The Legion of Spoon]\n0 m\n"
+            f"Reinforced until {_eve_time()}"
+        )
+
+        # The Discord /timer form sends only the paste; the owner is optional.
+        response = self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(
+                {
+                    "selected_item_window": pasted,
+                    "corporation_name": "",
+                    "state": "armor",
+                    "type": "orbital_skyhook",
+                }
+            ),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        timer = EveStructureTimer.objects.get(id=response.json()["id"])
+        self.assertEqual(timer.name, "Orbital Skyhook (I-MGAB VII)")
+        self.assertEqual(timer.system_name, "I-MGAB")
+        self.assertEqual(timer.corporation_name, "The Legion of Spoon")
+        self.assertEqual(timer.selected_item_window, pasted)
 
     def test_create_structure_timer_structured(self):
         permission = Permission.objects.get(codename="add_evestructuretimer")
@@ -277,6 +307,35 @@ class StructureTimertests(TestCase):
         timer.refresh_from_db()
         self.assertEqual(timer.corporation_name, "Test")
 
+    def test_verify_structure_timer_returns_the_timer(self):
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        # A timer from the campaign API has no creator.
+        timer = EveStructureTimer.objects.create(
+            state="hull",
+            type="fortizar",
+            timer=timezone.now() + timedelta(hours=1),
+            corporation_name="Test",
+            system_name="Sosala",
+            name="WATERMELLON",
+        )
+
+        response = self.client.post(
+            f"/api/structures/timers/{timer.id}/verify",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(
+                {"corporation_name": "Other", "alliance_name": "Other"}
+            ),
+        )
+
+        self.assertEqual(200, response.status_code, response.content)
+        body = response.json()
+        self.assertEqual("Other", body["corporation_name"])
+        self.assertEqual(self.user.id, body["updated_by"])
+        self.assertIn("repair_ends", body)
+
 
 class StructureTimerCorrectionTests(TestCase):
     """Edit and delete wrong timers; read the ping log."""
@@ -408,3 +467,108 @@ class StructureTimerCorrectionTests(TestCase):
             "/api/structures/pings?failed_only=true", **self.headers
         )
         self.assertEqual(["bad"], [p["summary"] for p in failed.json()])
+
+
+class StructureTimerBadPasteTest(StructureTimertests):
+    """The timer endpoint answers 400 to a paste it cannot read, never 500."""
+
+    def _paste(self, text, **extra):
+        permission = Permission.objects.get(codename="add_evestructuretimer")
+        self.user.user_permissions.add(permission)
+        payload = {
+            "selected_item_window": text,
+            "corporation_name": "Test",
+            "state": "anchoring",
+            "type": "fortizar",
+            **extra,
+        }
+        return self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(payload),
+        )
+
+    def test_unreadable_pastes_are_400(self):
+        for text in (
+            "",
+            "Orbital Skyhook with nothing else",
+            "no separator at all",
+            "Sosala - X\n0 m\nReinforced",
+        ):
+            self.assertEqual(400, self._paste(text).status_code, text)
+
+    def test_an_oversize_paste_is_refused(self):
+        response = self._paste("x" * 5000)
+        self.assertEqual(422, response.status_code)
+        response = self._paste("Sosala - X", corporation_name="c" * 256)
+        self.assertEqual(422, response.status_code)
+
+
+class ActiveTimersRepairWindowTest(StructureTimertests):
+    """The active board keeps a lapsed timer until the structure repairs."""
+
+    def _timer(self, name, minutes, structure_type="fortizar", state="armor"):
+        return EveStructureTimer.objects.create(
+            name=name,
+            state=state,
+            type=structure_type,
+            timer=timezone.now() + timedelta(minutes=minutes),
+            system_name="Sosala",
+            corporation_name="Test",
+        )
+
+    def _active(self):
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="view_evestructuretimer")
+        )
+        response = self.client.get(
+            "/api/structures/timers?active=true",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(200, response.status_code)
+        return {t["name"]: t for t in response.json()}
+
+    def test_lapsed_timers_stay_until_they_repair(self):
+        self._timer("coming", 30)
+        self._timer("armor out", -10)
+        self._timer("armor repaired", -20)
+        self._timer("hull out", -25, state="hull")
+        self._timer("hull repaired", -35, state="hull")
+        self._timer("skyhook out", -50, structure_type="orbital_skyhook")
+        self._timer("skyhook repaired", -70, structure_type="orbital_skyhook")
+        self._timer("unanchored", -1, state="unanchoring")
+
+        timers = self._active()
+
+        self.assertEqual(
+            {"coming", "armor out", "hull out", "skyhook out"}, set(timers)
+        )
+
+    def test_repair_ends_follows_the_type_and_state(self):
+        armor = self._timer("armor", -5)
+        skyhook = self._timer("skyhook", -5, structure_type="orbital_skyhook")
+
+        timers = self._active()
+
+        self.assertAlmostEqual(
+            armor.timer + timedelta(minutes=15),
+            datetime.fromisoformat(timers["armor"]["repair_ends"]),
+            delta=timedelta(milliseconds=1),
+        )
+        self.assertAlmostEqual(
+            skyhook.timer + timedelta(hours=1),
+            datetime.fromisoformat(timers["skyhook"]["repair_ends"]),
+            delta=timedelta(milliseconds=1),
+        )
+
+    def test_all_timers_still_lists_repaired_ones(self):
+        self._timer("long gone", -24 * 60)
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="view_evestructuretimer")
+        )
+        response = self.client.get(
+            "/api/structures/timers?active=false",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(["long gone"], [t["name"] for t in response.json()])

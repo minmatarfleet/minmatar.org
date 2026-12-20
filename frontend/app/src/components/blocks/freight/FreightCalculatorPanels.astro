@@ -18,6 +18,9 @@ const {
     signed_in,
 } = Astro.props
 
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
 import FluidFixed from '@components/compositions/FluidFixed.astro'
 import FreightCalculator from '@components/blocks/freight/FreightCalculator.astro'
 import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.astro'
@@ -29,6 +32,11 @@ import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.as
         <div id="freight-quote" aria-live="polite">
             <FreightQuoteResult />
         </div>
+        {data.options.quote_disclaimer &&
+            <section class="[ freight-checkout__disclaimer ]" aria-label={t('manage.freight.quote_disclaimer_label')}>
+                <p>{data.options.quote_disclaimer}</p>
+            </section>
+        }
     </aside>
 </FluidFixed>
 
@@ -41,6 +49,21 @@ import FreightQuoteResult from '@components/blocks/freight/FreightQuoteResult.as
         padding: var(--space-m);
         background-color: var(--component-background);
         border: 1px solid var(--border-color-hover);
+    }
+
+    // The chiefs' note, plain text: keep their line breaks.
+    .freight-checkout__disclaimer {
+        margin-block-start: var(--space-s);
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color);
+        color: var(--faded);
+        font-size: var(--step--1);
+
+        p {
+            margin: 0;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
     }
 
     // The docked reward bar covers the page's foot on a phone: leave room for it.

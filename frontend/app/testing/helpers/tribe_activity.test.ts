@@ -20,6 +20,18 @@ const NEW_GROUPS = [
 ]
 
 describe('tribe activity specs', () => {
+    it('shows the Support groups as coming soon, with what each will measure', () => {
+        for (const code of ['intel.scouts', 'support.diplomacy', 'support.structures']) {
+            const spec = TRIBE_ACTIVITY_BY_CODE[code]
+            expect(spec?.coming_soon, code).toBe(true)
+            const metrics = spec.metrics(t, {}, {})
+            expect(metrics, code).toHaveLength(4)
+            expect(metrics.every((m) => m.coming_soon && m.label && m.hint), code).toBe(true)
+        }
+        expect(TRIBE_ACTIVITY_BY_CODE['intel.scouts'].metrics(t, {}, {})[0].label)
+            .toBe('Intel tasks answered')
+    })
+
     it('gives every new group four labelled cards and a block', () => {
         for (const code of NEW_GROUPS) {
             const spec = TRIBE_ACTIVITY_BY_CODE[code]

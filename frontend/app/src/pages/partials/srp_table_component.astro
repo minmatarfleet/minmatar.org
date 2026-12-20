@@ -30,6 +30,7 @@ import type { SRPUI, Alert, FleetUI } from '@dtypes/layout_components'
 import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
 import { get_user_character } from '@helpers/fetching/characters'
 import { fetch_combatlog_analysis } from '@helpers/fetching/combatlog'
+import { forwarded_for } from '@helpers/forwarded_for'
 import { b64_to_Uint8Array } from '@helpers/string'
 import type { CombatLogAnalysis } from '@dtypes/layout_components'
 
@@ -87,7 +88,7 @@ if (Astro.request.method === "POST") {
             combat_log_analysis = await fetch_combatlog_analysis(gziped_combatlog, true, {
                 access_token: auth_token as string,
                 fleet_id: fleet_id
-            })
+            }, forwarded_for(Astro.request))
         }
 
         await create_fleet_srp(auth_token as string, {
@@ -217,9 +218,9 @@ import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
         }}
     />
     :
-    <small id="killmails-text-oob" hx-swap-oob="true">
+    <span id="killmails-text-oob" hx-swap-oob="true">
         {killmails_text} (<NumberNameTooltip number={stats_overview?.pending_total ?? 0} /> ISK)
-    </small>
+    </span>
 
     <>{fleet_srps.length > 0 ?
         <SRPTable

@@ -42,6 +42,7 @@ from market.models import (
 from market.models.history import EveMarketItemHistory
 
 from app.test import TestCase as AppTestCase
+from app.testing import make_community_member
 from industry.helpers.cost_breakdown import jita_sell_unit_prices_by_type_id
 from industry.helpers.product_insights import (
     compute_product_insights,
@@ -398,6 +399,9 @@ class ProductInsightsTestCase(AppTestCase):
         url = f"/api/industry/products/{self.product.pk}/insights"
 
         self.assertEqual(client.get(url).status_code, 401)
+        # A Discord login with no affiliation is not a community member.
+        self.assertEqual(client.get(url, **headers).status_code, 403)
+        make_community_member(self.user)
         with patch("industry.tasks.refresh_product_insights_task.delay"):
             response = client.get(url, **headers)
         self.assertEqual(response.status_code, 200)

@@ -302,6 +302,32 @@ a full load on its systems: above `freeform_full_load / isk_per_m3` m³ the
 freeform price is cheaper and the list flags the lane. The editor previews a
 sample haul against freeform.
 
+Removing a route made in error (`DELETE /api/freight/manage/routes/{id}`): only
+a retired route, and only when no freight contract runs on its lane (start and
+end location) and no discount code names it; otherwise the API answers 409 and
+the editor says to keep it retired. Removing is logged.
+
+## Service settings and change log
+
+`FreightSettings` (one row, Settings › Service settings, `freight.manage`
+holders only; `GET|PATCH /api/freight/manage/settings`) holds the freight
+corporation id (default `FREIGHT_CORPORATION_ID`, 98705678, which stays the
+fallback while there is no row; **only a superuser may change it**: a chief's
+PATCH that changes it is a 403, sending the current value back is fine, and
+`can_edit_corporation` in the response tells the form to show it read-only), the default max volume, max collateral and
+contract times that a new route starts with (a route created without those
+fields takes them; the Add route form is pre-filled), and the quote disclaimer
+(plain text, 1,000 characters at most). `freight_corporation_id()` reads the
+corporation id (cached five minutes, cleared on save); the `FreightContract`
+manager filters on it in SQL. The disclaimer reaches the calculator as
+`quote_disclaimer` on `GET /api/freight/quote-options` (additive).
+
+`FreightChangeLog` records every route add, remove and field change and every
+service or freeform pricing setting change: who, when, field, before and after
+(Settings › Change log; `GET /api/freight/manage/changelog`, paged, chiefs only).
+Rows are written beside the site audit entry, whose summary never carries the
+disclaimer text.
+
 ## Supported systems
 
 `FreightSystem` rows (Settings › Supported systems; pilots see the list as

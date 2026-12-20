@@ -30,6 +30,11 @@ from industry.order_summary_types import (
 )
 
 
+def has_active_orders() -> bool:
+    """True when any industry order is still open (not fulfilled)."""
+    return IndustryOrder.objects.filter(fulfilled_at__isnull=True).exists()
+
+
 def get_active_order_display_items() -> list[ActiveOrderSummaryLine]:
     """Active orders, sorted by location (missing last), then pk."""
     qs = (

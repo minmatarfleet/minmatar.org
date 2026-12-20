@@ -2,9 +2,14 @@
 
 from django.contrib.auth.models import User
 
+from eveonline.helpers.alliances import (
+    executor_corporations,
+    member_corporations,
+)
 from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers import PEOPLE_TEAM, TECH_TEAM, user_in_team
+from groups.helpers.feature_access import can_use_feature
 
 
 def _owns(user: User, character: EveCharacter | None) -> bool:
@@ -100,6 +105,14 @@ def can_view_member_characters(
     )
 
 
+def can_view_alt_links(user: User, corporation: EveCorporation) -> bool:
+    """Which alt belongs to which main: corporation leadership who may see
+    member characters, and holders of the alliance-wide member lists."""
+    if can_view_member_characters(user, corporation):
+        return True
+    return can_use_feature(user, "corporations.members.view_all")
+
+
 def can_view_member_economics(user: User, corporation: EveCorporation) -> bool:
     """Per-pilot ISK and ore (mining and buyback, #3266): the CEO, directors
     and superusers. Recruiters and the People and Tech teams see the Members
@@ -178,4 +191,27 @@ def can_review_academy_graduation(
     People team and superusers (the people who move trials to active)."""
     return _is_academy(corporation) and can_promote_corporation_trials(
         user, corporation
+    )
+
+
+def led_member_corporations(user: User):
+    """FL33T and BUILD corporations where the user is CEO or director, by
+    the same ownership rule as user_is_ceo and user_is_director."""
+
+    uid = user.id
+    return (
+        member_corporations()
+        .filter(owned_by_q(uid, "ceo__") | owned_by_q(uid, "directors__"))
+        .distinct()
+    )
+
+
+def user_is_executor_ceo(user: User) -> bool:
+    """CEO of FL33T's or BUILD's executor corporation, as ESI last said.
+
+    Not the People team's alliance-wide rights
+    (alliance.helpers.access.is_alliance_executor)."""
+
+    return (
+        executor_corporations().filter(owned_by_q(user.id, "ceo__")).exists()
     )

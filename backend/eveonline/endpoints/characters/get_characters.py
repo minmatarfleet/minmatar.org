@@ -1,4 +1,4 @@
-"""GET "" - get characters for current user or by primary_character_id."""
+"""GET "" - get the caller's characters, optionally by their primary id."""
 
 from typing import List
 
@@ -24,7 +24,12 @@ def get_characters(request, primary_character_id: int = None):
         ).exists():
             return 404, ErrorResponse(detail="Primary character not found")
         character = EveCharacter.objects.get(character_id=primary_character_id)
-        characters = user_characters(character.token.user)
+        # Only the account's own characters: which alt belongs to which main
+        # is not shown to anyone else. Anyone else's id reads as not found.
+        owner_id = character.token.user_id if character.token else None
+        if owner_id is None or owner_id != request.user.id:
+            return 404, ErrorResponse(detail="Primary character not found")
+        characters = user_characters(request.user)
     else:
         characters = user_characters(request.user)
     return [

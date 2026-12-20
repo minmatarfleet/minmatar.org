@@ -11,12 +11,13 @@ import { and, eq, gt, gte, inArray, lt, lte, sql, type SQL, type SQLWrapper } fr
 import * as schema from '@/models/sde/schema.ts'
 
 import type { SdeSolarSystem, SdeType, ShipSlotCounts } from '@dtypes/sde'
+import { SHIP_CATEGORY_ID } from '@helpers/sde/categories'
 
 export const SEARCH_MIN_LENGTH = 2
 export const SEARCH_DEFAULT_LIMIT = 20
 export const SEARCH_MAX_LIMIT = 50
 
-export const SHIP_CATEGORY_ID = 6
+export { SHIP_CATEGORY_ID }
 
 const WORMHOLE_MIN_ID = 31000000
 /** Abyssal pockets and other non-navigable systems start here. */

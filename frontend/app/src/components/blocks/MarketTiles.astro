@@ -7,7 +7,6 @@ import Grid from '@components/compositions/Grid.astro'
 
 import Button from '@components/blocks/Button.astro'
 import Tile from '@components/blocks/Tile.astro'
-
 import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro'
 ---
 
@@ -24,20 +23,32 @@ import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro'
         min_item_width="580px"
     >
         <Tile
-            title={t('services.page_title')}
-            description={t('services.leading_text')}
+            title={t('market.tiles.freight_title')}
+            description={t('freight.leading_text')}
             cover='/images/freight-tile-background.webp'
         >
             <Button size='sm' href={translatePath('/market/freight/calculator/')}>
-                {t('freight_service')}
+                {t('market.tiles.freight_action')}
             </Button>
+        </Tile>
 
+        <Tile
+            title={t('market.tiles.buyback_title')}
+            description={t('market.tiles.buyback_description')}
+            cover='/images/buyback-cover.jpg'
+        >
             <Button size='sm' href={translatePath('/market/buyback/')}>
-                {t('buyback_service')}
+                {t('market.tiles.buyback_action')}
             </Button>
+        </Tile>
 
+        <Tile
+            title={t('industry.loyalty.tile_title')}
+            description={t('industry.loyalty.tile_description')}
+            cover='/images/loyalty-points-cover.webp'
+        >
             <Button size='sm' href={translatePath('/industry/loyalty/')}>
-                {t('loyalty_point_service')}
+                {t('market.tiles.loyalty_action')}
             </Button>
         </Tile>
 
@@ -47,7 +58,7 @@ import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro'
             cover='/images/sellorders-tile-background.webp'
         >
             <Button size='sm' href={translatePath('/market/ops/')}>
-                {t('staging_supply.ops.tile_browse')}
+                {t('browse')}
             </Button>
         </Tile>
 
@@ -57,7 +68,6 @@ import FitsEvEIcon from '@components/icons/FitsEvEIcon.astro'
             cover='/images/fittings-tile-background.webp'
         >
             <FitsEvEIcon class="[ ml-[-6px] ]" slot="icon" />
-
             <Button size='sm' href={translatePath('/market/fitting_orders/')}>
                 {t('enter')}
             </Button>

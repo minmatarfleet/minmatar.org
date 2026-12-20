@@ -43,7 +43,7 @@ class ServiceAccountTest(SiteTestCase):
         self.assertFalse(has_service_account_permission(self.user))
 
     def test_staff_fallback_still_passes_and_is_logged_once(self):
-        for flag in ("is_staff", "is_superuser"):
+        for flag in ("is_superuser",):
             with self.subTest(flag=flag):
                 cache.clear()
                 user = User.objects.create(username=f"u-{flag}")

@@ -16,6 +16,7 @@ from eveuniverse.models import (
 )
 
 from app.test import TestCase as AppTestCase
+from app.testing import make_community_member
 from industry.helpers.lp_ledger import post_ledger_entry
 from industry.helpers.order_lp_stockpiles import (
     resolve_order_lp_stockpiles,
@@ -40,6 +41,7 @@ TLIB_CORP_ID = 1000182
 
 
 def _acknowledge_orders_onboarding(user):
+    make_community_member(user)
     program, _ = OnboardingProgram.objects.get_or_create(
         program_type=OnboardingProgramType.ORDERS,
         defaults={"version": uuid.uuid4()},

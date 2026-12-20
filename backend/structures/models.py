@@ -258,6 +258,20 @@ class EveStructureTimer(models.Model):
         blank=True,
         related_name="structure_timers",
     )
+    # Exactly what the pilot pasted (Selected Item window, Discord form),
+    # kept so a misread timer can be checked against its source.
+    selected_item_window = models.TextField(
+        blank=True, default="", db_default=""
+    )
+    # Set when a party outside the alliance sent it with a campaign timer
+    # token (campaigns timer API); the board shows who.
+    submitted_via = models.ForeignKey(
+        "campaigns.CampaignTimerToken",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="timers",
+    )
 
     def __str__(self):
         if self.structure:

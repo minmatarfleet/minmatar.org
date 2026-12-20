@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from app.links import site_url
-from discord.client import DiscordClient
+from discord.client import DiscordClient, mention_only_roles
 from discord.forum_threads import ForumThreadMirror, flagged_channel_row
 from eveonline.helpers.characters import user_primary_character
 from industry.helpers.lp_buyback_discord_buttons import (
@@ -22,7 +22,7 @@ from industry.helpers.lp_market_orders import (
     remaining_quantity,
 )
 from industry.models import IndustryLoyaltyPointMarketOrder
-from tribes.helpers.publishing import group_role_mention
+from tribes.helpers.publishing import group_role_id, group_role_mention
 from tribes.models import TribeGroup
 
 logger = logging.getLogger(__name__)
@@ -71,9 +71,8 @@ def _user_mention(user) -> str:
         return user.username
 
 
-def conversion_team_mentions() -> list[str]:
-    """Role pings for every tribe group that can claim buyback orders."""
-    groups = (
+def _conversion_team_groups():
+    return (
         TribeGroup.objects.filter(
             pilotfeature__code="industry.loyalty.manage",
             pilotfeature__is_active=True,
@@ -81,8 +80,18 @@ def conversion_team_mentions() -> list[str]:
         .select_related("group__discord_group")
         .order_by("pk")
     )
-    mentions = (group_role_mention(group) for group in groups)
+
+
+def conversion_team_mentions() -> list[str]:
+    """Role pings for every tribe group that can claim buyback orders."""
+    mentions = (group_role_mention(g) for g in _conversion_team_groups())
     return [mention for mention in mentions if mention]
+
+
+def conversion_team_role_ids() -> list[str]:
+    """The role ids behind ``conversion_team_mentions``."""
+    ids = (group_role_id(g) for g in _conversion_team_groups())
+    return [role_id for role_id in ids if role_id]
 
 
 def _display_name(user) -> str:
@@ -165,6 +174,14 @@ def order_thread_title(order: IndustryLoyaltyPointMarketOrder) -> str:
     return title
 
 
+def starter_mentions(order: IndustryLoyaltyPointMarketOrder) -> dict:
+    """Users ping; only the Conversion Team roles do, and only on Express."""
+    roles = (
+        conversion_team_role_ids() if order.tier == order.Tier.EXPRESS else []
+    )
+    return mention_only_roles(*roles)
+
+
 def order_starter_message(order: IndustryLoyaltyPointMarketOrder) -> str:
     side_label = "Sell" if order.side == order.Side.SELL else "Buy"
     mentions = [_user_mention(order.created_by)]
@@ -200,7 +217,9 @@ def order_starter_message(order: IndustryLoyaltyPointMarketOrder) -> str:
 
 def create_order_thread(order: IndustryLoyaltyPointMarketOrder) -> int | None:
     return MIRROR.create_thread(
-        order_thread_title(order), order_starter_message(order)
+        order_thread_title(order),
+        order_starter_message(order),
+        allowed_mentions=starter_mentions(order),
     )
 
 

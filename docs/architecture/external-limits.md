@@ -17,6 +17,7 @@ ESI enforces two limits independently (`backend/eveonline/esi_budget.py`):
 | --- | --- | --- |
 | `char-notification` | 15 | 7 |
 | `char-killmail` | 30 | 15 |
+| `char-social` (sending mail) | 600 | 300 |
 | `factional-warfare` | 150 | 75 |
 | `corp-project` | 600 | 300 |
 | `fleet` | 1,800 | 900 |
@@ -34,6 +35,7 @@ Rules:
 - **Stop a loop at the first rate-limited call.** django-esi keeps its own count of each operation's bucket (for example `corp-contract:<character_id>`) and refuses calls locally once it is empty. `EsiClient` turns that refusal into a 429 `EsiResponse` (`rate_limited()`, `retry_after`) and holds the bucket in `esi_budget` for django-esi's wait, so further calls on that bucket return 429 without calling ESI or logging. These local 429s carry `refused_locally`, and `esi_budget.note_response` skips them: nothing reached ESI, so they spend no tokens, count no error and do not replace the bucket's hold with the default `Retry-After`. A loop over contracts, characters or structures checks `rate_limited()` and leaves the rest for its next run, as the M-EXC contract ledger (`backend/buyback/helpers/contracts_ledger.py`) and market contract items (`backend/market/helpers/contract_items.py`) do. Before this, both kept calling one contract at a time against an empty bucket (#3396). A 420 stops the loop the same way. The contract ledger writes a contract's rows only when every line's `EveType` loaded: a contract with any rows counts as recorded and is never fetched again, so a partial write would lose the other lines. Such a contract is held for an hour (`UNRECORDED_RETRY_SECONDS`) before it is fetched again, so a type that never loads costs one corp-contract call and one type lookup an hour, not six.
 - **Don't fetch what cannot change.** A contract's items are fixed once it is issued: the M-EXC ledger fetches items only for contracts it has no rows for, and updates recorded rows from the contract header.
 - **A 403 or 404 repeated every run is a cost.** Stop asking for a character or structure that keeps failing (mark it, as `esi_suspended` does), don't retry it forever. `POST /universe/names/` answers 404 for a whole batch when one id is unknown: freight issuer names (`backend/freight/helpers/issuer_names.py`) split such a batch until the id is alone and store `""` for it.
+- **FC fleet mail** (`backend/fleets/helpers/fleet_mail.py`, `fleets.tasks.send_fleet_mail_batch`, [fc-mail.md](../fleets/fc-mail.md)) sends from the FC's own character with their own token, so the `char-social` bucket is theirs alone: one send per batch of 50 recipients, batches 10 seconds apart (6 a minute at most, 12 tokens a minute against 600 per 15 minutes), at most 3 mails per fleet, so a 250-pilot fleet is 5 batches about 50 seconds. A refusal costs 5 tokens and counts toward the app-wide error limit: a 420/429, a held bucket or a low app-wide error budget (`esi_budget.pause_remaining`, `can_spend`, waits 60 seconds) defers the batch without using an attempt, other failures retry 3 times at most, a CSPA refusal is split down to the one pilot (at most about 6 extra sends per charging pilot) and never retried.
 - **Campaign battle systems** (`campaigns.tasks.load_battle_systems`, `campaigns` queue): when a rebuilt battle names a solar system the map lacks, the task reads it from ESI through the client (system, then its constellation and region when new: at most 3 reads per system), checking `esi_budget.can_spend("universe")` (no bucket, error budget only). It runs only for missing systems, a handful ever; a system that keeps failing is queued again by the next 10-minute sweep, at most 6 calls an hour.
 
 ## Discord
@@ -43,6 +45,8 @@ Rules:
 - **DMs are paced cluster-wide**: a Redis token bucket at `NOTIFICATIONS_DISCORD_DM_RATE_PER_SECOND` (2 tokens a second by default), and a DM costs 2 (open the channel, then send), so about one DM a second. A fan-out spaces its sends with `paced_spacing` in `backend/notifications/rate_limit.py`. 500 DMs take about 12 minutes; say so in the design.
 - **Post once; don't edit in a loop.** Editing a message on every poll spends a per-channel limit and gets the bot throttled. Intel and capital pings post once and are never edited. Intel task posts (`backend/intel/tasks.py`) are edited when one of their tasks changes status. A first post is retried by the 15-minute lapse run only after a failure that created no message (429, 503, connection never made), while the batch has an open task.
 - **Application stall nudges** (`backend/applications/nudges.py`, [stall-nudges.md](../applications/stall-nudges.md)) read two endpoints per pending application thread each hour (about 15 threads, 30 reads) and post at most one message per thread per run, each step once per quiet stretch.
+- **Publishing #news posts** (#3654): one channel post per approved story, sent by `publish_due` through the outbox
+  at the story's time, never edited. With no #news channel set it isn't sent, and approvers are told once.
 - **Role changes are per member.** Syncing a role across 1,000 members is 1,000 calls; run it as a paced task, never in a request.
 
 ## zKillboard
@@ -64,6 +68,37 @@ Rules:
 ## Sentry API
 
 - **Operator-run only.** `manage.py cron_monitors` (`backend/app/management/commands/cron_monitors.py`) is the only caller: one list request per 100 monitors and one request per orphaned monitor it changes, by hand, with a 30-second timeout. Nothing calls the Sentry API from a request or a task. It needs `SENTRY_AUTH_TOKEN` ([celery-queues.md](celery-queues.md#cron-monitors)).
+
+## Media publishing (B2, YouTube, Instagram, TikTok)
+
+- **Backblaze B2**: the media worker reads a video once for the spec check, once for the frame sheet and once for the
+  YouTube upload; cost and API-call terms are in [the design](../media/member-uploads-design.md), section 11. Signed links last 10 minutes (an hour for
+  Instagram's fetch). Deletes are version-aware, so a deleted file is gone, not hidden.
+- **YouTube Data API**: since June 2026 uploads have their own bucket of 100 a day [verify]; the alliance makes a few
+  a week. Uploads go in 32 MB chunks, each run sending for at most 40 minutes, and resume from the saved session.
+  Videos over 15 minutes need the channel verified by phone. The rest of the Google project's 10,000 units a day is
+  shared with the creators app's hourly channel sync; publishing adds well under 100 units a post (a `videos.list` every
+  10 minutes while YouTube processes it, then one 50-unit update or delete).
+- **Instagram API** (Unified login, Graph API on `graph.facebook.com`): 50 or 100 posts a day per account (Meta's page
+  gives both [verify]; a carousel counts as one). Containers expire after 24 hours; the site treats them as expired at
+  23 and makes new ones. The business system user token has no refresh and usually no end date;
+  `refresh_instagram_token` checks it weekly (one call) and warns 14 days before any end date. A Reel (`media_type`
+  `REELS`, from a signed link to the file) is one post: Instagram fetches the video itself (at most 300 MB, 15 minutes,
+  1920 px wide, AAC audio), and the reconciler publishes the container once its `status_code` is `FINISHED`.
+- **TikTok Content Posting API** (draft uploads, scope `video.upload`, need TikTok's app review; direct posts, scope
+  `video.publish`, are private until TikTok's Direct Post audit, and the creator info query allows 20 calls a minute per
+  token, one per clip; a daily post cap (`spam_risk_too_many_posts`) waits like the draft cap): at most 5 unposted drafts per account in any 24 hours (`spam_risk_too_many_pending_share`; the
+  upload waits and the reconciler tries again), 6 upload starts and 30 status checks a minute per token. Chunks are 5
+  to 64 MB (the last up to 128 MB) and the upload address lasts an hour; the site sends 20 MB chunks of a clip of at
+  most 500 MB in one run, and checks status once per clip every 10 minutes. Access tokens last hours and refresh
+  tokens about a year (TikTok's page gives 2 hours and 180 days in prose and 24 hours and 365 days in its examples
+  [verify]); the site reads both from each answer. A refresh issues a new refresh token and ends the old one, so it
+  runs under a row lock. Scheduled clips start uploading at their slot, so several on one slot can meet the 5-drafts
+  limit; they wait and the reconciler retries.
+- **Scheduled posts** (`publish_due`, every 5 minutes): a few small indexed queries a run and one row lock per post
+  that is due. A video with a slot uploads at approval and goes public at its time with one 50-unit update.
+- **Host bandwidth and disk**: a 5 GB video is streamed in ranges (never written whole to disk), so the media worker's
+  memory stays flat; the host's upload speed sets how long a big upload takes.
 
 ## Our infrastructure
 

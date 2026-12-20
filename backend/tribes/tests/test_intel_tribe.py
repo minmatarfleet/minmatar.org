@@ -32,9 +32,9 @@ class IntelTribeTests(TestCase):
 
     def test_intel_tribe_seeded(self):
         group = TribeGroup.objects.get(code="intel.scouts")
-        self.assertEqual(group.name, "Scouts")
-        self.assertEqual(group.tribe.slug, "intel")
-        self.assertEqual(group.tribe.name, "Intel")
+        # Migration 0062 folds Intel's Scouts into Support as Recon.
+        self.assertEqual(group.name, "Recon")
+        self.assertEqual(group.tribe.slug, "support")
         self.assertIs(group.intel_task_alerts, False)
 
     def test_toggle_only_for_intel_group(self):
@@ -61,6 +61,8 @@ class IntelTribeTests(TestCase):
 class IntelTribeSeedTests(TestCase):
     def test_seed_adopts_an_existing_tribe_and_group_by_name(self):
         Tribe.objects.filter(slug="intel").delete()
+        # Migration 0062 moved the seeded group into Support.
+        TribeGroup.objects.filter(code="intel.scouts").delete()
         tribe = Tribe.objects.create(name="intel", slug="intelligence")
         group = TribeGroup.objects.create(
             tribe=tribe, name="scouts", code="intelligence.scouts"

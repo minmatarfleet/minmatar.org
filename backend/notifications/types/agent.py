@@ -2,7 +2,7 @@
 
 The agent writes the message; these types only frame it, so the delivery,
 pacing, retries and preferences are the notification framework's. A pilot
-can turn either off in their notification settings.
+can turn any of them off in their notification settings.
 """
 
 from __future__ import annotations
@@ -11,7 +11,9 @@ from notifications.models import NotificationChannel
 from notifications.registry import NotificationType, register
 
 DIRECT_MESSAGE_KEY = "agent.direct_message"
+SIGN_IN_KEY = "agent.sign_in"
 RECRUITMENT_LEAD_KEY = "recruitment.lead"
+PERMISSION_REQUEST_KEY = "agent.permission_request"
 
 
 def render_agent_message(ctx: dict) -> dict:
@@ -56,5 +58,54 @@ RECRUITMENT_LEAD = register(
         defaults={NotificationChannel.DISCORD: True},
         render=render_agent_message,
         ask_helpful=True,
+    )
+)
+
+PERMISSION_REQUEST = register(
+    NotificationType(
+        key=PERMISSION_REQUEST_KEY,
+        feature="agent",
+        label="Questions from the alliance assistant",
+        description=(
+            "A yes or no question an officer asks you through the alliance's "
+            "AI assistant, such as whether we may share something you made."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_agent_message,
+        ask_yes_no=True,
+    )
+)
+
+
+def render_sign_in(ctx: dict) -> dict:
+    client = ctx.get("client") or "An AI assistant"
+    kind = "with admin tools " if ctx.get("admin") else ""
+    message = (
+        f"{client} was connected to your Minmatar Fleet account {kind}"
+        f"from {ctx.get('ip') or 'an unknown address'} at "
+        f"{ctx.get('when') or 'just now'}.\n"
+        "Not you? Ask the Technology Team to revoke it straight away."
+    )
+    return {
+        "title": "AI assistant connected",
+        "body": message,
+        "url": "",
+        "discord_message": message,
+    }
+
+
+SIGN_IN = register(
+    NotificationType(
+        key=SIGN_IN_KEY,
+        feature="agent",
+        label="An AI assistant was connected to my account",
+        description=(
+            "Sent every time an AI assistant signs in as you, so a sign-in "
+            "you didn't start is seen at once."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_sign_in,
     )
 )

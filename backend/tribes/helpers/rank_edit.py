@@ -23,6 +23,8 @@ from django.utils.text import slugify
 from audit.helpers import record_audit
 from discord.outbox import on_commit_enqueue
 from eveonline.helpers.characters.identity import primary_characters_for_users
+from tribes.helpers.config import refuse_locked
+from tribes.helpers.config_log import log_change
 from tribes.helpers.structure import (
     StructureError,
     can_manage_structure,
@@ -80,8 +82,11 @@ def _sort_order(value: int) -> int:
 
 def _audit(by, rank: TribeGroupRank, verb: str) -> None:
     group = rank.tribe_group
-    record_audit(
-        by, f"{verb} rank {rank.name} of {group.tribe.name} / {group.name}"
+    log_change(
+        by,
+        "rank",
+        f"{verb} rank {rank.name} of {group.tribe.name} / {group.name}",
+        group=group,
     )
 
 
@@ -182,6 +187,7 @@ def update_rank(
     discord_role: bool | None = None,
     role_name: str | None = None,
 ) -> TribeGroupRank:
+    refuse_locked(by, rank, "rank")
     if discord_role is not None and discord_role != (
         rank.group_id is not None
     ):
@@ -210,6 +216,7 @@ def remove_rank(by, rank: TribeGroupRank) -> None:
     """Remove the rank; its holders keep their membership without a rank and
     lose its Discord role. A rank with a Discord role is the People Team's
     to remove, as taking the role away is."""
+    refuse_locked(by, rank, "rank")
     if rank.group_id is not None:
         _require_structure(
             by, "Only the People Team can remove a rank with a Discord role."

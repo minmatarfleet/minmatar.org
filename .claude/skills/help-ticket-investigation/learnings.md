@@ -25,6 +25,27 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-17 — Closing rule: close when truly solved, never early
+
+**Category:** pulse.technology (one ticket closed on the maintainer's word)
+**Verdict:** closed
+**Discord:** closing notice only
+
+**Symptom vs cause:** A tribe-access ticket had its explanation and auto-close notice, then a maintainer posted a message with no text (a reply to a message the bot can't see). The loop treated it as a new post and left the ticket open for a day waiting on a decision. The maintainer confirmed it should close and asked for a clear rule.
+**Durable rule:** close when all four "truly solved" checks hold (delivered, nothing pending on a person, the opener is done, not flagged); an empty message from a maintainer doesn't reset the clock. The auto-close notice promises 24 hours, so close at 24, not earlier.
+**Skill update:** added "Closing: only when truly solved" under Discord reply.
+
+## 2026-12-17 — Hourly triage: corp Reddit posts not seen; SRP refused on a coalition-run fleet
+
+**Category:** pulse.technology (three tickets; one follow-up had no text and got no reply)
+**Verdict:** clarify (Reddit, pending the opener's answers); needs-decision (SRP)
+**Discord:** facts and questions in the Reddit thread; issue link in the SRP thread; both with the auto-close notice
+**PR:** skill-only
+**Symptom vs cause:** (1) A corp said its Reddit recruitment posts were being removed. The alliance account's posts for that corp stopped appearing in the subreddit in mid-November while other corps' December posts were up; whether its slots posted, reminded the CEO or never came up needs the `RedditPost` rows. (2) A maintainer added that the refused late joiner's fleet was run by a coalition FC. Fleet members are read with the boss's ESI token, so a boss the site has no token for freezes the member list and refuses every later joiner (#3599).
+**Durable rule:** Read Reddit itself (reddit MCP) before the site's rotation records, and check whether the corp's title and text have changed recently: unchanged posts are the maintainer's leading suspect for removals. For not-in-fleet SRP refusals, ask who held fleet boss.
+**Gap:** no `production_readonly` alias again (no pipenv or read-only credentials in the scheduled environment), so no ticket bodies, Reddit slot rows or fleet rows were read.
+**Skill update:** added the Reddit-posts-not-seen row; extended the SRP not-in-fleet row with the boss-token case.
+
 ## 2026-12-16 — Morning triage: tribe access after a corp move; SRP refused for a late joiner
 
 **Category:** pulse.technology (two tickets; the maintainer's note-to-self ticket skipped)
@@ -678,7 +699,7 @@ do not duplicate it — one clarifying clause at most.
 **Discord:** fix + PR URL
 **PR:** fix+skill
 **Symptom vs cause:** A group roster listed primary characters to every alliance member. Decision: a per-group flag. Members and managers see names; everyone else sees a count of blurred placeholders.
-**Durable rule:** `TribeGroup.roster_hidden`. Do not return names in the roster or showcase for viewers who fail `user_can_view_group_roster`. (Changed Dec 2026 by the alliance leader's decision: the group's chiefs are always named, so pilots know who to ask.)
+**Durable rule:** `TribeGroup.roster_hidden`. Do not return names in the roster or showcase for viewers who fail `user_can_view_group_roster`. (Changed Dec 2026 by the alliance leader's decisions: the group's chiefs are named to signed-in pilots who can see alliance rosters and to the group's own members and managers, not to logged-out visitors; an interim stand-in stays public.)
 **Skill update:** rewrote the hide-roster row.
 
 ## 2026-09-30 — Open technology threads (batch)

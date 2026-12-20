@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { eve_clock, eve_day, eve_day_short } from '@helpers/date'
+import { eve_clock, eve_day, eve_day_short, month_year } from '@helpers/date'
 import { eve_clock as schedule_eve_clock, eve_day as schedule_eve_day } from '@helpers/fetching/fleet_schedule'
 
 // EVE time is UTC: run in a zone where local time is a different day.
@@ -39,6 +39,27 @@ describe('EVE-time helpers', () => {
         expect(eve_clock('2026-10-17T23:30:00Z')).toBe('23:30')
         expect(eve_day('2026-10-17T23:30:00Z')).toBe('2026-10-17')
         expect(eve_clock(new Date(Date.UTC(2026, 0, 1, 0, 5)))).toBe('00:05')
+    })
+
+    it('month_year reads the month in UTC, not local time', () => {
+        // 23:30 UTC on 31 Mar is already 1 Apr in Kiritimati.
+        expect(month_year('2026-03-31T23:30:00Z', 'en')).toBe('Mar 2026')
+        expect(month_year('2025-12-31T23:59:00Z', 'en')).toBe('Dec 2025')
+        expect(month_year('2026-03-31T23:30:00Z', 'es')).toBe(
+            new Date('2026-03-31T23:30:00Z').toLocaleDateString('es', { month: 'short', year: 'numeric', timeZone: 'UTC' }),
+        )
+    })
+
+    it('month_year: first instant of a month, date-only input, no date, other locales', () => {
+        expect(month_year('2026-04-01T00:00:00Z', 'en')).toBe('Apr 2026')
+        expect(month_year('2026-03-01', 'en')).toBe('Mar 2026')
+        expect(month_year('2026-01-31T23:59:59Z')).toBe('Jan 2026')
+        expect(month_year(null)).toBe('')
+        expect(month_year(undefined)).toBe('')
+        expect(month_year('not a date')).toBe('')
+        expect(month_year('2026-03-31T23:30:00Z', 'de')).toBe('März 2026')
+        expect(month_year('2026-03-31T23:30:00Z', 'fr')).toBe('mars 2026')
+        expect(month_year('2026-03-31T23:30:00Z', 'zh')).toBe('2026年3月')
     })
 
     it('fleet_schedule keeps exporting the same functions', () => {

@@ -238,6 +238,24 @@ class ReadTests(McpTestCase):
         self.assertTrue(result["isError"])
         self.assertIn("blocked", result["content"][0]["text"])
 
+    def test_blocked_category_hides_its_active_threads(self):
+        listing = {"threads": [CHANNELS[THREAD]]}
+        base = self.get.side_effect
+
+        def get(path, params=None):
+            if path.endswith("/threads/active"):
+                return listing
+            return base(path, params)
+
+        self.get.side_effect = get
+        shown = self.call("list_active_threads", guild_id=GUILD)
+        self.assertEqual(len(shown["structuredContent"]["threads"]), 1)
+        AgentDiscordReadBlock.objects.create(
+            guild_id=GUILD, channel_id=CATEGORY
+        )
+        hidden = self.call("list_active_threads", guild_id=GUILD)
+        self.assertEqual(hidden["structuredContent"]["threads"], [])
+
     def test_list_channels_queries_targets_once(self):
         AgentDiscordPostTarget.objects.create(
             guild_id=GUILD, channel_id=CHANNEL
@@ -325,6 +343,76 @@ class WriteTests(McpTestCase):
             "send_message", channel_id=THREAD, content="x" * 2001
         )
         self.assertTrue(result["isError"])
+
+
+class EmbedTests(McpTestCase):
+    def setUp(self):
+        super().setUp()
+        AgentDiscordPostTarget.objects.create(guild_id=GUILD)
+
+    def send(self, embeds, content=""):
+        return self.call(
+            "send_message", channel_id=THREAD, content=content, embeds=embeds
+        )
+
+    def test_embed_only_message(self):
+        result = self.send(
+            [
+                {
+                    "title": "Now on Instagram",
+                    "description": "Parv's dreads, our first post.",
+                    "url": "https://www.instagram.com/minmatarfleet/",
+                    "color": 11745850,
+                    "timestamp": "2026-12-18T04:00:00Z",
+                    "author": {"name": "Minmatar Fleet"},
+                    "footer": {"text": "my.minmatar.org"},
+                    "image": "https://example.com/shot.jpg",
+                    "fields": [{"name": "Where", "value": "Amamake"}],
+                }
+            ]
+        )
+        self.assertFalse(result["isError"], result)
+        embed = self.post.call_args.args[1]["embeds"][0]
+        self.assertEqual(
+            embed["image"], {"url": "https://example.com/shot.jpg"}
+        )
+        self.assertEqual(
+            embed["fields"],
+            [{"name": "Where", "value": "Amamake", "inline": False}],
+        )
+        self.assertEqual(embed["footer"], {"text": "my.minmatar.org"})
+
+    def test_text_and_embed_together(self):
+        self.assertFalse(self.send([{"title": "T"}], content="Hi")["isError"])
+        payload = self.post.call_args.args[1]
+        self.assertEqual(payload["content"], "Hi")
+        self.assertEqual(payload["embeds"], [{"title": "T"}])
+
+    def test_needs_content_or_an_embed(self):
+        self.assertTrue(self.send([])["isError"])
+        self.post.assert_not_called()
+
+    def test_refuses_bad_embeds(self):
+        for bad in (
+            [{}],
+            [{"title": "x" * 257}],
+            [{"title": "T", "url": "javascript:alert(1)"}],
+            [{"title": "T", "color": 0x1000000}],
+            [{"title": "T", "timestamp": "yesterday"}],
+            [{"title": "T", "footer": {"icon_url": "https://x"}}],
+            [{"title": "T", "fields": [{"name": "n"}]}],
+            [
+                {
+                    "title": "T",
+                    "fields": [{"name": "n", "value": "v", "inline": "false"}],
+                }
+            ],
+            [{"title": "T"}] * 11,
+            [{"description": "x" * 4000}, {"description": "x" * 2001}],
+        ):
+            with self.subTest(bad=str(bad)[:60]):
+                self.assertTrue(self.send(bad)["isError"])
+        self.post.assert_not_called()
 
 
 @override_settings(DISCORD_HELP_CHANNEL_ID=int(CHANNEL))

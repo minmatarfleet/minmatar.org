@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-import { get_discord_oauth_login_action, get_discord_oauth_redirect_url } from '@helpers/env'
+import { get_discord_oauth_start_url } from '@helpers/env'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -17,8 +17,7 @@ const remember_acceptance = `try{localStorage.setItem(${JSON.stringify(DISCORD_L
 // Both actions leave the page, so the events go out by beacon.
 const capture_continued = `window.capture_event&&window.capture_event('login_continued',{},{transport:'sendBeacon'})`
 const capture_cancelled = `window.capture_event&&window.capture_event('login_cancelled',{},{transport:'sendBeacon'})`
-const login_action = get_discord_oauth_login_action()
-const login_redirect = get_discord_oauth_redirect_url()
+const login_action = get_discord_oauth_start_url()
 const home_url = translatePath('/')
 ---
 
@@ -28,7 +27,6 @@ const home_url = translatePath('/')
     action={login_action}
     onsubmit={`${remember_acceptance};${capture_continued}`}
 >
-    <input type="hidden" name="redirect_url" value={login_redirect} />
     <Wrapper
         class="[ light-transparency card border ]"
         centered={true}

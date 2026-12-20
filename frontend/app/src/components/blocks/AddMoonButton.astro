@@ -2,13 +2,15 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components';
+import type { ButtonColors, ButtonSizes, ButtonVariants } from '@dtypes/layout_components';
 
 interface Props {
     size?:      ButtonSizes;
     iconed?:    boolean;
     color?:     ButtonColors;
     hidden?:    boolean;
+    /** Wins over `color`, as on Button. */
+    variant?:   ButtonVariants;
 }
 
 const {
@@ -16,6 +18,7 @@ const {
     iconed = true,
     color = 'green',
     hidden = false,
+    variant,
 } = Astro.props
 
 const ADD_MOON_RESULT_PARTIAL_URL = translatePath('/partials/add_moon_result_component/')
@@ -34,6 +37,7 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
     id="add-moon-button"
     size={size}
     color={color}
+    variant={variant}
     hidden={hidden}
 >
     {iconed && <AddIcon slot="icon" />}    

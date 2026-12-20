@@ -13,6 +13,8 @@ from django.core.paginator import Paginator
 from app.errors import ErrorResponse
 from authentication import AuthBearer, AuthLenient
 from campaigns.helpers import resolve_attachable_campaign
+from campaigns.models import CampaignStatus
+from campaigns.services import disclosure
 
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
@@ -39,6 +41,21 @@ def _tribe_group_ids(post: EvePost) -> List[int]:
     return [group.id for group in post.tribe_groups.all()]
 
 
+def _pin_denied(
+    user, tribe_group_ids: List[int] | None, pinned: set[int]
+) -> tuple | None:
+    """A post goes on a group's page only from someone who may post as that
+    group (or when it is already there)."""
+    if not tribe_group_ids:
+        return None
+    for group in TribeGroup.objects.filter(
+        id__in=tribe_group_ids, is_active=True
+    ).select_related("tribe"):
+        if group.id not in pinned and not can_publish(user, group, KIND_POST):
+            return 403, {"detail": f"You can't post to {group.name}."}
+    return None
+
+
 def _set_tribe_groups(
     post: EvePost, tribe_group_ids: List[int] | None
 ) -> None:
@@ -58,18 +75,47 @@ def _host_fields(post: EvePost) -> dict:
     }
 
 
+def _managed_group_ids(user) -> frozenset[int]:
+    """Groups whose posts this user may edit as a manager."""
+    return frozenset(
+        group.pk
+        for group in TribeGroup.objects.filter(
+            pk__in=visible_group_ids(user)
+        ).select_related("tribe")
+        if user_can_manage_group(user, group)
+    )
+
+
 def _visible_posts_q(user) -> Q:
-    """Members-only group posts only for the group, its managers and the
-    author (docs/tribes/tribe-publishing.md)."""
+    """Published posts for everyone; a draft or trashed post only for its
+    author and its group's managers. Members-only group posts only for the
+    group, its managers and the author (docs/tribes/tribe-publishing.md)."""
+    published = Q(state="published")
     q = Q(members_only=False)
     if not getattr(user, "is_authenticated", False) or not user.pk:
-        return q
+        return q & published
     if user.is_superuser:
         return Q()
     group_ids = visible_group_ids(user)
     if group_ids:
         q |= Q(host_group_id__in=group_ids)
-    return q | Q(user_id=user.pk)
+    visible = (q & published) | Q(user_id=user.pk)
+    managed = _managed_group_ids(user) if group_ids else frozenset()
+    if managed:
+        visible |= Q(host_group_id__in=managed)
+    return visible
+
+
+def _may_see_unpublished(user, post: EvePost) -> bool:
+    """A draft or trashed post: its author, a superuser, or a manager of the
+    group it is posted as."""
+    if not getattr(user, "is_authenticated", False) or not user.pk:
+        return False
+    if user.is_superuser or post.user_id == user.pk:
+        return True
+    return bool(post.host_group_id) and user_can_manage_group(
+        user, post.host_group
+    )
 
 
 def _resolve_post_host(user, host_group_id: int):
@@ -93,15 +139,34 @@ def _may_edit_group_post(user, post: EvePost) -> bool:
     return user_can_manage_group(user, post.host_group)
 
 
-def _campaign_fields(post: EvePost) -> dict:
+def _shows_campaign(user, campaign) -> bool:
+    """The campaign's slug is for those who may open it: not an undisclosed
+    campaign's to anyone outside it, not a draft's to anyone but staff and
+    its coordinators."""
+    viewer = user if getattr(user, "is_authenticated", False) else None
+    if not disclosure.sees_details(viewer, campaign):
+        return False
+    if campaign.status != CampaignStatus.DRAFT:
+        return True
+    return viewer is not None and (
+        viewer.is_staff
+        or viewer.is_superuser
+        or campaign.pk in disclosure.coordinated_ids(viewer)
+    )
+
+
+def _campaign_fields(post: EvePost, user=None) -> dict:
+    campaign = post.campaign if post.campaign_id else None
+    if campaign is not None and not _shows_campaign(user, campaign):
+        campaign = None
     return {
-        "campaign_id": post.campaign_id,
-        "campaign_slug": post.campaign.slug if post.campaign_id else None,
+        "campaign_id": campaign.pk if campaign else None,
+        "campaign_slug": campaign.slug if campaign else None,
     }
 
 
-def _assign_campaign(post: EvePost, campaign_id: int | None):
-    resolved = resolve_attachable_campaign(campaign_id)
+def _assign_campaign(post: EvePost, campaign_id: int | None, user):
+    resolved = resolve_attachable_campaign(campaign_id, user)
     if isinstance(resolved, tuple):
         return resolved
     post.campaign = resolved
@@ -373,6 +438,10 @@ def get_post(request, post_id: int):
     )
     if post is None:
         return 404, {"detail": "Post not found"}
+    if post.state != "published" and not _may_see_unpublished(
+        request.user, post
+    ):
+        return 404, {"detail": "Post not found"}
     if not post_visible_to(request.user, post):
         return restricted(host_group_ref(post.host_group))
 
@@ -391,7 +460,7 @@ def get_post(request, post_id: int):
         author_character_name=author_character_name,
         tag_ids=[tag.id for tag in post.tags.all()],
         tribe_group_ids=_tribe_group_ids(post),
-        **_campaign_fields(post),
+        **_campaign_fields(post, request.user),
         **_host_fields(post),
     )
 
@@ -411,10 +480,14 @@ def create_post(request, payload: CreateEvePostRequest):
     elif not can_use_feature(request.user, "posts.create"):
         return 403, {"detail": "You do not have permission to create a post."}
 
+    denied = _pin_denied(request.user, payload.tribe_group_ids, set())
+    if denied:
+        return denied
+
     if EvePost.objects.filter(title=payload.title).exists():
         return 400, {"detail": "A post with this title already exists."}
 
-    campaign = resolve_attachable_campaign(payload.campaign_id)
+    campaign = resolve_attachable_campaign(payload.campaign_id, request.user)
     if isinstance(campaign, tuple):
         return campaign
 
@@ -451,7 +524,7 @@ def create_post(request, payload: CreateEvePostRequest):
         author_character_name=author_character_name,
         tag_ids=[tag.id for tag in post.tags.all()],
         tribe_group_ids=_tribe_group_ids(post),
-        **_campaign_fields(post),
+        **_campaign_fields(post, request.user),
         **_host_fields(post),
     )
 
@@ -475,6 +548,12 @@ def update_post(request, post_id: int, payload: UpdateEvePostRequest):
     error = _update_denied(request.user, post) or _apply_post_host(
         request.user, post, payload
     )
+    if not error and payload.tribe_group_ids is not None:
+        error = _pin_denied(
+            request.user,
+            payload.tribe_group_ids,
+            set(post.tribe_groups.values_list("id", flat=True)),
+        )
     if error:
         return error
 
@@ -498,7 +577,7 @@ def update_post(request, post_id: int, payload: UpdateEvePostRequest):
         _set_tribe_groups(post, payload.tribe_group_ids)
 
     if "campaign_id" in payload.model_fields_set:
-        error = _assign_campaign(post, payload.campaign_id)
+        error = _assign_campaign(post, payload.campaign_id, request.user)
         if error:
             return error
 
@@ -520,7 +599,7 @@ def update_post(request, post_id: int, payload: UpdateEvePostRequest):
         author_character_name=author_character_name,
         tag_ids=[tag.id for tag in post.tags.all()],
         tribe_group_ids=_tribe_group_ids(post),
-        **_campaign_fields(post),
+        **_campaign_fields(post, request.user),
         **_host_fields(post),
     )
 

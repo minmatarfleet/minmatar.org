@@ -9,13 +9,27 @@ from groups.helpers.feature_access import can_use_feature, require_feature
 if can_use_feature(request.user, "fleets.view", fleet=fleet):
     ...
 
-# Ninja endpoint gate: returns (403, {"detail": "feature_denied", "feature": code}) or None
+# Ninja endpoint gate: returns None, or
+# (403, {"detail": "feature_denied", "feature": code, "reason": why})
 denied = require_feature(request.user, "tribes.apply", tribe_group=tribe_group)
 if denied:
     return denied
 ```
 
-Endpoints should use these helpers rather than `user.has_perm(...)`. To add a capability, register it and gate with `require_feature` (see [Gating a new endpoint](#gating-a-new-endpoint)).
+Endpoints should use these helpers rather than `user.has_perm(...)`.
+
+### Telling the pilot why
+
+Every `feature_denied` 403 carries a `reason` from `feature_denial_reason(user, code)`, so a pilot learns why the site refused them instead of seeing a bare error:
+
+| `reason` | When |
+|---|---|
+| `account_inactive` | The account is deactivated |
+| `on_leave`, `alumni` | The feature is paused for the pilot's community status (`deny_community_statuses`) |
+| `affiliation` | An affiliation-scoped feature the pilot's affiliation doesn't include |
+| `not_eligible` | Anything else: a tribe group, a chief seat, a permission, a fleet's audience |
+
+`ErrorResponse` (`app/errors.py`) has optional `feature` and `reason` fields, so endpoints that declare `403: ErrorResponse` keep them. A hand-built denial uses `feature_denied_body(user, code)` rather than writing the dict itself. On the site, the shared API client (`helpers/api.minmatar.org/client.ts`) turns the body into a sentence from `helpers/feature_denied.ts` (`feature_denied.*` in `ui.ts`); a body without a reason gets the `not_eligible` message. To add a capability, register it and gate with `require_feature` (see [Gating a new endpoint](#gating-a-new-endpoint)).
 
 ## Request lifecycle
 
@@ -89,6 +103,10 @@ Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant
 
 Pass the resource whenever you have it.
 
+### Member-only reads
+
+An endpoint that returns the community's own economy, roster or planning data (blueprints, planetary colonies, fitting buy orders, delivery locations, survey and training pages, the campaign entity search) is for community members, not for any Discord login. Gate it with `community_denied(request.user)` from `groups/helpers/feature_access.py`: it answers 403 unless the pilot holds `fleets.view` (an Alliance, Militia or Associate affiliation). Pass `include_away=True` where a pilot who is on leave or an alumnus keeps the page (surveys, training roles). Do not add a new page-level feature for it. Public marketing and landing data stays public. In tests, `app.testing.make_community_member(user)` gives a user that affiliation.
+
 ### Evaluator details
 
 Implementation: `backend/groups/helpers/feature_access.py`.
@@ -102,7 +120,7 @@ Implementation: `backend/groups/helpers/feature_access.py`.
 
 Each feature carries `deny_community_statuses` (default: `["on_leave", "alumni"]`). A matching `UserCommunityStatus` fails scope evaluation; the legacy permission fallback may still grant access. `tech.ops` uses an empty deny list so tech staff keep access while on leave.
 
-**Alumni** are former members who aren't coming back. Their corp's CEO (or a superuser) makes them alumni from the corp Members tab with a required write-up (what they did for the alliance, up to 1000 characters). The write-up is kept as the status history reason and sent to the pilot as a Discord DM (`alliance/helpers/status_change.py`). Like On Leave, alumni hold only the `Alumni` auth group (and its Discord role), not their affiliation group. Unlike On Leave:
+**Alumni** are former members who aren't coming back. Their corp's CEO (or a superuser) makes them alumni from the corp Members tab with a required write-up (what they did for the alliance, up to 1000 characters). The write-up is kept as the status history reason and sent to the pilot as a Discord DM (`alliance/helpers/status_change.py`). Promote, Put on leave and Take off leave from the Members tab also DM the pilot a short notice (`community.status_changed`, `alliance/helpers/status_notice.py`); the admin CSV upload and automatic affiliation changes do not. Like On Leave, alumni hold only the `Alumni` auth group (and its Discord role), not their affiliation group. Unlike On Leave:
 
 - the status survives leaving the alliance (`reconcile_community_status_for_affiliation` leaves it alone);
 - alumni are left out of the alliance health roster, so out of every health count and the trial/leave hygiene lists, and out of the corp page's community and fleet facts;
@@ -149,6 +167,10 @@ When affiliation changes, signals re-evaluate `tribes.apply` **per membership** 
 3. Wire affiliations / tribe groups / auth groups in Django admin → **Groups → Pilot features**.
 4. In the endpoint, call `require_feature(request.user, "app.action", **context)` and return the result if truthy.
 5. Add tests in `backend/groups/tests/test_feature_access.py` and/or the app's endpoint tests.
+
+### Endpoints for outside parties
+
+A few endpoints serve tools of parties that are not pilots, so they have no `request.user` and check no pilot feature. They take a scoped token instead: the campaign timer API (`POST /api/campaigns/{slug}/timers`, `TimerTokenAuth`) accepts only a live `CampaignTimerToken` for that campaign, and `GET /api/campaigns/{slug}/timers` takes the same token (tried before the pilot login) to read the whole board, which a campaign manager mints and revokes in Settings (`docs/campaigns/timer-api.md`). Minting, listing and revoking are pilot-feature checks as usual (`_can_manage`).
 
 ## Admin panel
 

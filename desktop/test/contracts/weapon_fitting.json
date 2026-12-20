@@ -1,0 +1,53 @@
+{
+  "charges": [
+    {
+      "damage_types": [
+        "em",
+        "thermal"
+      ],
+      "falloff_km": 12.5,
+      "name": "Conflagration L",
+      "optimal_km": 23.6,
+      "type_id": 12816
+    },
+    {
+      "damage_types": [
+        "em",
+        "thermal"
+      ],
+      "falloff_km": 12.5,
+      "name": "Scorch L",
+      "optimal_km": 66.2,
+      "type_id": 12820
+    },
+    {
+      "damage_types": [
+        "em",
+        "thermal"
+      ],
+      "falloff_km": 12.5,
+      "name": "Imperial Navy Multifrequency L",
+      "optimal_km": 23.6,
+      "type_id": 23105
+    },
+    {
+      "damage_types": [
+        "em",
+        "thermal"
+      ],
+      "falloff_km": 12.5,
+      "name": "Imperial Navy Standard L",
+      "optimal_km": 47.2,
+      "type_id": 23113
+    }
+  ],
+  "count": 8,
+  "cycle_s": 5.07,
+  "key": "f:404",
+  "name": "Mega Pulse Laser II",
+  "reload_s": 0.0,
+  "role": "",
+  "ship_name": "Apocalypse Navy Issue",
+  "ship_type_id": 17726,
+  "type_id": 3057
+}

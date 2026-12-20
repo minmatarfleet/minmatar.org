@@ -20,7 +20,9 @@ describe('elevated_scopes_for_token_type', () => {
     it('returns Market scopes beyond Basic', () => {
         const scopes = elevated_scopes_for_token_type('Market')
         expect(scopes).toContain('esi-markets.structure_markets.v1')
-        expect(scopes).toContain('esi-contracts.read_character_contracts.v1')
+        expect(scopes).toContain('esi-contracts.read_corporation_contracts.v1')
+        // The pilot's own contracts and orders are Basic.
+        expect(scopes).not.toContain('esi-contracts.read_character_contracts.v1')
         expect(scopes).not.toContain('esi-corporations.read_corporation_membership.v1')
         expect(scopes).not.toContain('esi-assets.read_assets.v1')
     })
@@ -29,8 +31,17 @@ describe('elevated_scopes_for_token_type', () => {
         const scopes = elevated_scopes_for_token_type('FactionWarfare')
         expect(scopes).toEqual([
             'esi-characters.read_fw_stats.v1',
+            'esi-characters.read_loyalty.v1',
             'esi-characters.read_notifications.v1',
         ])
         expect(elevated_scopes_for_token_type('Campaign')).toEqual(scopes)
+    })
+
+    it('returns Fleet Commander fittings and contacts beyond Basic', () => {
+        expect(elevated_scopes_for_token_type('FleetCommander')).toEqual([
+            'esi-fittings.write_fittings.v1',
+            'esi-characters.read_contacts.v1',
+            'esi-characters.write_contacts.v1',
+        ])
     })
 })

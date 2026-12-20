@@ -51,6 +51,9 @@ confidence=
 # no Warning level messages displayed, use"--disable=all --enable=classes
 # --disable=W"
 disable=abstract-method,
+        # Python 3.12 tokenizes f-strings itself (PEP 701), which makes this
+        # check flag quotes nested inside f-strings. black sets quote style.
+        inconsistent-quotes,
         apply-builtin,
         arguments-differ,
         attribute-defined-outside-init,

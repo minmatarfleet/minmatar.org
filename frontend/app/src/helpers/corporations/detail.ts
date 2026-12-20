@@ -1,5 +1,6 @@
 import type { CorporationActivityFocus, CorporationMemberDetails, TimezoneTag } from '@dtypes/api.minmatar.org'
 import { TIMEZONE_FILTERS, timezone_matches, timezone_rank } from '@helpers/timezones'
+import { csv_cell } from '@helpers/csv'
 
 // Keep in step with corporation_slug in backend/eveonline/helpers/corporations/slugs.py.
 export function corporation_slug(name: string | null | undefined): string {
@@ -687,11 +688,6 @@ const ATTENTION_CSV_LABELS: Record<string, string> = {
     no_account: 'No site account',
     token_missing: 'No ESI token',
     trial_ready: 'Trial bar met',
-}
-
-function csv_cell(value: string | number | null | undefined): string {
-    const text = value == null ? '' : String(value)
-    return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 // Mining and buyback columns for the Mining and Both views (#3266); empty

@@ -56,3 +56,20 @@ export function query_error_html(t: (key: TranslationKey) => string | undefined,
     const message = t(dynamic_key(code))
     return typeof message === 'string' && message !== '' ? message : null
 }
+
+/**
+ * The sentence shown after a failed sign-in (`/auth/login?error=CODE&id=ID`). Only a translated message or a
+ * plain upper-case code is printed, and the id only when it is a plain token: the link is written by whoever
+ * sent it, so nothing else from it is shown.
+ */
+export function sign_in_error_message(
+    t: (key: TranslationKey) => string | undefined,
+    error: string,
+    id: string | null,
+): string {
+    const plain_code = /^[A-Z0-9_]{1,40}$/.test(error) ? error : null
+    const message = query_error_html(t, error) ?? plain_code ?? t('exchange_token_failed')
+    const error_id = id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '---'
+    // Messages that end in a full stop already have one before the hint.
+    return `${String(message).replace(/\.$/, '')}. ${String(t('code_hint')).replace('CODE', error_id)}`
+}

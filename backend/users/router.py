@@ -13,7 +13,7 @@ from ratelimit import RateLimitException
 
 from app.dev_switches import fake_login_user_id
 from app.errors import ErrorResponse, create_error_id
-from authentication import AuthBearer
+from authentication import AuthBearer, AuthLenient
 from discord.client import DiscordClient, DiscordError, discord_authorize_url
 from discord.exceptions import DiscordRoleAssignmentError
 
@@ -39,6 +39,7 @@ from users.jwt_auth import (
     issue_discord_user_jwt,
     issue_fake_login_jwt,
 )
+from users.oauth_state import begin_state, consume_state, valid_client_state
 from users.redirects import (
     default_login_redirect_url,
     oauth_redirect,
@@ -46,6 +47,8 @@ from users.redirects import (
 )
 
 from .helpers import (
+    parse_profile_ids,
+    profile_for_viewer,
     get_user_profile,
     get_user_profiles,
     make_user_objects,
@@ -63,9 +66,9 @@ from .schemas import (
 )
 
 logger = logging.getLogger(__name__)
-auth_url_discord = discord_authorize_url(
-    settings.DISCORD_CLIENT_ID, settings.DISCORD_REDIRECT_URL
-)
+LOGIN_STATE_FLOW = "site_login"
+LOGIN_STATE_ERROR = "LOGIN_STATE"
+CLIENT_STATE_SESSION_KEY = "authentication_client_state"
 router = Router(tags=["Authentication"])
 router.add_router("", endpoints_router)
 discord = DiscordClient()
@@ -76,19 +79,29 @@ MOBILE_LOGIN_REDIRECT = "mobile://auth/callback"
 @router.get(
     "/login",
     summary="Login with discord",
-    description="This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter.",  # pylint: disable=line-too-long
+    description="This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter. An optional state (16-128 letters, digits, - or _) is sent back unchanged next to the token.",  # pylint: disable=line-too-long
 )
-def login(request, redirect_url: str):
+def login(request, redirect_url: str, state: Optional[str] = None):
     if fake_login_user_id():
-        return fake_login(request, redirect_url)
+        return fake_login(request, redirect_url, state)
 
     redirect_url = safe_login_redirect_url(
         redirect_url, default_login_redirect_url()
     )
     logger.debug(f"Adding redirect URL to session: {redirect_url}")
     request.session["authentication_redirect_url"] = redirect_url
-    logger.debug(f"Current session: {request.session}")
-    return redirect(auth_url_discord)
+    client_state = valid_client_state(state)
+    if client_state:
+        request.session[CLIENT_STATE_SESSION_KEY] = client_state
+    else:
+        request.session.pop(CLIENT_STATE_SESSION_KEY, None)
+    return redirect(
+        discord_authorize_url(
+            settings.DISCORD_CLIENT_ID,
+            settings.DISCORD_REDIRECT_URL,
+            state=begin_state(request, LOGIN_STATE_FLOW),
+        )
+    )
 
 
 @router.get("/callback", include_in_schema=False)
@@ -97,8 +110,10 @@ def callback(
     code: Optional[str] = None,
     error: Optional[str] = None,
     error_description: Optional[str] = None,
+    state: Optional[str] = None,
 ):
     redirect_url = redirect_url_from_session(request)
+    client_state = request.session.pop(CLIENT_STATE_SESSION_KEY, None)
 
     # Note that while `code` is marked optional, the endpoint will not work without it
     if code is None:
@@ -118,6 +133,13 @@ def callback(
                 error_id,
             )
         return redirect(f"{redirect_url}?error=DENIED&id={error_id}")
+
+    if not consume_state(request, LOGIN_STATE_FLOW, state):
+        error_id = create_error_id()
+        logger.warning("Discord login refused: state mismatch (%s)", error_id)
+        return redirect(
+            f"{redirect_url}?error={LOGIN_STATE_ERROR}&id={error_id}"
+        )
 
     logger.debug("Recived discord callback with code: ...%s", code[-5:])
 
@@ -144,6 +166,8 @@ def callback(
 
     logger.info("Login success: %s -> %s", django_user.username, redirect_url)
     redirect_url = redirect_url + "?token=" + encoded_jwt_token
+    if client_state:
+        redirect_url += "&state=" + client_state
     return redirect(redirect_url)
 
 
@@ -375,11 +399,12 @@ def redirect_url_from_session(request):
         200: UserProfileSchema,
         404: ErrorResponse,
     },
+    auth=AuthLenient(),
 )
 def get_user_by_id(request, user_id: int):
     if not User.objects.filter(id=user_id).exists():
         return 404, ErrorResponse(detail="User not found.")
-    return get_user_profile(user_id)
+    return profile_for_viewer(request, get_user_profile(user_id))
 
 
 @router.get(
@@ -390,12 +415,13 @@ def get_user_by_id(request, user_id: int):
         200: UserProfileSchema,
         404: ErrorResponse,
     },
+    auth=AuthLenient(),
 )
 def query_users(request, username: str):
-    if not User.objects.filter(username=username).exists():
+    user = User.objects.filter(username=username).first()
+    if user is None:
         return 404, ErrorResponse(detail="User not found.")
-    user = User.objects.get(username=username)
-    return get_user_profile(user.id)
+    return profile_for_viewer(request, get_user_profile(user.id))
 
 
 @router.get(
@@ -406,19 +432,23 @@ def query_users(request, username: str):
         200: List[UserProfileSchema],
         404: ErrorResponse,
     },
+    auth=AuthLenient(),
 )
 def query_multiple_users(
     request, username: str = "", ids: str = ""
 ) -> List[UserProfileSchema]:
     if username:
-        if not User.objects.filter(username=username).exists():
+        user = User.objects.filter(username=username).first()
+        if user is None:
             return 404, ErrorResponse(detail="User not found.")
-        user = User.objects.get(username=username)
-        return [get_user_profile(user.id)]
+        return [profile_for_viewer(request, get_user_profile(user.id))]
 
     if ids:
-        user_ids = [int(x) for x in ids.split(",") if x.strip()]
-        return get_user_profiles(user_ids)
+        user_ids = parse_profile_ids(ids)
+        return [
+            profile_for_viewer(request, profile)
+            for profile in get_user_profiles(user_ids)
+        ]
 
     return []
 
@@ -513,7 +543,7 @@ def _discord_unavailable(user_id: int, error: Exception):
     )
 
 
-def fake_login(request, redirect_url):
+def fake_login(request, redirect_url, state=None):
     """Fake user login for local dev server only."""
 
     user_id = int(fake_login_user_id())
@@ -528,4 +558,7 @@ def fake_login(request, redirect_url):
     )
     logger.info("Redirecting to authentication URL... %s", redirect_url)
     redirect_url = redirect_url + "?token=" + encoded_jwt_token
+    client_state = valid_client_state(state)
+    if client_state:
+        redirect_url += "&state=" + client_state
     return redirect(redirect_url)

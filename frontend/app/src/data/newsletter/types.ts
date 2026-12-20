@@ -26,6 +26,8 @@ export interface NewsletterFigure {
     caption: string
     /** Let a landscape image use the full column instead of the text width. */
     wide?: boolean
+    /** A video post this image is the still of: a click plays the post in the content viewer. */
+    post?: { post_id: number; slug: string; title: string }
 }
 
 /** A member credited for reporting or asking for an item. */
@@ -41,6 +43,8 @@ export interface NewsletterItem {
     /** html */
     text: string
     credit?: NewsletterCredit
+    /** The feature's page: a small "Check it out" link under the text. */
+    href?: string
 }
 
 /** A "You asked · Q3 survey" style callout. */
@@ -101,6 +105,12 @@ export interface NewsletterFc {
     first_fleets: boolean
 }
 
+/** FCs who led one kind of fleet, e.g. strategic fleets or a tribe's fleets. */
+export interface NewsletterFcGroup {
+    title: string
+    fcs: NewsletterFc[]
+}
+
 export interface NewsletterOrder {
     /** One ship line of an industry order. */
     type_id: number
@@ -158,7 +168,9 @@ export interface NewsletterRollupSection extends NewsletterSectionBase {
     nights_title: string
     nights: NewsletterNight[]
     fcs_title: string
-    fcs: NewsletterFc[]
+    /** One list of FCs, or `fc_groups` to list them by the kind of fleet they led. */
+    fcs?: NewsletterFc[]
+    fc_groups?: NewsletterFcGroup[]
     welcome?: NewsletterCallout
     cta?: NewsletterCta
 }
@@ -173,7 +185,48 @@ export interface NewsletterReadingSection extends NewsletterSectionBase {
     books: { title: string; text: string; href: string; tag?: string }[]
 }
 
+/** One tribe group with a chief seat to fill. */
+export interface NewsletterOpenSeat {
+    group: string
+    /** The group's Members tab, where pilots volunteer. */
+    href: string
+    seats: ('USTZ' | 'EUTZ')[]
+}
+
+/** Tribe news, then every open chief seat, tribe by tribe. */
+export interface NewsletterRolesSection extends NewsletterSectionBase {
+    kind: 'roles'
+    lede?: string
+    /** The changelog, one block per tribe (or "Every group"), each a short list. */
+    changes: { title: string; items: string[] }[]
+    seats_title: string
+    /** html */
+    seats_lede?: string
+    tribes: { name: string; groups: NewsletterOpenSeat[] }[]
+    callout?: NewsletterCallout
+    cta?: NewsletterCta
+}
+
+/** One feature inside a features section: a subheading, a few briefs and a button. */
+export interface NewsletterFeatureBlock {
+    kicker: string
+    title: string
+    /** A short paragraph, for a block that is a card rather than a list. html */
+    text?: string
+    items?: NewsletterItem[]
+    cta?: NewsletterCta
+}
+
+/** Every new feature in one contained section, so the issue doesn't run on as one section per feature. */
+export interface NewsletterFeaturesSection extends NewsletterSectionBase {
+    kind: 'features'
+    lede?: string
+    blocks: NewsletterFeatureBlock[]
+}
+
 export type NewsletterSection =
+    | NewsletterRolesSection
+    | NewsletterFeaturesSection
     | NewsletterFeatureSection
     | NewsletterHitsSection
     | NewsletterRollupSection

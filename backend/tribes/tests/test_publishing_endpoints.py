@@ -124,7 +124,6 @@ class PublishingEndpointTests(TestCase):
             {
                 "fleet_policy": "chosen",
                 "fleet_publisher_character_ids": [character_id(self.member)],
-                "allow_open_fleets": True,
                 "discord_channel_id": None,
             },
         )
@@ -135,7 +134,7 @@ class PublishingEndpointTests(TestCase):
             [p["character_id"] for p in body["fleet_publishers"]],
             [character_id(self.member)],
         )
-        self.assertTrue(body["allow_open_fleets"])
+        self.assertFalse(body["allow_open_fleets"])
         self.assertIsNone(body["discord_channel_id"])
         self.assertEqual(
             body["effective_discord_channel_id"], str(TRIBE_CHANNEL_ID)
@@ -143,6 +142,17 @@ class PublishingEndpointTests(TestCase):
         self.assertEqual(body["effective_discord_channel_name"], "capitals")
         # Untouched fields stay put.
         self.assertEqual(body["post_policy"], "chiefs")
+
+        # The open-fleets switch is a superuser's (tribes.configure): a chief
+        # can't turn it on, but can send its current value back.
+        response = self.call(
+            "patch", path, self.chief, {"allow_open_fleets": True}
+        )
+        self.assertEqual(response.status_code, 403)
+        response = self.call(
+            "patch", path, self.chief, {"allow_open_fleets": False}
+        )
+        self.assertEqual(response.status_code, 200)
 
         response = self.call(
             "patch", path, self.chief, {"discord_channel_id": "9001"}
@@ -246,6 +256,16 @@ class PublishingEndpointTests(TestCase):
         )
         # Cached: Discord was asked once.
         self.assertEqual(client.return_value.get_guild_channels.call_count, 1)
+
+    @patch("tribes.helpers.discord_channels.DiscordClient")
+    def test_event_publishers_list_voice_channels_but_not_text(self, client):
+        client.return_value.get_guild_channels.return_value = CHANNELS
+        self.group.event_policy = TribeGroup.POLICY_MEMBERS
+        self.group.save()
+        voice = self.call("get", "/discord-channels?kind=voice", self.member)
+        self.assertEqual(voice.status_code, 200)
+        text = self.call("get", "/discord-channels?kind=text", self.member)
+        self.assertEqual(text.status_code, 403)
 
     @patch("tribes.helpers.discord_channels.DiscordClient")
     def test_discord_channels_unreachable_is_503(self, client):

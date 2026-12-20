@@ -7,12 +7,14 @@ from django.contrib.auth.models import User
 from django.test import Client, SimpleTestCase, TestCase
 
 from app.testing import make_token
+from users.test_service_account import grant_service_account
 from discord.models import DiscordUser
 from notifications.channels import send_channel
 from notifications.discord_buttons import (
     helpful_custom_id,
     mark_as_read_components,
     with_helpful_button,
+    yes_no_components,
 )
 from notifications.models import (
     NotificationChannel,
@@ -71,7 +73,25 @@ class HelpfulButtonTestCase(SimpleTestCase):
         self.assertEqual(with_helpful_button(full, 3), full)
 
 
+class YesNoButtonsTestCase(SimpleTestCase):
+    def test_yes_then_no_with_the_delivery_id(self):
+        row = yes_no_components(42)[0]["components"]
+        self.assertEqual([b["label"] for b in row], ["Yes", "No"])
+        self.assertEqual(
+            [b["custom_id"] for b in row], ["notif_yes:42", "notif_no:42"]
+        )
+        self.assertEqual([b["style"] for b in row], [3, 4])
+
+
 class RenderTestCase(SimpleTestCase):
+    def test_only_yes_no_types_are_stamped(self):
+        asks = NotificationType(
+            key="t.yn", feature="tasks", label="x", ask_yes_no=True
+        )
+        plain = NotificationType(key="t.plain", feature="tasks", label="x")
+        self.assertTrue(_render_payload(asks, {"body": "b"})["ask_yes_no"])
+        self.assertNotIn("ask_yes_no", _render_payload(plain, {"body": "b"}))
+
     def test_only_types_that_ask_are_stamped(self):
         asks = NotificationType(
             key="t.asks", feature="tasks", label="x", ask_helpful=True
@@ -113,9 +133,17 @@ class SendTestCase(TestCase):
         labels = [b["label"] for b in sent["components"][0]["components"]]
         self.assertEqual(labels, ["Open", "Was this helpful?"])
 
+    def test_question_gets_yes_and_no_instead_of_mark_as_read(self):
+        sent = self._send({"body": "May we?", "ask_yes_no": True})
+        self.assertEqual(len(sent["components"]), 1)
+        labels = [b["label"] for b in sent["components"][0]["components"]]
+        self.assertEqual(labels, ["Yes", "No"])
+        self.assertNotIn("Mark as read", json.dumps(sent))
+
     def test_other_deliveries_are_unchanged(self):
         sent = self._send({"body": "hi"})
         self.assertNotIn("Was this helpful?", json.dumps(sent))
+        self.assertNotIn("notif_yes:", json.dumps(sent))
 
 
 class FeedbackApiTestCase(TestCase):
@@ -126,6 +154,7 @@ class FeedbackApiTestCase(TestCase):
             id=111222333, discord_tag="ceo#0001", user=self.user
         )
         self.bot = User.objects.create_user("bot", password="x", is_staff=True)
+        grant_service_account(self.bot)
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.bot)}"}
         self.delivery = NotificationDelivery.objects.create(
             user=self.user,

@@ -8,6 +8,11 @@ the delivery row and the recipient's notification settings all apply, and
 the Celery worker sends it a few seconds after the call. Every DM ends with
 a line naming who the assistant sent it for.
 
+`kind: permission_request` asks the message as a question, with Yes and No
+buttons; `get_dm_answer` reads the recipient's answer (and the Was this
+helpful? answer on a recruitment lead), only for DMs the same key sent, so
+an agent never needs to read anyone's DMs.
+
 `find_corporation_ceo` reads the site's corporations (FL33T and BUILD) and
 says whether the CEO has linked Discord. It never calls ESI.
 """
@@ -26,10 +31,15 @@ from eveonline.helpers.corporations.permissions import ceo_user
 from notifications.models import (
     NotificationChannel,
     NotificationDelivery,
+    NotificationFeedback,
     NotificationPreference,
 )
 from notifications.service import notify_user
-from notifications.types.agent import DIRECT_MESSAGE_KEY, RECRUITMENT_LEAD_KEY
+from notifications.types.agent import (
+    DIRECT_MESSAGE_KEY,
+    PERMISSION_REQUEST_KEY,
+    RECRUITMENT_LEAD_KEY,
+)
 
 from .discord_api import snowflake
 from .tools import Context, Tool, ToolRefused, check_dm_write
@@ -41,6 +51,13 @@ MAX_MATCHES = 10
 KINDS = {
     "message": DIRECT_MESSAGE_KEY,
     "recruitment_lead": RECRUITMENT_LEAD_KEY,
+    "permission_request": PERMISSION_REQUEST_KEY,
+}
+KIND_OF_TYPE = {type_key: kind for kind, type_key in KINDS.items()}
+# What the recipient was asked, by kind; kinds not here ask nothing.
+QUESTIONS = {
+    "recruitment_lead": "Was this helpful?",
+    "permission_request": "the message (Yes / No)",
 }
 DM_TOOL = "send_direct_message"
 
@@ -165,6 +182,63 @@ def send_direct_message(ctx: Context, args: dict) -> dict:
     }
 
 
+def _delivery_id(value) -> int:
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ToolRefused(
+            "delivery_id is required: the number send_direct_message returned"
+        )
+    return value
+
+
+def get_dm_answer(ctx: Context, args: dict) -> dict:
+    """The recipient's Yes / No on a DM this key sent."""
+    delivery_id = _delivery_id(args.get("delivery_id"))
+    delivery = (
+        NotificationDelivery.objects.select_related("user")
+        .filter(
+            id=delivery_id,
+            notification_type__in=list(KINDS.values()),
+            payload__agent_key_id=ctx.key.id,
+        )
+        .first()
+    )
+    if delivery is None:
+        raise ToolRefused(
+            "No direct message with that delivery_id was sent with this key"
+        )
+    kind = KIND_OF_TYPE[delivery.notification_type]
+    result = {
+        "delivery_id": delivery.id,
+        "kind": kind,
+        "recipient": delivery.user.username,
+        "delivery_status": delivery.status,
+        "sent_at": delivery.sent_at.isoformat() if delivery.sent_at else None,
+        "question": QUESTIONS.get(kind),
+        "answered": False,
+        "answer": None,
+    }
+    if kind not in QUESTIONS:
+        return {
+            **result,
+            "note": (
+                "This kind asks nothing; send kind permission_request for "
+                "a Yes / No answer"
+            ),
+        }
+    feedback = NotificationFeedback.objects.filter(delivery=delivery).first()
+    if feedback is None:
+        return result
+    return {
+        **result,
+        "answered": True,
+        "answer": "yes" if feedback.helpful else "no",
+        "comment": feedback.comment,
+        "answered_at": feedback.updated_at.isoformat(),
+    }
+
+
 def _corporation_row(corporation) -> dict:
     ceo = corporation.ceo
     user = ceo_user(corporation)
@@ -233,7 +307,10 @@ DM_TOOLS = [
         "the site. Only for keys with DM access; each call needs a person's "
         "approval. The message is an embed ending with a line naming who "
         "you sent it for. kind recruitment_lead adds a Was this helpful? "
-        "button. Pass dedupe_key (e.g. the thread URL) so the same thing is "
+        "button. kind permission_request asks the message as a yes or no "
+        "question: write it so Yes and No answer it (e.g. 'May we post "
+        "your clip on our YouTube, credited to you?'); the DM gets Yes and "
+        "No buttons and get_dm_answer reads the answer. Pass dedupe_key (e.g. the thread URL) so the same thing is "
         "never sent to the same person twice: a repeat returns "
         "already_sent. Sent by the notifications worker within seconds.",
         {
@@ -254,5 +331,21 @@ DM_TOOLS = [
         ["user_id", "content"],
         send_direct_message,
         is_write=True,
+    ),
+    Tool(
+        "get_dm_answer",
+        "The recipient's answer to a direct message this key sent: Yes or "
+        "No on a permission_request, Was this helpful? on a "
+        "recruitment_lead. answered is false until they click; they can "
+        "change their answer, so read it again before acting on an old "
+        "one. Reads the site; no one's DMs are read.",
+        {
+            "delivery_id": {
+                "type": "integer",
+                "description": "The delivery_id send_direct_message returned.",
+            },
+        },
+        ["delivery_id"],
+        get_dm_answer,
     ),
 ]

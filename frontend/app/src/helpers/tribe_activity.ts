@@ -399,6 +399,69 @@ export const TRIBE_ACTIVITY_BY_CODE: Record<string, TribeActivitySpec> = {
         ],
         block: 'trophy_case',
     },
+    'intel.scouts': {
+        coming_soon: true,
+        metrics: (t) => [
+            soon(
+                t('tribes.activity.recon.tasks'),
+                t('tribes.activity.recon.tasks_hint'),
+            ),
+            soon(
+                t('tribes.activity.recon.reports'),
+                t('tribes.activity.recon.reports_hint'),
+            ),
+            soon(
+                t('tribes.activity.recon.capitals'),
+                t('tribes.activity.recon.capitals_hint'),
+            ),
+            soon(
+                t('tribes.activity.recon.scouts'),
+                t('tribes.activity.recon.scouts_hint'),
+            ),
+        ],
+    },
+    'support.diplomacy': {
+        coming_soon: true,
+        metrics: (t) => [
+            soon(
+                t('tribes.activity.diplomacy.relations'),
+                t('tribes.activity.diplomacy.relations_hint'),
+            ),
+            soon(
+                t('tribes.activity.diplomacy.allies'),
+                t('tribes.activity.diplomacy.allies_hint'),
+            ),
+            soon(
+                t('tribes.activity.diplomacy.agreements'),
+                t('tribes.activity.diplomacy.agreements_hint'),
+            ),
+            soon(
+                t('tribes.activity.diplomacy.diplomats'),
+                t('tribes.activity.diplomacy.diplomats_hint'),
+            ),
+        ],
+    },
+    'support.structures': {
+        coming_soon: true,
+        metrics: (t) => [
+            soon(
+                t('tribes.activity.structures.held'),
+                t('tribes.activity.structures.held_hint'),
+            ),
+            soon(
+                t('tribes.activity.structures.timers'),
+                t('tribes.activity.structures.timers_hint'),
+            ),
+            soon(
+                t('tribes.activity.structures.fuel'),
+                t('tribes.activity.structures.fuel_hint'),
+            ),
+            soon(
+                t('tribes.activity.structures.lost'),
+                t('tribes.activity.structures.lost_hint'),
+            ),
+        ],
+    },
     'pulse.fishermen': {
         metrics: (t, totals, highlights) => [
             {

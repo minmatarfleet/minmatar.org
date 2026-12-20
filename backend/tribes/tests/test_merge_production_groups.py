@@ -239,11 +239,6 @@ class MergeProductionGroupsTestCase(TestCase):
         )
         TribeGroupChief.objects.create(
             tribe_group=self.subcap,
-            region=TribeGroupChief.REGION_AU,
-            user=overflow,
-        )
-        TribeGroupChief.objects.create(
-            tribe_group=self.subcap,
             region=TribeGroupChief.REGION_EU,
             user=sub_only,
         )
@@ -426,10 +421,11 @@ class MergeProductionGroupsTestCase(TestCase):
         self.assertEqual(char_history.membership_id, rows[mixed.pk].pk)
 
         seats = TribeGroupChief.objects.filter(tribe_group=group)
-        self.assertEqual(seats.count(), 3)
+        # Production has two seats: the second Subcapitals chief stays a
+        # member.
         self.assertEqual(
             set(seats.values_list("user_id", flat=True)),
-            {cap_only.pk, sub_only.pk, overflow.pk},
+            {cap_only.pk, sub_only.pk},
         )
         self.assertFalse(seats.filter(user=both).exists())
         self.assertIn(both.pk, rows)

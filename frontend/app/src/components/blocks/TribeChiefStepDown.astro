@@ -1,0 +1,117 @@
+---
+/**
+ * A chief leaves their own seat. The dialog searches the group's members to
+ * put one forward (the executor appoints them, a chief never does), or steps
+ * down without naming anyone. Posts to `tribe_chief_swap_component` in its
+ * step-down mode; the page reloads when it is done.
+ */
+import { i18n } from '@helpers/i18n'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+const { t, translatePath } = i18n(Astro.url)
+
+interface Props {
+    tribe_id:           number;
+    /** Null for the tribe's own chief seat. */
+    group_id?:          number | null;
+    seat_name:          string;
+    /** The seat's timezone region (US, EU). */
+    region?:            string | null;
+    [propName: string]: any;
+}
+
+const {
+    tribe_id,
+    group_id = null,
+    seat_name,
+    region = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+import { query_string } from '@helpers/string'
+
+const SWAP_PARTIAL_URL = translatePath(`/partials/tribe_chief_swap_component?${query_string({
+    tribe_id,
+    ...(group_id ? { group_id, members: '1' } : { tribe_members: '1' }),
+    ...(region ? { region } : {}),
+    step_down: '1',
+    seat_name,
+})}`)
+const seat_key = `step-down-${tribe_id}-${group_id ?? 'tribe'}${region ? `-${region}` : ''}`
+const results_id = `chief-swap-results-${seat_key}`
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+---
+
+<DialogButton
+    size="sm"
+    color="transparent"
+    max_width="560px"
+    class:list={['[ tribe-chief-step-down ]', Astro.props.class]}
+    {...attributes}
+>
+    {t('tribes.step_down.button')}
+
+    <div slot="dialog">
+        <Flexblock gap="var(--space-l)">
+            <Flexblock gap="var(--space-3xs)">
+                <h3>{t('tribes.step_down.title').replace('{seat}', seat_name)}</h3>
+                <small class="[ text-muted ]">{t('tribes.step_down.hint')}</small>
+            </Flexblock>
+
+            <Flexblock gap="var(--space-2xs)">
+                <label for={`chief-swap-search-${seat_key}`}><b>{t('tribes.chief.swap_search')}</b></label>
+                <Input
+                    id={`chief-swap-search-${seat_key}`}
+                    type="search"
+                    name="q"
+                    autocomplete="off"
+                    x-on:keydown.enter.prevent=""
+                    placeholder={t('tribes.chief.swap_search_placeholder')}
+                    hx-get={SWAP_PARTIAL_URL}
+                    hx-trigger="input changed delay:300ms, search"
+                    hx-target={`#${results_id}`}
+                    hx-swap="innerHTML"
+                    hx-indicator={`#${results_id}`}
+                >
+                    <MagnifierIcon slot="icon" />
+                </Input>
+                <div id={results_id} aria-live="polite">
+                    <small class="[ text-muted ]">{t('tribes.chief.swap_search_hint')}</small>
+                </div>
+            </Flexblock>
+
+            <FlexInline justification="space-between">
+                <Button
+                    type="button"
+                    size="sm"
+                    color="transparent"
+                    hx-post={SWAP_PARTIAL_URL}
+                    hx-target={`#${results_id}`}
+                    hx-swap="innerHTML"
+                    hx-indicator=".loader"
+                    {...destructive_confirm_attributes({ action_label: t('tribes.step_down.accept'), target: seat_name, consequence: t('tribes.step_down.confirm_text') })}
+                >
+                    {t('tribes.step_down.without')}
+                </Button>
+                <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">
+                    {t('close')}
+                </Button>
+            </FlexInline>
+        </Flexblock>
+    </div>
+</DialogButton>
+
+<style lang="scss">
+    h3 {
+        font-size: var(--step-1);
+    }
+</style>

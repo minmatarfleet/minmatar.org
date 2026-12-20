@@ -109,8 +109,10 @@ def lp_stockpile_to_response(
         contacts=[
             OrderLpStockpileContactResponse(
                 character_name=c.character_name,
-                discord_user_id=c.discord_user_id,
-                discord_username=c.discord_username,
+                # The order page is public: contacts are named, never
+                # identified by Discord account.
+                discord_user_id=None,
+                discord_username="",
             )
             for c in row.contacts
         ],

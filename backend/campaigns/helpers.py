@@ -240,8 +240,11 @@ class CampaignRoster:
         return bool(self._characters)
 
 
-def resolve_attachable_campaign(campaign_id):
+def resolve_attachable_campaign(campaign_id, user=None):
     """Resolve an optional campaign id for fleets, orders, posts, timers.
+
+    An undisclosed campaign takes attachments only from people who may see
+    it; to anyone else it does not exist. Errors never spell its slug.
 
     Returns the campaign, ``None`` when no id was given, or a Ninja
     ``(status, ErrorResponse)`` tuple when the id is unknown or the campaign
@@ -253,14 +256,23 @@ def resolve_attachable_campaign(campaign_id):
     campaign = Campaign.objects.filter(id=campaign_id).first()
     if not campaign:
         return 400, ErrorResponse.new(f"No campaign with id {campaign_id}")
+    if campaign.undisclosed and not _sees_details(user, campaign):
+        return 400, ErrorResponse.new(f"No campaign with id {campaign_id}")
     if campaign.status not in (
         CampaignStatus.SCHEDULED,
         CampaignStatus.ACTIVE,
     ):
         return 400, ErrorResponse.new(
-            f"Campaign {campaign.slug} is {campaign.status}"
+            f"Campaign {campaign_id} is {campaign.status}"
         )
     return campaign
+
+
+def _sees_details(user, campaign) -> bool:
+    # pylint: disable-next=import-outside-toplevel
+    from campaigns.services.disclosure import sees_details
+
+    return user is not None and sees_details(user, campaign)
 
 
 def fill_system_name_from_feed(campaign_system) -> bool:

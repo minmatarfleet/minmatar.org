@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
+from campaigns.services import disclosure
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
-from campaigns.models import (
-    Campaign,
-)
 from campaigns.services import plan
 
 
@@ -24,9 +21,9 @@ from campaigns.services import plan
 )
 def draft_commander_order(request, slug: str):
     """Write the order from the week plan and keep it as a draft."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     campaign.commander_order_text = plan.draft_commander_order(campaign)
     campaign.commander_order_set_at = timezone.now()
     campaign.commander_order_is_draft = True

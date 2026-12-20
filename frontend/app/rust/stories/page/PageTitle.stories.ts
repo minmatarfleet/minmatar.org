@@ -8,7 +8,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The `<h1>` at the top of a page, linked to the page itself by default (so reloading or copying the URL from the title works). Pages render it inside the page header next to `PageSubheader` and `PageActions`.',
+                    'The `<h1>` at the top of a page, linked to the page itself by default (so reloading or copying the URL from the title works). Pages render it through `PageHeading`, with the count, help, primary action and tabs.',
                     'Pass `path` to point the link somewhere other than the current URL, `no_link` for a plain heading (dialogs, partials) and `is_landing` for the large landing-page size.',
                     'Extra attributes are spread on the `<h1>`, not on the wrapper. In stories the current URL is fixed, so a `path` is passed to show a realistic link.',
                 ].join('\n\n'),

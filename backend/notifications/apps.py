@@ -12,10 +12,12 @@ class NotificationsConfig(AppConfig):
         from notifications.types import (  # noqa: F401
             agent,
             campaigns,
+            community,
             corporations,
             esi,
             fleets,
             industry,
+            publishing,
             tasks,
             tribes,
         )

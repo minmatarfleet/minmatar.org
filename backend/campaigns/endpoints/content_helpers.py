@@ -17,7 +17,7 @@ from campaigns.endpoints.manage import _can_manage
 from campaigns.endpoints.public import _get, _may_read
 from campaigns.models import Campaign
 
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import can_use_feature, feature_denied_body
 from posts.models import EvePost
 from posts.router import _visible_posts_q
 
@@ -61,7 +61,7 @@ def _campaign(request, slug: str):
     if not can_manage_content(user, campaign):
         return campaign, (
             403,
-            {"detail": "feature_denied", "feature": CONTENT_FEATURE},
+            feature_denied_body(user, CONTENT_FEATURE),
         )
     if campaign.undisclosed:
         raise Http404

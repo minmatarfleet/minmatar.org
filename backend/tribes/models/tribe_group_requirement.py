@@ -20,6 +20,11 @@ class TribeGroupRequirement(models.Model):
         related_name="requirements",
     )
 
+    locked = models.BooleanField(
+        default=False,
+        help_text="Set by a superuser: chiefs can't change or remove it.",
+    )
+
     # --- asset_type condition ---
     # Qualifying types (with per-type minimum_count and location_id) are stored
     # in the related TribeGroupRequirementAssetType model.

@@ -12,6 +12,7 @@ import {
     get_order_claim_characters,
     get_order_orderitems,
 } from '@helpers/api.minmatar.org/industry'
+import type { ApiToken } from '@helpers/api.minmatar.org/client'
 
 /**
  * Whether the signed-in pilot may place an order. Who may is set by the
@@ -77,8 +78,8 @@ export async function fetch_orders_by_locations(history:boolean = false) {
     return orders_locations
 }
 
-export async function fetch_blueprints(query:string, is_copy:boolean = false) {
-    let blueprints = await get_blueprints(query, is_copy)
+export async function fetch_blueprints(query:string, is_copy:boolean = false, token?: ApiToken) {
+    let blueprints = await get_blueprints(query, is_copy, token)
     blueprints = blueprints.map(blueprint => {
         blueprint.location_flag = blueprint.location_flag.startsWith('CorpSAG') ? 'CorpSAG' : blueprint.location_flag
         return blueprint

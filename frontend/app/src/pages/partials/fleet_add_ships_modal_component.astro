@@ -41,7 +41,8 @@ try {
     my_fittings = remembered.filter(fit => !in_fleet.has(`${fit.name.toLowerCase()}|${fit.ship_id}`))
     const already = new Set(composition.map(entry => entry.fitting_id).filter(Boolean))
     catalog = fittings
-        .filter(fitting => !already.has(fitting.id) && fitting.ship_name !== t('error_ship_parsing'))
+        // Nobody brings a structure on a fleet.
+        .filter(fitting => !already.has(fitting.id) && !fitting.is_structure && fitting.ship_name !== t('error_ship_parsing'))
         .sort((a, b) => (SHIP_TYPES_SORTED.indexOf(a.ship_type) - SHIP_TYPES_SORTED.indexOf(b.ship_type)) || a.fitting_name.localeCompare(b.fitting_name))
 } catch (error) {
     fetch_error = error

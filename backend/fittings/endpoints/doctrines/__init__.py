@@ -2,7 +2,19 @@
 
 from ninja import Router
 
-from fittings.endpoints.doctrines import post_doctrine_change_request
+from fittings.endpoints.doctrines import (
+    post_admin_doctrine,
+    get_admin_retired_doctrines,
+    put_admin_doctrine,
+    post_admin_doctrine_protection,
+    post_admin_doctrine_retire,
+    post_admin_doctrine_restore,
+    post_doctrine_proposal,
+    post_doctrine_retire_proposal,
+    get_doctrine_history,
+    post_doctrine_history_restore,
+    post_doctrine_change_request,
+)
 
 from fittings.endpoints.doctrines.get_doctrine import (
     PATH as get_doctrine_path,
@@ -45,8 +57,69 @@ _ROUTES = (
         post_doctrine_change_request.ROUTE_SPEC,
         post_doctrine_change_request.post_doctrine_change_request,
     ),
+    (
+        post_admin_doctrine.METHOD,
+        post_admin_doctrine.PATH,
+        post_admin_doctrine.ROUTE_SPEC,
+        post_admin_doctrine.post_admin_doctrine,
+    ),
+    (
+        get_admin_retired_doctrines.METHOD,
+        get_admin_retired_doctrines.PATH,
+        get_admin_retired_doctrines.ROUTE_SPEC,
+        get_admin_retired_doctrines.get_admin_retired_doctrines,
+    ),
+    (
+        put_admin_doctrine.METHOD,
+        put_admin_doctrine.PATH,
+        put_admin_doctrine.ROUTE_SPEC,
+        put_admin_doctrine.put_admin_doctrine,
+    ),
+    (
+        post_admin_doctrine_protection.METHOD,
+        post_admin_doctrine_protection.PATH,
+        post_admin_doctrine_protection.ROUTE_SPEC,
+        post_admin_doctrine_protection.post_admin_doctrine_protection,
+    ),
+    (
+        post_admin_doctrine_retire.METHOD,
+        post_admin_doctrine_retire.PATH,
+        post_admin_doctrine_retire.ROUTE_SPEC,
+        post_admin_doctrine_retire.post_admin_doctrine_retire,
+    ),
+    (
+        post_admin_doctrine_restore.METHOD,
+        post_admin_doctrine_restore.PATH,
+        post_admin_doctrine_restore.ROUTE_SPEC,
+        post_admin_doctrine_restore.post_admin_doctrine_restore,
+    ),
+    (
+        post_doctrine_proposal.METHOD,
+        post_doctrine_proposal.PATH,
+        post_doctrine_proposal.ROUTE_SPEC,
+        post_doctrine_proposal.post_doctrine_proposal,
+    ),
+    (
+        post_doctrine_retire_proposal.METHOD,
+        post_doctrine_retire_proposal.PATH,
+        post_doctrine_retire_proposal.ROUTE_SPEC,
+        post_doctrine_retire_proposal.post_doctrine_retire_proposal,
+    ),
+    (
+        get_doctrine_history.METHOD,
+        get_doctrine_history.PATH,
+        get_doctrine_history.ROUTE_SPEC,
+        get_doctrine_history.get_doctrine_history,
+    ),
+    (
+        post_doctrine_history_restore.METHOD,
+        post_doctrine_history_restore.PATH,
+        post_doctrine_history_restore.ROUTE_SPEC,
+        post_doctrine_history_restore.post_doctrine_history_restore,
+    ),
 )
 for method, path, spec, view in _ROUTES:
     getattr(router, method)(path, **spec)(view)
+
 
 __all__ = ["router"]

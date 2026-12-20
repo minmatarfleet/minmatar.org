@@ -219,4 +219,6 @@ def _render_payload(ntype: NotificationType, context: dict) -> dict:
     rendered.setdefault("feature_label", feature_label(ntype.feature))
     if ntype.ask_helpful:
         rendered["ask_helpful"] = True
+    if ntype.ask_yes_no:
+        rendered["ask_yes_no"] = True
     return rendered

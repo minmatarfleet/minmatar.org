@@ -4,8 +4,10 @@ from decimal import Decimal, InvalidOperation
 
 from django.db.models import Q
 from ninja import Schema
+from pydantic import Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_NOTE_CHARS, MAX_PASTE_CHARS
 from authentication import AuthBearer
 from industry.models import IndustryOrderItem
 from market.endpoints.fitting_buy_orders.common import (
@@ -40,9 +42,9 @@ ROUTE_SPEC = {
 
 
 class PatchFittingBuyOrderRequest(Schema):
-    notes: str | None = None
+    notes: str | None = Field(default=None, max_length=MAX_NOTE_CHARS)
     status: str | None = None
-    stock_paste: str | None = None
+    stock_paste: str | None = Field(default=None, max_length=MAX_PASTE_CHARS)
     include_hull: bool | None = None
     contract_markup_pct: str | float | int | None = None
     contract_type: str | None = None

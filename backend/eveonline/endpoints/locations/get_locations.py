@@ -5,7 +5,9 @@ from typing import List
 from ninja import Router
 from pydantic import BaseModel
 
-from eveonline.models import EveLocation
+from authentication import AuthLenient
+from groups.helpers.feature_access import can_use_feature
+from structures.locations import visible_locations
 
 router = Router(tags=["Locations"])
 
@@ -26,11 +28,17 @@ class LocationResponse(BaseModel):
 
 @router.get(
     "",
-    description="Fetch all locations",
+    auth=AuthLenient(),
+    description=(
+        "Fetch the locations this viewer may see. The staging and fleet "
+        "form-up flags are shown to community members only."
+    ),
     response={200: List[LocationResponse]},
 )
 def get_locations(request) -> List[LocationResponse]:
-    locations = EveLocation.objects.all().order_by("location_name")
+    user = request.user
+    locations = visible_locations(user).order_by("location_name")
+    community = can_use_feature(user, "fleets.view")
     return [
         LocationResponse(
             location_id=loc.location_id,
@@ -42,8 +50,8 @@ def get_locations(request) -> List[LocationResponse]:
             market_active=loc.market_active,
             prices_active=loc.prices_active,
             freight_active=loc.freight_active,
-            fleets_active=loc.fleets_active,
-            staging_active=loc.staging_active,
+            fleets_active=loc.fleets_active and community,
+            staging_active=loc.staging_active and community,
         )
         for loc in locations
     ]

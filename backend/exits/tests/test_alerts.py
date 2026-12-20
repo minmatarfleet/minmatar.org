@@ -89,7 +89,7 @@ class RecruiterAlertTest(TestCase):
 
     def _messages(self):
         return [
-            c.kwargs["message"]
+            c.kwargs["payload"]["content"]
             for c in self.discord.create_message.call_args_list
         ]
 

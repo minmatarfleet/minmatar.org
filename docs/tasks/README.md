@@ -28,7 +28,7 @@ To add a rule, write a `collect_*` function that returns `Item`s and add a `Rule
 
 ## Rules that keep it light
 
-- **Needs you or suggestion.** Only needs-you tasks count: in the Neocom badge, the masthead, and leaders' views. Suggestions sit under "When you have a minute", have "Not now", and stop asking after 30 days (`sweep`). A pilot can bring one back from "Stopped asking".
+- **Needs you or suggestion.** Only needs-you tasks count in the masthead and leaders' views. The Neocom badge counts every open task the pilot holds (suggestions too, unless they hid them): yellow when one needs them, quiet when only suggestions are open. Snoozed tasks and team work up for grabs never count. Suggestions sit under "When you have a minute", have "Not now", and stop asking after 30 days (`sweep`). A pilot can bring one back from "Stopped asking".
 - **The pilot is in control.** Snooze a week, hand an assigned or taken task back, hide suggestions, and pause everything (Account › Notifications). The On Leave and Alumni community statuses also pause tasks. Paused, On Leave and alumni pilots are left out of every leader count.
 - **Shared work is up for grabs.** A team task belongs to nobody until someone takes it, so it never lands on everyone. A taken task with no activity for 14 days goes back to the team (`claim_expires_days`, set per rule). Emptying a rule's day box in Settings clears it back to its default.
 - **Dates only when they are real.** New tasks default to "This week" or "No rush"; a date is opt-in. A task that waits on another shows "Waiting on …" instead of a date.
@@ -39,7 +39,7 @@ To add a rule, write a `collect_*` function that returns `Item`s and add a `Rule
 
 ## Projects (not on the website)
 
-A project has a lead, stages, tasks, and weekly updates (on track / at risk / off track). Templates (`ProjectTemplate` and `TemplateTask`, seeded in `0002_seed_project_templates`, edited in the Django admin) fill in the stages and tasks. A template task goes to the lead or to a manage screen's team (`goes_to = "screen:<key>"`), and its date is an offset from the start. A project started late doesn't open with overdue tasks, because past dates move to today. The Projects list marks an open project with no update in a week.
+A project has a lead, stages, tasks, and weekly updates (on track / at risk / off track). Templates (`ProjectTemplate` and `TemplateTask`, seeded in `0002_seed_project_templates`, edited in the Django admin) fill in the stages and tasks. A template task goes to the lead or to a manage screen's team (`goes_to = "screen:<key>"`), and its date is an offset from the start. A project started late doesn't open with overdue tasks, because past dates move to today. The Projects list marks an open project with no update in a week. It lists the projects a pilot leads, started, holds or created a task in, or that hold a task for a team they act for (`visible_projects` in `backend/taskboard/queries.py`); inside one, they see only the tasks they could open themselves.
 
 ## Settings
 
@@ -47,6 +47,8 @@ The Tasks Settings tab is the old Manage hub (`/manage/` redirects there), plus 
 
 - **Automatic tasks** (`/tasks/settings/rules/`): turn a rule on or off and set its timers. Turning a rule off cancels its open tasks.
 - **Weekly DM** (`/tasks/settings/weekly/`): the day and hour the weekly list goes out.
+
+The **Tribes** screen (`/tasks/settings/tribes/`, People group, `tribes.structure.manage`) creates a tribe and lists the archived ones, each linking to its page to restore it.
 
 ## Discord messages
 

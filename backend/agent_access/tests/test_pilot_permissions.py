@@ -1,0 +1,180 @@
+"""The permission matrix: every pilot tool against every role.
+
+`PERMISSIONS` is the one place that says who may use which tool. The test
+signs each role in, and checks that `tools/list` offers exactly the tools
+the matrix allows and that calling any other tool is refused. A tool
+missing from the matrix fails the build, so nobody can add a tool without
+deciding who gets it.
+"""
+
+from django.contrib.auth.models import Group
+
+from agent_access import pilot
+from agent_access.models import AgentPilotCall, AgentPilotSettings, AgentGrant
+from agent_access.tests.pilot_helpers import PilotTestCase
+
+ADMIN_TOOLS = frozenset(t.name for t in pilot.ADMIN_TOOLS)
+CORP_LEADER_TOOLS = frozenset(
+    {
+        "list_corporation_members",
+        "corp_trial_tasks",
+        "corp_leave_tasks",
+        "corp_application_tasks",
+    }
+)
+EXECUTOR_TOOLS = frozenset({"list_corporations", "list_corporation_members"})
+# Read-only industry planning: every member who may use the MCP.
+INDUSTRY_TOOLS = frozenset(
+    {
+        "plan_industry_job",
+        "quote_invention",
+        "list_industry_facilities",
+        "get_system_industry",
+        "get_refine_rate",
+    }
+)
+MEMBER_TOOLS = frozenset({"whoami"}) | INDUSTRY_TOOLS
+
+# Role -> the tools it may use. Roles that can't sign in have no entry: the
+# sign-in itself is refused (test_oauth.AuthorizeTest).
+PERMISSIONS = {
+    "member": MEMBER_TOOLS,
+    "recruiter": MEMBER_TOOLS,
+    "people_team": MEMBER_TOOLS,
+    "outside_ceo": MEMBER_TOOLS,
+    "director": MEMBER_TOOLS | CORP_LEADER_TOOLS,
+    "ceo": MEMBER_TOOLS | CORP_LEADER_TOOLS,
+    "executor": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "superuser": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "superuser_admin": MEMBER_TOOLS
+    | CORP_LEADER_TOOLS
+    | EXECUTOR_TOOLS
+    | ADMIN_TOOLS,
+}
+
+
+class PermissionMatrixTest(PilotTestCase):
+    def roles(self):
+        ceo = self.member("ceo")
+        corporation = self.corporation(98000001, ceo=ceo)
+        director = self.member("director")
+        self.add_director(corporation, director, 9001)
+        executor = self.member("executor")
+        self.make_executor(self.corporation(98000100, ceo=executor))
+        recruiter = self.member("recruiter")
+        corporation.recruiters.add(self.character(recruiter, 9002, 98000001))
+        people = self.member("people")
+        people.groups.add(Group.objects.get_or_create(name="People Team")[0])
+        outsider = self.member("outsider")
+        self.corporation(98000300, alliance_id=99000001, ceo=outsider)
+        return {
+            "member": (self.member(), "pilot"),
+            "recruiter": (recruiter, "pilot"),
+            "people_team": (people, "pilot"),
+            "outside_ceo": (outsider, "pilot"),
+            "director": (director, "pilot"),
+            "ceo": (ceo, "pilot"),
+            "executor": (executor, "pilot"),
+            "superuser": (self.superuser(), "pilot"),
+            "superuser_admin": (self.superuser("admin2"), "pilot admin"),
+        }
+
+    def test_every_tool_is_in_the_matrix(self):
+        listed = set().union(*PERMISSIONS.values())
+        self.assertEqual(set(pilot.ALL_TOOLS) - listed, set())
+
+    def test_every_role_is_offered_exactly_its_tools(self):
+        for role, (user, scope) in self.roles().items():
+            with self.subTest(role=role):
+                token = self.sign_in(user, scope=scope)["access_token"]
+                self.assertEqual(self.tool_names(token), PERMISSIONS[role])
+
+    def test_every_tool_a_role_lacks_is_refused_when_called(self):
+        AgentPilotSettings.objects.filter(pk=1).update(refusals_to_revoke=999)
+        for role, (user, scope) in self.roles().items():
+            token = self.sign_in(user, scope=scope)["access_token"]
+            for name in sorted(set(pilot.ALL_TOOLS) - PERMISSIONS[role]):
+                with self.subTest(role=role, tool=name):
+                    reply = self.call_tool(token, name).json()
+                    self.assertIn("error", reply)
+                    self.assertTrue(
+                        AgentPilotCall.objects.filter(
+                            user=user, tool=name, refused=True
+                        ).exists()
+                    )
+
+    def test_a_tool_without_a_gate_cannot_be_built(self):
+        with self.assertRaises(TypeError):
+            pilot.PilotTool(name="x", definition={}, gate=None, run=None)
+
+    def test_authorize_refuses_tools_not_in_the_registry(self):
+        user = self.member()
+        self.sign_in(user)
+        principal = pilot.Principal(AgentGrant.objects.get())
+        stranger = pilot.PilotTool(
+            name="whoami",
+            definition={},
+            gate=pilot.everyone,
+            run=lambda *a: ({}, ""),
+        )
+        self.assertFalse(pilot.authorize(principal, stranger))
+        self.assertFalse(pilot.authorize(principal, None))
+
+
+class CallRulesTest(PilotTestCase):
+    def test_whoami(self):
+        token = self.sign_in(self.member())["access_token"]
+        reply = self.call_tool(token, "whoami").json()["result"]
+        self.assertFalse(reply["isError"])
+        self.assertEqual(reply["structuredContent"]["username"], "pilot")
+        self.assertEqual(reply["structuredContent"]["scopes"], ["pilot"])
+
+    def test_extra_arguments_are_refused(self):
+        token = self.sign_in(self.member())["access_token"]
+        reply = self.call_tool(token, "whoami", {"user": "admin"}).json()
+        self.assertIn("Unexpected arguments", reply["error"]["message"])
+
+    def test_argument_mistakes_dont_revoke_the_sign_in(self):
+        token = self.sign_in(self.member())["access_token"]
+        for _ in range(6):
+            self.call_tool(token, "whoami", {"user": "admin"})
+        self.assertIsNone(AgentGrant.objects.get().revoked_at)
+        self.assertEqual(self.call(token).status_code, 200)
+
+    def test_unknown_and_unoffered_tools_look_the_same(self):
+        token = self.sign_in(self.member())["access_token"]
+        unknown = self.call_tool(token, "no_such_tool").json()
+        unoffered = self.call_tool(token, "send_message").json()
+        self.assertEqual(
+            unknown["error"]["message"].replace("no_such_tool", "X"),
+            unoffered["error"]["message"].replace("send_message", "X"),
+        )
+
+    def test_repeated_refusals_revoke_the_sign_in(self):
+        token = self.sign_in(self.member())["access_token"]
+        for _ in range(5):
+            self.call_tool(token, "send_message")
+        self.assertIsNotNone(AgentGrant.objects.get().revoked_at)
+        self.assertEqual(self.call(token).status_code, 401)
+
+    def test_rate_limit(self):
+        AgentPilotSettings.objects.filter(pk=1).update(calls_per_minute=2)
+        token = self.sign_in(self.member())["access_token"]
+        self.call_tool(token, "whoami")
+        self.call_tool(token, "whoami")
+        reply = self.call_tool(token, "whoami").json()["result"]
+        self.assertTrue(reply["isError"])
+        self.assertIn("Rate limit", reply["content"][0]["text"])
+
+    def test_admin_tool_runs_under_the_sign_in_key(self):
+        token = self.sign_in(self.superuser(), scope="pilot admin")[
+            "access_token"
+        ]
+        reply = self.call_tool(token, "list_subreddits").json()["result"]
+        self.assertFalse(reply["isError"], reply)
+        grant = AgentGrant.objects.get()
+        self.assertTrue(
+            grant.admin_key.reddit_calls.filter(
+                tool="list_subreddits"
+            ).exists()
+        )

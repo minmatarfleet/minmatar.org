@@ -61,6 +61,9 @@ GATES: dict[str, HubGate] = {
         "reddit.approvals.manage",
         ("reddit.change_redditpostchangerequest",),
     ),
+    "publishing.approve": HubGate(
+        "publishing.approve", ("publishing.approve_submission",)
+    ),
     "creators.moderate": HubGate(
         "creators.moderate", ("creators.change_creatoraccount",)
     ),
@@ -78,6 +81,9 @@ GATES: dict[str, HubGate] = {
     ),
     "tasks.manage": HubGate(
         "tasks.manage", ("taskboard.change_taskrulesetting",)
+    ),
+    "tribes.structure.manage": HubGate(
+        "tribes.structure.manage", ("tribes.change_tribe",)
     ),
     "surveys.manage": HubGate(
         "surveys.manage", ("surveys.change_surveycampaign",)
@@ -112,12 +118,14 @@ SCREENS: tuple[Screen, ...] = (
     Screen("post_tags", "content", gate="posts.tags.manage"),
     Screen("reddit", "content", gate="reddit.approvals.manage"),
     Screen("creators", "content", gate="creators.moderate"),
+    Screen("media", "content", gate="publishing.approve"),
     Screen("guides", "learning", gate="learning.manage"),
     Screen("certificates", "learning", gate="learning.manage"),
     Screen("onboarding", "learning", gate="learning.manage"),
     Screen("skillsets", "learning", gate="skillsets.manage"),
     Screen("doctrines", "ships", gate="fittings.doctrine.edit"),
     Screen("srp_amounts", "ships", gate="srp.programs.manage"),
+    Screen("tribes", "people", gate="tribes.structure.manage"),
     Screen("surveys", "people", gate="surveys.manage"),
     Screen("esi_health", "people", gate="esi_health.manage"),
 )

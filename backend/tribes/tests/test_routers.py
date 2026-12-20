@@ -55,8 +55,12 @@ class TribesListTestCase(TestCase):
     def test_list_returns_only_active(self):
         response = self.client.get(f"{BASE_URL}/")
         self.assertEqual(response.status_code, 200)
-        # The Intel tribe is seeded by a migration.
-        slugs = [t["slug"] for t in response.json() if t["slug"] != "intel"]
+        # The Intel and Support tribes are seeded by migrations.
+        slugs = [
+            t["slug"]
+            for t in response.json()
+            if t["slug"] not in ("intel", "support")
+        ]
         self.assertEqual(slugs, ["capitals"])
 
 

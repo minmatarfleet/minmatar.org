@@ -12,7 +12,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The Members tab\'s Chiefs section: a card per timezone seat (USTZ, EUTZ, AUTZ). A filled seat shows its chief. Open seats show only to the group\'s members and to whoever seats chiefs, with a + when the viewer can act: members of 30 days or more **Volunteer**, the tribe chief and structure managers **Appoint** any member. A newer member sees when they can volunteer; a volunteer sees their waiting offer and can **Withdraw** it. Volunteering and withdrawing post to `tribe_group_chief_seats_component`, which renders the section again with a status line.',
+                component: 'The Members tab\'s Chiefs section: a card per timezone seat (USTZ, EUTZ). A filled seat shows its chief. Open seats show only to the group\'s members and to whoever seats chiefs, with a + when the viewer can act: members of 30 days or more **Volunteer**, the tribe chief and structure managers **Appoint** any member. A newer member sees when they can volunteer; a volunteer sees their waiting offer and can **Withdraw** it. Volunteering and withdrawing post to `tribe_group_chief_seats_component`, which renders the section again with a status line.',
             },
         },
     },
@@ -33,9 +33,9 @@ export const Member = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('heading', { name: 'Chiefs' })).toBeVisible()
-        await expect(canvas.getAllByRole('article')).toHaveLength(3)
+        await expect(canvas.getAllByRole('article')).toHaveLength(2)
         await expect(canvas.getByText(EVE.character_name)).toBeVisible()
-        await expect(canvas.getAllByRole('button', { name: 'Volunteer' })).toHaveLength(2)
+        await expect(canvas.getAllByRole('button', { name: 'Volunteer' })).toHaveLength(1)
     },
 }
 
@@ -44,7 +44,7 @@ export const NewMember = {
     args: { group: { ...tribe_group_chief_seats, can_volunteer_chief: false, chief_volunteer_from: '2027-01-09T10:00:00+00:00' } },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getAllByText(/You can volunteer from/)).toHaveLength(2)
+        await expect(canvas.getAllByText(/You can volunteer from/)).toHaveLength(1)
         for (const button of canvas.getAllByRole('button', { name: 'Volunteer' }))
             await expect(button).toBeDisabled()
     },
@@ -57,7 +57,7 @@ export const Waiting = {
             ...tribe_group_chief_seats,
             can_volunteer_chief: false,
             chief_offer_id: 5,
-            chiefs: [seats[0], { ...seats[1], has_volunteered: true }, seats[2]],
+            chiefs: [seats[0], { ...seats[1], has_volunteered: true }],
         },
         status: { text: 'Offer sent. The alliance executor answers by Discord DM.', ok: true },
     },
@@ -77,12 +77,12 @@ export const TribeChief = {
             is_member: false,
             can_volunteer_chief: false,
             can_seat_chief: true,
-            chiefs: [seats[0], { ...seats[1], offer_count: 1 }, seats[2]],
+            chiefs: [seats[0], { ...seats[1], offer_count: 1 }],
         },
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await expect(canvas.getAllByRole('button', { name: /^Appoint the/ })).toHaveLength(2)
+        await expect(canvas.getAllByRole('button', { name: /^Appoint the/ })).toHaveLength(1)
         await expect(canvas.getByRole('button', { name: 'Change the USTZ chief' })).toBeVisible()
         await expect(canvas.getByText('1 offer waiting')).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Volunteer' })).toBeNull()

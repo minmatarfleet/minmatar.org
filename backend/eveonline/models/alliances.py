@@ -11,6 +11,9 @@ class EveAlliance(models.Model):
     alliance_id = models.IntegerField(unique=True)
     name = models.CharField(max_length=255, blank=True)
     ticker = models.CharField(max_length=255, blank=True)
+    # From ESI, refreshed daily (refresh_alliance_executors). The CEO of this
+    # corporation is the alliance's executor (agent MCP executor tools).
+    executor_corporation_id = models.BigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
 

@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 
-from django.shortcuts import get_object_or_404
-
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import (
@@ -17,7 +16,6 @@ from campaigns.endpoints.manage import (
 )
 from campaigns.endpoints.settings_helpers import _system_out
 from campaigns.models import (
-    Campaign,
     CampaignSystem,
     SystemGoal,
     SystemPriority,
@@ -37,9 +35,9 @@ from feed.models import FeedMonitoredSystem
 )
 def add_system(request, slug: str, payload: schemas.SystemAddRequest):
     """Add a monitored system to the campaign, or bring a retired one back."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
 
     monitored = FeedMonitoredSystem.objects.filter(
         solar_system_id=payload.solar_system_id

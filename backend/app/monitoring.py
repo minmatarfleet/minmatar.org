@@ -34,6 +34,7 @@ import os
 import re
 import sys
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import sentry_sdk
 from sentry_sdk.integrations.celery import CeleryIntegration
@@ -51,6 +52,11 @@ CRON_MONITORED_SCHEDULES = (
     "[Campaigns] Generate daily orders",
     "[Market] Fetch Market Item History",
     "[Capabilities] Load new SDE builds",
+    "[Publishing] Reconcile uploads and posts",
+    "[Publishing] Send scheduled posts",
+    "[Publishing] Delete leftover media files",
+    "[Publishing] Refresh the Instagram token",
+    "[Publishing] Refresh the TikTok token",
 )
 
 # Character sync runs from one of two schedules depending on
@@ -267,6 +273,65 @@ def is_expected_noise(logger_name, message) -> bool:
     )
 
 
+SENSITIVE_QUERY_PARAMS = frozenset(
+    {
+        "code",
+        "code_verifier",
+        "refresh_token",
+        "access_token",
+        "token",
+        "state",
+        "client_secret",
+    }
+)
+SCRUBBED = "[Filtered]"
+
+
+def scrub_query_string(query) -> str | list | None:
+    """``query`` with the values of sign-in parameters replaced."""
+    if isinstance(query, str):
+        pairs = parse_qsl(query, keep_blank_values=True)
+        return urlencode(
+            [
+                (k, SCRUBBED if k.lower() in SENSITIVE_QUERY_PARAMS else v)
+                for k, v in pairs
+            ],
+            safe="[]",
+        )
+    if isinstance(query, list):
+        return [
+            [k, SCRUBBED if str(k).lower() in SENSITIVE_QUERY_PARAMS else v]
+            for k, v in query
+        ]
+    if isinstance(query, dict):
+        return {
+            k: SCRUBBED if str(k).lower() in SENSITIVE_QUERY_PARAMS else v
+            for k, v in query.items()
+        }
+    return query
+
+
+def scrub_url(url: str) -> str:
+    """``url`` with the values of sign-in query parameters replaced."""
+    if "?" not in url:
+        return url
+    parts = urlsplit(url)
+    return urlunsplit(
+        parts._replace(query=scrub_query_string(parts.query) or "")
+    )
+
+
+def scrub_request(event) -> None:
+    """Keep one-time codes and tokens out of the request Sentry stores."""
+    request = event.get("request")
+    if not isinstance(request, dict):
+        return
+    if isinstance(request.get("url"), str):
+        request["url"] = scrub_url(request["url"])
+    if "query_string" in request:
+        request["query_string"] = scrub_query_string(request["query_string"])
+
+
 def before_send(event, hint):
     """Drop known noise before it counts against the error quota."""
     del hint
@@ -274,6 +339,7 @@ def before_send(event, hint):
     message = logentry.get("message") or event.get("message") or ""
     if is_expected_noise(event.get("logger"), message):
         return None
+    scrub_request(event)
     return event
 
 

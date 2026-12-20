@@ -152,7 +152,10 @@ class Membership:
             ]
             if not managed:
                 continue
-            whole = len(managed) == len(tribe_groups)
+            # A one-group tribe is listed as its group (kind "tribe_group"),
+            # so it must carry the group's id, not the tribe's: the two only
+            # matched while test databases numbered them alike.
+            whole = len(managed) == len(tribe_groups) and len(managed) > 1
             teams.append(
                 TeamRef(
                     "tribe",

@@ -8,13 +8,13 @@ from django.contrib.auth.models import Group, Permission
 from django.test import Client, TestCase
 
 from audit.models import AuditEntry
-from discord.models import DiscordRole
+from discord.models import DiscordGuild, DiscordRole
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncFeatures,
 )
 from tribes.helpers.structure import can_manage_structure
-from tribes.models import Tribe, TribeGroup
+from tribes.models import Tribe, TribeConfigChange, TribeGroup
 from tribes.tests.test_chief_volunteers import (  # noqa: F401  # pylint: disable=unused-import
     _auth,
     _pilot,
@@ -119,6 +119,40 @@ class StructureTestCase(TestCase):
             ).exists()
         )
 
+    def test_create_a_tribe_with_discord_needs_the_configure_right(self):
+        guild = DiscordGuild.objects.create(guild_id=4200, name="Home")
+        body = {
+            "name": "Wired",
+            "discord_guild_id": 4200,
+            "discord_channel_id": 555,
+        }
+        # People Team can create tribes but not wire them to Discord.
+        refused = self._send("post", "/", self.manager, body)
+        self.assertEqual(refused.status_code, 403, refused.content)
+        self.assertFalse(Tribe.objects.filter(name="Wired").exists())
+        root = _pilot("root2", 93010, "Root Two")
+        root.is_superuser = True
+        root.save()
+        bad = self._send(
+            "post",
+            "/",
+            root,
+            {**body, "name": "Bad", "discord_guild_id": 999999},
+        )
+        self.assertEqual(bad.status_code, 400, bad.content)
+        self.assertFalse(Tribe.objects.filter(name="Bad").exists())
+        self.assertFalse(Group.objects.filter(name="Bad").exists())
+        made = self._send("post", "/", root, body)
+        self.assertEqual(made.status_code, 201, made.content)
+        tribe = Tribe.objects.get(name="Wired")
+        self.assertEqual(tribe.discord_guild, guild)
+        self.assertEqual(tribe.discord_channel_id, 555)
+        self.assertTrue(
+            TribeConfigChange.objects.filter(
+                tribe=tribe, action="tribe"
+            ).exists()
+        )
+
     def test_create_a_tribe_refuses_taken_slugs_and_names(self):
         taken_slug = self._send(
             "post",
@@ -135,7 +169,9 @@ class StructureTestCase(TestCase):
         self.assertIn("already exists", taken_role.json()["detail"])
         empty = self._send("post", "/", self.manager, {"name": "   "})
         self.assertEqual(empty.status_code, 400)
-        self.assertEqual(Tribe.objects.exclude(slug="intel").count(), 1)
+        self.assertEqual(
+            Tribe.objects.exclude(slug__in=("intel", "support")).count(), 1
+        )
 
     def test_names_of_unlinked_discord_roles_are_refused(self):
         # A hand-made Discord role with no auth group behind it: the
@@ -165,7 +201,9 @@ class StructureTestCase(TestCase):
             "post", "/", self.manager, {"name": "Fleet Commanders"}
         )
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(Tribe.objects.exclude(slug="intel").count(), 1)
+        self.assertEqual(
+            Tribe.objects.exclude(slug__in=("intel", "support")).count(), 1
+        )
 
     def test_create_a_group_makes_its_auth_group_and_code(self):
         response = self._send(
@@ -370,7 +408,11 @@ class StructureTestCase(TestCase):
             self.client.get(url, **_auth(self.pilot)).status_code, 403
         )
         archived = self.client.get(url, **_auth(self.manager)).json()
-        self.assertEqual([t["id"] for t in archived], [self.tribe.pk])
+        # Intel is seeded archived (migration 0062).
+        self.assertEqual(
+            [t["id"] for t in archived if t["slug"] != "intel"],
+            [self.tribe.pk],
+        )
         groups_url = f"{BASE_URL}/{self.tribe.pk}/groups?archived=true"
         self.assertEqual(
             self.client.get(groups_url, **_auth(self.pilot)).status_code, 403

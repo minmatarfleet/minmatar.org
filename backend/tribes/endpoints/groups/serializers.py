@@ -23,6 +23,10 @@ from tribes.endpoints.groups.schemas import (
 from tribes.endpoints.serialization import user_to_character_ref
 from tribes.helpers import user_can_manage_group
 from tribes.helpers.chief_regions import LABELS as REGION_LABELS, REGIONS
+from tribes.helpers.permissions import (
+    user_can_view_alliance_rosters,
+    user_can_view_group_roster,
+)
 from tribes.helpers.chiefs import (
     ChiefResolver,
     can_seat_group_chief,
@@ -69,12 +73,37 @@ def _offer_counts(tg: TribeGroup) -> dict[str, int]:
     return {row["region"]: row["count"] for row in rows}
 
 
+def viewer_sees_chiefs(
+    request_user, tg: TribeGroup, member_group_ids=None
+) -> bool:
+    """A hidden roster names its chiefs only to signed-in members.
+
+    Anyone who can see alliance rosters, or this group's own roster, sees
+    who to ask. Logged-out visitors and other outsiders see an open or
+    filled seat but no name. ``member_group_ids``: the viewer's active
+    group ids, when the caller already has them."""
+    if not tg.roster_hidden:
+        return True
+    if member_group_ids is not None:
+        # The caller already knows the viewer's groups: no membership query.
+        return (
+            tg.pk in member_group_ids
+            or user_can_view_alliance_rosters(request_user)
+            or user_can_manage_group(request_user, tg)
+        )
+    return user_can_view_alliance_rosters(
+        request_user
+    ) or user_can_view_group_roster(request_user, tg)
+
+
 def serialize_chief_seats(
     tg: TribeGroup,
     pending_region: str | None = None,
     offer_counts: dict[str, int] | None = None,
+    show_chiefs: bool = True,
 ) -> list[TribeGroupChiefSeatSchema]:
-    """Every timezone seat, US, EU, AU, filled or open."""
+    """Every timezone seat, US, EU, filled or open. ``show_chiefs`` is
+    False when a hidden roster's viewer may not see names."""
     by_region = {seat.region: seat for seat in group_seats(tg)}
     offer_counts = offer_counts or {}
     out = []
@@ -84,11 +113,11 @@ def serialize_chief_seats(
             TribeGroupChiefSeatSchema(
                 region=region,
                 label=REGION_LABELS[region],
-                # Chiefs are public even on a hidden roster: pilots need
-                # to know who to ask. Only the members stay hidden.
+                # A hidden roster names its chiefs to signed-in members
+                # only (viewer_sees_chiefs).
                 chief=(
                     user_to_character_ref(seat.user)
-                    if seat is not None
+                    if seat is not None and show_chiefs
                     else None
                 ),
                 is_open=seat is None,
@@ -197,6 +226,7 @@ def serialize_requirements(tg) -> list[RequirementSchema]:
     return [
         RequirementSchema(
             id=req.pk,
+            locked=req.locked,
             asset_types=[
                 QualifyingAssetTypeSchema(
                     type_id=at.eve_type_id,
@@ -242,13 +272,19 @@ def serialize_tribe_group(
         ).count()
     resolver = resolver or ChiefResolver()
     acting = resolver.for_group(tg)
-    # A hidden roster hides the members, never the chief.
+    # A hidden roster names its chief to signed-in members only. The
+    # interim stand-in (the tribe chief or executor) stays public.
+    show_chiefs = viewer_sees_chiefs(request_user, tg, member_group_ids)
     chief_ref = (
         user_to_character_ref(acting.user)
-        if acting.user and not acting.is_interim
+        if acting.user and not acting.is_interim and show_chiefs
         else None
     )
-    acting_ref = user_to_character_ref(acting.user) if acting.user else None
+    acting_ref = (
+        user_to_character_ref(acting.user)
+        if acting.user and (acting.is_interim or show_chiefs)
+        else None
+    )
     can_apply = False
     can_manage = False
     can_appoint_chief = False
@@ -263,7 +299,7 @@ def serialize_tribe_group(
             request_user, "tribes.apply", tribe_group=tg
         )
         can_manage = user_can_manage_group(request_user, tg)
-        # A seat is open while any of the three timezones has no chief.
+        # A seat is open while any of its timezones has no chief.
         if len(acting.users) < len(REGIONS) or acting.is_interim:
             can_appoint_chief = user_is_executor(request_user, resolver)
             pending = _pending_offer(request_user, tg)
@@ -284,7 +320,9 @@ def serialize_tribe_group(
         content=tg.content or "",
         discord_channel_id=tg.discord_channel_id,
         chief=chief_ref,
-        chiefs=serialize_chief_seats(tg, pending_region, offer_counts),
+        chiefs=serialize_chief_seats(
+            tg, pending_region, offer_counts, show_chiefs=show_chiefs
+        ),
         acting_chief=acting_ref,
         chief_is_interim=acting.is_interim,
         can_appoint_chief=can_appoint_chief,

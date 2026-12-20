@@ -44,6 +44,7 @@ export async function get_module_props(module_name:string) {
                 eq(schema.dgmEffects.effectName, 'medPower'),
                 eq(schema.dgmEffects.effectName, 'rigSlot'),
                 eq(schema.dgmEffects.effectName, 'subSystem'),
+                eq(schema.dgmEffects.effectName, 'serviceSlot'),
             ),
         )
     )

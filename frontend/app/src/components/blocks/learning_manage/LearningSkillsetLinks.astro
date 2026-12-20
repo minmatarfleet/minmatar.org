@@ -1,0 +1,141 @@
+---
+/**
+ * An open skillset row's plan tools: what it is linked to (doctrines as
+ * required or recommended, fittings), an Add link picker, and Retire /
+ * Restore and Delete. Every button posts to the skillsets partial and
+ * swaps the whole row back, like Save. Rendered inside the row's form, so
+ * the form's fields travel with each request.
+ */
+import type { LearningManageSkillPlanLink } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    skillset_id:   number;
+    name:          string;
+    row_id:        string;
+    active:        boolean;
+    links:         LearningManageSkillPlanLink[];
+    doctrines:     { id: number; name: string }[];
+    fittings:      { id: number; name: string }[];
+    /** The partial's POST url for each action: retire, restore, link, unlink, delete. */
+    action_urls:   Record<string, string>;
+    [propName: string]: any;
+}
+
+const { skillset_id, name, row_id, active, links, doctrines, fittings, action_urls } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Button from '@components/blocks/Button.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
+import Select from '@components/blocks/Select.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+
+const id = (part: string) => `${row_id}-${part}`
+const swap = { 'hx-target': `#${row_id}`, 'hx-select': `#${row_id}`, 'hx-swap': 'outerHTML' }
+const link_label = (link: LearningManageSkillPlanLink) =>
+    link.doctrine_id
+        ? `${link.doctrine_name} (${t(t_key('skillplans.link_', link.kind))})`
+        : `${link.fitting_name} (${t('skillplans.link_fitting')})`
+---
+
+<div class="[ skillset-links ]">
+    <div class="[ manage-field ]">
+        <span class="[ manage-field__label ]" id={id('links-label')}>{t('skillplans.links_title')}</span>
+        {links.length === 0
+            ? <p class="[ manage-field__hint ]">{t('skillplans.links_none')}</p>
+            : (
+                <ul class="[ skillset-links__list ]" aria-labelledby={id('links-label')}>
+                    {links.map((link) => (
+                        <li class="[ skillset-links__item ]">
+                            <span>{link_label(link)}</span>
+                            <Button
+                                type="button"
+                                size="sm"
+                                color="transparent"
+                                narrow={true}
+                                aria-label={t('skillplans.link_remove').replace('~NAME', link.doctrine_name || link.fitting_name)}
+                                hx-post={action_urls.unlink}
+                                hx-vals={JSON.stringify({ link_id: String(link.id) })}
+                                {...swap}
+                            >×</Button>
+                        </li>
+                    ))}
+                </ul>
+            )
+        }
+    </div>
+
+    {active &&
+        <div class="[ skillset-links__add ]">
+            <ManageField label={t('skillplans.link_target')} for={id('link-target')}>
+                <Select id={id('link-target')} name="link_target">
+                    <option value="">{t('skillplans.link_pick')}</option>
+                    <optgroup label={t('skillplans.link_doctrines')}>
+                        {doctrines.map((doctrine) => <option value={`doctrine:${doctrine.id}`}>{doctrine.name}</option>)}
+                    </optgroup>
+                    <optgroup label={t('skillplans.link_fittings')}>
+                        {fittings.map((fitting) => <option value={`fitting:${fitting.id}`}>{fitting.name}</option>)}
+                    </optgroup>
+                </Select>
+            </ManageField>
+            <ManageField label={t('skillplans.link_kind')} for={id('link-kind')}>
+                <Select id={id('link-kind')} name="link_kind" width="auto">
+                    <option value="required">{t('skillplans.link_required')}</option>
+                    <option value="recommended">{t('skillplans.link_recommended')}</option>
+                </Select>
+            </ManageField>
+            <Button type="button" size="sm" color="transparent" hx-post={action_urls.link} {...swap}>{t('skillplans.link_add')}</Button>
+        </div>
+    }
+
+    <div class="[ manage-actions ]">
+        <Button type="button" size="sm" color="transparent" hx-post={active ? action_urls.retire : action_urls.restore} {...swap}>
+            {active ? t('skillplans.retire') : t('skillplans.restore')}
+        </Button>
+        <DestructiveConfirm
+            action_label={t('skillplans.delete')}
+            target={name}
+            consequence={t('skillplans.delete_confirm')}
+            hx-post={action_urls.delete}
+            {...swap}
+        />
+    </div>
+</div>
+
+<style lang="scss">
+    .skillset-links {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .skillset-links__list {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--border-color);
+    }
+
+    .skillset-links__item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding: var(--space-3xs) var(--space-xs);
+        background-color: var(--surface-sunken);
+
+        & + & {
+            border-top: 1px solid var(--border-color);
+        }
+    }
+
+    .skillset-links__add {
+        display: flex;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+    }
+</style>

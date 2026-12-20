@@ -28,10 +28,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          python-version: "3.10"
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
           cache: pipenv
           cache-dependency-path: backend/Pipfile.lock
       - name: Install backend dependencies
@@ -40,7 +42,7 @@ jobs:
           pip install pipenv
           pipenv sync --dev
       - name: Restore migrated test database
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             backend/.test-db/test_db.sqlite3
@@ -56,7 +58,7 @@ jobs:
             cp .test-db/test_db.sqlite3 .test-db/template.sqlite3
             cp .test-db/test_db.sqlite3.manifest.json .test-db/template.sqlite3.manifest.json
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -73,7 +75,7 @@ jobs:
         run: node testing/e2e/run.mjs --shots ../../e2e/shots --json ../../e2e/results.json --work ../../e2e/work
       - name: Keep screenshots, results and server logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: e2e
           path: |

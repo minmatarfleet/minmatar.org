@@ -1,0 +1,44 @@
+# Skill plans
+
+A skill plan is an `EveSkillset` (name, one "Skill Name Level" per line, total skill points). **Readiness owns skill
+plans**: the pilot feature `skillsets.manage` defaults to the Readiness tribe group (`pulse.readiness`). Migration
+`learning.0009` granted it to Readiness on existing deployments and left Thinkspeak's grant alone, so nobody lost
+access; a superuser can remove the Thinkspeak grant in the admin.
+
+## What managers can do
+
+All of it needs `skillsets.manage`, is written through `/api/learning/manage` and writes an audit entry.
+
+| Action | Endpoint |
+| --- | --- |
+| Create, edit, retire or restore (`active`) | `POST /skillsets`, `PUT /skillsets/{id}` |
+| Import from EVE's plan text (preview only, nothing saved) | `POST /skillsets/import-preview` |
+| Delete (refused while a live doctrine or fitting links it) | `DELETE /skillsets/{id}` |
+| Link from the plan | `POST /skillsets/{id}/links`, `DELETE /skillsets/{id}/links/{link_id}` |
+| Set a doctrine's required and recommended plan | `GET\|PUT /doctrines/{id}/skill-plans` |
+| Set a fitting's plan | `GET\|PUT /fittings/{id}/skill-plan` |
+
+Code: one file per endpoint in `backend/learning/endpoints/skill_plans/` (the write views register on the manage router,
+the pilot views on `/api/learning/skill-plans`; shared helpers in `common.py`).
+
+The UI is Manage → Learning → Skillsets (import, retire, delete and links in an open row) and the **Skill plans**
+panel on the doctrine edit page.
+
+- **Import** reads one `Skill Name Level` per line, level `1`-`5` or `I`-`V`. Every bad line is reported with its line
+  number (no level, bad level, unknown skill, too long); at most 500 lines and 20,000 characters. A skill listed twice
+  keeps its highest level. Saving goes through the normal create call.
+- **Links** are `learning.SkillPlanLink`: a doctrine has at most one `required` and one `recommended` plan, a fitting
+  has at most one plan. The plan foreign key is protected. A retired plan cannot be newly linked, and is hidden from
+  pilots (`/api/eveonline/characters/{id}/skillsets` and the views below).
+- **Delete** names the linked doctrines and fittings when it refuses (HTTP 409). Links to removed doctrines or fittings
+  do not block it.
+
+## What pilots see
+
+Signed-in pilots only, and only their own characters (`GET /api/learning/skill-plans/doctrines/{id}` and
+`.../fittings/{id}`; partial `skill_readiness_component`, shown on the doctrine and fitting pages):
+
+- the doctrine's skill plans with each character's progress and missing skills (computed live from
+  `EveCharacterSkill`);
+- for each fit, which characters can fly it and what is missing, read from the capability engine's stored
+  `CharacterFittingReadiness`. A character the engine has not rated yet is shown as "Not rated yet", not as unable.

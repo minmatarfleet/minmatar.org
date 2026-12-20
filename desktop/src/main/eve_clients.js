@@ -133,6 +133,13 @@ class EveClients extends EventEmitter {
         this.send(`glass ${hwnd_of(win)} ${GLASS_TINT}`)
     }
 
+    // A window that draws its own see-through controls (windows.js no_glass): no glass, but the same frame
+    // as the rest (square, no native caption Windows could paint over the page, repainted on losing focus).
+    apply_no_glass(win) {
+        if (!this.proc || win.isDestroyed()) return
+        this.send(`noframe ${hwnd_of(win)}`)
+    }
+
     // Report mouse button changes while a client is in front ('button' events), for fade on right-click.
     watch_buttons(on) {
         if (this.watching_buttons === on || !this.proc || !this.ready) return

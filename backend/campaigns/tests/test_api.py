@@ -547,6 +547,34 @@ class CampaignApiTests(TestCase):
         self.assertEqual(body[0]["isk_destroyed"], 50_000_000)
         self.assertFalse(body[0]["is_live"])
 
+    def test_fleets_leave_out_private_fleets_the_viewer_was_not_invited_to(
+        self,
+    ):
+        other = User.objects.create(username="other-fc")
+        with factory.django.mute_signals(signals.pre_save, signals.post_save):
+            EveFleet.objects.create(
+                type="strategic",
+                description="Open push",
+                start_time=timezone.now() - timedelta(hours=2),
+                campaign=self.campaign,
+                created_by=other,
+            )
+            EveFleet.objects.create(
+                type="strategic",
+                description="Invite only push",
+                start_time=timezone.now() - timedelta(hours=1),
+                campaign=self.campaign,
+                created_by=other,
+                invite_only=True,
+            )
+        response = self.client.get(
+            f"{BASE}/{self.campaign.slug}/fleets", **auth_headers(self.user)
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [row["description"] for row in response.json()], ["Open push"]
+        )
+
     def test_the_leaderboard_names_the_pilots_main_character(self):
         EvePlayer.objects.create(
             user=self.user, nickname="pilot", primary_character=self.character

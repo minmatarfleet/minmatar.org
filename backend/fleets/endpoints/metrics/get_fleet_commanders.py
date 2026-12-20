@@ -5,6 +5,7 @@ from typing import List
 from django.utils import timezone
 
 from app.eve_time import month_bounds
+from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
@@ -13,6 +14,7 @@ from eveonline.models import EveCorporation
 from timezones.services import timezone_tags_for
 from tribes.models import TribeGroupMembership
 
+from fleets.endpoints.helpers import community_view_denied
 from fleets.endpoints.schemas import EveFleetCommander
 from fleets.helpers.metrics import fleets_led_by_user, led_fleets
 
@@ -20,7 +22,7 @@ PATH = "/commanders"
 METHOD = "get"
 ROUTE_SPEC = {
     "auth": AuthBearer(),
-    "response": {200: List[EveFleetCommander]},
+    "response": {200: List[EveFleetCommander], 403: ErrorResponse},
     "summary": "Fleet Commanders tribe members: level, timezone, recent fleets",
 }
 
@@ -28,6 +30,10 @@ FLEET_COMMANDERS_GROUP_CODE = "pulse.fleet-commanders"
 
 
 def get_fleet_commanders(request):
+    denied = community_view_denied(request.user)
+    if denied:
+        return denied
+
     memberships = list(
         TribeGroupMembership.objects.filter(
             tribe_group__code=FLEET_COMMANDERS_GROUP_CODE,

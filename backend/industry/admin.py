@@ -50,6 +50,7 @@ from industry.models import (
     IndustryLoyaltyPointContact,
     IndustryLoyaltyPointLedgerEntry,
     IndustryLoyaltyPointPriceHistory,
+    IndustryManageAudit,
     IndustryOrder,
     IndustryOrderBlueprintCoordinator,
     IndustryOrderItem,
@@ -1425,3 +1426,29 @@ def apply_industry_admin_customizations():
 
     admin.site.get_urls = _industry_get_urls
     setattr(admin.site, _INDUSTRY_ADMIN_PATCHED_ATTR, True)
+
+
+@admin.register(IndustryManageAudit)
+class IndustryManageAuditAdmin(admin.ModelAdmin):
+    """Read-only trail of the order manager tools."""
+
+    list_display = ("created_at", "action", "target_id", "user")
+    list_filter = ("action",)
+    search_fields = ("target_id", "reason")
+    readonly_fields = [
+        "user",
+        "created_at",
+        "action",
+        "target_id",
+        "changes",
+        "reason",
+    ]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

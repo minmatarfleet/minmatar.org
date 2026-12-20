@@ -1,0 +1,241 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+import { get_publishing_status } from '@helpers/api.minmatar.org/publishing'
+import type { PublishingStatus } from '@dtypes/api.minmatar.org'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+
+const gates = await get_gates(Astro)
+if (!can(gates, 'publishing.submit')) return HTTP_403_Forbidden()
+
+// The form posts nothing here: the script below starts the submission
+// through /api/media and uploads the files straight to the bucket.
+const KINDS = ['video', 'short', 'clip', 'screenshots'] as const
+type Kind = typeof KINDS[number]
+const asked = Astro.url.searchParams.get('kind') ?? ''
+const kind: Kind = (KINDS as readonly string[]).includes(asked) ? asked as Kind : 'video'
+
+let status: PublishingStatus | null = null
+let fetch_error: string | null = null
+try {
+    status = await get_publishing_status(auth_token)
+} catch (error) {
+    fetch_error = (error as Error).message
+}
+
+const closed = status
+    ? { video: status.video_closed, short: status.short_closed, clip: status.clip_closed, screenshots: status.screenshots_closed }[kind]
+    : ''
+const used_up = !!status && status.used_today >= status.daily_limit
+const page_title = t('media.submit.title')
+const tabs = [
+    { id: 'video', label: t('media.kind.video'), href: translatePath('/media/submit/?kind=video') },
+    { id: 'short', label: t('media.kind.short'), href: translatePath('/media/submit/?kind=short') },
+    { id: 'clip', label: t('media.kind.clip'), href: translatePath('/media/submit/?kind=clip') },
+    { id: 'screenshots', label: t('media.kind.screenshots'), href: translatePath('/media/submit/?kind=screenshots') },
+]
+const terms = status?.terms_text ?? ''
+const MINE_URL = translatePath('/media/submissions/')
+
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+import Input from '@components/blocks/Input.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import Select from '@components/blocks/Select.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Progress from '@components/blocks/Progress.astro'
+---
+
+<Viewport title={page_title} meta_description={t('media.submit.lead')}>
+    <PageDefault>
+        <Flexblock slot="header" gap="var(--space-3xs)">
+            <PageTitle>{page_title}</PageTitle>
+            <p class="[ media-submit__lead ]">{t('media.submit.lead')}</p>
+        </Flexblock>
+
+        <Flexblock gap="var(--space-m)">
+            <FlexInline justification="space-between">
+                <SectionTabs tabs={tabs} aria_label={page_title} id_prefix="media-kind" active_tab={kind} variant="pills" />
+                <Button size="sm" variant="tertiary" href={MINE_URL}>{t('media.submit.mine')}</Button>
+            </FlexInline>
+
+            {fetch_error ?
+                <EmptyState title={t('media.submit.status_failed')} hint={fetch_error} />
+            : closed ?
+                <EmptyState title={t('media.submit.closed')} hint={closed} />
+            : used_up ?
+                <EmptyState title={t('media.submit.used_up').replace('{count}', String(status?.daily_limit ?? 0))} />
+            :
+                <ComponentBlock>
+                    <form
+                        id="media-submit"
+                        data-kind={kind}
+                        data-done={MINE_URL}
+                        data-no-files={t('media.submit.no_files')}
+                        data-starting={t('media.submit.starting')}
+                        data-uploading={t('media.submit.uploading')}
+                        data-upload-failed={t('media.submit.upload_failed')}
+                        data-file-type={t('media.submit.file_type')}
+                        data-file-size={t('media.submit.file_size')}
+                        data-file-too-many={t('media.submit.file_too_many')}
+                        data-required={t('media.submit.required')}
+                        data-terms-needed={t('media.submit.terms_needed')}
+                        data-no-answer={t('media.submit.no_answer')}
+                        data-check-not-started={t('media.submit.check_not_started')}
+                        x-data="{ music: 'none' }"
+                    >
+                        <Flexblock gap="var(--space-s)">
+                            <div class="manage-fields">
+                                {kind === 'video' ?
+                                    <ManageField label={t('media.submit.video_file')} hint={t('media.submit.video_hint')} for="media-files">
+                                        <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
+                                    </ManageField>
+                                : kind === 'short' ?
+                                    <ManageField label={t('media.submit.short_file')} hint={t('media.submit.short_hint')} for="media-files">
+                                        <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
+                                    </ManageField>
+                                : kind === 'clip' ?
+                                    <ManageField label={t('media.submit.clip_file')} hint={t('media.submit.clip_hint')} for="media-files">
+                                        <Input id="media-files" name="files" type="file" accept="video/mp4,video/quicktime" required />
+                                    </ManageField>
+                                    :
+                                    <ManageField label={t('media.submit.screenshot_files')} hint={t('media.submit.screenshot_hint')} for="media-files">
+                                        <Input id="media-files" name="files" type="file" accept="image/png,image/jpeg" multiple required />
+                                    </ManageField>
+                                }
+                            </div>
+
+                            {kind === 'video' ?
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.video_title')} for="media-title">
+                                        <Input id="media-title" name="title" maxlength="100" required />
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.summary')} hint={t('media.submit.summary_hint')} for="media-summary">
+                                        <Input id="media-summary" name="summary" maxlength="300" required />
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.chapters')} hint={t('media.submit.chapters_hint')} for="media-chapters">
+                                        <Textarea id="media-chapters" name="chapters" rows="3" maxlength="2000"></Textarea>
+                                    </ManageField>
+                                </div>
+                                : kind === 'short' ?
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.short_title')} for="media-title">
+                                        <Input id="media-title" name="title" maxlength="100" required />
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.caption')} hint={t('media.submit.short_caption_hint')} for="media-caption">
+                                        <Input id="media-caption" name="caption" maxlength="300" required />
+                                    </ManageField>
+                                </div>
+                                : kind === 'clip' ?
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.caption')} hint={t('media.submit.clip_caption_hint')} for="media-caption">
+                                        <Input id="media-caption" name="caption" maxlength="300" required />
+                                    </ManageField>
+                                </div>
+                                :
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.caption')} hint={t('media.submit.caption_hint')} for="media-caption">
+                                        <Input id="media-caption" name="caption" maxlength="300" required />
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.alt_text')} hint={t('media.submit.alt_text_hint')} for="media-alt">
+                                        <Textarea id="media-alt" name="alt_text" rows="3" maxlength="10000"></Textarea>
+                                    </ManageField>
+                                </div>
+                            }
+
+                            {kind !== 'screenshots' &&
+                                <div class="manage-fields">
+                                    <ManageField label={t('media.submit.music')} for="media-music">
+                                        <Select id="media-music" name="music" x-model="music">
+                                            <option value="none">{t('media.music.none')}</option>
+                                            <option value="eve">{t('media.music.eve')}</option>
+                                            <option value="licensed">{t('media.music.licensed')}</option>
+                                        </Select>
+                                    </ManageField>
+                                    <ManageField label={t('media.submit.music_source')} hint={t('media.submit.music_source_hint')} for="media-music-source" x-show="music === 'licensed'" x-cloak>
+                                        <Input id="media-music-source" name="music_source" maxlength="500" x-bind:required="music === 'licensed'" x-bind:disabled="music !== 'licensed'" />
+                                    </ManageField>
+                                </div>
+                            }
+
+                            <div class="manage-fields">
+                                <ManageField label={t('media.submit.credit')} hint={t('media.submit.credit_hint')} for="media-credit">
+                                    <Input id="media-credit" name="credit_name" maxlength="100" value={status?.credit_name ?? ''} />
+                                </ManageField>
+                                <ManageField label={t('media.submit.original_link')} hint={t('media.submit.original_link_hint')} for="media-link">
+                                    <Input id="media-link" name="original_link" type="url" maxlength="500" />
+                                </ManageField>
+                            </div>
+
+                            <RadioCheckInput type="checkbox" name="ai_generated" label={t('media.submit.ai_generated')} />
+
+                            <Flexblock gap="var(--space-2xs)">
+                                <p class="[ media-submit__terms ]">{terms}</p>
+                                <RadioCheckInput type="checkbox" name="accept_terms" label={t('media.submit.accept_terms')} required />
+                            </Flexblock>
+
+                            <p id="media-submit-status" class="[ media-submit__status ]" role="status" aria-live="polite"></p>
+                            <Progress id="media-submit-progress" class="[ media-submit__progress ]" max="100" value="0" hidden />
+
+                            <FlexInline>
+                                <Button variant="primary" type="submit">{t('media.submit.send')}</Button>
+                            </FlexInline>
+                        </Flexblock>
+                    </form>
+                </ComponentBlock>
+            }
+        </Flexblock>
+    </PageDefault>
+</Viewport>
+
+<script>
+    import { check_fields_on_blur, submit_media } from '@helpers/media_upload'
+
+    const form = document.querySelector<HTMLFormElement>('#media-submit')
+    if (form) check_fields_on_blur(form)
+    if (form) form.addEventListener('submit', (event) => {
+        event.preventDefault()
+        submit_media(form)
+    })
+</script>
+
+<style lang="scss">
+    // Hidden until Alpine starts, so the music source doesn't flash.
+    :global([x-cloak]) {
+        display: none !important;
+    }
+
+    .media-submit__lead {
+        margin: 0;
+        font-size: var(--step-1);
+        color: var(--foreground);
+    }
+
+    .media-submit__terms {
+        margin: 0;
+        color: var(--foreground);
+        font-size: var(--step--1);
+    }
+
+    .media-submit__status:empty {
+        display: none;
+    }
+
+    .media-submit__progress {
+        inline-size: 100%;
+    }
+</style>

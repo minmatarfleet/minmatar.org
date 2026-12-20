@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>{% block title %}Minmatar Fleet sign-in{% endblock %}</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #14110f; color: #e8e2da; margin: 0; }
+  main { max-width: 32rem; margin: 3rem auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.4rem; }
+  .host { font-family: ui-monospace, monospace; background: #2a2420; padding: 0.1rem 0.35rem; }
+  ul { padding-left: 1.2rem; }
+  .warn { border-left: 3px solid #d9822b; padding: 0.5rem 0.75rem; background: #241c15; }
+  .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
+  button { font: inherit; padding: 0.6rem 1.2rem; border: 1px solid #6b5f55; background: #2a2420; color: inherit; cursor: pointer; }
+  button.primary { background: #b5462a; border-color: #b5462a; color: #fff; }
+  a { color: #e8a87c; }
+  small { color: #a89c90; }
+</style>
+</head>
+<body><main>{% block content %}{% endblock %}</main></body>
+</html>

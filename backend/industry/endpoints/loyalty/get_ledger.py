@@ -4,6 +4,10 @@ from typing import List, Optional
 
 from ninja import Query
 
+from app.errors import ErrorResponse
+from authentication import AuthBearer
+from groups.helpers.feature_access import require_feature
+
 from industry.endpoints.loyalty.schemas import LoyaltyLedgerEntryResponse
 from industry.endpoints.loyalty.serialization import ledger_entry_response
 from industry.models import IndustryLoyaltyPointLedgerEntry
@@ -17,7 +21,11 @@ ROUTE_SPEC = {
     "summary": (
         "List loyalty-point ledger entries (credits/debits) newest first"
     ),
-    "response": {200: List[LoyaltyLedgerEntryResponse]},
+    "auth": AuthBearer(),
+    "response": {
+        200: List[LoyaltyLedgerEntryResponse],
+        403: ErrorResponse,
+    },
 }
 
 
@@ -27,6 +35,10 @@ def get_ledger(
     account_id: Optional[int] = Query(None),
     limit: Optional[int] = Query(None),
 ):
+    # The ledger names sellers and buyers: the LP desk only.
+    denied = require_feature(request.user, "industry.loyalty.manage")
+    if denied:
+        return denied
     qs = IndustryLoyaltyPointLedgerEntry.objects.select_related(
         "account",
         "account__loyalty_point",

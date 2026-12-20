@@ -164,13 +164,108 @@ def _name(user) -> str | None:
     return user.username if user else None
 
 
+def _lines_diff(field: str, label: str, removed=(), added=()) -> dict:
+    lines = [{"kind": "del", "text": text} for text in removed]
+    lines += [{"kind": "add", "text": text} for text in added]
+    return {"field": field, "label": label, "lines": lines}
+
+
+def _module_names(*type_ids) -> dict:
+    return dict(
+        EveType.objects.filter(pk__in=type_ids).values_list("pk", "name")
+    )
+
+
+def fitting_create_diffs(payload: dict) -> list[dict]:
+    """Every proposed field of a NEW fitting, as additions."""
+    rows = (
+        _field_diff(
+            field,
+            "EFT" if field == "eft_format" else field.replace("_", " "),
+            "",
+            _as_text(payload.get(field)),
+        )
+        for field in EVE_FITTING_VERSIONED_FIELDS
+    )
+    return [row for row in rows if row]
+
+
+def _fitting_request_diffs(target: EveFitting, change_request) -> list[dict]:
+    kind, payload = change_request.change_kind, change_request.payload
+    if kind == "fitting_create":
+        return fitting_create_diffs(payload)
+    if kind == "fitting_delete":
+        return [_lines_diff("status", "status", ["Active"], ["Retired"])]
+    if kind in ("refit_create", "refit_update", "refit_delete"):
+        refit = change_request.refit
+        current = refit.eft_format if refit else ""
+        proposed = "" if kind == "refit_delete" else payload["eft_format"]
+        label = f"refit {payload.get('name') or (refit.name if refit else '')}"
+        row = _field_diff("refit", label, current, proposed)
+        return [row] if row else []
+    if kind in ("substitution_add", "substitution_remove"):
+        names = _module_names(
+            payload["preferred_module_id"], payload["substitute_module_id"]
+        )
+        text = (
+            f"{names.get(payload['preferred_module_id'], '?')} -> "
+            f"{names.get(payload['substitute_module_id'], '?')}"
+        )
+        add = kind == "substitution_add"
+        return [
+            _lines_diff(
+                "substitution",
+                "module substitution",
+                [] if add else [text],
+                [text] if add else [],
+            )
+        ]
+    return fitting_diffs(target, payload)
+
+
+def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
+    payload = change_request.payload
+    if change_request.change_kind != "doctrine_create":
+        return doctrine_diffs(target, payload)
+    # The placeholder row already carries the proposed values: diff the
+    # payload against an empty doctrine instead.
+    diffs = []
+    for field in ("name", "type", "description"):
+        value = payload.get(field)
+        if field == "type":
+            value = _doctrine_type_text(value)
+        row = _field_diff(field, field, "", _as_text(value))
+        if row:
+            diffs.append(row)
+    names = dict(
+        EveFitting.all_objects.filter(
+            pk__in={
+                i
+                for ids in (payload.get("composition") or {}).values()
+                for i in ids
+            }
+        ).values_list("pk", "name")
+    )
+    for role in DOCTRINE_FITTING_ROLES:
+        ids = (payload.get("composition") or {}).get(role) or []
+        row = _field_diff(
+            f"composition.{role}",
+            DOCTRINE_FITTING_ROLE_LABELS[role],
+            "",
+            _as_text(sorted(names.get(i, str(i)) for i in ids)),
+        )
+        if row:
+            diffs.append(row)
+    return diffs
+
+
 def serialize_request(user, kind: str, change_request) -> dict:
     if kind == "doctrine":
-        target = change_request.doctrine
-        diffs = doctrine_diffs(target, change_request.payload)
+        target = EveDoctrine.all_objects.get(pk=change_request.doctrine_id)
+        diffs = _doctrine_request_diffs(target, change_request)
     else:
         target = EveFitting.all_objects.get(pk=change_request.fitting_id)
-        diffs = fitting_diffs(target, change_request.payload)
+        diffs = _fitting_request_diffs(target, change_request)
     pending = change_request.status == "pending"
     reviewer = can_review_request(user, kind, change_request.tier)
     return {

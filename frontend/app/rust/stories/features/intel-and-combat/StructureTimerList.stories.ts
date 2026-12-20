@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import StructureTimerList from '@components/blocks/StructureTimerList.astro'
-import { timers_typical, timers_busy, timer_unknown_owner, timer_long_name, timer_expired } from '../../../fixtures/features/intel-and-combat'
+import { timers_typical, timers_busy, timer_unknown_owner, timer_long_name, timer_expired, timer_repairing } from '../../../fixtures/features/intel-and-combat'
 
 export default {
     title: 'Features/Intel and combat/StructureTimerList',
@@ -10,7 +10,7 @@ export default {
             description: {
                 component: [
                     'The grid of structure timer cards on `/intel/timers/`. Each card shows the structure, owner, state, EVE time with a local-time and countdown toggle, a copy-to-clipboard line and, for members who can, a Verify button and a Create fleet link.',
-                    'Timers are relative to the moment you open the story so countdowns and "Expired" stay true. The scenarios cover a typical list, a busy grid, an expired timer, a structure with an unknown owner, a very long name, the verifier view and the empty list.',
+                    'Timers are relative to the moment you open the story so countdowns and "Expired" stay true. A timer that has come out stays on the board until the structure repairs, with a countdown to the repair. The scenarios cover a typical list, a busy grid, a repairing timer, an expired timer, a structure with an unknown owner, a very long name, the verifier view and the empty list.',
                 ].join('\n\n'),
             },
         },
@@ -44,6 +44,16 @@ export const ExpiredTimer = {
         await expect(canvas.getByText('Expired')).toBeVisible()
         await expect(canvas.getByText('Anchoring timer')).toBeVisible()
         await expect(canvas.queryByText('Local time')).toBeNull()
+    },
+}
+
+export const Repairing = {
+    args: { structure_timers: [timer_repairing] },
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Out, repairs in')).toBeVisible()
+        await expect(canvas.queryByText('Expired')).toBeNull()
+        await expect(canvasElement.querySelector('.structure-timer-list-item--repairing')).not.toBeNull()
     },
 }
 

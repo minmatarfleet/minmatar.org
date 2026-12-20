@@ -45,7 +45,7 @@ from campaigns.models import (
     CampaignWeekTarget,
     SystemGoal,
 )
-from campaigns.services import advantage
+from campaigns.services import advantage, marks
 from campaigns.services import fleets as fleet_service
 from campaigns.services import stats
 from feed.constants import FACTION_AMARR, FACTION_MINMATAR
@@ -241,46 +241,30 @@ def week_system_progress(
     if not systems:
         return []
 
-    by_system: dict[int, list[CampaignSystemSnapshot]] = {
-        system.id: [] for system in systems
-    }
-    for snapshot in CampaignSystemSnapshot.objects.filter(
-        campaign_system__in=systems, captured_at__lte=clock
-    ).order_by("campaign_system_id", "-captured_at"):
-        by_system[snapshot.campaign_system_id].append(snapshot)
-
-    advantage_by_system: dict[int, list[CampaignAdvantageReading]] = {
-        system.id: [] for system in systems
-    }
-    for reading in CampaignAdvantageReading.objects.filter(
-        campaign_system__in=systems,
-        status="accepted",
-        reported_at__lte=clock,
-    ).order_by("campaign_system_id", "-reported_at"):
-        advantage_by_system[reading.campaign_system_id].append(reading)
+    # Only the rows at the four moments are read, never a system's whole
+    # history: snapshots and readings are kept all season (#3348).
+    ids = [system.id for system in systems]
+    snapshot_rows = CampaignSystemSnapshot.objects.all()
+    accepted = CampaignAdvantageReading.objects.filter(status="accepted")
+    latest_by = marks.latest_by_system(
+        snapshot_rows, "captured_at", ids, clock
+    )
+    opening_by = marks.opening_by_system(
+        snapshot_rows, "captured_at", ids, window_start, clock
+    )
+    latest_advantage_by = marks.latest_by_system(
+        accepted, "reported_at", ids, clock
+    )
+    opening_advantage_by = marks.opening_by_system(
+        accepted, "reported_at", ids, window_start, clock
+    )
 
     rows = []
     for system in systems:
-        snaps = by_system[system.id]
-        latest = snaps[0] if snaps else None
-        opening = next(
-            (snap for snap in snaps if snap.captured_at < window_start),
-            None,
-        )
-        if opening is None and snaps:
-            opening = snaps[-1]
-        readings = advantage_by_system[system.id]
-        latest_advantage = readings[0] if readings else None
-        opening_advantage = next(
-            (
-                reading
-                for reading in readings
-                if reading.reported_at < window_start
-            ),
-            None,
-        )
-        if opening_advantage is None and readings:
-            opening_advantage = readings[-1]
+        latest = latest_by.get(system.id)
+        opening = opening_by.get(system.id)
+        latest_advantage = latest_advantage_by.get(system.id)
+        opening_advantage = opening_advantage_by.get(system.id)
         rows.append(
             {
                 "system": system.name,

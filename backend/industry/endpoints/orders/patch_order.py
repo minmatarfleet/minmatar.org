@@ -47,10 +47,10 @@ ROUTE_SPEC = {
 }
 
 
-def _apply_changes(order, payload, sent, update_fields):
+def _apply_changes(order, payload, sent, update_fields, user):
     """Apply sent fields to the order; return an error tuple or None."""
     if "campaign_id" in sent:
-        resolved = resolve_attachable_campaign(payload.campaign_id)
+        resolved = resolve_attachable_campaign(payload.campaign_id, user)
         if isinstance(resolved, tuple):
             return resolved
         order.campaign = resolved
@@ -111,7 +111,7 @@ def patch_order(request, order_id: int, payload: PatchOrderRequest):
         )
 
     update_fields = []
-    error = _apply_changes(order, payload, sent, update_fields)
+    error = _apply_changes(order, payload, sent, update_fields, request.user)
     if error:
         return error
     if update_fields:

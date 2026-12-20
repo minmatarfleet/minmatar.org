@@ -18,6 +18,7 @@ from intel.services import local as local_service
 from intel.services.local import FRIENDLY, HOSTILE, NEUTRAL
 
 from .test_paste import DSCAN_PASTE
+from app.limits import MAX_PASTE_CHARS
 from app.testing import auth_headers
 
 AMAMAKE = 30002537
@@ -120,6 +121,15 @@ class IntelApiTests(TestCase):
             "/reports", {"text": "not\tintel", "system": "Amamake"}
         )
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(IntelReport.objects.count(), 0)
+
+    def test_a_paste_over_the_cap_is_refused(self):
+        for path in ("/reports/preview", "/reports"):
+            response = self.post(
+                path,
+                {"text": "x" * (MAX_PASTE_CHARS + 1), "system": "Amamake"},
+            )
+            self.assertEqual(422, response.status_code, path)
         self.assertEqual(IntelReport.objects.count(), 0)
 
     def test_preview_saves_nothing(self):

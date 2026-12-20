@@ -23,7 +23,15 @@ for (const width of ['desktop', 'phone']) {
         await page.getByRole('tab', { name: /Local check/ }).click()
         await page.locator('#capital-check-text').fill('Dread Active\nNobody Special')
         await page.locator('#capital-check-text').press('Tab')
+        // Name what went wrong if the check never answers (#3578), rather than only timing out on the result.
+        const focused = await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))
+        const answered = page
+            .waitForResponse((response) => response.url().includes('/partials/capital_check_component'))
+            .catch(() => null)
         await page.keyboard.press('Enter')
+        const answer = await answered
+        assert.ok(answer, `Enter sent no Local check (focus was on ${focused}; the page is ${page.url()})`)
+        assert.equal(answer.status(), 200, `the Local check answered HTTP ${answer.status()}`)
         await page.locator('#capital-check-result').getByText('1 / 2').waitFor()
         await fits(page)
         await page.screenshot({ path: shot(`check-${width}`), fullPage: true })

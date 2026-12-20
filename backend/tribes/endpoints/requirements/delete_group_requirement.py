@@ -9,6 +9,7 @@ from tribes.endpoints.requirements.common import (
 from tribes.endpoints.requirements.schemas import (
     TribeGroupRequirementsResponse,
 )
+from tribes.endpoints.structure_errors import run
 from tribes.helpers.requirement_edit import remove_requirement
 
 PATH = "/groups/{group_id}/requirements/{requirement_id}"
@@ -32,5 +33,7 @@ def delete_group_requirement(request, group_id: int, requirement_id: int):
     requirement = group.requirements.filter(pk=requirement_id).first()
     if requirement is None:
         return 404, {"detail": "Requirement not found."}
-    remove_requirement(requirement, request.user)
+    error, _ = run(lambda: remove_requirement(requirement, request.user))
+    if error:
+        return error
     return requirements_payload(group)

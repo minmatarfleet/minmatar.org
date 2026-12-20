@@ -88,14 +88,6 @@ export const mascotAssets: BrandAssetRow[] = [
         png512: '/images/sneak-idle.png',
     },
     {
-        name: 'Sneak present',
-        description: 'Sneak — with present',
-        png512: '/images/sneak-present-icon.png',
-        png256: '/images/sneak-present-icon-256.png',
-        png128: '/images/sneak-present-icon-128.png',
-        png64: '/images/sneak-present-icon-64.png',
-    },
-    {
         name: 'Sneak tip-toe',
         description: 'Sneak — tip-toe',
         png512: '/images/sneak.png',

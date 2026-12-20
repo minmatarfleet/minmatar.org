@@ -26,6 +26,7 @@ from alliance.helpers.access import can_mutate_status, can_put_on_leave
 from alliance.helpers.health_snapshot_patch import (
     apply_status_change_to_latest_snapshot,
 )
+from alliance.helpers.status_notice import notify_status_change
 from discord.models import DiscordUser
 from discord.outbox import queue_dm
 from eveonline.helpers.characters import user_primary_character
@@ -196,8 +197,16 @@ def transition_error(action: str, status: str | None) -> str | None:
 
 
 def change_community_status(
-    actor: User, target: User, action: str, reason: str = ""
+    actor: User,
+    target: User,
+    action: str,
+    reason: str = "",
+    corporation=None,
 ) -> StatusChangeResult:
+    """Apply ``action`` to ``target`` and tell them. ``corporation`` is the
+    corp whose Members tab made the change; the pilot's notice names their
+    own alliance corp and CEO, and falls back to it only when their main
+    isn't in an alliance corp."""
     if action not in ACTIONS:
         return StatusChangeResult(
             400, error="action must be promote, leave, alumni, or restore"
@@ -249,6 +258,8 @@ def change_community_status(
     )
     if action == "alumni":
         notify_alumni(actor, target, reason)
+    else:
+        notify_status_change(target, current, new_status, corporation)
     return StatusChangeResult(200, status=new_status)
 
 

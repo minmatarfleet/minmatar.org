@@ -22,6 +22,12 @@ await check_referral_url(
 import { get_gates } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
+import { should_check_tokens, TOKEN_FIX_PARAM } from '@helpers/token_fix'
+// The "Your tokens need updating" dialog: fetched only when a cookie doesn't say to skip it.
+const token_fix_url = should_check_tokens(Boolean(user), Astro.url.searchParams, (name) => Astro.cookies.has(name))
+	? `${translatePath('/partials/token_fix_component/')}?path=${encodeURIComponent(Astro.url.pathname)}${Astro.url.searchParams.has(TOKEN_FIX_PARAM) ? '&fixed=1' : ''}`
+	: null
+
 import { ClientRouter } from 'astro:transitions';
 import Neocom from '@components/blocks/Neocom.astro';
 import CharacterFinder from '@components/blocks/CharacterFinder.astro';
@@ -235,12 +241,16 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 		<PageFinder transition:persist />
 
 		{middleware_error &&
-			<div class="[ toast ][ animate-fade-in-up ]" set:html={middleware_error} x-on:click="$el.remove()"></div>
+			<div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{middleware_error}</div>
 		}
 
 		<div class="[ hidden ]">
 			<RifterIcon x-ref="rifter" />
 		</div>
+
+		{token_fix_url &&
+			<LazyPartial url={token_fix_url} swap="outerHTML" indicator={false} />
+		}
 
 		{deployment_banner &&
 			<div transition:persist="deployment-banner">

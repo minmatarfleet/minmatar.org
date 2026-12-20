@@ -1,6 +1,9 @@
 [run]
 # Django's --parallel runs tests in worker processes; combine afterwards
 # with `coverage combine`.
+# A bare file name in omit matches that name in every folder: the Django
+# entry point is ./manage.py, so endpoint modules called manage.py are
+# still measured.
 parallel = True
 concurrency = multiprocessing
 omit = 
@@ -12,7 +15,7 @@ omit =
     */admin.py
     eveonline/client.py
     discord/client.py
-    manage.py
+    ./manage.py
     testrunner.py
     testsummary.py
     tech/testdata.py    

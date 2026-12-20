@@ -237,6 +237,12 @@ linked server; elsewhere the API answers that the server runs no campaign.
   within 15 minutes of one that hasn't passed) is not added again: the API
   answers 409 "Already reported", with that timer when the pilot may see
   it, and the Add timer dialog and the bot's `/timer` say so.
+- A party outside the alliance sends timers with a campaign timer token
+  (`CampaignTimerToken`, minted in Settings → Timer API):
+  `POST /api/campaigns/{slug}/timers`. The timer keeps the token
+  (`EveStructureTimer.submitted_via`), so the board and the intel post name
+  the party. The same token reads the whole board with
+  `GET /api/campaigns/{slug}/timers` (its own, larger rate limit; on an undisclosed campaign only while timers are shared with coordinators). See [docs/campaigns/timer-api.md](../../docs/campaigns/timer-api.md).
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.
@@ -282,6 +288,12 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
   target's baseline for advantage rows) and `flipped`, next to the older
   `change_24h` that installed desktop apps still read. A system that changed
   hands this week shows Captured / Lost instead of a move.
+- **Reading a system at a moment never scans its history.** Snapshots (every
+  30 minutes) and advantage readings (every 10) are kept all season.
+  `services.marks` finds each system's row at a moment (now, 24 hours ago,
+  the week's open) in a two-hour window before it, with an indexed lookup
+  for a system that has nothing there. The objective rows and the week's
+  system progress use it (#3348).
 - **A finished campaign reads as it ended.** "This week" is
   `helpers.campaign_week`: the calendar week while the campaign runs, its
   last week once it is over (completed, archived, or past `end_at`), and

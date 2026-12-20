@@ -26,6 +26,10 @@ VOICE_INTERNAL_SECRET = "voice-test-secret"
 
 TESTING = True
 
+# Rate limits are tested on their own (app/tests/test_throttles.py); the rest
+# of the suite shares one cache and one client address.
+API_THROTTLE_DISABLED = True
+
 # Planner facilities are cached per process for a minute. A test's rows roll
 # back without the save signal that clears it, so tests build facilities
 # fresh; the cache tests turn it on with override_settings.

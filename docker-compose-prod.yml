@@ -173,6 +173,21 @@ services:
         <<: *celery-worker
         command: celery -A app worker -l info -Q community --concurrency 4
 
+    celery-media:
+        # Member media (publishing/, docs/media/README.md): spec checks and
+        # frame sheets with ffmpeg over signed B2 links, YouTube uploads
+        # streamed in 32 MB ranges, Instagram posts. The only image with
+        # ffmpeg. Memory stays flat (nothing is held whole), so it gets a
+        # smaller backstop than the other workers.
+        <<: *celery-worker
+        build:
+            context: ./backend/.
+            dockerfile: Dockerfile
+            args:
+                INSTALL_FFMPEG: "1"
+        command: celery -A app worker -l info -Q media --concurrency 3
+        mem_limit: 2g
+
     frontend:
         # Come back after a Docker restart or a reboot.
         restart: always
@@ -317,7 +332,9 @@ services:
     redis:
         # Come back after a Docker restart or a reboot.
         restart: always
-        image: redis:6.0.9-alpine
+        # Redis 6 is past end of life; the upgrade is #3620
+        # (docs/operations/maintenance.md).
+        image: redis:7.4.12-alpine
         volumes:
             - "redis:/var/lib/redis"
             - "redis:/data"
@@ -325,12 +342,21 @@ services:
     metabase:
         # Come back after a Docker restart or a reboot.
         restart: always
-        image: metabase/metabase:latest
+        # Pinned, never latest: Metabase migrates its own database on upgrade,
+        # so upgrades are deliberate (docs/operations/maintenance.md).
+        image: metabase/metabase:v0.65.6.3
         # Only the host's nginx reaches Metabase (metabase.minmatar.org).
         ports:
             - "127.0.0.1:3000:3000"
-        env_file:
-            - .env
+        # Only Metabase's own settings, not the whole backend .env. Compose
+        # fills them in from .env, which deploys write from Doppler.
+        environment:
+            MB_DB_TYPE: ${MB_DB_TYPE:?}
+            MB_DB_HOST: ${MB_DB_HOST:?}
+            MB_DB_PORT: ${MB_DB_PORT:?}
+            MB_DB_DBNAME: ${MB_DB_DBNAME:?}
+            MB_DB_USER: ${MB_DB_USER:?}
+            MB_DB_PASS: ${MB_DB_PASS:?}
 
 secrets:
     frontend_env:

@@ -1,4 +1,5 @@
 ---
+import { json_for_script } from '@helpers/json_script'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -62,7 +63,7 @@ const progress = pageProgressFromSections({
         confirm_dialog: true,
     }}
 >
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(structured_data)} />
+    <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
 
     <PageLanding
         wide={true}

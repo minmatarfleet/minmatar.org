@@ -32,7 +32,7 @@ API: `GET /api/tribes/{tribe_id}/groups/{group_id}/reports/{view}?period=30d&sco
 
 ## Registry
 
-Bindings are keyed by `TribeGroup.code` in `REPORT_BINDINGS`. Manual Pulse narrative groups set `manual=True`. Capitals groups use qualifying ship types from group asset requirements.
+Bindings are keyed by `TribeGroup.code` in `REPORT_BINDINGS`. Groups with nothing stored to measure yet (Tournaments, Fanfest, Recon, Diplomacy, Structures) set `manual=True`; their pages show coming soon. Capitals groups use qualifying ship types from group asset requirements.
 
 ## Archived runbooks
 

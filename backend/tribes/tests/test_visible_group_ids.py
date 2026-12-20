@@ -48,10 +48,15 @@ class VisibleGroupIdsTests(TestCase):
             role_id=None,
             group_channel_id=None,
         )
-        # Seeded by a migration; its tribe has no chief.
-        self.scouts = TribeGroup.objects.get(code="intel.scouts")
+        # Seeded by migrations (Support: Recon, Diplomacy, Structures); its
+        # tribe has no chief.
+        self.seeded = set(
+            TribeGroup.objects.filter(tribe__slug="support").values_list(
+                "pk", flat=True
+            )
+        )
         self.everything = {
-            self.scouts.pk,
+            *self.seeded,
             self.dreads.pk,
             self.carriers.pk,
             self.mining.pk,
@@ -87,7 +92,7 @@ class VisibleGroupIdsTests(TestCase):
     def test_a_chief_in_any_region_seat_sees_and_manages_only_that_group(
         self,
     ):
-        for region in ("US", "EU", "AU"):
+        for region in ("US", "EU"):
             chief = make_user(f"chief_{region}")
             TribeGroupChief.objects.create(
                 tribe_group=self.carriers, region=region, user=chief
@@ -120,7 +125,7 @@ class VisibleGroupIdsTests(TestCase):
 
         self.assertEqual(
             visible_group_ids(executor),
-            {self.dreads.pk, self.carriers.pk, self.scouts.pk},
+            {self.dreads.pk, self.carriers.pk, *self.seeded},
         )
         self.assertTrue(user_can_manage_group(executor, self.dreads))
         self.assertFalse(user_can_manage_group(executor, self.mining))
@@ -137,7 +142,7 @@ class VisibleGroupIdsTests(TestCase):
 
         self.assertEqual(
             visible_group_ids(executor),
-            {self.dreads.pk, self.carriers.pk, self.scouts.pk},
+            {self.dreads.pk, self.carriers.pk, *self.seeded},
         )
         self.assertTrue(user_can_manage_group(executor, self.dreads))
 

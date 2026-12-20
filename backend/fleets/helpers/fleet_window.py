@@ -16,6 +16,7 @@ characters in each, cached for everyone, so the common answer ("none")
 costs one query for the caller's character ids.
 """
 
+import hashlib
 from datetime import datetime, timedelta
 
 from django.db.models import Q
@@ -35,6 +36,7 @@ from fleets.helpers.fleet_boss import alt_for_boss
 from fleets.helpers.role_coverage import PRESENT_SLACK
 
 SHARED_CACHE_SECONDS = 60
+WEAPONS_CACHE_SECONDS = 86400
 INDEX_CACHE_SECONDS = 15
 INDEX_KEY = "fleets:window:index"
 
@@ -441,6 +443,91 @@ def _fights(fleet) -> dict | None:
     }
 
 
+def _weapons(fits, sde) -> list[dict]:
+    """Every fit that has a weapon, with its ammo: mainline fits first.
+
+    Among the mainline fits the one with the most guns leads, so the
+    first weapon is the fleet's damage ship and not a mainline logi's
+    single gun. The rest keep the order the composition lists them in.
+    """
+    # pylint: disable=import-outside-toplevel
+    from capabilities.engine.weapon import extract_primary_weapon
+
+    found = []
+    for entry in fits:
+        weapon = extract_primary_weapon(sde, entry.eft_format)
+        if weapon:
+            found.append((entry, weapon))
+    # A stable sort: ties keep the composition's order.
+    found.sort(
+        key=lambda pair: (
+            (0, -pair[1].get("count", 1))
+            if pair[0].role == "primary"
+            else (1, 0)
+        )
+    )
+    return [
+        {
+            "key": entry.key,
+            "ship_name": entry.ship_name or entry.name,
+            "ship_type_id": entry.ship_id,
+            "role": entry.role,
+            **weapon,
+        }
+        for entry, weapon in found
+    ]
+
+
+def _weapons_key(fleet_id: int) -> str:
+    return f"fleets:window:weapons:v1:{fleet_id}"
+
+
+def fleet_weapons(fleet) -> list[dict]:
+    """The FC Weapon Timer's fits, read once when the FC turns it on.
+
+    Its own read (GET /{fleet_id}/window/weapons), never part of the
+    fleet window poll, so the static data is only loaded into a worker
+    once an FC uses the timer. Cached per fleet against the static data
+    build and every fit's EFT; a cached copy is checked against the build
+    number alone, without loading the static data.
+    """
+    # pylint: disable=import-outside-toplevel
+    from capabilities.services import current_sde, current_sde_build
+
+    build = current_sde_build()
+    if build is None:
+        return []
+    fits = [e for e in fleet_composition(fleet) if e.eft_format]
+    stamp = [
+        build,
+        [
+            [
+                e.key,
+                e.role,
+                e.ship_id,
+                e.ship_name or e.name,
+                hashlib.sha256(e.eft_format.encode()).hexdigest()[:16],
+            ]
+            for e in fits
+        ],
+    ]
+    cached = cache_get(_weapons_key(fleet.id))
+    if cached is not None and cached["stamp"] == stamp:
+        return cached["data"]
+    sde = current_sde()
+    if sde is None:
+        return []
+    data = _weapons(fits, sde)
+    # The stamp, not the TTL, keeps it current: a day, like one catalog
+    # fitting's weapon (weapon_fittings.WEAPON_CACHE_SECONDS).
+    cache_set(
+        _weapons_key(fleet.id),
+        {"stamp": stamp, "data": data},
+        WEAPONS_CACHE_SECONDS,
+    )
+    return data
+
+
 def _build_shared(fleet, instance) -> dict:
     # pylint: disable=import-outside-toplevel
     from srp.helpers import srp_program_amounts
@@ -682,13 +769,22 @@ def _last_loss(shared, mine: set[int]):
     return None
 
 
+def _runs_fleet(shared, user, mine: set[int]) -> bool:
+    return user.id == shared["fc_user_id"] or shared["boss_id"] in mine
+
+
+def is_window_fc(fleet, user) -> bool:
+    """``user`` gets the FC's fleet window: the FC, or the in-game boss."""
+    return _runs_fleet(shared_fleet_window(fleet), user, _character_ids(user))
+
+
 def fleet_window(fleet, user, shared=None) -> dict:
     """The window payload for ``user`` (FleetWindowResponse)."""
     shared = shared or shared_fleet_window(fleet)
     mine = _character_ids(user)
     my_pilots = [p for p in shared["pilots"] if p["character_id"] in mine]
 
-    if user.id == shared["fc_user_id"] or shared["boss_id"] in mine:
+    if _runs_fleet(shared, user, mine):
         mode = "fc"
     elif my_pilots and shared["fleet"]["live"]:
         mode = "member"

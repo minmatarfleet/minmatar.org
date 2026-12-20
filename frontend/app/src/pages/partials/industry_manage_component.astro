@@ -1,0 +1,254 @@
+---
+/**
+ * Order manager tools (pages/industry/orders/manage.astro).
+ *
+ * part=locations   delivery locations table (GET); POST action=edit|deactivate|activate
+ *                  answers with the refreshed table
+ * part=candidates  known locations that could take deliveries, filtered by q (GET);
+ *                  POST action=add turns one on and answers with the table
+ * part=pricing     catalog entries and their strategy, filtered by q (GET);
+ *                  POST action=save changes one and answers with the table
+ *
+ * Every write goes through the API, which checks `industry.order.manage` and
+ * writes the audit row.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_gates, can } from '@helpers/gates'
+import {
+    add_manage_delivery_location,
+    get_manage_delivery_locations,
+    get_manage_location_candidates,
+    get_manage_pricing,
+    patch_manage_delivery_location,
+    patch_manage_pricing,
+} from '@helpers/api.minmatar.org/industry_manage'
+import type { ManageDeliveryLocation, ManageProductList } from '@dtypes/api.minmatar.org'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { query_string, escape_html } from '@helpers/string'
+import { confirm_attributes } from '@helpers/confirm_dialog'
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Button from '@components/blocks/Button.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import ManageTable from '@components/blocks/manage/ManageTable.astro'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'industry.order.manage')) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const part = params.get('part') ?? 'locations'
+const is_post = Astro.request.method === 'POST'
+const form = is_post ? await Astro.request.formData() : new FormData()
+const query = form_text(form, 'q') || (params.get('q') ?? '').trim()
+const action = form_text(form, 'action')
+const partial_url = (values: Record<string, string>) =>
+    translatePath(`/partials/industry_manage_component/?${query_string(values)}`)
+const failed = t('manage.kit.confirm_failed')
+
+let error: string | undefined
+let saved_id = 0
+
+if (is_post) {
+    try {
+        const location_id = form_int(form, 'location_id')
+        const type_id = form_int(form, 'type_id')
+        if (part === 'candidates' && action === 'add' && location_id) {
+            await add_manage_delivery_location(auth_token, {
+                location_id,
+                short_name: form_text(form, 'short_name') || undefined,
+            })
+        } else if (part === 'locations' && location_id) {
+            if (action === 'edit')
+                await patch_manage_delivery_location(auth_token, location_id, { short_name: form_text(form, 'short_name') })
+            else if (action === 'deactivate' || action === 'activate')
+                await patch_manage_delivery_location(auth_token, location_id, { active: action === 'activate' })
+            saved_id = location_id
+        } else if (part === 'pricing' && action === 'save' && type_id) {
+            await patch_manage_pricing(auth_token, type_id, form_text(form, 'strategy'))
+            saved_id = type_id
+        }
+    } catch (caught) {
+        error = error_text(caught, failed)
+    }
+}
+
+let locations: ManageDeliveryLocation[] = []
+let candidates: ManageDeliveryLocation[] = []
+let pricing: ManageProductList | null = null
+let fetching_error: Error | false = false
+try {
+    if (part === 'pricing')
+        pricing = await get_manage_pricing(auth_token, query)
+    else if (part === 'candidates')
+        candidates = (await get_manage_location_candidates(auth_token, query)) ?? []
+    else
+        locations = (await get_manage_delivery_locations(auth_token)) ?? []
+} catch (caught) {
+    fetching_error = caught as Error
+}
+
+const location_columns = [
+    { label: t('industry.manage.col_location') },
+    { label: t('industry.manage.col_orders'), align: 'num' as const, phone: false },
+    { label: t('industry.manage.col_edit'), align: 'act' as const },
+]
+const product_columns = [
+    { label: t('industry.manage.col_product') },
+    { label: t('industry.manage.col_strategy'), align: 'act' as const },
+]
+---
+
+{fetching_error !== false
+    ? <ErrorRefetch args={{ partial: partial_url({ part, q: query }), error: fetching_error, delay: parseInt(params.get('delay') ?? '0') }} />
+    : part === 'candidates'
+        ? (
+            <div id="industry-manage-candidates" class="[ manage-list ]" aria-live="polite">
+                {candidates.length === 0
+                    ? <EmptyState title={t('industry.manage.no_candidates')} />
+                    : (
+                        <ManageTable caption={t('industry.manage.candidates_caption')} columns={[{ label: t('industry.manage.col_location') }, { label: t('industry.manage.col_edit'), align: 'act' as const }]} expandable={false}>
+                            <tbody>
+                                {candidates.map((candidate) => (
+                                    <tr>
+                                        <td>
+                                            <b>{candidate.location_name}</b>
+                                            <br /><small>{candidate.solar_system_name}</small>
+                                        </td>
+                                        <td class="act">
+                                            <form
+                                                hx-post={partial_url({ part: 'candidates' })}
+                                                hx-target="#industry-manage-locations"
+                                                hx-select="#industry-manage-locations"
+                                                hx-swap="outerHTML"
+                                            >
+                                                <input type="hidden" name="location_id" value={candidate.location_id} />
+                                                <input type="hidden" name="action" value="add" />
+                                                <Button type="submit" size="sm">{t('industry.manage.add')}</Button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </ManageTable>
+                    )
+                }
+            </div>
+        )
+    : part === 'pricing' && pricing
+        ? (
+            <div id="industry-manage-pricing" class="[ manage-list ]" aria-live="polite">
+                {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+                {pricing.products.length === 0
+                    ? <EmptyState title={t('industry.manage.no_products')} />
+                    : (
+                        <ManageTable caption={t('industry.manage.pricing_caption')} columns={product_columns} expandable={false}>
+                            <tbody>
+                                {pricing.products.map((product) => (
+                                    <tr>
+                                        <td>
+                                            <b>{product.name}</b>
+                                            {saved_id === product.type_id && !error && <small>{` · ${t('industry.manage.saved')}`}</small>}
+                                        </td>
+                                        <td class="act">
+                                            <form
+                                                class="[ manage-form ]"
+                                                hx-post={partial_url({ part: 'pricing', q: query })}
+                                                hx-target="#industry-manage-pricing"
+                                                hx-select="#industry-manage-pricing"
+                                                hx-swap="outerHTML"
+                                            >
+                                                <input type="hidden" name="type_id" value={product.type_id} />
+                                                <input type="hidden" name="action" value="save" />
+                                                <label class="[ visually-hidden ]" for={`strategy-${product.type_id}`}>{t('industry.manage.col_strategy')}</label>
+                                                <Select id={`strategy-${product.type_id}`} name="strategy" size="sm">
+                                                    {pricing.strategies.map((strategy) => (
+                                                        <option value={strategy} selected={strategy === product.strategy} disabled={strategy === 'produced' && !product.can_produce}>
+                                                            {t(t_key('industry.manage.strategy_', strategy))}
+                                                        </option>
+                                                    ))}
+                                                </Select>
+                                                <Button type="submit" size="sm">{t('save')}</Button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </ManageTable>
+                    )
+                }
+            </div>
+        )
+    : (
+        <div id="industry-manage-locations" class="[ manage-list ]" aria-live="polite">
+            {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+            {locations.length === 0
+                ? <EmptyState title={t('industry.manage.no_locations')} />
+                : (
+                    <ManageTable caption={t('industry.manage.locations_caption')} columns={location_columns} expandable={false}>
+                        <tbody>
+                            {locations.map((location) => (
+                                <tr>
+                                    <td>
+                                        <b>{location.short_name}</b>
+                                        <br /><small>{location.location_name}</small>
+                                        {!location.active && <small>{` · ${t('industry.manage.inactive')}`}</small>}
+                                        {location.staging && <small>{` · ${t('industry.manage.staging')}`}</small>}
+                                        {saved_id === location.location_id && !error && <small>{` · ${t('industry.manage.saved')}`}</small>}
+                                    </td>
+                                    <td class="num is-wide">{location.order_count}</td>
+                                    <td class="act">
+                                        <form
+                                            class="[ manage-form flex-row! flex-wrap items-center justify-end gap-[var(--space-2xs)]! md:flex-nowrap! md:min-w-[24rem] ]"
+                                            hx-post={partial_url({ part: 'locations' })}
+                                            hx-target="#industry-manage-locations"
+                                            hx-select="#industry-manage-locations"
+                                            hx-swap="outerHTML"
+                                        >
+                                            <input type="hidden" name="location_id" value={location.location_id} />
+                                            <label class="[ visually-hidden ]" for={`short-name-${location.location_id}`}>{t('industry.manage.short_name')}</label>
+                                            <Input id={`short-name-${location.location_id}`} name="short_name" value={location.short_name} maxlength="32" size="sm" required />
+                                            <Button type="submit" size="sm" name="action" value="edit">{t('save')}</Button>
+                                            {!location.staging && (
+                                                <>{location.active ? (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="tertiary"
+                                                        hx-post={partial_url({ part: 'locations' })}
+                                                        hx-vals={JSON.stringify({ location_id: location.location_id, action: 'deactivate' })}
+                                                        hx-target="#industry-manage-locations"
+                                                        hx-select="#industry-manage-locations"
+                                                        hx-swap="outerHTML"
+                                                        {...confirm_attributes({
+                                                            title: t('industry.manage.deactivate_title').replace('{name}', location.short_name),
+                                                            content: escape_html(t('industry.manage.deactivate_text').replace('{count}', String(location.order_count))),
+                                                            accept_label: t('industry.manage.deactivate'),
+                                                            cancel_label: t('cancel'),
+                                                        })}
+                                                    >
+                                                        {t('industry.manage.deactivate')}
+                                                    </Button>
+                                                ) : (
+                                                    <Button type="submit" size="sm" variant="tertiary" name="action" value="activate">
+                                                        {t('industry.manage.activate')}
+                                                    </Button>
+                                                )}</>
+                                            )}
+                                        </form>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </ManageTable>
+                )
+            }
+        </div>
+    )
+}

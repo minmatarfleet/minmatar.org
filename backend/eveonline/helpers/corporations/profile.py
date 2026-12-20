@@ -8,10 +8,7 @@ from django.conf import settings
 
 from alliance.models import AllianceHealthSnapshot
 from discord.models import DiscordGuild
-from eveonline.helpers.characters.identity import (
-    owner_user_ids,
-    primary_characters_for_users,
-)
+from eveonline.helpers.characters.identity import owner_user_ids
 from eveonline.helpers.corporations.discord_bot import (
     BOT_PERMISSIONS,
     page_invite_url,
@@ -56,18 +53,22 @@ def registered_user_ids(corporation: EveCorporation) -> list[int]:
     )
 
 
+def _by_id(character: EveCharacter) -> int:
+    return character.character_id
+
+
 def leadership_rows(corporation: EveCorporation) -> list[dict]:
-    """Public roster of mains: one row per person, highest role kept."""
+    """Public roster: one row per person, highest role kept."""
     entries: list[tuple[EveCharacter, str]] = []
     if corporation.ceo_id and corporation.ceo is not None:
         entries.append((corporation.ceo, "ceo"))
-    for character in corporation.directors.all():
+    for character in sorted(corporation.directors.all(), key=_by_id):
         entries.append((character, "director"))
-    for character in corporation.recruiters.all():
+    for character in sorted(corporation.recruiters.all(), key=_by_id):
         entries.append((character, "recruiter"))
-    for character in corporation.stewards.all():
+    for character in sorted(corporation.stewards.all(), key=_by_id):
         entries.append((character, "steward"))
-    return _collapse_leadership_to_mains(entries)
+    return _one_row_per_leader(entries)
 
 
 def apply_timezones(rows: list[dict]) -> None:
@@ -210,27 +211,29 @@ def split_requirements(value: str | None) -> list[str]:
     return [part.strip() for part in value.split("\n") if part.strip()]
 
 
-def _collapse_leadership_to_mains(
+def _one_row_per_leader(
     entries: list[tuple[EveCharacter, str]],
 ) -> list[dict]:
+    """One row per person, the character holding their highest role.
+
+    The row is the role-holding character itself, never its owner's main:
+    which alt belongs to which main is not public, and the corporation's
+    roles are public ESI facts about the character that holds them.
+    """
     owners = owner_user_ids(entry[0].character_id for entry in entries)
-    primaries = primary_characters_for_users(owners.values())
     seen_users: set[int] = set()
     seen_characters: set[int] = set()
     rows = []
     for character, role in entries:
         user_id = owners.get(character.character_id)
-        display = primaries.get(user_id) if user_id else None
-        if display is None:
-            display = character
         if user_id is not None:
             if user_id in seen_users:
                 continue
             seen_users.add(user_id)
-        if display.character_id in seen_characters:
+        if character.character_id in seen_characters:
             continue
-        seen_characters.add(display.character_id)
-        rows.append(_leader(display, role, user_id=user_id))
+        seen_characters.add(character.character_id)
+        rows.append(_leader(character, role, user_id=user_id))
     return rows
 
 

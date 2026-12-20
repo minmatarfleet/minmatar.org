@@ -25,6 +25,7 @@ from notifications.models import (
     NotificationDelivery,
     NotificationPreference,
 )
+from notifications.feedback import save_feedback
 
 URL = "/api/agent/discord/mcp"
 CEO_DISCORD = 400000000000000001
@@ -306,3 +307,110 @@ class AgentKeyDmsCommandTests(TestCase):
         )
         key.refresh_from_db()
         self.assertFalse(key.can_send_dms)
+
+
+class PermissionRequestTests(DmTestCase):
+    def ask(self, **extra) -> int:
+        result = self.ok(
+            "send_direct_message",
+            **self.send(
+                content="May we post your clip on our YouTube?",
+                kind="permission_request",
+                **extra,
+            ),
+        )
+        return result["delivery_id"]
+
+    def answer(self, delivery_id: int, yes: bool, comment: str = ""):
+        """What the bot does when the recipient clicks Yes or No."""
+        bot, _ = User.objects.get_or_create(
+            username="bot", defaults={"is_staff": True}
+        )
+        save_feedback(
+            delivery_id,
+            requester=bot,
+            discord_user_id=CEO_DISCORD,
+            helpful=yes,
+            comment=comment,
+        )
+
+    def test_asks_with_yes_and_no(self):
+        delivery = NotificationDelivery.objects.get(id=self.ask())
+        self.assertEqual(
+            delivery.notification_type, "agent.permission_request"
+        )
+        self.assertTrue(delivery.payload["ask_yes_no"])
+        self.assertNotIn("ask_helpful", delivery.payload)
+        self.assertEqual(delivery.payload["agent_key_id"], self.key.id)
+
+    def test_unanswered(self):
+        delivery_id = self.ask()
+        result = self.ok("get_dm_answer", delivery_id=delivery_id)
+        self.assertEqual(result["kind"], "permission_request")
+        self.assertEqual(result["recipient"], "ceo_user")
+        self.assertFalse(result["answered"])
+        self.assertIsNone(result["answer"])
+        call = AgentDiscordCall.objects.get(tool="get_dm_answer")
+        self.assertFalse(call.is_write)
+
+    def test_yes_then_changed_to_no(self):
+        delivery_id = self.ask()
+        self.answer(delivery_id, True)
+        result = self.ok("get_dm_answer", delivery_id=str(delivery_id))
+        self.assertTrue(result["answered"])
+        self.assertEqual(result["answer"], "yes")
+        self.assertIn("answered_at", result)
+        self.answer(delivery_id, False)
+        result = self.ok("get_dm_answer", delivery_id=delivery_id)
+        self.assertEqual(result["answer"], "no")
+
+    def test_helpful_answer_on_a_recruitment_lead(self):
+        result = self.ok(
+            "send_direct_message", **self.send(kind="recruitment_lead")
+        )
+        self.answer(result["delivery_id"], True, "good lead")
+        result = self.ok("get_dm_answer", delivery_id=result["delivery_id"])
+        self.assertEqual(result["question"], "Was this helpful?")
+        self.assertEqual(result["answer"], "yes")
+        self.assertEqual(result["comment"], "good lead")
+
+    def test_plain_message_asks_nothing(self):
+        result = self.ok("send_direct_message", **self.send())
+        result = self.ok("get_dm_answer", delivery_id=result["delivery_id"])
+        self.assertFalse(result["answered"])
+        self.assertIsNone(result["question"])
+        self.assertIn("permission_request", result["note"])
+
+    def test_another_keys_dm_is_refused(self):
+        delivery_id = self.ask()
+        self.answer(delivery_id, True)
+        _, other = create_key("other", created_by=self.officer)
+        self.raw = other
+        error = self.refused("get_dm_answer", delivery_id=delivery_id)
+        self.assertIn("No direct message with that delivery_id", error)
+
+    def test_other_notifications_are_refused(self):
+        delivery = NotificationDelivery.objects.create(
+            user=self.ceo,
+            notification_type="community.status_changed",
+            channel=NotificationChannel.DISCORD,
+            payload={"agent_key_id": self.key.id},
+        )
+        error = self.refused("get_dm_answer", delivery_id=delivery.id)
+        self.assertIn("No direct message with that delivery_id", error)
+
+    def test_bad_delivery_id(self):
+        for value in (0, -1, "abc", True):
+            error = self.refused("get_dm_answer", delivery_id=value)
+            self.assertIn("delivery_id is required", error)
+
+    def test_counts_toward_the_daily_limit(self):
+        AgentDiscordSettings.objects.update_or_create(
+            pk=1, defaults={"dms_per_day": 1}
+        )
+        self.ask()
+        error = self.refused(
+            "send_direct_message",
+            **self.send(kind="permission_request", content="Again?"),
+        )
+        self.assertIn("Daily direct message limit", error)

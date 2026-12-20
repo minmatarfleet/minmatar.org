@@ -251,6 +251,72 @@ class InvitationTestCase(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(TribeGroupMembership.objects.exists())
 
+    def test_accept_checks_the_right_to_apply_again(self):
+        self._invite([self.pilot.pk])
+        invitation = TribeGroupInvitation.objects.get()
+        self.pilot.user_permissions.clear()
+        response = self._accept(invitation.pk, [self.pilot_char.character_id])
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(TribeGroupMembership.objects.exists())
+
+    def test_accept_refuses_a_closed_group(self):
+        self._invite([self.pilot.pk])
+        invitation = TribeGroupInvitation.objects.get()
+        self.group.is_active = False
+        self.group.save()
+        response = self._accept(invitation.pk, [self.pilot_char.character_id])
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(TribeGroupMembership.objects.exists())
+
+    def test_candidates_match_mains_and_never_name_an_alt(self):
+        EveCharacter.objects.create(
+            character_id=91099,
+            character_name="Zed Hidden Alt",
+            user=self.pilot,
+        )
+        response = self.client.get(
+            self._group_url("/candidates?q=Hidden"),
+            HTTP_AUTHORIZATION=f"Bearer {self.chief_token}",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+        response = self.client.get(
+            self._group_url("/candidates?q=Teysha"),
+            HTTP_AUTHORIZATION=f"Bearer {self.chief_token}",
+        )
+        row = response.json()[0]
+        self.assertEqual(row["character_name"], "Teysha Blackblade")
+        self.assertEqual(row["matched_character_name"], "")
+
+    def test_reapplying_right_after_leaving_waits(self):
+        membership = TribeGroupMembership.objects.create(
+            user=self.pilot,
+            tribe_group=self.group,
+            status=TribeGroupMembership.STATUS_INACTIVE,
+            left_at=timezone.now(),
+        )
+        url = f"{BASE_URL}/{self.tribe.pk}/groups/{self.group.pk}/memberships"
+        body = {"character_ids": [self.pilot_char.character_id]}
+        response = self.client.post(
+            url,
+            data=body,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.pilot_token}",
+        )
+        self.assertEqual(response.status_code, 400, response.content)
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "inactive")
+        TribeGroupMembership.objects.filter(pk=membership.pk).update(
+            left_at=timezone.now() - timedelta(hours=2)
+        )
+        response = self.client.post(
+            url,
+            data=body,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.pilot_token}",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+
     def test_someone_else_cannot_accept(self):
         self._invite([self.pilot.pk])
         invitation = TribeGroupInvitation.objects.get()

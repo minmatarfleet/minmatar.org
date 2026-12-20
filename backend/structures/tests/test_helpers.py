@@ -6,9 +6,11 @@ from datetime import datetime, timedelta, timezone
 from esi.models import Token, Scope
 from eveonline.client import EsiResponse
 from eveonline.models import EveCorporation, EveCharacter
+from app.testing import time_limit
 from structures.models import EveStructure, EveStructurePing
 from structures.helpers import (
     get_skyhook_details,
+    is_orbital_paste,
     get_structure_details,
     parse_structure_notification,
     is_new_event,
@@ -43,14 +45,58 @@ class StructureHelperTest(unittest.TestCase):
     def test_get_skyhook_details(self):
         selected_item_window = "Orbital Skyhook (KBP7-G III) [Sukanan Inititive]\n0.5 AU\nReinforced until 2024.07.17 11:10:47"
         expected = StructureResponse(
-            structure_name="Orbital Skyhook",
-            location="KBP7-G III",
-            # "owner": "Sukanan Inititive",
+            structure_name="Orbital Skyhook (KBP7-G III)",
+            location="KBP7-G",
+            owner="Sukanan Inititive",
             timer=datetime.strptime(
                 "2024.07.17 11:10:47", "%Y.%m.%d %H:%M:%S"
             ),
         )
         self.assertEqual(get_skyhook_details(selected_item_window), expected)
+
+    def test_skyhook_keeps_its_planet_after_a_discord_header(self):
+        # Two skyhooks in one system differ only by planet: both must survive.
+        pasted = (
+            "[A-RAT] SADIST666 — 12/17/2026 9:38 PM\n"
+            "Orbital Skyhook (4B-NQN II) [The Legion of Spoon]\n0 m\n"
+            "Reinforced until 2026.12.19 20:11:00\n"
+            "Orbital Skyhook (4B-NQN III) [The Legion of Spoon]\n0 m\n"
+            "Reinforced until 2026.12.19 19:46:44"
+        )
+        parsed = get_skyhook_details(pasted)
+        self.assertEqual(parsed.structure_name, "Orbital Skyhook (4B-NQN II)")
+        self.assertEqual(parsed.location, "4B-NQN")
+        self.assertEqual(parsed.owner, "The Legion of Spoon")
+        self.assertEqual(parsed.timer, datetime(2026, 12, 19, 20, 11, 0))
+
+    def test_poster_name_with_parentheses_is_not_the_skyhook(self):
+        parsed = get_skyhook_details(
+            "[A-RAT] Bob (alt) [RAT], Role icon — 12/17/2026 9:29 PM\n"
+            "Orbital Skyhook (G-5EN2 I) [W.A.S.P]\n1,382 m\n"
+            "Reinforced until 2026.12.19 19:34:24"
+        )
+        self.assertEqual(parsed.structure_name, "Orbital Skyhook (G-5EN2 I)")
+        self.assertEqual(parsed.owner, "W.A.S.P")
+
+    def test_skyhook_on_one_line(self):
+        parsed = get_skyhook_details(
+            "Orbital Skyhook (I-MGAB VI) [RED Infrastructure inc] 100 km "
+            "Reinforced until 2024.12.20 21:27:27"
+        )
+        self.assertEqual(parsed.structure_name, "Orbital Skyhook (I-MGAB VI)")
+        self.assertEqual(parsed.location, "I-MGAB")
+
+    def test_is_orbital_paste(self):
+        self.assertTrue(
+            is_orbital_paste("Customs Office (Amamake V) [Some Corp]\n0 m")
+        )
+        self.assertTrue(
+            is_orbital_paste(
+                "[A-RAT] Pilot — 12/17/2026 9:29 PM\n"
+                "Orbital Skyhook (G-5EN2 I) [W.A.S.P]\n1,382 m"
+            )
+        )
+        self.assertFalse(is_orbital_paste("Sosala - WATERMELLON\n0 m"))
 
     def test_get_structure_details(self):
         selected_item_window = (
@@ -364,3 +410,39 @@ class StructureHelperTest(unittest.TestCase):
         self.assertIsDateTime(parse_esi_time("2025-05-28T23:36:00+0000"))
         self.assertIsDateTime(parse_esi_time("2025-05-28 23:36:00Z"))
         self.assertIsDateTime(parse_esi_time("2025-05-28 23:36:00+0000"))
+
+
+class StructurePasteHostileInputTest(unittest.TestCase):
+    """A paste that is not a structure is a ValueError (a 400), never a crash
+    or a long parse."""
+
+    def test_skyhook_without_the_expected_shape_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_skyhook_details("Orbital Skyhook with no location")
+
+    def test_structure_without_a_name_separator_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_structure_details(
+                "nothing to split here\nuntil 2024.06.23 23:20:58"
+            )
+
+    def test_a_paste_without_a_timer_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_structure_details("Sosala - WATERMELLON\n0 m\nReinforced")
+        with self.assertRaises(ValueError):
+            get_skyhook_details("Orbital Skyhook (KBP7-G III) [Owner]\n0.5 AU")
+
+    def test_a_paste_with_a_bad_timer_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            get_structure_details("Sosala - X\n0 m\nReinforced until soon")
+
+    def test_a_long_name_line_is_refused_quickly(self):
+        hostile = (
+            "Orbital Skyhook " + "( " * 1900 + "\nuntil 2024.06.23 23:20:58"
+        )
+        with time_limit(5):
+            with self.assertRaises(ValueError):
+                get_skyhook_details(hostile)
+        with time_limit(5):
+            with self.assertRaises(ValueError):
+                get_structure_details(" - " * 2000)

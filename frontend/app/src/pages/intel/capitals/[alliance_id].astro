@@ -69,7 +69,7 @@ const filters = `{
         return rows.length > 0 && !rows.some((el) => this.shows(el))
     },
     export_csv() {
-        const quote = (text) => '"' + text.trim().replaceAll('"', '""').replace(/^([=+@-])/, "'$1") + '"'
+        const quote = (text) => '"' + text.trim().replaceAll('"', '""').replace(/^([=+@\\t\\r-])/, "'$1") + '"'
         const rows = [...this.$root.querySelectorAll('tr[data-view]')].filter((el) => this.shows(el))
         const lines = [this.$root.querySelector('thead tr'), ...rows]
             .map((el) => [...el.cells].map((cell) => quote(el.dataset.view ? cell.innerText.replaceAll('\\n', ' / ') : cell.textContent)).join(','))

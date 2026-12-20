@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     "recruitment.apps.RecruitmentConfig",
     # Creator Twitch / YouTube / Reddit OAuth + ingest
     "creators.apps.CreatorsConfig",
+    "publishing.apps.PublishingConfig",
     "feed.apps.FeedConfig",
     "intel.apps.IntelConfig",
     "help_tickets.apps.HelpTicketsConfig",

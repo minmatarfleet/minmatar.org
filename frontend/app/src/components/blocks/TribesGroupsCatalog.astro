@@ -172,6 +172,9 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                                                 <small>{t('group_chief')}</small>
                                             }
                                         </PilotBadge>
+                                        : group.roster_hidden && !group.chief_is_interim ?
+                                        // A hidden roster names its chief to members only.
+                                        <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.members_only')}</small>
                                         :
                                         <small class="[ tribes-groups-catalog__no-chief ]">{t('tribes.chief.none_yet')}</small>
                                     }

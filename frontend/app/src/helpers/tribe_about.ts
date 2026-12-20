@@ -191,6 +191,27 @@ export const TRIBE_ABOUT_STAGES: Record<string, TribeAboutStage> = {
         pilot_metric: 'tribes.about.metric.matches',
         pilot_value: count,
     },
+    'intel.scouts': {
+        verb: 'tribes.about.verb.scouted',
+        value: () => '',
+        unit: 'tribes.about.unit.tasks',
+        pilot_metric: 'tribes.about.metric.tasks',
+        pilot_value: count,
+    },
+    'support.diplomacy': {
+        verb: 'tribes.about.verb.allied',
+        value: () => '',
+        unit: 'tribes.about.unit.relations',
+        pilot_metric: 'tribes.about.metric.relations',
+        pilot_value: count,
+    },
+    'support.structures': {
+        verb: 'tribes.about.verb.anchored',
+        value: () => '',
+        unit: 'tribes.about.unit.structures',
+        pilot_metric: 'tribes.about.metric.structures',
+        pilot_value: count,
+    },
 }
 
 // Until the production merge runs, the old group codes share Production's stage.
@@ -214,13 +235,10 @@ export const SUPPLY_FLOW = [
     'supply.loyalty-points',
 ]
 
-/** Pulse reads as a pilot's path: welcomed, led, readied, then the rest. */
+/** Pulse: the tools and stories first, then the events pilots fly out to. */
 export const PULSE_ORDER = [
-    'pulse.fleet-commanders',
-    'pulse.readiness',
     'pulse.technology',
     'pulse.thinkspeak',
-    'pulse.fishermen',
     'pulse.tournaments',
     'pulse.fanfest',
 ]

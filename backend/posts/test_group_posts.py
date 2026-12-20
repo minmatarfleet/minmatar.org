@@ -160,7 +160,13 @@ class GroupPostTests(TestCase):
         )
         queue.assert_called_once()
         channel_id = queue.call_args[0][0]
-        message = queue.call_args[1]["message"]
+        payload = queue.call_args[1]["payload"]
+        message = payload["content"]
+        # The group's role pings; the title (author text) never does.
+        self.assertEqual(
+            {"parse": ["users"], "roles": [str(ROLE_ID)]},
+            payload["allowed_mentions"],
+        )
         self.assertEqual(channel_id, GROUP_CHANNEL_ID)
         self.assertTrue(message.startswith(f"<@&{ROLE_ID}> "))
         self.assertIn("**Dread doctrine update**", message)

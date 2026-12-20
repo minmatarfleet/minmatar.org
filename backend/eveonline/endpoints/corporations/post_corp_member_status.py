@@ -78,7 +78,11 @@ def post_corp_member_status(
     else:
         reason = members_tab_reason(payload.action, corporation.ticker)
     result = change_community_status(
-        request.user, character.user, payload.action, reason
+        request.user,
+        character.user,
+        payload.action,
+        reason,
+        corporation=corporation,
     )
     if result.error:
         return result.code, ErrorResponse(detail=result.error)

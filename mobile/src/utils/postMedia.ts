@@ -1,4 +1,5 @@
-const LITE_YOUTUBE_OPEN_PATTERN = /<lite-youtube[^>]*videoid=["']([^"']+)["'][^>]*>/gi;
+// A YouTube video id is exactly 11 URL-safe characters; anything else is not an embed.
+const LITE_YOUTUBE_OPEN_PATTERN = /<lite-youtube[^>]*videoid=["']([A-Za-z0-9_-]{11})["'][^>]*>/gi;
 const LITE_YOUTUBE_BLOCK_PATTERN = /<lite-youtube[\s\S]*?<\/lite-youtube>/gi;
 const LITE_YOUTUBE_SELF_PATTERN = /<lite-youtube[^>]*\/>/gi;
 const HIDDEN_THUMB_DIV_PATTERN = /<div class="hidden">[\s\S]*?<\/div>/gi;

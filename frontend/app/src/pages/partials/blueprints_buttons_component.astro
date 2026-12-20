@@ -4,6 +4,9 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { Blueprint } from '@dtypes/api.minmatar.org'
 import { fetch_blueprints } from '@helpers/fetching/industry'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
 
 const item_name = Astro.url.searchParams.get('item_name') as string
 
@@ -15,8 +18,8 @@ try {
     if (!item_name)
         throw new Error(t('invalid_blueprint_query'), { cause: 400 })
 
-    originals = await fetch_blueprints(item_name, false)
-    copies = await fetch_blueprints(item_name, true)
+    originals = await fetch_blueprints(item_name, false, auth_token)
+    copies = await fetch_blueprints(item_name, true, auth_token)
 } catch (error) {
     fetching_error = error
 }

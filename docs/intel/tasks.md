@@ -1,6 +1,6 @@
 # Intel tasks
 
-Fleet commanders ask for scouting, the Intel Scouts are told in Discord, and a scout takes the task and delivers what they found on **Intel > Tasks** (`/intel/tasks`). The code is `backend/intel/services/tasks.py`, `backend/intel/endpoints/tasks/` and `frontend/app/src/pages/partials/intel_tasks_component.astro`.
+Fleet commanders ask for scouting, Recon (the `intel.scouts` group in the Support tribe, once Intel's Scouts) is told in Discord, and a scout takes the task and delivers what they found on **Intel > Tasks** (`/intel/tasks`). The code is `backend/intel/services/tasks.py`, `backend/intel/endpoints/tasks/` and `frontend/app/src/pages/partials/intel_tasks_component.astro`.
 
 ## Flow
 
@@ -40,7 +40,7 @@ A timer that is already on the board is not added again. The API answers 409 (wi
 | --- | --- |
 | `intel.tasks` (by default, members of `intel.scouts`) | see, take and deliver |
 | `intel.tasks.manage` (by default, members of `pulse.fleet-commanders`) and `fleets.manage_any` (Strategic FCs) | all of that, plus create, cancel and mark targets |
-| Strategic FCs and the Intel tribe's chief | see tasks done per scout this month |
+| Strategic FCs and the chief of the tribe that holds `intel.scouts` (Support) | see tasks done per scout this month |
 
 Delivering a structure, "still there" or a scan also needs the usual right (`structures.view`, `intel.report`). Superusers may do everything.
 
@@ -48,7 +48,7 @@ A task's structure, and delivered structures, are named only to pilots who can a
 
 ## Discord posts
 
-A new task, or batch of tasks, gets one message when the Scouts group is active, its **post intel tasks** switch is on, and it or the Intel tribe has a Discord channel. Otherwise the tasks are still created and the page says nothing was posted.
+A new task, or batch of tasks, gets one message when the Scouts group is active, its **post intel tasks** switch is on, and it or its tribe has a Discord channel. Otherwise the tasks are still created and the page says nothing was posted.
 
 - The message has the type, urgency, each system and its status, who asked, and a link. It never names a structure or carries instructions. It lists up to 40 systems.
 - Urgent tasks ping the group's Discord role, unless the message is first posted after none of its tasks are open.
@@ -65,10 +65,10 @@ Both are on **Universe > Structures** and show on a check-structure task. Only S
 
 ## Admin setup
 
-After the first deploy. The deploy itself seeds the Intel tribe and its Scouts group (migration `tribes.0061_intel_tribe`) and runs `manage.py sync_pilot_features`.
+After the first deploy. The deploy itself seeds the Intel tribe and its Scouts group (migration `tribes.0061_intel_tribe`; `tribes.0063_support_tribe` later folds it into Support as Recon) and runs `manage.py sync_pilot_features`.
 
-1. Set the Intel tribe's chief (BearThatCares, for now). Use the tribe's chief: the scout activity list reads that, not the group's. The chief must also be an approved member of Scouts, or they can't open the board and scout activity.
-2. Give the Scouts group its Discord role and channel.
+1. Set the chief of the tribe that holds `intel.scouts` (Support since December 2026). Use the tribe's chief: the scout activity list reads that, not the group's. The chief must also be an approved member of Recon, or they can't open the board and scout activity.
+2. Give the Recon group its Discord role and channel.
 3. On the group's Settings tab, in the Discord section, turn on **Post intel tasks to this group's channel**.
 
-Pilots then apply to the Intel tribe like any other. Fleet commanders and Strategic FCs need no setup.
+Pilots then apply to Recon like any other group. Fleet commanders and Strategic FCs need no setup.

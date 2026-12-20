@@ -1,7 +1,7 @@
 """Who leads a tribe or group, and filling a seat that has no chief.
 
-A tribe has one chief. A group has up to three, one per timezone seat
-(US, EU, AU; tribes.models.TribeGroupChief), and every seated chief leads
+A tribe has one chief. A group has up to two, one per timezone seat
+(US, EU; tribes.models.TribeGroupChief), and every seated chief leads
 it. A group with no seat filled is led by its tribe chief, as interim chief. A tribe
 without a chief, and any chiefless group in it, is led by the alliance
 executor (settings.ALLIANCE_EXECUTOR_CHARACTER_ID), also as interim. Pages
@@ -72,14 +72,22 @@ class ActingChief:
 
 
 def group_seats(tribe_group: TribeGroup) -> list[TribeGroupChief]:
-    """The group's filled seats in US, EU, AU order (uses a prefetch)."""
-    seats = list(tribe_group.chief_seats.all())
+    """The group's filled seats in US, EU order (uses a prefetch).
+
+    A seat in a retired region (AU, written by old code during a deploy)
+    is left out.
+    """
+    seats = [
+        seat
+        for seat in tribe_group.chief_seats.all()
+        if seat.region in REGIONS
+    ]
     seats.sort(key=lambda seat: REGIONS.index(seat.region))
     return seats
 
 
 def group_chief_ids(tribe_group: TribeGroup) -> set[int]:
-    return {seat.user_id for seat in tribe_group.chief_seats.all()}
+    return {seat.user_id for seat in group_seats(tribe_group)}
 
 
 def user_region(user) -> str | None:
@@ -160,7 +168,7 @@ def seat_is_open(
     tribe: Tribe, tribe_group: TribeGroup | None, region: str | None = None
 ) -> bool:
     """A group seat is open when ``region`` (or, without one, any of its
-    three seats) has no chief."""
+    two seats) has no chief."""
     if tribe_group is not None:
         regions = open_regions(tribe_group)
         return region in regions if region else bool(regions)
@@ -168,7 +176,7 @@ def seat_is_open(
 
 
 def seat_label(name: str, region: str | None) -> str:
-    return f"{name} ({REGION_LABELS[region]})" if region else name
+    return f"{name} ({REGION_LABELS.get(region, region)})" if region else name
 
 
 def seat_name(offer: TribeChiefVolunteer) -> str:
@@ -199,7 +207,7 @@ def display_name(user) -> str:
 def pending_volunteers(
     tribe: Tribe, tribe_group: TribeGroup | None, region: str | None = None
 ):
-    """A seat's open offers; a group without ``region`` lists all three."""
+    """A seat's open offers; a group without ``region`` lists both."""
     offers = TribeChiefVolunteer.objects.filter(
         tribe=tribe,
         tribe_group=tribe_group,
@@ -229,7 +237,7 @@ def _volunteer_region(user, tribe_group: TribeGroup, region) -> str:
     if region:
         asked = clean_region(region)
         if asked is None:
-            raise ChiefVolunteerError("Pick the US, EU or AU seat.")
+            raise ChiefVolunteerError("Pick the US or EU seat.")
         if not seat_is_open(tribe_group.tribe, tribe_group, asked):
             raise ChiefVolunteerError(
                 f"The {REGION_LABELS[asked]} seat already has a chief."
@@ -560,7 +568,7 @@ def _swap_region(user, region) -> str:
     """The group seat a superuser swap targets."""
     seat_region = clean_region(region) if region else None
     if region and seat_region is None:
-        raise ChiefVolunteerError("Pick the US, EU or AU seat.")
+        raise ChiefVolunteerError("Pick the US or EU seat.")
     if seat_region is None and user is not None:
         seat_region = user_region(user) or REGIONS[0]
     if seat_region is None:
@@ -581,7 +589,7 @@ def set_chief(
     may also fill or empty a group seat in their tribe, with one of the
     group's active members, whatever their time in the group.
 
-    A group seat is one of its timezone seats: ``region`` (US, EU, AU),
+    A group seat is one of its timezone seats: ``region`` (US, EU),
     defaulting to the pilot's own timezone when filling one.
 
     Unlike ``appoint`` this works on a filled seat and needs no volunteer.

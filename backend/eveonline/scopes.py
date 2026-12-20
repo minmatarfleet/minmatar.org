@@ -10,7 +10,6 @@ BASIC_SCOPES = [
     "esi-assets.read_assets.v1",
     "esi-skills.read_skills.v1",
     "esi-skills.read_skillqueue.v1",
-    "esi-characters.read_loyalty.v1",
     "esi-killmails.read_killmails.v1",
     "esi-clones.read_clones.v1",
     "esi-clones.read_implants.v1",
@@ -19,8 +18,8 @@ BASIC_SCOPES = [
     # Added together (2026-11) so the next re-login covers what the site is
     # likely to read about a pilot, without another round of asking. Each is
     # read-only and about the pilot's own standing in their corporation or
-    # what their docking access already shows; no wallet, mail, contacts or
-    # location (location is Desktop's, on a click).
+    # what their docking access already shows; no mail, contacts or location
+    # (location is Desktop's, on a click). Mail stays out for good.
     "esi-characters.read_corporation_roles.v1",
     "esi-characters.read_titles.v1",
     "esi-characters.read_medals.v1",
@@ -28,6 +27,16 @@ BASIC_SCOPES = [
     "esi-characters.read_freelance_jobs.v1",
     "esi-fittings.read_fittings.v1",
     "esi-universe.read_structures.v1",
+    # Added together (2026-12): the pilot's own wallet; the structure access
+    # lists they can see (who else is on them is a spy check); their
+    # activities; and structures they own, to resolve assets inside them.
+    "esi-wallet.read_character_wallet.v1",
+    "esi-access.read_lists.v1",
+    "esi-activities.read_character.v1",
+    "esi-structures.read_character.v1",
+    # Moved from Market (2026-12): every pilot's own contracts and orders.
+    "esi-contracts.read_character_contracts.v1",
+    "esi-markets.read_character_orders.v1",
 ]
 
 DIRECTOR_SCOPES = [
@@ -61,7 +70,7 @@ DIRECTOR_SCOPES = [
     "esi-structures.read_corporation.v1",
 ]
 
-# Scopes added to Basic and Director after tokens were granted that no
+# Scopes added to a group after tokens were granted that no
 # feature needs yet. Gates (token_satisfies_type: tribe group token
 # requirements, and the groups scope_groups() lists) don't require them, so
 # growing a group never locks a pilot out; the "Update ESI" task still asks
@@ -76,6 +85,12 @@ NOT_GATED_SCOPES = {
             "esi-characters.read_freelance_jobs.v1",
             "esi-fittings.read_fittings.v1",
             "esi-universe.read_structures.v1",
+            "esi-wallet.read_character_wallet.v1",
+            "esi-access.read_lists.v1",
+            "esi-activities.read_character.v1",
+            "esi-structures.read_character.v1",
+            "esi-contracts.read_character_contracts.v1",
+            "esi-markets.read_character_orders.v1",
         ]
     ),
     "Director": frozenset(
@@ -86,6 +101,21 @@ NOT_GATED_SCOPES = {
             "esi-industry.read_corporation_mining.v1",
             "esi-markets.read_corporation_orders.v1",
             "esi-structures.read_corporation.v1",
+        ]
+    ),
+    # Contacts (2026-12), for FCs setting temporary standings. Fittings
+    # tokens granted before keep counting as Fleet Commander.
+    "Executor": frozenset(
+        [
+            "esi-alliances.read_contacts.v1",
+            "esi-mail.read_mail.v1",
+            "esi-mail.organize_mail.v1",
+        ]
+    ),
+    "FleetCommander": frozenset(
+        [
+            "esi-characters.read_contacts.v1",
+            "esi-characters.write_contacts.v1",
         ]
     ),
 }
@@ -103,23 +133,31 @@ INDUSTRY_SCOPES = [
 
 # Only what the market tools call: structure order books, attributed orders
 # and contracts. Corp wallets stay in Director, where buyback and the wallet
-# journal look for them.
+# journal look for them. The pilot's own contracts and orders are in Basic.
 MARKET_SCOPES = [
-    "esi-contracts.read_character_contracts.v1",
     "esi-contracts.read_corporation_contracts.v1",
-    "esi-markets.read_character_orders.v1",
     "esi-markets.read_corporation_orders.v1",
     "esi-markets.structure_markets.v1",
 ]
 
+# The alliance's mail-sending character. Its own mail is read and organised
+# here; no pilot's mail is ever asked for.
 EXECUTOR_SCOPES = [
     "esi-mail.send_mail.v1",
+    "esi-mail.read_mail.v1",
+    "esi-mail.organize_mail.v1",
+    # The alliance's contact list, read with the executor corporation's CEO.
+    "esi-alliances.read_contacts.v1",
 ]
 
 # Lets a fleet commander save fleet refits / custom fits in-game so the
-# MOTD can link them. Added on top of Basic.
+# MOTD can link them, and read and set their own contacts so they can give
+# temporary standings (a third party in fleet, a blue for an op). Added on
+# top of Basic.
 FLEET_COMMANDER_SCOPES = [
     "esi-fittings.write_fittings.v1",
+    "esi-characters.read_contacts.v1",
+    "esi-characters.write_contacts.v1",
 ]
 
 # What campaigns read per pilot: Faction Warfare LP payout notifications, the
@@ -133,6 +171,8 @@ CAMPAIGN_SCOPES = [
 # granted before still satisfies Basic and the groups built on it.
 FACTION_WARFARE_SCOPES = [
     "esi-characters.read_fw_stats.v1",
+    # Moved from Basic (2026-12); nothing reads it yet.
+    "esi-characters.read_loyalty.v1",
     *CAMPAIGN_SCOPES,
 ]
 
@@ -249,7 +289,8 @@ def gated_scopes(token_type: TokenType) -> set[str]:
     director = [
         s for s in DIRECTOR_SCOPES if s not in NOT_GATED_SCOPES["Director"]
     ]
-    return set(_scopes(token_type, basic, director))
+    own = NOT_GATED_SCOPES.get(token_type.value, frozenset())
+    return set(_scopes(token_type, basic, director)) - own
 
 
 def scopes_for_groups(groups: List[str]) -> List[str]:
@@ -277,8 +318,6 @@ def scope_group(token: Token) -> str | None:
 
     if "esi-mail.send_mail.v1" in token_scopes:
         return TokenType.EXECUTOR.value
-    if "esi-contracts.read_character_contracts.v1" in token_scopes:
-        return TokenType.MARKET.value
     if "esi-markets.structure_markets.v1" in token_scopes:
         return TokenType.MARKET.value
     if "esi-corporations.read_corporation_membership.v1" in token_scopes:

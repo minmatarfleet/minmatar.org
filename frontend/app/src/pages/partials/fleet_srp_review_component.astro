@@ -1,0 +1,83 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import { get_gates, can, can_custom } from '@helpers/gates'
+
+// The backend decides who may see and reject (the fleet's creator, or an SRP
+// processor); this gate only keeps the partial from being asked for by pilots
+// who can never review anything.
+const gates = await get_gates(Astro)
+if (!(await can_custom(gates, 'srp.fleet_deny', () => false)) && !can(gates, 'srp.process'))
+    return HTTP_403_Forbidden()
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
+if (!(fleet_id > 0))
+    return HTTP_404_Not_Found()
+
+import type { Alert } from '@dtypes/layout_components'
+import type { SRP } from '@dtypes/api.minmatar.org'
+import { get_fleet_srp_review, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
+
+let alert:Alert | false = false
+let fetch_error:Error | false = false
+let requests:SRP[] = []
+
+if (Astro.request.method === 'PATCH') {
+    const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
+
+    try {
+        if (!(reimbursement_id > 0))
+            throw new Error(t('invalid_reimbursement_id'))
+
+        // An FC can only reject: the status is not read from the request.
+        const form = await Astro.request.formData().catch(() => null)
+        const reason = String(form?.get('reason') ?? '').trim()
+
+        await update_fleet_srp(auth_token as string, 'rejected', reimbursement_id, reason)
+    } catch (error) {
+        alert = {
+            title: t('srp.fleet_review.reject_failed_title'),
+            content: error instanceof Error ? error.message : String(error),
+        }
+    }
+}
+
+try {
+    const list = await get_fleet_srp_review(auth_token as string, fleet_id)
+    // Anyone but the fleet's creator (or a processor) gets only their own.
+    requests = list.can_review_fleet ? list.items : []
+} catch (error) {
+    fetch_error = error instanceof Error ? error : new Error(String(error))
+}
+
+const PARTIAL_URL = translatePath(`/partials/fleet_srp_review_component?fleet_id=${fleet_id}`)
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetSrpReview from '@components/blocks/FleetSrpReview.astro'
+import ShowAlert from '@components/blocks/ShowAlert.astro'
+---
+
+{alert && <ShowAlert alert={alert} />}
+
+{fetch_error ?
+    <ErrorRefetch
+        args={{
+            partial: PARTIAL_URL,
+            error: fetch_error,
+            delay: delay,
+            target: '#fleet-srp-review',
+        }}
+    /> :
+    <FleetSrpReview fleet_id={fleet_id} requests={requests} />
+}

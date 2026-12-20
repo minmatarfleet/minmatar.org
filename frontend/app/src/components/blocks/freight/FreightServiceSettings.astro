@@ -1,0 +1,111 @@
+---
+/**
+ * The Service settings section: the freight corporation (read-only unless
+ * `settings.can_edit_corporation`: superusers), what a new route
+ * starts with, and the quote disclaimer. It posts to the settings partial,
+ * which answers with this form again (`saved` or `error`). When the boxes
+ * were refused the typed text stays in them (`values`).
+ */
+import type { FreightServiceSettings } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    settings:   FreightServiceSettings;
+    url:        string;
+    saved?:     boolean;
+    error?:     string;
+    /** What was typed, when it was refused. */
+    values?:    Record<string, string>;
+}
+
+const {
+    settings,
+    url,
+    saved = false,
+    error,
+    values,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { FREIGHT_DISCLAIMER_MAX_LENGTH } from '@helpers/freight_service'
+import { eve_day_short } from '@helpers/date'
+import { isk_input_text } from '@helpers/market_settings'
+
+import Input from '@components/blocks/Input.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+
+const shown = (name: string, saved_value: string) => values?.[name] ?? saved_value
+const updated = settings.updated_by_name
+    ? t('manage.freight.service_updated')
+        .replace('~NAME', settings.updated_by_name)
+        .replace('~DATE', eve_day_short(lang, settings.updated_at))
+    : ''
+---
+
+<form
+    id="freight-service"
+    class="[ freight-service ]"
+    hx-post={url}
+    hx-target="#freight-service"
+    hx-select="#freight-service"
+    hx-swap="outerHTML"
+>
+    <SettingsGroup title={t('manage.freight.section_service')}>
+        <ManageField label={t('manage.freight.service_corporation')} for="freight-service-corporation" hint={settings.can_edit_corporation ? t('manage.freight.service_corporation_hint') : t('manage.freight.service_corporation_superuser')}>
+            <Input id="freight-service-corporation" name="corporation_id" size="sm" width="12rem" inputmode="numeric" value={shown('corporation_id', String(settings.corporation_id))} readonly={!settings.can_edit_corporation} required />
+        </ManageField>
+    </SettingsGroup>
+
+    <SettingsGroup title={t('manage.freight.service_defaults')}>
+        <div class="[ manage-fields ]">
+            <ManageField label={t('manage.freight.service_default_max_m3')} for="freight-service-max-m3" hint={t('manage.freight.empty_no_cap')}>
+                <div class="[ market-unit-field ]">
+                    <Input id="freight-service-max-m3" name="default_max_m3" size="sm" inputmode="numeric" value={shown('default_max_m3', settings.default_max_m3 != null ? String(settings.default_max_m3) : '')} />
+                    <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_m3')}</span>
+                </div>
+            </ManageField>
+            <ManageField label={t('manage.freight.service_default_max_collateral')} for="freight-service-max-collateral" hint={t('manage.freight.empty_no_cap')}>
+                <div class="[ market-unit-field ]">
+                    <Input id="freight-service-max-collateral" name="default_max_collateral" size="sm" inputmode="decimal" value={shown('default_max_collateral', isk_input_text(settings.default_max_collateral))} />
+                    <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_isk')}</span>
+                </div>
+            </ManageField>
+            <ManageField label={t('manage.freight.service_default_expiration')} for="freight-service-accept">
+                <div class="[ market-unit-field ]">
+                    <Input id="freight-service-accept" name="default_expiration_days" size="sm" inputmode="numeric" value={shown('default_expiration_days', String(settings.default_expiration_days))} required />
+                    <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_days')}</span>
+                </div>
+            </ManageField>
+            <ManageField label={t('manage.freight.service_default_complete')} for="freight-service-complete">
+                <div class="[ market-unit-field ]">
+                    <Input id="freight-service-complete" name="default_days_to_complete" size="sm" inputmode="numeric" value={shown('default_days_to_complete', String(settings.default_days_to_complete))} required />
+                    <span class="[ market-unit ]" aria-hidden="true">{t('manage.freight.unit_days')}</span>
+                </div>
+            </ManageField>
+        </div>
+    </SettingsGroup>
+
+    <SettingsGroup title={t('manage.freight.service_disclaimer')}>
+        <ManageField label={t('manage.freight.service_disclaimer')} for="freight-service-disclaimer" hint={t('manage.freight.service_disclaimer_hint')}>
+            <Textarea id="freight-service-disclaimer" name="quote_disclaimer" rows="4" maxlength={FREIGHT_DISCLAIMER_MAX_LENGTH}>{shown('quote_disclaimer', settings.quote_disclaimer)}</Textarea>
+        </ManageField>
+    </SettingsGroup>
+
+    {updated && <p class="[ manage-muted ]">{updated}</p>}
+    {saved && <p class="[ manage-saved ]" role="status">{t('manage.freight.service_saved')}</p>}
+    {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
+    <SaveBar shown={!!error} save_label={t('manage.freight.service_save')} />
+</form>
+
+<style lang="scss">
+    .freight-service {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+        max-width: 44rem;
+    }
+</style>

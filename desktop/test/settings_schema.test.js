@@ -2,7 +2,7 @@
 // any version writes, fall back to defaults on anything else, and never drop what a newer version added.
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { TOGGLES, read_toggle, window_key, stored_window, read_bounds, read_range, read_window, read_reminders } = require('../src/main/settings_schema')
+const { TOGGLES, read_toggle, window_key, stored_window, read_bounds, read_nudge, read_range, read_window, read_reminders } = require('../src/main/settings_schema')
 const { OVERLAY_WINDOWS, window_def } = require('../src/main/windows')
 
 test('toggles: booleans as stored, anything else is the default', () => {
@@ -16,13 +16,25 @@ test('window.<id>: enabled, bounds and range, each falling back on its own', () 
     const intel = window_def('intel')
     const fleets = window_def('fleets')
     assert.equal(window_key('intel'), 'window.intel')
-    assert.deepEqual(read_window(undefined, fleets), { enabled: true, bounds: null, range: undefined })
-    assert.deepEqual(read_window(undefined, intel), { enabled: false, bounds: null, range: undefined })
+    assert.deepEqual(read_window(undefined, fleets), { enabled: true, bounds: null, range: undefined, nudge: null })
+    assert.deepEqual(read_window(undefined, intel), { enabled: false, bounds: null, range: undefined, nudge: null })
     const saved = { enabled: true, bounds: { x: -1200, y: 80, width: 420, height: 460 }, range: 10 }
-    assert.deepEqual(read_window(saved, intel), saved)
-    assert.deepEqual(read_window({ enabled: 'yes', bounds: { x: 1, y: 2 }, range: '5' }, intel), { enabled: false, bounds: null, range: undefined })
-    assert.deepEqual(read_window('garbage', fleets), { enabled: true, bounds: null, range: undefined })
+    assert.deepEqual(read_window(saved, intel), { ...saved, nudge: null })
+    assert.deepEqual(read_window({ enabled: 'yes', bounds: { x: 1, y: 2 }, range: '5' }, intel), { enabled: false, bounds: null, range: undefined, nudge: null })
+    assert.deepEqual(read_window('garbage', fleets), { enabled: true, bounds: null, range: undefined, nudge: null })
     for (const def of OVERLAY_WINDOWS) assert.equal(typeof read_window(null, def).enabled, 'boolean')
+})
+
+test("the FC Weapon Timer's nudge off EVE's high slots: two finite numbers, else none", () => {
+    const timer = window_def('fc_weapon')
+    assert.deepEqual(read_nudge({ x: -12.5, y: 30, extra: 1 }), { x: -12.5, y: 30 })
+    for (const bad of [null, undefined, 'x', [], { x: 1 }, { x: 1, y: NaN }, { x: '1', y: 2 }, { x: 1, y: Infinity }]) assert.equal(read_nudge(bad), null, JSON.stringify(bad))
+    // Read with the rest of window.fc_weapon; the bounds an older version saved are kept alongside.
+    const saved = { enabled: true, bounds: { x: 800, y: 764, width: 320, height: 56 }, nudge: { x: 4, y: -10 } }
+    assert.deepEqual(read_window(saved, timer), { enabled: true, bounds: saved.bounds, range: undefined, nudge: { x: 4, y: -10 } })
+    assert.equal(read_window({ nudge: { x: 'far' } }, timer).nudge, null)
+    // A write spreads the stored object, so a nudge survives another version saving its bounds.
+    assert.deepEqual({ ...stored_window(saved), bounds: { x: 1, y: 2, width: 3, height: 4 } }.nudge, { x: 4, y: -10 })
 })
 
 test('bounds need four finite numbers', () => {

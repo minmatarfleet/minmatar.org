@@ -79,6 +79,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'srp.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.view_evefleetshipreimbursement'),
     'srp.resolve': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.add_evefleetshipreimbursement'),
     'srp.programs.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.change_shipreimbursementprogram'),
+    'fittings.admin': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('fittings.change_evefitting'),
     'srp.process': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('srp.change_evefleetshipreimbursement'),
     'srp.process#strict': (_is_superuser, user_permissions) => user_permissions.includes('srp.change_evefleetshipreimbursement'),
     'structures.timers.view': (is_superuser, user_permissions) => !(!is_superuser && !user_permissions.includes('structures.view_evestructuretimer')),
@@ -108,6 +109,11 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     // Survey managers read results too (owner decision, 2026-12-07).
     'surveys.results.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('surveys.change_surveycampaign'),
     'campaigns.coordination': (is_superuser) => is_superuser,
+    // New gates (#3607): submit also reads the feature (or_feature).
+    'publishing.submit': (is_superuser) => is_superuser,
+    'publishing.approve': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('publishing.approve_submission'),
+    // Setup is its own gate (#3654): editors approve but don't connect accounts.
+    'publishing.setup': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('publishing.manage_setup'),
     'learning.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('learning.change_certificate'),
     'skillsets.manage': (is_superuser, user_permissions) => is_superuser
@@ -135,6 +141,10 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.contracts.view_all': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
+    // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
+    'fleets.mail': (is_superuser) => is_superuser,
+    'agent.mcp.use': (is_superuser) => is_superuser,
+    'tribes.configure': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('tribes.change_tribegroup'),
     'esi_health.manage': (is_superuser) => is_superuser,
     'site.debug_pages': (is_superuser) => is_superuser,
     'characters.lookup': (is_superuser) => is_superuser,
@@ -322,14 +332,15 @@ describe('get_gates()', () => {
         expect(first.gate_source).toBe('shadow')
     })
 
-    it('keeps the superuser claim when the API call fails, like the old profile fetch', async () => {
+    it('ignores the superuser claim when the API call fails: the token is unproven', async () => {
         vi.mocked(get_user_gates).mockRejectedValue(new Error('down'))
+        vi.spyOn(console, 'log').mockImplementation(() => {})
         const ctx = await get_gates(astro(token({ user_id: 3, is_superuser: true })))
 
         expect(ctx.legacy_permissions).toEqual([])
         expect(ctx.gate_source).toBe('legacy')
-        expect(can(ctx, 'fleets.view')).toBe(true)
-        expect(can(ctx, 'moons.view#strict')).toBe(false)
+        expect(ctx.is_superuser).toBe(false)
+        expect(can(ctx, 'fleets.view')).toBe(false)
     })
 
     it('treats an unreadable token as signed out', async () => {
@@ -353,5 +364,22 @@ describe('get_gates()', () => {
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy', led_corporations: led }).led_corporations).toEqual(led)
         expect(gate_context_from(user, { features: [], legacy, gate_source: 'legacy' } as any).led_corporations).toEqual([])
         expect(ANONYMOUS_GATES.led_corporations).toEqual([])
+    })
+
+    describe('a token the API did not vouch for', () => {
+        const forged = { user_id: 1, username: 'x', avatar: '', is_superuser: true, permissions: [] }
+
+        it('grants no superuser gate when the gates call failed', () => {
+            const ctx = gate_context_from(forged, null)
+            expect(ctx.is_superuser).toBe(false)
+            expect(can(ctx, 'fleets.create')).toBe(false)
+        })
+
+        it('does not pass a superuser gate when the gates call is rejected', async () => {
+            vi.mocked(get_user_gates).mockRejectedValueOnce(new Error('401'))
+            vi.spyOn(console, 'log').mockImplementation(() => {})
+            const ctx = await get_gates(astro(token({ user_id: 1, username: 'x', is_superuser: true })))
+            expect(can(ctx, 'fleets.create')).toBe(false)
+        })
     })
 })

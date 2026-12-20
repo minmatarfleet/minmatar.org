@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_scout, _denied
-from campaigns.models import Campaign
 from campaigns.services import structures as structure_service
 
 
@@ -28,9 +27,9 @@ def check_structure_owner(
 ):
     """Whether a structure's owner is one of the campaign's enemies, asked
     before a report is added to the campaign."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_scout(request.user, campaign):
-        return _denied()
+        return _denied(request.user)
     owner = structure_service.check_owner(
         campaign,
         corporation_name=payload.corporation_name,
