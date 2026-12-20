@@ -39,7 +39,20 @@ The decline is stored on the membership (`reapply_after`) and on its history row
 
 For members, **Mark inactive** ends the membership without calling it a removal (`DELETE .../memberships/{id}?inactive=true`, history reason `inactive`); **Remove** is the existing removal.
 
-After any decision the page reloads on the same tab with a one-line status ("Declined. Your reason goes to them on Discord.") and opens the next pilot.
+After any decision the membership area re-renders in place, without reloading the page (`MembershipWorkspace`, swapped by `tribe_group_membership_review_component`). It stays on the same tab, filter chip and section, opens the next pilot the filter shows (below the decided one, else above), and shows a one-line status ("Declined. Your reason goes to them on Discord."). Approving from the Invitations tab stays on Invitations. Approving from the invite dialog on another page opens the Requests tab.
+
+## The URL
+
+The page keeps what is open in its query string, so a reload or a link shared with another chief opens the same view, and the server renders it without first showing another tab (`src/helpers/membership_page.ts`):
+
+| Parameter | Values | Default |
+| --- | --- | --- |
+| `tab` | `requests`, `members`, `invitations`, `audit` | the pilot's tab when `m` is set, else Requests when there are requests, else Members |
+| `m` | a membership id | the first pilot the filter shows |
+| `filter` | Requests: `all`, `qualified`, `unqualified`. Members: `active`, `inactive`, `unqualified` | the first chip |
+| `section` | `qual`, `back`, `hist` | `qual` (Qualifications / Capabilities) |
+
+Clicking a tab, a row, a chip or a section replaces the URL in place (no new history entry each time). Older links that named the tab in the hash (`#members`) still open that tab.
 
 ## What the pilot sees
 

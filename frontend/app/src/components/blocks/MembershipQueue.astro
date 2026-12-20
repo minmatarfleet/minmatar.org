@@ -18,6 +18,8 @@ interface Props {
     view:               'requests' | 'members';
     rows:               MembershipQueueRow[];
     selected_id:        number | null;
+    /** The open filter chip; the first chip when unset or unknown. */
+    filter?:            string;
     tribe_id:           number;
     group_id:           number;
     /** The members page, for the rows' links. */
@@ -33,6 +35,7 @@ const {
     view,
     rows,
     selected_id,
+    filter,
     tribe_id,
     group_id,
     page_url,
@@ -57,7 +60,7 @@ const chips = view === 'requests'
         { value: 'unqualified', label: t('tribes.membership.state.unqualified'), count: count('unqualified') },
     ]
 
-const default_filter = chips[0].value
+const default_filter = chips.find((chip) => chip.value === filter)?.value ?? chips[0].value
 
 const days_text = (days: number | null | undefined) =>
     days === null || days === undefined ? '' :
@@ -67,13 +70,16 @@ const days_text = (days: number | null | undefined) =>
 
 const sub = (row: MembershipQueueRow) => [row.corporation_ticker, days_text(row.days)].filter(Boolean).join(' · ')
 
-const link = (row: MembershipQueueRow) => `${page_url}?${query_string({ m: String(row.membership_id) })}#${view}`
+// A plain link for a new tab or no JS; a click swaps the pilot in and the
+// workspace puts them in the URL (membership-queue:change).
+const link = (row: MembershipQueueRow) => membership_page_href(page_url, { tab: view, m: row.membership_id })
 const partial = (row: MembershipQueueRow) => `${review_url}?${query_string({
     tribe_id: String(tribe_id),
     group_id: String(group_id),
     membership_id: String(row.membership_id),
 })}`
 
+import { membership_page_href } from '@helpers/membership_page'
 import ChipGroup from '@components/blocks/ChipGroup.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -87,6 +93,11 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
         filter: ${JSON.stringify(default_filter)},
         counts: ${JSON.stringify(Object.fromEntries(chips.map((chip) => [chip.value, chip.count])))},
         selected: ${JSON.stringify(selected_id)},
+        init() {
+            const changed = () => this.$dispatch('membership-queue:change', { selected: this.selected, filter: this.filter })
+            this.$watch('selected', changed)
+            this.$watch('filter', changed)
+        },
         shows(state) { return this.filter === 'all' || this.filter === state },
         move(step) {
             const rows = [...this.$root.querySelectorAll('[data-queue-row]')].filter((row) => row.offsetParent !== null)
@@ -106,6 +117,8 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
     }`}
     x-on:keydown.window="keys($event)"
     data-view={view}
+    x-bind:data-selected="selected"
+    x-bind:data-filter="filter"
     {...attributes}
 >
     <ChipGroup aria_label={t('tribes.membership.filter_label')} variant="default">
@@ -139,7 +152,6 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
                         hx-get={partial(row)}
                         hx-target={`#${target}`}
                         hx-swap="innerHTML"
-                        hx-push-url={link(row)}
                         hx-indicator=".loader"
                         data-queue-row={row.membership_id}
                         x-on:click={`selected = ${row.membership_id}`}

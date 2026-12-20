@@ -25,6 +25,33 @@ for (const width of ['desktop', 'phone']) {
     })
 }
 
+test('the URL holds the tab, the pilot, the filter and the section', async ({ visit }) => {
+    const { page } = await visit('admin', PAGE, { expect_status: 200 })
+    const path = () => { const url = new URL(page.url()); return url.pathname + url.search }
+    await page.locator('.membership-queue a', { hasText: 'Vessa Korder' }).first().click()
+    const review = page.locator('#membership-review-requests')
+    await review.getByRole('heading', { name: 'Vessa Korder' }).waitFor()
+    await review.getByRole('tab', { name: /Background/ }).click()
+    await page.waitForFunction(() => location.search.includes('section=back'))
+    const shared = path()
+    assert.match(shared, /m=\d+/)
+    await page.getByRole('tab', { name: /^Members/ }).click()
+    await page.waitForFunction(() => location.search.includes('tab=members'))
+
+    // A reload, or the link sent to another chief, opens the same view: the
+    // server renders it, so no other tab shows first.
+    const again = await visit('admin', shared, { expect_status: 200 })
+    assert.equal(await again.page.locator('#membership-panel-members').isHidden(), true)
+    const open = again.page.locator('#membership-review-requests')
+    await open.getByRole('heading', { name: 'Vessa Korder' }).waitFor()
+    assert.match(await open.locator('[role="tab"][aria-selected="true"]').innerText(), /Background/i)
+
+    // A tab named the old way (#audit) still opens.
+    const legacy = await visit('admin', `${PAGE}#audit`, { expect_status: 200 })
+    await legacy.page.waitForFunction(() => location.search.includes('tab=audit'))
+    assert.equal(await legacy.page.locator('#membership-panel-audit').isVisible(), true)
+})
+
 test('a chief reads the trial and the earlier decline', async ({ visit }) => {
     const { page } = await visit('admin', PAGE, { expect_status: 200 })
     await page.locator('.membership-queue a', { hasText: 'Vessa Korder' }).first().click()
@@ -48,9 +75,17 @@ test('a decline with a wait reaches the pilot', async ({ visit }) => {
     // The reason the chief picks fills the message (the Discord DM).
     assert.match(await dialog.locator('textarea').inputValue(), /Move a Naglfar to staging/)
     assert.match(await dialog.innerText(), /can apply again from /)
-    await Promise.all([page.waitForEvent('load'), dialog.getByRole('button', { name: 'Deny', exact: true }).click()])
+    // The decision swaps in place: no reload, the next request opens, and
+    // the URL names them.
+    let reloaded = false
+    page.on('load', () => { reloaded = true })
+    await dialog.getByRole('button', { name: 'Deny', exact: true }).click()
     await page.getByRole('status').filter({ hasText: 'Declined.' }).waitFor()
+    assert.equal(reloaded, false, 'the decision reloaded the page')
     assert.equal(await page.locator('#membership-panel-requests [data-queue-row]').count(), 2)
+    await review.locator('h2').filter({ hasNotText: 'Teo Harrowind' }).waitFor()
+    assert.match(page.url(), /tab=requests&m=\d+/)
+    assert.equal(await page.getByRole('dialog').count(), 0)
 
     const pilot = await visit('applicant', GROUP, { expect_status: 200 })
     const declined = pilot.page.locator('.tribe-group-declined')
