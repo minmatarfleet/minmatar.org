@@ -55,10 +55,9 @@ if (Astro.request.method === 'POST') {
     const on_page = current_url.pathname.replace(/\/?$/, '/') === new URL(PAGE_URL, Astro.url).pathname.replace(/\/?$/, '/')
     const current = read_membership_state(current_url.searchParams)
     const view: 'requests' | 'members' = action === 'inactive' || action === 'remove' ? 'members' : 'requests'
-    const filter = current.tab === view ? current.filter : null
     let before: MembershipQueueRow[] = []
     try {
-        if (on_page) before = await load_membership_queue(auth_token, tribe_id, group_id, view).catch(() => [])
+        if (on_page && current.tab !== 'invitations') before = await load_membership_queue(auth_token, tribe_id, group_id, view).catch(() => [])
         if (action === 'approve') {
             // Without a note field (Invitations' approve instead) the group's default goes.
             await approve_membership(auth_token, tribe_id, group_id, membership_id, form.has('note') ? { note: text('note') } : {})
@@ -85,12 +84,16 @@ if (Astro.request.method === 'POST') {
 
     // The decision is made; the area re-renders in place with the next pilot
     // in the queue. Approving from the Invitations tab's dialog stays there.
-    const queues = { [view]: await load_membership_queue(auth_token, tribe_id, group_id, view).catch(() => []) }
-    const next = next_pilot(before, queues[view], membership_id, filter ?? MEMBERSHIP_FILTERS[view][0])
-    const state = current.tab === 'invitations'
-        ? { tab: 'invitations' as const, m: null, filter: null, section: null }
-        : { tab: view, m: next, filter, section: current.section }
+    // The chief's tab as the page reads it: a URL without ?tab= is on the decided pilot's queue.
+    const on_view = current.tab === view || (current.tab === null && before.some((row) => row.membership_id === current.m))
+    const filter = on_view && current.filter && MEMBERSHIP_FILTERS[view].includes(current.filter) ? current.filter : null
     try {
+        const queues = { [view]: await load_membership_queue(auth_token, tribe_id, group_id, view) }
+        const next = next_pilot(before, queues[view], membership_id, filter ?? MEMBERSHIP_FILTERS[view][0])
+        const state = current.tab === 'invitations'
+            ? { tab: 'invitations' as const, m: null, filter: null, section: null }
+            : { tab: view, m: next, filter, section: current.section }
+        Astro.response.headers.set('HX-Replace-Url', membership_page_href(PAGE_URL, state))
         workspace = await load_membership_workspace(auth_token, tribe_id, group_id, state, undefined, queues)
     } catch {
         // The decision stands; reload the page to show it.
@@ -99,7 +102,6 @@ if (Astro.request.method === 'POST') {
     done_text = t(t_key('tribes.membership.done.', action))
     Astro.response.headers.set('HX-Retarget', '#membership-workspace')
     Astro.response.headers.set('HX-Reswap', 'outerHTML')
-    Astro.response.headers.set('HX-Replace-Url', membership_page_href(PAGE_URL, state))
 }
 
 let review: MembershipReviewData | null = null

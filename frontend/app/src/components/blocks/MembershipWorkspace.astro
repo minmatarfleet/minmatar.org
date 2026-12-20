@@ -60,7 +60,7 @@ const url_sync = `{
     init() {
         this.$el.addEventListener('section-tabs:change', (event) => this.tab_changed(event))
         this.$el.addEventListener('membership-queue:change', (event) =>
-            this.set({ m: event.detail.selected, filter: event.detail.filter, section: null }))
+            this.set({ tab: event.detail.view, m: event.detail.selected, filter: event.detail.filter, section: null }))
     },
     set(changes) {
         const url = new URL(window.location.href)
@@ -146,7 +146,7 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
                                     />
                                     :
                                     // Loaded in the background, so switching tabs shows the pilot at once.
-                                    <LazyPartial url={review_url(selected)} trigger="load" swap="outerHTML">
+                                    <LazyPartial url={review_url(selected)} trigger={data.tab === 'requests' || data.tab === 'members' ? 'load' : 'reveal'} swap="outerHTML">
                                         <small>{t('loading')}</small>
                                     </LazyPartial>
                             }

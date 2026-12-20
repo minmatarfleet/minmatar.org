@@ -94,9 +94,15 @@ import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
         counts: ${JSON.stringify(Object.fromEntries(chips.map((chip) => [chip.value, chip.count])))},
         selected: ${JSON.stringify(selected_id)},
         init() {
-            const changed = () => this.$dispatch('membership-queue:change', { selected: this.selected, filter: this.filter })
+            const changed = () => this.$dispatch('membership-queue:change', { view: this.$root.dataset.view, selected: this.selected, filter: this.filter })
             this.$watch('selected', changed)
-            this.$watch('filter', changed)
+            this.$watch('filter', () => this.$nextTick(() => {
+                // A chip that hides the open pilot opens the first one it shows.
+                const rows = [...this.$root.querySelectorAll('[data-queue-row]')].filter((row) => row.offsetParent !== null)
+                const open = rows.some((row) => Number(row.dataset.queueRow) === this.selected)
+                if (!open && rows.length) rows[0].click()
+                else changed()
+            }))
         },
         shows(state) { return this.filter === 'all' || this.filter === state },
         move(step) {

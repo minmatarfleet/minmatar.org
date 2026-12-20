@@ -69,22 +69,29 @@ test('a decline with a wait reaches the pilot', async ({ visit }) => {
     const { page } = await visit('admin', PAGE, { expect_status: 200 })
     const review = page.locator('#membership-review-requests')
     await review.getByRole('heading', { name: 'Teo Harrowind' }).waitFor()
+    // The chief narrows to Unqualified (the URL has no ?tab= yet); the decision keeps it.
+    await page.getByRole('radio', { name: /Unqualified/ }).first().check()
+    await page.waitForFunction(() => location.search.includes('filter=unqualified'))
     await review.getByRole('button', { name: 'Deny' }).click()
     const dialog = page.getByRole('dialog').filter({ hasText: 'Deny Teo Harrowind' })
     await dialog.getByText('14 days').click()
     // The reason the chief picks fills the message (the Discord DM).
     assert.match(await dialog.locator('textarea').inputValue(), /Move a Naglfar to staging/)
     assert.match(await dialog.innerText(), /can apply again from /)
-    // The decision swaps in place: no reload, the next request opens, and
-    // the URL names them.
+    // The decision swaps in place: no reload, same chip, and the URL says so.
     let reloaded = false
     page.on('load', () => { reloaded = true })
     await dialog.getByRole('button', { name: 'Deny', exact: true }).click()
     await page.getByRole('status').filter({ hasText: 'Declined.' }).waitFor()
     assert.equal(reloaded, false, 'the decision reloaded the page')
     assert.equal(await page.locator('#membership-panel-requests [data-queue-row]').count(), 2)
+    assert.equal(await page.getByRole('radio', { name: /Unqualified/ }).first().isChecked(), true)
+    // He was the only unqualified request, so no one opens.
+    assert.match(page.url(), /\?tab=requests&filter=unqualified$/)
+    // Picking All opens the next request.
+    await page.getByRole('radio', { name: /^All/ }).first().check()
     await review.locator('h2').filter({ hasNotText: 'Teo Harrowind' }).waitFor()
-    assert.match(page.url(), /tab=requests&m=\d+/)
+    await page.waitForFunction(() => { const q = new URLSearchParams(location.search); return q.get("filter") === "all" && /^\d+$/.test(q.get("m") ?? "") })
     assert.equal(await page.getByRole('dialog').count(), 0)
 
     const pilot = await visit('applicant', GROUP, { expect_status: 200 })
