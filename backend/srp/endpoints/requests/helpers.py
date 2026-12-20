@@ -1,7 +1,10 @@
+from dataclasses import dataclass
+from typing import Iterable
+
 from django.contrib.auth.models import User
 from django.db.models import Q, QuerySet
 
-from eveonline.helpers.characters import user_primary_character
+from eveonline.helpers.characters.identity import primary_characters_for_users
 from fleets.models import EveFleet
 from groups.helpers.feature_access import can_use_feature
 from srp.models import EveFleetShipReimbursement
@@ -103,27 +106,67 @@ def visible_reimbursements_qs(
     return qs.filter(Q(user_id=user.id))
 
 
-def _primary_name(user: User | None) -> str | None:
-    if user is None:
-        return None
-    character = user_primary_character(user)
-    return character.character_name if character else None
+@dataclass(frozen=True)
+class ViewerContext:
+    """What a list needs to know about the viewer, worked out once.
+
+    ``reimbursement_to_response`` is called per row; the processor check,
+    the fleet-deny rule and the names of who rejected a request are the same
+    queries for every row, so they are done here for the whole page.
+    """
+
+    viewer: User
+    is_processor: bool
+    deny_fleet_ids: frozenset[int]
+    names: dict[int, str]
+
+
+def viewer_context(
+    viewer: User, rows: Iterable[EveFleetShipReimbursement]
+) -> ViewerContext:
+    """The viewer's rights over ``rows``, in a constant number of queries."""
+    rows = list(rows)
+    is_processor = is_srp_processor(viewer)
+    deny_ids: frozenset[int] = frozenset()
+    if can_use_feature(viewer, FLEET_DENY_FEATURE):
+        deny_ids = frozenset(created_fleet_ids(viewer))
+    names: dict[int, str] = {}
+    if is_processor:
+        user_ids = {
+            user_id
+            for r in rows
+            for user_id in (r.denied_by_id, r.denial_reversed_by_id)
+            if user_id
+        }
+        names = {
+            user_id: character.character_name
+            for user_id, character in primary_characters_for_users(
+                user_ids
+            ).items()
+        }
+    return ViewerContext(viewer, is_processor, deny_ids, names)
 
 
 def reimbursement_to_response(
-    r: EveFleetShipReimbursement, viewer: User | None = None
+    r: EveFleetShipReimbursement,
+    viewer: User | None = None,
+    context: ViewerContext | None = None,
 ) -> dict:
     """The request as the API shows it.
 
     With a viewer, the response also says whether they may reject it, and a
     processor sees who rejected or reversed it (FLT-64). The reason and date
     are shown to everyone who can see the request, the pilot included.
+    A list passes one ``viewer_context`` for all its rows; without it the
+    context is built for this row alone.
     """
-    is_processor = viewer is not None and is_srp_processor(viewer)
+    if viewer is not None and context is None:
+        context = viewer_context(viewer, [r])
+    is_processor = context is not None and context.is_processor
     can_deny = (
-        viewer is not None
+        context is not None
         and r.status == "pending"
-        and can_fleet_deny(viewer, r)
+        and r.fleet_id in context.deny_fleet_ids
     )
     return {
         "id": r.id,
@@ -147,10 +190,14 @@ def reimbursement_to_response(
         "fleet_start_time": (r.fleet.start_time if r.fleet_id else None),
         "denial_reason": r.denial_reason or None,
         "denied_at": r.denied_at,
-        "denied_by_name": _primary_name(r.denied_by) if is_processor else None,
+        "denied_by_name": (
+            context.names.get(r.denied_by_id) if is_processor else None
+        ),
         "denial_reversed_at": r.denial_reversed_at,
         "denial_reversed_by_name": (
-            _primary_name(r.denial_reversed_by) if is_processor else None
+            context.names.get(r.denial_reversed_by_id)
+            if is_processor
+            else None
         ),
         "can_deny": bool(can_deny),
     }

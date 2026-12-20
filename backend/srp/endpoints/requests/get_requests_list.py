@@ -9,6 +9,7 @@ from onboarding.srp_gate import require_current_srp_onboarding
 from srp.endpoints.requests.helpers import (
     can_review_fleet_requests,
     reimbursement_to_response,
+    viewer_context,
     visible_reimbursements_qs,
 )
 from srp.endpoints.requests.schemas import (
@@ -52,10 +53,11 @@ def list_srp_requests(
     ).order_by("-id")
 
     total = qs.count()
-    page = qs[offset : offset + limit]
+    page = list(qs[offset : offset + limit])
+    context = viewer_context(request.user, page)
     items = [
         SrpRequestResponse.model_validate(
-            reimbursement_to_response(r, request.user)
+            reimbursement_to_response(r, request.user, context)
         )
         for r in page
     ]
