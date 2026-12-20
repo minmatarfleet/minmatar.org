@@ -2,10 +2,20 @@
 
 from ninja import Router
 
-from authentication import AuthBearer
-
 from fittings.endpoints.eve_fittings import (
-    admin_endpoints,
+    post_admin_fitting,
+    get_admin_retired_fittings,
+    get_admin_fitting,
+    put_admin_fitting,
+    post_admin_fitting_retire,
+    post_admin_fitting_restore,
+    put_fitting_skill_overrides,
+    post_fitting_proposal,
+    post_fitting_retire_proposal,
+    post_fitting_refit_proposal,
+    post_fitting_substitution_proposal,
+    get_fitting_history,
+    post_fitting_history_restore,
     get_fitting_skill_plan,
     post_fitting_change_request,
 )
@@ -40,12 +50,87 @@ _ROUTES = (
         post_fitting_change_request.ROUTE_SPEC,
         post_fitting_change_request.post_fitting_change_request,
     ),
+    (
+        post_admin_fitting.METHOD,
+        post_admin_fitting.PATH,
+        post_admin_fitting.ROUTE_SPEC,
+        post_admin_fitting.post_admin_fitting,
+    ),
+    (
+        get_admin_retired_fittings.METHOD,
+        get_admin_retired_fittings.PATH,
+        get_admin_retired_fittings.ROUTE_SPEC,
+        get_admin_retired_fittings.get_admin_retired_fittings,
+    ),
+    (
+        get_admin_fitting.METHOD,
+        get_admin_fitting.PATH,
+        get_admin_fitting.ROUTE_SPEC,
+        get_admin_fitting.get_admin_fitting,
+    ),
+    (
+        put_admin_fitting.METHOD,
+        put_admin_fitting.PATH,
+        put_admin_fitting.ROUTE_SPEC,
+        put_admin_fitting.put_admin_fitting,
+    ),
+    (
+        post_admin_fitting_retire.METHOD,
+        post_admin_fitting_retire.PATH,
+        post_admin_fitting_retire.ROUTE_SPEC,
+        post_admin_fitting_retire.post_admin_fitting_retire,
+    ),
+    (
+        post_admin_fitting_restore.METHOD,
+        post_admin_fitting_restore.PATH,
+        post_admin_fitting_restore.ROUTE_SPEC,
+        post_admin_fitting_restore.post_admin_fitting_restore,
+    ),
+    (
+        put_fitting_skill_overrides.METHOD,
+        put_fitting_skill_overrides.PATH,
+        put_fitting_skill_overrides.ROUTE_SPEC,
+        put_fitting_skill_overrides.put_fitting_skill_overrides,
+    ),
+    (
+        post_fitting_proposal.METHOD,
+        post_fitting_proposal.PATH,
+        post_fitting_proposal.ROUTE_SPEC,
+        post_fitting_proposal.post_fitting_proposal,
+    ),
+    (
+        post_fitting_retire_proposal.METHOD,
+        post_fitting_retire_proposal.PATH,
+        post_fitting_retire_proposal.ROUTE_SPEC,
+        post_fitting_retire_proposal.post_fitting_retire_proposal,
+    ),
+    (
+        post_fitting_refit_proposal.METHOD,
+        post_fitting_refit_proposal.PATH,
+        post_fitting_refit_proposal.ROUTE_SPEC,
+        post_fitting_refit_proposal.post_fitting_refit_proposal,
+    ),
+    (
+        post_fitting_substitution_proposal.METHOD,
+        post_fitting_substitution_proposal.PATH,
+        post_fitting_substitution_proposal.ROUTE_SPEC,
+        post_fitting_substitution_proposal.post_fitting_substitution_proposal,
+    ),
+    (
+        get_fitting_history.METHOD,
+        get_fitting_history.PATH,
+        get_fitting_history.ROUTE_SPEC,
+        get_fitting_history.get_fitting_history,
+    ),
+    (
+        post_fitting_history_restore.METHOD,
+        post_fitting_history_restore.PATH,
+        post_fitting_history_restore.ROUTE_SPEC,
+        post_fitting_history_restore.post_fitting_history_restore,
+    ),
 )
 for method, path, spec, view in _ROUTES:
     getattr(router, method)(path, **spec)(view)
 
-# Administration and proposals (admin_endpoints.py): every route needs a login.
-for method, path, view, responses in admin_endpoints.ROUTES:
-    getattr(router, method)(path, auth=AuthBearer(), response=responses)(view)
 
 __all__ = ["router"]

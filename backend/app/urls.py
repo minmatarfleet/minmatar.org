@@ -27,7 +27,7 @@ from tech.testdata import setup_test_data
 from tech.router import router as tech_router
 
 from agent_access import oauth_views
-from agent_access.router import router as assistants_router
+from agent_access.endpoints import router as assistants_router
 from agent_access.views import (
     esi_mcp_endpoint,
     mcp_endpoint,
