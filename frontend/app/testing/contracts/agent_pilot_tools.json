@@ -56,6 +56,14 @@
       "admin": true,
       "gate": "admin_only"
     },
+    "get_doctrine": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
+    "get_fitting": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
     "get_media": {
       "admin": true,
       "gate": "admin_only"
@@ -92,6 +100,10 @@
       "admin": true,
       "gate": "admin_only"
     },
+    "list_change_requests": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
     "list_channels": {
       "admin": true,
       "gate": "admin_only"
@@ -107,6 +119,10 @@
     "list_corporations": {
       "admin": false,
       "gate": "alliance_executor"
+    },
+    "list_doctrines": {
+      "admin": false,
+      "gate": "readiness_chief"
     },
     "list_industry_facilities": {
       "admin": false,
@@ -151,6 +167,10 @@
     "read_messages": {
       "admin": true,
       "gate": "admin_only"
+    },
+    "review_change_request": {
+      "admin": false,
+      "gate": "readiness_chief"
     },
     "search": {
       "admin": true,

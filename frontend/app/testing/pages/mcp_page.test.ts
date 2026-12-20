@@ -19,7 +19,8 @@ const PASSES: Record<McpPersona, string[]> = {
     member: ['everyone', 'mcp_member'],
     director: ['everyone', 'mcp_member', 'corporation_leader', 'leader_or_executor'],
     executor: ['everyone', 'mcp_member', 'alliance_executor', 'leader_or_executor'],
-    superuser: ['everyone', 'mcp_member', 'corporation_leader', 'alliance_executor', 'leader_or_executor', 'admin_only'],
+    readiness: ['everyone', 'mcp_member', 'readiness_chief'],
+    superuser: ['everyone', 'mcp_member', 'corporation_leader', 'alliance_executor', 'leader_or_executor', 'readiness_chief', 'admin_only'],
 }
 
 beforeEach(() => {
@@ -51,7 +52,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Members', 'Directors', 'Executors', 'Superusers']) {
+        for (const persona of ['Members', 'Directors', 'Executors', 'Readiness chief', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })
