@@ -52,7 +52,7 @@ describe('/mcp/ page', () => {
             expect(html).toContain(`>${client}<`)
         }
         for (const persona of ['Members', 'Directors', 'Executors', 'Superusers']) {
-            expect(html).toContain(persona)
+            expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
         }
     })
 

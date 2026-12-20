@@ -416,7 +416,7 @@ def check(
 # The pilot MCP (its tools, who gets them, how apps sign in) and the public
 # page that explains it. A change to the first goes with the second.
 MCP_SOURCE = re.compile(
-    r"^(backend/agent_access/(?!tests/|migrations/|management/)[^/]+\.py"
+    r"^(backend/agent_access/(?!tests/|migrations/|management/).+\.(py|html)"
     r"|frontend/app/testing/contracts/agent_pilot_tools\.json)$"
 )
 MCP_PAGE = ("frontend/app/src/pages/mcp/", "frontend/app/src/data/mcp/")
@@ -431,10 +431,11 @@ def _mcp_page(errors, section, changed):
         return
     errors.append(
         f"MCP page: this pull request changes the MCP ({', '.join(source[:3])}) "
-        "but not the /mcp/ page that explains it to pilots "
-        "(frontend/app/src/data/mcp/tools.ts, src/pages/mcp/, and the mcp.* "
-        "strings in src/i18n/ui.ts). Update the page, or say under "
-        '"Docs updated, or why none needed:" why /mcp/ is still right.'
+        "but not the /mcp/ page that explains it to pilots. Change the page "
+        "(frontend/app/src/data/mcp/ or src/pages/mcp/; its copy is the mcp.* "
+        "strings in src/i18n/ui.ts, which this check can't tell apart from "
+        'other strings), or say under "Docs updated, or why none needed:" '
+        "why /mcp/ is still right, naming /mcp/."
     )
 
 

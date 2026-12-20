@@ -38,7 +38,7 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
 
 - **Before a shell command** (Claude `PreToolUse` on Bash, Cursor `beforeShellExecution`). Claude starts the hook only for the commands it checks: each handler has an `if` filter (`Bash(gh pr *)`, `Bash(gh issue create*)`) and passes its kind (`pr`, `issue`), so a compound `gh pr create && gh issue create` is checked once per part. Cursor has no `if`, so `sync_agent_config.py` turns these into one unfiltered hook that checks every kind:
   - `git push` is not checked. CI on the pull request runs the checks and the test plan (`.github/workflows/verification.yml`).
-  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description. Drafts skip it, as CI does. Among its checks: a change to the pilot MCP (`backend/agent_access/` or its tool contract) needs the `/mcp/` page changed too, or a reason naming `/mcp/` under "Docs updated, or why none needed:".
+  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description. Drafts skip it, as CI does. Among its checks: a change to the pilot MCP (a file in `backend/agent_access/` other than tests, migrations and management commands, or its tool contract) needs the `/mcp/` page changed too, or a reason naming `/mcp/` under "Docs updated, or why none needed:".
   - `gh pr edit --body ...` checks the description, and not on a draft.
   - `gh issue create` runs `scripts/check_issue.py` on its `--label`s and body: at least one type label from `.github/labels.json`, and for a significant feature a design link or a person's sign-off (`.claude/rules/issues.md`). `--web` isn't checked; the browser form sets the labels.
   - A failure blocks the command and tells the agent what failed.
