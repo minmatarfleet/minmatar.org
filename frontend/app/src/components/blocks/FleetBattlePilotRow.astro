@@ -44,7 +44,7 @@ const pilot_href = `https://zkillboard.com/character/${row.character_id}/`
             <span class="[ br-pilot__loss br-pilot__narrow ]">{row.loss}</span>
         </div>
         <div class="[ br-pilot__line ]">
-            <span class="[ br-pilot__ship ]">
+            <span class:list={['[ br-pilot__ship ]', { 'br-pilot__ship--chain': chain }]}>
                 {chain ?
                     row.chain.map((hull, index) => <>
                         {index > 0 && <span class="[ br-pilot__arrow ]" aria-hidden="true">→</span>}
@@ -93,9 +93,11 @@ const pilot_href = `https://zkillboard.com/character/${row.character_id}/`
 </div>
 
 <style lang="scss">
+    @use '../../styles/mixins/battle_pilot_columns' as pilot;
+
     .br-pilot {
         display: grid;
-        grid-template-columns: 2.25rem minmax(0, 1fr) 4.5rem 2.25rem 4rem 3.25rem;
+        grid-template-columns: pilot.$wide;
         align-items: center;
         column-gap: var(--space-2xs);
         min-height: 3rem;
@@ -151,6 +153,12 @@ const pilot_href = `https://zkillboard.com/character/${row.character_id}/`
         min-width: 0;
         font-size: var(--step--1);
         color: var(--faded);
+    }
+
+    // A long reship chain wraps onto more lines instead of pushing past the column.
+    .br-pilot__ship--chain {
+        flex-wrap: wrap;
+        row-gap: var(--space-3xs);
     }
 
     .br-pilot__ship-name {
@@ -262,9 +270,9 @@ const pilot_href = `https://zkillboard.com/character/${row.character_id}/`
         display: none;
     }
 
-    @container (max-width: 28.75rem) {
+    @container (max-width: #{pilot.$fold}) {
         .br-pilot {
-            grid-template-columns: 2.25rem minmax(0, 1fr) 3.25rem;
+            grid-template-columns: pilot.$narrow;
         }
 
         .br-pilot__wide {

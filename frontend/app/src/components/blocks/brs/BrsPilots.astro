@@ -63,6 +63,8 @@ function rows_of(side: BattleReportSide) {
 </Grid>
 
 <style lang="scss">
+    @use '../../../styles/mixins/battle_pilot_columns' as pilot;
+
     // The row folds to two lines in a narrow column (its @container query).
     .brs-pilots {
         container-type: inline-size;
@@ -73,7 +75,7 @@ function rows_of(side: BattleReportSide) {
     // FleetBattlePilotRow's columns, as the fleet report's heading has them.
     .brs-pilots__head {
         display: grid;
-        grid-template-columns: 2.25rem minmax(0, 1fr) 4.5rem 2.25rem 4rem 3.25rem;
+        grid-template-columns: pilot.$wide;
         column-gap: var(--space-2xs);
         padding: 0 var(--space-2xs) var(--space-3xs);
         border-block-end: 1px solid var(--border-color-hover);
@@ -87,9 +89,9 @@ function rows_of(side: BattleReportSide) {
         }
     }
 
-    @container (max-width: 28.75rem) {
+    @container (max-width: #{pilot.$fold}) {
         .brs-pilots__head {
-            grid-template-columns: 2.25rem minmax(0, 1fr) 3.25rem;
+            grid-template-columns: pilot.$narrow;
         }
 
         .brs-pilots__wide {

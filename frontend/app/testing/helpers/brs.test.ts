@@ -61,6 +61,16 @@ describe('brs helpers', () => {
         expect(summary.classes.map(row => [row.name, row.group, row.isk])).toEqual([['Frigate', '', 5_000_000], ['Logistics', '', 0]])
     })
 
+    it('orders by flown apart from ISK when they disagree', () => {
+        const mails = [{ team: 0, ship_type_id: 11971, isk: 80_000_000 }] as Parameters<typeof ship_summary>[1]
+        const lost_scythe = side()
+        lost_scythe.pilots[1].ships[1] = { ...lost_scythe.pilots[1].ships[1], lost: true, killmail_id: 2 }
+        const summary = ship_summary(lost_scythe, mails, type_id => GROUPS[type_id ?? 0] ?? 'Other')
+        const by = (key: 'isk_order' | 'flown_order') => [...summary.types].sort((a, b) => a[key] - b[key]).map(row => row.name)
+        expect(by('isk_order')).toEqual(['Scythe', 'Rifter'])
+        expect(by('flown_order')).toEqual(['Rifter', 'Scythe'])
+    })
+
     it('leaves out what is_hull drops, and knows a fighter class', () => {
         const summary = ship_summary(side(), [], type_id => GROUPS[type_id ?? 0] ?? 'Other', type_id => type_id !== 11971)
         expect(summary.types.map(row => row.name)).toEqual(['Rifter'])

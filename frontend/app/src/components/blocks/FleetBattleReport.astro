@@ -723,6 +723,8 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 </div>
 
 <style lang="scss">
+    @use '../../styles/mixins/battle_pilot_columns' as pilot;
+
     .br {
         container: battle-report / inline-size;
         display: flex;
@@ -1332,7 +1334,7 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
     }
 
     .br__head--pilots {
-        grid-template-columns: 2.25rem minmax(0, 1fr) 4.5rem 2.25rem 4rem 3.25rem;
+        grid-template-columns: pilot.$wide;
     }
 
     .br__head--types,
@@ -1708,9 +1710,9 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
         }
     }
 
-    @container (max-width: 28.75rem) {
+    @container (max-width: #{pilot.$fold}) {
         .br__head--pilots {
-            grid-template-columns: 2.25rem minmax(0, 1fr) 3.25rem;
+            grid-template-columns: pilot.$narrow;
         }
 
         .br__wide {

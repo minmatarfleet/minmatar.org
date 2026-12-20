@@ -16,7 +16,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'A battle report\'s Summary (`/brs/<slug>`), as br.evetools lists it: under each team\'s block, one row per ship type with its class under the name, how many flew, how many died (red) and the ISK they cost, with a bar against the team\'s costliest type. Chips switch every team between types and classes, and between sorting by ISK lost and by how many flew.',
+                component: 'A battle report\'s Summary (`/brs/<slug>`), as br.evetools lists it: under each team\'s block, one row per ship type with its class under the name, how many flew, how many died (red) and the ISK they cost, with a bar against the team\'s costliest type. Each team\'s chips switch its own list between types and classes, and between sorting by ISK lost and by how many flew.',
             },
         },
     },
@@ -41,11 +41,13 @@ export const Types = {
 export const Classes = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
-        await userEvent.click(canvas.getAllByRole('button', { name: 'Classes' })[0])
+        await userEvent.click(canvas.getAllByRole('button', { name: 'Classes' })[1])
         const team_b = canvasElement.querySelectorAll('.brs-ships[data-view="classes"]')[1]
         await waitFor(() => expect(team_b).toBeVisible())
         await expect(names(team_b)).toEqual(['Dreadnought', 'Battleship'])
-        await expect(canvasElement.querySelector('.brs-ships[data-view="types"]')).not.toBeVisible()
+        await expect(canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[1]).not.toBeVisible()
+        // Team A's list is its own: it still shows types.
+        await expect(canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[0]).toBeVisible()
     },
 }
 
@@ -56,8 +58,9 @@ export const SortedByFlown = {
         await userEvent.click(canvas.getAllByRole('button', { name: 'Flown' })[0])
         // The class binding applies in a browser; here the state is checked.
         await waitFor(() => expect((window as any).Alpine.$data(team_a).ships_sort).toBe('flown'))
-        // Every type flew once, so ISK breaks the tie.
         const team_b = canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[1]
+        await expect((window as any).Alpine.$data(team_b).ships_sort).toBe('isk')
+        // Every type flew once, so ISK breaks the tie.
         await expect(names(team_b, 'flown')).toEqual(['Revelation', 'Apocalypse', 'Abaddon'])
     },
 }

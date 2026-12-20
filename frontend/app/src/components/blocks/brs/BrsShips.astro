@@ -46,13 +46,13 @@ const sorts = [
     min_item_width="18rem"
     column_gap="var(--space-xl)"
     row_gap="var(--space-xl)"
-    x-data="{ ships_view: 'types', ships_sort: 'isk' }"
     {...attributes}
 >
     {sides.map(side => {
         const summary = ship_summary(side, killmails, group_of, is_hull)
         return (
             <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+                <div class="[ brs-ships__team ]" x-data="{ ships_view: 'types', ships_sort: 'isk' }">
                 <div class="[ brs-ships__toggles ]">
                     <div class="[ brs-ships__toggle ]" role="group" aria-label={t('brs.ships.show')}>
                         {views.map(view => (
@@ -108,12 +108,18 @@ const sorts = [
                     </ul>
                 ))}
                 </div>
+                </div>
             </BrsSideColumn>
         )
     })}
 </Grid>
 
 <style lang="scss">
+    // Each team's toggles change only that team's list; the wrapper adds no box.
+    .brs-ships__team {
+        display: contents;
+    }
+
     .brs-ships__toggles {
         display: flex;
         flex-wrap: wrap;
