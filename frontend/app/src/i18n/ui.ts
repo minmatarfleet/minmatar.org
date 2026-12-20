@@ -8301,6 +8301,8 @@ export const ui = {
         'no_tracking_data': '⚠️ No tracking data',
         'structure_timer_template': '{state} timer',
         'expired': 'Expired',
+        'structure_timer_repairing': 'Out, repairs in',
+        'structure_timer_repaired': 'Repaired',
         'planetary_interaction': 'Planetary interaction',
         'planetary_interaction.description': 'Alliance harvest, production and planet summary.',
         'extractors': 'Extractors',

@@ -22135,6 +22135,11 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /**
+             * Repair Ends
+             * Format: date-time
+             */
+            repair_ends: string;
             /** State */
             state: string;
             /** Structure Id */
@@ -25016,6 +25021,11 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /**
+             * Repair Ends
+             * Format: date-time
+             */
+            repair_ends: string;
             /** State */
             state: string;
             /** Structure Id */

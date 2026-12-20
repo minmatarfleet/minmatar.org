@@ -694,6 +694,8 @@ export interface StructureTimerUI {
     structure_type:     string;
     structure_type_id:  number;
     verified:           boolean;
+    /** When the structure has repaired after its timer ends (null from an older backend). */
+    repair_ends:        string | null;
 }
 
 export type MemberStatus = 'registered' | 'unregistered'
