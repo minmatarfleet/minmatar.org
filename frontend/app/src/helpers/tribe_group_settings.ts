@@ -11,7 +11,7 @@ import type {
 
 export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
 
-const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'log']
+const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
 
 export const PUBLISHING_KINDS: PublishingKind[] = ['post', 'fleet', 'event']
 export const PUBLISHING_POLICIES: PublishingPolicy[] = ['chiefs', 'chosen', 'members']

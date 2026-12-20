@@ -8,6 +8,7 @@ import {
     publishers_of,
     publishing_settings_patch,
 } from '@helpers/tribe_group_settings'
+import { CONFIG_SECTIONS } from '@helpers/fetching/tribe_group_config_section'
 
 const form = (fields: [string, string][]) => {
     const data = new FormData()
@@ -26,6 +27,10 @@ describe('tribe group settings sections', () => {
         expect(parse_settings_section('log')).toBe('log')
         expect(parse_settings_section('members')).toBeNull()
         expect(parse_settings_section(null)).toBeNull()
+    })
+
+    it('knows every configuration section, so none of their panels gets a 400', () => {
+        for (const name of CONFIG_SECTIONS) expect(parse_settings_section(name)).toBe(name)
     })
 })
 
