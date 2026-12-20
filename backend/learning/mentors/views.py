@@ -241,7 +241,13 @@ def me(user) -> dict:
 
 
 def is_guest(user) -> bool:
-    return user is None or not user.is_authenticated
+    """Anyone who is not a community member: signed out, or a login with no
+    affiliation. Guests get mentor cards without Discord details."""
+    return (
+        user is None
+        or not user.is_authenticated
+        or not (can_use_feature(user, "fleets.view") or can_manage(user))
+    )
 
 
 def guest_card(card: dict) -> dict:

@@ -64,13 +64,17 @@ def content_bracket_context(bracket: str) -> dict:
     fcs: list[dict] = []
     if fleet_type:
         try:
-            window = timezone.now() - timedelta(days=90)
+            now = timezone.now()
+            window = now - timedelta(days=90)
+            # Fleets that have started: never a plan for one still ahead.
             qs = (
                 EveFleet.objects.filter(
                     alliance_metric_fleets_q(),
                     type=fleet_type,
                     start_time__gte=window,
+                    start_time__lt=now,
                 )
+                .exclude(status="cancelled")
                 .select_related(
                     "created_by__eveplayer__primary_character",
                     "audience",

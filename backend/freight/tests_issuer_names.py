@@ -11,6 +11,7 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import auth_headers
 from eveonline.client import EsiResponse
+from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
     EveCharacter,
     EveCorporation,
@@ -271,6 +272,40 @@ class IssuerNamesTestCase(TestCase):
         self.assertIsNone(rows[1]["issuer_character_name"])
         self.assertEqual(rows[1]["issuer_id"], 77777)
         self.assertIsNone(rows[2]["issuer_name"])
+
+    def test_a_pilot_on_the_site_is_shown_by_their_main_only(self):
+        hauler = User.objects.create(username="hauler2")
+        make_hauler(hauler)
+        member = User.objects.create(username="customer")
+        main = EveCharacter.objects.create(
+            character_id=66667, character_name="Customer Main", user=member
+        )
+        EveCharacter.objects.create(
+            character_id=66666, character_name="Customer Alt", user=member
+        )
+        set_primary_character(member, main)
+        self._contract(3, 66666, issuer_name="Customer Alt")
+        rows = {
+            row["contract_id"]: row
+            for row in Client()
+            .get(CONTRACTS_URL, **auth_headers(hauler))
+            .json()
+        }
+        self.assertIsNone(rows[3]["issuer_name"])
+        self.assertEqual(rows[3]["issuer_character_name"], "Customer Main")
+
+    def test_the_history_export_is_for_freighters(self):
+        outsider = User.objects.create(username="outsider-csv")
+        response = Client().get(
+            f"{CONTRACTS_URL}/history/csv", **auth_headers(outsider)
+        )
+        self.assertEqual(response.status_code, 403)
+        hauler = User.objects.create(username="hauler3")
+        make_hauler(hauler)
+        response = Client().get(
+            f"{CONTRACTS_URL}/history/csv", **auth_headers(hauler)
+        )
+        self.assertEqual(response.status_code, 200)
 
 
 class FreightSyncScheduleTests(TestCase):

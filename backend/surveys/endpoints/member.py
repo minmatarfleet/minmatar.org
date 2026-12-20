@@ -6,6 +6,7 @@ from django.db import transaction
 from ninja import Router
 
 from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from groups.models import UserCommunityStatus
 from surveys.constants import STATUS_OPEN
 from surveys.definitions.effective import build_effective_definition
@@ -96,11 +97,14 @@ def get_my_response(request, campaign_id: int):
 
 @router.get(
     "/{campaign_id}/context",
-    response={200: MemberContextSchema, 404: dict},
+    response={200: MemberContextSchema, 403: dict, 404: dict},
     auth=AuthBearer(),
     summary="Autofilled member context for the fill-out screen.",
 )
 def get_context(request, campaign_id: int):
+    denied = community_denied(request.user, include_away=True)
+    if denied:
+        return denied
     if not SurveyCampaign.objects.filter(pk=campaign_id).exists():
         return 404, {"detail": "Campaign not found."}
     return 200, MemberContextSchema(**build_member_context(request.user))
@@ -108,10 +112,13 @@ def get_context(request, campaign_id: int):
 
 @router.get(
     "/{campaign_id}/questions",
-    response={200: SurveyQuestionsSchema, 404: dict},
+    response={200: SurveyQuestionsSchema, 403: dict, 404: dict},
     auth=AuthBearer(),
 )
 def get_questions(request, campaign_id: int):
+    denied = community_denied(request.user, include_away=True)
+    if denied:
+        return denied
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
     if not campaign:
         return 404, {"detail": "Campaign not found."}
@@ -216,13 +223,22 @@ def _store_answer(response: SurveyResponse, question, value):
     )
 
 
+# Context (identity, corporation, tenure, segments) always comes from the
+# site's own records; a response can't correct it. Kept for old clients that
+# still send the field.
+CORRECTABLE_CONTEXT: frozenset[str] = frozenset()
+
+
 @router.post(
     "/{campaign_id}/responses",
-    response={200: SubmitResult, 400: dict, 404: dict},
+    response={200: SubmitResult, 400: dict, 403: dict, 404: dict},
     auth=AuthBearer(),
     summary="Submit (or update) the member's response. Idempotent per user.",
 )
 def post_response(request, campaign_id: int, payload: SubmitResponseRequest):
+    denied = community_denied(request.user, include_away=True)
+    if denied:
+        return denied
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
     if not campaign:
         return 404, {"detail": "Campaign not found."}
@@ -238,7 +254,9 @@ def post_response(request, campaign_id: int, payload: SubmitResponseRequest):
     context = build_member_context(request.user)
     # Apply local corrections (stored on the response only, never written back).
     corrections = payload.context_corrections or {}
-    context.update({k: v for k, v in corrections.items() if k in context})
+    context.update(
+        {k: v for k, v in corrections.items() if k in CORRECTABLE_CONTEXT}
+    )
     seg = build_segmentation(request.user, context)
 
     with transaction.atomic():
@@ -278,10 +296,13 @@ def post_response(request, campaign_id: int, payload: SubmitResponseRequest):
 
 @router.get(
     "/{campaign_id}/giveback",
-    response={200: GivebackSchema, 404: dict},
+    response={200: GivebackSchema, 403: dict, 404: dict},
     auth=AuthBearer(),
 )
 def get_giveback(request, campaign_id: int):
+    denied = community_denied(request.user, include_away=True)
+    if denied:
+        return denied
     campaign = SurveyCampaign.objects.filter(pk=campaign_id).first()
     if not campaign:
         return 404, {"detail": "Campaign not found."}

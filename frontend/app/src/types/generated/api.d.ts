@@ -929,7 +929,9 @@ export interface paths {
         /**
          * Search Entities
          * @description Autocomplete corporations and alliances for structure scouting, and
-         *     characters for campaign roles.
+         *     characters for campaign roles. Campaign members only: it searches the
+         *     pilots on the site. Campaign coordinators (who may belong to an ally) may
+         *     search too.
          */
         get: operations["campaigns_endpoints_public_search_entities"];
         put?: never;
@@ -3763,7 +3765,7 @@ export interface paths {
         };
         /**
          * Get Locations
-         * @description Fetch all locations
+         * @description Fetch the locations this viewer may see. The staging and fleet form-up flags are shown to community members only.
          */
         get: operations["eveonline_endpoints_locations_get_locations_get_locations"];
         put?: never;
@@ -5925,7 +5927,7 @@ export interface paths {
         };
         /**
          * Get Contracts History Csv
-         * @description Download finished freight contracts as CSV with full location, character, corporation, and date detail. Requires authentication.
+         * @description Download finished freight contracts as CSV with full location, character, corporation, and date detail. Freighters and freight managers only.
          */
         get: operations["freight_endpoints_get_contracts_history_csv_get_contracts_history_csv"];
         put?: never;
@@ -43610,6 +43612,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     campaigns_endpoints_public_get_overlay: {
@@ -55410,6 +55421,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     freight_endpoints_get_contracts_stats_get_contracts_stats: {
@@ -56830,6 +56850,15 @@ export interface operations {
                     "application/json": components["schemas"]["BlueprintOriginalResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_blueprints_get_blueprints_copies_get_blueprints_copies: {
@@ -56853,6 +56882,15 @@ export interface operations {
                     "application/json": components["schemas"]["BlueprintCopyResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_blueprints_get_blueprint_get_blueprint: {
@@ -56873,6 +56911,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BlueprintDetailResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -56946,6 +56993,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoyaltyLedgerEntryResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -57865,6 +57921,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderLocationResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -58923,6 +58988,15 @@ export interface operations {
                     "application/json": components["schemas"]["HarvestDrillDownResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_planetary_get_planets_get_planets: {
@@ -58944,6 +59018,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanetWithColoniesItem"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -58986,6 +59069,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductionDrillDownResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -59405,6 +59497,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductInsights"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -60607,6 +60708,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompleteLearningResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -63145,6 +63255,15 @@ export interface operations {
                     "application/json": components["schemas"]["FittingBuyOrderListItemSchema"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order: {
@@ -63258,6 +63377,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FittingBuyOrderDetailSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -63496,6 +63624,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JitaCheckPollResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -68869,6 +69006,17 @@ export interface operations {
                     "application/json": components["schemas"]["MemberContextSchema"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -68994,6 +69142,17 @@ export interface operations {
                     "application/json": components["schemas"]["GivebackSchema"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -69025,6 +69184,17 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SurveyQuestionsSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Not Found */
@@ -69145,6 +69315,17 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -69889,6 +70070,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectTemplateResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -70962,6 +71152,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleSpotlightResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

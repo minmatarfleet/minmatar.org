@@ -108,7 +108,11 @@ def _build_contract_response(
         issuer_character_name=(
             issuer_display.character_name if issuer_display else None
         ),
-        issuer_name=c.issuer_name or None,
+        # The ESI name is for issuers with no pilot on the site; a known
+        # issuer is shown by their main (``issuer_character_name``) only.
+        issuer_name=(
+            (c.issuer_name or None) if issuer_display is None else None
+        ),
         completed_by_id=completed_by_id,
         completed_by_character_name=completed_by_character_name,
         updated_at=c.updated_at.isoformat() if c.updated_at else None,

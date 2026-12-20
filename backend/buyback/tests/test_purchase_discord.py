@@ -13,6 +13,7 @@ from django.test import Client
 from django.utils import timezone
 
 from app.test import TestCase
+from app.testing import make_community_member
 from buyback.discord_tasks import close_buyback_purchase_thread_task
 from buyback.helpers.purchase_discord import (
     format_isk_compact,
@@ -287,6 +288,7 @@ class PurchaseDiscordAckApiTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.setup_character()
+        make_community_member(self.user)
         self.client = Client()
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
         self.manager = User.objects.create(

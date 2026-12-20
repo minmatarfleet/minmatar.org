@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch, Mock, MagicMock
 
 from django.contrib.auth.models import User, Group
+
 from django.conf import settings
 from django.db import transaction
 from django.test import SimpleTestCase, Client
@@ -16,6 +17,7 @@ from eveonline.models import (
 )
 from eveonline.helpers.characters import set_primary_character
 
+from app.testing import auth_headers
 from app.test import TestCase
 from discord.client import (
     DiscordClient,
@@ -688,6 +690,14 @@ class VoiceTrackingRouterTestCase(TestCase):
             channel_type=DiscordChannel.VOICE,
             track_voice_activity=False,
         )
+
+        # Only the bot's service account reads the tracked channels.
+        pilot = User.objects.create(username="plain-pilot")
+        for headers in ({}, auth_headers(pilot)):
+            denied = self.client.get(
+                "/api/discord/voicetracking/channels", **headers
+            )
+            self.assertIn(denied.status_code, (401, 403))
 
         response = self.client.get(
             "/api/discord/voicetracking/channels",

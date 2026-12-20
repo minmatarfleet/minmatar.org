@@ -3,6 +3,9 @@
 from django.db.models import F, Sum, Value
 from django.db.models.functions import Coalesce
 
+from app.errors import ErrorResponse
+from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from eveonline.models import EveCharacter, EveCharacterPlanetOutput
 from eveonline.helpers.characters import character_primary
 
@@ -17,11 +20,15 @@ PATH = "{int:type_id}"
 METHOD = "get"
 ROUTE_SPEC = {
     "summary": "Who harvests this P0 type: list of characters and per-character extractor count, daily quantity",
-    "response": {200: HarvestDrillDownResponse},
+    "auth": AuthBearer(),
+    "response": {200: HarvestDrillDownResponse, 403: ErrorResponse},
 }
 
 
 def get_harvest_type_id(request, type_id: int):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     alliance_cids = get_alliance_character_ids()
     qs = (
         EveCharacterPlanetOutput.objects.filter(

@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from campaigns.services import disclosure
 from campaigns.endpoints.base import router
 from campaigns.constants import RESERVED_SLUGS, STRUCTURE_TYPE_IDS
 from campaigns.endpoints import schemas
@@ -216,7 +217,7 @@ def patch_system(
     payload: schemas.CampaignSystemPatch,
 ):
     """Mark a system as an FW objective or ops theater, and nudge goal/role."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     system = get_object_or_404(CampaignSystem, id=system_id, campaign=campaign)
@@ -257,7 +258,7 @@ def create_area(
     request, slug: str, payload: schemas.CampaignAreaCreateRequest
 ):
     """Add a constellation or region ops theater (guidance only)."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
 
@@ -312,7 +313,7 @@ def create_area(
     auth=AuthBearer(),
 )
 def delete_area(request, slug: str, area_id: int):
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     area = get_object_or_404(CampaignArea, id=area_id, campaign=campaign)
@@ -327,7 +328,7 @@ def delete_area(request, slug: str, area_id: int):
 )
 def propose_week(request, slug: str):
     """Re-run this week's proposal. Accepted targets are left alone."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     proposed = plan.propose_week(campaign)
@@ -344,7 +345,7 @@ def accept_week_target(
     request, slug: str, target_id: int, payload: schemas.WeekTargetPatch
 ):
     """Accept the proposal, or nudge the number. One click either way."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
 
@@ -386,7 +387,7 @@ def set_commander_order(
     request, slug: str, payload: schemas.CommanderOrderRequest
 ):
     """The one line above today's orders, when a human writes it."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     campaign.commander_order_text = payload.text
@@ -448,7 +449,7 @@ def attach_structure(
     request, slug: str, payload: schemas.StructureAttachRequest
 ):
     """Add a structure under recon. Grows the theater to its system."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_scout(request.user, campaign):
         return _denied(request.user)
 
@@ -533,7 +534,7 @@ def attach_structure_timer(
     request, slug: str, payload: schemas.TimerAttachRequest
 ):
     """Link an existing EveStructureTimer to this campaign."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_edit(request.user, campaign, "timers"):
         return _denied(request.user)
 
@@ -541,11 +542,26 @@ def attach_structure_timer(
         timer = EveStructureTimer.objects.get(id=payload.timer_id)
     except EveStructureTimer.DoesNotExist:
         return 404, None
+    if not _may_attach_timer(request.user, campaign, timer):
+        # The same answer as an unknown id: a timer you can't see isn't there.
+        return 404, None
 
     structure = structure_service.attach_timer(
         campaign, timer, created_by=request.user
     )
     return serializers.structure_out(structure)
+
+
+def _may_attach_timer(user, campaign: Campaign, timer) -> bool:
+    """A timer goes onto a campaign only from someone who may see it, and
+    never when it already belongs to another campaign."""
+    if timer.campaign_id not in (None, campaign.id):
+        return False
+    return (
+        timer.campaign_id == campaign.id
+        or timer.created_by_id == user.id
+        or can_use_feature(user, "structures.timers.view")
+    )
 
 
 def _known_ticker(payload) -> str:
@@ -574,7 +590,7 @@ def _known_ticker(payload) -> str:
 )
 def attach_party(request, slug: str, payload: schemas.PartyAttachRequest):
     """Add an enemy or ally party (character, corp, alliance, or faction)."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_edit(request.user, campaign, "sides"):
         return _denied(request.user)
 

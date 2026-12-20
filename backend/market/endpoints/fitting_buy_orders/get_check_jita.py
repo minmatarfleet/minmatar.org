@@ -4,6 +4,7 @@ from ninja import Schema
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from market.endpoints.fitting_buy_orders.common import get_order_or_404
 from market.helpers.fitting_buy_serialize import (
     FittingBuyJitaCheckSchema,
@@ -28,6 +29,7 @@ class JitaCheckPollResponse(Schema):
 ROUTE_SPEC = {
     "response": {
         200: JitaCheckPollResponse,
+        403: ErrorResponse,
         404: ErrorResponse,
     },
     "auth": AuthBearer(),
@@ -36,6 +38,9 @@ ROUTE_SPEC = {
 
 
 def get_fitting_buy_check_jita(request, order_id: int, check_id: int):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     order, err = get_order_or_404(order_id)
     if err:
         return err

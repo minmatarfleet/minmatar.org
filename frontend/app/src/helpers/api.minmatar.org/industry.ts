@@ -23,7 +23,7 @@ import type {
     PlannerInventionInfo,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
-import { api_request, api_response } from '@helpers/api.minmatar.org/client'
+import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/industry`
 
@@ -190,10 +190,11 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     })
 }
 
-export async function get_blueprints(query:string, is_copy:boolean = false) {
+export async function get_blueprints(query:string, is_copy:boolean = false, token?: ApiToken) {
     const ENDPOINT = `${API_ENDPOINT}/blueprints${is_copy ? '/copies/copies' : ''}?q=${query}`
 
     return await api_request<Blueprint[]>(ENDPOINT, {
+        token,
         error: 'Error fetching blueprints',
     })
 }

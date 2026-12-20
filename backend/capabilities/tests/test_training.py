@@ -8,6 +8,7 @@ from django.test import Client
 from django.utils import timezone
 
 from app.test import TestCase
+from app.testing import make_community_member
 from capabilities import services, training
 from capabilities.role_spotlight import role_spotlight
 from capabilities.models import (
@@ -508,7 +509,17 @@ class RoleSpotlightTest(TrainingTestCase):
         self.assertEqual(fleets[0]["doctrine"], "Armor")
         self.assertEqual(fleets[0]["objective"], "Hold the Amamake gate")
 
+    def test_endpoint_is_for_community_members(self):
+        url = f"/api/training/roles?capabilities=Logistics&type_ids={GUARDIAN}"
+        self.assertEqual(
+            self.client.get(
+                url, HTTP_AUTHORIZATION=f"Bearer {self.token}"
+            ).status_code,
+            403,
+        )
+
     def test_endpoint(self):
+        make_community_member(self.user)
         response = self.client.get(
             f"/api/training/roles?capabilities=Logistics&type_ids={GUARDIAN}",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",

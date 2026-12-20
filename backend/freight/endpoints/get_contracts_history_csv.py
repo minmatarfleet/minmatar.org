@@ -7,6 +7,7 @@ from ninja import Router
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from freight.helpers.permissions import can_view_all_contracts
 from freight.helpers.contracts_csv import render_freight_history_csv
 from freight.models import FreightContract
 
@@ -18,11 +19,16 @@ router = Router(tags=["Freight"])
     auth=AuthBearer(),
     description=(
         "Download finished freight contracts as CSV with full location, "
-        "character, corporation, and date detail. Requires authentication."
+        "character, corporation, and date detail. Freighters and freight "
+        "managers only."
     ),
-    response={200: None, 401: ErrorResponse},
+    response={200: None, 401: ErrorResponse, 403: ErrorResponse},
 )
 def get_contracts_history_csv(request):
+    if not can_view_all_contracts(request.user):
+        return 403, ErrorResponse(
+            detail="Freight contract export is for freighters"
+        )
     contracts = list(
         FreightContract.objects.visible_to(request.user)
         .finished()

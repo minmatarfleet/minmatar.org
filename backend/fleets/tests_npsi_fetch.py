@@ -67,6 +67,24 @@ class FeedFetchTestCase(TestCase):
         self.assertIsNone(payload)
         self.assertIn("public address", error)
 
+    def test_the_local_test_feed_goes_through_the_checked_fetch(self):
+        from fleets.helpers.npsi_local import (  # pylint: disable=import-outside-toplevel
+            fetch_next_feed_item,
+        )
+
+        source = NpsiEventSource(feed_url="https://rebind.example/npsi.json")
+        with (
+            patch("app.safe_fetch.socket.getaddrinfo", return_value=PRIVATE),
+            patch(
+                "fleets.helpers.npsi_ingest.socket.getaddrinfo",
+                return_value=PRIVATE,
+            ),
+            patch("fleets.helpers.npsi_ingest.requests.get") as get,
+        ):
+            with self.assertRaises(requests.RequestException):
+                fetch_next_feed_item(source)
+        get.assert_not_called()
+
     def test_a_feed_over_the_size_cap_is_refused(self):
         big = b"[" + b" " * (npsi_ingest.MAX_FEED_BYTES + 1) + b"]"
         with (

@@ -195,12 +195,21 @@ def list_campaigns(request, status: str = ""):
 
 @router.get(
     "/entities",
-    response={200: list[schemas.UniverseEntityMatch], 400: ErrorResponse},
+    response={
+        200: list[schemas.UniverseEntityMatch],
+        400: ErrorResponse,
+        403: ErrorResponse,
+    },
     auth=AuthBearer(),
 )
 def search_entities(request, kind: str, q: str = ""):
     """Autocomplete corporations and alliances for structure scouting, and
-    characters for campaign roles."""
+    characters for campaign roles. Campaign members only: it searches the
+    pilots on the site. Campaign coordinators (who may belong to an ally) may
+    search too."""
+    denied = require_feature(request.user, VIEW_FEATURE)
+    if denied and not disclosure.coordinated_ids(request.user):
+        return denied
     if kind not in entity_service.KINDS:
         return 400, {
             "detail": "kind must be corporation, alliance or character"
@@ -247,12 +256,30 @@ def get_campaign(request, slug: str):
         if denied:
             return denied
         return serializers.redacted_detail(campaign, user)
-    if viewer != disclosure.COORDINATOR:
+    # A role holder who reads none of the plan (IT, an invited coordinator
+    # nothing was shared with) gets what any other viewer would.
+    scoped = viewer == disclosure.COORDINATOR and bool(
+        disclosure.scopes(user, campaign)
+    )
+    if not scoped:
         if _may_read(request, campaign):
             # Anyone may open a disclosed campaign; without the feature
             # they get its Overview (briefing, dates, sides), not the
             # alliance's plans.
-            return serializers.public_detail(campaign, user)
+            detail = serializers.public_detail(campaign, user)
+            if viewer == disclosure.COORDINATOR:
+                detail.update(
+                    {
+                        "viewer_role": viewer,
+                        "undisclosed": campaign.undisclosed,
+                        "coordinator_scopes": [],
+                        "viewer_roles": sorted(
+                            role_service.kinds_for(user, campaign)
+                        ),
+                        "can_edit": _editable(user, campaign, viewer),
+                    }
+                )
+            return detail
 
     enlistment = (
         campaign.enlistments.filter(user=user, status="active").first()

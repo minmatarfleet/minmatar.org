@@ -2,10 +2,11 @@
 import { i18n } from '@helpers/i18n'
 import { local_path } from '@helpers/local_path'
 import { remove_subscription } from '@helpers/api.minmatar.org/notifications'
+import { get_request_user } from '@helpers/request_user'
 const { translatePath } = i18n(Astro.url)
 
 // The pilot's own push subscription goes while their token still proves it.
-const auth_token = Astro.cookies.get('auth_token')?.value
+const { auth_token } = get_request_user(Astro)
 const subscription_id = parseInt(Astro.cookies.get('subscription_id')?.value ?? '')
 if (auth_token && subscription_id > 0) {
     try {

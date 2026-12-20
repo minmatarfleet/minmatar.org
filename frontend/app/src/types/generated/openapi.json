@@ -71500,7 +71500,7 @@
     },
     "/api/campaigns/entities": {
       "get": {
-        "description": "Autocomplete corporations and alliances for structure scouting, and\ncharacters for campaign roles.",
+        "description": "Autocomplete corporations and alliances for structure scouting, and\ncharacters for campaign roles. Campaign members only: it searches the\npilots on the site. Campaign coordinators (who may belong to an ally) may\nsearch too.",
         "operationId": "campaigns_endpoints_public_search_entities",
         "parameters": [
           {
@@ -71547,6 +71547,16 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -82563,7 +82573,7 @@
     },
     "/api/eveonline/locations/": {
       "get": {
-        "description": "Fetch all locations",
+        "description": "Fetch the locations this viewer may see. The staging and fleet form-up flags are shown to community members only.",
         "operationId": "eveonline_endpoints_locations_get_locations_get_locations",
         "parameters": [],
         "responses": {
@@ -82582,6 +82592,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Locations",
         "tags": [
           "Locations",
@@ -89225,7 +89240,7 @@
     },
     "/api/freight/contracts/history/csv": {
       "get": {
-        "description": "Download finished freight contracts as CSV with full location, character, corporation, and date detail. Requires authentication.",
+        "description": "Download finished freight contracts as CSV with full location, character, corporation, and date detail. Freighters and freight managers only.",
         "operationId": "freight_endpoints_get_contracts_history_csv_get_contracts_history_csv",
         "parameters": [],
         "responses": {
@@ -89241,6 +89256,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -91423,8 +91448,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "List blueprint originals (BPOs) with owner entity, primary character id, and whether each item is in a current industry job (in_job / activity_id). Pass query param q (non-empty) to filter by blueprint type name; omit q for an empty list.",
         "tags": [
           "Industry - Blueprints",
@@ -91469,8 +91509,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "List blueprint copies (BPCs) with owner entity, primary character id, and whether each item is in a current industry job (in_job / activity_id). Pass query param q (non-empty) to filter by blueprint type name; omit q for an empty list.",
         "tags": [
           "Industry - Blueprints",
@@ -91503,6 +91558,16 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -91514,6 +91579,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Get a single blueprint by ESI item_id with current and historical industry jobs (from synced character and corporation job data).",
         "tags": [
           "Industry",
@@ -91643,8 +91713,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "List loyalty-point ledger entries (credits/debits) newest first",
         "tags": [
           "Industry",
@@ -93216,6 +93301,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -94874,8 +94969,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Who harvests this P0 type: list of characters and per-character extractor count, daily quantity",
         "tags": [
           "Industry",
@@ -94934,8 +95044,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "All planets with colonies: for each planet, list of characters (primary + actual) that have a colony",
         "tags": [
           "Industry",
@@ -94994,8 +95119,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Who has factories for this type: list of characters and per-character factory count",
         "tags": [
           "Industry",
@@ -95651,6 +95791,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -97377,6 +97527,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -100929,6 +101089,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -101141,6 +101311,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -101440,6 +101620,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -109515,6 +109705,18 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -109693,6 +109895,18 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -109742,6 +109956,18 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -109928,6 +110154,18 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -111018,6 +111256,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -112725,6 +112973,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [

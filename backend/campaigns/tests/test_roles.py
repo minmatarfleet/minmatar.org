@@ -251,7 +251,8 @@ class RolesTestCase(TestCase):
         response = self.client.get(
             f"{BASE}/{self.campaign.slug}/roles", **auth_headers(self.member)
         )
-        self.assertEqual(response.status_code, 403)
+        # A member of an undisclosed campaign is told no more than a stranger.
+        self.assertEqual(response.status_code, 404)
 
     def test_manager_reads_rosters_and_can_map(self):
         with patch.object(
@@ -272,11 +273,11 @@ class RolesTestCase(TestCase):
 
     def test_fc_cannot_change_rosters(self):
         self._sync([_member(111, FC_ROLE)])
-        body = self.client.get(
+        # A role holder who may not change the rosters may not read them.
+        response = self.client.get(
             f"{BASE}/{self.campaign.slug}/roles", **auth_headers(self.pilot)
-        ).json()
-        self.assertFalse(body["can_change"])
-        self.assertFalse(body["can_map"])
+        )
+        self.assertEqual(response.status_code, 403)
         response = self.client.post(
             f"{BASE}/{self.campaign.slug}/roles/sync",
             **auth_headers(self.pilot),

@@ -18,7 +18,7 @@ let user_characters_ids: number[] = []
 
 if (blueprint_query) {
     try {
-        blueprints = await fetch_blueprints(blueprint_query, false)
+        blueprints = await fetch_blueprints(blueprint_query, false, auth_token)
     } catch (error) {
         fetching_error = error.message
     }

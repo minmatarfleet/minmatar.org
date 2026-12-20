@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
 
+from campaigns.services import disclosure
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
-from campaigns.models import Campaign
 from campaigns.services import coordination
 
 
@@ -31,7 +30,7 @@ def get_coordination(request, slug: str, guild_id: str = ""):
     denied = require_feature(request.user, coordination.FEATURE)
     if denied:
         return denied
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     server_id = int(guild_id) if guild_id.isdigit() else None

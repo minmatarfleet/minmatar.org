@@ -75,6 +75,11 @@ def public_feed_url(url: str) -> bool:
     return bool(addresses) and all(addr.is_global for addr in addresses)
 
 
+def fetch_feed(url: str):
+    """GET a feed on a checked public address, with a body cap."""
+    return _fetch_feed(url)
+
+
 def _fetch_feed(url: str):
     current = url
     for _ in range(_FEED_REDIRECTS):

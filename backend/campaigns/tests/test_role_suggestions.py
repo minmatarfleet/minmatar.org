@@ -177,7 +177,7 @@ class RoleSuggestionsTestCase(TestCase):
         self.assertEqual(body["members"][-1]["discord_user_id"], "444")
 
     def test_only_people_who_add_role_holders_see_the_list(self):
-        self.assertEqual(self._get(self.member).status_code, 403)
+        self.assertEqual(self._get(self.member).status_code, 404)
 
     def test_our_alliance_server_is_not_listed(self):
         self.campaign.coordination_guild_id = None

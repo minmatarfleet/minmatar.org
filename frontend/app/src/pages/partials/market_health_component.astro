@@ -13,6 +13,7 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { get_market_locations } from '@helpers/api.minmatar.org/locations'
+import { get_request_user } from '@helpers/request_user'
 
 const HISTORY_DAYS = 30
 
@@ -28,7 +29,7 @@ try {
     active_location_id = parseInt(Astro.url.searchParams.get('location_id') ?? '0')
     
     if (!active_location_id) {
-        locations = await get_market_locations()
+        locations = await get_market_locations(get_request_user(Astro).auth_token)
         active_location_id = locations[0]?.location_id
     }
 

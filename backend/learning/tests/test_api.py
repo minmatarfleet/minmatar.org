@@ -303,6 +303,20 @@ class LearningApiTestCase(TestCase):
         )
         self.assertEqual(r.status_code, 400)
 
+    def test_a_mentor_class_is_not_self_attested(self):
+        Learning.objects.create(
+            slug="mentor-multi-boxing",
+            title="Multi-boxing",
+            url="/learning/mentors/classes/multi-boxing/",
+            content_kind="mentor_class",
+        )
+        response = self.client.post(
+            f"{BASE}/learnings/mentor-multi-boxing/complete", **self.auth
+        )
+        self.assertEqual(response.status_code, 403)
+        me = self.client.get(f"{BASE}/me", **self.auth).json()
+        self.assertNotIn("mentor-multi-boxing", me["completed_learning_slugs"])
+
     def test_complete_learning_and_award(self):
         r1 = self.client.post(
             f"{BASE}/learnings/fw-basics/complete",

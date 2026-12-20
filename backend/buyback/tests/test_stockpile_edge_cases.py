@@ -8,6 +8,7 @@ from django.test import Client
 from django.utils import timezone
 
 from app.test import TestCase
+from app.testing import make_community_member
 from buyback.helpers.contracts_ledger import upsert_ledger_from_contract_items
 from buyback.helpers.purchase_orders import (
     PurchaseOrderError,
@@ -552,6 +553,7 @@ class ConcurrentPlaceEdgeCaseTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.setup_character()
+        make_community_member(self.user)
         self.client = Client()
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
         self.water = ensure_type(

@@ -277,7 +277,7 @@ def post_order(request, payload: CreateOrderRequest):
     existing = _existing_order_for_key(request.user, key)
     if existing:
         return _replayed_order_response(existing)
-    campaign = resolve_attachable_campaign(payload.campaign_id)
+    campaign = resolve_attachable_campaign(payload.campaign_id, request.user)
     if isinstance(campaign, tuple):
         return campaign
     eve_types = context["eve_types"]

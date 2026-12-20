@@ -5,6 +5,8 @@ into one per account (the Participants tab), "characters" count every
 character tracked in the fleet (the Numbers card and the history list).
 """
 
+from types import SimpleNamespace
+
 from django.contrib.auth.models import User
 
 from app.test import TestCase
@@ -54,7 +56,12 @@ class FleetCountScopesTestCase(TestCase):
         )
 
     def test_metrics_characters_count_each_character_once(self):
-        status, metrics = get_fleet_metrics(None, fleet_id=self.fleet.id)
+        status, metrics = get_fleet_metrics(
+            SimpleNamespace(
+                user=User.objects.create(username="viewer", is_superuser=True)
+            ),
+            fleet_id=self.fleet.id,
+        )
 
         self.assertEqual(200, status)
         self.assertEqual(1, len(metrics))

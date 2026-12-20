@@ -23,7 +23,9 @@ def character_for_refine(request, character_id: int | None):
     """Load a refining character owned by the user, or an HTTP error tuple."""
     if character_id is None:
         return None, None
-    auth_error = auth_required_for_character(request, character_id)
+    auth_error = auth_required_for_character(
+        request, character_id, check_owner=False
+    )
     if auth_error is not None:
         return None, auth_error
     allowed = {
