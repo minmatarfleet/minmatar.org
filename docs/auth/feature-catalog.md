@@ -19,6 +19,7 @@ Unless noted, features deny community statuses `on_leave` and `alumni` on the sc
 | `fleets.view_alliance` | `affiliation` | — | Alliance (no `on_leave` deny, and alumni keep it too). Militia and Associate pilots see only their groups' fleets, forwarded fleets and their campaigns' fleets |
 | `fleets.create` | `affiliation` | `fleets.add_evefleet` | Alliance |
 | `fleets.delete` | `staff` | `fleets.delete_evefleet` | staff permission |
+| `fleets.mail` | `affiliation` | — | Alliance (only the fleet's creator, its group's managers or a superuser may send; asks for the executor scope on the sending character; see `docs/fleets/fc-mail.md`) |
 
 ## SRP
 
