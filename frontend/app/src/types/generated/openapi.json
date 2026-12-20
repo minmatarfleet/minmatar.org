@@ -58039,6 +58039,11 @@
       },
       "SrpRequestListSchema": {
         "properties": {
+          "can_review_fleet": {
+            "default": false,
+            "title": "Can Review Fleet",
+            "type": "boolean"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/SrpRequestResponse"
@@ -58074,6 +58079,11 @@
           "amount": {
             "title": "Amount",
             "type": "integer"
+          },
+          "can_deny": {
+            "default": false,
+            "title": "Can Deny",
+            "type": "boolean"
           },
           "category": {
             "anyOf": [
@@ -58125,6 +58135,63 @@
               }
             ],
             "title": "Corp Id"
+          },
+          "denial_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denial Reason"
+          },
+          "denial_reversed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denial Reversed At"
+          },
+          "denial_reversed_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denial Reversed By Name"
+          },
+          "denied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denied At"
+          },
+          "denied_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denied By Name"
           },
           "external_killmail_link": {
             "title": "External Killmail Link",
@@ -107366,7 +107433,7 @@
         ]
       },
       "patch": {
-        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.",
+        "description": "Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve.",
         "operationId": "srp_endpoints_requests_patch_request_patch_srp_request",
         "parameters": [
           {

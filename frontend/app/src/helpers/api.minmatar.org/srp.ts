@@ -13,6 +13,7 @@ import type {
     SRPRecalculationPreview,
     SRPRecalculationResult,
     SRPPatchResult,
+    SRPList,
 } from '@dtypes/api.minmatar.org'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/srp`
@@ -32,6 +33,17 @@ export async function get_fleet_srp(access_token:string, srp_filter:SRPFilter) {
     return await api_request<SRP[]>(ENDPOINT, {
         token: access_token,
         error: 'Error fetching fleet SRPs',
+    })
+}
+
+/**
+ * Every SRP request on one fleet, for its FC (who created it) or an SRP
+ * processor. `can_review_fleet` is false for anyone else, who gets only their own.
+ */
+export async function get_fleet_srp_review(access_token:string, fleet_id:number) {
+    return await api_request<SRPList>(`${API_ENDPOINT}/v2/requests?fleet_id=${fleet_id}&limit=100`, {
+        token: access_token,
+        error: 'Error fetching the fleet SRP requests',
     })
 }
 

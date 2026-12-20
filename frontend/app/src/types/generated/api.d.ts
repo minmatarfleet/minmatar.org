@@ -10606,7 +10606,7 @@ export interface paths {
         head?: never;
         /**
          * Patch Srp Request
-         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail.
+         * @description Update an SRP request. Owners may withdraw a pending request; srp.change_evefleetshipreimbursement may set any status. A rejection needs a reason (400 without one), which goes in the pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the fleet is one they created) may only reject a pending request, with a reason of 10 to 500 characters; they can never approve.
          */
         patch: operations["srp_endpoints_requests_patch_request_patch_srp_request"];
         trace?: never;
@@ -37267,6 +37267,11 @@ export interface components {
         };
         /** SrpRequestListSchema */
         SrpRequestListSchema: {
+            /**
+             * Can Review Fleet
+             * @default false
+             */
+            can_review_fleet?: boolean;
             /** Items */
             items: components["schemas"]["SrpRequestResponse"][];
             /** Limit */
@@ -37283,6 +37288,11 @@ export interface components {
         SrpRequestResponse: {
             /** Amount */
             amount: number;
+            /**
+             * Can Deny
+             * @default false
+             */
+            can_deny?: boolean;
             category?: components["schemas"]["SrpCategory"] | null;
             /** Character Id */
             character_id: number;
@@ -37294,6 +37304,16 @@ export interface components {
             comments?: string | null;
             /** Corp Id */
             corp_id?: number | null;
+            /** Denial Reason */
+            denial_reason?: string | null;
+            /** Denial Reversed At */
+            denial_reversed_at?: string | null;
+            /** Denial Reversed By Name */
+            denial_reversed_by_name?: string | null;
+            /** Denied At */
+            denied_at?: string | null;
+            /** Denied By Name */
+            denied_by_name?: string | null;
             /** External Killmail Link */
             external_killmail_link: string;
             /** Fleet Id */
