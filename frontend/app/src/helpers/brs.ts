@@ -19,14 +19,6 @@ export const side_color = (index: number): string => SIDE_COLORS[index % SIDE_CO
 
 export const side_letter = (index: number): string => String.fromCharCode(65 + (index % 26))
 
-/** The side's biggest group by pilots: its logo stands for the side. */
-export function top_group(side: BattleReportSide) {
-    let best: BattleReportSide['groups'][number] | null = null
-    for (const group of side.groups)
-        if (!best || group.pilots > best.pilots) best = group
-    return best
-}
-
 export interface BrsHull {
     type_id:    number | null;
     name:       string;

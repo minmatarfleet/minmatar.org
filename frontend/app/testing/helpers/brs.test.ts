@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { battle_date, battle_place, hull_classes, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form, top_group } from '@helpers/brs'
+import { battle_date, battle_place, hull_classes, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
 
 const totals = { pilots: 2, damage: 0, ships_lost: 1, pods_lost: 0, isk_lost: 10, isk_destroyed: 0, efficiency: null }
 
@@ -36,11 +36,6 @@ function side(overrides: Partial<BattleReportSide> = {}): BattleReportSide {
 const GROUPS: Record<number, string> = { 587: 'Frigate', 670: 'Capsule', 11971: 'Logistics' }
 
 describe('brs helpers', () => {
-    it('picks the group with the most pilots for the side logo', () => {
-        expect(top_group(side())?.name).toBe('Big')
-        expect(top_group(side({ groups: [] }))).toBeNull()
-    })
-
     it('wraps side colours past the palette', () => {
         expect(side_color(0)).toBe(SIDE_COLORS[0])
         expect(side_color(SIDE_COLORS.length)).toBe(SIDE_COLORS[0])
