@@ -434,7 +434,8 @@ def _value_problem(name: str, value, spec: dict) -> str:
     if isinstance(value, str) and len(value) > spec.get("maxLength", 10**9):
         return f"{name} is too long"
     if kind in ("integer", "number"):
-        if not math.isfinite(value):
+        # An int is always finite; math.isfinite would overflow on a huge one.
+        if isinstance(value, float) and not math.isfinite(value):
             return f"{name} must be a finite number"
         if "minimum" in spec and value < spec["minimum"]:
             return f"{name} must be at least {spec['minimum']}"

@@ -601,6 +601,27 @@ class IndustryToolsTest(KeyCase):
         # argument mistakes don't count as probing
         self.assertEqual(self.call(self.raw).status_code, 200)
 
+    def test_numbers_too_large_for_a_float_are_refused_not_a_server_error(
+        self,
+    ):
+        for name, args in (
+            ("plan_industry_job", {"product_type_id": 10**400}),
+            (
+                "plan_industry_job",
+                {"product_type_id": 587, "quantity": -(10**400)},
+            ),
+            (
+                "plan_industry_job",
+                {"product_type_id": 587, "blueprint_me": 10**400},
+            ),
+            ("get_system_industry", {"system_id": 10**400}),
+        ):
+            with self.subTest(name=name, args=str(args)[:60]):
+                response = self.call_tool(self.raw, name, args)
+                self.assertEqual(response.status_code, 200)
+                reply = response.json()
+                self.assertTrue("error" in reply or reply["result"]["isError"])
+
     def test_tools_are_read_only(self):
         """The tool functions import no writer: planner reads only."""
         source = inspect.getsource(industry_tools)
