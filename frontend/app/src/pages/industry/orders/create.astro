@@ -240,7 +240,7 @@ const items_seed = submitted_items
         name: product_by_type_id[row.eve_type_id] || String(row.eve_type_id),
         quantity: row.quantity,
         is_ship: is_ship(row.eve_type_id),
-        fitting_included: Boolean(row.fit_eft),
+        fitting_included: is_ship(row.eve_type_id) && Boolean(row.fit_eft),
         fit_eft: row.fit_eft ?? '',
     }))
 const items_seed_json = JSON.stringify(items_seed)
@@ -399,7 +399,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             fits_json() {
                                 const fits = {}
                                 for (const line of this.lines)
-                                    if (line.fitting_included && line.fit_eft.trim())
+                                    // A hidden box (not a ship) sends nothing, even if a fit is left in it.
+                                    if (line.is_ship && line.fitting_included && line.fit_eft.trim())
                                         fits[line.eve_type_id] = line.fit_eft
                                 return JSON.stringify(fits)
                             },
