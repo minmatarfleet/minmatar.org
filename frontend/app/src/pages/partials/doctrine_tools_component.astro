@@ -11,12 +11,14 @@ const { auth_token, user } = get_request_user(Astro)
 if (!user)
     return HTTP_403_Forbidden()
 
-import { get_gates } from '@helpers/gates'
+import { get_gates, can } from '@helpers/gates'
 import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
 const is_admin = can_admin_fittings(gates)
 const is_proposer = await can_edit_doctrines(gates)
+// Readiness owns skill plans: linking one to the doctrine needs skillsets.manage.
+const can_link_plans = can(gates, 'skillsets.manage')
 
 if (!is_admin && !is_proposer)
     return HTTP_403_Forbidden()
@@ -24,6 +26,12 @@ if (!is_admin && !is_proposer)
 import type { Doctrine, HistoryVersion, DoctrineChangePreview } from '@dtypes/api.minmatar.org'
 import * as api from '@helpers/api.minmatar.org/fitting_admin'
 import { get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
+import type { LearningManageSkillPlanLink, LearningManageSkillset } from '@dtypes/api.minmatar.org'
+import {
+    get_manage_doctrine_skill_plans,
+    get_manage_skillsets,
+    set_manage_doctrine_skill_plans,
+} from '@helpers/api.minmatar.org/learning_manage'
 import { doctrine_types } from '@dtypes/layout_components'
 
 const doctrine_id = parseInt(Astro.url.searchParams.get('doctrine_id') ?? '0')
@@ -46,6 +54,13 @@ if (Astro.request.method === 'POST') {
         } else if (intent === 'propose_retire' && is_proposer) {
             await api.propose_retire(token, 'doctrines', doctrine_id, text('note'))
             flash = t('doctrine_changes.proposal_filed')
+        } else if (intent === 'skill_plans' && can_link_plans) {
+            const plan_id = (key:string) => parseInt(text(key)) || null
+            await set_manage_doctrine_skill_plans(token, doctrine_id, {
+                required_plan_id: plan_id('required_plan_id'),
+                recommended_plan_id: plan_id('recommended_plan_id'),
+            })
+            flash = t('skillplans.doctrine_saved')
         } else if (intent === 'protection' && is_admin) {
             await api.set_protection(token, doctrine_id, text('type'))
             flash = t('doctrine_changes.saved')
@@ -61,10 +76,21 @@ if (Astro.request.method === 'POST') {
 let doctrine:Doctrine | null = null
 let history:HistoryVersion[] = []
 let load_error:Error | false = false
+let plan_links:LearningManageSkillPlanLink[] = []
+let plans:LearningManageSkillset[] = []
+const linked_plan = (kind:string) => plan_links.find((link) => link.kind === kind)?.plan_id
+// A retired plan stays pickable only where it is already linked.
+const plan_options = (kind:string) => plans.filter((plan) => plan.active || plan.id === linked_plan(kind))
 
 try {
     doctrine = await get_doctrine_by_id(doctrine_id)
     history = await api.get_history(token, 'doctrines', doctrine_id)
+    if (can_link_plans) {
+        ;[plan_links, plans] = await Promise.all([
+            get_manage_doctrine_skill_plans(token, doctrine_id),
+            get_manage_skillsets(token),
+        ])
+    }
 } catch (error) {
     load_error = error as Error
 }
@@ -111,6 +137,34 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                             <Button type="submit" color="fleet-red">{t('doctrine_changes.retire_now')}</Button>
                         </form>
                     }
+                </Flexblock>
+            </ComponentBlock>
+        }
+
+        {can_link_plans &&
+            <ComponentBlock>
+                <Flexblock gap="var(--space-s)">
+                    <h2>{t('skillplans.doctrine_title')}</h2>
+                    <form hx-post={`${PARTIAL_URL}&intent=skill_plans`} hx-target="#doctrine-tools" hx-swap="innerHTML" hx-indicator=".loader">
+                        <Flexblock gap="var(--space-xs)">
+                            {(['required', 'recommended'] as const).map((kind) => (
+                                <label>
+                                    <span>{t(`skillplans.doctrine_${kind}`)}</span>
+                                    <Select name={`${kind}_plan_id`}>
+                                        <option value="">{t('skillplans.doctrine_none')}</option>
+                                        {plan_options(kind).map((plan) =>
+                                            <option value={String(plan.id)} selected={plan.id === linked_plan(kind)}>
+                                                {plan.name}{plan.active ? '' : ` (${t('skillplans.retired')})`}
+                                            </option>
+                                        )}
+                                    </Select>
+                                </label>
+                            ))}
+                            <FlexInline gap="var(--space-xs)">
+                                <Button type="submit" color="green">{t('skillplans.doctrine_save')}</Button>
+                            </FlexInline>
+                        </Flexblock>
+                    </form>
                 </Flexblock>
             </ComponentBlock>
         }

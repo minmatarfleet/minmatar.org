@@ -5,6 +5,8 @@ import type {
     LearningManageGuide,
     LearningManageGuideWrite,
     LearningManageOnboarding,
+    LearningManageSkillImportPreview,
+    LearningManageSkillPlanLink,
     LearningManageSkillset,
     LearningManageSkillsetWrite,
 } from '@dtypes/api.minmatar.org'
@@ -76,3 +78,46 @@ export const save_manage_skillset = (token: string, id: number | null, body: Lea
 
 export const search_manage_skills = (token: string, q: string) =>
     api_request<{ name: string }[]>(`${API_ENDPOINT}/skillsets/skill-search?q=${encodeURIComponent(q)}`, { token })
+
+// --- Skill plans: import, retire/delete, links to doctrines and fittings ---
+
+export const preview_manage_skill_import = (token: string, text: string) =>
+    api_request<LearningManageSkillImportPreview>(`${API_ENDPOINT}/skillsets/import-preview`, {
+        method: 'POST',
+        token,
+        body: { text },
+    })
+
+export const delete_manage_skillset = (token: string, id: number) =>
+    api_request<LearningManageSkillset>(`${API_ENDPOINT}/skillsets/${id}`, { method: 'DELETE', token })
+
+export const link_manage_skillset = (
+    token: string,
+    id: number,
+    body: { kind: 'required' | 'recommended'; doctrine_id?: number | null; fitting_id?: number | null },
+) =>
+    api_request<LearningManageSkillPlanLink>(`${API_ENDPOINT}/skillsets/${id}/links`, {
+        method: 'POST',
+        token,
+        body,
+    })
+
+export const unlink_manage_skillset = (token: string, id: number, link_id: number) =>
+    api_request<LearningManageSkillPlanLink>(`${API_ENDPOINT}/skillsets/${id}/links/${link_id}`, {
+        method: 'DELETE',
+        token,
+    })
+
+export const get_manage_doctrine_skill_plans = (token: string, doctrine_id: number) =>
+    api_request<LearningManageSkillPlanLink[]>(`${API_ENDPOINT}/doctrines/${doctrine_id}/skill-plans`, { token })
+
+export const set_manage_doctrine_skill_plans = (
+    token: string,
+    doctrine_id: number,
+    body: { required_plan_id: number | null; recommended_plan_id: number | null },
+) =>
+    api_request<LearningManageSkillPlanLink[]>(`${API_ENDPOINT}/doctrines/${doctrine_id}/skill-plans`, {
+        method: 'PUT',
+        token,
+        body,
+    })

@@ -35,7 +35,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <td>
         <StylessButton type="button" class="[ manage-who ]" x-on:click="open = !open">
             <span class="[ manage-who__text ]">
-                <span class="[ manage-who__name ]">{name}</span>
+                <span class="[ manage-who__name ]">{name}{skillset && !skillset.active ? ` · ${t('skillplans.retired')}` : ''}</span>
             </span>
         </StylessButton>
     </td>

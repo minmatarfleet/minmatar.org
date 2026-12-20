@@ -8871,6 +8871,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/manage/doctrines/{doctrine_id}/skill-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A doctrine's required and recommended skill plans. */
+        get: operations["learning_manage_get_doctrine_skill_plans"];
+        /** Set a doctrine's required and recommended skill plans. */
+        put: operations["learning_manage_set_doctrine_skill_plans"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/manage/fittings/{fitting_id}/skill-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A fitting's skill plan link, if it has one. */
+        get: operations["learning_manage_get_fitting_skill_plan"];
+        /** Set (or clear, with a null plan) a fitting's skill plan. */
+        put: operations["learning_manage_set_fitting_skill_plan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/manage/guides": {
         parameters: {
             query?: never;
@@ -8958,6 +8994,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/manage/skillsets/import-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read EVE skill plan text and preview it, saving nothing. */
+        post: operations["learning_manage_import_skillset_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/learning/manage/skillsets/skill-search": {
         parameters: {
             query?: never;
@@ -8986,7 +9039,42 @@ export interface paths {
         /** Edit a skillset. */
         put: operations["learning_manage_update_skillset"];
         post?: never;
+        /** Delete a skillset that no doctrine or fitting links to. */
+        delete: operations["learning_manage_delete_skillset"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/manage/skillsets/{skillset_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link a skillset to a doctrine (required or recommended) or to a fitting. */
+        post: operations["learning_manage_link_skillset"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/manage/skillsets/{skillset_id}/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove one link from a skillset. */
+        delete: operations["learning_manage_unlink_skillset"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9531,6 +9619,40 @@ export interface paths {
         };
         /** Recommend a Learning Center persona for the authenticated user. */
         get: operations["learning_endpoints_get_persona_recommendation_get_persona_recommendation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/skill-plans/doctrines/{doctrine_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your characters against a doctrine's skill plans and fits. */
+        get: operations["learning_skill_plan_views_doctrine_skill_plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/skill-plans/fittings/{fitting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your characters against a fitting's skills and skill plan. */
+        get: operations["learning_skill_plan_views_fitting_skill_plan"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23323,6 +23445,17 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** DoctrineSkillPlans */
+        DoctrineSkillPlans: {
+            /** Doctrine Id */
+            doctrine_id: number;
+            /** Fittings */
+            fittings: components["schemas"]["FittingFlyStatus"][];
+            /** Name */
+            name: string;
+            /** Plans */
+            plans: components["schemas"]["PlanProgress"][];
+        };
         /** DoneOut */
         DoneOut: {
             /** Id */
@@ -25754,6 +25887,18 @@ export interface components {
             /** Tracked */
             tracked: boolean;
         };
+        /** FittingFlyStatus */
+        FittingFlyStatus: {
+            /** Characters */
+            characters: components["schemas"]["FlyCharacter"][];
+            /** Fitting Id */
+            fitting_id: number;
+            /** Name */
+            name: string;
+            plan?: components["schemas"]["PlanProgress"] | null;
+            /** Ship Id */
+            ship_id: number;
+        };
         /**
          * FittingProposalBody
          * @description Propose a NEW fitting. The name comes from the EFT header unless set.
@@ -27685,6 +27830,21 @@ export interface components {
         FleetWindowWeaponsResponse: {
             /** Weapons */
             weapons: components["schemas"]["FleetWindowWeaponResponse"][];
+        };
+        /** FlyCharacter */
+        FlyCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Missing */
+            missing: components["schemas"]["MissingSkill"][];
+            /** Name */
+            name: string;
+            /** Rated */
+            rated: boolean;
+            /** Ready */
+            ready: boolean;
+            /** Unlocked */
+            unlocked: boolean;
         };
         /** FormResponse */
         FormResponse: {
@@ -31239,6 +31399,16 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ManageDoctrineSkillPlansRequest
+         * @description A doctrine's plans. A null id clears that slot.
+         */
+        ManageDoctrineSkillPlansRequest: {
+            /** Recommended Plan Id */
+            recommended_plan_id?: number | null;
+            /** Required Plan Id */
+            required_plan_id?: number | null;
+        };
         /** ManageEntityMatchResponse */
         ManageEntityMatchResponse: {
             /**
@@ -31252,6 +31422,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** ManageFittingSkillPlanRequest */
+        ManageFittingSkillPlanRequest: {
+            /** Plan Id */
+            plan_id?: number | null;
         };
         /** ManageFreightSystem */
         ManageFreightSystem: {
@@ -31539,12 +31714,78 @@ export interface components {
             /** Surplus Jita Buy */
             surplus_jita_buy: number;
         };
+        /** ManageSkillImportError */
+        ManageSkillImportError: {
+            /** Line */
+            line: number;
+            /** Reason */
+            reason: string;
+            /** Text */
+            text: string;
+        };
+        /** ManageSkillImportPreview */
+        ManageSkillImportPreview: {
+            /** Errors */
+            errors: components["schemas"]["ManageSkillImportError"][];
+            /** Skills */
+            skills: components["schemas"]["ManageSkillLine"][];
+            /** Total Skill Points */
+            total_skill_points: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ManageSkillImportRequest */
+        ManageSkillImportRequest: {
+            /** Text */
+            text: string;
+        };
         /** ManageSkillLine */
         ManageSkillLine: {
             /** Level */
             level: number;
             /** Name */
             name: string;
+        };
+        /** ManageSkillPlanLink */
+        ManageSkillPlanLink: {
+            /** Doctrine Id */
+            doctrine_id?: number | null;
+            /**
+             * Doctrine Name
+             * @default
+             */
+            doctrine_name?: string;
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /**
+             * Fitting Name
+             * @default
+             */
+            fitting_name?: string;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Plan Id */
+            plan_id: number;
+            /** Plan Name */
+            plan_name: string;
+        };
+        /**
+         * ManageSkillPlanLinkRequest
+         * @description Link a plan to a doctrine (with a kind) or to one fitting.
+         */
+        ManageSkillPlanLinkRequest: {
+            /** Doctrine Id */
+            doctrine_id?: number | null;
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /**
+             * Kind
+             * @default required
+             * @enum {string}
+             */
+            kind?: "required" | "recommended";
         };
         /** ManageSkillSearchResult */
         ManageSkillSearchResult: {
@@ -31553,6 +31794,8 @@ export interface components {
         };
         /** ManageSkillsetRequest */
         ManageSkillsetRequest: {
+            /** Active */
+            active?: boolean | null;
             /** Name */
             name: string;
             /** Skills */
@@ -31562,8 +31805,18 @@ export interface components {
         };
         /** ManageSkillsetSchema */
         ManageSkillsetSchema: {
+            /**
+             * Active
+             * @default true
+             */
+            active?: boolean;
             /** Id */
             id: number;
+            /**
+             * Links
+             * @default []
+             */
+            links?: components["schemas"]["ManageSkillPlanLink"][];
             /** Name */
             name: string;
             /** Skills */
@@ -32684,6 +32937,15 @@ export interface components {
             next_nudge_at?: string | null;
             /** Pilots */
             pilots: components["schemas"]["MissingSignupPilot"][];
+        };
+        /** MissingSkill */
+        MissingSkill: {
+            /** Have */
+            have: number;
+            /** Name */
+            name: string;
+            /** Need */
+            need: number;
         };
         /** ModerationAccountSchema */
         ModerationAccountSchema: {
@@ -34354,6 +34616,19 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /** PlanCharacterProgress */
+        PlanCharacterProgress: {
+            /** Character Id */
+            character_id: number;
+            /** Missing */
+            missing: components["schemas"]["MissingSkill"][];
+            /** Name */
+            name: string;
+            /** Progress */
+            progress: number;
+            /** Ready */
+            ready: boolean;
+        };
         /** PlanCharacterResponse */
         PlanCharacterResponse: {
             /** Account */
@@ -34773,6 +35048,21 @@ export interface components {
             quantity: number;
             /** Type Id */
             type_id: number;
+        };
+        /** PlanProgress */
+        PlanProgress: {
+            /** Characters */
+            characters: components["schemas"]["PlanCharacterProgress"][];
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Plan Id */
+            plan_id: number;
+            /** Skill Count */
+            skill_count: number;
+            /** Total Skill Points */
+            total_skill_points: number;
         };
         /** PlanRequestSchema */
         PlanRequestSchema: {
@@ -64849,6 +65139,200 @@ export interface operations {
             };
         };
     };
+    learning_manage_get_doctrine_skill_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_manage_set_doctrine_skill_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageDoctrineSkillPlansRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_manage_get_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_manage_set_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageFittingSkillPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     learning_manage_list_guides: {
         parameters: {
             query?: never;
@@ -65127,6 +65611,41 @@ export interface operations {
             };
         };
     };
+    learning_manage_import_skillset_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageSkillImportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillImportPreview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     learning_manage_search_skills: {
         parameters: {
             query?: {
@@ -65191,6 +65710,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_manage_delete_skillset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillsetSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_manage_link_skillset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillset_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManageSkillPlanLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_manage_unlink_skillset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                skillset_id: number;
+                link_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManageSkillPlanLink"];
                 };
             };
             /** @description Forbidden */
@@ -66923,6 +67591,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PersonaRecommendationSchema"];
+                };
+            };
+        };
+    };
+    learning_skill_plan_views_doctrine_skill_plans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineSkillPlans"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    learning_skill_plan_views_fitting_skill_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FittingFlyStatus"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

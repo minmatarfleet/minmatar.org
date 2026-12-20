@@ -2,7 +2,7 @@
 /**
  * A skillset's open-row form: Name, then its skills in order (drag or
  * up/down, a level each, remove), a skill picker by name with a level and
- * Add, and one Save. Posts to the skillsets partial (part=save), which
+ * Add, one Save, and (an existing plan) the tools slot: links, retire, delete. Posts to the skillsets partial (part=save), which
  * answers with the whole row. Skill points are worked out by the API.
  */
 interface Props {
@@ -143,6 +143,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <p class="[ manage-field__hint ]">{t('learning_admin.skills_hint')}</p>
         </div>
     </div>
+
+    <slot name="tools" />
 
     {error && <p class="[ manage-field__error ]" role="alert">{error}</p>}
 

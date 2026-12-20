@@ -68,6 +68,7 @@ import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import DoctrineDetails from '@components/blocks/DoctrineDetails.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
+import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 const page_title = `${doctrine?.name} ${t('doctrine')}`;
 const page_description = doctrine?.description
@@ -124,6 +125,10 @@ const page_description = doctrine?.description
                 recently_fleets={recently_fleets as FleetItem[]}
                 location_id={active_location_id}
             />
+        }
+
+        {auth_token && doctrine &&
+            <LazyPartial url={`${translatePath('/partials/skill_readiness_component/')}?doctrine_id=${doctrine.id}`} />
         }
     </PageWide>
 </Viewport>
