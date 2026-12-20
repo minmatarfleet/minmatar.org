@@ -4,10 +4,11 @@ import logging
 
 import requests
 from django.contrib.auth.models import Group, User
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from discord.client import DiscordClient
-from discord.forwarding.matching import Owner
+from discord.forwarding.matching import Event, Owner, rule_problem
 
 # Create your models here.
 discord = DiscordClient()
@@ -146,15 +147,6 @@ class DiscordGuild(models.Model):
         (MEMBER_POLICY_CORPORATION, "Corporation members only"),
         (MEMBER_POLICY_ALLIANCE, "Alliance members only"),
     ]
-    # Stop posting to a registered channel while anyone who shouldn't see
-    # it can (discord.channel_exposure).
-    pause_exposed_channels = models.BooleanField(
-        default=False, db_default=False
-    )
-    exposure_checked_at = models.DateTimeField(null=True, blank=True)
-    exposure_check_failed = models.BooleanField(
-        default=False, db_default=False
-    )
     member_policy = models.CharField(
         max_length=16,
         choices=MEMBER_POLICY_CHOICES,
@@ -498,65 +490,58 @@ class DiscordChannel(models.Model):
         return f"{self.name} ({self.get_channel_type_display()})"
 
 
-class DiscordChannelSubscription(models.Model):
-    """A channel registered to receive one purpose's posts.
+class DiscordChannelForwardingRule(models.Model):
+    """Posts of one event go to one channel, narrowed by the filters set.
 
     What the owner may receive is worked out at send time
     (discord.forwarding.matching), never stored here.
     """
 
-    class Purpose(models.TextChoices):
-        SCHEDULE = "schedule", "Fleet schedule"
-        FLEET_PINGS = "fleet_pings", "Fleet pings"
-        TIMERBOARD = "timerboard", "Timerboard"
-        INTEL = "intel", "Intel"
-
     channel = models.ForeignKey(
         DiscordChannel,
         on_delete=models.CASCADE,
-        related_name="subscriptions",
+        related_name="forwarding_rules",
     )
-    purpose = models.CharField(max_length=16, choices=Purpose.choices)
+    event = models.CharField(max_length=32, choices=Event.choices)
     owner = models.CharField(max_length=24, choices=Owner.choices)
     corporation = models.ForeignKey(
         "eveonline.EveCorporation",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name="discord_subscriptions",
+        related_name="discord_forwarding_rules",
     )
-    # The campaign that owns a coordination registration.
+    # The owner of a coordination rule; a filter on any other.
     campaign = models.ForeignKey(
         "campaigns.Campaign",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name="discord_subscriptions",
+        related_name="discord_forwarding_rules",
     )
     campaign_link = models.ForeignKey(
         "campaigns.CampaignDiscordLink",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name="subscriptions",
+        related_name="discord_forwarding_rules",
     )
-    only_campaign = models.ForeignKey(
-        "campaigns.Campaign",
+    audience = models.ForeignKey(
+        "fleets.EveFleetAudience",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name="+",
+        related_name="discord_forwarding_rules",
     )
-    only_tribe_group = models.ForeignKey(
+    tribe_group = models.ForeignKey(
         "tribes.TribeGroup",
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name="+",
+        related_name="discord_forwarding_rules",
     )
+    # Not part of the key: switching it changes the rule.
     own_fleets_only = models.BooleanField(default=False)
-    # Intel registrations only: any of "structures" and "timers".
-    intel_topics = models.JSONField(default=list, blank=True)
     registered_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True
     )
@@ -565,116 +550,56 @@ class DiscordChannelSubscription(models.Model):
     last_error = models.CharField(max_length=255, blank=True, default="")
     paused_at = models.DateTimeField(null=True, blank=True)
     paused_reason = models.CharField(max_length=255, blank=True, default="")
-    # Channel, purpose, owner and target in one string: MariaDB treats
-    # NULLs as distinct, so a unique constraint over the columns wouldn't
-    # stop a duplicate. Only save() and register() fill it: don't write rows
-    # with update() or bulk_create(), and a data migration computes it itself.
-    registration_key = models.CharField(
-        max_length=191, unique=True, editable=False
-    )
+    # KEY_FIELDS in one string: MariaDB treats NULLs as distinct, so a
+    # unique constraint over the columns wouldn't stop a duplicate. Only
+    # save() and register() fill it: don't use bulk_create(), or update() on
+    # one of KEY_FIELDS. A data migration computes it itself.
+    rule_key = models.CharField(max_length=191, unique=True, editable=False)
 
     KEY_FIELDS = (
         "channel_id",
-        "purpose",
+        "event",
         "owner",
         "corporation_id",
         "campaign_id",
         "campaign_link_id",
+        "audience_id",
+        "tribe_group_id",
     )
+
+    def __str__(self) -> str:
+        return f"{self.get_event_display()} to {self.channel}"
 
     def key(self) -> str:
         return ":".join(str(getattr(self, name)) for name in self.KEY_FIELDS)
 
+    def clean(self):
+        problem = rule_problem(
+            event=self.event,
+            owner=self.owner,
+            corporation_id=self.corporation_id,
+            campaign_id=self.campaign_id,
+            campaign_link_id=self.campaign_link_id,
+            audience_id=self.audience_id,
+            tribe_group_id=self.tribe_group_id,
+            own_fleets_only=self.own_fleets_only,
+        )
+        if problem:
+            raise ValidationError(problem)
+
     def save(self, *args, **kwargs):
-        self.registration_key = self.key()
+        self.clean()
+        self.rule_key = self.key()
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = {*kwargs["update_fields"], "rule_key"}
         super().save(*args, **kwargs)
 
     @classmethod
-    def register(cls, *, registered_by=None, intel_topics=None, **fields):
-        """Create the registration, or update the one that already exists.
-
-        Filters aren't part of what identifies it: changing one narrows the
-        registration instead of adding a second, wider one next to it.
-        """
-        fields = {
-            "only_campaign": None,
-            "only_tribe_group": None,
-            "own_fleets_only": False,
-            **fields,
-        }
-        key = cls(**fields).key()
-        row, _ = cls.objects.update_or_create(
-            registration_key=key,
-            defaults={
-                **fields,
-                "registered_by": registered_by,
-                "intel_topics": intel_topics or [],
-            },
+    def register(cls, *, registered_by=None, **fields):
+        """Create the rule, or update the one that already exists."""
+        fields = {"own_fleets_only": False, **fields}
+        rule, _ = cls.objects.update_or_create(
+            rule_key=cls(**fields).key(),
+            defaults={**fields, "registered_by": registered_by},
         )
-        return row
-
-
-class DiscordBoard(models.Model):
-    """The one message a channel keeps edited for a purpose, whoever
-    registered it (the "Stored Discord message" pattern)."""
-
-    channel_id = models.BigIntegerField()
-    purpose = models.CharField(
-        max_length=16, choices=DiscordChannelSubscription.Purpose.choices
-    )
-    message_id = models.BigIntegerField(null=True, blank=True)
-    # Hash of the last content sent, so an unchanged board is not edited.
-    content_hash = models.CharField(max_length=64, blank=True, default="")
-    # Set while one task is posting or editing.
-    sending_at = models.DateTimeField(null=True, blank=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["channel_id", "purpose"],
-                name="discord_board_unique",
-            )
-        ]
-
-
-class DiscordPingSent(models.Model):
-    """A channel a fleet's start ping went to, written before it is queued
-    so the channel is never pinged twice."""
-
-    # Not a foreign key: ``discord`` doesn't import ``fleets``.
-    fleet_id = models.BigIntegerField()
-    channel_id = models.BigIntegerField()
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["fleet_id", "channel_id"],
-                name="discord_ping_sent_unique",
-            )
-        ]
-
-
-class DiscordChannelExposure(models.Model):
-    """Someone who can read a corporation channel that receives alliance
-    fleets and shouldn't (discord.channel_exposure)."""
-
-    guild = models.ForeignKey(
-        DiscordGuild, on_delete=models.CASCADE, related_name="exposures"
-    )
-    channel_id = models.BigIntegerField()
-    discord_id = models.BigIntegerField()
-    username = models.CharField(max_length=100, blank=True, default="")
-    # not_linked or not_alliance.
-    reason = models.CharField(max_length=16)
-    first_seen_at = models.DateTimeField(auto_now_add=True)
-    resolved_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["channel_id", "discord_id"],
-                name="discord_exposure_unique",
-            )
-        ]
+        return rule
