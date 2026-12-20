@@ -541,9 +541,6 @@ _ROUTES = (
         post_fleet_pre_ping_spec,
         send_pre_ping,
     ),
-)
-
-_ROUTES = _ROUTES + (
     (
         get_fleet_mails_method,
         get_fleet_mails_path,
@@ -563,5 +560,6 @@ _ROUTES = _ROUTES + (
         post_fleet_mail_retry,
     ),
 )
+
 
 __all__ = ["_ROUTES"]

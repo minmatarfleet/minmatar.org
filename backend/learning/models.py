@@ -45,7 +45,7 @@ class Learning(models.Model):
         ordering = ["title"]
 
     def __str__(self):
-        return self.title
+        return str(self.title)
 
 
 class Certificate(models.Model):
@@ -77,7 +77,7 @@ class Certificate(models.Model):
         ordering = ["sort_order", "title"]
 
     def __str__(self):
-        return self.title
+        return str(self.title)
 
 
 class CertificateLearning(models.Model):
