@@ -8895,9 +8895,9 @@ export interface paths {
             cookie?: never;
         };
         /** A doctrine's required and recommended skill plans. */
-        get: operations["learning_manage_get_doctrine_skill_plans"];
+        get: operations["learning_endpoints_skill_plans_get_doctrine_skill_plans_get_doctrine_skill_plans"];
         /** Set a doctrine's required and recommended skill plans. */
-        put: operations["learning_manage_set_doctrine_skill_plans"];
+        put: operations["learning_endpoints_skill_plans_put_doctrine_skill_plans_put_doctrine_skill_plans"];
         post?: never;
         delete?: never;
         options?: never;
@@ -8913,9 +8913,9 @@ export interface paths {
             cookie?: never;
         };
         /** A fitting's skill plan link, if it has one. */
-        get: operations["learning_manage_get_fitting_skill_plan"];
+        get: operations["learning_endpoints_skill_plans_get_fitting_skill_plan_get_fitting_skill_plan"];
         /** Set (or clear, with a null plan) a fitting's skill plan. */
-        put: operations["learning_manage_set_fitting_skill_plan"];
+        put: operations["learning_endpoints_skill_plans_put_fitting_skill_plan_put_fitting_skill_plan"];
         post?: never;
         delete?: never;
         options?: never;
@@ -9020,7 +9020,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Read EVE skill plan text and preview it, saving nothing. */
-        post: operations["learning_manage_import_skillset_preview"];
+        post: operations["learning_endpoints_skill_plans_post_skillset_import_preview_post_skillset_import_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9056,7 +9056,7 @@ export interface paths {
         put: operations["learning_manage_update_skillset"];
         post?: never;
         /** Delete a skillset that no doctrine or fitting links to. */
-        delete: operations["learning_manage_delete_skillset"];
+        delete: operations["learning_endpoints_skill_plans_delete_skillset_delete_skillset"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9072,7 +9072,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Link a skillset to a doctrine (required or recommended) or to a fitting. */
-        post: operations["learning_manage_link_skillset"];
+        post: operations["learning_endpoints_skill_plans_post_skillset_link_post_skillset_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9090,7 +9090,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Remove one link from a skillset. */
-        delete: operations["learning_manage_unlink_skillset"];
+        delete: operations["learning_endpoints_skill_plans_delete_skillset_link_delete_skillset_link"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9651,7 +9651,7 @@ export interface paths {
             cookie?: never;
         };
         /** Your characters against a doctrine's skill plans and fits. */
-        get: operations["learning_skill_plan_views_doctrine_skill_plans"];
+        get: operations["learning_endpoints_skill_plans_get_doctrine_get_doctrine"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9668,7 +9668,7 @@ export interface paths {
             cookie?: never;
         };
         /** Your characters against a fitting's skills and skill plan. */
-        get: operations["learning_skill_plan_views_fitting_skill_plan"];
+        get: operations["learning_endpoints_skill_plans_get_fitting_get_fitting"];
         put?: never;
         post?: never;
         delete?: never;
@@ -44280,14 +44280,12 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK */
-            200: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -65341,7 +65339,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_get_doctrine_skill_plans: {
+    learning_endpoints_skill_plans_get_doctrine_skill_plans_get_doctrine_skill_plans: {
         parameters: {
             query?: never;
             header?: never;
@@ -65383,7 +65381,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_set_doctrine_skill_plans: {
+    learning_endpoints_skill_plans_put_doctrine_skill_plans_put_doctrine_skill_plans: {
         parameters: {
             query?: never;
             header?: never;
@@ -65438,7 +65436,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_get_fitting_skill_plan: {
+    learning_endpoints_skill_plans_get_fitting_skill_plan_get_fitting_skill_plan: {
         parameters: {
             query?: never;
             header?: never;
@@ -65480,7 +65478,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_set_fitting_skill_plan: {
+    learning_endpoints_skill_plans_put_fitting_skill_plan_put_fitting_skill_plan: {
         parameters: {
             query?: never;
             header?: never;
@@ -65813,7 +65811,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_import_skillset_preview: {
+    learning_endpoints_skill_plans_post_skillset_import_preview_post_skillset_import_preview: {
         parameters: {
             query?: never;
             header?: never;
@@ -65936,7 +65934,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_delete_skillset: {
+    learning_endpoints_skill_plans_delete_skillset_delete_skillset: {
         parameters: {
             query?: never;
             header?: never;
@@ -65987,7 +65985,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_link_skillset: {
+    learning_endpoints_skill_plans_post_skillset_link_post_skillset_link: {
         parameters: {
             query?: never;
             header?: never;
@@ -66042,7 +66040,7 @@ export interface operations {
             };
         };
     };
-    learning_manage_unlink_skillset: {
+    learning_endpoints_skill_plans_delete_skillset_link_delete_skillset_link: {
         parameters: {
             query?: never;
             header?: never;
@@ -67797,7 +67795,7 @@ export interface operations {
             };
         };
     };
-    learning_skill_plan_views_doctrine_skill_plans: {
+    learning_endpoints_skill_plans_get_doctrine_get_doctrine: {
         parameters: {
             query?: never;
             header?: never;
@@ -67828,7 +67826,7 @@ export interface operations {
             };
         };
     };
-    learning_skill_plan_views_fitting_skill_plan: {
+    learning_endpoints_skill_plans_get_fitting_get_fitting: {
         parameters: {
             query?: never;
             header?: never;

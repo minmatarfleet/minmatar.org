@@ -35,4 +35,5 @@ test('disconnecting deletes one app id', async () => {
     expect(client.api_status_is.mock.calls.map(([url, options]) => [path(url), options.method])).toEqual([
         ['/apps/9', 'DELETE'],
     ])
+    expect(client.api_status_is.mock.calls[0][2]).toBe(204)
 })

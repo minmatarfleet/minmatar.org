@@ -126,7 +126,7 @@ class AssistantsApiTest(AssistantsCase):
         self.assertEqual([a["id"] for a in apps], [grant.pk])
         self.assertEqual(apps[0]["name"], "Claude")
         self.assertEqual(
-            self.api(mine, "delete", f"/apps/{grant.pk}").status_code, 200
+            self.api(mine, "delete", f"/apps/{grant.pk}").status_code, 204
         )
         grant.refresh_from_db()
         self.assertIsNotNone(grant.revoked_at)

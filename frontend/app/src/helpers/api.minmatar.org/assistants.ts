@@ -24,5 +24,5 @@ export async function disconnect_assistant_app(access_token:string, app_id:numbe
         method: 'DELETE',
         token: access_token,
         error: 'Error disconnecting app',
-    })
+    }, 204)
 }

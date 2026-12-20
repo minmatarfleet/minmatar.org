@@ -72241,15 +72241,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "404": {
             "content": {
@@ -104022,7 +104015,7 @@
     },
     "/api/learning/manage/doctrines/{doctrine_id}/skill-plans": {
       "get": {
-        "operationId": "learning_manage_get_doctrine_skill_plans",
+        "operationId": "learning_endpoints_skill_plans_get_doctrine_skill_plans_get_doctrine_skill_plans",
         "parameters": [
           {
             "in": "path",
@@ -104084,7 +104077,7 @@
         ]
       },
       "put": {
-        "operationId": "learning_manage_set_doctrine_skill_plans",
+        "operationId": "learning_endpoints_skill_plans_put_doctrine_skill_plans_put_doctrine_skill_plans",
         "parameters": [
           {
             "in": "path",
@@ -104168,7 +104161,7 @@
     },
     "/api/learning/manage/fittings/{fitting_id}/skill-plan": {
       "get": {
-        "operationId": "learning_manage_get_fitting_skill_plan",
+        "operationId": "learning_endpoints_skill_plans_get_fitting_skill_plan_get_fitting_skill_plan",
         "parameters": [
           {
             "in": "path",
@@ -104230,7 +104223,7 @@
         ]
       },
       "put": {
-        "operationId": "learning_manage_set_fitting_skill_plan",
+        "operationId": "learning_endpoints_skill_plans_put_fitting_skill_plan_put_fitting_skill_plan",
         "parameters": [
           {
             "in": "path",
@@ -104702,7 +104695,7 @@
     },
     "/api/learning/manage/skillsets/import-preview": {
       "post": {
-        "operationId": "learning_manage_import_skillset_preview",
+        "operationId": "learning_endpoints_skill_plans_post_skillset_import_preview_post_skillset_import_preview",
         "parameters": [],
         "requestBody": {
           "content": {
@@ -104807,7 +104800,7 @@
     },
     "/api/learning/manage/skillsets/{skillset_id}": {
       "delete": {
-        "operationId": "learning_manage_delete_skillset",
+        "operationId": "learning_endpoints_skill_plans_delete_skillset_delete_skillset",
         "parameters": [
           {
             "in": "path",
@@ -104955,7 +104948,7 @@
     },
     "/api/learning/manage/skillsets/{skillset_id}/links": {
       "post": {
-        "operationId": "learning_manage_link_skillset",
+        "operationId": "learning_endpoints_skill_plans_post_skillset_link_post_skillset_link",
         "parameters": [
           {
             "in": "path",
@@ -105035,7 +105028,7 @@
     },
     "/api/learning/manage/skillsets/{skillset_id}/links/{link_id}": {
       "delete": {
-        "operationId": "learning_manage_unlink_skillset",
+        "operationId": "learning_endpoints_skill_plans_delete_skillset_link_delete_skillset_link",
         "parameters": [
           {
             "in": "path",
@@ -107439,7 +107432,7 @@
     },
     "/api/learning/skill-plans/doctrines/{doctrine_id}": {
       "get": {
-        "operationId": "learning_skill_plan_views_doctrine_skill_plans",
+        "operationId": "learning_endpoints_skill_plans_get_doctrine_get_doctrine",
         "parameters": [
           {
             "in": "path",
@@ -107487,7 +107480,7 @@
     },
     "/api/learning/skill-plans/fittings/{fitting_id}": {
       "get": {
-        "operationId": "learning_skill_plan_views_fitting_skill_plan",
+        "operationId": "learning_endpoints_skill_plans_get_fitting_get_fitting",
         "parameters": [
           {
             "in": "path",

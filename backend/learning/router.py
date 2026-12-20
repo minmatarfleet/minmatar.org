@@ -1,8 +1,10 @@
 from ninja import Router
 
 from learning.endpoints.mentors import router as mentors_router
+from learning.endpoints.skill_plans import (
+    router as skill_plans_router,
+)
 from learning.manage import router as manage_router
-from learning.skill_plan_views import router as skill_plans_router
 
 from learning.endpoints import (
     get_certificate,

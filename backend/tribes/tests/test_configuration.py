@@ -94,7 +94,7 @@ class ConfigurationTestCase(TestCase):
 
     # ---- who may configure ------------------------------------------
 
-    def test_config_is_for_superusers_only(self):
+    def test_config_is_for_superusers_and_tribe_staff(self):
         path = f"/groups/{self.group.pk}/config"
         self.assertEqual(self._call("get", path).status_code, 401)
         for user in (self.member, self.chief, self.other_chief):

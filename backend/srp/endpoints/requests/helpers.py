@@ -28,14 +28,16 @@ def is_srp_processor(user: User) -> bool:
     return can_use_feature(user, "srp.process")
 
 
-def created_fleet_ids(user: User) -> set[int]:
-    """The fleets this user created (an FC acts only on these)."""
-    if not getattr(user, "pk", None):
-        return set()
-    return set(
-        EveFleet.objects.filter(created_by_id=user.pk).values_list(
-            "id", flat=True
-        )
+def created_fleet_ids(user: User, among: Iterable[int]) -> frozenset[int]:
+    """Which of the fleets ``among`` this user created (an FC acts only on
+    these). Only those ids are looked up, never every fleet they ever made."""
+    among = set(among)
+    if not among or not getattr(user, "pk", None):
+        return frozenset()
+    return frozenset(
+        EveFleet.objects.filter(
+            created_by_id=user.pk, id__in=among
+        ).values_list("id", flat=True)
     )
 
 
@@ -129,7 +131,9 @@ def viewer_context(
     is_processor = is_srp_processor(viewer)
     deny_ids: frozenset[int] = frozenset()
     if can_use_feature(viewer, FLEET_DENY_FEATURE):
-        deny_ids = frozenset(created_fleet_ids(viewer))
+        deny_ids = created_fleet_ids(
+            viewer, among={r.fleet_id for r in rows if r.fleet_id}
+        )
     names: dict[int, str] = {}
     if is_processor:
         user_ids = {
