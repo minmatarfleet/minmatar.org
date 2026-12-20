@@ -1128,3 +1128,19 @@ Recruiter **role** had no Django permission the Astro guard checks.
 `has_perm` — Discord/auth role ≠ the perm the page checks. MCP starter
 was empty; body was in `HelpTicket`.
 **Skill update:** 403 row; always load `HelpTicket.body`.
+
+### 2026-12-20 — EVE login "Request Too Long" (HTTP 400)
+
+**Category:** pulse.technology
+**Verdict:** not-a-bug (CCP login, browser cookies)
+**PR:** none
+**Symptom vs cause:** After a password and 2FA reset, signing in failed
+with "Bad Request - Request Too Long. HTTP Error 400. The size of the
+request headers is too long." That wording is the IIS/HTTP.sys page from
+CCP's EVE login server, not our site (nginx words it differently): the
+browser is sending too many eveonline.com cookies.
+**Durable rule:** Clarify: clear cookies and site data for eveonline.com
+or try a private window, then sign in to EVE and the site again. Only
+investigate our side if it still fails in a private window on a
+my.minmatar.org page.
+**Skill update:** learnings only.
