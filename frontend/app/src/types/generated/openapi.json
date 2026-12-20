@@ -126270,7 +126270,7 @@
     },
     "/api/tribes/{tribe_id}/groups/{group_id}/membership-audit": {
       "get": {
-        "operationId": "tribes_endpoints_memberships_get_membership_review_get_membership_audit",
+        "operationId": "tribes_endpoints_memberships_get_membership_audit_get_membership_audit",
         "parameters": [
           {
             "in": "path",
@@ -126342,7 +126342,7 @@
     "/api/tribes/{tribe_id}/groups/{group_id}/membership-queue": {
       "get": {
         "description": "view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). Counts cover every view.",
-        "operationId": "tribes_endpoints_memberships_get_membership_review_get_membership_queue",
+        "operationId": "tribes_endpoints_memberships_get_membership_queue_get_membership_queue",
         "parameters": [
           {
             "in": "path",

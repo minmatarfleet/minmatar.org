@@ -13901,7 +13901,7 @@ export interface paths {
             cookie?: never;
         };
         /** Every membership change in the group, newest first. */
-        get: operations["tribes_endpoints_memberships_get_membership_review_get_membership_audit"];
+        get: operations["tribes_endpoints_memberships_get_membership_audit_get_membership_audit"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13921,7 +13921,7 @@ export interface paths {
          * The chief's queue: requests, members or former members.
          * @description view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). Counts cover every view.
          */
-        get: operations["tribes_endpoints_memberships_get_membership_review_get_membership_queue"];
+        get: operations["tribes_endpoints_memberships_get_membership_queue_get_membership_queue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -79913,7 +79913,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_memberships_get_membership_review_get_membership_audit: {
+    tribes_endpoints_memberships_get_membership_audit_get_membership_audit: {
         parameters: {
             query?: never;
             header?: never;
@@ -79954,7 +79954,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_memberships_get_membership_review_get_membership_queue: {
+    tribes_endpoints_memberships_get_membership_queue_get_membership_queue: {
         parameters: {
             query?: {
                 view?: string;
