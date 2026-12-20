@@ -1,0 +1,151 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { MembershipAuditEvent, MembershipEvent } from '@dtypes/api.minmatar.org'
+import { eve_day_short } from '@helpers/date'
+import { get_player_icon } from '@helpers/eve_image'
+
+/**
+ * Membership events, newest first: a chip (Approved / Applied / Denied ...),
+ * when and by whom with the reason, and the message the pilot was sent. The
+ * review's History tab lists one pilot's; the Audit log lists the group's
+ * with the pilot's name in front.
+ */
+interface Props {
+    events:             (MembershipEvent | MembershipAuditEvent)[];
+    /** Audit log: name the pilot on each row. */
+    with_pilot?:        boolean;
+    [propName: string]: any;
+}
+
+const {
+    events,
+    with_pilot = false,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const CHIP: Record<string, { color: string, text_color?: string }> = {
+    applied:  { color: 'border-color-hover', text_color: 'var(--fleet-yellow)' },
+    approved: { color: 'green' },
+    denied:   { color: 'fleet-red' },
+    left:     { color: 'border-color-hover', text_color: 'var(--faded)' },
+    removed:  { color: 'fleet-red' },
+    inactive: { color: 'border-color-hover', text_color: 'var(--faded)' },
+}
+
+const day = (iso: string) => eve_day_short(lang, iso, { year: new Date(iso).getUTCFullYear() !== new Date().getUTCFullYear() })
+
+const what = (event: MembershipEvent) => {
+    const when = event.by_self || !event.by_name
+        ? (event.by_self && event.kind !== 'applied' ? t('tribes.membership.event_self').replace('{date}', day(event.at)) : day(event.at))
+        : t('tribes.membership.event_by').replace('{date}', day(event.at)).replace('{name}', event.by_name)
+    return event.reason_label ? `${when} · ${event.reason_label}` : when
+}
+
+const pilot_of = (event: MembershipEvent | MembershipAuditEvent) =>
+    with_pilot && 'pilot_name' in event ? event.pilot_name : null
+
+import Tag from '@components/blocks/Tag.astro'
+---
+
+<ol class:list={['[ membership-history membership-panel ]', Astro.props.class]} role="list" {...attributes}>
+    {events.map((event) =>
+        <li class="[ membership-panel-row membership-history__row ]">
+            <Tag
+                class="[ membership-history__kind ]"
+                text={t(t_key('tribes.membership.event.', event.kind))}
+                color={CHIP[event.kind]?.color ?? 'border-color-hover'}
+                text_color={CHIP[event.kind]?.text_color}
+            />
+            {pilot_of(event) &&
+                <img
+                    class="[ membership-history__portrait ]"
+                    src={get_player_icon((event as MembershipAuditEvent).pilot_character_id ?? 1, 64)}
+                    alt=""
+                    width="32"
+                    height="32"
+                    loading="lazy"
+                />
+            }
+            <div class="[ membership-history__text ]">
+                <span class="[ membership-history__what ]">
+                    {pilot_of(event) && <strong>{pilot_of(event)}</strong>}
+                    {pilot_of(event) && ' · '}
+                    {what(event)}
+                </span>
+                {(event.message || event.reapply_after) &&
+                    <span class="[ membership-history__note ]">
+                        {event.message && `“${event.message}”`}
+                        {event.message && event.reapply_after && ' '}
+                        {event.reapply_after && t('tribes.membership.could_apply_from').replace('{date}', day(event.reapply_after))}
+                    </span>
+                }
+            </div>
+        </li>
+    )}
+</ol>
+
+<style lang="scss" is:global>
+    /* The panels and rows the queue, every review tab and the audit log share: here, since
+       the review and the audit log both render this component. */
+    .membership-panel {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .membership-panel-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m);
+        border-top: 1px solid var(--border-color);
+
+        &:first-child {
+            border-top: 0;
+        }
+    }
+
+    .membership-history {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .membership-history__row {
+        align-items: flex-start;
+    }
+
+    .membership-history__kind {
+        flex: none;
+        justify-content: center;
+        /* One width for every kind, so the lines start in a column. */
+        width: 8rem;
+        text-align: center;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .membership-history__portrait {
+        flex: none;
+    }
+
+    .membership-history__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .membership-history__what {
+        color: var(--highlight);
+    }
+
+    .membership-history__note {
+        font-size: var(--step--1);
+    }
+</style>

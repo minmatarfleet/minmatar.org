@@ -41,6 +41,7 @@ class MembershipSchema(BaseModel):
     decision_reason_label: Optional[str] = None
     decision_message: Optional[str] = None
     decided_at: Optional[str] = None
+    decided_by_name: Optional[str] = None
     # Committed characters (alts) in the group; only populated when viewer has permission.
     characters: List[MembershipCharacterSchema] = []
 

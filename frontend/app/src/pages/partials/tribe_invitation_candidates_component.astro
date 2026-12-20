@@ -33,7 +33,9 @@ if (q.length >= 2) {
     }
 }
 
-const MEMBERSHIPS_PARTIAL_URL = translatePath(`/partials/tribe_group_memberships_component?tribe_id=${tribe_id}&group_id=${group_id}`)
+// Approving a pending applicant goes through the membership review, which
+// sends the welcome DM and reloads the members page.
+const REVIEW_PARTIAL_URL = translatePath('/partials/tribe_group_membership_review_component/')
 const CANDIDATES_PARTIAL_URL = translatePath(`/partials/tribe_invitation_candidates_component?${query_string({ tribe_id, group_id, group_name, q })}`)
 
 import Button from '@components/blocks/Button.astro'
@@ -102,10 +104,10 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                                 <Button
                                     size='sm'
                                     type="button"
-                                    hx-post={`${MEMBERSHIPS_PARTIAL_URL}&${query_string({ membership_id: candidate.membership_id, status: 'approve' })}`}
-                                    hx-target="#members"
+                                    hx-post={`${REVIEW_PARTIAL_URL}?${query_string({ tribe_id, group_id, membership_id: candidate.membership_id, action: 'approve' })}`}
+                                    hx-target="this"
                                     hx-indicator=".loader"
-                                    hx-swap="outerHTML transition:true"
+                                    hx-swap="none"
                                     x-on:click="$el.setAttribute('disabled','')"
                                 >
                                     {t('tribes.invite.approve_instead')}

@@ -44041,6 +44041,10 @@
               }
             ]
           },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
           "history": {
             "items": {
               "$ref": "#/components/schemas/MembershipEventSchema"
@@ -44104,10 +44108,16 @@
               }
             ],
             "title": "Waiting Days"
+          },
+          "welcome_note": {
+            "default": "",
+            "title": "Welcome Note",
+            "type": "string"
           }
         },
         "required": [
           "membership_id",
+          "group_name",
           "status",
           "character_name",
           "applied_at",
@@ -44164,6 +44174,17 @@
               }
             ],
             "title": "Decided At"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
           },
           "decision_message": {
             "anyOf": [
@@ -57884,6 +57905,22 @@
             ],
             "title": "Assets Met"
           },
+          "assets_on_staging": {
+            "default": false,
+            "title": "Assets On Staging",
+            "type": "boolean"
+          },
+          "assets_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assets Title"
+          },
           "met": {
             "title": "Met",
             "type": "boolean"
@@ -58100,6 +58137,17 @@
           "kills": {
             "title": "Kills",
             "type": "integer"
+          },
+          "promoted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted By"
           },
           "started_at": {
             "title": "Started At",

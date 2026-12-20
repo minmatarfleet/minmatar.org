@@ -282,6 +282,18 @@ class DeclineTestCase(ReviewFixture):
         )
         self.assertEqual(row["decision_message"], "Train up.")
         self.assertIsNotNone(row["reapply_after"])
+        self.assertEqual(row["decided_by_name"], "Chief Main")
+
+    def test_reapplying_clears_the_old_decline(self, deliver):
+        self.deny(reason="on_trial", message="Finish trial.", cooldown_days=0)
+        self.assertEqual(self.apply().status_code, 200)
+        row = self.client.get(
+            self.url("memberships?mine=true"), **self.as_pilot()
+        ).json()[0]
+        self.assertEqual(row["status"], "pending")
+        self.assertIsNone(row["decision_reason"])
+        self.assertIsNone(row["decision_message"])
+        self.assertIsNone(row["decided_by_name"])
 
 
 @patch("notifications.service.deliver_notification")
@@ -351,6 +363,15 @@ class QueueTestCase(ReviewFixture):
         self.assertEqual(row["state"], "qualified")
         self.assertEqual(data["counts"]["requests_qualified"], 1)
 
+    def test_a_hull_off_staging_does_not_qualify(self):
+        # The main has the skills, but its only Naglfar is in Jita.
+        EveCharacterAsset.objects.filter(character=self.hauler).delete()
+        EveCharacterSkill.objects.filter(character=self.main).update(
+            skill_level=5
+        )
+        row = self.queue("requests")["rows"][0]
+        self.assertEqual(row["state"], "unqualified")
+
     def test_members_view_flags_members_who_no_longer_qualify(self):
         self.membership.status = TribeGroupMembership.STATUS_ACTIVE
         self.membership.approved_at = timezone.now()
@@ -402,6 +423,13 @@ class ReviewTestCase(ReviewFixture):
                 ("Lazarus Li", "Jita IV - Moon 4", False),
             ],
         )
+
+    def test_review_names_the_hull_and_the_group(self):
+        review = self.review()
+        self.assertEqual(review["group_name"], "Dreads")
+        requirement = review["requirements"][0]
+        self.assertEqual(requirement["assets_title"], "Naglfar")
+        self.assertTrue(requirement["assets_on_staging"])
 
     def test_review_shows_each_skill_per_character(self):
         requirement = self.review()["requirements"][0]

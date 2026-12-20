@@ -7,7 +7,7 @@ import type {
     TribeEventRowUI,
     TribeGroupRefUI,
 } from '@dtypes/layout_components'
-import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup } from '@dtypes/api.minmatar.org'
+import type { CorporationLeadershipMember, DepartureGroup, ExitSurveyForm, FlaggedJoin, HistoryEntry, TrialProgress, TribeMembership, MembershipQueueRow, MembershipReview, MembershipAuditEvent, TribeGroupRequirements, AffiliationImpact, AffiliationTypeDetail, TribeGroupRanks, TribeGroupRosterEntry, TribeGroupExternalGuild, TribeGroupExternalGuildOptions, TribeGroup } from '@dtypes/api.minmatar.org'
 import { EVE } from '../../stories/_controls'
 
 // Corporations -----------------------------------------------------------------------------
@@ -224,45 +224,183 @@ export const leadership_full: CorporationLeadershipMember[] = [
 export const leadership_ceo_only: CorporationLeadershipMember[] = [leadership_full[0]]
 export const leadership_directors_only: CorporationLeadershipMember[] = leadership_full.slice(1, 3)
 
-// Tribe memberships ------------------------------------------------------------------------
+// Chief's membership review (docs/tribes/membership-review.md) --------------------------
 
-const membership_base: TribeMembership = {
-    id: 9021,
-    user_id: 311,
-    tribe_group_id: 3,
-    tribe_group_name: 'Capitals',
-    tribe_id: 1,
-    status: 'active',
-    rank_id: 2,
-    rank_code: 'pilot',
-    rank_name: 'Capital Pilot',
-    inactive_reason: null,
-    requirement_snapshot: null,
-    created_at: '2026-08-02T10:00:00Z',
-    approved_by_id: 12,
-    approved_at: '2026-08-04T12:30:00Z',
-    left_at: null,
-    primary_character_id: EVE.character_id,
-    primary_character_name: EVE.character_name,
+export const membership_queue_requests: MembershipQueueRow[] = [
+    { membership_id: 9101, user_id: 401, character_id: 2119001147, character_name: 'Vaska Tennen', corporation_ticker: 'L3ARN', since: '2026-11-06T10:00:00Z', days: 44, state: 'unqualified' },
+    { membership_id: 9102, user_id: 402, character_id: EVE.character_id, character_name: EVE.character_name, corporation_ticker: 'SLTAR', since: '2026-12-01T10:00:00Z', days: 19, state: 'qualified' },
+    { membership_id: 9103, user_id: 403, character_id: 2119002203, character_name: 'Ordan Sebiestor', corporation_ticker: 'FOSFO', since: '2026-12-17T10:00:00Z', days: 3, state: 'qualified' },
+]
+
+export const membership_queue_members: MembershipQueueRow[] = [
+    { membership_id: 9201, user_id: 501, character_id: 2119003310, character_name: 'Hela Brutori', corporation_ticker: 'FOSFO', since: '2026-01-12T10:00:00Z', days: 342, state: 'active' },
+    { membership_id: 9202, user_id: 502, character_id: 2119004419, character_name: 'Tavi Krusual', corporation_ticker: 'SLTAR', since: '2026-10-15T10:00:00Z', days: 66, state: 'unqualified' },
+    { membership_id: 9203, user_id: 503, character_id: 2119001147, character_name: 'Vaska Tennen', corporation_ticker: 'A-RAT', since: '2026-09-02T10:00:00Z', days: 109, state: 'inactive' },
+]
+
+const review_requirements: MembershipReview['requirements'] = [
+    {
+        requirement_id: 31,
+        met: true,
+        assets_title: 'Naglfar',
+        assets_on_staging: true,
+        assets_met: true,
+        assets_counted: 1,
+        asset_characters: 2,
+        assets: [
+            { type_id: 19722, type_name: 'Naglfar', character_name: 'Laz Hauling', location_name: 'Amamake - Freeport', counts: true },
+            { type_id: 19722, type_name: 'Naglfar', character_name: EVE.character_name, location_name: 'Jita IV - Moon 4 - Caldari Navy Assembly Plant', counts: false },
+        ],
+        skill_characters: [],
+        skills: [],
+        skills_met: null,
+        skills_complete: [],
+    },
+    {
+        requirement_id: 32,
+        met: true,
+        assets_title: null,
+        assets_on_staging: false,
+        assets_met: null,
+        assets_counted: 0,
+        asset_characters: 0,
+        assets: [],
+        skill_characters: ['Laz Hauling', EVE.character_name],
+        skills: [
+            { skill_id: 3344, skill_name: 'Capital Ships', minimum_level: 4, levels: [5, 4] },
+            { skill_id: 20532, skill_name: 'Minmatar Dreadnought', minimum_level: 3, levels: [3, 2] },
+        ],
+        skills_met: true,
+        skills_complete: [2, 1],
+    },
+]
+
+export const membership_review_request: MembershipReview = {
+    membership_id: 9102,
+    group_name: 'Dreads',
+    welcome_note: 'Welcome to Dreads. Form-ups are posted in #dreads.',
+    status: 'pending',
+    character_id: EVE.character_id,
+    character_name: EVE.character_name,
+    corporation_id: EVE.corporation_id,
+    corporation_name: 'Soltech Armada',
+    corporation_joined_at: '2026-09-01T10:00:00Z',
+    corporation_days: 110,
+    applied_at: '2026-12-01T10:00:00Z',
+    waiting_days: 19,
+    approved_at: null,
+    member_days: null,
     characters: [
-        { id: 1, character_id: EVE.character_id, character_name: EVE.character_name, committed_at: '2026-08-04T12:30:00Z', left_at: null, qualifies: true, missing_skills: false, missing_assets: false, missing_token: false },
-        { id: 2, character_id: 2119001147, character_name: 'Vaska Tennen', committed_at: '2026-08-05T09:00:00Z', left_at: null, qualifies: false, missing_skills: true, missing_assets: false, missing_token: false },
-        { id: 3, character_id: 2119002203, character_name: 'Ordan Sebiestor', committed_at: '2026-08-06T09:00:00Z', left_at: null, qualifies: false, missing_skills: false, missing_assets: true, missing_token: false },
-        { id: 4, character_id: 2119003310, character_name: 'Hela Brutori', committed_at: '2026-08-07T09:00:00Z', left_at: null, qualifies: null, missing_skills: null, missing_assets: null, missing_token: true },
+        { character_id: EVE.character_id, character_name: EVE.character_name, corporation_name: 'Soltech Armada', is_main: true, applied: true, skill_points: 48_200_000 },
+        { character_id: 2119001147, character_name: 'Laz Hauling', corporation_name: 'Soltech Armada', is_main: false, applied: true, skill_points: 61_500_000 },
+        { character_id: 2119002203, character_name: 'Laz Scout', corporation_name: 'Soltech Armada', is_main: false, applied: false, skill_points: 9_100_000 },
+    ],
+    requirements: review_requirements,
+    trial_requirement: { met: true, full_member_since: '2026-10-14T10:00:00Z' },
+    compare: {
+        scope: 'corporation',
+        corporation_id: EVE.corporation_id,
+        corporation_name: 'Soltech Armada',
+        signals: [
+            { signal: 'fleets', tier: 'above', percentile: 71 },
+            { signal: 'kills', tier: 'average', percentile: 52 },
+            { signal: 'voice', tier: 'well_above', percentile: 90 },
+        ],
+    },
+    trial: {
+        started_at: '2026-09-01T10:00:00Z',
+        ended_at: '2026-10-14T10:00:00Z',
+        promoted_by: 'Hela Brutori',
+        days: 43,
+        average_days: 52,
+        average_scope: 'corporation',
+        weekly_fleets: [2, 4, 3, 5, 4, 3, 4],
+        doctrine_fleets: 25,
+        helpful_fleets: 23,
+        kills: 31,
+    },
+    group_activity: null,
+    history: [
+        {
+            id: 77,
+            kind: 'denied',
+            at: '2026-08-30T10:00:00Z',
+            by_name: 'Hela Brutori',
+            by_self: false,
+            reason: 'missing_asset',
+            reason_label: 'Missing a required ship or asset',
+            message: 'Your Naglfar is in Jita. Move it to staging and apply again.',
+            reapply_after: '2026-09-29T10:00:00Z',
+        },
     ],
 }
 
-export const membership_with_alts: TribeMembership = membership_base
-export const membership_no_alts: TribeMembership = { ...membership_base, id: 9022, characters: [] }
-export const membership_no_rank: TribeMembership = {
-    ...membership_base,
-    id: 9023,
+export const membership_review_member: MembershipReview = {
+    ...membership_review_request,
+    status: 'active',
+    approved_at: '2026-10-15T10:00:00Z',
+    member_days: 66,
+    waiting_days: null,
+    trial: null,
+    group_activity: {
+        fleets: 7,
+        fleets_tier: 'above',
+        kills: 12,
+        kills_tier: 'average',
+        last_fleet_at: '2026-12-14T19:00:00Z',
+        last_fleet_ship: 'Naglfar',
+    },
+}
+
+export const membership_review_open: MembershipReview = {
+    ...membership_review_request,
+    membership_id: 9103,
+    requirements: [],
+    trial_requirement: null,
+    compare: null,
+    trial: null,
+    history: [],
+}
+
+export const membership_audit: MembershipAuditEvent[] = [
+    { ...membership_review_request.history[0], id: 81, kind: 'approved', at: '2026-12-19T18:00:00Z', reason: null, reason_label: null, message: null, reapply_after: null, membership_id: 9201, pilot_name: 'Hela Brutori', pilot_character_id: 2119003310 },
+    { ...membership_review_request.history[0], membership_id: 9102, pilot_name: EVE.character_name, pilot_character_id: EVE.character_id },
+]
+
+export const membership_declined: TribeMembership = {
+    id: 9102,
+    user_id: 402,
+    tribe_group_id: 3,
+    tribe_group_name: 'Dreads',
+    tribe_id: 1,
+    status: 'inactive',
     rank_id: null,
     rank_code: null,
     rank_name: null,
-    primary_character_id: null,
-    primary_character_name: 'Ashen Rattini-Sebiestor of the Seventh Convoy',
+    inactive_reason: 'denied',
+    requirement_snapshot: null,
+    created_at: '2026-12-01T10:00:00Z',
+    approved_by_id: null,
+    approved_at: null,
+    left_at: '2026-12-20T10:00:00Z',
+    primary_character_id: EVE.character_id,
+    primary_character_name: EVE.character_name,
     characters: [],
+    reapply_after: '2027-01-19T10:00:00Z',
+    decision_reason: 'missing_asset',
+    decision_reason_label: 'Missing a required ship or asset',
+    decision_message: 'Your Naglfar is in Jita. Move it to staging and apply again.',
+    decided_at: '2026-12-20T10:00:00Z',
+    decided_by_name: 'Hela Brutori',
+}
+
+export const membership_declined_quiet: TribeMembership = {
+    ...membership_declined,
+    decision_reason: null,
+    decision_reason_label: null,
+    decision_message: null,
+    decided_by_name: null,
+    reapply_after: null,
 }
 
 

@@ -1,0 +1,254 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { MembershipQueueRow } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { query_string } from '@helpers/string'
+
+/**
+ * The left column of the chief's membership page: filter chips over a list
+ * of pilots, one row each with their state. Requests are oldest first;
+ * members longest-serving first, then former members. A row loads that
+ * pilot's review into `target` (htmx) and is a plain link without script.
+ * J and K move through the rows the filter shows.
+ */
+interface Props {
+    /** `requests`, or `members` (active and former members together). */
+    view:               'requests' | 'members';
+    rows:               MembershipQueueRow[];
+    selected_id:        number | null;
+    tribe_id:           number;
+    group_id:           number;
+    /** The members page, for the rows' links. */
+    page_url:           string;
+    /** The review partial, without a query. */
+    review_url:         string;
+    /** The review pane's id. */
+    target:             string;
+    [propName: string]: any;
+}
+
+const {
+    view,
+    rows,
+    selected_id,
+    tribe_id,
+    group_id,
+    page_url,
+    review_url,
+    target,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const count = (state: string) => rows.filter((row) => row.state === state).length
+
+const chips = view === 'requests'
+    ? [
+        { value: 'all', label: t('tribes.membership.filter.all'), count: rows.length },
+        { value: 'qualified', label: t('tribes.membership.state.qualified'), count: count('qualified') },
+        { value: 'unqualified', label: t('tribes.membership.state.unqualified'), count: count('unqualified') },
+    ]
+    : [
+        { value: 'active', label: t('tribes.membership.state.active'), count: count('active') },
+        { value: 'inactive', label: t('tribes.membership.state.inactive'), count: count('inactive') },
+        { value: 'unqualified', label: t('tribes.membership.state.unqualified'), count: count('unqualified') },
+    ]
+
+const default_filter = chips[0].value
+
+const days_text = (days: number | null | undefined) =>
+    days === null || days === undefined ? '' :
+    days === 0 ? t('tribes.membership.today') :
+    days === 1 ? t('tribes.membership.day') :
+    t('tribes.membership.days').replace('{count}', String(days))
+
+const sub = (row: MembershipQueueRow) => [row.corporation_ticker, days_text(row.days)].filter(Boolean).join(' · ')
+
+const link = (row: MembershipQueueRow) => `${page_url}?${query_string({ m: String(row.membership_id) })}#${view}`
+const partial = (row: MembershipQueueRow) => `${review_url}?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+    membership_id: String(row.membership_id),
+})}`
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import MembershipStateTag from '@components/blocks/MembershipStateTag.astro'
+---
+
+<section
+    class:list={['[ membership-queue ]', Astro.props.class]}
+    aria-label={t('tribes.membership.queue_label')}
+    x-data={`{
+        filter: ${JSON.stringify(default_filter)},
+        counts: ${JSON.stringify(Object.fromEntries(chips.map((chip) => [chip.value, chip.count])))},
+        selected: ${JSON.stringify(selected_id)},
+        shows(state) { return this.filter === 'all' || this.filter === state },
+        move(step) {
+            const rows = [...this.$root.querySelectorAll('[data-queue-row]')].filter((row) => row.offsetParent !== null)
+            if (!rows.length) return
+            const at = rows.findIndex((row) => Number(row.dataset.queueRow) === this.selected)
+            const next = rows[Math.min(rows.length - 1, Math.max(0, at + step))]
+            if (next && Number(next.dataset.queueRow) !== this.selected) { next.click(); next.focus() }
+        },
+        keys(event) {
+            if (event.ctrlKey || event.metaKey || event.altKey) return
+            if (event.target.closest('input, textarea, select, [contenteditable], [role=dialog]')) return
+            if (this.$root.offsetParent === null) return
+            if (event.key === 'j') this.move(1)
+            if (event.key === 'k') this.move(-1)
+        },
+    }`}
+    x-on:keydown.window="keys($event)"
+    data-view={view}
+    {...attributes}
+>
+    <ChipGroup aria_label={t('tribes.membership.filter_label')} variant="default">
+        {chips.map((chip) =>
+            <FilterChip
+                type="radio"
+                name={`membership-filter-${view}`}
+                value={chip.value}
+                checked={chip.value === default_filter}
+                count={chip.count}
+                input_attributes={{ 'x-model': 'filter' }}
+            >{chip.label}</FilterChip>
+        )}
+    </ChipGroup>
+
+    {rows.length === 0 ?
+        <EmptyState
+            title={t(view === 'requests' ? 'tribes.membership.empty.requests' : 'tribes.membership.empty.members')}
+            hint={view === 'requests' ? t('tribes.membership.empty.requests_hint') : undefined}
+        />
+        :
+        <ul class="[ membership-queue__list membership-panel ]" role="list">
+            {rows.map((row) =>
+                <li
+                    x-show={`shows(${JSON.stringify(row.state)})`}
+                    style={row.state === default_filter || default_filter === 'all' ? undefined : 'display: none'}
+                >
+                    <a
+                        class:list={['[ membership-queue__row ]', { 'is-selected': row.membership_id === selected_id }]}
+                        href={link(row)}
+                        hx-get={partial(row)}
+                        hx-target={`#${target}`}
+                        hx-swap="innerHTML"
+                        hx-push-url={link(row)}
+                        hx-indicator=".loader"
+                        data-queue-row={row.membership_id}
+                        x-on:click={`selected = ${row.membership_id}`}
+                        x-bind:class={`{ 'is-selected': selected === ${row.membership_id} }`}
+                        x-bind:aria-current={`selected === ${row.membership_id} ? 'true' : null`}
+                        aria-current={row.membership_id === selected_id ? 'true' : undefined}
+                    >
+                        <img
+                            src={get_player_icon(row.character_id ?? 1, 64)}
+                            alt=""
+                            width="48"
+                            height="48"
+                            loading="lazy"
+                        />
+                        <span class="[ membership-queue__who ]">
+                            <span class="[ membership-queue__name ]">{row.character_name}</span>
+                            <span class="[ membership-queue__sub ]">{sub(row)}</span>
+                        </span>
+                        <MembershipStateTag state={row.state as any} />
+                    </a>
+                </li>
+            )}
+            <li class="[ membership-queue__none ]" x-show="counts[filter] === 0" style="display: none">
+                <EmptyState title={t('tribes.membership.empty.filter')} />
+            </li>
+        </ul>
+    }
+
+    <p class="[ membership-queue__hint ]">
+        {t(view === 'requests' ? 'tribes.membership.hint.requests' : 'tribes.membership.hint.members')}
+    </p>
+</section>
+
+<style lang="scss" is:global>
+    .membership-queue {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        @media (min-width: 64rem) {
+            position: sticky;
+            top: var(--space-m);
+        }
+    }
+
+    .membership-queue__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .membership-queue__row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-s);
+        border-top: 1px solid var(--border-color);
+        text-decoration: none;
+        color: var(--fleet-yellow);
+        transition: background-color var(--fast-transition);
+
+        li:first-child > & {
+            border-top: 0;
+        }
+
+        img {
+            flex: none;
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+
+        &.is-selected {
+            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+            box-shadow: inset 3px 0 0 var(--fleet-red);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+            }
+        }
+    }
+
+    .membership-queue__who {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .membership-queue__name {
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+        color: var(--highlight);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .membership-queue__sub {
+        font-size: var(--step--1);
+        color: var(--foreground);
+    }
+
+    /* Two classes, to beat the layout's paragraph size. */
+    .membership-queue .membership-queue__hint {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+</style>

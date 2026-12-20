@@ -56,7 +56,7 @@ def reapply_blocked_until(
     return None
 
 
-def _chief_name(user) -> str:
+def chief_name(user) -> str:
     # pylint: disable-next=import-outside-toplevel
     from eveonline.helpers.characters import user_primary_character
 
@@ -97,7 +97,7 @@ def notify_approved(membership, chief, note: str) -> None:
     _notify(
         membership,
         TRIBE_MEMBERSHIP_APPROVED_KEY,
-        {"chief": _chief_name(chief), "note": note},
+        {"chief": chief_name(chief), "note": note},
     )
 
 
@@ -106,7 +106,7 @@ def notify_declined(membership, chief) -> None:
         membership,
         TRIBE_MEMBERSHIP_DECLINED_KEY,
         {
-            "chief": _chief_name(chief),
+            "chief": chief_name(chief),
             "reason": reason_label(membership.history_decision_reason),
             "message": membership.history_message,
             "reapply_after": short_date(reapply_blocked_until(membership)),

@@ -63,6 +63,10 @@ class ReviewSkillSchema(BaseModel):
 class ReviewRequirementSchema(BaseModel):
     requirement_id: int
     met: bool
+    # The required hulls ("Naglfar or Hel"), and whether they must be on
+    # staging.
+    assets_title: Optional[str] = None
+    assets_on_staging: bool = False
     assets: List[ReviewAssetSchema] = []
     assets_met: Optional[bool] = None
     assets_counted: int = 0
@@ -95,6 +99,7 @@ class ReviewCompareSchema(BaseModel):
 class ReviewTrialSchema(BaseModel):
     started_at: str
     ended_at: Optional[str] = None
+    promoted_by: Optional[str] = None
     days: int
     average_days: Optional[int] = None
     average_scope: Optional[str] = None
@@ -128,6 +133,9 @@ class MembershipEventSchema(BaseModel):
 
 class MembershipReviewSchema(BaseModel):
     membership_id: int
+    group_name: str
+    # The note the Approve dialog starts from.
+    welcome_note: str = ""
     status: str
     character_id: Optional[int] = None
     character_name: str

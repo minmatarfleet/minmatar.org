@@ -9,9 +9,9 @@ import type {
     TribeGroupPublishingPatch,
 } from '@dtypes/api.minmatar.org'
 
-export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
+export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'membership' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
 
-const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
+const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'membership', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
 
 export const PUBLISHING_KINDS: PublishingKind[] = ['post', 'fleet', 'event']
 export const PUBLISHING_POLICIES: PublishingPolicy[] = ['chiefs', 'chosen', 'members']
@@ -87,6 +87,11 @@ export function publishing_settings_patch(form: FormValues): TribeGroupPublishin
             patch[`${kind}_publisher_character_ids`] = character_ids(form.getAll(`${kind}_publishers`))
     }
     return patch
+}
+
+/** Membership section: the welcome note each approval starts from. */
+export function membership_settings_patch(form: FormValues): TribeGroupPublishingPatch {
+    return { welcome_note: String(form.get('welcome_note') ?? '').trim().slice(0, 1000) }
 }
 
 export function policy_of(settings: TribeGroupPublishing, kind: PublishingKind): PublishingPolicy {

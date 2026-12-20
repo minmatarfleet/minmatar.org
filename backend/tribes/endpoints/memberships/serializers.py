@@ -4,6 +4,7 @@ from eveonline.helpers.characters import user_primary_character
 
 from tribes.endpoints.memberships.schemas import MembershipSchema
 from tribes.helpers.membership_decisions import (
+    chief_name,
     reapply_blocked_until,
     reason_label,
 )
@@ -41,14 +42,15 @@ def _decision_fields(m: TribeGroupMembership) -> dict:
     when the pilot may apply again."""
     if m.status != TribeGroupMembership.STATUS_INACTIVE:
         return {}
+    # Only while the decline is the latest event: a member who later left
+    # or was removed isn't shown an old decline.
     row = (
-        TribeGroupMembershipHistory.objects.filter(
-            membership=m, reason="denied"
-        )
-        .order_by("-changed_at")
+        TribeGroupMembershipHistory.objects.filter(membership=m)
+        .select_related("changed_by")
+        .order_by("-changed_at", "-pk")
         .first()
     )
-    if row is None:
+    if row is None or row.reason != "denied":
         return {}
     wait = reapply_blocked_until(m)
     return {
@@ -57,6 +59,9 @@ def _decision_fields(m: TribeGroupMembership) -> dict:
         "decision_reason_label": reason_label(row.decision_reason) or None,
         "decision_message": row.message or None,
         "decided_at": row.changed_at.isoformat(),
+        "decided_by_name": (
+            chief_name(row.changed_by) if row.changed_by else None
+        ),
     }
 
 

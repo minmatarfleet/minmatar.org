@@ -40,7 +40,7 @@ from eveonline.models import (
 from eveonline.models.characters import EveCharacterSkill
 from fleets.models import EveFleetInstanceMember
 from groups.models import UserCommunityStatus, UserCommunityStatusHistory
-from tribes.helpers.membership_decisions import reason_label
+from tribes.helpers.membership_decisions import chief_name, reason_label
 from tribes.helpers.requirements import characters_meeting_requirements_batch
 from tribes.helpers.trial_requirements import application_blocked_by_trial
 from tribes.models import (
@@ -108,7 +108,10 @@ def _qualified_users(
         for membership in memberships
         for mc in membership.characters.all()
     ]
-    meeting = characters_meeting_requirements_batch(characters, tribe_group)
+    # Location-aware, so the chip agrees with the review's Counts column.
+    meeting = characters_meeting_requirements_batch(
+        characters, tribe_group, respect_locations=True
+    )
     return {
         membership.user_id
         for membership in memberships
@@ -295,7 +298,13 @@ def _asset_evidence(requirement, characters: list[EveCharacter]) -> dict:
     # Counting hulls first, as the chief reads down for the ones that count.
     rows.sort(key=lambda r: not r["counts"])
     met = any(counted[t] >= minimum[t] for t in minimum)
+    hulls = [at.eve_type.name for at in types if at.eve_type]
+    title = " or ".join(hulls[:2]) + (
+        f" +{len(hulls) - 2}" if len(hulls) > 2 else ""
+    )
     return {
+        "assets_title": title,
+        "assets_on_staging": any(locations.values()),
         "assets": rows,
         "assets_met": met,
         "assets_counted": sum(counted.values()),
@@ -380,7 +389,7 @@ def _full_member_since(user) -> Optional[datetime]:
     return row.changed_at if row else None
 
 
-def _trial_window(user) -> Optional[tuple[datetime, Optional[datetime]]]:
+def _trial_window(user) -> Optional[tuple]:
     """Start and end of the pilot's latest trial (end None if still on it)."""
     started = (
         UserCommunityStatusHistory.objects.filter(
@@ -402,7 +411,11 @@ def _trial_window(user) -> Optional[tuple[datetime, Optional[datetime]]]:
         .order_by("changed_at")
         .first()
     )
-    return started.changed_at, (ended.changed_at if ended else None)
+    return (
+        started.changed_at,
+        ended.changed_at if ended else None,
+        chief_name(ended.changed_by) if ended and ended.changed_by else None,
+    )
 
 
 def _kill_count(
@@ -432,7 +445,7 @@ def _trial(
     window = _trial_window(user)
     if window is None:
         return None
-    start, end = window
+    start, end, promoted_by = window
     stop = end or now
     days = max(1, (stop - start).days)
     fleets = [
@@ -451,6 +464,7 @@ def _trial(
     return {
         "started_at": start.isoformat(),
         "ended_at": end.isoformat() if end else None,
+        "promoted_by": promoted_by,
         "days": days,
         "average_days": average["days"] if average else None,
         "average_scope": average["scope"] if average else None,
@@ -634,6 +648,8 @@ def review(membership: TribeGroupMembership) -> dict[str, Any]:
     is_member = membership.status == TribeGroupMembership.STATUS_ACTIVE
     return {
         "membership_id": membership.pk,
+        "group_name": tribe_group.name,
+        "welcome_note": tribe_group.welcome_note,
         "status": membership.status,
         "character_id": main.character_id if main else None,
         "character_name": main.character_name if main else user.username,

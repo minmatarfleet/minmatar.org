@@ -32656,6 +32656,8 @@ export interface components {
             /** Corporation Name */
             corporation_name?: string | null;
             group_activity?: components["schemas"]["ReviewGroupActivitySchema"] | null;
+            /** Group Name */
+            group_name: string;
             /** History */
             history: components["schemas"]["MembershipEventSchema"][];
             /** Member Days */
@@ -32670,6 +32672,11 @@ export interface components {
             trial_requirement?: components["schemas"]["ReviewTrialRequirementSchema"] | null;
             /** Waiting Days */
             waiting_days?: number | null;
+            /**
+             * Welcome Note
+             * @default
+             */
+            welcome_note?: string;
         };
         /** MembershipSchema */
         MembershipSchema: {
@@ -32686,6 +32693,8 @@ export interface components {
             created_at: string;
             /** Decided At */
             decided_at?: string | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
             /** Decision Message */
             decision_message?: string | null;
             /** Decision Reason */
@@ -38165,6 +38174,13 @@ export interface components {
             assets_counted?: number;
             /** Assets Met */
             assets_met?: boolean | null;
+            /**
+             * Assets On Staging
+             * @default false
+             */
+            assets_on_staging?: boolean;
+            /** Assets Title */
+            assets_title?: string | null;
             /** Met */
             met: boolean;
             /** Requirement Id */
@@ -38241,6 +38257,8 @@ export interface components {
             helpful_fleets: number;
             /** Kills */
             kills: number;
+            /** Promoted By */
+            promoted_by?: string | null;
             /** Started At */
             started_at: string;
             /** Weekly Fleets */
