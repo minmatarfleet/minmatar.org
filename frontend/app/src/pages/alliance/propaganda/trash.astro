@@ -42,14 +42,12 @@ const PROPAGANDA_POSTS_LIST_PARTIAL_URL = `${translatePath('/partials/propaganda
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import { propaganda_tabs } from '@helpers/page_tabs';
 
 import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import PropagandaReels from '@components/blocks/PropagandaReels.astro';
@@ -80,29 +78,23 @@ const leading_text = t('propaganda.trash.leading_text');
             count_text: '${count_text}',
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-3xs)">
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-                <small x-text="count_text">{count_text}</small>
-            </Flexblock>
-            <PageActions>
-                <Button href={translatePath('/alliance/content/')}>
-                    {t('content.back_to_content')}
-                </Button>
-            </PageActions>
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={t('propaganda.page_title')}
+            tabs={propaganda_tabs(t, translatePath)}
+            tabs_label={t('page_tabs.propaganda_label')}
+        >
+            <span slot="count" x-text="count_text">{count_text}</span>
 
-        <PageSubheader slot="subheader">
-            <Button size='sm' href={translatePath('/alliance/propaganda/new/editor')} color='green'>
+            <Button
+                slot="primary"
+                variant="primary"
+                size='sm'
+                href={translatePath('/alliance/propaganda/new/editor')}
+            >
                 {t('create_post')}
             </Button>
-            
-            <Button size='sm' href={translatePath('/alliance/propaganda/my_posts/')}>
-                {t('my_posts')}
-            </Button>
-        </PageSubheader>
+        </PageHeading>
 
         <Flexblock gap='var(--space-2xl)'>
             <TextBox>

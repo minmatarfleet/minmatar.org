@@ -9865,6 +9865,11 @@
             "title": "Structure Type",
             "type": "string"
           },
+          "submitted_by": {
+            "default": "",
+            "title": "Submitted By",
+            "type": "string"
+          },
           "system": {
             "title": "System",
             "type": "string"
@@ -9898,6 +9903,301 @@
           "outcome"
         ],
         "title": "CampaignTimerOut",
+        "type": "object"
+      },
+      "CampaignTimerSubmitConflict": {
+        "description": "409: the timer is already on the board. ``timer_id`` is set only\nwhen it is on this campaign's board.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "timer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timer Id"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "CampaignTimerSubmitConflict",
+        "type": "object"
+      },
+      "CampaignTimerSubmitRequest": {
+        "description": "A timer from a third party's tool. Times are EVE time (UTC).",
+        "properties": {
+          "alliance_name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alliance Name"
+          },
+          "corporation_name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "maxLength": 10000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting"
+          },
+          "state": {
+            "enum": [
+              "anchoring",
+              "armor",
+              "hull",
+              "unanchoring"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "structure_name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Structure Name",
+            "type": "string"
+          },
+          "system_name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "System Name",
+            "type": "string"
+          },
+          "timer": {
+            "format": "date-time",
+            "title": "Timer",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "astrahus",
+              "fortizar",
+              "keepstar",
+              "raitaru",
+              "azbel",
+              "sotiyo",
+              "athanor",
+              "tatara",
+              "tenebrex_cyno_jammer",
+              "pharolux_cyno_beacon",
+              "ansiblex_jump_gate",
+              "orbital_skyhook",
+              "metenox_moon_drill",
+              "player_owned_customs_office",
+              "player_owned_starbase",
+              "mercenary_den"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "structure_name",
+          "system_name",
+          "type",
+          "state",
+          "timer",
+          "corporation_name"
+        ],
+        "title": "CampaignTimerSubmitRequest",
+        "type": "object"
+      },
+      "CampaignTimerSubmitted": {
+        "properties": {
+          "campaign": {
+            "title": "Campaign",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          },
+          "system_name": {
+            "title": "System Name",
+            "type": "string"
+          },
+          "timer": {
+            "format": "date-time",
+            "title": "Timer",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "campaign",
+          "name",
+          "type",
+          "state",
+          "system_name",
+          "timer",
+          "submitted_by"
+        ],
+        "title": "CampaignTimerSubmitted",
+        "type": "object"
+      },
+      "CampaignTimerTokenCreated": {
+        "description": "A new token: ``token`` is shown this once and never stored.",
+        "properties": {
+          "row": {
+            "$ref": "#/components/schemas/CampaignTimerTokenOut"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "row"
+        ],
+        "title": "CampaignTimerTokenCreated",
+        "type": "object"
+      },
+      "CampaignTimerTokenOut": {
+        "description": "One timer API token in Settings. The token itself is never sent\nagain after it is minted; ``prefix`` tells them apart.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "default": "",
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
+          "party_name": {
+            "title": "Party Name",
+            "type": "string"
+          },
+          "party_ticker": {
+            "default": "",
+            "title": "Party Ticker",
+            "type": "string"
+          },
+          "prefix": {
+            "title": "Prefix",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "timers": {
+            "default": 0,
+            "title": "Timers",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "party_name",
+          "prefix",
+          "created_at",
+          "active"
+        ],
+        "title": "CampaignTimerTokenOut",
+        "type": "object"
+      },
+      "CampaignTimerTokenRequest": {
+        "properties": {
+          "label": {
+            "default": "",
+            "maxLength": 64,
+            "title": "Label",
+            "type": "string"
+          },
+          "party_id": {
+            "title": "Party Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_id"
+        ],
+        "title": "CampaignTimerTokenRequest",
         "type": "object"
       },
       "CampaignTotals": {
@@ -67906,6 +68206,10 @@
         "scheme": "bearer",
         "type": "http"
       },
+      "TimerTokenAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      },
       "VoiceAuth": {
         "scheme": "bearer",
         "type": "http"
@@ -76507,6 +76811,181 @@
         ]
       }
     },
+    "/api/campaigns/{slug}/timer-tokens": {
+      "get": {
+        "description": "The campaign's timer API tokens, live ones first.",
+        "operationId": "campaigns_endpoints_get_timer_tokens_get_timer_tokens",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignTimerTokenOut"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Timer Tokens",
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "post": {
+        "description": "Mint a token for an ally or third party. The response holds the\ntoken; it is never shown again.",
+        "operationId": "campaigns_endpoints_post_timer_token_post_timer_token",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignTimerTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignTimerTokenCreated"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Timer Token",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/api/campaigns/{slug}/timer-tokens/{token_id}": {
+      "delete": {
+        "description": "Revoke a token. Its timers stay on the board, still marked as the\nparty's.",
+        "operationId": "campaigns_endpoints_delete_timer_token_delete_timer_token",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "title": "Token Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignTimerTokenOut"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Timer Token",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/api/campaigns/{slug}/timers": {
       "get": {
         "description": "The campaign timerboard: upcoming soonest first, then done.",
@@ -76557,6 +77036,92 @@
           }
         ],
         "summary": "Get Campaign Timers",
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "post": {
+        "description": "For parties outside the alliance: send a structure timer to one campaign with the timer API token its managers gave you (Authorization: Bearer mtt_...). Times are EVE time (UTC). 30 requests an hour per token. A timer already on the board (same structure and system, within 15 minutes) answers 409.",
+        "operationId": "campaigns_endpoints_post_timer_post_campaign_timer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignTimerSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignTimerSubmitted"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignTimerSubmitConflict"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "TimerTokenAuth": []
+          }
+        ],
+        "summary": "Post Campaign Timer",
         "tags": [
           "Campaigns"
         ]

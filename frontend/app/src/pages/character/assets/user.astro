@@ -53,17 +53,13 @@ characters_assets.map( (character_assets) => {
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
 import FlexInline from '@components/compositions/FlexInline.astro';
-import Flexblock from '@components/compositions/Flexblock.astro';
 
 import UserAssets from '@components/blocks/UserAssets.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import Input from '@components/blocks/Input.astro';
-import RadioCheck from '@components/blocks/RadioCheck.astro';
 import SelectFinder from '@components/blocks/SelectFinder.astro';
 import Button from '@components/blocks/Button.astro';
 
@@ -100,60 +96,58 @@ const page_title = t('assets.user.page_title')
             locations_options: ${JSON.stringify(location_options)},
         }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <Input type="text"
-                    placeholder={t('search')}
-                    x-model="asset_name"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-                
+        <PageHeading slot="header" title={page_title}>
+
+            <Input
+                slot="toolbar"
+                type="text"
+                placeholder={t('search')}
+                x-model="asset_name"
+                size="sm"
+                width='250px'
+            >
+                <MagnifierIcon slot="icon" />
+            </Input>
+
+            <div slot="toolbar">
                 <SelectFinder
                     placeholder={t('accessible_stations')}
                     options="locations_options"
                     model="asset_station"
                     width='280px'
                 />
-            </PageActions>
-        </FlexInline>
+            </div>
 
-        <PageSubheader
-            slot="subheader"
-            gap='var(--space-l)'
-            class="[ items-center ]"
-        >
-            <FlexInline>
-                <RadioCheck data-tippy-content={t('list_view_mode')} input_attributes={{ value: 'list', name: 'assets-style', 'x-model': 'assets_style', 'x-on:change': 'filter()', checked: true }}>
+            <FlexInline slot="toolbar" gap="var(--space-3xs)" class="[ assets-view ]" role="group" aria-label={t('page_tabs.view_mode')}>
+                <Button
+                    size='sm'
+                    narrow={true}
+                    aria-label={t('list_view_mode')}
+                    data-tippy-content={t('list_view_mode')}
+                    x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
+                    x-on:click="assets_style = 'list'; filter()"
+                >
                     <ListIcon />
-                </RadioCheck>
-                <RadioCheck data-tippy-content={t('icons_view_mode')} input_attributes={{ value: 'icons', name: 'assets-style', 'x-model': 'assets_style', 'x-on:change': 'filter()' }}>
+                </Button>
+                <Button
+                    size='sm'
+                    narrow={true}
+                    aria-label={t('icons_view_mode')}
+                    data-tippy-content={t('icons_view_mode')}
+                    x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
+                    x-on:click="assets_style = 'icons'; filter()"
+                >
                     <IconList />
-                </RadioCheck>
-            </FlexInline>
-            <FlexInline>
-                <Button
-                    size='sm'
-                    x-on:click='global_players_collapse = true'
-                >
-                    {t('collapse_characters')}
-                </Button>
-                <Button
-                    size='sm'
-                    x-on:click='global_collapse = true'
-                >
-                    {t('collapse_stations')}
                 </Button>
             </FlexInline>
-        </PageSubheader>
+
+            <Button slot="toolbar" size='sm' x-on:click='global_players_collapse = true'>
+                {t('collapse_characters')}
+            </Button>
+            <Button slot="toolbar" size='sm' x-on:click='global_collapse = true'>
+                {t('collapse_stations')}
+            </Button>
+        </PageHeading>
 
         {get_character_assets_error ?
             <ErrorRefetch
@@ -170,3 +164,10 @@ const page_title = t('assets.user.page_title')
         }
     </PageDefault>
 </Viewport>
+
+<style lang="scss">
+    /* The current view: a lit edge, like a selected tab. */
+    .assets-view :global(button.button[aria-pressed="true"]) {
+        border-color: var(--highlight);
+    }
+</style>

@@ -218,9 +218,9 @@ import NumberNameTooltip from '@components/blocks/NumberNameTooltip.astro'
         }}
     />
     :
-    <small id="killmails-text-oob" hx-swap-oob="true">
+    <span id="killmails-text-oob" hx-swap-oob="true">
         {killmails_text} (<NumberNameTooltip number={stats_overview?.pending_total ?? 0} /> ISK)
-    </small>
+    </span>
 
     <>{fleet_srps.length > 0 ?
         <SRPTable

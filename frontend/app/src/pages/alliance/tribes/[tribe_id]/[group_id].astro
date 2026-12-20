@@ -57,6 +57,7 @@ import { find_group_tribe_id, moved_group_path } from '@helpers/tribe_group_home
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
 import { TRIBE_ACTIVITY_BY_CODE } from '@helpers/tribe_activity'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
+import { tribe_group_apply_ui_state, tribe_group_chief_links, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 import {
     TRIBE_GROUP_HASH_ALIASES,
     discord_channel_ui,
@@ -328,6 +329,25 @@ const CHIEF_SEATS_PARTIAL_URL = translatePath(`/partials/tribe_group_chief_seats
 })}`)
 const default_tribe_tab = tribe_tabs[0]?.id
 const new_menu_items = tribe_group ? tribe_new_menu_items(tribe_group, tribe_id, group_id) : []
+// The page's one primary (#3619): Apply to join (or log in, withdraw, membership),
+// and New for pilots who publish in the group.
+const apply_ui = tribe_group
+    ? tribe_group_apply_ui_state({ group: tribe_group, membership, is_auth, is_leader, user_on_trial })
+    : null
+const shows_membership_action = apply_ui !== null && tribe_group_shows_membership_action({
+    is_auth,
+    is_leader,
+    can_apply: apply_ui.can_apply,
+    has_open_membership: apply_ui.has_open_membership,
+})
+const show_primary = Boolean(tribe_group) && (shows_membership_action || new_menu_items.length > 0)
+const chief_links = tribe_group ? tribe_group_chief_links({
+    can_manage,
+    can_manage_structure,
+    group_active: Boolean(tribe_group.is_active),
+    tribe_active: tribe?.is_active !== false,
+}) : []
+const members_href = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members`)
 // Non-members never see members-only fleets, so tell them they exist.
 const show_members_only_fleet_note = Boolean(tribe_group && !tribe_group.is_member && !can_manage)
 const publishing_roster = (roster ?? [])
@@ -337,9 +357,10 @@ const publishing_roster = (roster ?? [])
 import Viewport from '@layouts/Viewport.astro'
 import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
 
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import PageLanding from '@components/page/PageLanding.astro'
+import PageWide from '@components/page/PageWide.astro'
 import PageTitle from '@components/page/PageTitle.astro'
+import PageActions from '@components/page/PageActions.astro'
+import PageFoot from '@components/page/PageFoot.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -354,7 +375,6 @@ import TribeGroupActivity from '@components/blocks/TribeGroupActivity.astro'
 import TribeGroupAbout from '@components/blocks/tribe_about/TribeGroupAbout.astro'
 import TribeGroupMembersGallery from '@components/blocks/TribeGroupMembersGallery.astro'
 import TribeGroupActions from '@components/blocks/TribeGroupActions.astro'
-import ActionMenu from '@components/blocks/ActionMenu.astro'
 import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
 import TribeGroupTokenRequirement from '@components/blocks/TribeGroupTokenRequirement.astro'
 import TribeGroupMembershipRequirements from '@components/blocks/TribeGroupMembershipRequirements.astro'
@@ -385,98 +405,71 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
     }}
 >
     <ExternalGuildResultAlert />
-    <PageLanding
+    <PageWide
         cover={{
             image: cover,
             image_990: cover,
             overlay: true,
             scrollable: true,
         }}
-        wide={true}
+        breadcrumbs={breadcrumbs}
     >
-        <Flexblock gap="var(--space-l)">
-            <FlexInline class="[ w-full !items-start ]" justification="space-between">
-                <Flexblock gap="var(--space-s)">
-                    <PageBreadcrumbs is_landing_page={true} breadcrumbs={breadcrumbs} />
-                    <FlexInline gap="var(--space-xs)" class="[ tribe-group-title-row ]">
-                        {show_seats ?
-                            chief_seats.map((seat) => seat.chief &&
-                                <Flexblock gap="var(--space-3xs)" class="[ tribe-group-chief ]">
-                                    <div class="[ tribe-group-chief-portrait ]">
-                                        <CharacterPicture
-                                            character_id={seat.chief.character_id}
-                                            character_name={seat.chief.character_name}
-                                            size={128}
-                                            icon_quality={256}
-                                            tooltip={`${seat.chief.character_name} · ${t('tribes.chief.seat_chief').replace('{tz}', seat.label)}`}
-                                        />
-                                    </div>
-                                    <small class="[ tribe-chief-seat-label ]">{seat.label}</small>
-                                </Flexblock>
-                            )
-                            : chief &&
-                            <Flexblock gap="var(--space-3xs)" class="[ tribe-group-chief ]">
-                                <div class:list={['[ tribe-group-chief-portrait ]', { 'is-interim': chief_is_interim }]}>
-                                    <CharacterPicture
-                                        character_id={chief.character_id}
-                                        character_name={chief.character_name}
-                                        size={128}
-                                        icon_quality={256}
-                                        tooltip={`${chief.character_name} · ${chief_label}`}
-                                    />
-                                </div>
-                                {chief_is_interim &&
-                                    <small class="[ tribe-chief-interim-label ]">{chief_label}</small>
-                                }
-                            </Flexblock>
+        <FlexInline slot="header" class="[ w-full items-end! ]" justification="space-between" gap="var(--space-s)">
+            <FlexInline gap="var(--space-xs)" class="[ tribe-group-title-row ]">
+                {show_seats ?
+                    chief_seats.map((seat) => seat.chief &&
+                        <Flexblock gap="var(--space-3xs)" class="[ tribe-group-chief ]">
+                            <div class="[ tribe-group-chief-portrait ]">
+                                <CharacterPicture
+                                    character_id={seat.chief.character_id}
+                                    character_name={seat.chief.character_name}
+                                    size={128}
+                                    icon_quality={256}
+                                    tooltip={`${seat.chief.character_name} · ${t('tribes.chief.seat_chief').replace('{tz}', seat.label)}`}
+                                />
+                            </div>
+                            <small class="[ tribe-chief-seat-label ]">{seat.label}</small>
+                        </Flexblock>
+                    )
+                    : chief &&
+                    <Flexblock gap="var(--space-3xs)" class="[ tribe-group-chief ]">
+                        <div class:list={['[ tribe-group-chief-portrait ]', { 'is-interim': chief_is_interim }]}>
+                            <CharacterPicture
+                                character_id={chief.character_id}
+                                character_name={chief.character_name}
+                                size={128}
+                                icon_quality={256}
+                                tooltip={`${chief.character_name} · ${chief_label}`}
+                            />
+                        </div>
+                        {chief_is_interim &&
+                            <small class="[ tribe-chief-interim-label ]">{chief_label}</small>
                         }
-                        <PageTitle is_landing={true}>{page_title}</PageTitle>
-                        {tribe_group && !tribe_group.is_active && <Tag text={t('tribes.structure.archived')} color="fleet-yellow" />}
-                    </FlexInline>
-                </Flexblock>
-                {tribe_group &&
-                    <FlexInline gap="var(--space-xs)" class="[ items-start! ]">
-                        {/* Rename and archive fold into one menu; Manage membership is in the Actions menu. */}
-                        {can_manage_structure &&
-                            <ActionMenu
-                                label={t('tribes.structure.menu')}
-                                variant="button"
-                                color="transparent"
-                                size="sm"
-                            >
-                                <div class="[ action-menu-item-host ]">
-                                    <TribeStructureButton styless={true} mode="rename" tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
-                                </div>
-                                {/* A group is restored only in an active tribe (the API refuses otherwise). */}
-                                {(tribe_group.is_active || tribe?.is_active !== false) &&
-                                    <div class="[ action-menu-item-host ]">
-                                        <TribeStructureButton
-                                            styless={true}
-                                            mode={tribe_group.is_active ? 'archive' : 'restore'}
-                                            tribe_id={tribe_id}
-                                            group_id={group_id}
-                                            name={tribe_group.name}
-                                        />
-                                    </div>
-                                }
-                            </ActionMenu>
-                        }
-                        <TribeGroupNewMenu group_name={tribe_group.name} items={new_menu_items} />
-                        <TribeGroupActions
-                            group={tribe_group}
-                            tribe_id={tribe_id}
-                            group_id={group_id}
-                            is_auth={is_auth}
-                            is_leader={is_leader}
-                            user_on_trial={user_on_trial}
-                            user_characters={user_characters}
-                            available_characters={available_characters}
-                            membership_by_group={membership_by_group}
-                        />
-                    </FlexInline>
+                    </Flexblock>
                 }
+                <PageTitle>{page_title}</PageTitle>
+                {tribe_group && !tribe_group.is_active && <Tag text={t('tribes.structure.archived')} color="fleet-yellow" />}
             </FlexInline>
 
+            {show_primary && tribe_group &&
+                <PageActions class="[ tribe-group-primary ]">
+                    <TribeGroupNewMenu group_name={tribe_group.name} items={new_menu_items} />
+                    <TribeGroupActions
+                        group={tribe_group}
+                        tribe_id={tribe_id}
+                        group_id={group_id}
+                        is_auth={is_auth}
+                        is_leader={is_leader}
+                        user_on_trial={user_on_trial}
+                        user_characters={user_characters}
+                        available_characters={available_characters}
+                        membership_by_group={membership_by_group}
+                    />
+                </PageActions>
+            }
+        </FlexInline>
+
+        <Flexblock gap="var(--space-l)">
             {fetch_group_error ?
                 <ErrorRefetch
                     args={{
@@ -760,8 +753,18 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                         </SectionTabs>
                     </div>
             }
+
+            {tribe_group &&
+                <PageFoot label={t('page_foot.chief_tools')}>
+                    {chief_links.map((link) =>
+                        link === 'manage_membership'
+                            ? <a href={members_href}>{t('manage_membership')}</a>
+                            : <TribeStructureButton styless={true} mode={link} tribe_id={tribe_id} group_id={group_id} name={tribe_group.name} />
+                    )}
+                </PageFoot>
+            }
         </Flexblock>
-    </PageLanding>
+    </PageWide>
 </Viewport>
 
 <style lang="scss">
@@ -790,7 +793,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
         align-items: center;
         flex-wrap: nowrap;
 
-        :global(.page-title h1.is-landing) {
+        :global(.page-title h1) {
             line-height: 1;
         }
     }

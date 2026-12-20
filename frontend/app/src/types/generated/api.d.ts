@@ -2247,6 +2247,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campaigns/{slug}/timer-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timer Tokens
+         * @description The campaign's timer API tokens, live ones first.
+         */
+        get: operations["campaigns_endpoints_get_timer_tokens_get_timer_tokens"];
+        put?: never;
+        /**
+         * Post Timer Token
+         * @description Mint a token for an ally or third party. The response holds the
+         *     token; it is never shown again.
+         */
+        post: operations["campaigns_endpoints_post_timer_token_post_timer_token"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campaigns/{slug}/timer-tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Timer Token
+         * @description Revoke a token. Its timers stay on the board, still marked as the
+         *     party's.
+         */
+        delete: operations["campaigns_endpoints_delete_timer_token_delete_timer_token"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campaigns/{slug}/timers": {
         parameters: {
             query?: never;
@@ -2260,7 +2306,11 @@ export interface paths {
          */
         get: operations["campaigns_endpoints_get_timers_get_campaign_timers"];
         put?: never;
-        post?: never;
+        /**
+         * Post Campaign Timer
+         * @description For parties outside the alliance: send a structure timer to one campaign with the timer API token its managers gave you (Authorization: Bearer mtt_...). Times are EVE time (UTC). 30 requests an hour per token. A timer already on the board (same structure and system, within 15 minutes) answers 409.
+         */
+        post: operations["campaigns_endpoints_post_timer_post_campaign_timer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -18150,12 +18200,146 @@ export interface components {
             state: string;
             /** Structure Type */
             structure_type: string;
+            /**
+             * Submitted By
+             * @default
+             */
+            submitted_by?: string;
             /** System */
             system: string;
             /** Type Id */
             type_id?: number | null;
             /** Type Name */
             type_name: string;
+        };
+        /**
+         * CampaignTimerSubmitConflict
+         * @description 409: the timer is already on the board. ``timer_id`` is set only
+         *     when it is on this campaign's board.
+         */
+        CampaignTimerSubmitConflict: {
+            /** Detail */
+            detail: string;
+            /** Timer Id */
+            timer_id?: number | null;
+        };
+        /**
+         * CampaignTimerSubmitRequest
+         * @description A timer from a third party's tool. Times are EVE time (UTC).
+         */
+        CampaignTimerSubmitRequest: {
+            /** Alliance Name */
+            alliance_name?: string | null;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Fitting */
+            fitting?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "anchoring" | "armor" | "hull" | "unanchoring";
+            /** Structure Name */
+            structure_name: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "astrahus" | "fortizar" | "keepstar" | "raitaru" | "azbel" | "sotiyo" | "athanor" | "tatara" | "tenebrex_cyno_jammer" | "pharolux_cyno_beacon" | "ansiblex_jump_gate" | "orbital_skyhook" | "metenox_moon_drill" | "player_owned_customs_office" | "player_owned_starbase" | "mercenary_den";
+        };
+        /** CampaignTimerSubmitted */
+        CampaignTimerSubmitted: {
+            /** Campaign */
+            campaign: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Submitted By */
+            submitted_by: string;
+            /** System Name */
+            system_name: string;
+            /**
+             * Timer
+             * Format: date-time
+             */
+            timer: string;
+            /** Type */
+            type: string;
+        };
+        /**
+         * CampaignTimerTokenCreated
+         * @description A new token: ``token`` is shown this once and never stored.
+         */
+        CampaignTimerTokenCreated: {
+            row: components["schemas"]["CampaignTimerTokenOut"];
+            /** Token */
+            token: string;
+        };
+        /**
+         * CampaignTimerTokenOut
+         * @description One timer API token in Settings. The token itself is never sent
+         *     again after it is minted; ``prefix`` tells them apart.
+         */
+        CampaignTimerTokenOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @default
+             */
+            created_by?: string;
+            /** Id */
+            id: number;
+            /**
+             * Label
+             * @default
+             */
+            label?: string;
+            /** Last Used At */
+            last_used_at?: string | null;
+            /** Party Id */
+            party_id?: number | null;
+            /** Party Name */
+            party_name: string;
+            /**
+             * Party Ticker
+             * @default
+             */
+            party_ticker?: string;
+            /** Prefix */
+            prefix: string;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Timers
+             * @default 0
+             */
+            timers?: number;
+        };
+        /** CampaignTimerTokenRequest */
+        CampaignTimerTokenRequest: {
+            /**
+             * Label
+             * @default
+             */
+            label?: string;
+            /** Party Id */
+            party_id: number;
         };
         /** CampaignTotals */
         CampaignTotals: {
@@ -46705,6 +46889,113 @@ export interface operations {
             };
         };
     };
+    campaigns_endpoints_get_timer_tokens_get_timer_tokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTimerTokenOut"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    campaigns_endpoints_post_timer_token_post_timer_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignTimerTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTimerTokenCreated"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    campaigns_endpoints_delete_timer_token_delete_timer_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                token_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTimerTokenOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     campaigns_endpoints_get_timers_get_campaign_timers: {
         parameters: {
             query?: never;
@@ -46740,6 +47031,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    campaigns_endpoints_post_timer_post_campaign_timer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignTimerSubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTimerSubmitted"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignTimerSubmitConflict"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

@@ -12,10 +12,16 @@ const lang = 'en'
 const t = useTranslations(lang)
 const translatePath = useTranslatedPath(lang)
 
+// The alert dialog is looked up on <body> when the link is clicked, not taken
+// from the scope the link was initialised in: a page without the alert dialog
+// (or a link initialised outside <body>'s scope) would otherwise throw
+// "show_alert_dialog is not defined" (#3594). Without a dialog the link just opens.
 export const EXTERNAL_LINK_X_DATA = `{
 	hide_external_link_disclaimer: $persist(false),
 	show_external_link_disclaimer(href) {
-		show_alert_dialog({
+		const root_data = Alpine.$data(document.body)
+		if (!root_data || typeof root_data.show_alert_dialog !== 'function') return window.open(href, '_blank')
+		root_data.show_alert_dialog({
 			title: '${t('leaving_website')}',
 			partial: '${translatePath('/partials/external_link_disclaimer_dialog/')}',
 		}).then(accepted => {

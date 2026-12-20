@@ -1,7 +1,8 @@
 ---
 /**
- * The foot of a Fleet Roles ship card: "View fitting" and "View skill plan",
- * both opening the hull's fit for this role in the page's FittingView.
+ * The foot of a Fleet Roles ship card: "View skill plan" and "View fitting",
+ * both opening the hull's fit for this role in the page's FittingView. The
+ * main action, View fitting, sits bottom right (on top when stacked).
  * Renders nothing when the hull has no fit yet.
  */
 import { i18n } from '@helpers/i18n'
@@ -25,31 +26,34 @@ delete attributes.class
 
 {fit && (
     <div class:list={['[ role-ship-fit-actions ]', { 'role-ship-fit-actions--stacked': stacked }, Astro.props.class]} {...attributes}>
-        <FittingViewLink fitting_id={fit.fitting_id} fitting_name={fit.fitting_name} subtitle={subtitle} view="fitting">
-            {t('fitting_view.view_fitting')}
-        </FittingViewLink>
-        <FittingViewLink fitting_id={fit.fitting_id} fitting_name={fit.fitting_name} subtitle={subtitle} view="skills" color="transparent" outline={true}>
+        <FittingViewLink fitting_id={fit.fitting_id} fitting_name={fit.fitting_name} subtitle={subtitle} view="skills" variant="tertiary">
             {t('fitting_view.view_skill_plan')}
+        </FittingViewLink>
+        <FittingViewLink fitting_id={fit.fitting_id} fitting_name={fit.fitting_name} subtitle={subtitle} view="fitting" variant="secondary">
+            {t('fitting_view.view_fitting')}
         </FittingViewLink>
     </div>
 )}
 
 <style lang="scss">
     .role-ship-fit-actions {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
         gap: var(--space-2xs);
         margin-top: auto;
         padding-top: var(--space-s);
         border-top: 1px solid var(--border-color);
 
         &.role-ship-fit-actions--stacked {
-            grid-template-columns: minmax(0, 1fr);
-        }
+            flex-direction: column-reverse;
+            align-items: stretch;
 
-        :global(.button) {
-            width: 100%;
-            text-align: center;
+            :global(.button) {
+                width: 100%;
+                text-align: center;
+            }
         }
     }
 </style>

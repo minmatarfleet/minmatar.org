@@ -71,7 +71,9 @@ python3 -I .claude/skills/campaign-weekly-summary/zkill_week.py \
 
 Run it twice from the same cache: `--ours 99011978` for FL33T, then with every `ally` alliance for the coalition.
 It prints a per-day table (kills, ISK destroyed, losses, ISK lost), the week's totals and the busiest systems.
-zKillboard only serves the last 7 days this way, so run it within the week. Name the source in the post ("per
+zKillboard only serves the last 7 days this way, so run it within the week. Where zkillboard.com is blocked (the
+claude.ai cloud and its device shell), a browser that can reach it works: open any zkillboard.com/api URL and fetch the
+same pages from the page with JavaScript, then apply the script's side rule. Name the source in the post ("per
 zKillboard") and the scope (the campaign's regions, so a few kills may be unrelated to the war).
 
 **Major engagements vs small gangs.** The busiest system on the biggest day is the major engagement; match it with
@@ -113,28 +115,45 @@ wants a trend.
 
 ## 6. Draft the announcement
 
-The shape the alliance posts (Discord markdown). Keep their voice: plain, honest about losses, a little humour.
+Match the weekly posts in the alliance Discord's #announcements channel (server 1041384161505722368, channel
+1174105630605312050): read the last two "Second Providence War: Week n" posts before drafting and copy their shape.
+They are written by the alliance leader in the first person: casual, a little profane, owns the losses and says what
+went wrong and how it gets fixed, dry about the enemy, short paragraphs and bold numbers. System names are shortened the
+way pilots say them (G-5, 9-F, XHQ). The `<:scurry:1359567805434957915>` emoji and an `@everyone` close the post.
 
 ```markdown
 # <Campaign name>: Week <n>
+
 ## This week
-<Two or three sentences: what the week was about, the major engagement, how it went. Own the losses.>
+<What the week was about, day by day where it helps, then the big fight in the leader's voice. Own the losses.>
 
-We destroyed **<X>B ISK** this week (<Y>B in <the major engagement>, <Z>B in small gangs) and lost **<L>B**.
-<One sentence on where we're strong and what we need to work on.>
+**<X>B ISK destroyed, <L>B lost**, <where the losses came from, and what we're doing about it>.
 
-**<n> pilots joined** our corps this week, from **<m> applications**.
+**<n> pilots joined** our corporations from **<m> applications**, and **<p> pilots** flew at least one campaign fleet.
 
-AAR and lessons from <the major engagement>: <link>
+AARs
+- <Day>: <link to the thread in the #aars forum>
+
+Every gang and kill: https://my.minmatar.org/campaigns/<slug>/#overview
 
 ## Next week
 - **<Change>.** <Why, in one sentence.>
-- **Restocking.** <Doctrine stock.>
+- **Supply.** <Doctrine stock, SRP changes.>
 - **Timers.** <Timers known, or the plan to make them, with the form-up days from the schedule.>
 
+## Housekeeping
+<Optional: SRP, doctrine or tool changes pilots need to know.>
+
 ## Allies
-<Only what the person chose to say.>
+<Optional, and only what the person chose to say.>
+
+Great week, see you <next weekend / when we're back> <:scurry:1359567805434957915> @everyone
 ```
+
+AAR links are the week's threads in the #aars forum (channel 1069380111897481256, named like
+"2026-12-15 Providence Tuesday #02"; `list_active_threads` on the alliance server); `aar_link` on the fleet is usually
+empty. Also read the leader's own midweek posts in #announcements: what they already told pilots (a break, an event)
+doesn't need asking about.
 
 Then, under the draft, list what to check before posting: every figure you couldn't reproduce, every placeholder,
 anything that may say more than intended (ally details, losses).

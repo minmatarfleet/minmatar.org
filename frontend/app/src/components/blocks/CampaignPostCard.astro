@@ -57,13 +57,12 @@ switch (campaign.kind) {
 import { number_thousand_separator, number_name } from '@helpers/numbers'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 
 import PictureCard from '@components/blocks/PictureCard.astro'
-import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
 ---
 
+<div class="[ campaign-post-card-link ]">
 <PictureCard
     class="[ campaign-post-card ]"
     src={campaign.coverImage}
@@ -79,9 +78,7 @@ import Tag from '@components/blocks/Tag.astro'
 
     <Flexblock gap='var(--space-2xs)'>
         <small>{period}</small>
-        <a href={href}>
-            <h3>{name}</h3>
-        </a>
+        <h3>{name}</h3>
         {show_isk && (
             <Flexblock gap='0'>
                 <small>{isk_label}</small>
@@ -93,15 +90,53 @@ import Tag from '@components/blocks/Tag.astro'
                 </p>
             </Flexblock>
         )}
-        <FlexInline>
-            <Button href={href} size='sm'>
-                {view_label}
-            </Button>
-        </FlexInline>
+        <span class="[ campaign-post-card-cue ]" aria-hidden="true">{view_label} →</span>
     </Flexblock>
 </PictureCard>
 
+    <a class="[ campaign-post-card-link__hitbox ]" href={href} aria-label={name}></a>
+</div>
+
 <style lang="scss">
+    // Dates and labels stay quiet, so the bold cue is the only yellow line.
+    small {
+        color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
+    }
+
+    // The card is the link: the hitbox covers the whole card, and the cue
+    // bottom right says where it goes.
+    .campaign-post-card-link {
+        position: relative;
+    }
+
+    .campaign-post-card-link__hitbox {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    .campaign-post-card-cue {
+        align-self: flex-end;
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        font-weight: 600;
+        color: var(--fleet-yellow);
+    }
+
+    @media (hover: hover) {
+        .campaign-post-card-link:hover {
+            h3,
+            .campaign-post-card-cue {
+                color: var(--highlight);
+            }
+        }
+    }
+
     h3 {
         font-size: var(--step-1);
         font-family: var(--heading-font);

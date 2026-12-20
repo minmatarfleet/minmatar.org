@@ -69,7 +69,9 @@ def campaign_timers(campaign: Campaign) -> list[dict]:
     timers = list(
         EveStructureTimer.objects.filter(
             Q(campaign=campaign) | Q(id__in=list(structures))
-        ).distinct()
+        )
+        .select_related("submitted_via")
+        .distinct()
     )
     tickers = alliance_tickers(
         (owner_alliance(s)[0] for s in structures.values()), campaign
@@ -126,4 +128,7 @@ def _row(timer, structure, tickers: dict) -> dict:
         "alliance_ticker": tickers.get(alliance_id, "") or alliance_name,
         "done": False,
         "outcome": outcome,
+        "submitted_by": (
+            timer.submitted_via.party_name if timer.submitted_via else ""
+        ),
     }

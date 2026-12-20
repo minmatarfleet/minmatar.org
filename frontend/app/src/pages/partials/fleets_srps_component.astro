@@ -51,8 +51,6 @@ const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 import { number_thousand_separator } from '@helpers/numbers'
 
-import PageSubheader from '@components/page/PageSubheader.astro';
-
 import Flexblock from '@components/compositions/Flexblock.astro';
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
@@ -72,35 +70,30 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         }}
     />
     :
+    <>
     <UpdateAlpineVariables
         variables={{
             srps_count: srps_count
         }}
     />
 
-    <small id="killmails-text-oob" hx-swap-oob="true">
+    <span id="killmails-text-oob" hx-swap-oob="true">
         {killmails_text} (<NumberNameTooltip number={stats_overview?.pending_total ?? 0} /> ISK)
-    </small>
+    </span>
 
-    <PageSubheader
-        id="subheader-oob"
-        hx-swap-oob="true"
-        is_empty={!can_view_all_srp || ship_types.length === 0}
-    >
-        {can_view_all_srp && ship_types.length > 0 &&
-            <FlexInline>
-                <>{ship_types.map(type =>
-                    <RadioCheckPill
-                        type='checkbox'
-                        name="srp_ship_type_filter"
-                        x-model="srp_ship_type_filter"
-                        label={type}
-                        value={type}
-                    />
-                )}</>
-            </FlexInline>
-        }
-    </PageSubheader>
+    {can_view_all_srp &&
+        <FlexInline id="srp-filters-oob" hx-swap-oob="true" gap="var(--space-3xs)" class="[ srp-filters ]">
+            {ship_types.map(type =>
+                <RadioCheckPill
+                    type='checkbox'
+                    name="srp_ship_type_filter"
+                    x-model="srp_ship_type_filter"
+                    label={type}
+                    value={type}
+                />
+            )}
+        </FlexInline>
+    }
 
     <Flexblock class="[ w-full ]" gap='var(--space-xl)'>
         {fleets_srps.map(fleet_srps =>
@@ -115,4 +108,5 @@ import FlexInline from '@components/compositions/FlexInline.astro'
         )}
         {!fleetless && <div id="srp-table-0" class="[ hidden ]" />}
     </Flexblock>
+    </>
 }

@@ -101,9 +101,7 @@ const ships_count = fitting_groups.flatMap(fitting_group => fitting_group.ship_g
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import BlockList from '@components/compositions/BlockList.astro';
@@ -115,6 +113,8 @@ import Select from '@components/blocks/Select.astro';
 import Button from '@components/blocks/Button.astro';
 
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
+import IconList from '@components/icons/buttons/IconList.astro';
+import ListIcon from '@components/icons/buttons/ListIcon.astro';
 import FittingsDialog from '@components/blocks/FittingsDialog.astro'
 import FittingsCollapsible from '@components/blocks/FittingsCollapsible.astro'
 
@@ -236,69 +236,70 @@ const structured_data = buildFittingsListJsonLd(
             $watch('ship_type_filter', () => on_filters_changed());
         `}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text={'`'+t('showing')+' ${ships_count} '+t('ship').toLowerCase()+'${ships_count != 1 ? `s` : ``}`'}>
-                        {t('showing')} {ships_count} {t('ship').toLowerCase()}{ships_count != 1 ? 's' : ''}
-                    </small>
-                </Flexblock>
-            </FlexInline>
+        <PageHeading slot="header" title={page_title}>
+            <span slot="count" x-text={'`'+t('showing')+' ${ships_count} '+t('ship').toLowerCase()+'${ships_count != 1 ? `s` : ``}`'}>
+                {t('showing')} {ships_count} {t('ship').toLowerCase()}{ships_count != 1 ? 's' : ''}
+            </span>
 
-            <PageActions>
-                <Input
-                    type="text"
-                    placeholder={t('search')}
-                    x-model="fitting_name_filter"
-                    x-init="$el.focus()"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-                
-                <div>
-                    <Select
-                        x-model="fitting_tag_filter"
-                    >
-                        <option value="-1" selected={initial_tag_filter === '-1'}>{t('all_fitting_types')}</option>
-                        {tag_options.map(({ value, label }) => 
-                            <option value={value} selected={initial_tag_filter === value}>{label}</option>
-                        )}
-                    </Select>
-                </div>
+            <Input
+                slot="toolbar"
+                type="text"
+                placeholder={t('search')}
+                x-model="fitting_name_filter"
+                x-init="$el.focus()"
+                size="sm"
+                width='250px'
+            >
+                <MagnifierIcon slot="icon" />
+            </Input>
 
-                <div>
-                    <Select
-                        x-model="ship_type_filter"
-                    >
-                        <option value="-1" selected={initial_ship_type_filter === '-1'}>{t('all_ship_type')}</option>
-                        {fitting_ship_types.map((option) => 
-                            <option value={option} selected={initial_ship_type_filter === option}>{option}</option>
-                        )}
-                    </Select>
-                </div>
-            </PageActions>
-        </FlexInline>
+            <Select
+                slot="toolbar"
+                size="sm"
+                aria-label={t('all_fitting_types')}
+                x-model="fitting_tag_filter"
+            >
+                <option value="-1" selected={initial_tag_filter === '-1'}>{t('all_fitting_types')}</option>
+                {tag_options.map(({ value, label }) =>
+                    <option value={value} selected={initial_tag_filter === value}>{label}</option>
+                )}
+            </Select>
 
-        <PageSubheader slot="subheader">
-            {card_size === 'sm' ?
+            <Select
+                slot="toolbar"
+                size="sm"
+                aria-label={t('all_ship_type')}
+                x-model="ship_type_filter"
+            >
+                <option value="-1" selected={initial_ship_type_filter === '-1'}>{t('all_ship_type')}</option>
+                {fitting_ship_types.map((option) =>
+                    <option value={option} selected={initial_ship_type_filter === option}>{option}</option>
+                )}
+            </Select>
+
+            <FlexInline slot="toolbar" gap="var(--space-3xs)" class="[ fittings-view ]" role="group" aria-label={t('page_tabs.view_mode')}>
                 <Button
                     href={translatePath('/ships/fittings/')}
                     size='sm'
+                    narrow={true}
+                    aria-label={t('card_style')}
+                    data-tippy-content={t('card_style')}
+                    aria-current={card_size === 'lg' ? 'true' : undefined}
                 >
-                    {t('card_style')}
-                </Button> :
+                    <IconList />
+                </Button>
                 <Button
                     href={translatePath('/ships/fittings?card_size=sm')}
                     size='sm'
+                    narrow={true}
+                    aria-label={t('compact_mode')}
+                    data-tippy-content={t('compact_mode')}
+                    aria-current={card_size === 'sm' ? 'true' : undefined}
                 >
-                    {t('compact_mode')}
+                    <ListIcon />
                 </Button>
-            }
-        </PageSubheader>
+            </FlexInline>
+        </PageHeading>
 
         <BlockList gap='var(--space-2xl)'>
             {fitting_groups.map((ship_type_group) =>
@@ -349,6 +350,11 @@ const structured_data = buildFittingsListJsonLd(
 </Viewport>
 
 <style lang="scss">
+    /* The current view: a lit edge, like a selected tab. */
+    .fittings-view :global(a.button[href][aria-current="true"]) {
+        border-color: var(--highlight);
+    }
+
     .fitting-groups:not(:has(.fitting-card-container:not([style="display: none;"]))) {
         border: 0;
         clip: rect(0 0 0 0);

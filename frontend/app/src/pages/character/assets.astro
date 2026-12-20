@@ -71,18 +71,15 @@ const character_info:CharacterBasic = {
 import Viewport from '@layouts/Viewport.astro';
 
 import PageDefault from '@components/page/PageDefault.astro';
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
-import PageSubheader from '@components/page/PageSubheader.astro';
+import PageHeading from '@components/page/PageHeading.astro';
+import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 
 import FlexInline from '@components/compositions/FlexInline.astro';
-import Flexblock from '@components/compositions/Flexblock.astro';
 
 import AssetsListAlpine from '@components/blocks/AssetsListAlpine.astro';
 import Input from '@components/blocks/Input.astro';
-import RadioCheck from '@components/blocks/RadioCheck.astro';
+import Button from '@components/blocks/Button.astro';
 import SelectFinder from '@components/blocks/SelectFinder.astro';
-import CharacterPicture from '@components/blocks/CharacterPicture.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import LoadingBlock from '@components/blocks/LoadingBlock.astro';
 
@@ -155,52 +152,62 @@ const page_title = `${character_info.character_name} ${t('assets').toLowerCase()
         }`}
         x-effect="asset_station && filter()"
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <FlexInline>
-                <CharacterPicture
-                    character_id={character_info.character_id}
-                    character_name={character_info.character_name}
-                    x_character_id="character_id"
-                    x_character_name="character_name"
-                />
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-text={`\`\${total_assets_count} \${total_assets_count != 1 ? '${t('assets').toLowerCase()}' : '${t('asset').toLowerCase()}'} ${t('in_inventory').toLowerCase()}\``}>
-                        {total_assets_count} {total_assets_count != 1 ? t('assets').toLowerCase() : t('asset').toLowerCase()} {t('in_inventory').toLowerCase()}
-                    </small>
-                </Flexblock>
-            </FlexInline>
-            <PageActions>
-                <Input type="text"
-                    placeholder={t('search')}
-                    x-model="asset_name"
-                    x-on:keyup="filter()"
-                    width='250px'
-                >
-                    <MagnifierIcon slot="icon" />
-                </Input>
-                
-                <div>
-                    <SelectFinder
-                        placeholder={t('accessible_stations')}
-                        options="locations_options"
-                        model="asset_station"
-                        width='280px'
-                    />
-                </div>
-            </PageActions>
-        </FlexInline>
+        <PageHeading slot="header" title={page_title}>
+            <CharacterPicture
+                slot="media"
+                character_id={character_info.character_id}
+                character_name={character_info.character_name}
+                x_character_id="character_id"
+                x_character_name="character_name"
+            />
+            <span slot="count" x-text={`\`\${total_assets_count} \${total_assets_count != 1 ? '${t('assets').toLowerCase()}' : '${t('asset').toLowerCase()}'} ${t('in_inventory').toLowerCase()}\``}>
+                {total_assets_count} {total_assets_count != 1 ? t('assets').toLowerCase() : t('asset').toLowerCase()} {t('in_inventory').toLowerCase()}
+            </span>
 
-        <PageSubheader slot="subheader">
-            <RadioCheck data-tippy-content={t('list_view_mode')} input_attributes={{ value: 'list', name: 'assets-style', 'x-model': 'assets_style', 'x-on:change': 'filter()', checked: true }}>
-                <ListIcon />
-            </RadioCheck>
-            <RadioCheck data-tippy-content={t('icons_view_mode')} input_attributes={{ value: 'icons', name: 'assets-style', 'x-model': 'assets_style', 'x-on:change': 'filter()' }}>
-                <IconList />
-            </RadioCheck>
-        </PageSubheader>
+            <Input
+                slot="toolbar"
+                type="text"
+                placeholder={t('search')}
+                x-model="asset_name"
+                x-on:keyup="filter()"
+                size="sm"
+                width='250px'
+            >
+                <MagnifierIcon slot="icon" />
+            </Input>
+
+            <div slot="toolbar">
+                <SelectFinder
+                    placeholder={t('accessible_stations')}
+                    options="locations_options"
+                    model="asset_station"
+                    width='280px'
+                />
+            </div>
+
+            <FlexInline slot="toolbar" gap="var(--space-3xs)" class="[ assets-view ]" role="group" aria-label={t('page_tabs.view_mode')}>
+                <Button
+                    size='sm'
+                    narrow={true}
+                    aria-label={t('list_view_mode')}
+                    data-tippy-content={t('list_view_mode')}
+                    x-bind:aria-pressed="assets_style === 'list' ? 'true' : 'false'"
+                    x-on:click="assets_style = 'list'; filter()"
+                >
+                    <ListIcon />
+                </Button>
+                <Button
+                    size='sm'
+                    narrow={true}
+                    aria-label={t('icons_view_mode')}
+                    data-tippy-content={t('icons_view_mode')}
+                    x-bind:aria-pressed="assets_style === 'icons' ? 'true' : 'false'"
+                    x-on:click="assets_style = 'icons'; filter()"
+                >
+                    <IconList />
+                </Button>
+            </FlexInline>
+        </PageHeading>
 
         <div x-ref="server_side_render">
             {!get_character_assets_error &&
@@ -220,3 +227,10 @@ const page_title = `${character_info.character_name} ${t('assets').toLowerCase()
         }
     </PageDefault>
 </Viewport>
+
+<style lang="scss">
+    /* The current view: a lit edge, like a selected tab. */
+    .assets-view :global(button.button[aria-pressed="true"]) {
+        border-color: var(--highlight);
+    }
+</style>
