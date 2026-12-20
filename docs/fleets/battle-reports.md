@@ -29,6 +29,8 @@ A report made from a campaign battle (below) is named once, after its first buil
 
 The creator can save any number of sides (up to 12), each with a name, and put every alliance or corporation on one. Saved sides are `[{name, groups: [ids]}]`. A group they don't name (a mail a rebuild added) keeps its automatic side, or the last side when there are fewer. "Back to automatic sides" clears them.
 
+On the report itself the creator moves one group at a time with « » (`PATCH` with `move: {group, side}`, `report.move_group`). The move saves at once and keeps every other group where the report shows it. Moving from the automatic split saves it with blank names, so the automatic names stay automatic until the creator renames a side.
+
 ## Campaign battles
 
 Every battle on a campaign's Battles tab links "View ›" to its report. The first open makes it: `POST /api/campaigns/{slug}/battles/{id}/report` (`campaigns/endpoints/post_battle_open_report.py`, `services/battle_report_link.open_report`) creates a report from the battle's systems (up to 5) and time (2 minutes either side, cut into 6-hour fights, 10 system-windows at most), titled "<campaign> · <system>", members-only while the campaign is undisclosed, with no creator, and links it on `CampaignBattle.battle_report`. Later opens return the same slug; `GET /api/campaigns/{slug}/battles` sends it as `battle_report_slug`. Making one takes `fleets.view`, a battle whose last kill is 30 minutes old (`BATTLE_GAP`: before that it is still regrouped every sweep), and sources that pass the /brs checks (`sources.clean`: 90 days, known systems). These reports have no creator, so the per-pilot cap doesn't hold them: at most 5 campaign reports build at once across every pilot (`battle_report_link.MAX_BUILDING`, 429 past it). Opening one that exists only takes reading the campaign. Naming the sides runs after the build's ready save; a failure there is logged and leaves the automatic sides. The website's `/campaigns/<slug>/battles/<id>/report/` calls it and redirects to `/brs/<slug>/`, asking a signed-out visitor to log in first.
@@ -40,7 +42,7 @@ Every battle on a campaign's Battles tab links "View ›" to its report. The fir
 | `GET` | `/api/brs` (`?mine=true`) | anyone; members also see members-only reports |
 | `POST` | `/api/brs` | `fleets.view` |
 | `GET` | `/api/brs/{slug}` | anyone for public reports; members-only answers 403 signed out, 404 to non-members |
-| `PATCH` | `/api/brs/{slug}` | creator or `battlereports.manage`: title, description, visibility, sides |
+| `PATCH` | `/api/brs/{slug}` | creator or `battlereports.manage`: title, description, visibility, sides, or one group `move` |
 | `POST` | `/api/brs/{slug}/rebuild` | creator or `battlereports.manage` |
 | `DELETE` | `/api/brs/{slug}` | creator or `battlereports.manage` (soft delete) |
 | `POST` | `/api/campaigns/{slug}/battles/{id}/report` | anyone who reads the campaign opens an existing report; making one takes `fleets.view` |
@@ -51,4 +53,5 @@ Titles, descriptions and side names pass the profanity check (`app.profanity`), 
 
 - `/brs/`: Recent and Mine.
 - `/brs/new/`: the form.
-- `/brs/<slug>`: side rows (the logo of each side's biggest group, pilots, ISK lost), the activity strip, then Pilots, Ships and Timeline. With more than two sides, chips pick which sides the Pilots and Ships views compare. `partials/brs_report_component` re-renders the report after the creator's edit or rebuild, and polls while it builds.
+- `/brs/<slug>`: laid out like br.evetools. An untitled report is "Battle in {place}": its one system, else the region all its systems are in (`region` in the API), else "Multiple Locations". Under the title are the system, the time window (ET), duration, ISK destroyed and pilots. At the top right are links to the same fight on br.evetools (`brtools_url`: the linked report, else br.evetools' related page for the busiest system and hour) and zKillboard (`zkill_url`). Then come Involved (each team's groups and pilots), Summary (hulls by class), Timeline, Damage (pilots by damage dealt) and Composition (alliances and their corporations). Every view shows the picked teams in equal columns, each headed "Team A" with ISK lost, efficiency, ships lost and damage dealt. With more than two teams, an A B C… picker chooses which. `partials/brs_report_component` re-renders the report after the creator's edit, « » move or rebuild, and polls while it builds.
+- Link previews: the page title is the report's title. The description gives the date, time window, ISK destroyed and pilots for public reports, and nothing for members-only ones.

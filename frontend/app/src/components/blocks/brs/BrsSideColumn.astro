@@ -1,9 +1,17 @@
 ---
-import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { get_group_logo } from '@helpers/eve_image'
-import { side_color, top_group } from '@helpers/brs'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
 
-/** A side's column in the Pilots and Ships views; shown when the side is compared. */
+import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import { format_isk, format_number } from '@helpers/numbers'
+import { side_color, side_letter } from '@helpers/brs'
+
+/**
+ * A team's column in every view of a battle report, as br.evetools draws
+ * it: "Team A" and the team's name, then ISK lost, efficiency, ships lost
+ * and damage dealt. Shown while the team is picked (`shown` on the
+ * report).
+ */
 interface Props {
     side:               BattleReportSide;
     [propName: string]: any;
@@ -12,19 +20,35 @@ interface Props {
 const { side, ...attributes } = Astro.props
 delete attributes.class
 
-const group = top_group(side)
+const letter = side_letter(side.index)
+const stats = [
+    { label: t('brs.stat.isk_lost'), value: format_isk(side.totals.isk_lost) },
+    { label: t('brs.stat.efficiency'), value: side.totals.efficiency === null ? '–' : `${side.totals.efficiency}%` },
+    { label: t('brs.stat.ships_lost'), value: side.totals.ships_lost.toString() },
+    { label: t('brs.stat.damage'), value: format_number(side.totals.damage) },
+]
 ---
 
 <section
     class:list={['[ brs-column ]', Astro.props.class]}
     style={`--side: ${side_color(side.index)}`}
+    aria-label={t('brs.team').replace('{letter}', letter)}
     x-show={`shown.includes(${side.index})`}
     {...attributes}
 >
-    <h3 class="[ brs-column__head ]">
-        {group && <img src={get_group_logo(group.id, 32, group.kind)} alt="" width="24" height="24" loading="lazy" />}
-        <span>{side.name}</span>
-    </h3>
+    <header class="[ brs-column__head ]">
+        <span class="[ brs-column__swatch ]" aria-hidden="true" />
+        <h3>{t('brs.team').replace('{letter}', letter)}</h3>
+        <span class="[ brs-column__name ]">{side.name}</span>
+    </header>
+    <dl class="[ brs-column__stats ]">
+        {stats.map(stat => (
+            <div>
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+            </div>
+        ))}
+    </dl>
     <slot />
 </section>
 
@@ -33,26 +57,54 @@ const group = top_group(side)
         min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: var(--space-3xs);
+        gap: var(--space-m);
     }
 
     .brs-column__head {
         display: flex;
-        align-items: center;
-        gap: var(--space-2xs);
-        font-size: var(--step-0);
-        margin: 0;
-        padding-block-end: var(--space-2xs);
-        border-block-end: 2px solid var(--side);
+        align-items: baseline;
+        gap: var(--space-xs);
+        min-width: 0;
 
-        img {
-            width: var(--space-m);
-            height: var(--space-m);
+        h3 {
+            margin: 0;
+            font-size: var(--step-1);
+            white-space: nowrap;
+        }
+    }
+
+    .brs-column__swatch {
+        flex: none;
+        align-self: center;
+        width: var(--space-xs);
+        height: var(--space-xs);
+        background-color: var(--side);
+    }
+
+    .brs-column__name {
+        color: var(--faded);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brs-column__stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+        gap: var(--space-s);
+        margin: 0;
+
+        dt {
+            font-size: var(--step--2);
+            color: var(--faded);
+            margin-block-end: var(--space-3xs);
         }
 
-        span {
-            overflow: hidden;
-            text-overflow: ellipsis;
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
             white-space: nowrap;
         }
     }

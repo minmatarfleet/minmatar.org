@@ -13,7 +13,8 @@ const slug = Astro.params.slug ?? ''
 import type { BattleReport } from '@dtypes/api.minmatar.org'
 import { get_battle_report } from '@helpers/api.minmatar.org/brs'
 import { format_isk } from '@helpers/numbers'
-import { report_title } from '@helpers/brs'
+import { battle_date, report_title } from '@helpers/brs'
+import { eve_clock } from '@helpers/fleet_fights'
 
 let report: BattleReport | null = null
 let fetch_error: string | false = false
@@ -26,16 +27,20 @@ try {
 if (!report && !fetch_error)
     return HTTP_404_Not_Found()
 
-const page_title = report ? report_title(report, t('brs.untitled'), t('brs.report')) : t('brs')
+const page_title = report ? report_title(report, t('brs.untitled'), t('brs.report'), t('brs.multiple_locations')) : t('brs')
 const breadcrumbs = [
     { page_title: t('fleets'), accumulated_path: '/fleets/upcoming/' },
     { page_title: t('brs'), accumulated_path: '/brs/' },
     { page_title, accumulated_path: Astro.url.pathname },
 ]
-// The link preview: each side's pilots and ISK lost.
-const meta_description = report?.sides
-    .map(side => `${side.name}: ${t('brs.pilots').replace('{count}', side.totals.pilots.toString())}, ${t('brs.lost').replace('{isk}', format_isk(side.totals.isk_lost))}`)
-    .join(' · ') || undefined
+// The link preview: when, how long, ISK destroyed and pilots. A
+// members-only report says only its title, so a pasted link leaks nothing.
+const meta_description = report && report.visibility === 'public' && report.start && report.end ? [
+    battle_date(report.start),
+    `${eve_clock(report.start)}–${eve_clock(report.end)} ET`,
+    t('brs.destroyed').replace('{isk}', format_isk(report.isk_destroyed)),
+    `${report.pilots} ${t('brs.fact.pilots').toLowerCase()}`,
+].join(' · ') : undefined
 
 import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'

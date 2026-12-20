@@ -40,6 +40,13 @@ class BattleReportSideIn(BaseModel):
     groups: List[int] = []
 
 
+class BattleReportMoveIn(BaseModel):
+    # An alliance id, or a corporation id for a group with no alliance.
+    group: int
+    # The side it moves to, by index.
+    side: int
+
+
 class BattleReportPatchRequest(BaseModel):
     title: Optional[str] = Field(None, max_length=120)
     description: Optional[str] = Field(None, max_length=2000)
@@ -47,6 +54,9 @@ class BattleReportPatchRequest(BaseModel):
     sides: Optional[List[BattleReportSideIn]] = None
     # Drop the saved sides and go back to the automatic split.
     reset_sides: bool = False
+    # Move one group to another side, keeping every other group where it
+    # is (the report's « » buttons).
+    move: Optional[BattleReportMoveIn] = None
 
 
 class BattleReportFight(BaseModel):
@@ -112,3 +122,8 @@ class BattleReportResponse(BaseModel):
     activity: List[FleetBattleActivity]
     # zKillboard's related page for the first system, at the busiest hour.
     zkill_url: str
+    # The same fight on br.evetools: the report the creator linked, else
+    # its related page for the busiest system and hour.
+    brtools_url: str = ""
+    # The region all the systems are in, or "" when they span regions.
+    region: str = ""

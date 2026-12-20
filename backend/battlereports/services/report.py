@@ -174,6 +174,37 @@ def clean_sides(sides: list[dict], groups_present: set[int]) -> list[dict]:
     return cleaned
 
 
+def move_group(
+    rows: list[dict],
+    names: dict,
+    saved: list[dict] | None,
+    group: int,
+    side: int,
+) -> list[dict]:
+    """Saved sides with ``group`` on side ``side`` and every other group
+    where the report shows it now. Moving from the automatic split saves
+    it, with the automatic names left blank so they stay automatic.
+    Raises ValueError for the pilot."""
+    if group not in group_ids(rows):
+        raise ValueError("That group isn't in this report.")
+    sides, _, _, _ = report_sides(rows, names, saved)
+    if not 0 <= side < len(sides):
+        raise ValueError("Pick one of the report's sides.")
+    current = [
+        {
+            "name": (
+                (saved[index].get("name") or "")
+                if saved and index < len(saved)
+                else ""
+            ),
+            "groups": [g["id"] for g in entry["groups"] if g["id"] != group],
+        }
+        for index, entry in enumerate(sides)
+    ]
+    current[side]["groups"].append(group)
+    return clean_sides(current, group_ids(rows))
+
+
 def group_ids(rows: list[dict]) -> set[int]:
     return {group for _, group, _ in _everyone(rows) if group}
 

@@ -26,7 +26,7 @@ delete attributes.class
 const ROWS_SHOWN = 22
 ---
 
-<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="20rem" column_gap="var(--space-l)" x-data="{ all_ships: false }" {...attributes}>
+<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" x-data="{ all_ships: false }" {...attributes}>
     {sides.map(side => {
         const classes = hull_classes(side, group_of)
         let row = 0

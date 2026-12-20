@@ -6,7 +6,7 @@ import type { BattleReport } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_clock } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
-import { report_title, side_color } from '@helpers/brs'
+import { battle_date, report_title, side_color, side_letter } from '@helpers/brs'
 
 import Button from '@components/blocks/Button.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
@@ -19,22 +19,25 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import BrsSideRows from '@components/blocks/brs/BrsSideRows.astro'
-import BrsActivity from '@components/blocks/brs/BrsActivity.astro'
 import BrsPilots from '@components/blocks/brs/BrsPilots.astro'
 import BrsShips from '@components/blocks/brs/BrsShips.astro'
+import BrsComposition from '@components/blocks/brs/BrsComposition.astro'
 import BrsTimeline from '@components/blocks/brs/BrsTimeline.astro'
 import BrsEditDialog from '@components/blocks/brs/BrsEditDialog.astro'
 
 /**
- * A battle report at /brs/<slug>: one row per side (logo, name, pilots,
- * ISK lost), the activity strip, then Pilots, Ships and Timeline. The
- * Pilots and Ships views compare two sides at a time when there are more.
+ * A battle report at /brs/<slug>, laid out like br.evetools: "Battle in
+ * {place}" with the fight's facts (where, when, how long, ISK destroyed,
+ * pilots) and links to the same fight on br.evetools and zKillboard,
+ * then Involved, Summary, Timeline, Damage and Composition. Each view
+ * shows the picked teams side by side in equal columns; with more than
+ * two teams the A B C… picker chooses which.
  *
- * The creator edits, rebuilds and deletes it through
- * brs_report_component, which re-renders this block; while the report
- * builds the block polls the same partial, and Edit and Rebuild are
- * hidden so a poll never drops an open dialog.
+ * The creator renames the report and its teams in Edit, moves a group to
+ * the next team with « » (saved at once), rebuilds and deletes it,
+ * through brs_report_component, which re-renders this block. While the
+ * report builds the block polls the same partial, and Edit, Rebuild and
+ * the moves are hidden so a poll never drops an open dialog.
  */
 interface Props {
     report:             BattleReport;
@@ -47,9 +50,10 @@ const ROOT_ID = 'brs-report'
 const PARTIAL_URL = `${translatePath('/partials/brs_report_component')}?slug=${encodeURIComponent(report.slug)}`
 const page_url = new URL(translatePath(`/brs/${report.slug}`), Astro.url).toString()
 
-const title = report_title(report, t('brs.untitled'), t('brs.report'))
+const title = report_title(report, t('brs.untitled'), t('brs.report'), t('brs.multiple_locations'))
 const pending = report.status === 'pending'
 const has_mails = report.killmails.length > 0
+const may_move = report.can_manage && !pending && report.sides.length > 1
 
 let ship_groups = new Map<number, string>()
 const type_ids = [...new Set(report.sides.flatMap(side => side.pilots.flatMap(pilot => pilot.ships.map(ship => ship.type_id))).filter((id): id is number => !!id))]
@@ -60,18 +64,26 @@ try {
 }
 const group_of = (type_id: number | null | undefined) => (type_id && ship_groups.get(type_id)) || t('fleets.report.other_ships')
 
-const meta = [
-    report.systems.map(system => system.name).join(', '),
-    report.start ? report.start.slice(0, 10) : null,
-    report.start && report.end ? t('fleets.report.window').replace('{start}', eve_clock(report.start)).replace('{end}', eve_clock(report.end)) : null,
-    has_mails ? t('brs.destroyed').replace('{isk}', format_isk(report.isk_destroyed)) : null,
-].filter(Boolean).join(' · ')
+const duration = report.minutes >= 60 ?
+    t('brs.duration_hours').replace('{hours}', Math.floor(report.minutes / 60).toString()).replace('{minutes}', String(report.minutes % 60).padStart(2, '0')) :
+    t('brs.duration_minutes').replace('{minutes}', report.minutes.toString())
+const date = report.start ? battle_date(report.start) : null
+const system_names = report.systems.map(system => system.name).join(', ')
+const facts = has_mails ? [
+    { label: report.systems.length === 1 ? t('brs.fact.system') : t('brs.fact.systems'), value: system_names },
+    ...(report.start && report.end && date ? [{ label: t('brs.fact.when').replace('{date}', date), value: `${eve_clock(report.start)}–${eve_clock(report.end)}` }] : []),
+    { label: t('brs.fact.duration'), value: duration },
+    { label: t('brs.fact.destroyed'), value: format_isk(report.isk_destroyed) },
+    { label: t('brs.fact.pilots'), value: report.pilots.toString() },
+] : []
 
-const compare = report.sides.length > 2
+const picker = report.sides.length > 2
 const tabs = [
-    { id: 'pilots', label: t('brs.tab.pilots') },
-    { id: 'ships', label: t('brs.tab.ships') },
+    { id: 'involved', label: t('brs.tab.involved') },
+    { id: 'summary', label: t('brs.tab.summary') },
     { id: 'timeline', label: t('brs.tab.timeline') },
+    { id: 'damage', label: t('brs.tab.damage') },
+    { id: 'composition', label: t('brs.tab.composition') },
 ]
 ---
 
@@ -83,14 +95,27 @@ const tabs = [
     hx-trigger={pending ? 'every 6s' : undefined}
     hx-swap={pending ? 'outerHTML' : undefined}
 >
-    <Flexblock gap="var(--space-m)">
+    <Flexblock gap="var(--space-l)">
         <header class="[ brs-report__header ]">
-            <Flexblock gap="var(--space-3xs)">
-                <h2>{title}</h2>
-                {meta && <p class="[ brs-report__meta ]">{meta}</p>}
-                {report.description && <p>{report.description}</p>}
-            </Flexblock>
-            <FlexInline gap="var(--space-2xs)">
+            <h2>{title}</h2>
+            {facts.length > 0 &&
+                <dl class="[ brs-report__facts ]">
+                    {facts.map(fact => (
+                        <div>
+                            <dt>{fact.label}</dt>
+                            <dd>{fact.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            }
+            {report.description && <p class="[ brs-report__description ]">{report.description}</p>}
+            <FlexInline gap="var(--space-xs)" class="[ brs-report__actions ]">
+                {(report.brtools_url || report.zkill_url) &&
+                    <nav class="[ brs-report__exits ]" aria-label={t('brs.elsewhere')}>
+                        {report.brtools_url && <ExternalLink href={report.brtools_url}>{t('brs.on_brtools')} ↗</ExternalLink>}
+                        {report.zkill_url && <ExternalLink href={report.zkill_url}>{t('brs.on_zkill')} ↗</ExternalLink>}
+                    </nav>
+                }
                 {report.visibility === 'members' && <span class="[ brs-report__tag ]">{t('brs.members_only')}</span>}
                 <ClipboardButton id="brs-link" text={t('brs.copy_link')} narrow={true}>{page_url}</ClipboardButton>
                 {report.can_manage && !pending && <BrsEditDialog report={report} action_url={PARTIAL_URL} target={ROOT_ID} />}
@@ -123,60 +148,119 @@ const tabs = [
                 : !has_mails ?
                     <EmptyState title={t('brs.no_kills')} prominent={true} />
                     :
-                    <>
-                        <BrsSideRows sides={report.sides} />
-                        <BrsActivity report={report} />
-
-                        {compare &&
-                            <ChipGroup aria_label={t('brs.compare')} variant="default" wrap={true}>
+                    <SectionTabs tabs={tabs} aria_label={t('brs')} id_prefix="brs">
+                        {picker &&
+                            <ChipGroup aria_label={t('brs.teams_shown')} variant="default" wrap={true} class="[ brs-report__picker ]">
                                 {report.sides.map(side => (
                                     <FilterChip
                                         active={side.index < 2}
+                                        count={side.totals.pilots}
                                         x-bind:class={`{ 'is-active': shown.includes(${side.index}) }`}
                                         x-bind:aria-pressed={`shown.includes(${side.index}).toString()`}
                                         x-on:click={`toggle(${side.index})`}
                                     >
                                         <span class="[ brs-report__dot ]" style={`--side: ${side_color(side.index)}`} aria-hidden="true" />
-                                        {side.name}
+                                        <b>{side_letter(side.index)}</b>
+                                        <span class="[ brs-report__pick-name ]">{side.name}</span>
                                     </FilterChip>
                                 ))}
                             </ChipGroup>
                         }
-
-                        <SectionTabs tabs={tabs} aria_label={t('brs')} id_prefix="brs" variant="compact">
-                            <SectionTabPanel id="pilots" id_prefix="brs" is_default={true}>
-                                <BrsPilots sides={report.sides} />
-                            </SectionTabPanel>
-                            <SectionTabPanel id="ships" id_prefix="brs">
-                                <BrsShips sides={report.sides} group_of={group_of} />
-                            </SectionTabPanel>
-                            <SectionTabPanel id="timeline" id_prefix="brs">
-                                <BrsTimeline report={report} />
-                            </SectionTabPanel>
-                        </SectionTabs>
-
-                        {report.zkill_url && <ExternalLink href={report.zkill_url}>{t('brs.on_zkill')}</ExternalLink>}
-                    </>
+                        <SectionTabPanel id="involved" id_prefix="brs" is_default={true}>
+                            <BrsPilots sides={report.sides} move_url={may_move ? PARTIAL_URL : null} target={ROOT_ID} />
+                        </SectionTabPanel>
+                        <SectionTabPanel id="summary" id_prefix="brs">
+                            <BrsShips sides={report.sides} group_of={group_of} />
+                        </SectionTabPanel>
+                        <SectionTabPanel id="timeline" id_prefix="brs">
+                            <BrsTimeline report={report} />
+                        </SectionTabPanel>
+                        <SectionTabPanel id="damage" id_prefix="brs">
+                            <BrsPilots sides={report.sides} sort="damage" />
+                        </SectionTabPanel>
+                        <SectionTabPanel id="composition" id_prefix="brs">
+                            <BrsComposition sides={report.sides} />
+                        </SectionTabPanel>
+                    </SectionTabs>
         }
     </Flexblock>
 </article>
 
 <style lang="scss">
+    // Title and actions share the first row; the facts and description
+    // take the full width under them. Narrow screens stack everything.
     .brs-report__header {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: var(--space-s);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            "title actions"
+            "facts facts"
+            "description description";
+        align-items: start;
+        gap: var(--space-s) var(--space-l);
 
         h2 {
+            grid-area: title;
             margin: 0;
+            font-size: var(--step-4);
+            line-height: 1;
+        }
+
+        @media (max-width: 60rem) {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "title" "facts" "description" "actions";
         }
     }
 
-    .brs-report__meta {
-        color: var(--faded);
+    .brs-report__facts {
+        grid-area: facts;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-s) var(--space-xl);
         margin: 0;
+
+        dt {
+            font-size: var(--step--2);
+            color: var(--faded);
+            margin-block-end: var(--space-3xs);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .brs-report__description {
+        grid-area: description;
+        margin: 0;
+        max-width: 70ch;
+    }
+
+    .brs-report__actions {
+        grid-area: actions;
+        align-items: center;
+    }
+
+    .brs-report__exits {
+        display: flex;
+        gap: var(--space-s);
+        margin-inline-end: var(--space-2xs);
+        font-size: var(--step--2);
+
+        a {
+            color: var(--faded);
+            text-decoration: none;
+            white-space: nowrap;
+
+            @media (hover: hover) {
+                &:hover {
+                    color: var(--fleet-yellow);
+                }
+            }
+        }
     }
 
     .brs-report__tag {
@@ -193,11 +277,25 @@ const tabs = [
         border-inline-start: var(--space-3xs) solid var(--fleet-yellow);
     }
 
+    .brs-report__picker {
+        margin-block-end: var(--space-l);
+    }
+
     .brs-report__dot {
         display: inline-block;
         width: var(--space-2xs);
         height: var(--space-2xs);
         margin-inline-end: var(--space-3xs);
         background-color: var(--side);
+    }
+
+    .brs-report__pick-name {
+        display: inline-block;
+        max-width: 14rem;
+        margin-inline-start: var(--space-2xs);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
     }
 </style>

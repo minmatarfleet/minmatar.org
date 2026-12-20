@@ -523,7 +523,8 @@ export interface paths {
          * Patch Battle Report
          * @description The creator edits the report. ``sides`` replaces the saved sides
          *     (any number, each named, groups moved between them); ``reset_sides``
-         *     goes back to the automatic split.
+         *     goes back to the automatic split; ``move`` moves one group to another
+         *     side and keeps the rest.
          */
         patch: operations["battlereports_endpoints_patch_report_patch_battle_report"];
         trace?: never;
@@ -16068,10 +16069,18 @@ export interface components {
             /** Visibility */
             visibility: string;
         };
+        /** BattleReportMoveIn */
+        BattleReportMoveIn: {
+            /** Group */
+            group: number;
+            /** Side */
+            side: number;
+        };
         /** BattleReportPatchRequest */
         BattleReportPatchRequest: {
             /** Description */
             description?: string | null;
+            move?: components["schemas"]["BattleReportMoveIn"] | null;
             /**
              * Reset Sides
              * @default false
@@ -16088,6 +16097,11 @@ export interface components {
         BattleReportResponse: {
             /** Activity */
             activity: components["schemas"]["FleetBattleActivity"][];
+            /**
+             * Brtools Url
+             * @default
+             */
+            brtools_url?: string;
             /** Built At */
             built_at?: string | null;
             /** Can Manage */
@@ -16121,6 +16135,11 @@ export interface components {
             minutes: number;
             /** Pilots */
             pilots: number;
+            /**
+             * Region
+             * @default
+             */
+            region?: string;
             /** Sides */
             sides: components["schemas"]["BattleReportSide"][];
             /** Slug */
