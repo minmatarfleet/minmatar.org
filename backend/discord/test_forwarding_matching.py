@@ -134,8 +134,8 @@ TABLE_A = {
         replace(IN_CAMPAIGN, campaign_status="completed"),
         "yynnn",
     ),
-    "cancelled campaign": (
-        replace(IN_CAMPAIGN, campaign_status="cancelled"),
+    "archived campaign": (
+        replace(IN_CAMPAIGN, campaign_status="archived"),
         "yynnn",
     ),
     "undisclosed, ally may not see": (
@@ -227,9 +227,36 @@ class FilterTest(SimpleTestCase):
     def test_own_fleets_only_without_a_corporation(self):
         only = replace(ALLIANCE, own_fleets_only=True)
         self.assertFalse(lists(only, ALLIANCE_FLEET, NOW))
-        self.assertFalse(pings(only, ALLIANCE_FLEET))
+        self.assertFalse(
+            pings(replace(ALLIANCE_PING, own_fleets_only=True), ALLIANCE_FLEET)
+        )
 
-    def test_a_filter_never_widens(self):
+    def test_adding_a_filter_never_widens(self):
+        """Every rule that names more gets no more, for every fleet here."""
+        filters = {
+            "campaign_id": CAMPAIGN,
+            "audience_id": AUDIENCE,
+            "tribe_group_id": GROUP,
+            "own_fleets_only": True,
+        }
+        fleets = [fleet for fleet, _ in TABLE_A.values()]
+        fleets += [CAPITALS_FLEET, CAPITALS_IN_WAR]
+        wider = {
+            "lists": (ALLIANCE, ALLY_CORP, FOLLOWER),
+            # An alliance ping rule names an audience or a campaign.
+            "pings": (ALLIANCE_PING, WAR, ALLY_CORP, FOLLOWER),
+        }
+        checks = {"lists": lambda r, f: lists(r, f, NOW), "pings": pings}
+        for check, rules in wider.items():
+            for rule in rules:
+                for name, value in filters.items():
+                    narrower = replace(rule, **{name: value})
+                    for fleet in fleets:
+                        with self.subTest(check, rule=narrower, fleet=fleet):
+                            if checks[check](narrower, fleet):
+                                self.assertTrue(checks[check](rule, fleet))
+
+    def test_a_corporation_gets_nothing_from_a_campaign_it_filters_on(self):
         only = replace(FOLLOWER, campaign_id=CAMPAIGN)
         self.assertFalse(lists(only, IN_CAMPAIGN, NOW))
 
@@ -279,6 +306,13 @@ class RuleProblemTest(SimpleTestCase):
             (True, ping, {**alliance, "audience_id": 5}),
             (True, ping, {**alliance, "campaign_id": 7}),
             (False, ping, {**alliance, "tribe_group_id": 3}),
+            # A group's fleets ping its own channel, never an alliance rule.
+            (
+                False,
+                ping,
+                {**alliance, "campaign_id": 7, "tribe_group_id": 3},
+            ),
+            (True, board, {**alliance, "tribe_group_id": 3}),
             (False, Event.TIMERBOARD, alliance),
             (True, Event.TIMERBOARD, {**alliance, "campaign_id": 7}),
             (True, ping, corp),
@@ -356,6 +390,19 @@ class AlliancePingTest(SimpleTestCase):
         self.assertTrue(pings(both, IN_CAMPAIGN))
         self.assertFalse(pings(both, ALLIANCE_FLEET))
         self.assertFalse(pings(both, CAPITALS_IN_WAR))
+        for status in ("draft", "completed", "archived"):
+            over = replace(IN_CAMPAIGN, campaign_status=status)
+            with self.subTest(status=status):
+                self.assertFalse(pings(both, over))
+
+    def test_a_campaign_schedule_shows_what_the_alliance_may_see(self):
+        self.assertTrue(lists(WAR, IN_CAMPAIGN, NOW))
+        self.assertTrue(lists(WAR, ALLIED_NO_AUDIENCE, NOW))
+        self.assertFalse(lists(WAR, CAPITALS_IN_WAR, NOW))
+        for status in ("draft", "completed", "archived"):
+            over = replace(IN_CAMPAIGN, campaign_status=status)
+            with self.subTest(status=status):
+                self.assertFalse(lists(WAR, over, NOW))
 
 
 class MalformedRuleTest(SimpleTestCase):

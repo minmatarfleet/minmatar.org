@@ -57,6 +57,8 @@ class ForwardingRuleTest(TestCase):
         second = self._register(registered_by=user)
         self.assertEqual(first.pk, second.pk)
         self.assertEqual(second.registered_by, user)
+        # Registered again by a job: who set it up stays.
+        self.assertEqual(self._register().registered_by, user)
 
     def test_rules_with_different_filters_share_a_channel(self):
         self._register()
@@ -97,4 +99,24 @@ class ForwardingRuleTest(TestCase):
         rule.save(update_fields=["audience"])
         rule.refresh_from_db()
         self.assertEqual(rule.audience, self.capitals)
+        self.assertEqual(rule.rule_key, rule.key())
+
+    def test_saving_progress_from_a_stale_copy_leaves_the_key(self):
+        stale = self._register()
+        rule = DiscordChannelForwardingRule.objects.get(pk=stale.pk)
+        rule.audience = self.capitals
+        rule.save()
+        stale.last_error = "missing access"
+        stale.save(update_fields=["last_error"])
+        rule.refresh_from_db()
+        self.assertEqual(rule.last_error, "missing access")
+        self.assertEqual(rule.rule_key, rule.key())
+
+    def test_a_partial_save_stores_every_changed_key_field(self):
+        rule = self._register()
+        rule.audience = self.capitals
+        rule.campaign = self.campaign
+        rule.save(update_fields=["audience_id"])
+        rule.refresh_from_db()
+        self.assertEqual(rule.campaign, self.campaign)
         self.assertEqual(rule.rule_key, rule.key())

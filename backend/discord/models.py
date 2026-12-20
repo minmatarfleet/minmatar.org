@@ -589,17 +589,25 @@ class DiscordChannelForwardingRule(models.Model):
 
     def save(self, *args, **kwargs):
         self.clean()
-        self.rule_key = self.key()
-        if kwargs.get("update_fields") is not None:
-            kwargs["update_fields"] = {*kwargs["update_fields"], "rule_key"}
+        fields = kwargs.get("update_fields")
+        key_names = {name.removesuffix("_id") for name in self.KEY_FIELDS}
+        if fields is None:
+            self.rule_key = self.key()
+        elif key_names & {name.removesuffix("_id") for name in fields}:
+            # The key and what it is made of are stored together. Any other
+            # partial save leaves it alone: this copy may be out of date.
+            self.rule_key = self.key()
+            kwargs["update_fields"] = {*fields, *self.KEY_FIELDS, "rule_key"}
         super().save(*args, **kwargs)
 
     @classmethod
     def register(cls, *, registered_by=None, **fields):
-        """Create the rule, or update the one that already exists."""
+        """Create the rule, or update the one that already exists. Without
+        ``registered_by`` it keeps whoever set it up."""
         fields = {"own_fleets_only": False, **fields}
+        if registered_by is not None:
+            fields["registered_by"] = registered_by
         rule, _ = cls.objects.update_or_create(
-            rule_key=cls(**fields).key(),
-            defaults={**fields, "registered_by": registered_by},
+            rule_key=cls(**fields).key(), defaults=fields
         )
         return rule

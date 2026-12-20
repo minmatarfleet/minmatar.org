@@ -107,6 +107,8 @@ def lists(rule: Rule, fleet: FleetFacts, now: datetime) -> bool:
         return _alliance_clearance(rule) or _follows(rule, fleet)
     if not _alliance_clearance(rule):
         return False
+    if _hidden_from_alliance(rule, fleet):
+        return False
     if fleet.audience_id is not None:
         # A corporation's server must not show a narrower group's fleet.
         if (
@@ -134,14 +136,20 @@ def pings(rule: Rule, fleet: FleetFacts) -> bool:
 def _alliance_pings(rule: Rule, fleet: FleetFacts) -> bool:
     """Only for the audience or campaign the rule names: a fleet must not
     ping a channel nobody chose for it."""
-    if rule.audience_id is not None:
-        return True
-    if rule.campaign_id is None:
+    if rule.audience_id is None and rule.campaign_id is None:
         return False
-    # The whole alliance reads the channel, so a narrower audience's fleet
-    # stays out of it.
-    return fleet.campaign_status in RUNNING and (
-        fleet.audience_open_to_alliance or fleet.listed_without_audience
+    return not _hidden_from_alliance(rule, fleet)
+
+
+def _hidden_from_alliance(rule: Rule, fleet: FleetFacts) -> bool:
+    """The whole alliance may read a channel chosen for a campaign, so a
+    narrower audience's fleet stays out unless the rule names it."""
+    return (
+        rule.owner == Owner.ALLIANCE
+        and rule.campaign_id is not None
+        and rule.audience_id is None
+        and not fleet.audience_open_to_alliance
+        and not fleet.listed_without_audience
     )
 
 
@@ -156,6 +164,14 @@ def _may_post(rule: Rule, fleet: FleetFacts) -> bool:
     if fleet.host_group_id is not None and not fleet.open_to_alliance:
         return False
     if rule.campaign_id not in (None, fleet.campaign_id):
+        return False
+    # A campaign that isn't running is no campaign to a rule filtered to it.
+    # Its own rules decide for themselves (_in_campaign).
+    if (
+        rule.campaign_id is not None
+        and rule.owner not in CAMPAIGN_OWNERS
+        and fleet.campaign_status not in RUNNING
+    ):
         return False
     if rule.audience_id not in (None, fleet.audience_id):
         return False
@@ -224,6 +240,12 @@ def rule_problem(
             "Only an alliance or corporation fleet rule can name a tribe "
             "group."
         )
+    if (
+        owner == Owner.ALLIANCE
+        and event == Event.FLEET_PING
+        and tribe_group_id is not None
+    ):
+        return "A tribe group's fleets ping the group's own channel."
     if owner == Owner.ALLIANCE and campaign_id is None:
         if event == Event.FLEET_PING and audience_id is None:
             return "An alliance ping rule needs an audience or a campaign."
