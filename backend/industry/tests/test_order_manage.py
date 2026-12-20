@@ -26,7 +26,8 @@ from industry.models import (
 )
 from industry.test_utils import create_industry_order
 from notifications.models import NotificationDelivery
-from tribes.models import Tribe, TribeGroup
+from structures.models import LocationAudienceGroup
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 API = "/api/industry"
 
@@ -236,6 +237,30 @@ class DeliveryLocationTests(ManageTestCase):
         self.assertEqual(r.status_code, 404, r.content)
         hidden.refresh_from_db()
         self.assertFalse(hidden.industry_delivery)
+
+    def test_a_group_only_location_counts_each_order_once(self):
+        # The manager sees the location through two audience rows; the
+        # order count must not multiply by them.
+        tribe = Tribe.objects.get(slug="industry")
+        EveLocation.objects.filter(pk=self.location.pk).update(
+            audience=EveLocation.AUDIENCE_GROUPS
+        )
+        for code in ("industry.a", "industry.b"):
+            group = TribeGroup.objects.create(
+                tribe=tribe, name=code, code=code
+            )
+            TribeGroupMembership.objects.create(
+                user=self.manager,
+                tribe_group=group,
+                status=TribeGroupMembership.STATUS_ACTIVE,
+            )
+            LocationAudienceGroup.objects.create(
+                location=self.location, tribe_group=group
+            )
+        self.make_order()
+        r = self.call("get", "/manage/delivery-locations")
+        rows = {row["location_id"]: row for row in r.json()}
+        self.assertEqual(rows[self.location.pk]["order_count"], 1)
 
     def test_add_edit_deactivate_are_audited(self):
         spare = EveLocation.objects.create(

@@ -47,7 +47,9 @@ def manageable_locations(user):
     """
     return (
         locations_visible_to(user)
-        .annotate(order_count=Count("industry_orders"))
+        # distinct: the audience filter joins one row per matching audience
+        # group, which would otherwise multiply the count.
+        .annotate(order_count=Count("industry_orders", distinct=True))
         .filter(
             Q(industry_delivery=True)
             | Q(staging_active=True)
