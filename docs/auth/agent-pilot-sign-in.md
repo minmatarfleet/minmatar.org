@@ -18,7 +18,10 @@ Members see these steps, with the address to copy, in **Account › AI assistant
 and the tools each role gets. Its tool list (`src/data/mcp/tools.ts`) is tested against
 `frontend/app/testing/contracts/agent_pilot_tools.json`, every tool's name, gate and admin flag, which
 `agent_access.tests.test_pilot_tools_contract` writes from `pilot.ALL_TOOLS`. After adding, renaming or regating a tool,
-rerun that test with `UPDATE_CONTRACTS=1` and update the page.
+rerun that test with `UPDATE_CONTRACTS=1` and update the page. `scripts/check_pull_request.py` fails a pull request that
+changes a file in `backend/agent_access/` (code, endpoints or the consent template; not tests, migrations or management
+commands) or the tool contract without changing `src/data/mcp/` or `src/pages/mcp/`, unless its description says why
+`/mcp/` is still right.
 
 1. Add the URL `https://api.minmatar.org/api/agent/mcp` as a custom connector (Claude), a custom MCP app in developer
    mode (ChatGPT), or an `httpUrl` server in `settings.json` followed by `/mcp auth` (Gemini CLI).

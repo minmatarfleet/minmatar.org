@@ -12015,7 +12015,7 @@ export const ui = {
         'mcp.connect.check': 'Ask “who am I on Minmatar Fleet?” to check.',
         'mcp.roles.title': 'What it does for you',
         'mcp.roles.note': 'Hold more than one role? You get all of them. Members on leave and alumni can’t connect.',
-        'mcp.persona.member': 'Member',
+        'mcp.persona.member': 'Members',
         'mcp.persona.member.lead': 'Every Alliance and Associate member.',
         'mcp.persona.director': 'Directors',
         'mcp.persona.director.lead': 'For the FL33T and BUILD corporations you lead, and only those.',
