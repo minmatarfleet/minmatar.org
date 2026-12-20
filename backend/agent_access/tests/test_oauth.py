@@ -289,7 +289,8 @@ class AuthorizeTest(PilotTestCase):
         self.age_session_login(6)
         params = self.authorize_params(self.client_id, scope="pilot admin")
         response = self.client.post(
-            "/api/agent/oauth/authorize", {**params, "decision": "allow"}
+            "/api/agent/oauth/authorize",
+            {**params, "decision": "allow", "admin": "1"},
         )
         self.assertEqual(response.status_code, 302)
         login = urlsplit(response["Location"])
@@ -316,6 +317,22 @@ class AuthorizeTest(PilotTestCase):
                 code = parse_qs(urlsplit(allowed["Location"]).query)["code"][0]
                 stored = AgentAuthCode.objects.get(code_hash=hash_key(code))
                 self.assertEqual(stored.scope, scope)
+
+    def test_admin_in_the_link_is_not_ticked_and_unticking_drops_it(self):
+        """The box starts unticked whatever the link asks for, and a hidden
+        scope from the link never grants admin when the box is left out."""
+        self.client.force_login(self.superuser())
+        page = self.authorize(scope="pilot admin")
+        self.assertContains(page, 'name="admin"')
+        self.assertNotContains(page, "checked")
+        self.assertNotContains(page, 'value="pilot admin"')
+        params = self.authorize_params(self.client_id, scope="pilot admin")
+        allowed = self.client.post(
+            "/api/agent/oauth/authorize", {**params, "decision": "allow"}
+        )
+        code = parse_qs(urlsplit(allowed["Location"]).query)["code"][0]
+        stored = AgentAuthCode.objects.get(code_hash=hash_key(code))
+        self.assertEqual(stored.scope, "pilot")
 
     def test_fresh_session_gets_the_admin_consent_page(self):
         self.client.force_login(self.superuser())

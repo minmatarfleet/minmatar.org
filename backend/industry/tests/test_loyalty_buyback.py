@@ -34,6 +34,7 @@ from industry.helpers.lp_buyback_discord import (
     notify_order_status_changed,
     order_starter_message,
     order_thread_title,
+    starter_mentions,
 )
 from industry.helpers.lp_buyback_discord_buttons import (
     isk_sent_custom_id,
@@ -1505,9 +1506,17 @@ class LoyaltyBuybackDiscordTestCase(AppTestCase):
         self.order.tier = IndustryLoyaltyPointMarketOrder.Tier.EXPRESS
         first_line = order_starter_message(self.order).split("\n")[0]
         self.assertEqual(first_line, f"test <@&{ROLE_ID}>")
+        # Only the team's role may ping, never one typed in the order notes.
+        self.assertEqual(
+            {"parse": ["users"], "roles": [str(ROLE_ID)]},
+            starter_mentions(self.order),
+        )
 
         self.order.tier = IndustryLoyaltyPointMarketOrder.Tier.STANDARD
         self.assertNotIn(f"<@&{ROLE_ID}>", order_starter_message(self.order))
+        self.assertEqual(
+            {"parse": ["users"], "roles": []}, starter_mentions(self.order)
+        )
 
         manage.is_active = False
         manage.save()

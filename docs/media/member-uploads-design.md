@@ -158,6 +158,7 @@ send it.
 
 - **Submissions per submitter:** 5 in a rolling 24 hours, videos and screenshot sets together. The count takes a `select_for_update` lock on the
   submitter's quota row, so two uploads at once can't both get through.
+- **The file stays the one that was checked:** the check records the object's ETag (`Submission.checked_etag`, read before and after the frames are taken) and every YouTube, Reels and TikTok publish refuses a file whose ETag changed. The upload link lasts 30 minutes. ffprobe and ffmpeg read the file as MP4/MOV only, over http(s) only (`probe.INPUT_OPTIONS`). An agent's media link is fetched on the address that was checked (`app.safe_fetch`).
 - **Upload size:** the presigned PUT signs the declared `Content-Length`. B2 has no POST policy, so this is what holds
   the size limit.
 - **How the check runs:** ffprobe reads the file through a short-lived signed URL, so nothing is downloaded. It runs

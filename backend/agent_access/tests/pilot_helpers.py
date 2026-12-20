@@ -196,7 +196,12 @@ class PilotTestCase(TestCase):
         assert page.status_code == 200, page
         response = self.client.post(
             "/api/agent/oauth/authorize",
-            {**params, "decision": "allow"},
+            {
+                **params,
+                "decision": "allow",
+                # The consent page's box is the only way to ask for admin.
+                **({"admin": "1"} if "admin" in scope.split() else {}),
+            },
             HTTP_X_FORWARDED_FOR=IP,
         )
         assert response.status_code == 302, response

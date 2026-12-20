@@ -108913,7 +108913,7 @@
         ]
       },
       "post": {
-        "description": "Creates a record of a user subscription.",
+        "description": "Creates a record of a user subscription. The subscription is a browser push subscription: an https endpoint on the browser vendor's push service, with its keys.",
         "operationId": "subscriptions_router_create_user_subscription",
         "parameters": [],
         "requestBody": {
@@ -108936,6 +108936,16 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -108971,7 +108981,7 @@
     },
     "/api/subscriptions/{sub_id}": {
       "delete": {
-        "description": "Deletes a user subscription record.",
+        "description": "Deletes one of the authenticated user's subscription records.",
         "operationId": "subscriptions_router_delete_user_subscription",
         "parameters": [
           {
@@ -108981,22 +108991,6 @@
             "schema": {
               "title": "Sub Id",
               "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "code",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Code"
             }
           }
         ],

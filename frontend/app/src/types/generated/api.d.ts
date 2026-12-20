@@ -10989,7 +10989,7 @@ export interface paths {
         put?: never;
         /**
          * Create User Subscription
-         * @description Creates a record of a user subscription.
+         * @description Creates a record of a user subscription. The subscription is a browser push subscription: an https endpoint on the browser vendor's push service, with its keys.
          */
         post: operations["subscriptions_router_create_user_subscription"];
         delete?: never;
@@ -11010,7 +11010,7 @@ export interface paths {
         post?: never;
         /**
          * Delete User Subscription
-         * @description Deletes a user subscription record.
+         * @description Deletes one of the authenticated user's subscription records.
          */
         delete: operations["subscriptions_router_delete_user_subscription"];
         options?: never;
@@ -68450,6 +68450,15 @@ export interface operations {
                     "application/json": components["schemas"]["Subscription"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -68472,9 +68481,7 @@ export interface operations {
     };
     subscriptions_router_delete_user_subscription: {
         parameters: {
-            query?: {
-                code?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 sub_id: number;

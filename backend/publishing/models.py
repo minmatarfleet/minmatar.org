@@ -201,6 +201,12 @@ class Submission(models.Model):
     object_key = models.CharField(max_length=200, blank=True)
     content_type = models.CharField(max_length=64, blank=True)
     size_bytes = models.BigIntegerField(default=0)
+    checked_etag = models.CharField(
+        max_length=128,
+        blank=True,
+        help_text="The file's ETag when it passed the check: publishing "
+        "refuses a file that changed since.",
+    )
     source_urls = models.JSONField(
         default=list,
         blank=True,

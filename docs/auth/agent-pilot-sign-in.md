@@ -74,7 +74,8 @@ fails the build.
 
 - **Clients are told to ask for `pilot` only.** The 401 challenge names `scope="pilot"`, and both metadata
   documents list only `pilot`: MCP clients ask for the challenge's scope, or else every scope the metadata lists. A
-  superuser chooses admin with the consent page's box. A request for `admin` from anyone who may not have it is
+  superuser chooses admin with the consent page's box, which always starts unticked: admin comes only from that box
+  on the Allow POST, never from a scope in the link. A request for `admin` from anyone who may not have it is
   signed in with pilot tools, not refused.
 - **Exact redirects.** Clients can only register Claude's callbacks (`https://claude.ai/api/mcp/auth_callback`,
   `https://claude.com/api/mcp/auth_callback`) or plain-http loopback (Claude Code). The authorize request must name

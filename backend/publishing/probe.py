@@ -42,6 +42,16 @@ def ffmpeg_version() -> str:
     return out.splitlines()[0] if out else ""
 
 
+# Uploads are MP4 or MOV: read them as that and nothing else (a playlist or
+# manifest in an "mp4" is not opened), over the network protocols only.
+INPUT_OPTIONS = [
+    "-protocol_whitelist",
+    "https,http,tcp,tls,crypto",
+    "-f",
+    "mov",
+]
+
+
 def probe(url: str) -> dict:
     try:
         out = subprocess.run(
@@ -49,6 +59,7 @@ def probe(url: str) -> dict:
                 "ffprobe",
                 "-v",
                 "error",
+                *INPUT_OPTIONS,
                 "-print_format",
                 "json",
                 "-show_format",
@@ -80,6 +91,7 @@ def frame_at(url: str, seconds: float, width: int = FRAME_WIDTH) -> bytes:
                 "error",
                 "-ss",
                 f"{max(seconds, 0):.2f}",
+                *INPUT_OPTIONS,
                 "-i",
                 url,
                 "-frames:v",

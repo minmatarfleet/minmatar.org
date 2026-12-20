@@ -3,7 +3,6 @@ import { prod_error_messages } from '@helpers/env'
 import { is_auth_init_redirect, is_noindex_path } from '@helpers/seo'
 import type { Character } from '@dtypes/api.minmatar.org'
 import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
-import { remove_subscription } from '@helpers/api.minmatar.org/notifications'
 import { login_url, status_page_rewrite } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { client_ip } from '@helpers/forwarded_for'
@@ -62,16 +61,10 @@ const handle_request = async ({ locals, cookies, request, rewrite }, next) => {
         }
     }
 
-    if (!cookies.has('auth_token')) {
-        const subscription_id = cookies.has('subscription_id') ? parseInt(cookies.get('subscription_id').value) : null
-        
-        try {
-            (subscription_id ?? 0) > 0 ? await remove_subscription(auth_token, subscription_id as number) : null
-            cookies.delete('subscription_id', { path: '/' })
-        } catch (error) {
-            console.log(error.message)
-        }
-    }
+    // Signed out: the subscription record is removed at sign-out, while the
+    // token still proves whose it is.
+    if (!cookies.has('auth_token'))
+        cookies.delete('subscription_id', { path: '/' })
 
     const response = await next()
 

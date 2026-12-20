@@ -23,10 +23,6 @@ logger = logging.getLogger(__name__)
 LP_SENT_TEMPLATE = LP_BUYBACK_LP_SENT_TEMPLATE
 ISK_SENT_TEMPLATE = LP_BUYBACK_ISK_SENT_TEMPLATE
 
-# Match help tickets: settle interaction traffic before archiving so Discord
-# does not unarchive the thread when a followup/edit lands after close.
-THREAD_ARCHIVE_DELAY_SECONDS = 5
-
 
 async def _clear_message_buttons(interaction: discord.Interaction) -> None:
     if interaction.message is None:
@@ -49,15 +45,11 @@ async def _handle_ack(
 ) -> None:
     await interaction.response.defer(ephemeral=True)
 
-    # ISK sent: clear buttons + settle interaction traffic, then the API posts
-    # a public "ISK sent" notice, waits, and archives (same delay as help
-    # tickets). Do not edit/followup the thread after the API returns.
-    closes_thread = action == "isk_sent"
-    if closes_thread:
-        await _clear_message_buttons(interaction)
-        await interaction.followup.send(f"{success_label}.", ephemeral=True)
-        await asyncio.sleep(THREAD_ARCHIVE_DELAY_SECONDS)
-
+    # The buttons stay until the API has accepted the click: it refuses
+    # anyone who isn't a party to the order, and their click must not take
+    # the buttons away from the people who are. ISK sent archives the thread
+    # a few seconds after the API answers (a delayed task), so the buttons
+    # are cleared and the followup sent straight away.
     try:
         result = await asyncio.to_thread(
             discord_ack_order,
@@ -78,9 +70,6 @@ async def _handle_ack(
             "Couldn't record that acknowledgment. Try again in a bit.",
             ephemeral=True,
         )
-        return
-
-    if closes_thread:
         return
 
     await _clear_message_buttons(interaction)

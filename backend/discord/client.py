@@ -25,10 +25,26 @@ def _quote_all(value) -> str:
 GUILD_ID = settings.DISCORD_GUILD_ID
 BASE_URL = "https://discord.com/api/v9"
 
-# Plain text a message is built from can hold text a pilot wrote (an
-# application, a post title). It may ping the people and roles it names,
-# never @everyone or @here: those need an explicit allowed_mentions payload.
-TEXT_ALLOWED_MENTIONS = {"parse": ["users", "roles"]}
+# One rule for text a message is built from, which can hold text a pilot
+# wrote (an application, a post title, an order note): it may ping the people
+# it names, never @everyone, @here or a role. A message that pings a role on
+# purpose says which one with `mention_only_roles`, or sets its own
+# allowed_mentions. This is also what a payload without allowed_mentions gets.
+TEXT_ALLOWED_MENTIONS = {"parse": ["users"]}
+
+
+def mention_only_roles(*role_ids) -> dict:
+    """allowed_mentions: users, plus exactly these roles (nothing parsed)."""
+    roles = sorted({str(role_id) for role_id in role_ids if role_id})
+    return {"parse": ["users"], "roles": roles}
+
+
+def with_default_mentions(payload: dict) -> dict:
+    """The payload, with the safe default when it sets no allowed_mentions."""
+    if "allowed_mentions" in payload:
+        return payload
+    return {**payload, "allowed_mentions": TEXT_ALLOWED_MENTIONS}
+
 
 # Default giveup_log_level is ERROR and creates Sentry issues (CELERY-JT).
 _DISCORD_RATE_LIMIT_RETRY = {
@@ -448,7 +464,7 @@ class DiscordClient(DiscordBaseClient):
             }
         return self.post(
             f"{BASE_URL}/channels/{channel_id}/messages",
-            json=payload,
+            json=with_default_mentions(payload),
         )
 
     def create_dm_channel(self, discord_user_id: str) -> dict:
@@ -482,7 +498,7 @@ class DiscordClient(DiscordBaseClient):
             }
         return self.patch(
             f"{BASE_URL}/channels/{channel_id}/messages/{message_id}",
-            json=payload,
+            json=with_default_mentions(payload),
         )
 
     def delete_message(self, channel_id, message_id):

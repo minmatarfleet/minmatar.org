@@ -210,7 +210,13 @@ class TribeEventTests(TestCase):
         self.assertEqual(event.discord_event_id, 1300000000000000001)
         queue.assert_called_once()
         self.assertEqual(queue.call_args[0][0], GROUP_CHANNEL_ID)
-        message = queue.call_args[1]["message"]
+        payload = queue.call_args[1]["payload"]
+        message = payload["content"]
+        # Only the group's role pings; a title can't name another.
+        self.assertEqual(
+            {"parse": ["users"], "roles": [str(ROLE_ID)]},
+            payload["allowed_mentions"],
+        )
         self.assertTrue(
             message.startswith(f"<@&{ROLE_ID}> **Dread practice**")
         )

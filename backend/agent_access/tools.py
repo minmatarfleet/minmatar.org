@@ -319,11 +319,18 @@ def _visible_threads(ctx: Context, guild_id: str, threads: list) -> list:
             "channel_id", flat=True
         )
     )
-    return [
-        _channel(t, ctx)
-        for t in threads
-        if t.get("id") not in blocks and t.get("parent_id") not in blocks
-    ]
+    if not blocks:
+        return [_channel(t, ctx) for t in threads]
+    visible = []
+    for t in threads:
+        parent_id = t.get("parent_id")
+        if t.get("id") in blocks or parent_id in blocks:
+            continue
+        # A block on the category holds for the threads of its channels.
+        if parent_id and ctx.channel(parent_id).get("parent_id") in blocks:
+            continue
+        visible.append(_channel(t, ctx))
+    return visible
 
 
 # --- read tools --------------------------------------------------------------
