@@ -2,19 +2,20 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { get_group_logo, get_item_icon, get_player_icon } from '@helpers/eve_image'
-import { format_number } from '@helpers/numbers'
+import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
+import { get_group_logo } from '@helpers/eve_image'
+import { battle_pilot_row } from '@helpers/fleet_fights'
 import { side_letter } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import FleetBattlePilotRow from '@components/blocks/FleetBattlePilotRow.astro'
 import Grid from '@components/compositions/Grid.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 
 /**
- * Each picked team's pilots, as br.evetools' Involved and Damage views:
- * the ship they flew (red when they lost it, linking to the killmail),
- * their name, the damage they dealt and their kills, and their alliance.
- * A pilot who flew more than one ship opens the others with "+N".
+ * Each picked team's pilots, as br.evetools' Involved and Damage views,
+ * in the fleet battle report's own pilot row (FleetBattlePilotRow): the
+ * hull they lost (else flew) linking to its killmail, their other hulls,
+ * damage with its share, kills, ISK lost and their logos.
  *
  * Involved lists the team's groups first. With `move_url` (the creator)
  * each group has « » to move it to the team before or after; the move
@@ -22,32 +23,27 @@ import StylessButton from '@components/blocks/StylessButton.astro'
  */
 interface Props {
     sides:              BattleReportSide[];
+    /** The report's killmails, for the ISK each pilot lost. */
+    killmails?:         BattleReport['killmails'];
     sort?:              'involved' | 'damage';
     move_url?:          string | null;
     target?:            string;
     [propName: string]: any;
 }
 
-const { sides, sort = 'involved', move_url = null, target = 'brs-report', ...attributes } = Astro.props
+const { sides, killmails = [], sort = 'involved', move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
 const by_damage = sort === 'damage'
-const kills_label = (count: number) => t('brs.kills').replace('{count}', count.toString())
+const mail_isk = new Map(killmails.map(mail => [mail.id, mail.isk]))
 const move_label = (name: string, index: number) =>
     t('brs.move_to').replace('{name}', name).replace('{letter}', side_letter(index))
 
-type Pilot = BattleReportSide['pilots'][number]
-type Ship = Pilot['ships'][number]
-
-/** The ship that stands for the pilot: the first one they lost, else the first they flew that isn't a pod. */
-function main_ship(pilot: Pilot): Ship | null {
-    const ships = pilot.ships.filter(ship => ship.name !== 'Capsule' || ship.lost)
-    return ships.find(ship => ship.lost) ?? ships[0] ?? pilot.ships[0] ?? null
-}
-
-function pilots_of(side: BattleReportSide): Pilot[] {
-    if (!by_damage) return side.pilots
-    return [...side.pilots].sort((a, b) => b.damage - a.damage || b.kills - a.kills)
+function rows_of(side: BattleReportSide) {
+    const max_damage = Math.max(0, ...side.pilots.map(pilot => pilot.damage))
+    const max_kills = Math.max(0, ...side.pilots.map(pilot => pilot.kills))
+    const pilots = by_damage ? [...side.pilots].sort((a, b) => b.damage - a.damage || b.kills - a.kills) : side.pilots
+    return pilots.map(pilot => battle_pilot_row(pilot, { team_damage: side.totals.damage, max_damage, max_kills, mail_isk, t }))
 }
 ---
 
@@ -91,68 +87,15 @@ function pilots_of(side: BattleReportSide): Pilot[] {
                     ))}
                 </ul>
             }
-            <ul class="[ brs-pilots ]">
-                {pilots_of(side).map(pilot => {
-                    const ship = main_ship(pilot)
-                    const others = pilot.ships.filter(other => other !== ship)
-                    const lost = pilot.ships.some(other => other.lost && other.name !== 'Capsule')
-                    const group_id = pilot.alliance_id ?? pilot.corporation_id
-                    const icon = (shown: Ship | null, size: number) => shown?.type_id ?
-                        <img src={get_item_icon(shown.type_id, 64)} alt={shown.name} width={size} height={size} loading="lazy" /> :
-                        <span class="[ brs-pilots__blank ]" />
-                    const linked = (shown: Ship | null, size: number) => shown?.lost && shown.killmail_id ?
-                        <a href={`https://zkillboard.com/kill/${shown.killmail_id}/`} target="_blank" rel="noopener">{icon(shown, size)}</a> :
-                        icon(shown, size)
-                    return (
-                        <li x-data={others.length ? '{ open: false }' : undefined}>
-                            <div class:list={['[ brs-pilots__row ]', { 'brs-pilots__row--lost': lost }]}>
-                                {linked(ship, 32)}
-                                <span class="[ brs-pilots__who ]">
-                                    <a class="[ brs-pilots__name ]" href={`https://zkillboard.com/character/${pilot.character_id}/`} target="_blank" rel="noopener">{pilot.name}</a>
-                                    <span class="[ brs-pilots__ship ]">
-                                        <span>{ship?.name ?? ''}</span>
-                                        {ship?.lost && <span class="[ brs-pilots__lost ]">{t('brs.lost_tag')}</span>}
-                                        {others.length > 0 &&
-                                            <StylessButton type="button" class="[ brs-pilots__more ]" x-on:click="open = !open" x-bind:aria-expanded="open.toString()" aria-label={t('brs.other_ships').replace('{count}', others.length.toString())}>
-                                                +{others.length}
-                                            </StylessButton>
-                                        }
-                                    </span>
-                                </span>
-                                <span class="[ brs-pilots__damage ]">
-                                    <span>{format_number(pilot.damage)}</span>
-                                    <span>{kills_label(pilot.kills)}</span>
-                                </span>
-                                {group_id ?
-                                    <img class="[ brs-pilots__group ]" src={get_group_logo(group_id, 32, pilot.alliance_id ? 'alliance' : 'corporation')} alt="" title={pilot.alliance_name || pilot.corporation_name} width="24" height="24" loading="lazy" /> :
-                                    <span />
-                                }
-                            </div>
-                            {others.length > 0 &&
-                                <ul class="[ brs-pilots__others ]" x-show="open" x-cloak>
-                                    {others.map(other => (
-                                        <li class:list={['[ brs-pilots__other ]', { 'brs-pilots__row--lost': other.lost && other.name !== 'Capsule' }]}>
-                                            {linked(other, 24)}
-                                            <span class="[ brs-pilots__ship ]">
-                                                <span>{other.name}</span>
-                                                {other.lost && <span class="[ brs-pilots__lost ]">{t('brs.lost_tag')}</span>}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            }
-                        </li>
-                    )
-                })}
-            </ul>
+            <div class="[ brs-pilots ]">
+                {rows_of(side).map(row => <FleetBattlePilotRow row={row} />)}
+            </div>
         </BrsSideColumn>
     ))}
 </Grid>
 
 <style lang="scss">
-    .brs-groups,
-    .brs-pilots,
-    .brs-pilots__others {
+    .brs-groups {
         list-style: none;
         margin: 0;
         padding: 0;
@@ -183,6 +126,13 @@ function pilots_of(side: BattleReportSide): Pilot[] {
         font-variant-numeric: tabular-nums;
     }
 
+    // The row folds to two lines in a narrow column (its @container query).
+    .brs-pilots {
+        container-type: inline-size;
+        display: flex;
+        flex-direction: column;
+    }
+
     .brs-groups__move {
         padding: 0 var(--space-3xs);
         color: var(--faded);
@@ -200,109 +150,4 @@ function pilots_of(side: BattleReportSide): Pilot[] {
         }
     }
 
-    .brs-pilots__row {
-        display: grid;
-        grid-template-columns: var(--space-l) minmax(0, 1fr) auto var(--space-m);
-        align-items: center;
-        gap: var(--space-xs);
-        padding: var(--space-2xs) var(--space-2xs);
-        border-block-end: 1px solid var(--border-color);
-
-        > img,
-        > a img {
-            width: var(--space-l);
-            height: var(--space-l);
-            display: block;
-        }
-    }
-
-    .brs-pilots__row--lost {
-        background-color: color-mix(in srgb, var(--fleet-red) var(--tint-subtle), transparent);
-        box-shadow: inset var(--space-3xs) 0 0 var(--fleet-red);
-    }
-
-    .brs-pilots__blank {
-        width: var(--space-l);
-        height: var(--space-l);
-    }
-
-    .brs-pilots__who {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-    }
-
-    .brs-pilots__name {
-        color: var(--highlight);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .brs-pilots__ship {
-        display: flex;
-        gap: var(--space-2xs);
-        min-width: 0;
-        font-size: var(--step--1);
-        color: var(--faded);
-
-        > span:first-child {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-    }
-
-    .brs-pilots__lost {
-        color: var(--fleet-red-300);
-        white-space: nowrap;
-    }
-
-    .brs-pilots__more {
-        color: var(--faded);
-        font: inherit;
-
-        @media (hover: hover) {
-            &:hover {
-                color: var(--highlight);
-            }
-        }
-    }
-
-    .brs-pilots__damage {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-
-        span:first-child {
-            color: var(--highlight);
-        }
-
-        span:last-child {
-            font-size: var(--step--1);
-            color: var(--faded);
-        }
-    }
-
-    .brs-pilots__group {
-        width: var(--space-m);
-        height: var(--space-m);
-    }
-
-    .brs-pilots__other {
-        display: grid;
-        grid-template-columns: var(--space-m) minmax(0, 1fr);
-        align-items: center;
-        gap: var(--space-xs);
-        padding: var(--space-3xs) var(--space-2xs) var(--space-3xs) calc(var(--space-l) + var(--space-xs) + var(--space-2xs));
-        border-block-end: 1px solid var(--border-color);
-
-        img {
-            width: var(--space-m);
-            height: var(--space-m);
-            display: block;
-        }
-    }
 </style>

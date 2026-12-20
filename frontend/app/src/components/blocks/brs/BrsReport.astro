@@ -1,12 +1,13 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { BattleReport } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_clock } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
-import { battle_date, report_title, side_color, side_letter } from '@helpers/brs'
+import { report_title, side_color, side_letter } from '@helpers/brs'
+import { eve_day_short } from '@helpers/date'
 
 import Button from '@components/blocks/Button.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
@@ -65,9 +66,9 @@ try {
 const group_of = (type_id: number | null | undefined) => (type_id && ship_groups.get(type_id)) || t('fleets.report.other_ships')
 
 const duration = report.minutes >= 60 ?
-    t('brs.duration_hours').replace('{hours}', Math.floor(report.minutes / 60).toString()).replace('{minutes}', String(report.minutes % 60).padStart(2, '0')) :
-    t('brs.duration_minutes').replace('{minutes}', report.minutes.toString())
-const date = report.start ? battle_date(report.start) : null
+    t('fleets.report.hours').replace('{hours}', Math.floor(report.minutes / 60).toString()).replace('{minutes}', (report.minutes % 60).toString()) :
+    t('fleets.report.minutes').replace('{minutes}', report.minutes.toString())
+const date = report.start ? eve_day_short(lang, report.start, { year: true }) : null
 const system_names = report.systems.map(system => system.name).join(', ')
 const facts = has_mails ? [
     { label: report.systems.length === 1 ? t('brs.fact.system') : t('brs.fact.systems'), value: system_names },
@@ -167,7 +168,7 @@ const tabs = [
                             </ChipGroup>
                         }
                         <SectionTabPanel id="involved" id_prefix="brs" is_default={true}>
-                            <BrsPilots sides={report.sides} move_url={may_move ? PARTIAL_URL : null} target={ROOT_ID} />
+                            <BrsPilots sides={report.sides} killmails={report.killmails} move_url={may_move ? PARTIAL_URL : null} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="summary" id_prefix="brs">
                             <BrsShips sides={report.sides} group_of={group_of} />
@@ -176,7 +177,7 @@ const tabs = [
                             <BrsTimeline report={report} />
                         </SectionTabPanel>
                         <SectionTabPanel id="damage" id_prefix="brs">
-                            <BrsPilots sides={report.sides} sort="damage" />
+                            <BrsPilots sides={report.sides} killmails={report.killmails} sort="damage" />
                         </SectionTabPanel>
                         <SectionTabPanel id="composition" id_prefix="brs">
                             <BrsComposition sides={report.sides} />

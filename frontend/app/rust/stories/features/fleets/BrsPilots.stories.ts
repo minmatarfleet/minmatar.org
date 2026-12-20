@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'A battle report\'s teams side by side (`/brs/<slug>`, Involved and Damage), as br.evetools draws them: "Team A" and its name, ISK lost, efficiency, ships lost and damage dealt, the team\'s groups, then each pilot with the ship they flew (red when lost, linking to the killmail), their damage and kills. "+N" opens a pilot\'s other ships. With `move_url` (the creator) each group has « » to move it to the next team, saved at once.',
+                component: 'A battle report\'s teams side by side (`/brs/<slug>`, Involved and Damage), as br.evetools draws them: "Team A" and its name, ISK lost, efficiency, ships lost and damage dealt, the team\'s groups, then each pilot in the fleet report\'s own row (FleetBattlePilotRow). With `move_url` (the creator) each group has « » to move it to the next team, saved at once.',
             },
         },
     },
@@ -28,7 +28,7 @@ export const Involved = {
         await expect(canvas.getByText('Team A')).toBeVisible()
         await expect(canvas.getByText('Team B')).toBeVisible()
         await expect(canvas.getByText('65%')).toBeVisible()
-        await expect(canvasElement.querySelectorAll('.brs-pilots__row--lost').length).toBe(2)
+        await expect(canvasElement.querySelectorAll('.br-pilot--lost').length).toBe(2)
         await expect(canvasElement.querySelector('a[href="https://zkillboard.com/kill/131000003/"]')).not.toBeNull()
         await expect(canvasElement.querySelector('.brs-groups__move')).toBeNull()
     },
@@ -37,7 +37,7 @@ export const Involved = {
 export const Damage = {
     args: { sides: brs_two_sides, sort: 'damage' },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const names = [...canvasElement.querySelectorAll('.brs-pilots__name')].map(name => name.textContent)
+        const names = [...canvasElement.querySelectorAll('.br-pilot__name')].map(name => name.textContent)
         await expect(names.slice(0, 2)).toEqual(['Ivy dog', 'Grus Sun-Stealer'])
         await expect(canvasElement.querySelector('.brs-groups')).toBeNull()
     },

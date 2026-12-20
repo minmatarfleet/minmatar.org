@@ -3,7 +3,8 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { format_isk, format_number } from '@helpers/numbers'
+import { format_isk } from '@helpers/numbers'
+import { format_damage } from '@helpers/fleet_fights'
 import { side_color, side_letter } from '@helpers/brs'
 
 /**
@@ -22,10 +23,10 @@ delete attributes.class
 
 const letter = side_letter(side.index)
 const stats = [
-    { label: t('brs.stat.isk_lost'), value: format_isk(side.totals.isk_lost) },
-    { label: t('brs.stat.efficiency'), value: side.totals.efficiency === null ? '–' : `${side.totals.efficiency}%` },
-    { label: t('brs.stat.ships_lost'), value: side.totals.ships_lost.toString() },
-    { label: t('brs.stat.damage'), value: format_number(side.totals.damage) },
+    { label: t('fleets.report.isk_lost'), value: format_isk(side.totals.isk_lost) },
+    { label: t('fleets.report.efficiency'), value: side.totals.efficiency === null ? '–' : `${side.totals.efficiency}%` },
+    { label: t('fleets.report.ships_lost'), value: side.totals.ships_lost.toString() },
+    { label: t('fleets.report.damage_dealt'), value: format_damage(side.totals.damage) },
 ]
 ---
 

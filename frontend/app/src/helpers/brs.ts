@@ -104,14 +104,6 @@ export function team_composition(side: BattleReportSide): BrsCompositionGroup[] 
         })
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** "19 Sep 2026", in EVE time. */
-export function battle_date(moment: string): string {
-    const date = new Date(moment)
-    return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`
-}
-
 /**
  * Where the fight was, for "Battle in {place}": its one system, else the
  * region all its systems are in, else `multiple`. While it builds it reads

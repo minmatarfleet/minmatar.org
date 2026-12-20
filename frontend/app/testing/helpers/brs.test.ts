@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { battle_date, battle_place, hull_classes, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
+import { battle_place, hull_classes, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
 
 const totals = { pilots: 2, damage: 0, ships_lost: 1, pods_lost: 0, isk_lost: 10, isk_destroyed: 0, efficiency: null }
 
@@ -75,7 +75,6 @@ describe('brs helpers', () => {
         expect(report_title({ title: '', systems: [dal, lantorn], region: 'Placid' }, 'Battle in {systems}', 'BR', 'Multiple Locations')).toBe('Battle in Placid')
         expect(report_title({ title: '', systems: [dal, lantorn], region: '' }, 'Battle in {systems}', 'BR', 'Multiple Locations')).toBe('Battle in Multiple Locations')
         expect(battle_place({ systems: [dal, lantorn], region: '' }, 'Multiple Locations')).toBe('Multiple Locations')
-        expect(battle_date('2026-09-19T23:59:00Z')).toBe('19 Sep 2026')
     })
 
     it('reads named sides and group moves from the edit form', () => {

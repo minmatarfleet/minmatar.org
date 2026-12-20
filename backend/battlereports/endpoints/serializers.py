@@ -113,16 +113,22 @@ def _brtools_url(rows: list[dict], url: str) -> str:
     return BRTOOLS_RELATED.format(system=busiest[0], hour=busiest[1])
 
 
-def _region(system_ids) -> str:
-    """The region every system is in, or "" when they span regions."""
+def _region(report: BattleReport, system_ids) -> str:
+    """The region every system is in, or "" when they span regions;
+    cached per saved version of the report, like its sides."""
+    stamp = report.updated_at.timestamp() if report.updated_at else 0
+    key = f"battlereports:region:{report.id}:{stamp}"
+    cached = cache_get(key)
+    if cached is not None:
+        return cached
     regions = set(
         EveSolarSystem.objects.filter(id__in=list(system_ids)).values_list(
             "eve_constellation__eve_region__name", flat=True
         )
     )
-    if len(regions) != 1:
-        return ""
-    return regions.pop() or ""
+    region = (regions.pop() or "") if len(regions) == 1 else ""
+    cache_set(key, region, SIDES_CACHE_SECONDS)
+    return region
 
 
 STALLED = "The build stopped. Try a rebuild."
@@ -189,5 +195,5 @@ def full(report: BattleReport, user) -> dict:
         "activity": activity,
         "zkill_url": _zkill_url(rows),
         "brtools_url": _brtools_url(rows, sources.get("url") or ""),
-        "region": _region(system["id"] for system in systems),
+        "region": _region(report, [system["id"] for system in systems]),
     }

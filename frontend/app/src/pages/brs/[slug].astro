@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, lang } = i18n(Astro.url)
 
 import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
@@ -13,7 +13,8 @@ const slug = Astro.params.slug ?? ''
 import type { BattleReport } from '@dtypes/api.minmatar.org'
 import { get_battle_report } from '@helpers/api.minmatar.org/brs'
 import { format_isk } from '@helpers/numbers'
-import { battle_date, report_title } from '@helpers/brs'
+import { report_title } from '@helpers/brs'
+import { eve_day_short } from '@helpers/date'
 import { eve_clock } from '@helpers/fleet_fights'
 
 let report: BattleReport | null = null
@@ -35,12 +36,13 @@ const breadcrumbs = [
 ]
 // The link preview: when, how long, ISK destroyed and pilots. A
 // members-only report says only its title, so a pasted link leaks nothing.
-const meta_description = report && report.visibility === 'public' && report.start && report.end ? [
-    battle_date(report.start),
-    `${eve_clock(report.start)}–${eve_clock(report.end)} ET`,
-    t('brs.destroyed').replace('{isk}', format_isk(report.isk_destroyed)),
-    `${report.pilots} ${t('brs.fact.pilots').toLowerCase()}`,
-].join(' · ') : undefined
+const meta_description = report && report.visibility === 'public' && report.start && report.end ?
+    t('brs.preview')
+        .replace('{date}', eve_day_short(lang, report.start, { year: true }))
+        .replace('{window}', t('fleets.report.window').replace('{start}', eve_clock(report.start)).replace('{end}', eve_clock(report.end)))
+        .replace('{isk}', format_isk(report.isk_destroyed))
+        .replace('{count}', report.pilots.toString()) :
+    undefined
 
 import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'
