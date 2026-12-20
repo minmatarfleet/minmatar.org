@@ -118,6 +118,10 @@ class ChiefRegionTests(TestCase):
 @override_settings(ALLIANCE_EXECUTOR_CHARACTER_ID=EXECUTOR_CHARACTER_ID)
 class ChiefSeatTests(TestCase):
     def setUp(self):
+        # Feature grants are cached in the process: another test's snapshot
+        # must not grant anything here.
+        clear_feature_cache()
+        self.addCleanup(clear_feature_cache)
         notify = patch("tribes.helpers.chiefs.notify_user")
         self.notify = notify.start()
         self.addCleanup(notify.stop)
