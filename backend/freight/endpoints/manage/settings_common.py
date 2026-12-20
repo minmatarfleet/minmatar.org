@@ -32,10 +32,18 @@ class FreightServiceSettings(BaseModel):
     updated_by_name: str = ""
 
 
+MAX_INT = 2_147_483_647
+MAX_BIGINT = 9_223_372_036_854_775_807
+
+
 class FreightServiceSettingsPatch(BaseModel):
-    corporation_id: Optional[int] = Field(default=None, ge=1)
-    default_max_m3: Optional[int] = Field(default=None, ge=0)
-    default_max_collateral: Optional[int] = Field(default=None, ge=0)
+    # Upper bounds are the columns' own: a larger number is a 422 here, not
+    # a database error.
+    corporation_id: Optional[int] = Field(default=None, ge=1, le=MAX_BIGINT)
+    default_max_m3: Optional[int] = Field(default=None, ge=0, le=MAX_INT)
+    default_max_collateral: Optional[int] = Field(
+        default=None, ge=0, le=MAX_BIGINT
+    )
     default_expiration_days: Optional[int] = Field(default=None, ge=1, le=365)
     default_days_to_complete: Optional[int] = Field(default=None, ge=1, le=365)
     quote_disclaimer: Optional[str] = Field(

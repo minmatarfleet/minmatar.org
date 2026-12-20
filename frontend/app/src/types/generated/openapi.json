@@ -33137,6 +33137,7 @@
           "corporation_id": {
             "anyOf": [
               {
+                "maximum": 9223372036854775807,
                 "minimum": 1,
                 "type": "integer"
               },
@@ -33175,6 +33176,7 @@
           "default_max_collateral": {
             "anyOf": [
               {
+                "maximum": 9223372036854775807,
                 "minimum": 0,
                 "type": "integer"
               },
@@ -33187,6 +33189,7 @@
           "default_max_m3": {
             "anyOf": [
               {
+                "maximum": 2147483647,
                 "minimum": 0,
                 "type": "integer"
               },

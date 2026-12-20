@@ -221,6 +221,9 @@ class SettingsTests(ServiceSettingsBase):
             {"default_days_to_complete": 400},
             {"corporation_id": 0},
             {"default_max_m3": -1},
+            {"default_max_m3": 2_147_483_648},
+            {"default_max_collateral": 2**63},
+            {"corporation_id": 2**63},
         ):
             with self.subTest(payload=payload):
                 response = self.call("patch", "/settings", self.chief, payload)
