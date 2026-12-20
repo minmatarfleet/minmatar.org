@@ -778,6 +778,52 @@ class CorporationFleetFollowUpdate(Schema):
     channel_id: str
 
 
+class CorporationChannelViewer(Schema):
+    username: str
+    # not_linked or not_alliance.
+    reason: str
+
+
+class CorporationForwardingRule(Schema):
+    """A channel registered for the fleet schedule or fleet pings."""
+
+    # schedule or fleet_pings.
+    event: str
+    channel_id: str
+    channel_name: str
+    own_fleets_only: bool
+    # channel_missing, or what the bot lacks there: cant_post, no_embeds,
+    # no_here.
+    warnings: List[str]
+    last_posted_at: Optional[datetime] = None
+    last_error: str = ""
+    # People who can see the channel and shouldn't.
+    exposed: List[CorporationChannelViewer]
+    # Why posting is paused; empty when it isn't.
+    paused_reason: str = ""
+
+
+class CorporationForwardingRules(Schema):
+    # False until the bot is in the corporation's server.
+    bot_ready: bool
+    channels: List[FleetFollowChannel]
+    rules: List[CorporationForwardingRule]
+    pause_exposed: bool = False
+    # When the hourly check last read the server; null before the first.
+    exposure_checked_at: Optional[datetime] = None
+    exposure_check_failed: bool = False
+
+
+class CorporationForwardingPauseUpdate(Schema):
+    pause_exposed: bool
+
+
+class CorporationForwardingRuleUpdate(Schema):
+    channel_id: str
+    # Only fleets whose FC's main character is in the corporation.
+    own_fleets_only: bool = False
+
+
 class CorporationRefreshStatusResponse(Schema):
     """When the corporation was last read from ESI (null before the first
     read)."""

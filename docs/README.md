@@ -31,7 +31,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [learning/skill-plans.md](learning/skill-plans.md) | current | Skill plans owned by Readiness: import from EVE, retire, delete, links to doctrines and fittings, and the pilot's readiness view |
-| [notifications/channel-forwarding.md](notifications/channel-forwarding.md) | current | Which Discord channel gets the fleet schedule, pings, timerboards and intel: one table of rules, boards and pings |
+| [notifications/channel-forwarding.md](notifications/channel-forwarding.md) | current | Which Discord channel gets the fleet schedule, pings, timerboards and intel: one table of rules, boards, pings and who can see corporation channels |
 | [architecture/character-sync.md](architecture/character-sync.md) | current | Character ESI sync: per-section intervals and audiences, the paced scheduler, freshness tracking, the fanout/shadow/scheduled rollout |
 | [architecture/celery-queues.md](architecture/celery-queues.md) | current | Celery queues and workers, task standards (dedupe, routing, fast lane), Sentry queue monitoring |
 | [architecture/cached-aggregates.md](architecture/cached-aggregates.md) | current | Heavy aggregates: computed by Celery, read from the cache (`CachedRollup`), Redis-tolerant |

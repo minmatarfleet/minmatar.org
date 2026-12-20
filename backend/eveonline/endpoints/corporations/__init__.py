@@ -11,8 +11,10 @@ from eveonline.endpoints.corporations import (
     put_corporation_affiliation,
     delete_corporation_discord,
     delete_corporation_discord_bot,
+    delete_corporation_forwarding_rule,
     delete_corporation_fleet_follow,
     get_corporation_discord,
+    get_corporation_forwarding_rules,
     get_corporation_fleet_follows,
     get_corporation_page_text,
     get_corporation_discord_bot_callback,
@@ -28,6 +30,8 @@ from eveonline.endpoints.corporations import (
     put_corporation_discord_members,
     put_corporation_discord_roles,
     put_corporation_activity_focus,
+    put_corporation_channel_pause,
+    put_corporation_forwarding_rule,
     put_corporation_fleet_follow,
     put_corporation_page_text,
 )
@@ -119,6 +123,10 @@ for endpoint in (
     get_corporation_fleet_follows,
     put_corporation_fleet_follow,
     delete_corporation_fleet_follow,
+    get_corporation_forwarding_rules,
+    put_corporation_forwarding_rule,
+    delete_corporation_forwarding_rule,
+    put_corporation_channel_pause,
 ):
     view = getattr(endpoint, endpoint.__name__.rsplit(".", 1)[-1])
     getattr(discord_router, endpoint.METHOD)(

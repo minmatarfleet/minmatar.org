@@ -36,7 +36,8 @@ PRIORITY = (
 def matching_rules(
     fleet, *, commander, campaign_only=False
 ) -> list[DiscordChannelForwardingRule]:
-    """The rules the fleet's start ping goes to, one per channel."""
+    """The rules the fleet's start ping goes to, one per channel. Also what
+    the fleet form's preview lists."""
     rows = (
         DiscordChannelForwardingRule.objects.filter(
             event=Event.FLEET_PING,
@@ -76,6 +77,23 @@ def matching_rules(
         if row.channel_id not in found and pings(rule_of(row), facts):
             found[row.channel_id] = row
     return list(found.values())
+
+
+def rule_names(fleet, *, commander, already=()) -> list[str]:
+    """Who else the preview says gets the ping, by server or campaign."""
+    names = set()
+    for row in matching_rules(fleet, commander=commander):
+        if row.channel.channel_id in already:
+            continue
+        if row.owner == Owner.CORPORATION:
+            names.add(row.corporation.name)
+        elif row.owner == Owner.CAMPAIGN_COORDINATION:
+            names.add(row.campaign.name)
+        elif row.owner == Owner.CAMPAIGN_ALLY:
+            names.add(row.campaign_link.guild_name or row.channel.guild.name)
+        else:
+            names.add(row.channel.guild.name)
+    return sorted(names)
 
 
 def route_start_ping(fleet, *, already=(), campaign_only=False) -> None:

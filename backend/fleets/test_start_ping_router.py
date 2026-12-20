@@ -25,6 +25,7 @@ from eveonline.models import EveAlliance, EveCorporation
 from fleets.helpers import audience_rules
 from fleets.helpers.start_ping_router import (
     matching_rules,
+    rule_names,
     route_start_ping,
 )
 from fleets.models import EveFleet, EveFleetAudience
@@ -350,3 +351,20 @@ class StartPingRouterTest(TestCase):
 
         row.refresh_from_db()
         self.assertEqual(row.last_error, "error")
+
+    def test_the_preview_names_who_else_gets_the_ping(self):
+        self._register(OTHER_CHANNEL, Owner.ALLIANCE, campaign=self.campaign)
+        fleet = EveFleet(
+            type="strategic",
+            status="pending",
+            start_time=timezone.now(),
+            audience=self.audience,
+            campaign=self.campaign,
+        )
+
+        names = rule_names(fleet, commander=None, already=(AUDIENCE_CHANNEL,))
+
+        self.assertEqual(
+            names, sorted([self.guild.name, self.campaign.name, "Allies"])
+        )
+        self.assertFalse(DiscordPingSent.objects.exists())

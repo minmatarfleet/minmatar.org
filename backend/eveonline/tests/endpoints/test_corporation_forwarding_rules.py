@@ -1,0 +1,213 @@
+"""A corporation registers a channel for the fleet schedule or fleet pings
+(#3556)."""
+
+from unittest.mock import patch
+
+from django.contrib.auth.models import User
+from django.db import connection
+from django.db.models import signals
+from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
+
+from app.test import TestCase
+from app.testing import make_token
+from discord.models import (
+    DiscordChannelExposure,
+    DiscordChannelForwardingRule,
+    DiscordGuild,
+)
+from eveonline.constants import (
+    MINMATAR_FLEET_ALLIANCE_ID,
+    MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
+)
+from eveonline.helpers.corporations.discord_bot import unlink_guild
+from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from eveonline.tests.endpoints.test_corporation_fleet_follows import (
+    BASE_URL,
+    CLIENT,
+    GUILD_ID,
+    VIEW_CHANNEL,
+    fake_discord,
+)
+
+
+@override_settings(DISCORD_GUILD_ID=1)
+class CorporationForwardingRuleTests(TestCase):
+    def setUp(self):
+        super().setUp()
+        for uid in (
+            "populate_eve_character_public_data",
+            "populate_eve_character_private_data",
+        ):
+            signals.post_save.disconnect(sender=EveCharacter, dispatch_uid=uid)
+        ceo = EveCharacter.objects.create(
+            character_id=2001, character_name="Ceo", user=self.user
+        )
+        self.corporation = EveCorporation.objects.create(
+            corporation_id=98838663,
+            name="M-EXC",
+            ceo=ceo,
+            alliance=EveAlliance.objects.create(
+                alliance_id=MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
+                name="Associates",
+            ),
+            discord_guild=DiscordGuild.objects.create(
+                guild_id=GUILD_ID, name="M-EXC"
+            ),
+            discord_bot_status=EveCorporation.DISCORD_BOT_OK,
+        )
+
+    def call(self, method, path="", user=None, data=None):
+        kwargs = {
+            "HTTP_AUTHORIZATION": f"Bearer {make_token(user or self.user)}"
+        }
+        if data is not None:
+            kwargs["data"] = data
+            kwargs["content_type"] = "application/json"
+        url = f"{BASE_URL}/98838663/discord/forwarding-rules{path}"
+        return getattr(Client(), method)(url, **kwargs)
+
+    def register(self, event="fleet_schedule", channel_id="880000111", **data):
+        return self.call(
+            "put", f"/{event}", data={"channel_id": channel_id, **data}
+        )
+
+    @patch(CLIENT)
+    def test_ceo_registers_a_channel(self, client):
+        fake_discord(client)
+
+        response = self.register(own_fleets_only=True)
+
+        self.assertEqual(response.status_code, 200, response.content)
+        row = DiscordChannelForwardingRule.objects.get()
+        self.assertEqual(
+            (row.owner, row.event, row.channel.channel_id),
+            ("corporation", "fleet_schedule", 880000111),
+        )
+        self.assertTrue(row.own_fleets_only)
+        self.assertEqual(row.registered_by, self.user)
+        body = response.json()
+        self.assertEqual(body["rules"][0]["channel_name"], "mining-pings")
+        self.assertEqual(
+            [c["id"] for c in body["channels"]], ["880000111", "880000222"]
+        )
+
+    @patch(CLIENT)
+    def test_a_new_channel_replaces_the_old_one(self, client):
+        fake_discord(client)
+        self.register()
+
+        self.register(channel_id="880000222")
+
+        row = DiscordChannelForwardingRule.objects.get()
+        self.assertEqual(row.channel.channel_id, 880000222)
+
+    @patch(CLIENT)
+    def test_each_event_is_set_and_removed_on_its_own(self, client):
+        fake_discord(client)
+        self.register()
+        self.register("fleet_ping")
+
+        response = self.call("delete", "/fleet_schedule")
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            [r["event"] for r in response.json()["rules"]],
+            ["fleet_ping"],
+        )
+
+    @patch(CLIENT)
+    def test_others_may_not_see_or_change(self, client):
+        fake_discord(client)
+        outsider = User.objects.create(username="outsider")
+
+        for method, path, data in (
+            ("get", "", None),
+            ("put", "/fleet_schedule", {"channel_id": "880000111"}),
+            ("delete", "/fleet_schedule", None),
+        ):
+            response = self.call(method, path, outsider, data)
+            self.assertEqual(response.status_code, 403, method)
+
+    @patch(CLIENT)
+    def test_a_channel_the_bot_cannot_post_in_is_refused(self, client):
+        fake_discord(client, everyone=VIEW_CHANNEL)
+
+        response = self.register()
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["detail"], "cant_post")
+        self.assertFalse(DiscordChannelForwardingRule.objects.exists())
+
+    @patch(CLIENT)
+    def test_only_schedule_and_pings_and_real_channels(self, client):
+        fake_discord(client)
+
+        self.assertEqual(self.register("intel").status_code, 404)
+        self.assertEqual(
+            self.register(channel_id="1").json()["detail"], "unknown_channel"
+        )
+        self.corporation.alliance = None
+        self.corporation.save()
+        self.assertEqual(self.register().json()["detail"], "not_eligible")
+
+    @patch(CLIENT)
+    def test_flagged_viewers_show_and_the_pause_applies_at_once(self, client):
+        fake_discord(client)
+        self.register()
+        DiscordChannelExposure.objects.create(
+            guild=self.corporation.discord_guild,
+            channel_id=880000111,
+            discord_id=7,
+            username="stranger",
+            reason="not_linked",
+        )
+        self.corporation.alliance.alliance_id = MINMATAR_FLEET_ALLIANCE_ID
+        self.corporation.alliance.save()
+
+        body = self.call("put", data={"pause_exposed": True}).json()
+
+        row = body["rules"][0]
+        self.assertEqual(row["exposed"][0]["username"], "stranger")
+        self.assertEqual(row["paused_reason"], "exposed")
+        self.assertTrue(body["pause_exposed"])
+
+        body = self.call("put", data={"pause_exposed": False}).json()
+        self.assertEqual(body["rules"][0]["paused_reason"], "")
+
+    @patch(CLIENT)
+    def test_registering_checks_who_can_see_the_channel(self, client):
+        fake_discord(client)
+
+        with patch(
+            "discord.tasks.check_guild_exposure.apply_async"
+        ) as queued, self.captureOnCommitCallbacks(execute=True):
+            self.register()
+
+        self.assertEqual(
+            queued.call_args.kwargs["args"],
+            (self.corporation.discord_guild.pk,),
+        )
+
+    @patch(CLIENT)
+    def test_disconnecting_the_bot_removes_the_channels(self, client):
+        fake_discord(client)
+        self.register()
+
+        unlink_guild(self.corporation)
+
+        self.assertFalse(DiscordChannelForwardingRule.objects.exists())
+
+    @patch(CLIENT)
+    def test_queries_do_not_grow_with_alliance_rules(self, client):
+        fake_discord(client)
+        self.register()
+
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                self.call("get")
+            return len(queries)
+
+        one = count()
+        self.register("fleet_ping", "880000222")
+        self.assertEqual(count(), one)

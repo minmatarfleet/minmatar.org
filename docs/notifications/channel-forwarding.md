@@ -18,7 +18,7 @@ receive is worked out when something is sent, never stored.
 | Owner | Where it is set | Gets |
 | --- | --- | --- |
 | `alliance` | Django admin, alliance server only; an audience's ping channel on the fleet audience | alliance fleets; pings only for the audience or campaign the rule names |
-| `corporation` | not set anywhere yet | an alliance corporation: what the alliance gets; any other: the tribe groups it follows |
+| `corporation` | Corporation settings, Fleet pings (CEO and directors) | an alliance corporation: what the alliance gets; any other: the tribe groups it follows |
 | `campaign_coordination` | the campaign's coordination settings | that campaign |
 | `campaign_ally` | the campaign's Discord tab | that campaign, within `coordinator_scopes` |
 
@@ -63,7 +63,18 @@ rule's channel, the audience's among them. `DiscordPingSent` holds one row per
 fleet and channel, written before the ping is queued, so no channel is pinged
 twice. A shared channel gets the wording of the highest owner: alliance,
 coordination, corporation, ally. Corporation channels get `@here` without
-custom emoji. A fleet started with "Start now" pings campaign channels only.
+custom emoji. A fleet started with "Start now" pings campaign channels only. The
+fleet form's preview lists the same channels.
+
+## Who can see a corporation channel
+
+After the hourly member pass, `discord/channel_exposure.py` reads each server
+that has a corporation schedule or ping channel receiving alliance fleets.
+Anyone with View Channel who isn't a linked alliance member (the server owner
+included, bots not) gets a `DiscordChannelExposure` row, and superusers are
+messaged once about each. Nobody is removed. A corporation may have posting
+paused while anyone is flagged; a paused schedule keeps its last message,
+which those people can still read. A failed Discord read changes nothing.
 
 ## The campaign Discord tab
 

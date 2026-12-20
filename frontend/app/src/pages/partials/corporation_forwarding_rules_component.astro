@@ -1,0 +1,222 @@
+---
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CorporationForwardingRules } from '@dtypes/api.minmatar.org'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import {
+    FleetFollowError,
+    get_corporation_forwarding_rules,
+    remove_corporation_forwarding_rule,
+    save_corporation_channel_pause,
+    save_corporation_forwarding_rule,
+} from '@helpers/api.minmatar.org/corporations'
+import {
+    RULE_EVENTS,
+    exposure_reason_key,
+    parse_rule_event,
+    rule_error_key,
+} from '@helpers/corporations/forwarding_rules_settings'
+import {
+    fleet_follow_delivery_error_key,
+    fleet_follow_warning_key,
+} from '@helpers/corporations/fleet_follows_settings'
+import { query_string } from '@helpers/string'
+
+// Settings > Fleet pings: the channels that get the alliance fleet schedule
+// and start pings (#3556). Loaded by corporation_fleet_follows_component.
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+
+const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? '')
+if (!corporation_id) return HTTP_403_Forbidden()
+
+const PARTIAL_URL = translatePath(`/partials/corporation_forwarding_rules_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
+const ROOT_ID = 'corporation-channel-posts'
+
+let data: CorporationForwardingRules | null = null
+let flash: { kind: 'success' | 'error', message: string } | null = null
+let load_error: Error | false = false
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const event = parse_rule_event(form.get('event'))
+    const channel_id = String(form.get('channel_id') ?? '').trim()
+    try {
+        if (form.get('action') === 'pause') {
+            data = await save_corporation_channel_pause(auth_token, corporation_id, {
+                pause_exposed: form.get('pause_exposed') === 'on',
+            })
+        } else if (!event) {
+            throw new FleetFollowError('unknown_event')
+        } else if (!channel_id) {
+            data = await remove_corporation_forwarding_rule(auth_token, corporation_id, event)
+        } else {
+            data = await save_corporation_forwarding_rule(auth_token, corporation_id, event, {
+                channel_id,
+                own_fleets_only: form.get('own_fleets_only') === 'on',
+            })
+        }
+        flash = { kind: 'success', message: t('corporations.channel_posts.saved') }
+    } catch (error) {
+        flash = {
+            kind: 'error',
+            message: t(error instanceof FleetFollowError ? rule_error_key(error.message) : 'corporations.settings.error_save'),
+        }
+    }
+}
+
+if (!data) {
+    try {
+        data = await get_corporation_forwarding_rules(auth_token, corporation_id)
+    } catch (error) {
+        if (error instanceof FleetFollowError && error.message === 'Not authorised') return HTTP_403_Forbidden()
+        load_error = error as Error
+    }
+}
+
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+const registered = data?.rules ?? []
+
+const rows = RULE_EVENTS.map((event) => {
+    const current = registered.find((row) => row.event === event)
+    const channels = [...(data?.channels ?? [])]
+    // Discord may not answer: the picked channel stays picked.
+    if (current && !channels.some((channel) => channel.id === current.channel_id))
+        channels.push({ id: current.channel_id, name: current.channel_name || current.channel_id })
+    return { event, current, channels }
+})
+
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LocalTime from '@components/blocks/LocalTime.astro'
+import Select from '@components/blocks/Select.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import Switch from '@components/blocks/Switch.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+{load_error || !data ?
+<ErrorRefetch args={{ partial: PARTIAL_URL, error: load_error as Error, delay }} />
+:
+<div id={ROOT_ID} class="[ corp-channel-posts ]">
+    {data.bot_ready &&
+    <Flexblock gap="var(--space-l)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2>{t('corporations.channel_posts.title')}</h2>
+            <small class="[ corp-channel-posts__muted ]">{t('corporations.channel_posts.lead')}</small>
+        </Flexblock>
+
+        {flash &&
+            <p
+                class:list={['[ corp-channel-posts__flash ]', { 'is-error': flash.kind === 'error' }]}
+                role={flash.kind === 'error' ? 'alert' : 'status'}
+            >{flash.message}</p>
+        }
+
+        {rows.map(({ event, current, channels }) =>
+            <form hx-post={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
+                <input type="hidden" name="event" value={event} />
+                <Flexblock gap="var(--space-2xs)">
+                <SettingsGroup>
+                    <SettingRow
+                        title={t(`corporations.channel_posts.${event}`)}
+                        description={t(`corporations.channel_posts.${event}_help`)}
+                        for={`corp-channel-${event}`}
+                    >
+                        <Select id={`corp-channel-${event}`} name="channel_id" size="sm">
+                            <option value="">{t('corporations.channel_posts.none')}</option>
+                            {channels.map((channel) =>
+                                <option value={channel.id} selected={channel.id === current?.channel_id}>#{channel.name}</option>
+                            )}
+                        </Select>
+                    </SettingRow>
+                    <SettingRow title={t('corporations.channel_posts.own_fleets_only')} for={`corp-own-${event}`}>
+                        <Switch id={`corp-own-${event}`} name="own_fleets_only" checked={current?.own_fleets_only ?? false} />
+                    </SettingRow>
+                </SettingsGroup>
+                <Flexblock gap="var(--space-2xs)">
+                    <FlexInline gap="var(--space-2xs)">
+                        <Button type="submit" name="action" value="save" size="sm" narrow={true}>{t(`corporations.channel_posts.save_${event}`)}</Button>
+                    </FlexInline>
+                    {current &&
+                    <Flexblock gap="var(--space-3xs)">
+                        {current.paused_reason &&
+                            <small class="[ corp-channel-posts__warning ]" role="status">{t('corporations.channel_posts.paused')}</small>
+                        }
+                        {current.exposed.length > 0 &&
+                            <small class="[ corp-channel-posts__warning ]" role="status">
+                                {`${t('corporations.channel_posts.exposed')} `}{current.exposed.map((person) => `@${person.username} (${t(exposure_reason_key(person.reason))})`).join(', ')}
+                            </small>
+                        }
+                        {current.warnings.map((warning) =>
+                            <small class="[ corp-channel-posts__warning ]" role="status">{t(fleet_follow_warning_key(warning))}</small>
+                        )}
+                        {current.last_error &&
+                            <small class="[ corp-channel-posts__warning ]">{t(fleet_follow_delivery_error_key(current.last_error))}</small>
+                        }
+                        {current.last_posted_at &&
+                            <small class="[ corp-channel-posts__muted ]">{t('corporations.channel_posts.last_posted')} <LocalTime eve_time={new Date(current.last_posted_at)} /></small>
+                        }
+                    </Flexblock>
+                    }
+                </Flexblock>
+                </Flexblock>
+            </form>
+        )}
+
+        {registered.length > 0 &&
+            <form hx-post={PARTIAL_URL} hx-target={`#${ROOT_ID}`} hx-swap="outerHTML">
+                <Flexblock gap="var(--space-2xs)">
+                <SettingsGroup>
+                    <SettingRow
+                        title={t('corporations.channel_posts.pause')}
+                        description={t('corporations.channel_posts.pause_help')}
+                        for="corp-channel-pause"
+                    >
+                        <Switch id="corp-channel-pause" name="pause_exposed" checked={data.pause_exposed} />
+                    </SettingRow>
+                </SettingsGroup>
+                <Flexblock gap="var(--space-2xs)">
+                    <FlexInline gap="var(--space-2xs)">
+                        <Button type="submit" name="action" value="pause" size="sm" narrow={true}>{t('corporations.channel_posts.save_pause')}</Button>
+                    </FlexInline>
+                {data.exposure_check_failed ?
+                    <small class="[ corp-channel-posts__warning ]" role="status">{t('corporations.channel_posts.check_failed')}</small>
+                    : data.exposure_checked_at &&
+                    <small class="[ corp-channel-posts__muted ]">{t('corporations.channel_posts.checked')} <LocalTime eve_time={new Date(data.exposure_checked_at)} /></small>
+                }
+                </Flexblock>
+                </Flexblock>
+            </form>
+        }
+    </Flexblock>
+    }
+</div>
+}
+
+<style lang="scss">
+    .corp-channel-posts__muted {
+        color: var(--faded);
+    }
+
+    .corp-channel-posts__warning {
+        color: var(--fleet-red);
+    }
+
+    .corp-channel-posts__flash {
+        padding: var(--space-xs) var(--space-s);
+        border-left: solid var(--space-3xs) var(--green);
+        background-color: var(--component-background);
+        color: var(--highlight);
+
+        &.is-error {
+            border-left-color: var(--fleet-red);
+        }
+    }
+</style>

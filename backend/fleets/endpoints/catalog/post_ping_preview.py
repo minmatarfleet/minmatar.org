@@ -1,5 +1,7 @@
 """POST /ping-preview — the start ping the fleet form's details would send."""
 
+from django.utils import timezone
+
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.helpers.characters import user_primary_character
@@ -13,6 +15,7 @@ from fleets.helpers.ally_fleets import resolve_host_campaign
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
 from fleets.helpers.schedule_fleet import resolve_host_group
 from fleets.helpers.start_ping import build_start_ping
+from fleets.helpers.start_ping_router import rule_names
 from fleets.helpers.voice_channels import ping_voice
 from fleets.helpers.voice_options import (
     resolve_fleet_voice,
@@ -54,6 +57,16 @@ def _preview_voice(payload):
     return ping_voice(EveFleet(**voice))
 
 
+def _previewed_fleet(payload: FleetPingPreviewRequest, **fields) -> EveFleet:
+    """The unsaved fleet the form describes, for channel matching."""
+    return EveFleet(
+        type=payload.type.value,
+        status="pending",
+        start_time=timezone.now(),
+        **fields,
+    )
+
+
 def _ally_fleet_preview(request, payload: FleetPingPreviewRequest):
     """An allied fleet's start ping as the campaign's Discord channels and
     the allies' servers get it (``campaign_ping_payload``). channel_name is
@@ -83,13 +96,16 @@ def _ally_fleet_preview(request, payload: FleetPingPreviewRequest):
     )
     audience = campaign.ally_fleet_audience
     channel = audience.discord_channel_id if audience else None
+    registered = rule_names(
+        _previewed_fleet(payload, campaign=campaign, ally_fleet=True),
+        commander=user_primary_character(request.user),
+        already=(channel,),
+    )
     return FleetPingPreviewResponse(
         channel_name=audience.discord_channel_name if channel else None,
-        has_channel=bool(
-            channel
-            or discord_posts.destinations(campaign, discord_posts.FLEETS)
-        ),
+        has_channel=bool(channel or registered),
         payload=ping,
+        also_posted_to=registered,
     )
 
 
@@ -149,9 +165,19 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
                 follow.corporation.name
                 for follow in forwarding_follows(host_group)
             )
+    registered = rule_names(
+        _previewed_fleet(
+            payload,
+            audience=audience,
+            host_group=host_group,
+            open_to_alliance=payload.open_to_alliance,
+        ),
+        commander=user_primary_character(request.user),
+        already=(ping.channel_id,),
+    )
     return FleetPingPreviewResponse(
         channel_name=channel_name if ping.channel_id else None,
-        has_channel=ping.channel_id is not None,
+        has_channel=ping.channel_id is not None or bool(registered),
         payload=ping.payload,
-        also_posted_to=also_posted_to,
+        also_posted_to=sorted({*also_posted_to, *registered}),
     )

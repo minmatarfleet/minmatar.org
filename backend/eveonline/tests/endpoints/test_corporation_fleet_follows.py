@@ -28,7 +28,7 @@ from tribes.models import TribeGroupCorporationFollow
 from tribes.tests.publishing_fixtures import make_tribe_group
 
 BASE_URL = "/api/eveonline/corporations/corporations"
-CLIENT = "eveonline.helpers.corporations.fleet_follows.DiscordClient"
+CLIENT = "eveonline.helpers.corporations.fleet_follows.RequestDiscordClient"
 GUILD_ID = 4100
 BOT_ID = "555"
 VIEW_CHANNEL = 1 << 10

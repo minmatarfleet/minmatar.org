@@ -28,7 +28,7 @@ BASE_URL = "https://discord.com/api/v9"
 # One rule for text a message is built from, which can hold text a pilot
 # wrote (an application, a post title, an order note): it may ping the people
 # it names, never @everyone, @here or a role. A message that pings a role on
-# purpose says which one with `mention_only_roles`, or sets its own
+# event says which one with `mention_only_roles`, or sets its own
 # allowed_mentions. This is also what a payload without allowed_mentions gets.
 TEXT_ALLOWED_MENTIONS = {"parse": ["users"]}
 
@@ -296,6 +296,12 @@ class RequestDiscordClient:
 
     def get_roles(self):
         return self._get(f"{BASE_URL}/guilds/{self._client.guild_id}/roles")
+
+    def get_guild_channels_raw(self, guild_id):
+        return self._get(f"{BASE_URL}/guilds/{guild_id}/channels")
+
+    def get_guild_member_raw(self, guild_id, user_id):
+        return self._get(f"{BASE_URL}/guilds/{guild_id}/members/{user_id}")
 
     def get_guild_channels(self):
         """The server's text channels as ``{id, name, type}``."""

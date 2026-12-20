@@ -69,6 +69,10 @@ if (!data) {
     }
 }
 
+const rules_partial = translatePath(`/partials/corporation_forwarding_rules_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
+
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const followed = new Set((data?.follows ?? []).map((follow) => follow.tribe_group_id))
 const open_groups = (data?.followable_groups ?? []).filter((group) => !followed.has(group.tribe_group_id))
@@ -81,6 +85,7 @@ const STATUS_COLOR: Record<string, string> = {
 
 import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Select from '@components/blocks/Select.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
@@ -200,6 +205,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                         </SettingsGroup>
                     </form>
                 }
+                <LazyPartial url={rules_partial} indicator={false} />
             </>
         }
     </Flexblock>

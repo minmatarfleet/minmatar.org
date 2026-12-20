@@ -14,6 +14,7 @@ class NotificationsConfig(AppConfig):
             campaigns,
             community,
             corporations,
+            discord,
             esi,
             fleets,
             industry,

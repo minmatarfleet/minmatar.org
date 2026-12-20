@@ -3717,6 +3717,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Channels this corporation registered for the fleet schedule and pings (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_forwarding_rules_get_corporation_forwarding_rules"];
+        /** Pause posting while someone who shouldn't can see a channel (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_channel_pause_put_corporation_channel_pause"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/forwarding-rules/{event}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register a channel for the fleet schedule or fleet pings (CEO and directors) */
+        put: operations["eveonline_endpoints_corporations_put_corporation_forwarding_rule_put_corporation_forwarding_rule"];
+        post?: never;
+        /** Stop posting the fleet schedule or fleet pings (CEO and directors) */
+        delete: operations["eveonline_endpoints_corporations_delete_corporation_forwarding_rule_delete_corporation_forwarding_rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/discord/members": {
         parameters: {
             query?: never;
@@ -20490,6 +20526,13 @@ export interface components {
             /** Character Name */
             character_name: string;
         };
+        /** CorporationChannelViewer */
+        CorporationChannelViewer: {
+            /** Reason */
+            reason: string;
+            /** Username */
+            username: string;
+        };
         /** CorporationCommunitySummary */
         CorporationCommunitySummary: {
             /**
@@ -20721,6 +20764,72 @@ export interface components {
              * @default
              */
             url?: string;
+        };
+        /** CorporationForwardingPauseUpdate */
+        CorporationForwardingPauseUpdate: {
+            /** Pause Exposed */
+            pause_exposed: boolean;
+        };
+        /**
+         * CorporationForwardingRule
+         * @description A channel registered for the fleet schedule or fleet pings.
+         */
+        CorporationForwardingRule: {
+            /** Channel Id */
+            channel_id: string;
+            /** Channel Name */
+            channel_name: string;
+            /** Event */
+            event: string;
+            /** Exposed */
+            exposed: components["schemas"]["CorporationChannelViewer"][];
+            /**
+             * Last Error
+             * @default
+             */
+            last_error?: string;
+            /** Last Posted At */
+            last_posted_at?: string | null;
+            /** Own Fleets Only */
+            own_fleets_only: boolean;
+            /**
+             * Paused Reason
+             * @default
+             */
+            paused_reason?: string;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** CorporationForwardingRuleUpdate */
+        CorporationForwardingRuleUpdate: {
+            /** Channel Id */
+            channel_id: string;
+            /**
+             * Own Fleets Only
+             * @default false
+             */
+            own_fleets_only?: boolean;
+        };
+        /** CorporationForwardingRules */
+        CorporationForwardingRules: {
+            /** Bot Ready */
+            bot_ready: boolean;
+            /** Channels */
+            channels: components["schemas"]["FleetFollowChannel"][];
+            /**
+             * Exposure Check Failed
+             * @default false
+             */
+            exposure_check_failed?: boolean;
+            /** Exposure Checked At */
+            exposure_checked_at?: string | null;
+            /**
+             * Pause Exposed
+             * @default false
+             */
+            pause_exposed?: boolean;
+            /** Rules */
+            rules: components["schemas"]["CorporationForwardingRule"][];
         };
         /** CorporationGroupOut */
         CorporationGroupOut: {
@@ -52783,6 +52892,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationFleetFollows"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_forwarding_rules_get_corporation_forwarding_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_channel_pause_put_corporation_channel_pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationForwardingPauseUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_put_corporation_forwarding_rule_put_corporation_forwarding_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                event: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationForwardingRuleUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_delete_corporation_forwarding_rule_delete_corporation_forwarding_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+                event: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationForwardingRules"];
                 };
             };
             /** @description Forbidden */

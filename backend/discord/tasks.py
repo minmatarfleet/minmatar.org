@@ -63,6 +63,11 @@ def enforce_guild_member_policy(guild_pk: int | None = None):
     )
 
     enforce_member_policies(guild_pk)
+    if guild_pk is None:
+        # pylint: disable-next=import-outside-toplevel
+        from discord.channel_exposure import check_channel_exposure
+
+        check_channel_exposure()
 
 
 @app.task()
@@ -260,6 +265,18 @@ def refresh_board(self, channel_id: int, event: str) -> None:
     # Past the retries, the 15 minute beat catches the board up.
     if busy and self.request.retries < self.max_retries:
         raise self.retry(countdown=10)
+
+
+@app.task(expires=60 * 60, ignore_result=True)
+def check_guild_exposure(guild_pk: int) -> None:
+    """Who can see one server's alliance fleet channels, right after a
+    channel was picked."""
+    # pylint: disable-next=import-outside-toplevel
+    from discord.channel_exposure import check_guild
+
+    guild = DiscordGuild.objects.filter(pk=guild_pk, is_active=True).first()
+    if guild is not None:
+        check_guild(guild)
 
 
 @app.task(expires=60 * 60, ignore_result=True)
