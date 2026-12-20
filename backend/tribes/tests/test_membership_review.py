@@ -396,11 +396,13 @@ class QueueTestCase(ReviewFixture):
         url = self.url("membership-queue?view=requests")
         with CaptureQueriesContext(connection) as queries:
             self.client.get(url, **self.as_chief())
-        status_reads = [
-            q
-            for q in queries
-            if 'FROM "groups_usercommunitystatus"' in q["sql"]
-        ]
+        # The applicant's status comes joined to the rows, never on its own
+        # (the chief's own access check may read theirs).
+        own_read = (
+            'FROM "groups_usercommunitystatus" WHERE '
+            f'"groups_usercommunitystatus"."user_id" = {self.pilot.pk} '
+        )
+        status_reads = [q for q in queries if own_read in q["sql"]]
         self.assertEqual(status_reads, [])
 
     def test_members_view_flags_members_who_no_longer_qualify(self):
