@@ -47,7 +47,7 @@ describe('brs helpers', () => {
         expect(classes[1].hulls[0]).toMatchObject({ name: 'Rifter', flown: 2, lost: 1 })
     })
 
-    it('sums each type\'s ISK lost and ranks types and classes both ways', () => {
+    it('sums the ISK each type lost and ranks types and classes both ways', () => {
         const mails = [
             { team: 0, ship_type_id: 587, isk: 5_000_000 },
             { team: 1, ship_type_id: 587, isk: 9_000_000 },
