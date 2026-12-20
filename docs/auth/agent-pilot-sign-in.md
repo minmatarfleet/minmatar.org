@@ -100,7 +100,7 @@ fails the build.
 | Authorization code | 60 seconds, once | SHA-256 hash |
 | Access token (`mfp_…`) | 15 minutes | SHA-256 hash |
 | Refresh token (`mfr_…`) | until the sign-in ends; spent when used | SHA-256 hash |
-| Sign-in (`AgentGrant`) | 30 days; 24 hours with admin tools | — |
+| Sign-in (`AgentGrant`) | 30 days, admin tools included (revoke sooner from Account › AI assistants) | — |
 
 - **Clients are told to ask for `pilot` only.** The 401 challenge names `scope="pilot"`, and both metadata
   documents list only `pilot`: MCP clients ask for the challenge's scope, or else every scope the metadata lists. A
