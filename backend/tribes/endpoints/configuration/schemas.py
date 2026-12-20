@@ -60,6 +60,8 @@ class GroupConfigSchema(BaseModel):
     group_id: int
     rules: GroupRulesSchema
     grants: List[GrantSchema]
+    # Only superusers may change grants; staff see them read-only.
+    can_grant: bool = False
     affiliations: List[AffiliationOptionSchema]
     token_types: List[str]
 

@@ -546,8 +546,9 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         scope=FeatureScope.STAFF,
         description=(
             "Change a group's join rules and feature switches, lock its "
-            "requirements and ranks, grant it pilot features, bind its "
-            "Discord server, and read the configuration log."
+            "requirements and ranks, bind its Discord server, and read the "
+            "configuration log. Granting a group pilot features stays with "
+            "superusers."
         ),
         legacy_permission="tribes.change_tribegroup",
         staff_permission="tribes.change_tribegroup",

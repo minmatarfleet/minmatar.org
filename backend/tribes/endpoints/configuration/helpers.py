@@ -19,7 +19,7 @@ MAX_LOG_PAGE = 100
 
 def _refuse_unless_configure(request):
     if not config.can_configure(request.user):
-        return 403, ErrorResponse(detail="Only superusers can do this.")
+        return 403, ErrorResponse(detail=config.CONFIGURE_REFUSED)
     return None
 
 
@@ -31,11 +31,12 @@ def _group(group_id: int, **filters):
     )
 
 
-def _config_body(group: TribeGroup) -> dict:
+def _config_body(group: TribeGroup, user) -> dict:
     return {
         "group_id": group.pk,
         "rules": config.group_rules(group),
         "grants": config.group_grants(group),
+        "can_grant": config.can_grant(user),
         "affiliations": [
             {"id": row.pk, "name": row.name}
             for row in AffiliationType.objects.order_by("-priority")

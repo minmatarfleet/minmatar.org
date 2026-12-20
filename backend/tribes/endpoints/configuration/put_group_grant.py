@@ -7,7 +7,6 @@ from tribes.endpoints.configuration import schemas
 from tribes.endpoints.configuration.helpers import (
     AUTH,
     _group,
-    _refuse_unless_configure,
 )
 from tribes.endpoints.structure_errors import run
 from tribes.helpers import config
@@ -18,7 +17,7 @@ router = Router()
 @router.put(
     "/groups/{group_id}/grants",
     summary="Give a pilot feature to the group's members, or take it away "
-    "(tribes.configure).",
+    "(superusers only).",
     response={
         200: list[schemas.GrantSchema],
         400: ErrorResponse,
@@ -29,8 +28,8 @@ router = Router()
     auth=AUTH,
 )
 def put_group_grant(request, group_id: int, payload: schemas.GrantIn):
-    if refused := _refuse_unless_configure(request):
-        return refused
+    if not config.can_grant(request.user):
+        return 403, ErrorResponse(detail=config.GRANT_REFUSED)
     group = _group(group_id)
     if group is None:
         return 404, ErrorResponse(detail="Group not found.")

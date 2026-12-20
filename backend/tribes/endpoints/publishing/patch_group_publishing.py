@@ -145,7 +145,8 @@ def patch_group_publishing(
     flipped = toggle_changes(group, switches)
     if flipped and not can_configure(request.user):
         return 403, {
-            "detail": "Only superusers can change: " + ", ".join(flipped)
+            "detail": "Only superusers and staff with tribes.change_tribegroup "
+            "can change: " + ", ".join(flipped)
         }
 
     if not is_freight_group(group) and any(

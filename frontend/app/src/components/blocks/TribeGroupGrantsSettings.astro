@@ -5,7 +5,8 @@ const { t, translatePath } = i18n(Astro.url)
 import type { TribeGroupConfig } from '@dtypes/api.minmatar.org'
 
 /**
- * Settings tab, pilot features (superusers, tribes.configure): ticked
+ * Settings tab, pilot features (superusers: `config.can_grant`; other
+ * tribes.configure holders see them read-only): ticked
  * features are held by every active member of the group. The list is the
  * features that are granted by tribe membership; saving adds or removes the
  * group from each one that changed.
@@ -50,6 +51,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <div class="[ tribe-settings-section__head ]">
                 <h2 id="tribe-settings-grants-title">{t('tribes.grants.title')}</h2>
                 <p>{t('tribes.grants.lead')}</p>
+                {!config.can_grant && <p>{t('tribes.grants.superuser_only')}</p>}
             </div>
 
             {config.grants.map((grant) =>
@@ -57,7 +59,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     name="grant"
                     value={grant.code}
                     checked={grant.granted}
-                    disabled={!grant.available}
+                    disabled={!grant.available || !config.can_grant}
                     label={grant.label}
                     description={grant.available ? grant.description : t('tribes.grants.unavailable')}
                 />
@@ -70,7 +72,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                         role={status.kind === 'error' ? 'alert' : 'status'}
                     >{status.message}</p>
                 }
-                <Button variant="primary" type="submit" size="sm">{t('tribes.grants.save')}</Button>
+                {config.can_grant &&
+                    <Button variant="primary" type="submit" size="sm">{t('tribes.grants.save')}</Button>
+                }
             </div>
         </Flexblock>
     </ComponentBlock>

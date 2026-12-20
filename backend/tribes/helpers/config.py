@@ -3,8 +3,9 @@
 Owned by the ``tribes.configure`` feature (a STAFF feature: holders of the
 ``tribes.change_tribegroup`` permission, and superusers). It covers what a
 chief must not change on their own: a group's join rules and feature
-switches, locks on requirements and ranks, the pilot features the group's
-members hold, and a tribe's description and Discord channel.
+switches, locks on requirements and ranks, and a tribe's description and
+Discord channel. Granting pilot features to a group's members is narrower:
+superusers only (``can_grant``).
 
 Every change writes a ``TribeConfigChange`` row (who, what, when, before and
 after) and the site-wide audit entry. Chief-level edits (requirements, ranks,
@@ -53,11 +54,21 @@ def can_configure(user) -> bool:
     return can_use_feature(user, FEATURE)
 
 
+def can_grant(user) -> bool:
+    """Only superusers hand pilot features to a group (owner decision)."""
+    return can_configure(user) and bool(getattr(user, "is_superuser", False))
+
+
+CONFIGURE_REFUSED = (
+    "Only superusers and staff with the tribes.change_tribegroup permission "
+    "can change this."
+)
+GRANT_REFUSED = "Only superusers can grant or revoke pilot features."
+
+
 def require_configure(user) -> None:
     if not can_configure(user):
-        raise StructureError(
-            "Only superusers can change this.", status_code=403
-        )
+        raise StructureError(CONFIGURE_REFUSED, status_code=403)
 
 
 def _where(group: TribeGroup) -> str:
@@ -195,7 +206,7 @@ def update_group_rules(
 
 def toggle_changes(group: TribeGroup, values: dict) -> list[str]:
     """The switches in ``values`` (name -> bool or None) that differ from the
-    group's: what a non-superuser may not change."""
+    group's: what a chief (without tribes.configure) may not change."""
     return [
         name
         for name in TOGGLES
@@ -240,8 +251,13 @@ def group_grants(group: TribeGroup) -> list[dict]:
 
 
 def set_grant(by, group: TribeGroup, code: str, granted: bool) -> None:
-    """Give or take a pilot feature for every active member of the group."""
-    require_configure(by)
+    """Give or take a pilot feature for every active member of the group.
+
+    Superusers only: staff holding ``tribes.configure`` change everything
+    else but not this.
+    """
+    if not can_grant(by):
+        raise StructureError(GRANT_REFUSED, status_code=403)
     if code not in grantable_codes():
         raise StructureError("That feature can't be granted to a group.")
     with transaction.atomic():

@@ -223,7 +223,7 @@ class ConfigurationTestCase(TestCase):
         row = next(r for r in response.json() if r["code"] == code)
         self.assertTrue(row["granted"])
         response = self._call(
-            "put", path, self.staff, {"code": code, "granted": False}
+            "put", path, self.root, {"code": code, "granted": False}
         )
         self.assertEqual(response.status_code, 200)
         self.assertFalse(
@@ -232,6 +232,34 @@ class ConfigurationTestCase(TestCase):
         self.assertEqual(
             TribeConfigChange.objects.filter(action="grant").count(), 2
         )
+
+    def test_staff_with_the_permission_cannot_grant_but_sees_grants(self):
+        code = _membership_feature_code()
+        PilotFeature.objects.create(
+            code=code, label="x", scope="tribe_membership"
+        )
+        response = self._call(
+            "put",
+            f"/groups/{self.group.pk}/grants",
+            self.staff,
+            {"code": code, "granted": True},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.json()["detail"],
+            "Only superusers can grant or revoke pilot features.",
+        )
+        self.assertFalse(
+            PilotFeature.objects.get(code=code).tribe_groups.exists()
+        )
+        staff_config = self._call(
+            "get", f"/groups/{self.group.pk}/config", self.staff
+        ).json()
+        self.assertFalse(staff_config["can_grant"])
+        root_config = self._call(
+            "get", f"/groups/{self.group.pk}/config", self.root
+        ).json()
+        self.assertTrue(root_config["can_grant"])
 
     def test_grant_refuses_others_and_bad_codes(self):
         code = _membership_feature_code()

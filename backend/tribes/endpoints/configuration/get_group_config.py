@@ -31,4 +31,4 @@ def get_group_config(request, group_id: int):
     group = _group(group_id)
     if group is None:
         return 404, ErrorResponse(detail="Group not found.")
-    return 200, _config_body(group)
+    return 200, _config_body(group, request.user)
