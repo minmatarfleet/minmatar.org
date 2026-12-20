@@ -123,8 +123,7 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
                 <div class="mcp-address light-transparency">
                     <span class="mcp-address__label">{t('assistants.mcp_url')}</span>
                     <code>{MCP_URL}</code>
-                    <ClipboardButton id="mcp-url" />
-                    <textarea id="mcp-url" class="visually-hidden" readonly aria-label={t('assistants.mcp_url')}>{MCP_URL}</textarea>
+                    <ClipboardButton id="mcp-url">{MCP_URL}</ClipboardButton>
                 </div>
             </Wrapper>
         </section>
@@ -155,7 +154,7 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
                                 {CLIENT_STEPS[client.id].map((step) =>
                                     <li>
                                         {emphasis(step.text).map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}
-                                        {step.code && <pre class="mcp-code"><code>{step.code}</code></pre>}
+                                        {step.code && <pre><code>{step.code}</code></pre>}
                                     </li>
                                 )}
                             </ol>
@@ -221,7 +220,7 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
                     )}
                 </Grid>
                 <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
-                    <Button variant="primary" href={MANAGE_URL} class="[ mcp-cta__button ]">{t('mcp.safety.manage')}</Button>
+                    <Button href={MANAGE_URL} class="[ mcp-cta__button ]">{t('mcp.safety.manage')}</Button>
                 </FlexInline>
             </Wrapper>
         </section>
@@ -271,7 +270,7 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
         }
     }
 
-    .mcp-code {
+    .mcp-steps pre {
         margin: var(--space-2xs) 0 0;
         padding: var(--space-xs) var(--space-s);
         overflow-x: auto;
