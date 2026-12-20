@@ -19,6 +19,7 @@ export async function fetch_structure_timers(access_token:string, active:boolean
             structure_type: api_structure_timer.type,
             structure_type_id: get_structure_id(api_structure_timer.type),
             verified: api_structure_timer.updated_at !== null,
+            repair_ends: api_structure_timer.repair_ends ?? null,
         } as StructureTimerUI
     })
 }

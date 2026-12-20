@@ -1,0 +1,52 @@
+"""How long a structure stays open to attack after its timer comes out.
+
+When a reinforcement timer ends, the structure is vulnerable until it repairs.
+The timerboard keeps the timer up until then, so the fleet can see how long it
+has. Upwell structures repair 15 minutes after an armor (or anchoring) timer
+and 30 minutes after the final hull timer. The other types' windows are not
+confirmed, so they stay up for an hour.
+"""
+
+from datetime import datetime, timedelta
+
+UPWELL_TYPES = frozenset(
+    {
+        "astrahus",
+        "fortizar",
+        "keepstar",
+        "raitaru",
+        "azbel",
+        "sotiyo",
+        "athanor",
+        "tatara",
+        "tenebrex_cyno_jammer",
+        "pharolux_cyno_beacon",
+        "ansiblex_jump_gate",
+        "metenox_moon_drill",
+    }
+)
+
+UPWELL_REPAIR = {
+    "armor": timedelta(minutes=15),
+    "anchoring": timedelta(minutes=15),
+    "hull": timedelta(minutes=30),
+}
+OTHER_REPAIR = timedelta(hours=1)
+
+# The longest window: an active-board query reaches back this far.
+LONGEST_REPAIR = max(OTHER_REPAIR, *UPWELL_REPAIR.values())
+
+
+def repair_window(structure_type: str, state: str) -> timedelta:
+    """How long the structure stays vulnerable after this timer ends."""
+    if state == "unanchoring":
+        # It is gone when the timer ends: nothing left to shoot.
+        return timedelta(0)
+    if structure_type in UPWELL_TYPES:
+        return UPWELL_REPAIR.get(state, timedelta(0))
+    return OTHER_REPAIR
+
+
+def repair_ends(structure_type: str, state: str, timer: datetime) -> datetime:
+    """When the structure has repaired and the timer leaves the board."""
+    return timer + repair_window(structure_type, state)

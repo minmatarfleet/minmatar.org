@@ -17099,6 +17099,11 @@
             "title": "Name",
             "type": "string"
           },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
+            "type": "string"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -17169,7 +17174,8 @@
           "type",
           "timer",
           "created_at",
-          "system_name"
+          "system_name",
+          "repair_ends"
         ],
         "title": "CreatedTimerResponse",
         "type": "object"
@@ -24472,6 +24478,11 @@
             "title": "Name",
             "type": "string"
           },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
+            "type": "string"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -24531,7 +24542,8 @@
           "type",
           "timer",
           "created_at",
-          "system_name"
+          "system_name",
+          "repair_ends"
         ],
         "title": "EveStructureTimerResponse",
         "type": "object"
