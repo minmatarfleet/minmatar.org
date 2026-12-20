@@ -60,7 +60,7 @@ Each gunicorn worker keeps its database connection open between requests for `DB
 
 ## Testing a deploy locally
 
-`scripts/deploy-test/override.yml` points `app` at the dev MariaDB from `docker-compose.yml` (set `DB_HOST=db` and a scratch `DB_NAME` in the root `.env`) and turns off the workers, beat, bot and Metabase. `scripts/deploy-test/probe.py` sends requests nonstop and reports every failure. From the repo root, with `.env`, `frontend/.env` (`API_URL="http://app:8000"`) and an empty `bot/.env` in place:
+`scripts/deploy-test/override.yml` points `app` at the dev MariaDB from `docker-compose.yml` (set `DB_HOST=db` and a scratch `DB_NAME` in the root `.env`) and turns off the workers, beat, bot and Metabase. `scripts/deploy-test/probe.py` sends requests nonstop and reports every failure. From the repo root, with `.env`, `frontend/.env` (`API_URL="http://app:8000"`) and an empty `bot/.env` in place (the root `.env` needs a value for each `MB_DB_*` key, even with Metabase off, because Compose refuses an empty one):
 
 ```bash
 export COMPOSE_FILE=docker-compose-prod.yml:scripts/deploy-test/override.yml COMPOSE_PROJECT_NAME=rollouttest KEEP_IMAGES=1

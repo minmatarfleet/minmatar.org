@@ -348,8 +348,15 @@ services:
         # Only the host's nginx reaches Metabase (metabase.minmatar.org).
         ports:
             - "127.0.0.1:3000:3000"
-        env_file:
-            - .env
+        # Only Metabase's own settings, not the whole backend .env. Compose
+        # fills them in from .env, which deploys write from Doppler.
+        environment:
+            MB_DB_TYPE: ${MB_DB_TYPE:?}
+            MB_DB_HOST: ${MB_DB_HOST:?}
+            MB_DB_PORT: ${MB_DB_PORT:?}
+            MB_DB_DBNAME: ${MB_DB_DBNAME:?}
+            MB_DB_USER: ${MB_DB_USER:?}
+            MB_DB_PASS: ${MB_DB_PASS:?}
 
 secrets:
     frontend_env:
