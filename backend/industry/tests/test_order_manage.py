@@ -10,7 +10,7 @@ from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
-from app.testing import make_token
+from app.testing import make_community_member, make_token
 from eveonline.models import EveCharacter, EveLocation
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
@@ -46,6 +46,8 @@ class ManageTestCase(TestCase):
         PilotFeature.objects.get(
             code="industry.order.manage"
         ).tribe_groups.set([group])
+        # Industry endpoints are for community members (#3679).
+        make_community_member(self.manager)
         clear_feature_cache()
         self.owner = User.objects.create_user("owner")
         self.owner_char = EveCharacter.objects.create(
