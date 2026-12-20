@@ -38,7 +38,6 @@ _STRUCTURE_SHAPE = (
 )
 # The first line of a paste names the structure; it is short, holds no
 # newline, and the location and owner hold no closing bracket of their own.
-_SKYHOOK_LINE = re.compile(r"([^\n]*) \(([^()\n]*)\) \[([^\]\n]*)\]")
 _STRUCTURE_LINE = re.compile(r"([^\n]*) - ([^\n]*)")
 _UNTIL = re.compile(r" until ([^\n]*)")
 MAX_NAME_LINE_CHARS = 500
@@ -46,6 +45,9 @@ MAX_NAME_LINE_CHARS = 500
 # line is looked for in the first few lines, not only the first.
 MAX_LEADING_LINES = 5
 ORBITAL_NAMES = ("Orbital Skyhook", "Customs Office", "Mercenary Den")
+# The orbital's own name holds no brackets or parentheses, so a Discord
+# poster line such as "[A-RAT] Bob (alt) [RAT]" is not taken for it.
+_ORBITAL_LINE = re.compile(r"([^\n\[\]()]*) \(([^()\n]*)\) \[([^\]\n]*)\]")
 # A skyhook's location is its planet ("KBP7-G III"); the system is the rest.
 _PLANET_SUFFIX = re.compile(r" [IVXLC]+( - Moon \d+)?$")
 
@@ -69,7 +71,7 @@ def _orbital_match(selected_item_window: str):
     for line in lines:
         if not line or len(line) > MAX_NAME_LINE_CHARS:
             continue
-        match = _SKYHOOK_LINE.match(line)
+        match = _ORBITAL_LINE.match(line)
         if match is not None:
             return match
     return None

@@ -69,6 +69,15 @@ class StructureHelperTest(unittest.TestCase):
         self.assertEqual(parsed.owner, "The Legion of Spoon")
         self.assertEqual(parsed.timer, datetime(2026, 12, 19, 20, 11, 0))
 
+    def test_poster_name_with_parentheses_is_not_the_skyhook(self):
+        parsed = get_skyhook_details(
+            "[A-RAT] Bob (alt) [RAT], Role icon — 12/17/2026 9:29 PM\n"
+            "Orbital Skyhook (G-5EN2 I) [W.A.S.P]\n1,382 m\n"
+            "Reinforced until 2026.12.19 19:34:24"
+        )
+        self.assertEqual(parsed.structure_name, "Orbital Skyhook (G-5EN2 I)")
+        self.assertEqual(parsed.owner, "W.A.S.P")
+
     def test_skyhook_on_one_line(self):
         parsed = get_skyhook_details(
             "Orbital Skyhook (I-MGAB VI) [RED Infrastructure inc] 100 km "
