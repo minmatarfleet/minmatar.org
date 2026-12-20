@@ -2353,7 +2353,7 @@ export interface paths {
         };
         /**
          * Get Campaign Timers
-         * @description The campaign timerboard: upcoming soonest first, then done.
+         * @description The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.
          */
         get: operations["campaigns_endpoints_get_timers_get_campaign_timers"];
         put?: never;
@@ -49179,6 +49179,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };
