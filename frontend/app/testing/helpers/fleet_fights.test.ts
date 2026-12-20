@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { FleetFights } from '@helpers/api.minmatar.org/fleets'
 import {
+    battle_pilot_row,
     chart_bands,
     chart_bars,
     chart_position,
@@ -213,5 +214,36 @@ describe('battle report activity strip', () => {
     it('ticks every quarter hour in EVE time', () => {
         expect(strip_ticks({ span_start: '2026-10-18T17:10:00Z', span_end: '2026-10-18T18:05:00Z' }).map(tick => tick.label))
             .toEqual(['17:15', '17:30', '17:45', '18:00'])
+    })
+})
+
+describe('battle_pilot_row', () => {
+    const t = (key: string) => ({
+        'fleets.report.pod_lost': 'Pod lost · {isk}',
+        'fleets.report.hulls': '{count} hulls',
+        'fleets.report.hull_lost': '{ship} · lost {isk}',
+    } as Record<string, string>)[key] ?? key
+    const pilot = {
+        character_id: 7, name: 'Grus', corporation_id: 5, corporation_name: 'Corp', alliance_id: 9, alliance_name: 'Ally',
+        ships: [
+            { type_id: 587, name: 'Rifter', lost: false, killmail_id: null },
+            { type_id: 644, name: 'Typhoon', lost: true, killmail_id: 11 },
+            { type_id: 670, name: 'Capsule', lost: true, killmail_id: 12 },
+        ],
+        kills: 3, damage: 500,
+    }
+
+    it('shows the lost hull as the main ship, the rest as extras, and the pod apart', () => {
+        const row = battle_pilot_row(pilot, {
+            team_damage: 2000, max_damage: 500, max_kills: 4, mail_isk: new Map([[11, 300_000_000], [12, 20_000_000]]), t,
+        })
+        expect(row).toMatchObject({ ship: 'Typhoon', icon_type_id: 644, killmail_id: 11, lost: true, pod_killmail_id: 12, share: '25.0%', damage_top: true, kills_top: false })
+        expect(row.extras).toEqual([{ type_id: 587, title: 'Rifter', lost: false, killmail_id: null }])
+        expect(row.loss).not.toBe('')
+    })
+
+    it('reads a pilot who lost nothing as flying their first hull', () => {
+        const row = battle_pilot_row({ ...pilot, ships: [pilot.ships[0]] }, { team_damage: 0, max_damage: 0, max_kills: 0, mail_isk: new Map(), t })
+        expect(row).toMatchObject({ ship: 'Rifter', killmail_id: null, lost: false, loss: '', share: '', pod_killmail_id: null })
     })
 })

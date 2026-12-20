@@ -1,0 +1,48 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * A pilot's state on the chief's membership page: Qualified / Active in
+ * green, Unqualified in yellow, Inactive faded. One word each, so the queue
+ * reads at a glance (docs/tribes/membership-review.md).
+ */
+export type MembershipState = 'qualified' | 'unqualified' | 'active' | 'inactive'
+
+interface Props {
+    state:              MembershipState;
+    [propName: string]: any;
+}
+
+const {
+    state,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const color = state === 'unqualified' ? 'fleet-yellow' : state === 'inactive' ? 'border-color-hover' : 'green'
+const text_color = state === 'inactive' ? 'var(--faded)' : undefined
+
+import Tag from '@components/blocks/Tag.astro'
+---
+
+<Tag
+    class:list={['[ membership-state-tag ]', Astro.props.class]}
+    text={t(t_key('tribes.membership.state.', state))}
+    color={color}
+    text_color={text_color}
+    data-state={state}
+    {...attributes}
+/>
+
+<style lang="scss" is:global>
+    .membership-state-tag {
+        flex: none;
+        align-items: center;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+</style>

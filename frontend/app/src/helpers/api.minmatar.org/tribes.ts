@@ -15,6 +15,11 @@ import type {
     Tribe,
     TribeGroup,
     TribeMembership,
+    MembershipQueue,
+    MembershipReview,
+    MembershipAuditEvent,
+    ApproveMembership,
+    DenyMembership,
     TribeAvailableCharacter,
     TribeGroupRosterEntry,
     TribeGroupShowcase,
@@ -382,8 +387,9 @@ export async function delete_membership(
     tribe_id: number,
     group_id: number,
     membership_id: number,
+    inactive: boolean = false,
 ): Promise<void> {
-    await api_response(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/memberships/${membership_id}`, {
+    await api_response(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/memberships/${membership_id}${inactive ? '?inactive=true' : ''}`, {
         method: 'DELETE',
         token: access_token,
         error: 'Error deleting membership',
@@ -409,24 +415,55 @@ export async function approve_membership(
     tribe_id: number,
     group_id: number,
     membership_id: number,
+    body?: ApproveMembership,
 ): Promise<TribeMembership> {
     return await api_request<TribeMembership>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/memberships/${membership_id}/approve`, {
         method: 'POST',
         token: access_token,
+        body: body,
         error: 'Error approving membership',
     })
 }
 
+/** Decline with a reason, a message to the pilot and a wait before they may apply again. */
 export async function deny_membership(
     access_token: string,
     tribe_id: number,
     group_id: number,
     membership_id: number,
+    body?: DenyMembership,
 ): Promise<TribeMembership> {
     return await api_request<TribeMembership>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/memberships/${membership_id}/deny`, {
         method: 'POST',
         token: access_token,
+        body: body,
         error: 'Error denying membership',
+    })
+}
+
+export type MembershipQueueView = 'requests' | 'members' | 'inactive'
+
+/** The chief's queue: requests oldest first, members longest-serving first, former members. */
+export async function get_membership_queue(access_token: string, tribe_id: number, group_id: number, view: MembershipQueueView) {
+    return await api_request<MembershipQueue>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/membership-queue?view=${view}`, {
+        token: access_token,
+        error: 'Error fetching the membership queue',
+    })
+}
+
+/** Why a pilot qualifies: hulls and where they are, skills, activity, trial and history. */
+export async function get_membership_review(access_token: string, tribe_id: number, group_id: number, membership_id: number) {
+    return await api_request<MembershipReview>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/memberships/${membership_id}/review`, {
+        token: access_token,
+        error: 'Error fetching the membership review',
+    })
+}
+
+/** Every application, approval, decline and removal in the group, newest first. */
+export async function get_membership_audit(access_token: string, tribe_id: number, group_id: number) {
+    return await api_request<MembershipAuditEvent[]>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/membership-audit`, {
+        token: access_token,
+        error: 'Error fetching the audit log',
     })
 }
 

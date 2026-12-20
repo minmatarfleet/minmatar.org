@@ -1,0 +1,131 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
+import { query_string } from '@helpers/string'
+import type { MembershipQueueRow, MembershipReview as MembershipReviewData } from '@dtypes/api.minmatar.org'
+import { load_membership_queue, load_membership_workspace, type MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
+import { MEMBERSHIP_FILTERS, membership_page_href, next_pilot, read_membership_state } from '@helpers/membership_page'
+import {
+    approve_membership,
+    delete_membership,
+    deny_membership,
+    get_membership_review,
+} from '@helpers/api.minmatar.org/tribes'
+
+/**
+ * One pilot on the chief's membership page (docs/tribes/membership-review.md).
+ * GET renders their review. POST `action=approve|deny|inactive|remove` makes
+ * the decision; on success it re-renders the whole membership area in place
+ * (MembershipWorkspace) on the same tab and filter with the next pilot open,
+ * and replaces the URL to match. On failure the reason goes into the form's
+ * status line.
+ */
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+// Decisions come only from this page's htmx forms; the middleware also
+// refuses cross-site writes (docs/auth/authentication.md).
+if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const tribe_id = parseInt(params.get('tribe_id') ?? '')
+const group_id = parseInt(params.get('group_id') ?? '')
+const membership_id = parseInt(params.get('membership_id') ?? '')
+if (!Number.isFinite(tribe_id) || !Number.isFinite(group_id) || !Number.isFinite(membership_id))
+    return HTTP_400_Bad_Request()
+
+const ACTION_URL = translatePath(`/partials/tribe_group_membership_review_component/?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+    membership_id: String(membership_id),
+})}`)
+const PAGE_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members/`)
+
+let workspace: MembershipWorkspaceData | null = null
+let done_text: string | null = null
+
+if (Astro.request.method === 'POST') {
+    const action = params.get('action')
+    const form = await Astro.request.formData().catch(() => new FormData())
+    const text = (name: string) => String(form.get(name) ?? '').trim()
+    // The view the chief is on (htmx sends the page's URL), to keep after the decision.
+    const current_url = new URL(Astro.request.headers.get('HX-Current-URL') ?? PAGE_URL, Astro.url)
+    const on_page = current_url.pathname.replace(/\/?$/, '/') === new URL(PAGE_URL, Astro.url).pathname.replace(/\/?$/, '/')
+    const current = read_membership_state(current_url.searchParams)
+    const view: 'requests' | 'members' = action === 'inactive' || action === 'remove' ? 'members' : 'requests'
+    let before: MembershipQueueRow[] = []
+    try {
+        if (on_page && current.tab !== 'invitations') before = await load_membership_queue(auth_token, tribe_id, group_id, view).catch(() => [])
+        if (action === 'approve') {
+            // Without a note field (Invitations' approve instead) the group's default goes.
+            await approve_membership(auth_token, tribe_id, group_id, membership_id, form.has('note') ? { note: text('note') } : {})
+        } else if (action === 'deny') {
+            await deny_membership(auth_token, tribe_id, group_id, membership_id, {
+                reason: text('reason'),
+                message: text('message'),
+                cooldown_days: parseInt(text('cooldown_days')) || 0,
+            })
+        } else if (action === 'inactive' || action === 'remove') {
+            await delete_membership(auth_token, tribe_id, group_id, membership_id, action === 'inactive')
+        } else {
+            return HTTP_400_Bad_Request()
+        }
+    } catch (error) {
+        return new Response(
+            t('tribes.membership.action_error').replace('{error}', (error as Error).message).replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string)),
+            { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+        )
+    }
+    // Decided from elsewhere (the invite dialog on another page): open the queue.
+    if (!on_page)
+        return new Response(null, { status: 200, headers: { 'HX-Redirect': membership_page_href(PAGE_URL, { tab: view }) } })
+
+    // The decision is made; the area re-renders in place with the next pilot
+    // in the queue. Approving from the Invitations tab's dialog stays there.
+    // The chief's tab as the page reads it: a URL without ?tab= is on the decided pilot's queue.
+    const on_view = current.tab === view || (current.tab === null && before.some((row) => row.membership_id === current.m))
+    const filter = on_view && current.filter && MEMBERSHIP_FILTERS[view].includes(current.filter) ? current.filter : null
+    try {
+        const queues = { [view]: await load_membership_queue(auth_token, tribe_id, group_id, view) }
+        const next = next_pilot(before, queues[view], membership_id, filter ?? MEMBERSHIP_FILTERS[view][0])
+        const state = current.tab === 'invitations'
+            ? { tab: 'invitations' as const, m: null, filter: null, section: null }
+            : { tab: view, m: next, filter, section: current.section }
+        Astro.response.headers.set('HX-Replace-Url', membership_page_href(PAGE_URL, state))
+        workspace = await load_membership_workspace(auth_token, tribe_id, group_id, state, undefined, queues)
+    } catch {
+        // The decision stands; reload the page to show it.
+        return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
+    }
+    done_text = t(t_key('tribes.membership.done.', action))
+    Astro.response.headers.set('HX-Retarget', '#membership-workspace')
+    Astro.response.headers.set('HX-Reswap', 'outerHTML')
+}
+
+let review: MembershipReviewData | null = null
+let fetch_error: Error | false = false
+if (!workspace) {
+    try {
+        review = await get_membership_review(auth_token, tribe_id, group_id, membership_id)
+    } catch (error) {
+        fetch_error = error as Error
+    }
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import MembershipReview from '@components/blocks/MembershipReview.astro'
+import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
+---
+
+{workspace ?
+    <MembershipWorkspace data={workspace} tribe_id={tribe_id} group_id={group_id} done_text={done_text} />
+    : fetch_error ?
+    <ErrorRefetch args={{ partial: ACTION_URL, error: fetch_error, delay: 0 }} />
+    : review ?
+        <MembershipReview review={review} tribe_id={tribe_id} group_id={group_id} action_url={ACTION_URL} />
+        :
+        <EmptyState title={t('tribes.membership.empty.review')} />
+}

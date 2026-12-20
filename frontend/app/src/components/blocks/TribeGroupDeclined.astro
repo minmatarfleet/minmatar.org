@@ -1,0 +1,74 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { TribeMembership } from '@dtypes/api.minmatar.org'
+import { eve_day_short } from '@helpers/date'
+
+/**
+ * On the group page, for a pilot whose last application was declined: who
+ * declined it and when, the reason and the chief's message. The Apply
+ * button above says when they may apply again (docs/tribes/membership-review.md).
+ */
+interface Props {
+    membership:         TribeMembership;
+    [propName: string]: any;
+}
+
+const {
+    membership,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const day = membership.decided_at ? eve_day_short(lang, membership.decided_at) : ''
+const who = membership.decided_by_name
+    ? t('tribes.membership.declined_by').replace('{name}', membership.decided_by_name).replace('{date}', day)
+    : t('tribes.membership.declined_on').replace('{date}', day)
+const line = membership.decision_reason_label ? `${who} · ${membership.decision_reason_label}` : who
+
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Tag from '@components/blocks/Tag.astro'
+---
+
+<ComponentBlock
+    class:list={['[ tribe-group-declined ]', Astro.props.class]}
+    padding_block="var(--space-s)"
+    padding_inline="var(--space-m)"
+    role="status"
+    {...attributes}
+>
+    <div class="[ tribe-group-declined__row ]">
+        <Tag class="[ tribe-group-declined__kind ]" text={t('tribes.membership.declined')} color="fleet-red" />
+        <div class="[ tribe-group-declined__text ]">
+            <span class="[ tribe-group-declined__what ]">{line}</span>
+            {membership.decision_message && <span>“{membership.decision_message}”</span>}
+        </div>
+    </div>
+</ComponentBlock>
+
+<style lang="scss" is:global>
+    .tribe-group-declined__row {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-s);
+    }
+
+    .tribe-group-declined__kind {
+        flex: none;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .tribe-group-declined__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .tribe-group-declined__what {
+        color: var(--highlight);
+    }
+</style>

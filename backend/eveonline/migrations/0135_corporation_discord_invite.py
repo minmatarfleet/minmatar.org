@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("eveonline", "0133_eveskillset_is_active"),
+        ("eveonline", "0134_character_wallet_and_orders"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

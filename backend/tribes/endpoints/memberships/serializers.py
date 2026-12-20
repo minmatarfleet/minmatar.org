@@ -3,11 +3,17 @@
 from eveonline.helpers.characters import user_primary_character
 
 from tribes.endpoints.memberships.schemas import MembershipSchema
+from tribes.helpers.membership_decisions import (
+    chief_name,
+    reapply_blocked_until,
+    reason_label,
+)
 from tribes.helpers.requirements import check_character_meets_requirements
 from tribes.helpers.token_requirements import character_has_required_token
 from tribes.models import (
     TribeGroupMembership,
     TribeGroupMembershipCharacterHistory,
+    TribeGroupMembershipHistory,
 )
 
 
@@ -31,18 +37,63 @@ def _character_committed_at(membership_id: int, character_id: int) -> str:
 _LOOKUP = object()
 
 
+def latest_history_rows(memberships) -> dict:
+    """The latest history row of each inactive membership, in one query,
+    for list callers (serialize_membership's ``latest``)."""
+    ids = [
+        m.pk
+        for m in memberships
+        if m.status == TribeGroupMembership.STATUS_INACTIVE
+    ]
+    latest = {}
+    rows = (
+        TribeGroupMembershipHistory.objects.filter(membership_id__in=ids)
+        .select_related("changed_by")
+        .order_by("membership_id", "-changed_at", "-pk")
+    )
+    for row in rows:
+        latest.setdefault(row.membership_id, row)
+    return latest
+
+
+def _decision_fields(m: TribeGroupMembership, row=_LOOKUP) -> dict:
+    """The latest decline on an inactive membership: why, the message and
+    when the pilot may apply again."""
+    if m.status != TribeGroupMembership.STATUS_INACTIVE:
+        return {}
+    # Only while the decline is the latest event: a member who later left
+    # or was removed isn't shown an old decline.
+    if row is _LOOKUP:
+        row = latest_history_rows([m]).get(m.pk)
+    if row is None or row.reason != "denied":
+        return {}
+    wait = reapply_blocked_until(m)
+    return {
+        "reapply_after": wait.isoformat() if wait else None,
+        "decision_reason": row.decision_reason or None,
+        "decision_reason_label": reason_label(row.decision_reason) or None,
+        "decision_message": row.message or None,
+        "decided_at": row.changed_at.isoformat(),
+        "decided_by_name": (
+            chief_name(row.changed_by) if row.changed_by else None
+        ),
+    }
+
+
 def serialize_membership(
     m: TribeGroupMembership,
     *,
     include_requirement_status: bool = False,
     include_characters: bool = True,
     primary=_LOOKUP,
+    latest=None,
 ):
     """
     Serialize a TribeGroupMembership to MembershipSchema.
 
-    List callers pass ``primary`` (the user's main, or None) from one batch
-    lookup; otherwise it is looked up here.
+    List callers pass ``primary`` (the user's main, or None) and ``latest``
+    (latest_history_rows) from one batch lookup each; otherwise they are
+    looked up here.
 
     Always includes primary_character_id/primary_character_name for the
     membership's user. The characters list (committed alts) is only
@@ -107,4 +158,5 @@ def serialize_membership(
         primary_character_id=primary_character_id,
         primary_character_name=primary_character_name,
         characters=character_list,
+        **_decision_fields(m, _LOOKUP if latest is None else latest.get(m.pk)),
     )

@@ -523,7 +523,8 @@ export interface paths {
          * Patch Battle Report
          * @description The creator edits the report. ``sides`` replaces the saved sides
          *     (any number, each named, groups moved between them); ``reset_sides``
-         *     goes back to the automatic split.
+         *     goes back to the automatic split; ``move`` moves one group to another
+         *     side and keeps the rest.
          */
         patch: operations["battlereports_endpoints_patch_report_patch_battle_report"];
         trace?: never;
@@ -13928,6 +13929,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tribes/{tribe_id}/groups/{group_id}/membership-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every membership change in the group, newest first. */
+        get: operations["tribes_endpoints_memberships_get_membership_audit_get_membership_audit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/membership-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The chief's queue: requests, members or former members.
+         * @description view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members).
+         */
+        get: operations["tribes_endpoints_memberships_get_membership_queue_get_membership_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tribes/{tribe_id}/groups/{group_id}/memberships": {
         parameters: {
             query?: never;
@@ -14009,7 +14047,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve a pending membership (chief only). */
+        /**
+         * Approve a pending membership (chief only).
+         * @description DMs the pilot the welcome note: the one sent, else the group's default.
+         */
         post: operations["tribes_endpoints_memberships_post_membership_approve_post_membership_approve"];
         delete?: never;
         options?: never;
@@ -14078,7 +14119,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Deny a pending membership (chief only). */
+        /**
+         * Deny a pending membership (chief only).
+         * @description Takes a reason, a message and a wait in days before the pilot may apply again, and DMs the pilot all three.
+         */
         post: operations["tribes_endpoints_memberships_post_membership_deny_post_membership_deny"];
         delete?: never;
         options?: never;
@@ -14095,6 +14139,26 @@ export interface paths {
         };
         /** Status history for a tribe group membership (chief or own). */
         get: operations["tribes_endpoints_memberships_get_membership_history_get_membership_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tribes/{tribe_id}/groups/{group_id}/memberships/{membership_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why a pilot qualifies, who they are, and earlier decisions.
+         * @description Each required hull on the account with its location, each required skill per applied character, the account's characters, activity against their corp over 90 days, their trial (requests) or their activity in the group (members), and their history in the group.
+         */
+        get: operations["tribes_endpoints_memberships_get_membership_review_get_membership_review"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15925,6 +15989,36 @@ export interface components {
              */
             project_id: string;
         };
+        /** AuditEventSchema */
+        AuditEventSchema: {
+            /** At */
+            at: string;
+            /** By Name */
+            by_name?: string | null;
+            /**
+             * By Self
+             * @default false
+             */
+            by_self?: boolean;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Membership Id */
+            membership_id: number;
+            /** Message */
+            message?: string | null;
+            /** Pilot Character Id */
+            pilot_character_id?: number | null;
+            /** Pilot Name */
+            pilot_name: string;
+            /** Reapply After */
+            reapply_after?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Reason Label */
+            reason_label?: string | null;
+        };
         /** AvailabilitySchema */
         AvailabilitySchema: {
             /** Days */
@@ -16103,10 +16197,18 @@ export interface components {
             /** Visibility */
             visibility: string;
         };
+        /** BattleReportMoveIn */
+        BattleReportMoveIn: {
+            /** Group */
+            group: number;
+            /** Side */
+            side: number;
+        };
         /** BattleReportPatchRequest */
         BattleReportPatchRequest: {
             /** Description */
             description?: string | null;
+            move?: components["schemas"]["BattleReportMoveIn"] | null;
             /**
              * Reset Sides
              * @default false
@@ -16123,6 +16225,11 @@ export interface components {
         BattleReportResponse: {
             /** Activity */
             activity: components["schemas"]["FleetBattleActivity"][];
+            /**
+             * Brtools Url
+             * @default
+             */
+            brtools_url?: string;
             /** Built At */
             built_at?: string | null;
             /** Can Manage */
@@ -16156,6 +16263,11 @@ export interface components {
             minutes: number;
             /** Pilots */
             pilots: number;
+            /**
+             * Region
+             * @default
+             */
+            region?: string;
             /** Sides */
             sides: components["schemas"]["BattleReportSide"][];
             /** Slug */
@@ -32579,6 +32691,30 @@ export interface components {
             /** Qualifies */
             qualifies?: boolean | null;
         };
+        /** MembershipEventSchema */
+        MembershipEventSchema: {
+            /** At */
+            at: string;
+            /** By Name */
+            by_name?: string | null;
+            /**
+             * By Self
+             * @default false
+             */
+            by_self?: boolean;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Message */
+            message?: string | null;
+            /** Reapply After */
+            reapply_after?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Reason Label */
+            reason_label?: string | null;
+        };
         /** MembershipHistorySchema */
         MembershipHistorySchema: {
             /** Changed At */
@@ -32596,6 +32732,32 @@ export interface components {
             /** To Status */
             to_status: string;
         };
+        /** MembershipQueueRowSchema */
+        MembershipQueueRowSchema: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Ticker */
+            corporation_ticker?: string | null;
+            /** Days */
+            days?: number | null;
+            /** Membership Id */
+            membership_id: number;
+            /** Since */
+            since: string;
+            /** State */
+            state: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** MembershipQueueSchema */
+        MembershipQueueSchema: {
+            /** Rows */
+            rows: components["schemas"]["MembershipQueueRowSchema"][];
+            /** View */
+            view: string;
+        };
         /** MembershipRankIn */
         MembershipRankIn: {
             /** Rank Id */
@@ -32610,6 +32772,50 @@ export interface components {
             /** Rank Name */
             rank_name?: string | null;
         };
+        /** MembershipReviewSchema */
+        MembershipReviewSchema: {
+            /** Applied At */
+            applied_at: string;
+            /** Approved At */
+            approved_at?: string | null;
+            /** Character Id */
+            character_id?: number | null;
+            /** Character Name */
+            character_name: string;
+            /** Characters */
+            characters: components["schemas"]["ReviewCharacterSchema"][];
+            compare?: components["schemas"]["ReviewCompareSchema"] | null;
+            /** Corporation Days */
+            corporation_days?: number | null;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Joined At */
+            corporation_joined_at?: string | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            group_activity?: components["schemas"]["ReviewGroupActivitySchema"] | null;
+            /** Group Name */
+            group_name: string;
+            /** History */
+            history: components["schemas"]["MembershipEventSchema"][];
+            /** Member Days */
+            member_days?: number | null;
+            /** Membership Id */
+            membership_id: number;
+            /** Requirements */
+            requirements: components["schemas"]["ReviewRequirementSchema"][];
+            /** Status */
+            status: string;
+            trial?: components["schemas"]["ReviewTrialSchema"] | null;
+            trial_requirement?: components["schemas"]["ReviewTrialRequirementSchema"] | null;
+            /** Waiting Days */
+            waiting_days?: number | null;
+            /**
+             * Welcome Note
+             * @default
+             */
+            welcome_note?: string;
+        };
         /** MembershipSchema */
         MembershipSchema: {
             /** Approved At */
@@ -32623,6 +32829,16 @@ export interface components {
             characters?: components["schemas"]["MembershipCharacterSchema"][];
             /** Created At */
             created_at: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
+            /** Decision Message */
+            decision_message?: string | null;
+            /** Decision Reason */
+            decision_reason?: string | null;
+            /** Decision Reason Label */
+            decision_reason_label?: string | null;
             /** Id */
             id: number;
             /** Inactive Reason */
@@ -32642,6 +32858,8 @@ export interface components {
             rank_id?: number | null;
             /** Rank Name */
             rank_name?: string | null;
+            /** Reapply After */
+            reapply_after?: string | null;
             /** Requirement Snapshot */
             requirement_snapshot?: {
                 [key: string]: unknown;
@@ -37985,6 +38203,60 @@ export interface components {
             /** Retired At */
             retired_at: string | null;
         };
+        /** ReviewAssetSchema */
+        ReviewAssetSchema: {
+            /** Character Name */
+            character_name: string;
+            /** Counts */
+            counts: boolean;
+            /** Location Name */
+            location_name: string;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** ReviewCharacterSchema */
+        ReviewCharacterSchema: {
+            /** Applied */
+            applied: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /** Is Main */
+            is_main: boolean;
+            /** Skill Points */
+            skill_points?: number | null;
+        };
+        /** ReviewCompareSchema */
+        ReviewCompareSchema: {
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /** Corporation Name */
+            corporation_name?: string | null;
+            /** Scope */
+            scope: string;
+            /** Signals */
+            signals: components["schemas"]["ReviewSignalSchema"][];
+        };
+        /** ReviewGroupActivitySchema */
+        ReviewGroupActivitySchema: {
+            /** Fleets */
+            fleets: number;
+            /** Fleets Tier */
+            fleets_tier?: string | null;
+            /** Kills */
+            kills: number;
+            /** Kills Tier */
+            kills_tier?: string | null;
+            /** Last Fleet At */
+            last_fleet_at?: string | null;
+            /** Last Fleet Ship */
+            last_fleet_ship?: string | null;
+        };
         /** ReviewOut */
         ReviewOut: {
             /** By */
@@ -38021,6 +38293,54 @@ export interface components {
              */
             review_note?: string;
         };
+        /** ReviewRequirementSchema */
+        ReviewRequirementSchema: {
+            /**
+             * Asset Characters
+             * @default 0
+             */
+            asset_characters?: number;
+            /**
+             * Assets
+             * @default []
+             */
+            assets?: components["schemas"]["ReviewAssetSchema"][];
+            /**
+             * Assets Counted
+             * @default 0
+             */
+            assets_counted?: number;
+            /** Assets Met */
+            assets_met?: boolean | null;
+            /**
+             * Assets On Staging
+             * @default false
+             */
+            assets_on_staging?: boolean;
+            /** Assets Title */
+            assets_title?: string | null;
+            /** Met */
+            met: boolean;
+            /** Requirement Id */
+            requirement_id: number;
+            /**
+             * Skill Characters
+             * @default []
+             */
+            skill_characters?: string[];
+            /**
+             * Skills
+             * @default []
+             */
+            skills?: components["schemas"]["ReviewSkillSchema"][];
+            /**
+             * Skills Complete
+             * @default []
+             */
+            skills_complete?: number[];
+            /** Skills Met */
+            skills_met?: boolean | null;
+        };
         /** ReviewResponse */
         ReviewResponse: {
             queue: components["schemas"]["QueueStatsSchema"];
@@ -38031,6 +38351,56 @@ export interface components {
              * @default 0
              */
             total?: number;
+        };
+        /** ReviewSignalSchema */
+        ReviewSignalSchema: {
+            /** Percentile */
+            percentile?: number | null;
+            /** Signal */
+            signal: string;
+            /** Tier */
+            tier?: string | null;
+        };
+        /** ReviewSkillSchema */
+        ReviewSkillSchema: {
+            /** Levels */
+            levels: number[];
+            /** Minimum Level */
+            minimum_level: number;
+            /** Skill Id */
+            skill_id: number;
+            /** Skill Name */
+            skill_name: string;
+        };
+        /** ReviewTrialRequirementSchema */
+        ReviewTrialRequirementSchema: {
+            /** Full Member Since */
+            full_member_since?: string | null;
+            /** Met */
+            met: boolean;
+        };
+        /** ReviewTrialSchema */
+        ReviewTrialSchema: {
+            /** Average Days */
+            average_days?: number | null;
+            /** Average Scope */
+            average_scope?: string | null;
+            /** Days */
+            days: number;
+            /** Doctrine Fleets */
+            doctrine_fleets: number;
+            /** Ended At */
+            ended_at?: string | null;
+            /** Helpful Fleets */
+            helpful_fleets: number;
+            /** Kills */
+            kills: number;
+            /** Promoted By */
+            promoted_by?: string | null;
+            /** Started At */
+            started_at: string;
+            /** Weekly Fleets */
+            weekly_fleets: number[];
         };
         /** RigBonus */
         RigBonus: {
@@ -42031,6 +42401,8 @@ export interface components {
             roundup_hour?: number | null;
             /** Track Mining By Default */
             track_mining_by_default?: boolean | null;
+            /** Welcome Note */
+            welcome_note?: string | null;
         };
         /** TribeGroupPublishingSchema */
         TribeGroupPublishingSchema: {
@@ -42107,6 +42479,11 @@ export interface components {
              * @default false
              */
             track_mining_by_default?: boolean;
+            /**
+             * Welcome Note
+             * @default
+             */
+            welcome_note?: string;
         };
         /** TribeGroupRankSchema */
         TribeGroupRankSchema: {
@@ -79816,6 +80193,99 @@ export interface operations {
             };
         };
     };
+    tribes_endpoints_memberships_get_membership_audit_get_membership_audit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventSchema"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    tribes_endpoints_memberships_get_membership_queue_get_membership_queue: {
+        parameters: {
+            query?: {
+                view?: string;
+            };
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipQueueSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     tribes_endpoints_memberships_get_memberships_get_memberships: {
         parameters: {
             query?: {
@@ -80021,7 +80491,9 @@ export interface operations {
     };
     tribes_endpoints_memberships_delete_membership_delete_membership: {
         parameters: {
-            query?: never;
+            query?: {
+                inactive?: boolean;
+            };
             header?: never;
             path: {
                 tribe_id: number;
@@ -80078,7 +80550,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * Note
+                     * @default null
+                     */
+                    note?: string | null;
+                };
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -80349,7 +80831,27 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /**
+                     * Cooldown Days
+                     * @default 0
+                     */
+                    cooldown_days?: number;
+                    /**
+                     * Message
+                     * @default
+                     */
+                    message?: string;
+                    /**
+                     * Reason
+                     * @default
+                     */
+                    reason?: string;
+                };
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -80437,6 +80939,48 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    tribes_endpoints_memberships_get_membership_review_get_membership_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tribe_id: number;
+                group_id: number;
+                membership_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipReviewSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

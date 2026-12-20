@@ -71,16 +71,36 @@ def helpful_role(role: Optional[str], academy: bool) -> bool:
     return role == ACADEMY_ROLE and academy
 
 
-def fleet_ships(character_ids: list[int], days: int = WINDOW_DAYS) -> list:
+def fleet_ships(
+    character_ids: list[int],
+    days: int = WINDOW_DAYS,
+    *,
+    since: Optional[datetime] = None,
+    until: Optional[datetime] = None,
+) -> list:
     """One row per fleet the person was in: the hull and its doctrine role.
 
-    Role is None when the fleet had no doctrine.
+    Role is None when the fleet had no doctrine. Without ``since`` it keeps
+    the last ``days`` by join time, as before. ``since``/``until`` bound the
+    fleet's own start time instead: ``join_time`` is when the row was
+    written, so a backfilled fleet carries the backfill date.
     """
-    cutoff = timezone.now() - timedelta(days=days)
+    if since is None:
+        members = EveFleetInstanceMember.objects.filter(
+            character_id__in=character_ids,
+            join_time__gte=timezone.now() - timedelta(days=days),
+        )
+    else:
+        members = EveFleetInstanceMember.objects.filter(
+            character_id__in=character_ids,
+            eve_fleet_instance__eve_fleet__start_time__gte=since,
+        )
+        if until is not None:
+            members = members.filter(
+                eve_fleet_instance__eve_fleet__start_time__lte=until
+            )
     rows = list(
-        EveFleetInstanceMember.objects.filter(
-            character_id__in=character_ids, join_time__gte=cutoff
-        ).values(
+        members.values(
             "eve_fleet_instance_id",
             "join_time",
             "ship_type_id",

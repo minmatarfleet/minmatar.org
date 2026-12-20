@@ -23,12 +23,13 @@ import {
 import { discord_channel_ui } from '@helpers/tribe_group_page'
 import {
     discord_settings_patch,
+    membership_settings_patch,
     parse_settings_section,
     publishing_settings_patch,
 } from '@helpers/tribe_group_settings'
 
 // no-error-refetch: a section save; a failed save or load shows in the form it swaps back.
-// One section of the group page's Chiefs tab (Discord, Publishing or
+// One section of the group page's Chiefs tab (Discord, Publishing, Membership or
 // Requirements, Ranks, External guild). POST saves that section only, then renders it again with a
 // saved / error line. Requirements and Ranks: helpers/fetching/tribe_group_*_section.ts.
 const { auth_token } = get_request_user(Astro)
@@ -74,7 +75,9 @@ if (CONFIG_SECTIONS.includes(section as ConfigSection['name'])) {
 } else if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     try {
-        const patch = section === 'discord' ? discord_settings_patch(form) : publishing_settings_patch(form)
+        const patch = section === 'discord' ? discord_settings_patch(form)
+            : section === 'membership' ? membership_settings_patch(form)
+            : publishing_settings_patch(form)
         saved = await update_group_publishing(auth_token, group_id, patch)
         status = { kind: 'success', message: t('tribes.settings.saved') }
     } catch (error) {
@@ -103,7 +106,7 @@ if (!configuration && section !== 'requirements' && section !== 'ranks' && secti
         channels = await get_discord_channels(auth_token, 'text')
             .then((list) => list.map(discord_channel_ui))
             .catch(() => null)
-    } else {
+    } else if (section === 'publishing') {
         roster = (await get_tribe_group_roster(auth_token, tribe_id, group_id).catch(() => []))
             .filter((entry) => entry.primary_character_id)
             .map((entry) => ({ character_id: entry.primary_character_id as number, character_name: entry.primary_character_name }))
@@ -125,6 +128,7 @@ import TribeGroupGrantsSettings from '@components/blocks/TribeGroupGrantsSetting
 import TribeGroupLocksSettings from '@components/blocks/TribeGroupLocksSettings.astro'
 import TribeConfigLog from '@components/blocks/TribeConfigLog.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
+import TribeGroupMembershipSettings from '@components/blocks/TribeGroupMembershipSettings.astro'
 ---
 
 {configuration ? (
@@ -174,6 +178,14 @@ import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishin
             tribe_id={tribe_id}
             group_id={group_id}
             tribe_name={tribe.name}
+            group_name={group_name}
+            status={status}
+        />
+    : section === 'membership' ?
+        <TribeGroupMembershipSettings
+            settings={settings}
+            tribe_id={tribe_id}
+            group_id={group_id}
             group_name={group_name}
             status={status}
         />

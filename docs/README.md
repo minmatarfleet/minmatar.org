@@ -22,6 +22,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | Document | Status | About |
 | --- | --- | --- |
 | [frontend-design.md](frontend-design.md) | current | Frontend source of truth: htmx/Alpine split, tokens, compositions, components |
+| [design/design-process-learnings.md](design/design-process-learnings.md) | current | Lessons from design reviews: how we run a wireframe round, layout, content, colour and messages to pilots |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
@@ -64,6 +65,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [tribes/tribe-structure.md](tribes/tribe-structure.md) | current | Creating, renaming and archiving tribes and groups, and changing chiefs, on the site: who (People Team), the API, Discord roles |
 | [tribes/moving-groups.md](tribes/moving-groups.md) | current | Moving groups to another tribe (move_tribe_groups): what stays on the group, tribe roles, the Combat move, undoing it |
 | [tribes/group-settings.md](tribes/group-settings.md) | current | What a group's chiefs change on its Chiefs tab: requirements (skills, ships, staging locations), ranks and their Discord roles, giving members ranks on the Members tab, API |
+| [tribes/membership-review.md](tribes/membership-review.md) | current | Chiefs reviewing applications and members: the queue, why a pilot qualifies (hulls and where they are, skills, activity, trial), approve with a note, decline with a reason and a wait, Discord DMs, the audit log, API |
 | [applications/rejection-reasons.md](applications/rejection-reasons.md) | current | Corporation applications: why a reviewer denied one, recruiters only; the applicant's notice points to other corporations |
 | [applications/stall-nudges.md](applications/stall-nudges.md) | current | Corporation application threads: hourly stall nudges to recruiters or the applicant, once per quiet stretch, pausing |
 | [exits/exit-flow-design.md](exits/exit-flow-design.md) | current | Corporation exit flow (#3198): departures, CEO answers, can't-rejoin flags, recruiter alerts, exit surveys |

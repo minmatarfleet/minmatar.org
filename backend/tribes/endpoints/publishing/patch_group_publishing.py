@@ -113,6 +113,8 @@ def _apply_settings(group: TribeGroup, payload) -> None:
             setattr(group, flag, value)
     if payload.roundup_hour is not None:
         group.roundup_hour = payload.roundup_hour
+    if payload.welcome_note is not None:
+        group.welcome_note = payload.welcome_note.strip()
     if "discord_channel_id" in payload.model_fields_set:
         group.discord_channel_id = payload.discord_channel_id
 

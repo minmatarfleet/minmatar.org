@@ -18,9 +18,9 @@ from eveonline.client import (
 )
 from eveonline.helpers.characters import user_primary_character
 from notifications.discord_buttons import (
-    link_button,
     mark_as_read_components,
     with_helpful_button,
+    with_link_button,
     yes_no_components,
 )
 from notifications.discord_format import discord_embed_from_payload
@@ -175,12 +175,11 @@ def _discord_components(
         components = yes_no_components(delivery_id)
     else:
         components = mark_as_read_components(delivery_id)
+        # A link to open with it, e.g. "Open Dreads", before Mark as read.
         link = payload.get("discord_link")
         if link and link.get("url"):
-            # A link button first, Mark as read beside it (a corporation's
-            # Discord invite: Join server).
-            components[0]["components"].insert(
-                0, link_button(link.get("label") or "Open", link["url"])
+            components = with_link_button(
+                components, link["label"], link["url"]
             )
     if payload.get("ask_helpful") and delivery_id is not None:
         components = with_helpful_button(components or [], delivery_id)
