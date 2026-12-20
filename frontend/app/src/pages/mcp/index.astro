@@ -1,0 +1,637 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Viewport from '@layouts/Viewport.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Wrapper from '@components/compositions/Wrapper.astro'
+import Grid from '@components/compositions/Grid.astro'
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+
+// The pilot MCP endpoint (backend/agent_access/views.py). The account page's
+// AI assistants tab shows the same address.
+const MCP_URL = 'https://api.minmatar.org/api/agent/mcp'
+const MANAGE_URL = '/account/#assistants'
+
+// Step text marks app labels with *asterisks*; they render bold.
+function emphasis(text: string) {
+    return text.split('*').map((part, index) => ({ text: part, strong: index % 2 === 1 }))
+}
+
+const CLIENTS = [
+    { id: 'claude', label: 'Claude' },
+    { id: 'claude-code', label: 'Claude Code' },
+    { id: 'chatgpt', label: 'ChatGPT' },
+    { id: 'gemini', label: 'Gemini CLI' },
+]
+
+const GEMINI_SETTINGS = `"mcpServers": {
+  "minmatar": {
+    "httpUrl": "${MCP_URL}"
+  }
+}`
+
+const CLIENT_STEPS: Record<string, { text: string, code?: string }[]> = {
+    'claude': [
+        { text: t('mcp.connect.claude.1') },
+        { text: t('mcp.connect.claude.2'), code: MCP_URL },
+        { text: t('mcp.connect.sign_in') },
+        { text: t('mcp.connect.check') },
+    ],
+    'claude-code': [
+        { text: t('mcp.connect.claude_code.1'), code: `claude mcp add --transport http minmatar ${MCP_URL}` },
+        { text: t('mcp.connect.claude_code.2') },
+        { text: t('mcp.connect.sign_in') },
+        { text: t('mcp.connect.check') },
+    ],
+    'chatgpt': [
+        { text: t('mcp.connect.chatgpt.1') },
+        { text: t('mcp.connect.chatgpt.2'), code: MCP_URL },
+        { text: t('mcp.connect.sign_in') },
+        { text: t('mcp.connect.chatgpt.4') },
+    ],
+    'gemini': [
+        { text: t('mcp.connect.gemini.1'), code: GEMINI_SETTINGS },
+        { text: t('mcp.connect.gemini.2') },
+        { text: t('mcp.connect.sign_in') },
+        { text: t('mcp.connect.check') },
+    ],
+}
+
+// Capability groups: one accordion row each, listing the real tools in
+// backend/agent_access/pilot.py. A new tool set becomes a new group.
+const GROUP_TOOLS = {
+    account: ['whoami'],
+    industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate'],
+    corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
+    alliance: ['list_corporations', 'list_corporation_members'],
+    discord: ['read_messages', 'list_active_threads', 'send_message', 'close_help_ticket', 'find_corporation_ceo'],
+    esi: ['list_characters', 'esi_get', 'esi_post'],
+    reddit: ['list_new', 'search', 'get_post'],
+    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule'],
+}
+type GroupKey = keyof typeof GROUP_TOOLS
+const ADMIN_GROUPS: GroupKey[] = ['discord', 'esi', 'reddit', 'media']
+
+const GROUPS = (Object.keys(GROUP_TOOLS) as GroupKey[]).reduce((groups, key) => {
+    groups[key] = {
+        title: t(t_key('mcp.group.', key, '.title')),
+        summary: t(t_key('mcp.group.', key, '.summary')),
+        ask: t(t_key('mcp.group.', key, '.ask')),
+        admin: ADMIN_GROUPS.includes(key),
+        tools: GROUP_TOOLS[key].map((name) => ({ name, text: t(t_key('mcp.tool.', `${key}.${name}`)) })),
+    }
+    return groups
+}, {} as Record<GroupKey, { title: string, summary: string, ask: string, admin: boolean, tools: { name: string, text: string }[] }>)
+
+const PERSONAS: { id: string, label: string, lead: string, groups: GroupKey[] }[] = [
+    { id: 'member', label: t('mcp.persona.member'), lead: t('mcp.persona.member.lead'), groups: ['account', 'industry'] },
+    { id: 'director', label: t('mcp.persona.director'), lead: t('mcp.persona.director.lead'), groups: ['account', 'industry', 'corporation'] },
+    { id: 'executor', label: t('mcp.persona.executor'), lead: t('mcp.persona.executor.lead'), groups: ['account', 'industry', 'alliance'] },
+    { id: 'superuser', label: t('mcp.persona.superuser'), lead: t('mcp.persona.superuser.lead'), groups: ['account', 'industry', 'corporation', 'alliance', 'discord', 'esi', 'reddit', 'media'] },
+]
+
+const EXPLAIN = [1, 2, 3].map((step) => ({
+    step: `0${step}`,
+    title: t(t_key('mcp.what.', step, '.title')),
+    text: t(t_key('mcp.what.', step, '.text')),
+}))
+
+const SAFETY = [1, 2, 3, 4].map((fact) => ({
+    title: t(t_key('mcp.safety.', fact, '.title')),
+    text: t(t_key('mcp.safety.', fact, '.text')),
+}))
+---
+
+<Viewport title={t('mcp.page_title')} meta_description={t('page_finder.mcp.description')}>
+    <div class="mcp">
+        <section class="mcp-hero">
+            <img class="mcp-hero__cover" src="/images/fleets-cover.jpg" alt="" />
+            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true} class="[ mcp-hero__inner ]">
+                <div class="mcp-hero__pitch">
+                    <h1>{t('mcp.hero.title')}</h1>
+                    <p class="mcp-hero__lead">{t('mcp.hero.lead')}</p>
+                    <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
+                        <Button variant="primary" href="#connect" class="[ mcp-cta__button ]">{t('mcp.hero.connect')}</Button>
+                        <a class="mcp-text-action" href="#roles">{t('mcp.hero.roles')}</a>
+                    </FlexInline>
+                </div>
+                <div class="mcp-address light-transparency">
+                    <span class="mcp-address__label">{t('assistants.mcp_url')}</span>
+                    <code>{MCP_URL}</code>
+                    <ClipboardButton id="mcp-url" />
+                    <textarea id="mcp-url" class="visually-hidden" readonly aria-label={t('assistants.mcp_url')}>{MCP_URL}</textarea>
+                </div>
+            </Wrapper>
+        </section>
+
+        <section class="mcp-section" aria-labelledby="mcp-what">
+            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
+                <h2 id="mcp-what" class="mcp-title">{t('mcp.what.title')}</h2>
+                <Grid min_item_width="16rem" row_gap="var(--space-xl)" column_gap="var(--space-xl)" class="[ mcp-explain ]">
+                    {EXPLAIN.map((item) =>
+                        <div class="mcp-explain__item">
+                            <span class="mcp-explain__step" aria-hidden="true">{item.step}</span>
+                            <h3>{item.title}</h3>
+                            <p>{item.text}</p>
+                        </div>
+                    )}
+                </Grid>
+            </Wrapper>
+        </section>
+
+        <section id="connect" class="mcp-section mcp-section--backdrop" aria-labelledby="mcp-connect">
+            <img class="mcp-backdrop" src="/images/supply-cover.jpg" alt="" loading="lazy" />
+            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
+                <h2 id="mcp-connect" class="mcp-title">{t('mcp.connect.title')}</h2>
+                <SectionTabs tabs={CLIENTS} aria_label={t('mcp.connect.title')} id_prefix="mcp-client" default_tab="claude" sync_hash={false}>
+                    {CLIENTS.map((client, index) =>
+                        <SectionTabPanel id={client.id} id_prefix="mcp-client" is_default={index === 0}>
+                            <ol class="mcp-steps light-transparency">
+                                {CLIENT_STEPS[client.id].map((step) =>
+                                    <li>
+                                        {emphasis(step.text).map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}
+                                        {step.code && <pre class="mcp-code"><code>{step.code}</code></pre>}
+                                    </li>
+                                )}
+                            </ol>
+                        </SectionTabPanel>
+                    )}
+                </SectionTabs>
+            </Wrapper>
+        </section>
+
+        <section id="roles" class="mcp-section" aria-labelledby="mcp-roles">
+            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
+                <h2 id="mcp-roles" class="mcp-title">{t('mcp.roles.title')}</h2>
+                <SectionTabs tabs={PERSONAS} aria_label={t('mcp.roles.title')} id_prefix="mcp-persona" default_tab="member" sync_hash={false}>
+                    {PERSONAS.map((persona, index) =>
+                        <SectionTabPanel id={persona.id} id_prefix="mcp-persona" is_default={index === 0}>
+                            <p class="mcp-persona__lead">{persona.lead}</p>
+                            <div class="mcp-groups">
+                                {persona.groups.map((key, group_index) => {
+                                    const group = GROUPS[key]
+                                    return (
+                                        <CollapsibleBlock class="[ mcp-group ]" expanded={group_index === 1} padding_inline="0" gap="0">
+                                            <span slot="head" class="mcp-group__head">
+                                                <span class="mcp-group__name">
+                                                    <span class="mcp-group__title">{group.title}{group.admin && <span class="mcp-group__admin">{t('mcp.group.admin')}</span>}</span>
+                                                    <span class="mcp-group__summary">{group.summary}</span>
+                                                </span>
+                                                <span class="mcp-group__count">{group.tools.length} {group.tools.length === 1 ? t('mcp.group.tool') : t('mcp.group.tools')}</span>
+                                            </span>
+                                            <div class="mcp-group__body">
+                                                <div class="mcp-try">
+                                                    <span class="mcp-try__label">{t('mcp.group.try')}</span>
+                                                    <p>“{group.ask}”</p>
+                                                </div>
+                                                <ul class="mcp-tools">
+                                                    {group.tools.map((tool) =>
+                                                        <li>
+                                                            <span class="mcp-tool__text">{tool.text}</span>
+                                                            <code>{tool.name}</code>
+                                                        </li>
+                                                    )}
+                                                </ul>
+                                            </div>
+                                        </CollapsibleBlock>
+                                    )
+                                })}
+                            </div>
+                        </SectionTabPanel>
+                    )}
+                </SectionTabs>
+                <p class="mcp-note">{t('mcp.roles.note')}</p>
+            </Wrapper>
+        </section>
+
+        <section class="mcp-section mcp-section--safety" aria-labelledby="mcp-safety">
+            <Wrapper padding_inline="var(--mcp-gutter)" padding_block="0" max_width="var(--mcp-width)" centered={true}>
+                <h2 id="mcp-safety" class="mcp-title">{t('mcp.safety.title')}</h2>
+                <Grid min_item_width="13rem" row_gap="var(--space-m)" column_gap="var(--space-m)" class="[ mcp-safety ]">
+                    {SAFETY.map((fact) =>
+                        <div class="mcp-safety__item">
+                            <h3>{fact.title}</h3>
+                            <p>{fact.text}</p>
+                        </div>
+                    )}
+                </Grid>
+                <FlexInline gap="var(--space-l)" class="[ mcp-actions ]">
+                    <Button variant="primary" href={MANAGE_URL} class="[ mcp-cta__button ]">{t('mcp.safety.manage')}</Button>
+                </FlexInline>
+            </Wrapper>
+        </section>
+    </div>
+</Viewport>
+
+<style lang="scss">
+    .mcp {
+        --mcp-gutter: var(--space-2xl-3xl);
+        --mcp-width: calc(var(--max-col-width) + 2 * var(--mcp-gutter));
+
+        background: var(--background);
+        color: var(--fleet-yellow);
+
+        @media (max-width: 48rem) {
+            --mcp-gutter: var(--space-m);
+        }
+
+        a:not(:global(.button)) {
+            color: var(--highlight);
+            font-weight: 600;
+            text-decoration: none;
+            transition: var(--fast-transition);
+
+            &:hover {
+                color: var(--fleet-yellow);
+            }
+        }
+
+        h3 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: normal;
+            font-size: var(--step-2);
+            line-height: 1.05;
+            color: var(--highlight);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        code {
+            font-size: var(--step--1);
+            color: var(--highlight);
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .mcp-code {
+        margin: var(--space-2xs) 0 0;
+        padding: var(--space-xs) var(--space-s);
+        overflow-x: auto;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+
+        code {
+            white-space: pre;
+            overflow-wrap: normal;
+        }
+    }
+
+    .mcp-title {
+        margin: 0 0 var(--space-l);
+        font-family: var(--heading-font);
+        font-weight: normal;
+        font-size: var(--step-4);
+        line-height: 1;
+        color: var(--highlight);
+    }
+
+    .mcp-actions {
+        align-self: stretch;
+        margin-top: var(--space-xs);
+        align-items: center;
+    }
+
+    .mcp :global(.mcp-cta__button) {
+        min-inline-size: min(100%, calc(var(--space-3xl) * 3));
+    }
+
+    .mcp .mcp-text-action {
+        font-size: var(--step-0);
+    }
+
+    .mcp-hero {
+        position: relative;
+        box-sizing: border-box;
+        display: flex;
+        min-block-size: min(72svh, 48rem);
+        padding-block: var(--space-2xl) var(--space-l);
+        overflow: hidden;
+        isolation: isolate;
+
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        &::before {
+            background: linear-gradient(90deg, color-mix(in srgb, var(--background) var(--tint-dense), transparent) 0%, color-mix(in srgb, var(--background) var(--tint-heavy), transparent) 45%, color-mix(in srgb, var(--background) var(--tint-strong), transparent) 100%);
+        }
+
+        &::after {
+            inset-block-start: auto;
+            block-size: 30%;
+            background: linear-gradient(180deg, transparent 0%, var(--background) 100%);
+        }
+
+        > :global(*:not(.mcp-hero__cover)) {
+            position: relative;
+            z-index: 2;
+        }
+    }
+
+    .mcp-hero__cover {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 60% 40%;
+    }
+
+    .mcp-hero :global(.mcp-hero__inner) {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: var(--space-2xl);
+        inline-size: 100%;
+    }
+
+    .mcp-hero__pitch {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+
+        h1 {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-weight: normal;
+            font-size: calc(var(--step-5) * 1.25);
+            line-height: 0.95;
+            max-width: 18ch;
+            text-wrap: balance;
+            color: var(--highlight);
+        }
+    }
+
+    .mcp-hero__lead {
+        max-width: 36rem;
+        font-size: var(--step-1);
+        line-height: 1.5;
+    }
+
+    .mcp-address {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-xs) var(--space-m);
+        align-self: flex-start;
+        padding: var(--space-s) var(--space-m);
+        border: 1px solid var(--border-color);
+
+        code {
+            font-size: var(--step-0);
+        }
+    }
+
+    .mcp-address__label {
+        font-size: var(--step--2);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--faded);
+    }
+
+    .mcp-section {
+        position: relative;
+        padding-block: var(--space-2xl);
+    }
+
+    .mcp-section--backdrop {
+        overflow: hidden;
+
+        > :global(*:not(.mcp-backdrop)) {
+            position: relative;
+        }
+    }
+
+    .mcp-backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.4;
+        mask-image: linear-gradient(180deg, transparent 0%, var(--background) 20%, var(--background) 75%, transparent 100%);
+    }
+
+    .mcp-explain__item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding-top: var(--space-s);
+        border-top: 1px solid var(--border-color);
+
+        p {
+            line-height: 1.5;
+        }
+    }
+
+    .mcp-explain__step {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        color: var(--fleet-red);
+    }
+
+    .mcp-steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        margin: var(--space-m) 0 0;
+        padding: var(--space-m-l) var(--space-m-l) var(--space-m-l) calc(var(--space-m-l) + 1.5em);
+        border: 1px solid var(--border-color);
+        font-size: var(--step-0);
+        line-height: 1.5;
+
+        strong {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .mcp .mcp-persona__lead {
+        margin: 0 0 var(--space-m);
+        line-height: 1.5;
+    }
+
+    .mcp-groups {
+        border-block-start: 1px solid var(--border-color);
+    }
+
+    .mcp :global(.mcp-group) {
+        border-block-end: 1px solid var(--border-color);
+
+        :global(> button) {
+            display: block;
+            padding: var(--space-s) var(--space-xs);
+            transition: var(--fast-transition);
+        }
+
+        @media (hover: hover) {
+            :global(> button:hover) {
+                background: var(--surface-sunken);
+            }
+        }
+    }
+
+    .mcp-group__head {
+        display: flex;
+        align-items: center;
+        gap: var(--space-m);
+        min-inline-size: 0;
+    }
+
+    .mcp-group__name {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-inline-size: 0;
+    }
+
+    .mcp-group__title {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1.1;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .mcp-group__summary {
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+    }
+
+    .mcp-group__count {
+        margin-inline-start: auto;
+        font-size: var(--step--1);
+        color: var(--faded);
+        white-space: nowrap;
+
+        @media (max-width: 48rem) {
+            display: none;
+        }
+    }
+
+    .mcp-group__admin {
+        font-family: var(--default-font);
+        font-size: var(--step--2);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faded);
+        padding: 0 var(--space-2xs);
+        border: 1px solid var(--border-color);
+    }
+
+    .mcp-group__body {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: var(--space-l);
+        padding: 0 var(--space-xs) var(--space-m);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-m);
+        }
+    }
+
+    .mcp-try {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        align-self: start;
+        padding: var(--space-s) var(--space-m);
+        background: var(--surface-sunken);
+        border-inline-start: 2px solid var(--fleet-red);
+
+        p {
+            margin: 0;
+            font-size: var(--step-0);
+            line-height: 1.5;
+            color: var(--highlight);
+        }
+    }
+
+    .mcp-try__label {
+        font-size: var(--step--2);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--faded);
+    }
+
+    .mcp-tools {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            padding-block: var(--space-xs);
+            border-block-start: 1px solid var(--border-color);
+
+            &:first-child {
+                padding-block-start: 0;
+                border-block-start: 0;
+            }
+        }
+
+        code {
+            align-self: flex-start;
+            font-size: var(--step--2);
+            color: var(--faded);
+            background: none;
+            padding: 0;
+        }
+    }
+
+    .mcp-tool__text {
+        line-height: 1.5;
+        color: var(--highlight);
+    }
+
+    .mcp .mcp-note {
+        margin-top: var(--space-m);
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .mcp :global(.mcp-safety) {
+        margin-block-end: var(--space-xl);
+    }
+
+    .mcp-safety__item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        padding: var(--space-m);
+        background: var(--surface-sunken);
+        border-block-start: 2px solid var(--fleet-red);
+
+        h3 {
+            font-size: var(--step-0);
+        }
+
+        p {
+            margin: 0;
+            max-width: none;
+            line-height: 1.5;
+        }
+    }
+</style>

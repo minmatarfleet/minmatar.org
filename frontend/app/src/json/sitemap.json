@@ -160,6 +160,20 @@
         ]
     },
     {
+        "slug": "mcp",
+        "path": "/mcp/",
+        "publish": true,
+        "description": "page_finder.mcp.description",
+        "keywords": [
+            "ai",
+            "assistant",
+            "mcp",
+            "claude",
+            "chatgpt",
+            "gemini"
+        ]
+    },
+    {
         "slug": "legal.privacy",
         "path": "/legal/privacy/",
         "publish": true,
