@@ -507,6 +507,17 @@ class SendBatchTests(FleetMailTestBase):
         batch.refresh_from_db()
         self.assertEqual((batch.status, batch.attempts), ("retrying", 0))
 
+    def test_a_low_error_budget_waits_without_spending_an_attempt(self, esi):
+        batch = self.make_batch()
+        with patch("fleets.helpers.fleet_mail.can_spend", return_value=False):
+            reason, wait, _ = fleet_mail.send_batch(batch)
+        self.assertEqual(
+            (reason, wait), ("retry", fleet_mail.ERROR_BUDGET_WAIT_SECONDS)
+        )
+        esi.return_value.send_evemail.assert_not_called()
+        batch.refresh_from_db()
+        self.assertEqual((batch.status, batch.attempts), ("retrying", 0))
+
     def test_cspa_refusal_halves_the_batch_down_to_one_pilot(self, esi):
         def send(mail):
             if 12 in [r["recipient_id"] for r in mail["recipients"]]:

@@ -1,9 +1,9 @@
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Subquery, Value
 from django.db.models.functions import Coalesce
 
+from app.cache import cache_delete, cache_get, cache_set
 from eveonline.models import EveCorporationContract, EveLocation
 
 # The fallback: the corporation id lives in ``FreightSettings`` and this is
@@ -23,7 +23,7 @@ def freight_corporation_id() -> int:
     Read from ``FreightSettings`` (cached; saving the row clears the cache),
     falling back to ``FREIGHT_CORPORATION_ID`` when there is none.
     """
-    cached = cache.get(FREIGHT_CORPORATION_CACHE_KEY)
+    cached = cache_get(FREIGHT_CORPORATION_CACHE_KEY)
     if cached is not None:
         return cached
     value = (
@@ -32,7 +32,7 @@ def freight_corporation_id() -> int:
         .first()
     )
     value = FREIGHT_CORPORATION_ID if value is None else int(value)
-    cache.set(
+    cache_set(
         FREIGHT_CORPORATION_CACHE_KEY, value, FREIGHT_CORPORATION_CACHE_SECONDS
     )
     return value
@@ -511,11 +511,11 @@ class FreightSettings(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-        cache.delete(FREIGHT_CORPORATION_CACHE_KEY)
+        cache_delete(FREIGHT_CORPORATION_CACHE_KEY)
 
     def delete(self, *args, **kwargs):
         result = super().delete(*args, **kwargs)
-        cache.delete(FREIGHT_CORPORATION_CACHE_KEY)
+        cache_delete(FREIGHT_CORPORATION_CACHE_KEY)
         return result
 
     @classmethod

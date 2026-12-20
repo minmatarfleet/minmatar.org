@@ -244,17 +244,24 @@ def propose_doctrine_retirement(user, doctrine: EveDoctrine, note: str = ""):
 
 
 def mine(user) -> list[dict]:
-    """The user's own proposals (every status), newest first."""
-    rows = []
+    """The user's own proposals (every status), newest first.
+
+    Picks the newest ``MINE_LIMIT`` rows across both kinds first and
+    serializes only those: each row costs a few queries for its diff.
+    """
+    picked = []
     for kind, model in REQUEST_MODELS.items():
         queryset = (
             model.objects.filter(submitted_by=user)
             .select_related("submitted_by", "reviewed_by")
             .order_by("-submitted_at")[:MINE_LIMIT]
         )
-        rows.extend(serialize_request(user, kind, row) for row in queryset)
-    rows.sort(key=lambda row: row["submitted_at"], reverse=True)
-    return rows[:MINE_LIMIT]
+        picked.extend((row.submitted_at, kind, row) for row in queryset)
+    picked.sort(key=lambda item: item[0], reverse=True)
+    return [
+        serialize_request(user, kind, row)
+        for _, kind, row in picked[:MINE_LIMIT]
+    ]
 
 
 def withdraw(user, kind: str, request_id: int):

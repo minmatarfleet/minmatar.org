@@ -24,7 +24,7 @@ The sender must be one of the user's own characters with `esi-mail.send_mail.v1`
 
 ## Sending
 
-`post_fleet_mail` records an `EveFleetMail` and one `EveFleetMailBatch` per 50 recipients, then queues `fleets.tasks.send_fleet_mail_batch` per batch, 10 seconds apart (`BATCH_SPACING_SECONDS`). The task runs on the `fleets` queue (routed by its name). ESI's `char-social` group allows 600 tokens per 15 minutes per character; a send costs 2 and a refusal 5, so the spacing stays well inside it. `esi_budget` tracks the group (`GROUP_LIMITS`) and holds the bucket after a 429; a held bucket defers the batch without using an attempt.
+`post_fleet_mail` records an `EveFleetMail` and one `EveFleetMailBatch` per 50 recipients, then queues `fleets.tasks.send_fleet_mail_batch` per batch, 10 seconds apart (`BATCH_SPACING_SECONDS`). The task runs on the `fleets` queue (routed by its name). ESI's `char-social` group allows 600 tokens per 15 minutes per character; a send costs 2 and a refusal 5, so the spacing stays well inside it. `esi_budget` tracks the group (`GROUP_LIMITS`) and holds the bucket after a 429; a held bucket, or an app-wide error budget under its floor (`can_spend`: a CSPA split sends many refused mails, each counting toward ESI's 100 errors a minute), defers the batch without using an attempt.
 
 A batch that fails with a rate limit (420, 429), a 5xx, a transport error or ESI's mail spam refusal (520, `MailStopSpamming`) goes to `retrying` and is tried again after 60, 300 and 900 seconds (300, 900 and 1,800 for the spam refusal): at most 3 retries, then `failed`. Any other refusal fails at once. Statuses: `queued`, `sent`, `retrying`, `failed`.
 

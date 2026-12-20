@@ -56,7 +56,7 @@ def post_delivery_location(request, payload: ManageLocationAdd):
         location.short_name = short_name
     with transaction.atomic():
         location.industry_delivery = True
-        location.save()
+        location.save(update_fields=["industry_delivery", "short_name"])
         record(
             request.user,
             IndustryManageAudit.Action.LOCATION_ADDED,

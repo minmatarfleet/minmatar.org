@@ -29,7 +29,7 @@ from django.utils import timezone
 
 from app.links import site_url
 from eveonline.client import ERROR_CALLING_ESI, EsiClient
-from eveonline.esi_budget import note_response, pause_remaining
+from eveonline.esi_budget import can_spend, note_response, pause_remaining
 from eveonline.models import EveCharacter
 from eveonline.scopes import scope_names
 from fleets.helpers.close_mail import aars_forum_url
@@ -60,6 +60,8 @@ RATE_GROUP = "char-social"
 # refusal), so this stays far inside the bucket.
 BATCH_SPACING_SECONDS = 10
 MAX_RETRIES = 3
+# Wait when the app-wide ESI error budget is low: it resets every minute.
+ERROR_BUDGET_WAIT_SECONDS = 60
 RETRY_BACKOFF_SECONDS = (60, 300, 900)
 # ESI's mail spam refusal waits longer.
 SPAM_BACKOFF_SECONDS = (300, 900, 1800)
@@ -402,12 +404,15 @@ def send_batch(batch: EveFleetMailBatch) -> tuple[str, int, list]:
         batch.save(update_fields=["status", "error", "updated_at"])
         return REASON_PERMANENT, 0, []
     pause = pause_remaining(RATE_GROUP, mail.sender_character_id)
-    if pause > 0:
-        # ESI is holding this character's mail bucket: not an attempt.
+    if pause > 0 or not can_spend(RATE_GROUP, mail.sender_character_id):
+        # ESI is holding this character's mail bucket, or the app-wide error
+        # budget is low (a CSPA split sends many refused mails: each counts
+        # toward the 100 errors a minute every feature shares): not an
+        # attempt.
         batch.status = EveFleetMailBatch.STATUS_RETRYING
         batch.error = "Waiting for ESI's rate limit"
         batch.save(update_fields=["status", "error", "updated_at"])
-        return REASON_RETRY, pause, []
+        return REASON_RETRY, pause or ERROR_BUDGET_WAIT_SECONDS, []
 
     batch.attempts += 1
     response = EsiClient(mail.sender_character_id).send_evemail(

@@ -90,7 +90,7 @@ def apply_location_change(user, location, *, short_name=None, active=None):
             action = IndustryManageAudit.Action.LOCATION_DEACTIVATED
     if not changes:
         return None
-    location.save()
+    location.save(update_fields=list(changes))
     record(user, action, location.location_id, changes)
     return None
 
