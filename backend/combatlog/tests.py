@@ -14,8 +14,8 @@ from fleets.tests import (
     setup_fleet_reference_data,
 )
 
-from .models import CombatLog
-from .router import MAX_LOG_BYTES
+from combatlog.models import CombatLog
+from combatlog.router import MAX_LOG_BYTES
 from .combatlog import (
     DamageEvent,
     LogEvent,
