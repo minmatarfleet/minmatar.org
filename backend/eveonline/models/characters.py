@@ -238,6 +238,9 @@ class EveCharacterContract(EsiContractFields):
     # When the items were read (EveCharacterContractItem). Items can't change
     # once a contract is issued, so they are read once; null means not yet.
     items_fetched_at = models.DateTimeField(null=True, blank=True)
+    # Item reads ESI refused for this contract (4xx other than 404, 420,
+    # 429). After three it is marked read with no items.
+    items_failures = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         indexes = [models.Index(fields=["character", "status"])]

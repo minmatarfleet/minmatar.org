@@ -1,6 +1,7 @@
 """A character's wallet and market orders: the ``wallet`` and ``orders``
 character sync sections."""
 
+import dataclasses
 from decimal import Decimal
 from unittest import mock
 
@@ -289,13 +290,10 @@ class WalletSectionsTestCase(TestCase):
         )
         ran = []
         sections = tuple(
-            character_sync.Section(
-                s.name,
-                (),
-                lambda _c, name=s.name: ran.append(name),
-                s.interval,
-                s.weight,
-                s.keep_interval_when_forced,
+            dataclasses.replace(
+                s,
+                scopes=(),
+                run=lambda _c, name=s.name: ran.append(name),
             )
             for s in character_sync.SECTIONS
         )

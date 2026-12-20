@@ -4,13 +4,19 @@ Run by the ``contract_items`` character sync section, after ``contracts``
 has stored the headers. Items can't change once a contract is issued, so a
 contract whose items were read (``items_fetched_at``) is never read again.
 
+Only contracts the contracts list returned lately (``updated_at`` within
+``LISTED_FOR``) are asked for: ESI drops contracts after 30 days, and a
+stored header it no longer lists would mostly earn a 404.
+
 Each contract costs one call in the ``char-contract`` group (600 tokens per
 15 minutes per character). A run reads at most ``MAX_CONTRACTS_PER_RUN``,
-newest first, and stops at the first call ESI or django-esi refuses for
-rate, token or server reasons; the rest wait for the next run. A contract
-ESI answers 404 for is marked read with no items, so it isn't asked for
-again (docs/architecture/external-limits.md). A 403 stops the run instead:
-it can mean the token lost access, which would hit every contract.
+newest first, and stops when ESI or django-esi refuses for rate, error
+limit, token or server reasons (420, 429, 5xx, 9xx), or when the app-wide
+error budget is low; the rest wait for the next run. A 404 marks the
+contract read with no items. Any other 4xx counts against that contract
+only (``items_failures``): it moves to the back of the line, and after
+``MAX_FAILURES`` it is marked read with no items
+(docs/architecture/external-limits.md).
 """
 
 from __future__ import annotations
@@ -19,7 +25,7 @@ import logging
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F
 from django.utils import timezone
 
 from eveonline import esi_budget
@@ -37,13 +43,15 @@ logger = logging.getLogger(__name__)
 MAX_CONTRACTS_PER_RUN = 200
 # ESI has no items for these.
 SKIPPED_STATUSES = ("deleted",)
-# ESI lists a character's contracts for 30 days (open ones for longer).
-# Older stored contracts are left alone: asking would mostly earn 404s,
-# and each one counts against the app-wide error limit.
-LISTED_FOR = timedelta(days=30)
-OPEN_STATUSES = ("outstanding", "in_progress")
+# A header the contracts list returned this recently is one ESI still
+# lists. The contracts section runs every 4 hours; two days rides out a
+# day of failed runs.
+LISTED_FOR = timedelta(days=2)
 # The contract is gone: don't ask again.
 GIVE_UP_CODES = (404,)
+# Refusals that are about the token, the rate or ESI, not the contract.
+STOP_CODES = (420, 429)
+MAX_FAILURES = 3
 
 
 def _items(contract, rows) -> list[EveCharacterContractItem]:
@@ -65,25 +73,55 @@ def _items(contract, rows) -> list[EveCharacterContractItem]:
 
 
 def pending_contracts(character: EveCharacter):
-    """The character's contracts whose items haven't been read and that
-    ESI still lists, newest first."""
+    """The character's contracts ESI still lists whose items haven't been
+    read: contracts that failed before go last, then newest first."""
     return (
         EveCharacterContract.objects.filter(
-            Q(date_issued__gte=timezone.now() - LISTED_FOR)
-            | Q(status__in=OPEN_STATUSES),
             character=character,
             items_fetched_at__isnull=True,
+            updated_at__gte=timezone.now() - LISTED_FOR,
         )
         .exclude(status__in=SKIPPED_STATUSES)
-        .order_by("-date_issued", "-contract_id")
+        .order_by("items_failures", "-date_issued", "-contract_id")
+    )
+
+
+def _stops_run(code: int) -> bool:
+    return code in STOP_CODES or not 400 <= code < 500
+
+
+def _store(contract, rows) -> None:
+    with transaction.atomic():
+        EveCharacterContractItem.objects.filter(contract=contract).delete()
+        EveCharacterContractItem.objects.bulk_create(rows)
+        EveCharacterContract.objects.filter(pk=contract.pk).update(
+            items_fetched_at=timezone.now()
+        )
+
+
+def _count_failure(contract) -> bool:
+    """Count a refusal against the contract; True when it is given up."""
+    if contract.items_failures + 1 >= MAX_FAILURES:
+        _store(contract, [])
+        return True
+    EveCharacterContract.objects.filter(pk=contract.pk).update(
+        items_failures=F("items_failures") + 1
+    )
+    return False
+
+
+def _budget_low() -> bool:
+    return (
+        esi_budget.pause_remaining(None) > 0
+        or esi_budget.error_budget() < esi_budget.ERROR_BUDGET_FLOOR
     )
 
 
 def update_character_contract_items(character_id: int) -> dict:
     """Read items for up to MAX_CONTRACTS_PER_RUN unread contracts.
 
-    Returns ``{"read": n, "items": n, "left": n}``: contracts read (with or
-    without items), item rows stored, and unread contracts still waiting.
+    Returns ``{"read": n, "items": n, "left": n}``: contracts marked read
+    (with or without items), item rows stored, and contracts still waiting.
     """
     character = EveCharacter.objects.filter(character_id=character_id).first()
     if character is None or character.esi_suspended:
@@ -92,35 +130,32 @@ def update_character_contract_items(character_id: int) -> dict:
     pending = list(pending_contracts(character)[:MAX_CONTRACTS_PER_RUN])
     read = stored = 0
     for contract in pending:
-        if (
-            esi_budget.pause_remaining(None) > 0
-            or esi_budget.error_budget() < esi_budget.ERROR_BUDGET_FLOOR
-        ):
+        if _budget_low():
             logger.info(
                 "Contract items for %s paused: ESI budget", character_id
             )
             break
         response = client.get_character_contract_items(contract.contract_id)
-        if response.success():
-            rows = _items(contract, response.results())
-        elif response.response_code in GIVE_UP_CODES:
-            rows = []
-        else:
+        code = response.response_code
+        if response.success() or code in GIVE_UP_CODES:
+            rows = (
+                _items(contract, response.results())
+                if response.success()
+                else []
+            )
+            _store(contract, rows)
+            read += 1
+            stored += len(rows)
+        elif _stops_run(code):
             logger.info(
                 "Contract items for %s stopped at contract %s: %s",
                 character_id,
                 contract.contract_id,
-                response.response_code,
+                code,
             )
             break
-        with transaction.atomic():
-            EveCharacterContractItem.objects.filter(contract=contract).delete()
-            EveCharacterContractItem.objects.bulk_create(rows)
-            EveCharacterContract.objects.filter(pk=contract.pk).update(
-                items_fetched_at=timezone.now()
-            )
-        read += 1
-        stored += len(rows)
+        elif _count_failure(contract):
+            read += 1
     return {
         "read": read,
         "items": stored,

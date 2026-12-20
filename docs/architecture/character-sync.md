@@ -21,7 +21,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | --- | --- | --- | --- |
 | Assets | 4 h | — | Buyback reads M-EXC's corp hangar, not character assets (below) |
 | Contracts | 4 h | **1 h** if the character owns an open industry order | Reconcile is queued only for owners of an open order. Runs for tokens with `esi-contracts.read_character_contracts.v1`: Market only until 2026-12-18 (859 of 4,601 working tokens), then Basic, so as pilots log in again it reaches every member, the same audience and interval as Assets (about 2,800 × 6 = 16,800 calls a day) |
-| Contract items | 4 h | **15 min** in scheduled mode while contracts still wait for their items | Items of each contract the contracts section stored (`EveCharacterContractItem`), read once per contract (`EveCharacterContract.items_fetched_at`), only for contracts ESI still lists (issued in the last 30 days, or still open), newest first, at most 200 a run, pausing when the app-wide ESI error budget is low (`backend/eveonline/helpers/characters/contract_items.py`). A 404 marks the contract read with no items; any other refusal stops the run. No ESI call once every contract is read. Kept for auditing; nothing prunes them |
+| Contract items | 4 h | **20 min** in scheduled mode while contracts still wait for their items | Items of each contract the contracts section stored (`EveCharacterContractItem`), read once per contract (`EveCharacterContract.items_fetched_at`), newest first, at most 200 a run, pausing when the app-wide ESI error budget is low (`backend/eveonline/helpers/characters/contract_items.py`). Only headers the contracts list returned in the last two days (`updated_at`) are asked for: ESI drops contracts after 30 days, and an expired contract's stored header stays `outstanding`. A 404 marks the contract read with no items. Any other 4xx except 420/429 counts against that contract (`items_failures`), which moves it to the back and gives it up after three; 420, 429, 5xx and client errors stop the run. Those 4xx are handled codes, so they don't fail the section. No ESI call once every contract is read. Kept for auditing and never pruned: an estimated ~10 item rows per contract, a few million rows (some hundreds of MB) a year, unverified |
 | Industry jobs | 4 h | **1 h** for characters with an undelivered assignment on an open order, and their user's other characters | Replaces `sync_industry_jobs_for_order_assignees` in scheduled mode |
 | Killmails | 24 h | **15 min** while on an active fleet, plus 30 min after it ends | Fleet fights use the zKill feed, not this |
 | Mining ledger | 24 h | Tiered by how likely new rows are (below) | Fixed per-pilot slot instead of jitter |
@@ -55,7 +55,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 ## How it works
 
 ### Sections and outcomes
-`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets, blueprints and wallet weigh 3, planets, killmails, orders and contract items weigh 2, and the rest weigh 1.
+`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets, blueprints and wallet weigh 3, planets, killmails, orders and contract items weigh 2, and the rest weigh 1. Contract items' weight fits its steady state (a few calls); a first backlog run makes up to 200 calls, which the budget undercounts until the backlog drains.
 
 A section's outcome comes from the ESI responses it saw. `eveonline.client.record_esi_outcomes()` collects the `response_code` of every `EsiResponse` built while the section runs, so the existing helpers didn't need to change.
 
@@ -99,7 +99,7 @@ Each trigger only moves `next_due_at` earlier:
 - **A new industry order:** the owner's contracts.
 - **A pilot joining a fleet:** killmails and mining, 15 minutes later.
 - **A user coming back from leave:** every section.
-- **A token re-added to a character that already exists** (new scopes, an applicant coming back; `apply_token_to_existing_character`): every section is brought forward and `update_character_urgent` is queued, the same first fetch a new character gets (`character_sync.queue_full_sync`). A narrower token that is discarded queues nothing.
+- **A token re-added to a character that already exists** (new scopes, an applicant coming back, or a plain re-login, since every SSO makes a new token; `apply_token_to_existing_character`): every section is brought forward and `update_character_urgent` is queued, the same first fetch a new character gets (`character_sync.queue_full_sync`). The task has a 10-minute cooldown per character, so a pilot adding scope groups one login at a time gets one fetch. A narrower token that is discarded queues nothing.
 
 ### Freight and buyback
 Both read corporation data, so they have their own tasks (freight every 5 minutes, buyback every 10):

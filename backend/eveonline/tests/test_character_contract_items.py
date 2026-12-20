@@ -1,6 +1,7 @@
 """Contract items: the ``contract_items`` character sync section, and the
 full sync queued when a token is re-added."""
 
+import dataclasses
 from datetime import timedelta
 from unittest import mock
 
@@ -95,13 +96,19 @@ class ContractItemsTestCase(TestCase):
         self.assertEqual([12], self.calls(client))
 
     def test_contracts_esi_no_longer_lists_are_left_alone(self, client):
+        # Two stale headers (one still "outstanding", as an expired contract
+        # stays) and one the contracts list returned lately.
         self.contract(10, days_ago=45)
         self.contract(11, days_ago=45, status="outstanding")
+        self.contract(12, days_ago=45, status="in_progress")
+        EveCharacterContract.objects.filter(pk__in=[10, 11]).update(
+            updated_at=timezone.now() - timedelta(days=3)
+        )
         client.return_value.get_character_contract_items.return_value = ok()
 
         result = contract_items.update_character_contract_items(101)
 
-        self.assertEqual([11], self.calls(client))
+        self.assertEqual([12], self.calls(client))
         self.assertEqual(0, result["left"])
 
     def test_a_low_esi_error_budget_stops_before_calling(self, client):
@@ -137,8 +144,8 @@ class ContractItemsTestCase(TestCase):
         contract.refresh_from_db()
         self.assertIsNotNone(contract.items_fetched_at)
 
-    def test_a_refused_call_stops_the_run_and_keeps_the_rest(self, client):
-        for code in (429, 403, 502):
+    def test_a_rate_or_server_refusal_stops_the_run(self, client):
+        for code in (420, 429, 502, 906):
             with self.subTest(code=code):
                 EveCharacterContract.objects.all().delete()
                 self.contract(10, days_ago=1)
@@ -151,6 +158,47 @@ class ContractItemsTestCase(TestCase):
 
                 self.assertEqual(1, esi.call_count)
                 self.assertEqual({"read": 0, "items": 0, "left": 2}, result)
+                self.assertFalse(
+                    EveCharacterContract.objects.filter(
+                        items_failures__gt=0
+                    ).exists()
+                )
+
+    def test_a_refused_contract_goes_last_and_is_given_up(self, client):
+        self.contract(10, days_ago=1)
+        self.contract(11, days_ago=2)
+        esi = client.return_value.get_character_contract_items
+        esi.side_effect = lambda cid: (
+            EsiResponse(response_code=403) if cid == 10 else ok()
+        )
+
+        first = contract_items.update_character_contract_items(101)
+
+        self.assertEqual([10, 11], self.calls(client))
+        self.assertEqual({"read": 1, "items": 2, "left": 1}, first)
+        self.assertEqual(
+            1, EveCharacterContract.objects.get(pk=10).items_failures
+        )
+
+        for _ in range(contract_items.MAX_FAILURES - 1):
+            contract_items.update_character_contract_items(101)
+
+        refused = EveCharacterContract.objects.get(pk=10)
+        self.assertIsNotNone(refused.items_fetched_at)
+        self.assertFalse(refused.items.exists())
+        self.assertEqual(
+            contract_items.MAX_FAILURES,
+            esi.call_args_list.count(mock.call(10)),
+        )
+
+    def test_contracts_that_failed_before_go_last(self, client):
+        self.contract(10, days_ago=1, items_failures=1)
+        self.contract(11, days_ago=2)
+        client.return_value.get_character_contract_items.return_value = ok()
+
+        contract_items.update_character_contract_items(101)
+
+        self.assertEqual([11, 10], self.calls(client))
 
     def test_a_repeated_record_is_stored_once(self, client):
         self.contract(10)
@@ -189,6 +237,21 @@ class ContractItemsSectionTestCase(TestCase):
                 character_sync.CONTRACT_ITEMS
             ].scopes,
         )
+
+    def test_a_handled_refusal_does_not_fail_the_section(self):
+        section = character_sync.SECTIONS_BY_NAME[
+            character_sync.CONTRACT_ITEMS
+        ]
+
+        def run(_):
+            EsiResponse(response_code=404)
+            EsiResponse(response_code=0)
+
+        # pylint: disable-next=protected-access
+        outcome, detail = character_sync._run_section(
+            self.character, dataclasses.replace(section, run=run)
+        )
+        self.assertEqual((character_sync.Outcome.OK, ""), (outcome, detail))
 
     def test_a_backlog_brings_the_section_back_soon(self):
         section = character_sync.SECTIONS_BY_NAME[

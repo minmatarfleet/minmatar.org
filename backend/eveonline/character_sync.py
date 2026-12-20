@@ -117,8 +117,9 @@ MINING_SKILLS_CACHE_KEY = "character_sync:mining_skills:v1"
 MINING_SKILLS_CACHE_SECONDS = 60 * 60
 
 # A character with contracts still waiting for their items is due again this
-# soon (scheduled mode), so a long first backlog drains within the hour.
-CONTRACT_ITEMS_BACKLOG_INTERVAL = timedelta(minutes=15)
+# soon (scheduled mode). Longer than the char-contract window (15 min, plus
+# jitter), so two 400-token runs never land in one window.
+CONTRACT_ITEMS_BACKLOG_INTERVAL = timedelta(minutes=20)
 
 # Failure handling
 FAILURE_RETRY = timedelta(minutes=30)
@@ -244,6 +245,9 @@ class Section:
     # still skips this one until it is due, so a daily section isn't read
     # six times a day. Naming the section, or a first sync, still runs it.
     keep_interval_when_forced: bool = False
+    # ESI codes the run handles itself (a contract gone is a 404, not a
+    # failed section); left out when the outcome is classified.
+    handled_codes: tuple[int, ...] = ()
 
 
 ASSETS = "assets"
@@ -287,6 +291,7 @@ SECTIONS: tuple[Section, ...] = (
         _run_contract_items,
         timedelta(hours=4),
         2,
+        handled_codes=(400, 403, 404),
     ),
     Section(
         INDUSTRY_JOBS,
@@ -805,6 +810,7 @@ def _run_section(
                     section.name,
                     character.character_id,
                 )
+    codes = [c for c in codes if c not in section.handled_codes]
     outcome = classify(codes, error)
     failing = sorted({c for c in codes if c not in (0, None)})
     detail = ",".join(str(c) for c in failing)

@@ -78,9 +78,15 @@ def update_character(eve_character_id):
     character_sync.run_character_sync(character, force=True)
 
 
-@app.task()
+# A pilot re-adding a character several times in a row (one scope group per
+# SSO) gets one full fetch, not one per login.
+URGENT_COOLDOWN = 10 * 60
+
+
+@app.task(cooldown=URGENT_COOLDOWN)
 def update_character_urgent(eve_character_id):
-    """A new character's first fetch: every section, right away."""
+    """A new character's first fetch, or a re-added token's: every section,
+    right away. At most once per character every 10 minutes."""
     update_character(eve_character_id)
 
 
