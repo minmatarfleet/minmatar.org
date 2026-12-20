@@ -426,6 +426,35 @@ class PullRequestCheckTest(unittest.TestCase):
             [],
         )
 
+    def test_an_mcp_change_needs_the_mcp_page(self):
+        changed = ["backend/agent_access/pilot.py"]
+        errors, _ = self.run_check(body(backend="ran"), changed)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("/mcp/ page", errors[0])
+
+        contract = ["frontend/app/testing/contracts/agent_pilot_tools.json"]
+        self.assertIn(
+            "MCP page",
+            " ".join(self.run_check(body(backend="ran"), contract)[0]),
+        )
+
+        with_page = changed + ["frontend/app/src/data/mcp/tools.ts"]
+        self.assertEqual(
+            self.run_check(body(backend="ran", frontend="ran"), with_page)[0],
+            [],
+        )
+
+        text = body(
+            backend="ran",
+            docs_reason="Only logging changed; /mcp/ still lists every tool.",
+        )
+        self.assertEqual(self.run_check(text, changed)[0], [])
+
+        tests_only = ["backend/agent_access/tests/test_pilot.py"]
+        self.assertEqual(
+            self.run_check(body(backend="ran"), tests_only)[0], []
+        )
+
 
 def _new_pattern(text, name, justification, justified_by):
     """Tick "adds a new pattern" and fill its fields in the architecture section."""

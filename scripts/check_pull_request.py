@@ -409,7 +409,33 @@ def check(
         e2e,
     )
     _docs(errors, notices, found["documentation"], changed, docs)
+    _mcp_page(errors, found["documentation"], changed)
     return errors, notices
+
+
+# The pilot MCP (its tools, who gets them, how apps sign in) and the public
+# page that explains it. A change to the first goes with the second.
+MCP_SOURCE = re.compile(
+    r"^(backend/agent_access/(?!tests/|migrations/|management/)[^/]+\.py"
+    r"|frontend/app/testing/contracts/agent_pilot_tools\.json)$"
+)
+MCP_PAGE = ("frontend/app/src/pages/mcp/", "frontend/app/src/data/mcp/")
+
+
+def _mcp_page(errors, section, changed):
+    source = [path for path in changed if MCP_SOURCE.match(path)]
+    if not source or any(path.startswith(MCP_PAGE) for path in changed):
+        return
+    reason = field(section, "Docs updated, or why none needed", LABELS["documentation"])
+    if "/mcp/" in reason:
+        return
+    errors.append(
+        f"MCP page: this pull request changes the MCP ({', '.join(source[:3])}) "
+        "but not the /mcp/ page that explains it to pilots "
+        "(frontend/app/src/data/mcp/tools.ts, src/pages/mcp/, and the mcp.* "
+        "strings in src/i18n/ui.ts). Update the page, or say under "
+        '"Docs updated, or why none needed:" why /mcp/ is still right.'
+    )
 
 
 def _read_head(path: str) -> str | None:

@@ -51,7 +51,7 @@ describe('/mcp/ page', () => {
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
             expect(html).toContain(`>${client}<`)
         }
-        for (const persona of ['Member', 'Directors', 'Executors', 'Superusers']) {
+        for (const persona of ['Members', 'Directors', 'Executors', 'Superusers']) {
             expect(html).toContain(persona)
         }
     })
