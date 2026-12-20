@@ -9,6 +9,7 @@ from eveonline.helpers.alliances import (
 from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers import PEOPLE_TEAM, TECH_TEAM, user_in_team
+from groups.helpers.feature_access import can_use_feature
 
 
 def _owns(user: User, character: EveCharacter | None) -> bool:
@@ -102,6 +103,14 @@ def can_view_member_characters(
     return user_is_director(user, corporation) or user_is_recruiter(
         user, corporation
     )
+
+
+def can_view_alt_links(user: User, corporation: EveCorporation) -> bool:
+    """Which alt belongs to which main: corporation leadership who may see
+    member characters, and holders of the alliance-wide member lists."""
+    if can_view_member_characters(user, corporation):
+        return True
+    return can_use_feature(user, "corporations.members.view_all")
 
 
 def can_view_member_economics(user: User, corporation: EveCorporation) -> bool:

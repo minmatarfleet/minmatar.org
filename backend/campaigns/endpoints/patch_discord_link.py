@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from app.errors import ErrorResponse
@@ -37,7 +38,7 @@ def update_link(
         id=link_id,
     )
     if not _may_edit(request.user, link):
-        return 403, {"detail": "Not authorised"}
+        raise Http404
     channel_ids = {
         slot: _snowflake(getattr(payload, f"{slot}_channel_id"))
         for slot in coordination.CHANNEL_SLOTS

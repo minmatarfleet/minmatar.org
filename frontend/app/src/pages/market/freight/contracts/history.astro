@@ -28,6 +28,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 import { freight_contracts_history_csv_url } from '@helpers/api.minmatar.org/freights'
 import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
 
 const page_title = t('freight_contracts.history.page_title');
 const breadcrumbs = [
@@ -39,7 +40,9 @@ const breadcrumbs = [
 const contracts_count_text = t('showing_contracts_plural').replace('{count}', '0')
 const csv_url = freight_contracts_history_csv_url()
 const { auth_token, user } = get_request_user(Astro)
-const can_download_csv = Boolean(auth_token && user)
+// The CSV is the detailed export: Freighters and freight managers only.
+const gates = await get_gates(Astro)
+const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.contracts.view_all') || can(gates, 'freight.manage'))
 ---
 
 <Viewport

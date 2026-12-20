@@ -544,7 +544,11 @@ class EveCorporationApplicationTestCase(TestCase):
             corporation_id=123, name="Source Corporation"
         )
         target_corporation = EveCorporation.objects.create(
-            corporation_id=456, name="Target Corporation"
+            corporation_id=456,
+            name="Target Corporation",
+            alliance=EveAlliance.objects.get_or_create(
+                alliance_id=MINMATAR_FLEET_ALLIANCE_ID
+            )[0],
         )
         application = EveCorporationApplication.objects.create(
             user=self.user,
@@ -586,6 +590,31 @@ class EveCorporationApplicationTestCase(TestCase):
             source_corporation.corporation_id,
             self.user.username,
         )
+
+    def test_transfer_needs_a_recruiting_corporation(self):
+        source = EveCorporation.objects.create(
+            corporation_id=123, name="Source Corporation"
+        )
+        EveCorporation.objects.create(
+            corporation_id=456, name="Public Corporation"
+        )
+        application = EveCorporationApplication.objects.create(
+            user=self.user,
+            corporation_id=source.corporation_id,
+            description="Test application",
+        )
+        self.user.user_permissions.add(
+            Permission.objects.get(codename="change_evecorporationapplication")
+        )
+        response = self.client.post(
+            f"{BASE_URL}corporations/{source.corporation_id}/applications/{application.id}/transfer",
+            data={"corporation_id": 456},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(response.status_code, 404)
+        application.refresh_from_db()
+        self.assertEqual(application.corporation_id, 123)
 
     @patch("applications.tasks.notify_application_transferred")
     def test_transfer_notice_task_posts_and_survives_errors(self, notify_mock):
@@ -971,7 +1000,9 @@ class NotifyApplicationTransferredTest(TestCase):
             discord_thread_id=999,
         )
 
-        with patch("applications.discord.discord") as discord_mock:
+        with patch("applications.discord.discord") as discord_mock, patch(
+            "applications.discord.recruiter_role_id", return_value=4242
+        ):
             notify_application_transferred(
                 application,
                 previous_corporation_id=source_corporation.corporation_id,
@@ -984,7 +1015,14 @@ class NotifyApplicationTransferredTest(TestCase):
             )
             discord_mock.update_message.assert_called_once()
             discord_mock.create_message.assert_called_once()
-            message = discord_mock.create_message.call_args.kwargs["message"]
+            payload = discord_mock.create_message.call_args.kwargs["payload"]
+            message = payload["content"]
+            # The new corporation's recruiters are pinged, and only they.
+            self.assertIn("<@&4242>", message)
+            self.assertEqual(
+                payload["allowed_mentions"],
+                {"parse": ["users"], "roles": ["4242"]},
+            )
             self.assertIn("Source Corporation", message)
             self.assertIn("Target Corporation", message)
             self.assertIn("Recruiter", message)

@@ -2,6 +2,7 @@
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from buyback.endpoints.purchase.serialization import order_response
 from buyback.endpoints.schemas import (
     BuybackPurchaseFillRequest,
@@ -30,6 +31,9 @@ ROUTE_SPEC = {
 
 
 def post_orders(request, payload: BuybackPurchaseFillRequest):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     paste = (payload.paste or "").strip()
     if not paste:
         return 400, ErrorResponse(detail="Paste at least one item line.")

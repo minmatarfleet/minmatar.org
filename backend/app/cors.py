@@ -25,6 +25,16 @@ def allowed_origins() -> set[str]:
     return origins
 
 
+# Browser clients of the website call the API only. Pages that run on the
+# browser's session cookie (the admin, the Discord and EVE sign-in views)
+# never answer a cross-origin caller.
+CORS_PATH_PREFIX = "/api/"
+
+
+def cors_applies(request) -> bool:
+    return request.path.startswith(CORS_PATH_PREFIX)
+
+
 class SimpleCorsMiddleware:
     """Answer CORS preflight and attach Allow-* headers for allowed Origins."""
 
@@ -33,6 +43,8 @@ class SimpleCorsMiddleware:
 
     def __call__(self, request):
         origin = request.headers.get("Origin")
+        if origin and not cors_applies(request):
+            return self.get_response(request)
         if (
             request.method == "OPTIONS"
             and origin

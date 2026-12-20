@@ -2,6 +2,8 @@
 
 from ninja import Router
 
+from app.throttles import CallerRateThrottle
+
 from buyback.endpoints.schemas import (
     BuybackAppraiseRequest,
     BuybackAppraisalLine,
@@ -22,6 +24,7 @@ router = Router(tags=["Buyback"])
         "against Jita buy at the price baseline."
     ),
     response=BuybackAppraisalResponse,
+    throttle=[CallerRateThrottle("30/m", scope="buyback-appraise")],
 )
 def post_appraise(request, payload: BuybackAppraiseRequest):
     settings = EveBuybackSettings.load()

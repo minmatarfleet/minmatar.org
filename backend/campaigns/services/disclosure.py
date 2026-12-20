@@ -209,6 +209,31 @@ def user_may(user, campaign: Campaign, scope: str) -> bool:
     return scope in scopes(user, campaign)
 
 
+def campaign_or_404(user, slug: str) -> Campaign:
+    """The campaign at ``slug`` for a manage endpoint, or 404.
+
+    A campaign the caller may not see at all (a draft, or an undisclosed
+    campaign) is a 404 like an unknown slug, so the answer to a permission
+    check never says whether a slug exists. Managers always find it.
+    """
+    campaign = Campaign.objects.filter(slug=slug).first()
+    if campaign is None:
+        raise Http404
+    if is_manager(user, campaign):
+        return campaign
+    viewer = _user(user)
+    staff = bool(viewer and (viewer.is_staff or viewer.is_superuser))
+    if (
+        campaign.status == "draft"
+        and not staff
+        and campaign.id not in coordinated_ids(user)
+    ):
+        raise Http404
+    if campaign.undisclosed and not sees_details(user, campaign):
+        raise Http404
+    return campaign
+
+
 def resolve(queryset, key: str, user) -> Campaign:
     """The campaign at ``key`` (slug or public key) for this viewer, or 404.
 

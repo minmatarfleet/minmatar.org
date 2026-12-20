@@ -71,6 +71,7 @@ def sync_guilds_from_bot(request, payload: SyncGuildsRequest):
     auth=AuthBearer(),
 )
 def get_tracked_voice_channels(request):
+    require_service_account(request)
     channels = DiscordChannel.objects.filter(
         track_voice_activity=True,
         channel_type__in=VOICE_TRACKING_CHANNEL_TYPES,

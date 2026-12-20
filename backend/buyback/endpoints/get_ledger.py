@@ -2,6 +2,9 @@
 
 from ninja import Query, Router
 
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_characters,
+)
 from buyback.endpoints.schemas import (
     BuybackLedgerEntryResponse,
     BuybackLedgerResponse,
@@ -43,8 +46,23 @@ def get_ledger(
         ]
     )
 
+    # A counterparty who is a pilot on the site shows as their main, never
+    # as the alt that traded.
+    mains = primary_characters_for_characters(
+        {
+            entry.counterparty_id
+            for entry in page
+            if entry.counterparty_id and entry.counterparty_kind == "character"
+        }
+    )
+
     entries = []
     for entry, estimate in zip(page, estimates):
+        main = (
+            mains.get(entry.counterparty_id)
+            if entry.counterparty_kind == "character"
+            else None
+        )
         recorded = (
             float(entry.isk_total) if entry.isk_total is not None else None
         )
@@ -65,8 +83,14 @@ def get_ledger(
                 isk_value=recorded if recorded is not None else estimate,
                 source_id=entry.source_id,
                 location_id=entry.location_id,
-                counterparty_id=entry.counterparty_id,
-                counterparty_name=entry.counterparty_name or None,
+                counterparty_id=(
+                    main.character_id if main else entry.counterparty_id
+                ),
+                counterparty_name=(
+                    main.character_name
+                    if main
+                    else entry.counterparty_name or None
+                ),
                 counterparty_kind=entry.counterparty_kind or None,
             )
         )

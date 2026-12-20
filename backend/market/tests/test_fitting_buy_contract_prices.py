@@ -11,7 +11,7 @@ from eveonline.models import EveCharacter
 from eveuniverse.models import EveCategory, EveGroup, EveType
 from ninja.testing import TestClient
 
-from app.testing import make_token
+from app.testing import make_community_member, make_token
 from fittings.models import EveFitting
 from industry.models import IndustryOrder, IndustryOrderItem
 from industry.test_utils import create_industry_order
@@ -535,6 +535,7 @@ class FittingBuyContractPricesApiTestCase(TestCase):
     def setUp(self):
         self.client = TestClient(router)
         self.owner = User.objects.create_user("owner", password="x")
+        make_community_member(self.owner)
         self.hull = _type(16201, "Api Probe")
         self.mod = _type(20481, "Api DC II")
         self.fitting = EveFitting.objects.create(

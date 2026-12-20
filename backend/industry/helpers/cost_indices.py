@@ -7,6 +7,7 @@ from typing import Dict, List, Tuple
 
 from django.utils import timezone
 
+from app.cache import cache_add
 from eveonline.client import (
     _esi_to_python,
     assert_esi_http_allowed,
@@ -95,16 +96,35 @@ def sync_industry_system_cost_indices() -> int:
     return count
 
 
+SYNC_LOCK_KEY = "industry-cost-index-request-sync"
+SYNC_LOCK_SECONDS = 10 * 60
+
+
+def _is_solar_system_id(system_id: int) -> bool:
+    """New Eden's k-space and wormhole system ids; anything else has no row."""
+    return 30_000_000 <= system_id < 32_000_000
+
+
 def _cost_index_row(system_id: int) -> IndustrySystemCostIndex:
     """Cached row for a system; syncs from ESI once if the table lacks it."""
     row = IndustrySystemCostIndex.objects.filter(
         solar_system_id=system_id
     ).first()
     if row is None:
+        if not _is_solar_system_id(system_id):
+            raise ValueError(
+                f"No industry cost indices for system {system_id}"
+            )
         if not live_esi_allowed():
             raise ValueError(
                 f"No industry cost indices for system {system_id} "
                 "(refusing ESI sync during unit tests)"
+            )
+        # The beat job keeps the table current; a request only fills a table
+        # that was never synced, and at most once per window.
+        if not cache_add(SYNC_LOCK_KEY, 1, SYNC_LOCK_SECONDS):
+            raise ValueError(
+                f"No industry cost indices for system {system_id}"
             )
         logger.info(
             "No cached cost indices for system %s; syncing from ESI once",

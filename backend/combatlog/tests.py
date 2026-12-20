@@ -3,10 +3,19 @@ import io
 import zipfile
 from unittest.mock import patch
 
+from django.contrib.auth.models import User
 from django.test import Client, SimpleTestCase
 from app.test import TestCase
 from app.testing import time_limit
 
+from fleets.tests import (
+    disconnect_fleet_signals,
+    make_test_fleet,
+    setup_fleet_reference_data,
+)
+
+from combatlog.models import CombatLog
+from combatlog.router import MAX_LOG_BYTES
 from .combatlog import (
     DamageEvent,
     LogEvent,
@@ -392,3 +401,113 @@ class CombatLogRouterTest(TestCase):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(200, response.status_code)
+
+
+class CombatLogLimitsTest(TestCase):
+    """Uploads are bounded, and stored logs only link to what the pilot may use."""
+
+    LINE = "[ 2024.01.01 09:00:00 ] (combat) 567 to [P-1]Bad Guy - Pea Shooter - Hits\n"
+
+    def _post(self, body, query="", content_type="text/plain", token=True):
+        extra = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"} if token else {}
+        return self.client.post(
+            f"/api/combatlog{query}", body, content_type, **extra
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.client = Client()
+
+    @patch("combatlog.combatlog.MAX_LOG_LINES", 100)
+    def test_a_log_with_too_many_lines_is_refused_before_parsing(self):
+        with patch("combatlog.router.analyze_parsed_log") as analyze:
+            response = self._post(
+                gzip.compress(("\n" * 100).encode()),
+                content_type="application/gzip",
+                token=False,
+            )
+        self.assertEqual(400, response.status_code)
+        analyze.assert_not_called()
+
+    @patch("combatlog.combatlog.MAX_LOG_LINES", 100)
+    def test_a_text_log_with_too_many_lines_is_refused(self):
+        response = self._post(self.LINE * 100, token=False)
+        self.assertEqual(400, response.status_code)
+
+    @patch("combatlog.combatlog.MAX_LOG_LINES", 100)
+    def test_a_log_just_under_the_line_cap_is_analysed(self):
+        response = self._post(self.LINE * 99, token=False)
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(99 * 567, response.json()["damage_done"])
+
+    def test_the_real_sample_log_is_still_analysed(self):
+        with open("combatlog/testdata/PveTest.txt", encoding="utf-8") as f:
+            text = f.read()
+        response = self._post(text, token=False)
+        self.assertEqual(200, response.status_code)
+
+    @patch("combatlog.router.MAX_LOG_BYTES", 1000)
+    def test_a_plain_text_log_over_the_byte_cap_is_refused(self):
+        response = self._post(self.LINE * 50, token=False)
+        self.assertEqual(400, response.status_code)
+
+    def test_the_default_byte_cap_is_a_few_megabytes(self):
+        self.assertLessEqual(MAX_LOG_BYTES, 16 * 1024 * 1024)
+
+    @patch("combatlog.router.MAX_STORED_LOGS", 2)
+    def test_a_pilot_cannot_store_more_logs_than_the_quota(self):
+        for _ in range(2):
+            self.assertEqual(
+                200, self._post(self.LINE, "?store=true").status_code
+            )
+        response = self._post(self.LINE, "?store=true")
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(2, CombatLog.objects.count())
+        # Analysing without storing is unaffected.
+        self.assertEqual(200, self._post(self.LINE, token=False).status_code)
+
+    @patch("combatlog.router.MAX_STORED_BYTES", 150)
+    def test_a_pilot_cannot_store_more_text_than_the_quota(self):
+        self.assertEqual(200, self._post(self.LINE, "?store=true").status_code)
+        self.assertEqual(
+            400, self._post(self.LINE * 2, "?store=true").status_code
+        )
+
+    def test_another_pilots_stored_logs_do_not_count(self):
+        other = User.objects.create(username="other")
+        CombatLog.objects.create(created_by=other, log_text="x" * 10)
+        with patch("combatlog.router.MAX_STORED_LOGS", 1):
+            self.assertEqual(
+                200, self._post(self.LINE, "?store=true").status_code
+            )
+
+    def test_storing_against_an_unknown_fleet_is_not_found(self):
+        response = self._post(self.LINE, "?fleet_id=987654")
+        self.assertEqual(404, response.status_code)
+        self.assertEqual(0, CombatLog.objects.count())
+
+    def test_storing_against_an_unknown_fitting_is_not_found(self):
+        response = self._post(self.LINE, "?fitting_id=987654")
+        self.assertEqual(404, response.status_code)
+
+    def test_listing_an_unknown_fleet_is_not_found(self):
+        response = self.client.get(
+            "/api/combatlog?fleet_id=987654",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
+
+    def test_a_private_fleet_the_pilot_cannot_see_looks_unknown(self):
+        disconnect_fleet_signals()
+        setup_fleet_reference_data()
+        fleet = make_test_fleet("Private", User.objects.create(username="fc"))
+        fleet.invite_only = True
+        fleet.save()
+        response = self._post(self.LINE, f"?fleet_id={fleet.id}")
+        self.assertEqual(404, response.status_code)
+        response = self.client.get(
+            f"/api/combatlog?fleet_id={fleet.id}",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(404, response.status_code)
+        self.assertEqual(0, CombatLog.objects.count())

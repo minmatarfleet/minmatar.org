@@ -13,6 +13,9 @@ from collections import defaultdict
 from eveuniverse.models import EveIndustryActivityProduct, EveType
 
 from alliance.helpers.landing_pulse import Event
+from eveonline.helpers.characters.identity import (
+    primary_characters_for_characters,
+)
 from eveonline.models import EveCharacterIndustryJob
 from market.helpers.pricing import get_history_averages_by_type_id
 
@@ -136,16 +139,25 @@ def industry_events(start, end) -> list[Event]:
     prices = get_history_averages_by_type_id(
         [subject_id for *_, subject_id, quantity in lines if quantity]
     )
+    # The line names the owner's main, never the character that ran the job:
+    # which characters are someone's industry alts is not public.
+    mains = {
+        character_id: int(main.character_id)
+        for character_id, main in primary_characters_for_characters(
+            line[0] for line in lines
+        ).items()
+    }
     return [
         Event(
             when,
             "industry",
-            character_id,
+            mains.get(character_id, character_id),
             verb,
             subject,
             "type",
             subject_id,
             amount=round(quantity * float(prices.get(subject_id) or 0)),
+            on_alt=mains.get(character_id, character_id) != character_id,
         )
         for character_id, when, verb, subject, subject_id, quantity in lines
     ]

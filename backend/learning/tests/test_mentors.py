@@ -10,6 +10,8 @@ from django.contrib.auth.models import Permission, User
 from django.test import Client, SimpleTestCase, TestCase
 from django.utils import timezone
 
+from app.testing import make_community_member
+
 from app.testing import auth_headers
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EvePlayer
@@ -35,7 +37,7 @@ BASE = "/api/learning/mentors"
 US_EVENINGS = avail.Availability.build(["USTZ"], ["USTZ"], avail.ALL_DAYS)
 
 
-def _user(name, character_id, discord_id):
+def _user(name, character_id, discord_id, member=True):
     user = User.objects.create_user(username=name, password="x")
     character = EveCharacter.objects.create(
         character_id=character_id, character_name=name.title(), user=user
@@ -46,6 +48,8 @@ def _user(name, character_id, discord_id):
     DiscordUser.objects.create(
         id=discord_id, user=user, discord_tag=f"{name}#0"
     )
+    if member:
+        make_community_member(user)
     return user
 
 
@@ -495,6 +499,15 @@ class MentorApiTestCase(TestCase):
         self.assertIsNone(mentor["person"]["discord_id"])
         self.assertEqual("", mentor["person"]["discord_handle"])
         self.assertEqual(0, mentor["person"]["user_id"])
+
+    def test_a_login_without_affiliation_gets_the_guest_cards(self, *_):
+        outsider = _user("lurker", 90000009, 39, member=False)
+        response = self.client.get(BASE, **auth_headers(outsider))
+        self.assertEqual(200, response.status_code)
+        person = response.json()["mentors"][0]["person"]
+        self.assertIsNone(person["discord_id"])
+        self.assertEqual("", person["discord_handle"])
+        self.assertEqual(0, person["user_id"])
 
     def test_guests_read_a_published_class(self, *_):
         response = self.client.get(f"{BASE}/classes/multi-boxing")

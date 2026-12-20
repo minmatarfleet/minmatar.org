@@ -71,6 +71,18 @@ class CorporationProjectApiTests(TestCase):
             **auth_headers(user),
         )
 
+    def test_a_director_cannot_attach_to_a_campaign_they_may_not_see(self):
+        hidden = make_campaign(
+            slug="hidden-push",
+            short_code="HID",
+            name="Hidden",
+            undisclosed=True,
+        )
+        self.assertEqual(404, self._attach(self.director, hidden).status_code)
+        self.assertFalse(
+            CampaignProject.objects.filter(campaign=hidden).exists()
+        )
+
     def test_director_sees_projects_and_open_campaigns(self):
         response = self.client.get(
             f"{CORPS}/98000001/projects", **auth_headers(self.director)

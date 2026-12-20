@@ -2,7 +2,7 @@
 {% block content %}
 <h1>Let an AI assistant act as {{ pilot.username }}?</h1>
 <p>Sign-in requested by <span class="host">{{ host }}</span>{% if client_name %} (it calls itself “{{ client_name }}”){% endif %}, a connector added {{ client_registered|timesince }} ago.</p>
-<p>If you allow it, it can use the Minmatar Fleet tools your account may use, for up to {% if admin %}24 hours{% else %}30 days{% endif %}. It can't do more than you can, and if your roles change, so does what it can do.</p>
+<p>If you allow it, it can use the Minmatar Fleet tools your account may use, for up to 30 days (24 hours with admin tools). It can't do more than you can, and if your roles change, so does what it can do.</p>
 <ul>
   <li>See who you are and your characters</li>
   <li>Read what your roles let you read, such as your corporation's members</li>
@@ -12,7 +12,7 @@
   {% csrf_token %}
   {% if offer_admin %}
   <div class="warn">
-    <label><input type="checkbox" name="admin" value="1"{% if admin %} checked{% endif %}> <strong>Also give it admin tools</strong></label>
+    <label><input type="checkbox" name="admin" value="1"> <strong>Also give it admin tools</strong></label>
     <p>It can then also read and post on Discord, send direct messages, read Reddit, and call ESI as any character with a stored token. It only works from the network address your assistant first connects from, and ends after 24 hours. You may be asked to log in with Discord again.</p>
     <p>Only tick this for a connector you added yourself in the last few minutes, never for a link someone sent you.</p>
   </div>

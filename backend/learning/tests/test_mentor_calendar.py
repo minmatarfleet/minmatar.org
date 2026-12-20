@@ -23,7 +23,7 @@ class MentorCalendarTestCase(TestCase):
         self.client = Client()
         self.pilot = _user("talisker", 2124705658, 11)
         self.orion = _user("orion", 93672441, 22)
-        self.outsider = _user("lurker", 90000001, 33)
+        self.outsider = _user("lurker", 90000001, 33, member=False)
         self.profile = _mentor(self.orion)
         self.mc = MentorClass.objects.create(
             slug="small-gang",

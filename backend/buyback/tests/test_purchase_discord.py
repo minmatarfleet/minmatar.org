@@ -13,6 +13,7 @@ from django.test import Client
 from django.utils import timezone
 
 from app.test import TestCase
+from app.testing import make_community_member
 from buyback.discord_tasks import close_buyback_purchase_thread_task
 from buyback.helpers.purchase_discord import (
     format_isk_compact,
@@ -40,6 +41,7 @@ from buyback.tests.helpers import BASE_URL, ensure_type
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
 from eveonline.models import EveLocation
 from market.models import EveMarketItemLocationPrice
+from users.test_service_account import grant_service_account
 
 
 class PurchaseDiscordButtonsTestCase(TestCase):
@@ -286,12 +288,14 @@ class PurchaseDiscordAckApiTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.setup_character()
+        make_community_member(self.user)
         self.client = Client()
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
         self.manager = User.objects.create(
             username="stock_manager", is_staff=True
         )
         self.staff = User.objects.create(username="bot_service", is_staff=True)
+        grant_service_account(self.staff)
         self.staff_token = jwt.encode(
             {"user_id": self.staff.id},
             settings.SECRET_KEY,

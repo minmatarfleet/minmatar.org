@@ -31,7 +31,7 @@ from taskboard.models import (
 )
 from taskboard.reminders import can_remind, wants_reminders
 from taskboard.rules import RULES
-from taskboard.services import can_edit_project, is_paused
+from taskboard.services import can_edit_project, can_see, is_paused
 from taskboard.teams import Membership, can_assign
 
 # Automatic needs-you tasks move to "Now" after waiting this long.
@@ -650,11 +650,41 @@ def _project_row(project: Project, counts, latest, who, now) -> dict:
 
 def visible_projects(user):
     projects = Project.objects.select_related("template")
-    if can_assign(user):
+    if user.is_superuser:
         return projects
-    return projects.filter(
-        Q(lead=user) | Q(tasks__user=user) | Q(tasks__created_by=user)
-    ).distinct()
+    # A leader sees the projects they lead, started or hold a task in, like
+    # anyone else: leading a team is not a view of every project.
+    mine = Q(lead=user) | Q(tasks__user=user) | Q(tasks__created_by=user)
+    if can_assign(user):
+        mine |= Q(created_by=user)
+        team_projects = _team_task_project_ids(user)
+        if team_projects:
+            mine |= Q(pk__in=team_projects)
+    return projects.filter(mine).distinct()
+
+
+def _team_task_project_ids(user) -> set[int]:
+    """Projects holding a task shared with a team this leader acts for: the
+    tasks ``project_detail`` would show them, so the list finds them too."""
+    membership = Membership(user)
+    allowed: dict[tuple, bool] = {}
+    ids: set[int] = set()
+    rows = (
+        Task.objects.filter(project__isnull=False)
+        .exclude(team_kind="")
+        .exclude(status=Task.STATUS_CANCELLED)
+        .values_list("project_id", "team_kind", "team_id", "team_role")
+        .distinct()
+    )
+    for project_id, kind, team_id, role in rows:
+        if project_id in ids:
+            continue
+        key = (kind, team_id, role)
+        if key not in allowed:
+            allowed[key] = membership.can_act(kind, team_id, role)
+        if allowed[key]:
+            ids.add(project_id)
+    return ids
 
 
 def projects_list(user) -> dict:
@@ -707,14 +737,22 @@ def project_detail(user, project: Project) -> dict:
     now = timezone.now()
     counts = _project_counts([project.pk])
     latest = _latest_updates([project.pk])
-    tasks = list(_related(project.tasks.exclude(status=Task.STATUS_CANCELLED)))
+    membership = Membership(user)
+    # A leader sees the project, but only the tasks they could open
+    # themselves: their own, their team's, or any as the project's lead.
+    tasks = [
+        task
+        for task in _related(
+            project.tasks.exclude(status=Task.STATUS_CANCELLED)
+        )
+        if can_see(user, task, membership)
+    ]
     who = people(
         [project.lead_id]
         + [task.user_id for task in tasks]
         + [update.author_id for update in project.updates.all()]
     )
     row = _project_row(project, counts, latest, who, now)
-    membership = Membership(user)
     serialized = {
         task["id"]: task for task in serialize_tasks(tasks, user, membership)
     }

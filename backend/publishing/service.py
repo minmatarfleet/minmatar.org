@@ -399,11 +399,26 @@ def _private_address(host: str) -> bool:
     return False
 
 
+def require_checked_file(submission: Submission, bucket) -> None:
+    """Refuse a file that changed since it passed the check.
+
+    Files checked before the ETag was recorded have none and pass.
+    """
+    if not (submission.checked_etag and submission.object_key):
+        return
+    if bucket.etag(submission.object_key) != submission.checked_etag:
+        raise storage.StorageError(
+            "The file changed after it was checked. Ask for a new upload."
+        )
+
+
 def check_source_url(url: str) -> str:
     """Agents give media by link. Only public HTTPS hosts."""
     parts = urlsplit(url or "")
     if parts.scheme != "https" or not parts.hostname:
         raise SubmissionError(f"Not an https link: {url[:100]}")
+    if parts.port not in (None, 443):
+        raise SubmissionError("Media links use the standard https port.")
     if _private_address(parts.hostname):
         raise SubmissionError(f"That host isn't public: {parts.hostname}")
     return url
@@ -995,6 +1010,11 @@ def _tiktok_live(submission: Submission, url: str, user) -> None:
     from discord.outbox import queue_channel_message
 
     now = timezone.now()
+    caption = (
+        TikTokPost.objects.filter(submission=submission)
+        .values_list("caption", flat=True)
+        .first()
+    ) or ""
     TikTokPost.objects.filter(submission=submission).update(
         status=TikTokStatus.POSTED,
         posted_url=url,
@@ -1007,10 +1027,14 @@ def _tiktok_live(submission: Submission, url: str, user) -> None:
     if channel:
         queue_channel_message(
             channel,
-            message=(
-                f"New on TikTok, from {_credit(submission)}: "
-                f"**{submission.caption[:200]}**\n{url}"
-            ),
+            payload={
+                # The approved caption, and nobody is pinged by the text.
+                "content": (
+                    f"New on TikTok, from {_credit(submission)}: "
+                    f"**{caption[:200]}**\n{url}"
+                ),
+                "allowed_mentions": {"parse": []},
+            },
             context=f"tiktok post {submission.pk} announcement",
         )
     tell_submitter(

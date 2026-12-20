@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import Group, Permission, User
 from django.db import OperationalError
 from django.db.models import signals
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, override_settings
 from django.utils import timezone
 from eveuniverse.models import (
     EveConstellation,
@@ -175,6 +175,48 @@ class BattleReportApiTests(TestCase):
             build.build(created, sleep_seconds=0)
         created.refresh_from_db()
         self.assertEqual(created.killmail_count, 6)
+
+    @override_settings(API_THROTTLE_DISABLED=False)
+    def test_a_pilot_can_start_only_so_many_builds_a_day(self):
+        from django.core.cache import cache  # pylint: disable=C0415
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        with patch(
+            "battlereports.endpoints.post_report.MAX_BUILDS_PER_DAY", 2
+        ):
+            with patch("battlereports.endpoints.post_report.MAX_BUILDING", 99):
+                statuses = [
+                    self.post({"killmails": "131234567"}).status_code
+                    for _ in range(3)
+                ]
+        self.assertEqual([201, 201, 429], statuses)
+
+    @override_settings(API_THROTTLE_DISABLED=False)
+    def test_a_refused_report_does_not_use_up_the_day(self):
+        from django.core.cache import cache  # pylint: disable=C0415
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+        with patch(
+            "battlereports.endpoints.post_report.MAX_BUILDS_PER_DAY", 1
+        ):
+            self.assertEqual(
+                400, self.post({"killmails": "nonsense"}).status_code
+            )
+            self.assertEqual(
+                201, self.post({"killmails": "131234567"}).status_code
+            )
+
+    @override_settings(API_THROTTLE_DISABLED=False)
+    def test_a_cache_outage_does_not_stop_builds(self):
+        with patch(
+            "battlereports.endpoints.post_report.cache.incr",
+            side_effect=ConnectionError("cache down"),
+        ):
+            self.assertEqual(
+                201, self.post({"killmails": "131234567"}).status_code
+            )
 
     def test_non_members_cant_create(self):
         stranger = User.objects.create(username="stranger")

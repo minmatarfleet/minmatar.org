@@ -34,7 +34,7 @@ let campaigns: CampaignListItem[] = []
 
 if (can_manage && order) {
     try {
-        locations = await get_locations()
+        locations = await get_locations(auth_token as string)
         campaigns = (await get_campaigns(auth_token as string)).filter(
             (campaign) => campaign.status === 'active' || campaign.status === 'scheduled'
                 || campaign.id === order?.campaign_id,

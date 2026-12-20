@@ -4,7 +4,11 @@ from unittest.mock import Mock, patch
 
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
-from discord.client import TEXT_ALLOWED_MENTIONS, DiscordClient
+from discord.client import (
+    TEXT_ALLOWED_MENTIONS,
+    DiscordClient,
+    mention_only_roles,
+)
 from discord.views import discord_login, discord_login_redirect, safe_next_url
 
 
@@ -20,8 +24,43 @@ class PlainTextMentionsTestCase(SimpleTestCase):
 
         payload = client.post.call_args.kwargs["json"]
         self.assertEqual("@everyone look at my post", payload["content"])
-        self.assertEqual({"parse": ["users", "roles"]}, TEXT_ALLOWED_MENTIONS)
+        self.assertEqual({"parse": ["users"]}, TEXT_ALLOWED_MENTIONS)
         self.assertEqual(TEXT_ALLOWED_MENTIONS, payload["allowed_mentions"])
+
+    def test_text_cannot_ping_a_role(self):
+        client = self._client()
+        client.create_message(123, message="<@&99> <@5> hello")
+
+        sent = client.post.call_args.kwargs["json"]
+        self.assertNotIn("roles", sent["allowed_mentions"]["parse"])
+        self.assertNotIn("everyone", sent["allowed_mentions"]["parse"])
+        self.assertNotIn("roles", sent["allowed_mentions"])
+
+    def test_payload_without_allowed_mentions_gets_the_safe_default(self):
+        client = self._client()
+        payload = {"content": "@everyone <@&99>"}
+        client.create_message(123, payload=payload)
+
+        sent = client.post.call_args.kwargs["json"]
+        self.assertEqual(TEXT_ALLOWED_MENTIONS, sent["allowed_mentions"])
+        self.assertNotIn("allowed_mentions", payload)  # caller's dict intact
+
+    def test_edit_payload_without_allowed_mentions_gets_the_default(self):
+        client = DiscordClient()
+        client.patch = Mock()
+        client.update_message(123, 456, payload={"content": "@here"})
+
+        sent = client.patch.call_args.kwargs["json"]
+        self.assertEqual(TEXT_ALLOWED_MENTIONS, sent["allowed_mentions"])
+
+    def test_a_deliberate_role_ping_names_the_role(self):
+        self.assertEqual(
+            {"parse": ["users"], "roles": ["7", "9"]},
+            mention_only_roles(9, 7, None),
+        )
+        self.assertEqual(
+            {"parse": ["users"], "roles": []}, mention_only_roles()
+        )
 
     def test_payload_keeps_its_own_allowed_mentions(self):
         client = self._client()
@@ -137,8 +176,11 @@ class AdminLoginNextTestCase(SimpleTestCase):
         self.assertEqual("/admin/fleets/", request.session["next"])
 
     def test_callback_ignores_off_site_next_in_session(self):
-        request = self._request(path="/oauth2/login/redirect", code="c")
+        request = self._request(
+            path="/oauth2/login/redirect", code="c", state="st"
+        )
         request.session["next"] = "https://evil.example/phish"
+        request.session["oauth_state:backend_login"] = "st"
         with (
             patch("discord.views.discord") as discord_mock,
             patch("discord.views.make_user_objects"),

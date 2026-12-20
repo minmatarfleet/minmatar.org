@@ -84,11 +84,8 @@ def bulk_change_status(
             "user_id", flat=True
         )
     )
-    primaries = {}
-    allowed = None
-    if action != "promote":
-        primaries = primary_characters_for_users(user_ids)
-        allowed = status_rights(actor)
+    primaries = primary_characters_for_users(user_ids)
+    allowed = status_rights(actor)
 
     seen: set[int] = set()
     rows = []
@@ -105,14 +102,11 @@ def bulk_change_status(
             continue
         status = statuses.get(user.pk)
         # Rights first, so a refused member's row says nothing about them.
-        if action == "promote":
-            if is_self_promotion(actor, user):
-                rows.append(
-                    BulkRow(character_id, "denied", SELF_PROMOTE_ERROR)
-                )
-                continue
-        elif not allowed(primaries.get(user.pk), needs_ceo(action, status)):
+        if not allowed(primaries.get(user.pk), needs_ceo(action, status)):
             rows.append(BulkRow(character_id, "denied", _NOT_ALLOWED))
+            continue
+        if action == "promote" and is_self_promotion(actor, user):
+            rows.append(BulkRow(character_id, "denied", SELF_PROMOTE_ERROR))
             continue
         if user.pk in seen:
             outcome, detail = "duplicate", "Same pilot as an earlier row"

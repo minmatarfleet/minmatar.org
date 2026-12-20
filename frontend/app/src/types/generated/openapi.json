@@ -4499,6 +4499,7 @@
       "BuybackAppraiseRequest": {
         "properties": {
           "paste": {
+            "maxLength": 200000,
             "minLength": 1,
             "title": "Paste",
             "type": "string"
@@ -4966,6 +4967,7 @@
             "title": "Facility Key"
           },
           "paste": {
+            "maxLength": 200000,
             "minLength": 1,
             "title": "Paste",
             "type": "string"
@@ -15795,6 +15797,7 @@
         "description": "A fit pasted as EFT. It stays on this order: no site fitting.",
         "properties": {
           "eft": {
+            "maxLength": 20000,
             "title": "Eft",
             "type": "string"
           },
@@ -16265,6 +16268,7 @@
           },
           "notes": {
             "default": "",
+            "maxLength": 4000,
             "title": "Notes",
             "type": "string"
           }
@@ -16404,6 +16408,7 @@
       "CreateMoonFromPasteRequest": {
         "properties": {
           "paste": {
+            "maxLength": 200000,
             "title": "Paste",
             "type": "string"
           }
@@ -16540,6 +16545,7 @@
           "kind": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -16550,11 +16556,13 @@
           },
           "note": {
             "default": "",
+            "maxLength": 4000,
             "title": "Note",
             "type": "string"
           },
           "system": {
             "default": "",
+            "maxLength": 255,
             "title": "System",
             "type": "string"
           },
@@ -16570,6 +16578,7 @@
             "title": "Task Id"
           },
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -17196,6 +17205,7 @@
       "CustomFitCheckRequest": {
         "properties": {
           "eft": {
+            "maxLength": 20000,
             "title": "Eft",
             "type": "string"
           }
@@ -19839,15 +19849,18 @@
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
           "description": {
+            "maxLength": 50000,
             "title": "Description",
             "type": "string"
           },
           "name": {
+            "maxLength": 255,
             "title": "Name",
             "type": "string"
           },
           "note": {
             "default": "",
+            "maxLength": 4000,
             "title": "Note",
             "type": "string"
           },
@@ -19868,6 +19881,7 @@
             "title": "Retired"
           },
           "type": {
+            "maxLength": 64,
             "title": "Type",
             "type": "string"
           }
@@ -23911,12 +23925,14 @@
             "title": "Campaign Id"
           },
           "corporation_name": {
+            "maxLength": 255,
             "title": "Corporation Name",
             "type": "string"
           },
           "fitting": {
             "anyOf": [
               {
+                "maxLength": 20000,
                 "type": "string"
               },
               {
@@ -23926,10 +23942,12 @@
             "title": "Fitting"
           },
           "location": {
+            "maxLength": 255,
             "title": "Location",
             "type": "string"
           },
           "selected_item_window": {
+            "maxLength": 4000,
             "title": "Selected Item Window",
             "type": "string"
           },
@@ -23937,6 +23955,7 @@
             "$ref": "#/components/schemas/EveStructureState"
           },
           "structure_name": {
+            "maxLength": 255,
             "title": "Structure Name",
             "type": "string"
           },
@@ -26279,10 +26298,12 @@
       "FittingChangeRequest": {
         "properties": {
           "description": {
+            "maxLength": 50000,
             "title": "Description",
             "type": "string"
           },
           "eft_format": {
+            "maxLength": 20000,
             "title": "Eft Format",
             "type": "string"
           },
@@ -26295,6 +26316,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 50,
             "title": "Tags",
             "type": "array"
           }
@@ -37065,6 +37087,7 @@
       "LocationFittingPaste": {
         "properties": {
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -37502,6 +37525,7 @@
       "LocationPaste": {
         "properties": {
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -37574,6 +37598,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 4000,
                 "type": "string"
               },
               {
@@ -37690,6 +37715,7 @@
           "short_name": {
             "anyOf": [
               {
+                "maxLength": 64,
                 "type": "string"
               },
               {
@@ -37870,6 +37896,7 @@
           },
           "description": {
             "default": "",
+            "maxLength": 4000,
             "title": "Description",
             "type": "string"
           },
@@ -37898,11 +37925,13 @@
             "title": "Location Id"
           },
           "name": {
+            "maxLength": 255,
             "title": "Name",
             "type": "string"
           },
           "paste_text": {
             "default": "",
+            "maxLength": 200000,
             "title": "Paste Text",
             "type": "string"
           },
@@ -37919,6 +37948,7 @@
           },
           "short_name": {
             "default": "",
+            "maxLength": 64,
             "title": "Short Name",
             "type": "string"
           },
@@ -46767,6 +46797,7 @@
           "kind": {
             "anyOf": [
               {
+                "maxLength": 16,
                 "type": "string"
               },
               {
@@ -46776,6 +46807,7 @@
             "title": "Kind"
           },
           "text": {
+            "maxLength": 200000,
             "title": "Text",
             "type": "string"
           }
@@ -46869,6 +46901,7 @@
           "notes": {
             "anyOf": [
               {
+                "maxLength": 4000,
                 "type": "string"
               },
               {
@@ -46891,6 +46924,7 @@
           "stock_paste": {
             "anyOf": [
               {
+                "maxLength": 200000,
                 "type": "string"
               },
               {
@@ -48660,6 +48694,7 @@
           "stock_paste": {
             "anyOf": [
               {
+                "maxLength": 200000,
                 "type": "string"
               },
               {
@@ -54630,11 +54665,13 @@
       "ReviewRequest": {
         "properties": {
           "action": {
+            "maxLength": 32,
             "title": "Action",
             "type": "string"
           },
           "review_note": {
             "default": "",
+            "maxLength": 4000,
             "title": "Review Note",
             "type": "string"
           }
@@ -71774,7 +71811,7 @@
     },
     "/api/campaigns/entities": {
       "get": {
-        "description": "Autocomplete corporations and alliances for structure scouting, and\ncharacters for campaign roles.",
+        "description": "Autocomplete corporations and alliances for structure scouting, and\ncharacters for campaign roles. Campaign members only: it searches the\npilots on the site. Campaign coordinators (who may belong to an ally) may\nsearch too.",
         "operationId": "campaigns_endpoints_public_search_entities",
         "parameters": [
           {
@@ -71821,6 +71858,16 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -77515,6 +77562,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -77633,6 +77690,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           }
         },
         "security": [
@@ -77726,6 +77793,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -83068,7 +83145,7 @@
     },
     "/api/eveonline/locations/": {
       "get": {
-        "description": "Fetch all locations",
+        "description": "Fetch the locations this viewer may see. The staging and fleet form-up flags are shown to community members only.",
         "operationId": "eveonline_endpoints_locations_get_locations_get_locations",
         "parameters": [],
         "responses": {
@@ -83087,6 +83164,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Locations",
         "tags": [
           "Locations",
@@ -84204,6 +84286,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -84235,6 +84327,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -84923,6 +85025,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -89700,7 +89812,7 @@
     },
     "/api/freight/contracts/history/csv": {
       "get": {
-        "description": "Download finished freight contracts as CSV with full location, character, corporation, and date detail. Requires authentication.",
+        "description": "Download finished freight contracts as CSV with full location, character, corporation, and date detail. Freighters and freight managers only.",
         "operationId": "freight_endpoints_get_contracts_history_csv_get_contracts_history_csv",
         "parameters": [],
         "responses": {
@@ -89716,6 +89828,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -91898,8 +92020,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "List blueprint originals (BPOs) with owner entity, primary character id, and whether each item is in a current industry job (in_job / activity_id). Pass query param q (non-empty) to filter by blueprint type name; omit q for an empty list.",
         "tags": [
           "Industry - Blueprints",
@@ -91944,8 +92081,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "List blueprint copies (BPCs) with owner entity, primary character id, and whether each item is in a current industry job (in_job / activity_id). Pass query param q (non-empty) to filter by blueprint type name; omit q for an empty list.",
         "tags": [
           "Industry - Blueprints",
@@ -91978,6 +92130,16 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -91989,6 +92151,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Get a single blueprint by ESI item_id with current and historical industry jobs (from synced character and corporation job data).",
         "tags": [
           "Industry",
@@ -92118,8 +92285,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "List loyalty-point ledger entries (credits/debits) newest first",
         "tags": [
           "Industry",
@@ -93691,6 +93873,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -95349,8 +95541,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Who harvests this P0 type: list of characters and per-character extractor count, daily quantity",
         "tags": [
           "Industry",
@@ -95409,8 +95616,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "All planets with colonies: for each planet, list of characters (primary + actual) that have a colony",
         "tags": [
           "Industry",
@@ -95469,8 +95691,23 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Who has factories for this type: list of characters and per-character factory count",
         "tags": [
           "Industry",
@@ -96126,6 +96363,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -97852,6 +98099,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -101404,6 +101661,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -101616,6 +101883,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -101915,6 +102192,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -109388,7 +109675,7 @@
         ]
       },
       "post": {
-        "description": "Creates a record of a user subscription.",
+        "description": "Creates a record of a user subscription. The subscription is a browser push subscription: an https endpoint on the browser vendor's push service, with its keys.",
         "operationId": "subscriptions_router_create_user_subscription",
         "parameters": [],
         "requestBody": {
@@ -109411,6 +109698,16 @@
               }
             },
             "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "content": {
@@ -109446,7 +109743,7 @@
     },
     "/api/subscriptions/{sub_id}": {
       "delete": {
-        "description": "Deletes a user subscription record.",
+        "description": "Deletes one of the authenticated user's subscription records.",
         "operationId": "subscriptions_router_delete_user_subscription",
         "parameters": [
           {
@@ -109456,22 +109753,6 @@
             "schema": {
               "title": "Sub Id",
               "type": "integer"
-            }
-          },
-          {
-            "in": "query",
-            "name": "code",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Code"
             }
           }
         ],
@@ -109996,6 +110277,18 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -110174,6 +110467,18 @@
             },
             "description": "OK"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -110223,6 +110528,18 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -110409,6 +110726,18 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -111499,6 +111828,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -112134,8 +112473,23 @@
               }
             },
             "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
         "summary": "Test error handling",
         "tags": [
           "Tech"
@@ -113191,6 +113545,16 @@
               }
             },
             "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [
@@ -113403,7 +113767,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Find pilots to make chief, by any of their characters' names.",
+        "summary": "Find pilots to make chief, by their main character's name.",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -113894,7 +114258,7 @@
     },
     "/api/tribes/discord-channels": {
       "get": {
-        "description": "Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
+        "description": "Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.",
         "operationId": "tribes_endpoints_publishing_get_discord_channels_get_discord_channels",
         "parameters": [
           {
@@ -117524,7 +117888,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Find pilots to invite, by any of their characters' names.",
+        "summary": "Find pilots to invite, by their main character's name.",
         "tags": [
           "Tribes - Invitations",
           "Tribes - Invitations"
@@ -119754,6 +120118,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Search for user profiles",
         "tags": [
           "Authentication"
@@ -119811,7 +120180,7 @@
     },
     "/api/users/login": {
       "get": {
-        "description": "This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter.",
+        "description": "This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter. An optional state (16-128 letters, digits, - or _) is sent back unchanged next to the token.",
         "operationId": "users_router_login",
         "parameters": [
           {
@@ -119821,6 +120190,22 @@
             "schema": {
               "title": "Redirect Url",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
             }
           }
         ],
@@ -120154,6 +120539,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Search for user profiles",
         "tags": [
           "Authentication"
@@ -120230,6 +120620,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get user by ID",
         "tags": [
           "Authentication"

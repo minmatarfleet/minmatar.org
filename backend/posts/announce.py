@@ -7,6 +7,7 @@ import logging
 from django.utils import timezone
 
 from app.links import site_url
+from discord.client import mention_only_roles
 from discord.outbox import queue_channel_message
 
 from .models import EvePost
@@ -52,9 +53,18 @@ def announce_group_post(post: EvePost) -> bool:
     if not claimed:
         return False
     post.announced_at = now
+    # pylint: disable=import-outside-toplevel
+    from tribes.helpers.publishing import group_role_id
+
     queue_channel_message(
         channel_id,
-        message=group_post_announcement(post),
+        payload={
+            "content": group_post_announcement(post),
+            # The group's role pings; the post title never does.
+            "allowed_mentions": mention_only_roles(
+                group_role_id(post.host_group)
+            ),
+        },
         context=f"post {post.id} announcement",
     )
     return True

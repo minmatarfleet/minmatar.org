@@ -10,7 +10,10 @@ from typing import List, Optional
 from ninja import Router
 
 from authentication import AuthBearer
-from eveonline.helpers.characters.characters import user_primary_character
+from eveonline.helpers.characters.characters import (
+    main_characters_only,
+    user_primary_character,
+)
 from eveonline.models import EveCharacter
 from tribes.helpers.chiefs import can_seat_group_chief
 from tribes.helpers.structure import can_manage_structure
@@ -23,7 +26,7 @@ MAX_RESULTS = 12
 PATH = "/chief-candidates"
 METHOD = "get"
 ROUTE_SPEC = {
-    "summary": "Find pilots to make chief, by any of their characters' names.",
+    "summary": "Find pilots to make chief, by their main character's name.",
     "response": {200: List[ChiefCandidateSchema], 403: dict, 404: dict},
     "auth": AuthBearer(),
 }
@@ -57,7 +60,7 @@ def get_chief_candidates(
     if len(q) < MIN_QUERY:
         return 200, []
     matches = (
-        matches.filter(character_name__icontains=q)
+        main_characters_only(matches.filter(character_name__icontains=q))
         .select_related("user")
         .order_by("character_name")[: MAX_RESULTS * 4]
     )
@@ -74,11 +77,7 @@ def get_chief_candidates(
                 "user_id": user.pk,
                 "character_id": primary.character_id,
                 "character_name": primary.character_name,
-                "matched_character_name": (
-                    character.character_name
-                    if character.character_id != primary.character_id
-                    else ""
-                ),
+                "matched_character_name": "",
             }
         )
         if len(results) >= MAX_RESULTS:

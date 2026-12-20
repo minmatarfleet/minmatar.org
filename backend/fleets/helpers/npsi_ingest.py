@@ -15,6 +15,12 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
+from app.safe_fetch import (
+    UnsafeAddress,
+    pinned_to,
+    public_address,
+    read_capped,
+)
 from discord.client import DiscordClient
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
@@ -26,6 +32,11 @@ from groups.helpers.feature_access import can_use_feature
 logger = logging.getLogger(__name__)
 
 FEED_TIMEOUT_SECONDS = 15
+MAX_FEED_BYTES = 2 * 1024 * 1024
+# Per source and poll: a feed names FCs, so it cannot make the bot DM more
+# than this many of them at once (the rest wait for the next poll).
+MAX_FEED_EVENTS = 200
+MAX_FC_DMS_PER_POLL = 10
 _FEED_REDIRECTS = 5
 _LOCAL_FEED_HOSTS = frozenset({"localhost", "localhost.localdomain"})
 
@@ -64,6 +75,11 @@ def public_feed_url(url: str) -> bool:
     return bool(addresses) and all(addr.is_global for addr in addresses)
 
 
+def fetch_feed(url: str):
+    """GET a feed on a checked public address, with a body cap."""
+    return _fetch_feed(url)
+
+
 def _fetch_feed(url: str):
     current = url
     for _ in range(_FEED_REDIRECTS):
@@ -71,9 +87,26 @@ def _fetch_feed(url: str):
             raise requests.RequestException(
                 "Feed URL is not a public address."
             )
-        response = requests.get(
-            current, timeout=FEED_TIMEOUT_SECONDS, allow_redirects=False
-        )
+        host = urlparse(current).hostname or ""
+        try:
+            address = public_address(host)
+        except UnsafeAddress as exc:
+            raise requests.RequestException(
+                "Feed URL is not a public address."
+            ) from exc
+        # Connect to the address just checked, not to a second lookup.
+        with pinned_to(host, address):
+            response = requests.get(
+                current,
+                timeout=FEED_TIMEOUT_SECONDS,
+                allow_redirects=False,
+                stream=True,
+            )
+            if response.is_redirect is not True:
+                try:
+                    read_capped(response, MAX_FEED_BYTES)
+                except ValueError as exc:
+                    raise requests.RequestException(str(exc)) from exc
         if response.is_redirect is True:
             location = response.headers.get("Location")
             if not location:
@@ -257,11 +290,15 @@ def poll_npsi_source(
         return stats
 
     now = timezone.now()
-    for item in payload:
+    for item in payload[:MAX_FEED_EVENTS]:
         if not isinstance(item, dict):
             continue
         handled = upsert_feed_item(
-            source, item, now=now, force_renotify=force_renotify
+            source,
+            item,
+            now=now,
+            force_renotify=force_renotify,
+            can_notify=stats["notified"] < MAX_FC_DMS_PER_POLL,
         )
         stats["upserted"] += handled["upserted"]
         stats["notified"] += handled["notified"]
@@ -279,6 +316,7 @@ def upsert_feed_item(
     notify_discord_user_id: int | None = None,
     include_past: bool = False,
     skip_notify: bool = False,
+    can_notify: bool = True,
 ) -> dict:
     stats = {"upserted": 0, "notified": 0, "skipped": 0}
     summary = (item.get("summary") or "").strip() or "NPSI fleet"
@@ -338,6 +376,8 @@ def upsert_feed_item(
     ):
         return stats
 
+    if not can_notify:
+        return stats  # left unnotified; the next poll picks it up
     skip_reason = notify_fc(
         event,
         override_discord_user_id=notify_discord_user_id,

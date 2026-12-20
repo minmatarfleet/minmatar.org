@@ -145,9 +145,14 @@ def authorize(request):
 
     data = request.POST if request.method == "POST" else request.GET
     fields = _fields(data)
-    if request.method == "POST" and data.get("admin") == "1":
-        # The consent page's admin box: the pilot chose admin tools.
-        fields["scope"] = f"{oauth.SCOPE_PILOT} {oauth.SCOPE_ADMIN}"
+    if request.method == "POST":
+        # Admin tools come only from the consent page's own box on this
+        # POST, never from a scope carried in the link or a hidden field.
+        fields["scope"] = (
+            f"{oauth.SCOPE_PILOT} {oauth.SCOPE_ADMIN}"
+            if data.get("admin") == "1"
+            else oauth.SCOPE_PILOT
+        )
     req = oauth.AuthorizeRequest(fields)
     try:
         req.check_client()
@@ -170,6 +175,8 @@ def authorize(request):
         return refusal
 
     if request.method == "GET":
+        # The box always starts unticked and the form posts pilot scope.
+        fields = {**fields, "scope": oauth.SCOPE_PILOT}
         response = render(
             request,
             "agent_access/consent.html",
@@ -178,7 +185,6 @@ def authorize(request):
                 "host": req.redirect_host,
                 "client_name": req.client.name,
                 "client_registered": req.client.created_at,
-                "admin": req.wants_admin,
                 "offer_admin": oauth.may_use_admin(user)
                 and not oauth.admin_client_too_old(req.client),
                 "fields": fields,

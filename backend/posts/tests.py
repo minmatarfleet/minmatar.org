@@ -213,6 +213,25 @@ class PostsRouterTestCase(TestCase):
         self.user.user_permissions.add(
             Permission.objects.get(codename="add_evepost")
         )
+        # Pinning a post to a group's page needs the right to post as it.
+        refused = self.client.post(
+            f"{BASE_URL}/posts",
+            {
+                "title": "Thinkspeak post",
+                "state": "draft",
+                "seo_description": "Testing",
+                "content": "Body",
+                "tag_ids": [],
+                "tribe_group_ids": [thinkspeak.id],
+            },
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+        self.assertEqual(403, refused.status_code)
+        self.assertFalse(
+            EvePost.objects.filter(title="Thinkspeak post").exists()
+        )
+        self.make_superuser()
         response = self.client.post(
             f"{BASE_URL}/posts",
             {

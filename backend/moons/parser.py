@@ -1,4 +1,5 @@
 import logging
+import math
 import re
 from typing import List
 
@@ -13,6 +14,9 @@ from django.db import transaction
 from moons.models import EveMoon, EveMoonDistribution, EveMoonScan
 
 logger = logging.getLogger(__name__)
+
+# One scan names a few ores per moon; a paste past this is not a scan.
+MAX_MOON_LINES = 5_000
 
 
 class ParsedEveMoonQuantity(BaseModel):
@@ -33,7 +37,9 @@ class MoonParsingResult(BaseModel):
     errors: List[str] = []
 
 
-def _parse_eve_moon_format(moon_paste: str) -> List[ParsedEveMoonQuantity]:
+def _parse_eve_moon_format(
+    moon_paste: str, errors: List[str] | None = None
+) -> List[ParsedEveMoonQuantity]:
     """
     Example moon format
     Moon	Moon Product	Quantity	Ore TypeID	SolarSystemID	PlanetID	MoonID
@@ -49,7 +55,7 @@ def _parse_eve_moon_format(moon_paste: str) -> List[ParsedEveMoonQuantity]:
     Parse this format into a dictionary, skipping the system lines and being whitespace agnostic
     """
     moons = []
-    for line in moon_paste.split("\n"):
+    for line in moon_paste.split("\n")[:MAX_MOON_LINES]:
         line = line.strip()
         if not line:
             logger.debug("Skipping empty line")
@@ -63,14 +69,27 @@ def _parse_eve_moon_format(moon_paste: str) -> List[ParsedEveMoonQuantity]:
             continue
 
         logger.debug(f"Processing line: {parts}")
-        moon = ParsedEveMoonQuantity(
-            ore=parts[0],
-            quantity=float(parts[1]),
-            type_id=int(parts[2]),
-            system_id=int(parts[3]),
-            planet_id=int(parts[4]),
-            moon_id=int(parts[5]),
-        )
+        try:
+            quantity = float(parts[1])
+            if not math.isfinite(quantity) or quantity < 0:
+                raise ValueError(
+                    "quantity must be a finite, non-negative number"
+                )
+            moon = ParsedEveMoonQuantity(
+                ore=parts[0],
+                quantity=quantity,
+                type_id=int(parts[2]),
+                system_id=int(parts[3]),
+                planet_id=int(parts[4]),
+                moon_id=int(parts[5]),
+            )
+        except (ValueError, IndexError):
+            # A line that is not a scan row is skipped and reported.
+            if errors is not None:
+                errors.append(
+                    f"Skipped a line that is not a moon scan row: {line[:80]}"
+                )
+            continue
         moons.append(moon)
 
     logger.info(f"Processed moon lines: {moons}")
@@ -80,9 +99,8 @@ def _parse_eve_moon_format(moon_paste: str) -> List[ParsedEveMoonQuantity]:
 def process_moon_paste(
     moon_paste: str, user_id: int = None
 ) -> MoonParsingResult:
-    parsed_moons = _parse_eve_moon_format(moon_paste)
-
     result = MoonParsingResult()
+    parsed_moons = _parse_eve_moon_format(moon_paste, result.errors)
 
     ignored_moons = {}
     # The paste's lines for each moon, stored as one scan per moon below.

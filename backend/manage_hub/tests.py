@@ -351,6 +351,18 @@ class SearchTestCase(ManageApiTestCase):
         self.assertEqual("1022734985679", rows[0]["id"])
         self.assertEqual("Amamake", rows[0]["detail"])
 
+    def test_locations_follow_who_may_see_them(self):
+        EveLocation.objects.create(
+            location_id=1022734985680,
+            location_name="Amamake - Private Keep",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            short_name="Keep",
+            audience=EveLocation.AUDIENCE_GROUPS,
+        )
+        rows = self.get("/search?kind=location&q=amam").json()
+        self.assertEqual([], [r for r in rows if "Private" in r["name"]])
+
     def test_people_and_channels_are_for_managers(self):
         guild = DiscordGuild.objects.create(guild_id=777001, name="Minmatar")
         DiscordChannel.objects.create(

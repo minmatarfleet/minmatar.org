@@ -30,6 +30,7 @@ from notifications.rate_limit import (
     acquire,
 )
 from subscriptions.models import UserSubscription
+from subscriptions.validation import parse_subscription
 
 try:
     from pywebpush import WebPushException, webpush
@@ -125,10 +126,9 @@ def _send_web(user, payload: dict[str, Any]) -> None:
     last_error = None
     sent_any = False
     for sub in subs:
-        try:
-            subscription_info = json.loads(sub.subscription)
-        except json.JSONDecodeError:
-            logger.warning("Invalid subscription JSON id=%s", sub.id)
+        subscription_info = parse_subscription(sub.subscription)
+        if subscription_info is None:
+            logger.warning("Unusable push subscription id=%s", sub.id)
             sub.delete()
             continue
         try:

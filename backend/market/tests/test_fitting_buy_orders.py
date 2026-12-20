@@ -19,6 +19,7 @@ from eveuniverse.models import (
 )
 from ninja.testing import TestClient
 
+from app.testing import make_community_member
 from fittings.models import EveFitting, EveFittingModuleSubstitution
 from market.endpoints.fitting_buy_orders import router
 from market.tests.fitting_buy_access import grant_fitting_buy_orders
@@ -976,6 +977,7 @@ class FittingBuyAllocationTestCase(TestCase):
     def setUp(self):
         cache.clear()
         self.owner = User.objects.create_user("allocator", password="x")
+        make_community_member(self.owner)
         self.client = TestClient(router)
         category, _ = EveCategory.objects.get_or_create(
             id=7,

@@ -241,6 +241,8 @@ def _tribe_groups_by_user(user_ids: list[int]) -> dict[int, list[str]]:
         TribeGroupMembership.objects.filter(
             user_id__in=user_ids,
             status=TribeGroupMembership.STATUS_ACTIVE,
+            # A group with a hidden roster is not listed against a pilot.
+            tribe_group__roster_hidden=False,
         )
         .order_by("tribe_group__name")
         .values_list("user_id", "tribe_group__name")

@@ -19,6 +19,7 @@ from eveonline.models import EveCharacter, EveCorporation, EveLocation
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase as AppTestCase
+from app.testing import make_community_member
 from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncPilotFeaturesCommand,
@@ -56,6 +57,7 @@ POST_ORDER_MODULE = importlib.import_module(
 
 
 def _acknowledge_orders_onboarding(user):
+    make_community_member(user)
     program, _ = OnboardingProgram.objects.get_or_create(
         program_type=OnboardingProgramType.ORDERS,
         defaults={"version": uuid.uuid4()},

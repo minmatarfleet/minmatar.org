@@ -537,24 +537,36 @@ def seat_for_user_group(
 
 
 def allowlisted_redirect_url(url: str) -> str:
+    """A page of this website: anything else (another host, a scheme without
+    a host such as ``http:host``, a non-http scheme) becomes the site root."""
     base = site_url()
     if not url:
         return base
-    parts = urlsplit(url)
-    base_parts = urlsplit(base)
-    if parts.scheme and parts.netloc and parts.netloc != base_parts.netloc:
+    try:
+        parts = urlsplit(url)
+    except ValueError:
         return base
-    if not parts.scheme:
-        return urlunsplit(
-            (
-                base_parts.scheme,
-                base_parts.netloc,
-                parts.path or "/",
-                parts.query,
-                parts.fragment,
-            )
+    base_parts = urlsplit(base)
+    if parts.scheme or parts.netloc:
+        if (
+            parts.scheme.lower() not in ("http", "https")
+            or parts.netloc.lower() != base_parts.netloc.lower()
+            or "@" in parts.netloc
+        ):
+            return base
+        return url
+    path = parts.path or "/"
+    if not path.startswith("/") or path.startswith("//"):
+        return base
+    return urlunsplit(
+        (
+            base_parts.scheme,
+            base_parts.netloc,
+            path,
+            parts.query,
+            parts.fragment,
         )
-    return url
+    )
 
 
 def encode_oauth_state(

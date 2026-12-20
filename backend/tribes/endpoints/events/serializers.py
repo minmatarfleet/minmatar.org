@@ -8,17 +8,28 @@ from tribes.helpers.events import (
     where_label,
 )
 from tribes.helpers.permissions import user_can_manage_group
-from tribes.helpers.publishing import host_group_ref
+from tribes.helpers.publishing import KIND_EVENT, can_publish, host_group_ref
 from tribes.models import TribeEvent
 
 
+def _creator_still_publishes(user, event: TribeEvent) -> bool:
+    """The creator keeps the event only while they could still publish one
+    for the group (not after leaving it or losing the publisher right)."""
+    return can_publish(user, event.tribe_group, KIND_EVENT)
+
+
 def can_manage_event(user, event: TribeEvent) -> bool:
-    """The event's creator, or anyone who can manage its group."""
+    """The event's creator (while they may still publish for the group), or
+    anyone who can manage its group."""
     if not getattr(user, "is_authenticated", False) or not user.pk:
         return False
-    if event.created_by_id and event.created_by_id == user.pk:
+    if user_can_manage_group(user, event.tribe_group):
         return True
-    return user_can_manage_group(user, event.tribe_group)
+    return bool(
+        event.created_by_id
+        and event.created_by_id == user.pk
+        and _creator_still_publishes(user, event)
+    )
 
 
 def serialize_event(
@@ -33,6 +44,7 @@ def serialize_event(
             user is not None
             and event.created_by_id
             and event.created_by_id == getattr(user, "pk", None)
+            and _creator_still_publishes(user, event)
         )
     return TribeEventSchema(
         id=event.pk,

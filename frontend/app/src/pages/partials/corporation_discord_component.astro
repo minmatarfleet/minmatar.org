@@ -203,6 +203,7 @@ const summary = discord_section_summary(settings, {
 })
 const server_name = settings.guild_name ?? t('corporations.discord.unknown_server')
 const bot_server_name = bot.guild_name ?? t('corporations.discord.unknown_server')
+import { safe_href } from '@helpers/safe_html'
 ---
 
 <div
@@ -250,7 +251,7 @@ const bot_server_name = bot.guild_name ?? t('corporations.discord.unknown_server
                     <div class="[ corp-discord__name ]">
                         <span class="[ corp-discord__title ]">{bot_server_name}</span>
                         {bot.invite_url ?
-                            <a href={bot.invite_url} target="_blank" rel="noreferrer noopener">
+                            <a href={safe_href(bot.invite_url) ?? undefined} target="_blank" rel="noreferrer noopener">
                                 <small>{discord_invite_label(bot.invite_url)}</small>
                             </a>
                             : bot.channel_name &&
@@ -344,7 +345,7 @@ const bot_server_name = bot.guild_name ?? t('corporations.discord.unknown_server
                     }
                     <div class="[ corp-discord__name ]">
                         <span class="[ corp-discord__title ]">{server_name}</span>
-                        <a href={settings.invite_url} target="_blank" rel="noreferrer noopener">
+                        <a href={safe_href(settings.invite_url) ?? undefined} target="_blank" rel="noreferrer noopener">
                             <small>{discord_invite_label(settings.invite_url)}</small>
                         </a>
                     </div>

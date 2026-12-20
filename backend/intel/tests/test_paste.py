@@ -1,5 +1,6 @@
 from django.test import SimpleTestCase, TestCase
 
+from app.testing import time_limit
 from intel.services.paste import (
     DSCAN,
     LOCAL,
@@ -200,3 +201,23 @@ class SystemFromScanTests(TestCase):
 
     def test_ships_only_says_nothing(self):
         self.assertIsNone(self.system(["597\tPunisher\tPunisher\t8 km"]))
+
+
+class HostileInputTests(SimpleTestCase):
+    def test_a_long_distance_field_is_refused_quickly(self):
+        with time_limit(5):
+            self.assertIsNone(parse_distance_km(" " * 199_000 + "x"))
+            self.assertIsNone(parse_distance_km("1" + " " * 199_000 + "x"))
+
+    def test_a_dscan_line_with_a_long_distance_parses_quickly(self):
+        line = "1\tx\tShip\t1" + " " * 199_000 + "x"
+        with time_limit(5):
+            _, entries = parse(line, DSCAN)
+        self.assertIsNone(entries[0].distance_km)
+
+    def test_real_distances_still_parse(self):
+        self.assertEqual(11204.0, parse_distance_km("11,204 km"))
+        self.assertEqual(0.85, parse_distance_km("850 m"))
+        self.assertAlmostEqual(
+            2.4 * 149_597_870.7, parse_distance_km("2.4 AU"), delta=1
+        )

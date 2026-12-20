@@ -3,9 +3,7 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-import requests
-
-from fleets.helpers.npsi_ingest import upsert_feed_item
+from fleets.helpers.npsi_ingest import fetch_feed, upsert_feed_item
 from fleets.models import NpsiEventSource
 
 
@@ -49,7 +47,7 @@ class Command(BaseCommand):
                 "Source has no default audience. Set it in Django admin first."
             )
 
-        response = requests.get(source.feed_url, timeout=15)
+        response = fetch_feed(source.feed_url)
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, list) or not payload:

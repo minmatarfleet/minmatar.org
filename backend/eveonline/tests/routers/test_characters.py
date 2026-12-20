@@ -459,6 +459,24 @@ class CharacterRouterTestCase(TestCase):
         self.assertIsNotNone(response)
         self.assertIn("error=wrong_discord_account", response.url)
 
+    def test_link_without_an_account_is_refused(self):
+        req = self.make_request("/account")
+        req.user = self.user
+        response = discord_account_mismatch_redirect(req, "/account")
+        self.assertIn("error=missing_account", response.url)
+
+    def test_add_character_endpoint_refuses_a_link_without_an_account(self):
+        self.client.force_login(self.user)
+        session = self.client.session
+        session[ESI_ADD_READY_SESSION_KEY] = True
+        session.save()
+        response = self.client.get(
+            f"{BASE_URL}add", {"redirect_url": "/account"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("error=missing_account", response.url)
+        self.assertNotIn("login.eveonline.com", response.url)
+
     def test_discord_account_mismatch_allows_matching_user(self):
         req = self.make_request("/account")
         req.user = self.user
@@ -542,6 +560,7 @@ class CharacterRouterTestCase(TestCase):
             f"{BASE_URL}add",
             {
                 "redirect_url": "/account",
+                "account_user_id": self.user.id,
                 "token_type": "Basic",
                 "scope_groups": "Industry,Market,Executor",
             },

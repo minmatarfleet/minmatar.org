@@ -14,6 +14,7 @@ from eveonline.models import (
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase as AppTestCase
+from app.testing import make_community_member
 
 
 class BlueprintsEndpointTestCase(AppTestCase):
@@ -36,7 +37,8 @@ class BlueprintsEndpointTestCase(AppTestCase):
 
     def setUp(self):
         super().setUp()
-        self.client = Client()
+        make_community_member(self.user)
+        self.client = Client(HTTP_AUTHORIZATION=f"Bearer {self.token}")
         self.character = EveCharacter.objects.get_or_create(
             character_id=999001,
             defaults={"character_name": "Test Char", "user": self.user},

@@ -4,6 +4,9 @@ from typing import List, Optional
 
 from ninja import Query
 
+from app.errors import ErrorResponse
+from authentication import AuthBearer
+from groups.helpers.feature_access import community_denied
 from eveonline.models import EveCharacterPlanet
 from eveonline.helpers.characters import character_primary
 
@@ -18,7 +21,8 @@ PATH = ""
 METHOD = "get"
 ROUTE_SPEC = {
     "summary": "All planets with colonies: for each planet, list of characters (primary + actual) that have a colony",
-    "response": {200: List[PlanetWithColoniesItem]},
+    "auth": AuthBearer(),
+    "response": {200: List[PlanetWithColoniesItem], 403: ErrorResponse},
 }
 
 
@@ -27,6 +31,9 @@ def get_planets(
     planet_id: Optional[int] = Query(None),
     solar_system_id: Optional[int] = Query(None),
 ):
+    denied = community_denied(request.user)
+    if denied:
+        return denied
     alliance_cids = get_alliance_character_ids()
     qs = EveCharacterPlanet.objects.filter(
         character__character_id__in=alliance_cids,

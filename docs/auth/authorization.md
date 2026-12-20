@@ -103,6 +103,10 @@ Context kwargs (`fleet=`, `tribe_group=`, `tribe=`) are consumed by the relevant
 
 Pass the resource whenever you have it.
 
+### Member-only reads
+
+An endpoint that returns the community's own economy, roster or planning data (blueprints, planetary colonies, fitting buy orders, delivery locations, survey and training pages, the campaign entity search) is for community members, not for any Discord login. Gate it with `community_denied(request.user)` from `groups/helpers/feature_access.py`: it answers 403 unless the pilot holds `fleets.view` (an Alliance, Militia or Associate affiliation). Pass `include_away=True` where a pilot who is on leave or an alumnus keeps the page (surveys, training roles). Do not add a new page-level feature for it. Public marketing and landing data stays public. In tests, `app.testing.make_community_member(user)` gives a user that affiliation.
+
 ### Evaluator details
 
 Implementation: `backend/groups/helpers/feature_access.py`.

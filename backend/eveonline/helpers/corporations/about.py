@@ -382,6 +382,8 @@ def _tribe_groups(user_ids: set[int]) -> list[dict]:
         TribeGroupMembership.objects.filter(
             user_id__in=user_ids,
             status=TribeGroupMembership.STATUS_ACTIVE,
+            # Groups with a hidden roster are not counted per corporation.
+            tribe_group__roster_hidden=False,
         )
         .values("tribe_group_id", "tribe_group__name")
         .annotate(members=Count("user_id", distinct=True))

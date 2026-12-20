@@ -2,12 +2,17 @@
 
 import logging
 
+from django.contrib.auth.models import User
+from django.db import transaction
+
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from groups.helpers.feature_access import require_feature
 from onboarding.srp_gate import require_current_srp_onboarding
 from fleets.helpers.ally_fleets import srp_denied
+from fleets.helpers.private_visibility import private_fleet_hidden_from
 from fleets.models import EveFleet
+from combatlog.models import CombatLog
 from srp.endpoints.requests.helpers import duplicate_kill
 from srp.endpoints.requests.schemas import CreateSrpRequest, SrpRequestResponse
 from srp.helpers import (
@@ -46,9 +51,21 @@ def create_srp_request(request, payload: CreateSrpRequest):
     if denied:
         return denied
 
-    fleet = (
-        EveFleet.objects.get(id=payload.fleet_id) if payload.fleet_id else None
-    )
+    fleet = None
+    if payload.fleet_id:
+        fleet = EveFleet.objects.filter(id=payload.fleet_id).first()
+        # A fleet this pilot may not see answers as one that does not exist.
+        if fleet is None or private_fleet_hidden_from(request.user, fleet.id):
+            return 404, {"detail": "Fleet not found"}
+
+    # Evidence is the pilot's own combat log.
+    if (
+        payload.combat_log_id
+        and not CombatLog.objects.filter(
+            id=payload.combat_log_id, created_by=request.user
+        ).exists()
+    ):
+        return 404, {"detail": "Combat log not found"}
     # An allied FC's fleet is covered only when its campaign says so.
     denied = require_feature(
         request.user, "srp.submit", fleet=fleet
@@ -62,6 +79,14 @@ def create_srp_request(request, payload: CreateSrpRequest):
     if isinstance(details, tuple):
         return details
 
+    # One filing at a time per pilot, so two simultaneous requests for the
+    # same killmail cannot both pass the duplicate check.
+    with transaction.atomic():
+        User.objects.select_for_update().filter(pk=request.user.pk).first()
+        return _create_locked(request, payload, fleet, details)
+
+
+def _create_locked(request, payload, fleet, details):
     if duplicate_kill(details):
         return 400, {"detail": "SRP already exists for this killmail"}
 

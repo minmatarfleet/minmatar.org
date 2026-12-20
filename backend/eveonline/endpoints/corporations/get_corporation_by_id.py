@@ -6,7 +6,10 @@ from ninja import Router
 from authentication import AuthBearer
 from eveonline.endpoints.corporations.schemas import CorporationResponse
 from eveonline.helpers.characters import user_primary_character
-from eveonline.helpers.corporations.permissions import can_manage_corporation
+from eveonline.helpers.corporations.permissions import (
+    can_manage_corporation,
+    can_view_alt_links,
+)
 from eveonline.helpers.corporations.profile import (
     load_corporation,
     public_profile,
@@ -86,6 +89,7 @@ def get_corporation_by_id(request, corporation_id: int):
         faction = EveFaction.objects.get(id=corporation.faction_id)
         response["faction_id"] = faction.id
         response["faction_name"] = faction.name
+    show_mains = can_view_alt_links(request.user, corporation)
     for character in EveCharacter.objects.filter(
         corporation_id=corporation_id
     ):
@@ -97,6 +101,7 @@ def get_corporation_by_id(request, corporation_id: int):
             payload["exempt"] = True
         if character.token:
             payload["registered"] = True
+        if character.token and show_mains:
             primary_character = user_primary_character(character.user)
             if (
                 primary_character

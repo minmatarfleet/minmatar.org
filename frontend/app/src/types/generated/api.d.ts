@@ -929,7 +929,9 @@ export interface paths {
         /**
          * Search Entities
          * @description Autocomplete corporations and alliances for structure scouting, and
-         *     characters for campaign roles.
+         *     characters for campaign roles. Campaign members only: it searches the
+         *     pilots on the site. Campaign coordinators (who may belong to an ally) may
+         *     search too.
          */
         get: operations["campaigns_endpoints_public_search_entities"];
         put?: never;
@@ -3813,7 +3815,7 @@ export interface paths {
         };
         /**
          * Get Locations
-         * @description Fetch all locations
+         * @description Fetch the locations this viewer may see. The staging and fleet form-up flags are shown to community members only.
          */
         get: operations["eveonline_endpoints_locations_get_locations_get_locations"];
         put?: never;
@@ -5975,7 +5977,7 @@ export interface paths {
         };
         /**
          * Get Contracts History Csv
-         * @description Download finished freight contracts as CSV with full location, character, corporation, and date detail. Requires authentication.
+         * @description Download finished freight contracts as CSV with full location, character, corporation, and date detail. Freighters and freight managers only.
          */
         get: operations["freight_endpoints_get_contracts_history_csv_get_contracts_history_csv"];
         put?: never;
@@ -11039,7 +11041,7 @@ export interface paths {
         put?: never;
         /**
          * Create User Subscription
-         * @description Creates a record of a user subscription.
+         * @description Creates a record of a user subscription. The subscription is a browser push subscription: an https endpoint on the browser vendor's push service, with its keys.
          */
         post: operations["subscriptions_router_create_user_subscription"];
         delete?: never;
@@ -11060,7 +11062,7 @@ export interface paths {
         post?: never;
         /**
          * Delete User Subscription
-         * @description Deletes a user subscription record.
+         * @description Deletes one of the authenticated user's subscription records.
          */
         delete: operations["subscriptions_router_delete_user_subscription"];
         options?: never;
@@ -12151,7 +12153,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find pilots to make chief, by any of their characters' names. */
+        /** Find pilots to make chief, by their main character's name. */
         get: operations["tribes_endpoints_chief_assign_get_candidates_get_chief_candidates"];
         put?: never;
         post?: never;
@@ -12272,7 +12274,7 @@ export interface paths {
         };
         /**
          * Discord channels for the group channel and event pickers.
-         * @description Text channels, or voice channels (stage channels included). For anyone who can manage a group or create events for one. Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
+         * @description Text channels (group managers only), or voice channels (stage channels included; also event publishers). Cached for 10 minutes. 503 when Discord can't be reached, so the picker can say the list didn't load instead of showing it empty.
          */
         get: operations["tribes_endpoints_publishing_get_discord_channels_get_discord_channels"];
         put?: never;
@@ -12907,7 +12909,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Find pilots to invite, by any of their characters' names. */
+        /** Find pilots to invite, by their main character's name. */
         get: operations["tribes_endpoints_invitations_get_invitation_candidates_get_invitation_candidates"];
         put?: never;
         post?: never;
@@ -13471,7 +13473,7 @@ export interface paths {
         };
         /**
          * Login with discord
-         * @description This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter.
+         * @description This is URL that will redirect to Discord and generate a token, redirecting back to the URL specified in the redirect_url query parameter. An optional state (16-128 letters, digits, - or _) is sent back unchanged next to the token.
          */
         get: operations["users_router_login"];
         put?: never;
@@ -43791,6 +43793,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     campaigns_endpoints_public_get_overlay: {
@@ -47351,6 +47362,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     combatlog_router_analyze_logs: {
@@ -47401,6 +47421,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     combatlog_router_get_saved_log: {
@@ -47421,6 +47450,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogAnalysis"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */
@@ -51760,6 +51798,15 @@ export interface operations {
                     "application/json": components["schemas"]["EveFleetCommanderMetric"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     fleets_endpoints_metrics_get_fleet_commanders_get_fleet_commanders: {
@@ -51778,6 +51825,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EveFleetCommander"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -52251,6 +52307,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EveFleetMetric"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -55706,6 +55771,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     freight_endpoints_get_contracts_stats_get_contracts_stats: {
@@ -57126,6 +57200,15 @@ export interface operations {
                     "application/json": components["schemas"]["BlueprintOriginalResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_blueprints_get_blueprints_copies_get_blueprints_copies: {
@@ -57149,6 +57232,15 @@ export interface operations {
                     "application/json": components["schemas"]["BlueprintCopyResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_blueprints_get_blueprint_get_blueprint: {
@@ -57169,6 +57261,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BlueprintDetailResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -57242,6 +57343,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoyaltyLedgerEntryResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -58161,6 +58271,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderLocationResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -59219,6 +59338,15 @@ export interface operations {
                     "application/json": components["schemas"]["HarvestDrillDownResponse"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_planetary_get_planets_get_planets: {
@@ -59240,6 +59368,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanetWithColoniesItem"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -59282,6 +59419,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductionDrillDownResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -59701,6 +59847,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductInsights"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -60903,6 +61058,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompleteLearningResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -63441,6 +63605,15 @@ export interface operations {
                     "application/json": components["schemas"]["FittingBuyOrderListItemSchema"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     market_endpoints_fitting_buy_orders_post_order_post_fitting_buy_order: {
@@ -63554,6 +63727,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FittingBuyOrderDetailSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -63792,6 +63974,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JitaCheckPollResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Not Found */
@@ -68746,6 +68937,15 @@ export interface operations {
                     "application/json": components["schemas"]["Subscription"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Forbidden */
             403: {
                 headers: {
@@ -68768,9 +68968,7 @@ export interface operations {
     };
     subscriptions_router_delete_user_subscription: {
         parameters: {
-            query?: {
-                code?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 sub_id: number;
@@ -69158,6 +69356,17 @@ export interface operations {
                     "application/json": components["schemas"]["MemberContextSchema"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -69283,6 +69492,17 @@ export interface operations {
                     "application/json": components["schemas"]["GivebackSchema"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
             /** @description Not Found */
             404: {
                 headers: {
@@ -69314,6 +69534,17 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SurveyQuestionsSchema"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Not Found */
@@ -69434,6 +69665,17 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -70180,6 +70422,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectTemplateResponse"][];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     taskboard_endpoints_get_task_get_task: {
@@ -70572,6 +70823,15 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -71242,6 +71502,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleSpotlightResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -75504,6 +75773,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
+                state?: string | null;
             };
             header?: never;
             path?: never;

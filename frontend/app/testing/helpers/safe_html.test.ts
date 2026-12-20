@@ -5,10 +5,10 @@ import { render_markdown, safe_href, sanitize_html } from '@helpers/safe_html'
 describe('sanitize_html', () => {
     test('keeps what posts use: YouTube embeds and zoomable images', () => {
         const html = sanitize_html(
-            '<lite-youtube videoid="abc123" posterquality="maxresdefault" autoload></lite-youtube>' +
+            '<lite-youtube videoid="dQw4w9WgXcQ" posterquality="maxresdefault" autoload></lite-youtube>' +
             '<div class="image-row"><img data-zoomable class="w-full" alt="Rifter" src="https://example.com/r.png"></div>'
         )
-        expect(html).toContain('<lite-youtube videoid="abc123" posterquality="maxresdefault" autoload')
+        expect(html).toContain('<lite-youtube videoid="dQw4w9WgXcQ" posterquality="maxresdefault" autoload')
         expect(html).toContain('data-zoomable')
         expect(html).toContain('<div class="image-row">')
     })
@@ -42,6 +42,34 @@ describe('embeds', () => {
         expect(html).toContain('src="https://embed.reddit.com/r/Eve/comments/abc/x/"')
         expect(html).not.toContain('evil.example')
         expect(html).not.toContain('javascript:')
+    })
+})
+
+describe('lite-youtube embeds', () => {
+    const PAYLOAD = `<lite-youtube videoid="dQw4w9WgXcQ" autoload params='x"></iframe><img src=x onerror=alert(document.domain)>' playlabel="a" title="b"></lite-youtube>`
+
+    test('keeps only the video id, poster and autoload', () => {
+        const html = render_markdown(PAYLOAD)
+        expect(html).toContain('videoid="dQw4w9WgXcQ"')
+        expect(html).not.toMatch(/params|playlabel|title=|onerror|<img/)
+    })
+
+    test('sanitize_html drops params, playlabel and title', () => {
+        expect(sanitize_html(PAYLOAD)).not.toMatch(/params|playlabel|title=|onerror/)
+    })
+
+    test.each(['x"><img src=x onerror=alert(1)>', 'short', 'toolongvideoid1', 'abc def ghi', ''])(
+        'drops an embed whose video id is %j',
+        (videoid) => {
+            const html = sanitize_html(`<lite-youtube videoid='${videoid}' autoload></lite-youtube>`)
+            expect(html).not.toContain('lite-youtube')
+            expect(html).not.toContain('onerror')
+        },
+    )
+
+    test('an unknown poster quality falls back to a known one', () => {
+        expect(sanitize_html('<lite-youtube videoid="dQw4w9WgXcQ" posterquality="x&quot;y"></lite-youtube>'))
+            .toContain('posterquality="hqdefault"')
     })
 })
 

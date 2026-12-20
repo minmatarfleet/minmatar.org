@@ -3,6 +3,7 @@ from typing import List, Sequence
 
 from django.contrib.auth.models import User
 from django.db import models, transaction
+from django.db.models import Q
 from django.utils import timezone
 from pydantic import BaseModel
 
@@ -318,3 +319,14 @@ def market_scope_character_ids(
         if character_has_market_scopes(character):
             ids.append(character.character_id)
     return ids
+
+
+def main_characters_only(characters):
+    """Restrict a character search to each pilot's main (or, for a pilot with
+    no main set, any character): a search never shows which alt belongs to
+    which main."""
+    with_main = EvePlayer.objects.filter(primary_character__isnull=False)
+    return characters.filter(
+        Q(pk__in=with_main.values("primary_character_id"))
+        | ~Q(user_id__in=with_main.values("user_id"))
+    )

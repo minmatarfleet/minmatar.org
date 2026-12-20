@@ -100,8 +100,12 @@ class ForumThreadMirror:
         title: str,
         message: str,
         components: list[dict] | None = None,
+        allowed_mentions: dict | None = None,
     ) -> int | None:
-        """Create the order's thread; its id, or None (logged) on failure."""
+        """Create the order's thread; its id, or None (logged) on failure.
+
+        allowed_mentions: set when the starter pings a role on purpose
+        (discord.client.mention_only_roles); otherwise users only."""
         channel_id = self.channel_id()
         if not channel_id:
             logger.warning(
@@ -116,6 +120,8 @@ class ForumThreadMirror:
         }
         if components:
             kwargs["components"] = components
+        if allowed_mentions is not None:
+            kwargs["allowed_mentions"] = allowed_mentions
         try:
             response = self.client().create_forum_thread(**kwargs)
             return int(response.json()["id"])

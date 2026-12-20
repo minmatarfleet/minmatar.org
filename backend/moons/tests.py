@@ -8,13 +8,15 @@ from django.test import Client
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveMarketPrice, EveType
 
+from app.limits import MAX_PASTE_CHARS
 from app.test import TestCase
+from app.testing import make_token
 from eveonline.models import EveLocation
 from industry.helpers.compressed_ore import FALLBACK_MOON_YIELDS_PER_100
 from market.models.history import EveMarketItemHistory
 from moons.helpers import calc_metanox_yield
 from moons.models import EveMoon, EveMoonDistribution
-from moons.parser import process_moon_paste
+from moons.parser import _parse_eve_moon_format, process_moon_paste
 from moons.router import count_scanned_moons
 from moons.models import ore_yield_map
 from moons.tasks import get_prices, update_moon_revenues
@@ -359,3 +361,41 @@ class MoonReportSurvivesReporterDeleteTest(TestCase):
         self.assertEqual(
             EveMoonDistribution.objects.filter(moon=moon).count(), 1
         )
+
+
+class MoonPasteLimitsTest(TestCase):
+    def test_a_quantity_that_is_not_a_finite_share_is_skipped(self):
+        for bad in ("nan", "inf", "-inf", "-0.5", "abc"):
+            errors = []
+            rows = _parse_eve_moon_format(
+                f"Bitumens\t{bad}\t45492\t30002982\t40189228\t40189231",
+                errors,
+            )
+            self.assertEqual([], rows, bad)
+            self.assertEqual(1, len(errors), bad)
+
+    def test_a_short_row_is_skipped_not_a_server_error(self):
+        errors = []
+        self.assertEqual(
+            [], _parse_eve_moon_format("Bitumens 0.5 45492", errors)
+        )
+        self.assertEqual(1, len(errors))
+
+    def test_good_rows_next_to_bad_ones_still_parse(self):
+        errors = []
+        rows = _parse_eve_moon_format(
+            "Bitumens\tnan\t45492\t30002982\t40189228\t40189231\n"
+            "Sylvite\t0.25\t45491\t30002982\t40189228\t40189231",
+            errors,
+        )
+        self.assertEqual(["Sylvite"], [row.ore for row in rows])
+
+    def test_a_paste_over_the_cap_is_refused_by_the_endpoint(self):
+        user = User.objects.create_user("scanner", "s@testing.org", "x")
+        response = Client().post(
+            "/api/moon_paste",
+            {"paste": "x" * (MAX_PASTE_CHARS + 1)},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(user)}",
+        )
+        self.assertEqual(422, response.status_code)

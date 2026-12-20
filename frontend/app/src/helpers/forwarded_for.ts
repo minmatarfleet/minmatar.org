@@ -12,3 +12,11 @@ export function forwarded_for(request: Request): Record<string, string> {
     const hops = Math.max(1, Number(process.env.TRUSTED_PROXY_COUNT ?? 1) + Number(process.env.EDGE_PROXY_HOPS ?? 0))
     return { 'X-Forwarded-For': chain[Math.max(0, chain.length - hops)] }
 }
+
+/** The visitor's address as one value (referral and click counts), or '' when no header names it. */
+export function client_ip(request: Request): string {
+    return forwarded_for(request)['X-Forwarded-For']
+        || request.headers.get('cf-connecting-ip')
+        || request.headers.get('remote-addr')
+        || ''
+}

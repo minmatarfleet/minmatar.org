@@ -28,7 +28,9 @@ from buyback.models import (
     SellPriceBasis,
 )
 from buyback.tests.helpers import BASE_URL, ensure_type
+from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
+    EveCharacter,
     EveCorporation,
     EveCorporationContract,
     EveLocation,
@@ -369,6 +371,30 @@ class StockAndLedgerEndpointTestCase(TestCase):
         data = response.json()
         self.assertEqual(data["count"], 1)
         self.assertEqual(data["entries"][0]["reason"], "in_contract")
+
+    def test_ledger_names_a_site_pilot_by_their_main(self):
+        user = User.objects.create(username="trader")
+        with patch("eveonline.signals.update_character_public_data"):
+            main = EveCharacter.objects.create(
+                character_id=880001, character_name="Trader Main", user=user
+            )
+            alt = EveCharacter.objects.create(
+                character_id=880002, character_name="Trader Alt", user=user
+            )
+        set_primary_character(user, main)
+        BuybackLedgerEntry.objects.create(
+            reason=BuybackLedgerEntry.Reason.SOLD_CONTRACT,
+            eve_type=self.eve_type,
+            quantity=5,
+            occurred_at=timezone.now() + timedelta(minutes=1),
+            source_id="c:alt",
+            counterparty_id=alt.character_id,
+            counterparty_name=alt.character_name,
+            counterparty_kind="character",
+        )
+        entry = self.client.get(f"{BASE_URL}/ledger").json()["entries"][0]
+        self.assertEqual(entry["counterparty_id"], main.character_id)
+        self.assertEqual(entry["counterparty_name"], "Trader Main")
 
     @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
     @patch("buyback.helpers.stock_stats.batch_estimate_guide_isk")

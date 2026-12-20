@@ -745,6 +745,7 @@ class PlannerPlanEndpointTestCase(TestCase):
         char = EveCharacter.objects.create(
             character_id=2122999001,
             character_name="Plan Char",
+            user=self.user,
         )
         for sid, level, name in (
             (SKILL_REPROCESSING, 5, "Reprocessing"),

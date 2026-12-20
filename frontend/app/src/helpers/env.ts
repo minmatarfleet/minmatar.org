@@ -25,14 +25,21 @@ export const get_discord_oauth_redirect_url = () => {
     return `${APP_URL}/auth/login`
 }
 
-/** Backend Discord OAuth start (after the notice gate). */
-export const get_discord_oauth_start_url = () => {
-    return `${get_discord_oauth_login_action()}?redirect_url=${encodeURIComponent(get_discord_oauth_redirect_url())}`
+/** Where Discord OAuth returns the friend sign-in. */
+export const get_friend_oauth_redirect_url = () => {
+    return `${APP_URL}/friend/login`
 }
 
-export const get_friend_auth_url = () => {
-    return `${API_PUBLIC_URL}/api/users/login?redirect_url=${APP_URL}/friend/login`
-}
+/**
+ * Where a sign-in starts on this site: `/auth/start` remembers a random state in a cookie, sends it
+ * through Discord, and `/auth/login` keeps a token only when the same state comes back.
+ */
+export const AUTH_START_PATH = '/auth/start'
+
+/** Start of the Discord sign-in (after the notice gate). */
+export const get_discord_oauth_start_url = () => AUTH_START_PATH
+
+export const get_friend_auth_url = () => `${AUTH_START_PATH}?flow=friend`
 
 /** Backend base URL for server-side requests only. Never hand it to the browser. */
 export const get_internal_api_url = () => {

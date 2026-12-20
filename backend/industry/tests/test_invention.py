@@ -1,10 +1,12 @@
 """Invention (T2/T3) in the industry planner: maths, SDE loader, plans, API."""
 
 import json
+import math
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+from django.core.cache import cache
 from django.test import Client, SimpleTestCase, TestCase
 from eveuniverse.models import (
     EveCategory,
@@ -17,6 +19,7 @@ from eveuniverse.models import (
     EveType,
 )
 
+from app.testing import time_limit
 from industry.helpers.build_planner import RootBlueprint, plan_build
 from industry.helpers.facility_profiles import AMAMAKE_SYSTEM_ID, JobClass
 from industry.helpers.invention import (
@@ -829,3 +832,61 @@ class InventionEndpointTests(ToyHacFixture):
             f"/api/industry/planner/invention/{HAC}/quote?encryption=9"
         )
         self.assertEqual(bad.status_code, 400)
+
+
+class AttemptsForConfidenceLimitsTests(SimpleTestCase):
+    """The attempts needed are found without a loop over every attempt, and a
+    lot that overflowed a float no longer does."""
+
+    def test_matches_the_exact_search_for_small_lots(self):
+        def exact(successes, chance, confidence=0.9):
+            attempts = successes
+            while True:
+                q = 1.0 - chance
+                below = sum(
+                    math.comb(attempts, k) * chance**k * q ** (attempts - k)
+                    for k in range(successes)
+                )
+                if 1.0 - below >= confidence:
+                    return attempts
+                attempts += 1
+
+        for successes in (1, 2, 5, 17, 60, 150):
+            for chance in (0.2, 0.34, 0.46, 0.7):
+                self.assertEqual(
+                    exact(successes, chance),
+                    attempts_for_confidence(successes, chance),
+                    (successes, chance),
+                )
+
+    def test_a_big_lot_at_a_low_chance_is_quick_and_does_not_overflow(self):
+        for chance in (0.34, 0.38, 0.42, 0.5):
+            with time_limit(5):
+                attempts = attempts_for_confidence(400, chance)
+            self.assertGreater(attempts, 400)
+
+    def test_a_hopeless_chance_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            attempts_for_confidence(50, 1e-12)
+
+
+class InventionQuoteBoundsTests(ToyHacFixture):
+    def test_quantity_has_an_upper_bound(self):
+        response = Client().get(
+            f"/api/industry/planner/invention/{HAC}/quote?quantity=1000000"
+        )
+        self.assertEqual(400, response.status_code)
+
+    def test_a_repeated_quote_is_served_from_the_cache(self):
+        cache.clear()
+        url = f"/api/industry/planner/invention/{HAC}/quote?quantity=3"
+        with patch(
+            "industry.endpoints.planner.get_invention_quote.quote_invention",
+            wraps=quote_invention,
+        ) as quoted:
+            first = Client().get(url)
+            second = Client().get(url)
+        self.assertEqual(200, first.status_code)
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(1, quoted.call_count)
+        cache.clear()

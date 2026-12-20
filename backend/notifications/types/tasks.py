@@ -7,6 +7,8 @@ them on in Tasks › Settings (or Account › Notifications).
 
 from __future__ import annotations
 
+import html
+
 from app.links import site_url
 from notifications.discord_buttons import link_button_components
 from notifications.models import NotificationChannel
@@ -32,7 +34,10 @@ def _payload(title: str, body: str, message: str, url: str) -> dict:
         "discord_message": message,
         "discord_components": link_button_components(OPEN_LABEL, url),
         "subject": title,
-        "eve_mail_body": message.replace("\n", "<br>"),
+        # The Eve client renders HTML in mail: text a leader typed is escaped.
+        "eve_mail_body": html.escape(message, quote=False).replace(
+            "\n", "<br>"
+        ),
     }
 
 

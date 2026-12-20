@@ -33,7 +33,7 @@ const outside = [
     { name: t('fleets.fights.brtools'), url: links?.brtools },
     { name: t('fleets.fights.evekill'), url: links?.evekill },
     { name: t('fleets.aar.roam_report'), url: fleet.roam_report_url },
-].flatMap(link => link.url ? [{ name: link.name, url: link.url }] : [])
+].flatMap(link => { const url = safe_href(link.url); return url ? [{ name: link.name, url }] : [] })
 
 import AARLinkButton from '@components/blocks/AARLinkButton.astro'
 import Button from '@components/blocks/Button.astro'

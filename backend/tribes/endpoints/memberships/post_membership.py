@@ -1,6 +1,9 @@
 """POST "/{tribe_id}/groups/{group_id}/memberships" - apply to a tribe group."""
 
 import logging
+from datetime import timedelta
+
+from django.utils import timezone
 
 from authentication import AuthBearer
 from eveonline.models import EveCharacter
@@ -69,6 +72,8 @@ def _notify_chief_of_new_request(membership):
             )
 
 
+REAPPLY_WAIT = timedelta(hours=1)
+
 PATH = "/{tribe_id}/groups/{group_id}/memberships"
 METHOD = "post"
 ROUTE_SPEC = {
@@ -120,7 +125,16 @@ def post_membership(
                 "detail": f"Existing membership in status '{existing.status}' already exists."
             }
 
-        # status == inactive — reset to pending (re-application).
+        # status == inactive — reset to pending (re-application). Chiefs are
+        # told of each one, so leaving and applying again waits a while.
+        if (
+            existing.left_at
+            and timezone.now() - existing.left_at < REAPPLY_WAIT
+        ):
+            return 400, {
+                "detail": "You left this group a moment ago. Try applying "
+                "again in an hour."
+            }
         membership = existing
         snapshot = build_membership_snapshot(
             request.user, tg, payload.character_ids

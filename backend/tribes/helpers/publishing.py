@@ -206,6 +206,14 @@ def _discord_role(group: TribeGroup):
         return None
 
 
+def group_role_id(group: TribeGroup) -> str | None:
+    """The group's Discord role id, None without one."""
+    role = _discord_role(group)
+    if role is None or not role.role_id:
+        return None
+    return str(role.role_id)
+
+
 def group_role_mention(group: TribeGroup) -> str:
     """``<@&role_id>`` for the group's Discord role, or "" without one."""
     role = _discord_role(group)

@@ -9,8 +9,10 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from ninja import Router, Schema
 from ninja.decorators import decorate_view
+from pydantic import Field
 
 from app.errors import ErrorResponse
+from app.limits import MAX_NOTE_CHARS, MAX_PASTE_CHARS
 from authentication import AuthBearer, AuthOptional
 from campaigns.models import Campaign
 from eveonline.models import EveLocation
@@ -150,8 +152,8 @@ class LocationDetail(LocationCard):
 
 
 class LocationPatch(Schema):
-    short_name: Optional[str] = None
-    description: Optional[str] = None
+    short_name: Optional[str] = Field(default=None, max_length=64)
+    description: Optional[str] = Field(default=None, max_length=MAX_NOTE_CHARS)
     reinforce_hour: Optional[int] = None
     clear_reinforce_hour: bool = False
     audience: Optional[str] = None
@@ -174,11 +176,11 @@ class LocationPatch(Schema):
 
 
 class LocationFittingPaste(Schema):
-    text: str
+    text: str = Field(max_length=MAX_PASTE_CHARS)
 
 
 class LocationPaste(Schema):
-    text: str
+    text: str = Field(max_length=MAX_PASTE_CHARS)
 
 
 class LocationMatch(Schema):
@@ -211,17 +213,17 @@ class LocationDocked(Schema):
 
 
 class LocationSubmissionRequest(Schema):
-    paste_text: str = ""
-    name: str
+    paste_text: str = Field(default="", max_length=MAX_PASTE_CHARS)
+    name: str = Field(max_length=255)
     location_id: Optional[int] = None
     id_source: str = ""
     type_id: Optional[int] = None
-    short_name: str = ""
+    short_name: str = Field(default="", max_length=64)
     reinforce_hour: Optional[int] = None
     audience: str = EveLocation.AUDIENCE_PUBLIC
     audience_tribe_group_ids: List[int] = []
     good_for: List[str] = []
-    description: str = ""
+    description: str = Field(default="", max_length=MAX_NOTE_CHARS)
 
 
 class LocationSubmissionRow(Schema):

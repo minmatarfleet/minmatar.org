@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from ninja import Schema
 
@@ -18,6 +19,7 @@ from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage
 from campaigns.endpoints.public import _get, _may_read
 from campaigns.models import CampaignProject
+from campaigns.services import disclosure
 from eveonline.endpoints.corporations.schemas import CorporationProject
 from eveonline.helpers.corporations.permissions import (
     can_manage_corporation_projects,
@@ -62,6 +64,12 @@ def get_campaign_projects(request, slug: str):
 )
 def attach_campaign_project(request, slug: str, payload: AttachProjectRequest):
     campaign = _get(request, slug)
+    if campaign.undisclosed and not disclosure.sees_details(
+        request.user, campaign
+    ):
+        # Reached by its public key: a project can't be attached to a
+        # campaign its owner may not see.
+        raise Http404
     project = get_object_or_404(
         EveCorporationProject.objects.select_related("corporation"),
         project_id=payload.project_id,

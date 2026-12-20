@@ -289,7 +289,7 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     let to_system: number | null = in_bank(FREIGHT_DEFAULT_DESTINATION_SYSTEM) ? FREIGHT_DEFAULT_DESTINATION_SYSTEM : null
     let to_system_name: string | null = bank_name(to_system)
     if (to_location_id) {
-        const [location] = await get_locations_by_ids([to_location_id])
+        const [location] = await get_locations_by_ids([to_location_id], token)
         if (location) {
             to_system = location.solar_system_id
             to_system_name = bank_name(to_system) ?? location.solar_system_name

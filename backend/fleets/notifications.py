@@ -47,6 +47,9 @@ def get_fleet_discord_notification(
 
     payload = {
         "content": content,
+        # The content is built by the code (@everyone, @here or the group's
+        # role); the FC's text sits in the embed, which never pings.
+        "allowed_mentions": {"parse": ["everyone", "roles", "users"]},
         "components": [
             {
                 "type": 1,

@@ -241,7 +241,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 		<PageFinder transition:persist />
 
 		{middleware_error &&
-			<div class="[ toast ][ animate-fade-in-up ]" set:html={middleware_error} x-on:click="$el.remove()"></div>
+			<div class="[ toast ][ animate-fade-in-up ]" x-on:click="$el.remove()">{middleware_error}</div>
 		}
 
 		<div class="[ hidden ]">

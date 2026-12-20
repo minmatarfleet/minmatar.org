@@ -284,3 +284,30 @@ class TechRoutesTestCase(TestCase):
 
         self.assertEqual(response.status_code, 200)
         logger.info("Response content: %s", response.json())
+
+
+class ErrorTestRouteTestCase(TestCase):
+    """The error test route files a real error event, so only a superuser
+    calls it."""
+
+    def test_anonymous_caller_is_refused(self):
+        with self.assertNoLogs("tech.router", level="ERROR"):
+            response = Client().get(f"{BASE_URL}/errortest")
+        self.assertEqual(401, response.status_code)
+
+    def test_a_pilot_without_superuser_is_refused(self):
+        with self.assertNoLogs("tech.router", level="ERROR"):
+            response = Client().get(
+                f"{BASE_URL}/errortest",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+        self.assertEqual(403, response.status_code)
+
+    def test_a_superuser_still_gets_the_fake_error(self):
+        self.make_superuser()
+        with self.assertLogs("tech.router", level="ERROR"):
+            response = Client().get(
+                f"{BASE_URL}/errortest",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+        self.assertEqual(400, response.status_code)

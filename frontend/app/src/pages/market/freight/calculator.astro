@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { fetch_freight_calculator, type FreightCalculatorData } from '@helpers/fetching/freights'
 import { get_request_user } from '@helpers/request_user'
-import { query_string } from '@helpers/string'
+import { escape_html, query_string } from '@helpers/string'
 import { login_url } from '@helpers/http_responses'
 
 const { auth_token } = get_request_user(Astro)
@@ -35,7 +35,7 @@ let alert:Alert | null = null
 if (Astro.cookies.has('contract_error')) {
     alert = {
         title: t('freight_calculator_title'),
-        content: (Astro.cookies.get('contract_error')?.value as string),
+        content: escape_html(Astro.cookies.get('contract_error')?.value as string),
     }
 
     Astro.cookies.delete('contract_error', { path: '/' })

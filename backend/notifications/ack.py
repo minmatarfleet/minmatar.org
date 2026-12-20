@@ -5,6 +5,7 @@ from __future__ import annotations
 from django.contrib.auth.models import AbstractBaseUser
 from django.utils import timezone
 
+from authentication import is_service_account
 from discord.models import DiscordUser
 from notifications.models import (
     NotificationDelivery,
@@ -79,10 +80,7 @@ def owned_delivery(
         raise AckError("Not your notification", status_code=403)
 
     is_owner = requester.id == delivery.user_id
-    is_service = bool(
-        getattr(requester, "is_staff", False)
-        or getattr(requester, "is_superuser", False)
-    )
+    is_service = is_service_account(requester)
     if not is_owner and not is_service:
         raise AckError("Not your notification", status_code=403)
 
