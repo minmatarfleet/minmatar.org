@@ -6,7 +6,7 @@ import type { BattleReport } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { eve_clock } from '@helpers/fleet_fights'
 import { get_ships_type } from '@helpers/sde/ships'
-import { report_title, side_color, side_letter } from '@helpers/brs'
+import { is_fighter_group, report_title, side_color, side_letter } from '@helpers/brs'
 import { eve_day_short } from '@helpers/date'
 
 import Button from '@components/blocks/Button.astro'
@@ -30,9 +30,10 @@ import BrsEditDialog from '@components/blocks/brs/BrsEditDialog.astro'
  * A battle report at /brs/<slug>, laid out like br.evetools: "Battle in
  * {place}" with the fight's facts (where, when, how long, ISK destroyed,
  * pilots) and links to the same fight on br.evetools and zKillboard,
- * then Involved, Summary, Timeline, Damage and Composition. Each view
- * shows the picked teams side by side in equal columns; with more than
- * two teams the A B C… picker chooses which.
+ * then the tabs: Involved, Summary, Timeline, Damage and Composition.
+ * Every tab starts with the same block per team (its pilot count, stats
+ * and groups, BrsSideColumn), side by side in equal columns, then the
+ * view's rows; with more than two teams the A B C… picker chooses which.
  *
  * The creator renames the report and its teams in Edit, moves a group to
  * the next team with « » (saved at once), rebuilds and deletes it,
@@ -64,6 +65,8 @@ try {
     console.log(`Battle report ship groups: ${error.message}`)
 }
 const group_of = (type_id: number | null | undefined) => (type_id && ship_groups.get(type_id)) || t('fleets.report.other_ships')
+const is_hull = (type_id: number) => !is_fighter_group(ship_groups.get(type_id))
+const move = may_move ? PARTIAL_URL : null
 
 const duration = report.minutes >= 60 ?
     t('fleets.report.hours').replace('{hours}', Math.floor(report.minutes / 60).toString()).replace('{minutes}', (report.minutes % 60).toString()) :
@@ -168,19 +171,19 @@ const tabs = [
                             </ChipGroup>
                         }
                         <SectionTabPanel id="involved" id_prefix="brs" is_default={true}>
-                            <BrsPilots sides={report.sides} killmails={report.killmails} move_url={may_move ? PARTIAL_URL : null} target={ROOT_ID} />
+                            <BrsPilots sides={report.sides} killmails={report.killmails} is_hull={is_hull} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="summary" id_prefix="brs">
-                            <BrsShips sides={report.sides} group_of={group_of} />
+                            <BrsShips sides={report.sides} killmails={report.killmails} group_of={group_of} is_hull={is_hull} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="timeline" id_prefix="brs">
-                            <BrsTimeline report={report} />
+                            <BrsTimeline sides={report.sides} killmails={report.killmails} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="damage" id_prefix="brs">
-                            <BrsPilots sides={report.sides} killmails={report.killmails} sort="damage" />
+                            <BrsPilots sides={report.sides} killmails={report.killmails} sort="damage" is_hull={is_hull} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="composition" id_prefix="brs">
-                            <BrsComposition sides={report.sides} />
+                            <BrsComposition sides={report.sides} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                     </SectionTabs>
         }
