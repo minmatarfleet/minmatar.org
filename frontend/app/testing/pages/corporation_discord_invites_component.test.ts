@@ -96,6 +96,12 @@ test("lists who is missing, with the counts", async () => {
   expect(html).toContain("Review 1 invites");
 });
 
+test("the list shows how old the server read is", async () => {
+  get_invites.mockResolvedValue(data());
+  const html = await render();
+  expect(html).toContain("Server list read");
+})
+
 test("a switched-off pilot can't be ticked", async () => {
   get_invites.mockResolvedValue(data());
   const html = await render();

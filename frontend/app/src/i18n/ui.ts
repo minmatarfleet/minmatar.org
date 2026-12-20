@@ -6243,6 +6243,7 @@ export const ui = {
         'corporations.discord_invites.loading': 'Loading who is missing from the server.',
         'corporations.discord_invites.lead': 'The Minmatar Fleet bot sends a private message with a link to join {server}.',
         'corporations.discord_invites.your_server': 'your server',
+        'corporations.discord_invites.list_read': 'Server list read {when}.',
         'corporations.discord_invites.stat_members': 'members',
         'corporations.discord_invites.stat_on_server': 'on the server',
         'corporations.discord_invites.stat_missing': 'missing, Discord linked',

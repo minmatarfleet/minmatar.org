@@ -17,6 +17,7 @@ import {
 import {
     invite_error_key,
     invite_row_status,
+    list_age,
     invite_status_key,
     parse_invite_form,
 } from '@helpers/corporations/discord_invites'
@@ -235,6 +236,7 @@ const list_names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(nam
                         <StatCard variant="cell" value={data!.missing.length} label={t('corporations.discord_invites.stat_missing')} />
                         <StatCard variant="cell" value={data!.without_discord.length} label={t('corporations.discord_invites.stat_unlinked')} />
                     </Grid>
+                    {data!.list_read_at && <small class="[ corp-invites__muted ]">{t('corporations.discord_invites.list_read').replace('{when}', list_age(data!.list_read_at, new Date(), lang))}</small>}
 
                     <ul class="[ corp-invites__list ]" role="list">
                         {data!.missing.map((person) => {

@@ -78,3 +78,12 @@ export function invite_row_status(person: CorporationDiscordInvitePerson, now: D
     else key = 'corporations.discord_invites.row_sent'
     return { key, when, after }
 }
+
+/** How long ago the server's member list was read: "12 minutes ago". Empty when it never was. */
+export function list_age(read_at: string | null | undefined, now: Date, lang: string) {
+    if (!read_at) return ''
+    const minutes = Math.min(0, Math.round((new Date(read_at).getTime() - now.getTime()) / 60000))
+    const format = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
+    if (minutes > -60) return format.format(minutes, 'minute')
+    return format.format(Math.round(minutes / 60), 'hour')
+}

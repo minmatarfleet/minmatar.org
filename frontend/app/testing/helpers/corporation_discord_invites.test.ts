@@ -5,6 +5,7 @@ import {
     invite_error_key,
     invite_row_status,
     invite_status_key,
+    list_age,
     parse_invite_form,
 } from '@helpers/corporations/discord_invites'
 
@@ -170,5 +171,16 @@ describe('break it: error codes', () => {
 
     it('an unknown status falls back to a string', () => {
         expect(ui.en[invite_status_key('bogus' as never)]).toBeTruthy()
+    })
+})
+
+describe('list_age', () => {
+    it('says minutes under an hour, then hours', () => {
+        expect(list_age('2026-12-20T11:48:00Z', NOW, 'en')).toBe('12 minutes ago')
+        expect(list_age('2026-12-20T10:00:00Z', NOW, 'en')).toBe('2 hours ago')
+    })
+    it('is empty when the list was never read, and never says the future', () => {
+        expect(list_age(null, NOW, 'en')).toBe('')
+        expect(list_age('2026-12-20T12:30:00Z', NOW, 'en')).toBe('this minute')
     })
 })
