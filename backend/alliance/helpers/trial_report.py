@@ -80,15 +80,25 @@ def fleet_ships(
 ) -> list:
     """One row per fleet the person was in: the hull and its doctrine role.
 
-    Role is None when the fleet had no doctrine. ``since``/``until`` bound
-    the join time instead of the last ``days``.
+    Role is None when the fleet had no doctrine. Without ``since`` it keeps
+    the last ``days`` by join time, as before. ``since``/``until`` bound the
+    fleet's own start time instead: ``join_time`` is when the row was
+    written, so a backfilled fleet carries the backfill date.
     """
-    cutoff = since or timezone.now() - timedelta(days=days)
-    members = EveFleetInstanceMember.objects.filter(
-        character_id__in=character_ids, join_time__gte=cutoff
-    )
-    if until is not None:
-        members = members.filter(join_time__lte=until)
+    if since is None:
+        members = EveFleetInstanceMember.objects.filter(
+            character_id__in=character_ids,
+            join_time__gte=timezone.now() - timedelta(days=days),
+        )
+    else:
+        members = EveFleetInstanceMember.objects.filter(
+            character_id__in=character_ids,
+            eve_fleet_instance__eve_fleet__start_time__gte=since,
+        )
+        if until is not None:
+            members = members.filter(
+                eve_fleet_instance__eve_fleet__start_time__lte=until
+            )
     rows = list(
         members.values(
             "eve_fleet_instance_id",

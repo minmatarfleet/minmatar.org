@@ -22,6 +22,8 @@ from eveonline.models import (
     EvePlayer,
 )
 from eveonline.models.characters import EveCharacterSkill
+from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
+from groups.models import UserCommunityStatus, UserCommunityStatusHistory
 from notifications.channels import _discord_components
 from notifications.models import NotificationDelivery
 from notifications.types.tribes import (
@@ -558,6 +560,51 @@ class ReviewTestCase(ReviewFixture):
             history[0]["reason_label"], "Missing a required ship or asset"
         )
         self.assertEqual(history[0]["message"], "Move it.")
+
+    def test_trial_counts_a_backfilled_fleet_by_its_start(self):
+        # A backfilled member row is written today (join_time is
+        # auto_now_add), after the trial ended; the fleet itself flew in the
+        # trial's second week.
+        trial = UserCommunityStatusHistory.objects.create(
+            user=self.pilot,
+            from_status=None,
+            to_status=UserCommunityStatus.STATUS_TRIAL,
+        )
+        started = timezone.now() - timedelta(days=30)
+        UserCommunityStatusHistory.objects.filter(pk=trial.pk).update(
+            changed_at=started
+        )
+        promoted = UserCommunityStatusHistory.objects.create(
+            user=self.pilot,
+            from_status=UserCommunityStatus.STATUS_TRIAL,
+            to_status=UserCommunityStatus.STATUS_ACTIVE,
+        )
+        UserCommunityStatusHistory.objects.filter(pk=promoted.pk).update(
+            changed_at=started + timedelta(days=21)
+        )
+        flown = started + timedelta(days=9)
+        fleet = EveFleet.objects.create(
+            type="non_strategic", start_time=flown, created_by=self.chief
+        )
+        instance = EveFleetInstance.objects.create(
+            id=770001, eve_fleet=fleet, start_time=flown
+        )
+        EveFleetInstanceMember.objects.create(
+            eve_fleet_instance=instance,
+            character_id=self.main.character_id,
+            character_name=self.main.character_name,
+            ship_type_id=NAGLFAR,
+            ship_name="Naglfar",
+            role="squad_member",
+            role_name="Squad Member",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            squad_id=1,
+            wing_id=1,
+        )
+        weekly = self.review()["trial"]["weekly_fleets"]
+        self.assertEqual(sum(weekly), 1)
+        self.assertEqual(weekly[1], 1)
 
     def test_members_get_group_activity_instead_of_trial(self):
         self.membership.status = TribeGroupMembership.STATUS_ACTIVE
