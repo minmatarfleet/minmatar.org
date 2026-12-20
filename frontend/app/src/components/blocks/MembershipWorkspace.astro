@@ -103,7 +103,6 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
     x-data={url_sync}
     {...attributes}
 >
-    {done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
     <SectionTabs
         tabs={page_tabs}
         aria_label={t('tribes.membership.tabs_label')}
@@ -133,6 +132,8 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
                             target={target}
                         />
                         <div id={target} class="[ membership-page__review ]">
+                            {/* Above the next pilot, where the chief is looking, at every width. */}
+                            {open && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
                             {selected === null ?
                                 <EmptyState title={t('tribes.membership.empty.review')} />
                                 : open && data.first_review ?
@@ -157,6 +158,7 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
 
         <SectionTabPanel id="invitations" id_prefix="membership" is_default={data.tab === 'invitations'}>
             <Flexblock gap="var(--space-m)" class="[ membership-page__invitations ]">
+                {data.tab === 'invitations' && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
                 <ButtonInvitePilots
                     variant="primary"
                     tribe_id={tribe_id}
