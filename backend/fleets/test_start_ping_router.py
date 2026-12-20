@@ -133,6 +133,14 @@ class StartPingRouterTest(TestCase):
             self._fleet().notify_discord()
         self.assertEqual(sent, {})
 
+    def test_a_standing_fleet_or_gang_pings_nobody(self):
+        for kind in ("standing", "gang"):
+            with self.subTest(kind=kind):
+                fleet = self._fleet(type=kind, campaign=self.campaign)
+                with self._pings() as sent:
+                    fleet.notify_discord()
+                self.assertEqual(sent, {})
+
     def test_another_audiences_channel_is_left_alone(self):
         EveFleetAudience.objects.create(
             name="B", discord_channel_id=OTHER_CHANNEL
