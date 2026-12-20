@@ -6,13 +6,18 @@ from unittest.mock import MagicMock, patch
 from django.utils import timezone
 
 from app.test import TestCase
-from campaigns.models import CampaignDiscordLink, CampaignStatus
+from campaigns.models import (
+    CampaignDiscordLink,
+    CampaignStatus,
+    CampaignStructure,
+)
 from campaigns.services import discord_posts
 from campaigns.services.channel_boards import timerboard_standing
 from campaigns.tests.helpers import make_campaign
 from discord.forwarding import boards, registry
 from discord.forwarding.matching import Owner
 from discord.models import DiscordChannelForwardingRule
+from structures.models import EveStructureTimer
 
 SHARED = 700
 THEIRS = 701
@@ -107,3 +112,87 @@ class ChannelTimerboardTest(TestCase):
             with self.subTest(status=status):
                 row.campaign.status = status
                 self.assertEqual(timerboard_standing(row), standing)
+
+    def _every_timer_rule(self):
+        row = DiscordChannelForwardingRule.objects.get()
+        row.owner = Owner.ALLIANCE
+        row.campaign = None
+        row.save()
+        return row
+
+    def _timer(self, name, hours, **fields):
+        return EveStructureTimer.objects.create(
+            name=name,
+            state="armor",
+            type="astrahus",
+            timer=timezone.now() + timedelta(hours=hours),
+            system_name="Sosala",
+            alliance_name="Enemies",
+            **fields,
+        )
+
+    def test_an_alliance_board_shows_every_upcoming_timer(self):
+        self.assertEqual(
+            timerboard_standing(self._every_timer_rule()), registry.LIVE
+        )
+        self._timer("Later", 5)
+        self._timer("Ours", 2, campaign=self.campaign)
+        self._timer("Passed", -1)
+
+        self._refresh()
+
+        content = self._content()["content"]
+        self.assertTrue(content.startswith("## Alliance · Timers\n"))
+        self.assertLess(content.index("Ours"), content.index("Later"))
+        self.assertIn("Enemies", content)
+        self.assertNotIn("Passed", content)
+
+    def test_an_alliance_board_tells_nothing_a_campaign_keeps(self):
+        self._every_timer_rule()
+        self.campaign.undisclosed = True
+        self.campaign.save()
+        timer = self._timer("Keepout", 2, campaign=self.campaign)
+        CampaignStructure.objects.create(
+            campaign=self.campaign,
+            timer=timer,
+            name="Recon name",
+            corporation_name="Recon corp",
+            structure_type="astrahus",
+            solar_system_id=1,
+        )
+
+        self._refresh()
+
+        payload = str(self._content())
+        self.assertIn("Keepout", payload)
+        for secret in (self.campaign.name, self.campaign.slug, "Recon"):
+            self.assertNotIn(secret, payload)
+
+    def test_an_empty_alliance_board_says_so(self):
+        self._every_timer_rule()
+        self._refresh()
+        self.assertIn("No upcoming timers.", self._content()["content"])
+
+    def test_many_timers_stay_inside_one_message(self):
+        self._every_timer_rule()
+        for number in range(60):
+            self._timer(f"Structure {number}", number + 1)
+
+        self._refresh()
+
+        content = self._content()["content"]
+        self.assertLessEqual(len(content), 2000)
+        self.assertRegex(content, r"…and \d+ more")
+
+    def test_a_timer_with_no_campaign_refreshes_the_board(self):
+        self._every_timer_rule()
+        with patch("discord.tasks.refresh_board.apply_async") as queued:
+            with self.captureOnCommitCallbacks(execute=True):
+                timer = self._timer("New", 2)
+            self.assertEqual(
+                queued.call_args.kwargs["args"], (SHARED, "timerboard")
+            )
+            queued.reset_mock()
+            with self.captureOnCommitCallbacks(execute=True):
+                timer.delete()
+            queued.assert_called_once()

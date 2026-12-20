@@ -1,10 +1,14 @@
 """The timerboard message of a registered channel (issue #3556).
 
-A channel keeps one message however many campaigns are registered on it.
+A channel keeps one message however many campaigns are registered on it. An
+alliance rule that names no campaign gets every timer.
 """
 
 from __future__ import annotations
 
+from django.utils import timezone
+
+from app.links import site_url
 from campaigns.services import disclosure, discord_posts
 from campaigns.services.discord_link_access import link_is_active
 from discord.forwarding import registry
@@ -20,7 +24,29 @@ def _campaign(row):
     return row.campaign
 
 
+def _alliance_timerboard() -> dict:
+    """Every upcoming timer. Only what the timer itself holds: a campaign's
+    name and its notes on a structure may not be for the whole alliance."""
+    # Imported here: structures imports campaigns at load time.
+    from structures.models import EveStructureTimer  # pylint: disable=C0415
+
+    timers = EveStructureTimer.objects.filter(
+        timer__gt=timezone.now()
+    ).order_by("timer", "id")
+    return discord_posts.timers_message(
+        "## Alliance · Timers\n",
+        [
+            discord_posts.timer_line(timer, owner=timer.alliance_name)
+            for timer in timers
+        ],
+        site_url("/intel/timers/active/"),
+    )
+
+
 def timerboard_payload(rules: list) -> dict:
+    if any(_campaign(rule) is None for rule in rules):
+        # Every campaign's timers are on it too.
+        return _alliance_timerboard()
     campaigns = sorted(
         {c for c in map(_campaign, rules) if c}, key=lambda c: c.pk
     )
@@ -49,6 +75,8 @@ def timerboard_standing(row) -> str:
     """Whether the rule's timerboard is kept up, frozen or removed."""
     campaign = _campaign(row)
     if campaign is None:
+        if row.owner == Owner.ALLIANCE:
+            return registry.LIVE
         return registry.REVOKED
     if campaign.status not in discord_posts.POSTING_STATUSES:
         return registry.FROZEN

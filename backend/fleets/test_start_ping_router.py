@@ -29,6 +29,7 @@ from fleets.helpers.start_ping_router import (
     route_start_ping,
 )
 from fleets.models import EveFleet, EveFleetAudience
+from tribes.models import Tribe, TribeGroup
 
 AUDIENCE_CHANNEL = 10
 OTHER_CHANNEL = 11
@@ -133,13 +134,41 @@ class StartPingRouterTest(TestCase):
             self._fleet().notify_discord()
         self.assertEqual(sent, {})
 
-    def test_a_standing_fleet_or_gang_pings_nobody(self):
+    def test_a_standing_fleet_or_gang_pings_like_any_fleet(self):
         for kind in ("standing", "gang"):
             with self.subTest(kind=kind):
                 fleet = self._fleet(type=kind, campaign=self.campaign)
                 with self._pings() as sent:
                     fleet.notify_discord()
-                self.assertEqual(sent, {})
+                self.assertEqual(
+                    sorted(sent), [AUDIENCE_CHANNEL, OURS, THEIRS]
+                )
+
+    def test_an_alliance_campaign_rule_pings_for_a_tribe_groups_fleet(self):
+        tribe = Tribe.objects.create(name="Tribe", slug="tribe")
+        group = TribeGroup.objects.create(
+            tribe=tribe, name="Miners", discord_channel_id=OTHER_CHANNEL
+        )
+        war = 12
+        self._register(war, Owner.ALLIANCE, campaign=self.campaign)
+        for is_open, expected in ((True, [war]), (False, [])):
+            with self.subTest(open_to_alliance=is_open):
+                fleet = self._fleet(
+                    campaign=self.campaign,
+                    audience=None,
+                    host_group=group,
+                    open_to_alliance=is_open,
+                )
+                with self._pings() as sent:
+                    fleet.notify_discord()
+                ours = [c for c in sent if c not in (OURS, THEIRS)]
+                self.assertEqual(ours, expected)
+                for channel_id in expected:
+                    ping = sent[channel_id][0]
+                    self.assertEqual(ping["content"], "@everyone")
+                    words = str(ping).upper()
+                    self.assertIn("**AUDIENCE**: MINERS", words)
+                    self.assertNotIn(self.campaign.name.upper(), words)
 
     def test_another_audiences_channel_is_left_alone(self):
         EveFleetAudience.objects.create(
