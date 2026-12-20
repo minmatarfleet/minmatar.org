@@ -44,5 +44,5 @@ def get_srp_request(request, request_id: int):
         }
 
     return SrpRequestResponse.model_validate(
-        reimbursement_to_response(reimbursement)
+        reimbursement_to_response(reimbursement, request.user)
     )

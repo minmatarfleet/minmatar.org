@@ -70,6 +70,12 @@
             "feature": "srp.process",
             "legacy": { "perms": ["srp.change_evefleetshipreimbursement"], "superuser": true }
         },
+        "srp.fleet_deny": {
+            "feature": "srp.fleet_deny",
+            "legacy": { "custom": true },
+            "parity": "custom",
+            "note": "New: FCs see and reject SRP on fleets they created. The fleet check is the backend's."
+        },
         "srp.programs.manage": {
             "feature": "srp.programs.manage",
             "legacy": { "perms": ["srp.change_shipreimbursementprogram"], "superuser": true }

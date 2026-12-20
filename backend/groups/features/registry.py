@@ -130,6 +130,16 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         legacy_permission="srp.change_evefleetshipreimbursement",
         staff_permission="srp.change_evefleetshipreimbursement",
     ),
+    "srp.fleet_deny": FeatureDefinition(
+        code="srp.fleet_deny",
+        label="Deny SRP on your fleets",
+        scope=FeatureScope.AFFILIATION,
+        description=(
+            "See the SRP requests filed against fleets you created and "
+            "reject pending ones with a reason. Never approve."
+        ),
+        default_affiliation_names=_aff("Alliance"),
+    ),
     "srp.programs.manage": FeatureDefinition(
         code="srp.programs.manage",
         label="Manage SRP program amounts",

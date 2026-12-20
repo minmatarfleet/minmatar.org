@@ -2,18 +2,27 @@
 
 import logging
 
-from groups.helpers.feature_access import can_use_feature
 from django.utils import timezone
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from onboarding.srp_gate import require_current_srp_onboarding
-from srp.endpoints.requests.helpers import can_update
+from srp.endpoints.requests.helpers import (
+    can_fleet_deny,
+    can_update,
+    is_srp_processor,
+)
 from srp.endpoints.requests.schemas import SrpPatchResult, UpdateSrpRequest
-from srp.helpers import DecisionMailFailed, send_decision_notification
+from srp.helpers import (
+    DecisionMailFailed,
+    notify_fleet_denial,
+    send_decision_notification,
+)
 from srp.models import EveFleetShipReimbursement
 
 logger = logging.getLogger(__name__)
+
+FLEET_DENIAL_REASON_MIN_LENGTH = 10
 
 PATH = "/{int:request_id}"
 METHOD = "patch"
@@ -29,9 +38,74 @@ ROUTE_SPEC = {
         "Update an SRP request. Owners may withdraw a pending request; "
         "srp.change_evefleetshipreimbursement may set any status. A "
         "rejection needs a reason (400 without one), which goes in the "
-        "pilot's rejection mail."
+        "pilot's rejection mail. The FC of a fleet (srp.fleet_deny, and the "
+        "fleet is one they created) may only reject a pending request, with "
+        "a reason of 10 to 500 characters; they can never approve."
     ),
 }
+
+
+def _check_non_processor(user, reimbursement, status: str, reason: str):
+    """What a pilot or an FC (not an SRP processor) may do to a request.
+
+    Returns (error, fleet_denial): an error response, or whether this is the
+    FC's rejection. Owners may withdraw a pending request; the FC of a fleet
+    they created may reject a pending one with a reason, never approve
+    (FLT-61/62); everything else is refused.
+    """
+    if status == "withdrawn" and reimbursement.user_id == user.id:
+        # A decided request stays decided: withdrawing it would let the
+        # same killmail be filed (and paid) again.
+        if reimbursement.status != "pending":
+            return (
+                403,
+                {"detail": "Only a pending request can be withdrawn"},
+            ), False
+        return None, False
+    if status == "rejected" and can_fleet_deny(user, reimbursement):
+        if reimbursement.status != "pending":
+            return (
+                403,
+                {"detail": "Only a pending request can be rejected"},
+            ), False
+        if len(reason) < FLEET_DENIAL_REASON_MIN_LENGTH:
+            return (
+                400,
+                {
+                    "detail": (
+                        "Enter a reason of at least "
+                        f"{FLEET_DENIAL_REASON_MIN_LENGTH} characters."
+                    )
+                },
+            ), False
+        return None, True
+    return (403, {"detail": "Permission denied"}), False
+
+
+def _send_decision_mail(reimbursement, reason: str) -> str:
+    """The pilot's decision mail; its outcome for the response."""
+    if reimbursement.status not in ["approved", "rejected"]:
+        return "N/A"
+    try:
+        send_decision_notification(
+            reimbursement,
+            reason=reason if reimbursement.status == "rejected" else "",
+        )
+        return "Success"
+    except DecisionMailFailed as err:
+        # The decision is saved; only the mail failed, and ESI said why.
+        logger.error(
+            "SRP decision mail failed for reimbursement %s: %s",
+            reimbursement.pk,
+            err,
+        )
+        return f"Error sending mail: {err}"
+    except Exception as err:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "SRP decision mail failed for reimbursement %s",
+            reimbursement.pk,
+        )
+        return f"Error sending mail: {err}"
 
 
 def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
@@ -51,47 +125,61 @@ def patch_srp_request(request, request_id: int, payload: UpdateSrpRequest):
     if denied:
         return denied
 
-    if not can_use_feature(request.user, "srp.process"):
-        if payload.status != "withdrawn":
-            return 403, {"detail": "Permission denied"}
-        # A decided request stays decided: withdrawing it would let the same
-        # killmail be filed (and paid) again.
-        if reimbursement.status != "pending":
-            return 403, {"detail": "Only a pending request can be withdrawn"}
-
     reason = (payload.reason or "").strip()
+    fleet_denial = False
+    if not is_srp_processor(request.user):
+        error, fleet_denial = _check_non_processor(
+            request.user, reimbursement, payload.status, reason
+        )
+        if error:
+            return error
+
     if payload.status == "rejected" and not reason:
         return 400, {"detail": "Enter a reason to reject this request."}
+
+    if fleet_denial:
+        # Conditional update: two decisions at once cannot both win.
+        won = EveFleetShipReimbursement.objects.filter(
+            id=reimbursement.id, status="pending"
+        ).update(
+            status="rejected",
+            denied_by=request.user,
+            denied_at=timezone.now(),
+            denial_reason=reason,
+            denial_reversed_by=None,
+            denial_reversed_at=None,
+            updated_at=timezone.now(),
+        )
+        if not won:
+            return 403, {"detail": "Only a pending request can be rejected"}
+        reimbursement.refresh_from_db()
+        logger.info(
+            "SRP request %s rejected by FC user %s",
+            reimbursement.pk,
+            request.user.pk,
+        )
+        notify_fleet_denial(reimbursement)
+        return SrpPatchResult(
+            database_update_status="Success", evemail_status="N/A"
+        )
 
     old_status = reimbursement.status
     reimbursement.status = payload.status
     if payload.status == "approved" and old_status != "approved":
         reimbursement.approved_at = timezone.now()
+    if payload.status == "rejected" and old_status != "rejected":
+        reimbursement.denied_by = request.user
+        reimbursement.denied_at = timezone.now()
+        reimbursement.denial_reason = reason
+        reimbursement.denial_reversed_by = None
+        reimbursement.denial_reversed_at = None
+    elif old_status == "rejected" and payload.status != "rejected":
+        # A processor undoing a denial: kept on the row, with who reversed it.
+        reimbursement.denial_reversed_by = request.user
+        reimbursement.denial_reversed_at = timezone.now()
     reimbursement.save()
 
-    if reimbursement.status in ["approved", "rejected"]:
-        try:
-            send_decision_notification(
-                reimbursement,
-                reason=reason if reimbursement.status == "rejected" else "",
-            )
-            mail_result = "Success"
-        except DecisionMailFailed as err:
-            # The decision is saved; only the mail failed, and ESI said why.
-            logger.error(
-                "SRP decision mail failed for reimbursement %s: %s",
-                reimbursement.pk,
-                err,
-            )
-            mail_result = f"Error sending mail: {err}"
-        except Exception as err:  # pylint: disable=broad-exception-caught
-            logger.exception(
-                "SRP decision mail failed for reimbursement %s",
-                reimbursement.pk,
-            )
-            mail_result = f"Error sending mail: {err}"
-    else:
-        mail_result = "N/A"
+    mail_result = _send_decision_mail(reimbursement, reason)
 
     return SrpPatchResult(
         database_update_status="Success",

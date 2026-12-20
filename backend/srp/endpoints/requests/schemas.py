@@ -61,6 +61,15 @@ class SrpRequestResponse(BaseModel):
     not_tracked_in_fleet: bool = False
     # Additive: lets lists title a fleet group by its date, not only its ID.
     fleet_start_time: Optional[datetime] = None
+    # Additive: a rejection's reason and date show to the pilot; who rejected
+    # and who reversed it show to SRP processors only.
+    denial_reason: Optional[str] = None
+    denied_at: Optional[datetime] = None
+    denied_by_name: Optional[str] = None
+    denial_reversed_at: Optional[datetime] = None
+    denial_reversed_by_name: Optional[str] = None
+    # True when the caller may reject this request as the fleet's FC.
+    can_deny: bool = False
 
 
 class SrpRequestListSchema(BaseModel):
@@ -68,3 +77,6 @@ class SrpRequestListSchema(BaseModel):
     total: int
     limit: int
     offset: int
+    # Additive: with a fleet_id filter, true when the caller may review every
+    # request on that fleet (its creator with srp.fleet_deny, or a processor).
+    can_review_fleet: bool = False

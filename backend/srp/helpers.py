@@ -572,3 +572,37 @@ def keep_filed_amounts(ship_type_id: int) -> dict:
         reimbursement.reimbursement_program_amount = row
         reimbursement.save(update_fields=["reimbursement_program_amount"])
     return {"updated": len(requests), "errors": 0}
+
+
+def notify_fleet_denial(reimbursement: EveFleetShipReimbursement) -> None:
+    """Tell the pilot their FC rejected the request (FLT-61).
+
+    Goes through the notifications app: website on, Discord DM only if the
+    pilot turned it on. The reason is never logged. A failure here never
+    undoes the rejection.
+    """
+    # pylint: disable=import-outside-toplevel
+    from app.links import site_url
+    from notifications.service import notify_user
+
+    if not reimbursement.user_id:
+        return
+    try:
+        notify_user(
+            reimbursement.user,
+            "srp.fleet_denied",
+            {
+                "fleet_id": reimbursement.fleet_id,
+                "ship_name": reimbursement.ship_name,
+                "reason": reimbursement.denial_reason,
+                "url": site_url("/ships/srp/killmails"),
+            },
+            idempotency_key=(
+                f"srp.fleet_denied:{reimbursement.pk}:"
+                f"{int(reimbursement.denied_at.timestamp())}"
+            ),
+        )
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "SRP denial notice failed for reimbursement %s", reimbursement.pk
+        )

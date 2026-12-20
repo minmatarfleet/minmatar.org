@@ -76,6 +76,7 @@ isn't deleted unanswered (`yes_no_components` in `backend/notifications/discord_
 | `industry.*` | Industry order participants | see [Industry orders](industry-orders.md) |
 | `fleets.closed` | The FC, when tracking stops | Web (on), Eve mail (on) |
 | `fleets.cancelled` | Each pilot who picked a ship for a fleet on the site, once, when the FC cancels it (`fleets/helpers/cancel_notice.py`, Fleet page button). Never sent before a fleet | Discord (on) |
+| `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.invited` | A pilot a chief invites to a tribe group (Open invite / Decline buttons) | Discord (on), Web (on) |
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |

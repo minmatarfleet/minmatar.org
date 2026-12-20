@@ -1229,12 +1229,14 @@ export const srp_status = [ 'pending', 'approved', 'rejected', 'withdrawn' ] as 
 export type SRPStatus = typeof srp_status[number]
 
 export type SRP = ApiResponse<'SrpRequestResponse'>
+export type SRPList = ApiResponse<'SrpRequestListSchema'>
 /** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
 export interface SRPFilter {
     fleet_id?:  number;
     status?:    SRPStatus;
+    user_id?:   number;
 }
 
 export interface PostRequest {

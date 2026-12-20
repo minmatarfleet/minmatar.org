@@ -6,7 +6,7 @@ import type { FleetUI, FleetCompositionUI, FleetRadarUI } from '@dtypes/layout_c
 
 import type { SummaryCharacter, FleetMetrics, FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
 import type { FleetRoleCoverage, FleetShipVolunteer, FleetRefit, FleetCompositionEntry, FleetSupply, FleetKills as FleetKillsData, FleetSrpLoss, FleetFights as FleetFightsData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
-import type { Doctrine } from '@dtypes/api.minmatar.org'
+import type { Doctrine, SRP } from '@dtypes/api.minmatar.org'
 
 interface Props {
     fleet:                      FleetUI;
@@ -30,6 +30,8 @@ interface Props {
     /** A completed fleet's killmails, fetched by the page; null loads them through the partial. */
     fleet_kills?:               FleetKillsData | null;
     srp_losses?:                FleetSrpLoss[] | null;
+    /** Every SRP request on a finished fleet, only for its FC or an SRP processor. */
+    srp_review?:                SRP[] | null;
     /** The Fights tab; null when the viewer may not see it (a live fleet they are not in). */
     fights?:                    FleetFightsData | null;
     /** A finished fleet's Participants tab; null hides it. */
@@ -57,6 +59,7 @@ const {
     supply,
     fleet_kills = null,
     srp_losses = null,
+    srp_review = null,
     fights = null,
     participants = null,
     doctrines = [],
@@ -91,6 +94,7 @@ import FleetDoctrineFlown from '@components/blocks/FleetDoctrineFlown.astro';
 import FleetPrivateBanner from '@components/blocks/FleetPrivateBanner.astro';
 import FleetInviteBanner from '@components/blocks/FleetInviteBanner.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
+import FleetSrpReview from '@components/blocks/FleetSrpReview.astro';
 
 // A finished fleet with no kills or losses has no Fights tab.
 const show_fights = Boolean(fights && (fights.status === 'building' || fights.live || fights.rounds.length > 0))
@@ -207,6 +211,11 @@ const history_tabs = [
     ...(show_kills && fleet_kills ? [{ id: 'kills', label: t('fleets.tabs.kills'), meta: t('fleets.tabs.kills_meta').replace('{count}', fleet_kills.killmails.length.toString()) }] : []),
     // A mining fleet's AAR leads with the dispatch view; there is no
     // separate Mining tab once the fleet is over.
+    ...(srp_review && srp_review.length > 0 ? [{
+        id: 'srp',
+        label: t('srp.fleet_review.tab'),
+        meta: t('srp.fleet_review.tab_meta').replace('{count}', srp_review.filter(request => request.status === 'pending').length.toString()),
+    }] : []),
     { id: 'aar', label: t('fleets.tabs.fights'), ...(show_fights ? fights_meta : show_mining ? { meta: t('fleets.tabs.mining') } : {}) },
     ...invites_tab,
     ...mail_tab,
@@ -330,6 +339,12 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
                     >
                         <FleetKillFeed fleet_kills={fleet_kills} fleet_id={fleet.id} rounds={fights?.rounds ?? []} />
                     </Wrapper>
+                </SectionTabPanel>
+            }
+
+            {srp_review && srp_review.length > 0 &&
+                <SectionTabPanel id="srp" id_prefix="fleet">
+                    <FleetSrpReview fleet_id={fleet.id} requests={srp_review} />
                 </SectionTabPanel>
             }
 
