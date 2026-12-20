@@ -104,12 +104,14 @@ def authorize_url(state: str) -> str:
     return f"https://discord.com/oauth2/authorize?{query}"
 
 
-def connect_path(campaign: Campaign, event: str) -> str:
+def connect_path(campaign: Campaign, purpose: str) -> str:
     """The API path that starts a bot install for this campaign; the page
     adds the viewer's token."""
     if not bot_configured():
         return ""
-    return f"/api/campaigns/{campaign.slug}/discord/bot/connect?event={event}"
+    return (
+        f"/api/campaigns/{campaign.slug}/discord/bot/connect?purpose={purpose}"
+    )
 
 
 def remember_guild(guild: dict) -> None:

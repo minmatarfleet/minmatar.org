@@ -189,7 +189,7 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
   ping links to the campaign page, ours to the fleet page.
 - Private fleets, standing fleets and gangs never show or ping.
 - Completed and archived campaigns post nothing and keep their last boards.
-- The picked channels are mirrored into channel registrations
+- The picked channels are mirrored into forwarding rules
   ([docs/notifications/channel-forwarding.md](../../docs/notifications/channel-forwarding.md)).
   `timers` and `schedule` are channel boards: one message per channel, also
   when several campaigns or the alliance use it. A draft campaign posts to its
@@ -317,7 +317,7 @@ How the feed records killmails and hands them to campaigns: [docs/architecture/f
 
 - **No backfill.** A campaign is created before it starts, and attribution
   only counts a character while it was included. `seed_campaign_dev` breaks
-  this rule on event and is development only.
+  this rule on purpose and is development only.
 - **Unconfirmed event codes never score.** The calibration table
   (`EVENT_CODE_SEED` in `constants.py`, confirmed by migration
   `0025_confirm_complex_and_advantage_codes`) has 371, 516, 359, 373 and 367

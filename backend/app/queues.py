@@ -28,7 +28,7 @@ FAST_LANE = "celery"
 @dataclass(frozen=True)
 class QueueSpec:
     name: str
-    event: str
+    purpose: str
     # Oldest message waiting longer than this raises a Sentry warning.
     max_wait_seconds: int
     # How long a queued copy holds its dedupe lock when the task sets no
