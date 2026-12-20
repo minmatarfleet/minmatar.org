@@ -2570,6 +2570,7 @@
           "target_unit_price": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -2633,6 +2634,7 @@
           "target_unit_price": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -3957,6 +3959,7 @@
           "cost": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -4285,6 +4288,7 @@
           "price": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -33878,6 +33882,7 @@
         "description": "Manufacturer stats: primary character and delivered ISK estimate (last 30 days).",
         "properties": {
           "delivered_isk_estimate": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Delivered Isk Estimate",
             "type": "string"
           },
@@ -45613,6 +45618,7 @@
           "target_unit_price": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -45686,6 +45692,7 @@
           "target_unit_price": {
             "anyOf": [
               {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
                 "type": "string"
               },
               {
@@ -76995,7 +77002,7 @@
     },
     "/api/campaigns/{slug}/timers": {
       "get": {
-        "description": "The campaign timerboard: upcoming soonest first, then done.",
+        "description": "The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.",
         "operationId": "campaigns_endpoints_get_timers_get_campaign_timers",
         "parameters": [
           {
@@ -77035,9 +77042,22 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
+          {
+            "TimerTokenAuth": []
+          },
           {
             "AuthOptional": []
           }

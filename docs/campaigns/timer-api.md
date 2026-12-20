@@ -1,8 +1,8 @@
 # Campaign timer API
 
-A party outside the alliance (an ally or a third party listed under a campaign's **Sides**) can send structure timers straight into that campaign's Timers tab from its own tools. A campaign manager gives them a token; every timer they send says who sent it.
+A party outside the alliance (an ally or a third party listed under a campaign's **Sides**) can send structure timers straight into that campaign's Timers tab from its own tools, and read every timer on it. A campaign manager gives them a token; every timer they send says who sent it.
 
-Code: `backend/campaigns/services/timer_tokens.py` (tokens, rate limit), `backend/campaigns/endpoints/post_timer.py` (the endpoint), `backend/campaigns/endpoints/get_timer_tokens.py`, `post_timer_token.py` and `delete_timer_token.py` (Settings). Issue #3573.
+Code: `backend/campaigns/services/timer_tokens.py` (tokens, rate limits), `backend/campaigns/endpoints/post_timer.py` (sending a timer), `get_timers.py` (reading the board), `backend/campaigns/endpoints/get_timer_tokens.py`, `post_timer_token.py` and `delete_timer_token.py` (Settings). Issue #3573.
 
 ## For campaign managers
 
@@ -50,4 +50,22 @@ Content-Type: application/json
 | `422` | The body doesn't match the fields above (e.g. an unknown `type`). |
 | `429` | Over the limit: 30 requests an hour per token, accepted or not (a bucket of 30 that refills one every 2 minutes). Try again later. |
 
-The endpoint is also in the API's OpenAPI document (`post_campaign_timer`).
+### Reading the board
+
+The same token reads every timer on its campaign's board: upcoming ones soonest first, then finished ones newest first, including the timers other parties and the alliance added.
+
+```
+GET https://api.minmatar.org/api/campaigns/<campaign-slug>/timers
+Authorization: Bearer mtt_...
+```
+
+Each row has `id`, `name`, `structure_type`, `system`, `state`, `at` (EVE time), `stage`, `final`, `alliance_ticker`, `done`, `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
+
+| Answer | Meaning |
+|---|---|
+| `200` | The board. |
+| `401` | A wrong or revoked token, or the party was removed from the campaign or made an enemy. |
+| `403` | The token is for another campaign, or the campaign isn't taking timers. |
+| `429` | Over 120 reads an hour per token. Reads have their own allowance: polling the board never uses up the 30 an hour for sending timers. |
+
+Both endpoints are in the API's OpenAPI document (`post_campaign_timer`, `get_campaign_timers`).
