@@ -407,31 +407,46 @@ def timerboard(campaign: Campaign) -> dict:
             if structure
             else StructureAffiliation.NEUTRAL
         )
-        _, final = timer_stage(timer.type, timer.state)
-        state = STATE_LABELS.get(timer.state, timer.state.title())
-        owner = _owner(structure) if structure else timer.alliance_name or ""
-        marker = " (final)" if final else ""
-        line = (
-            f"- {_when(timer.timer)} · {timer.system_name} · "
-            f"{TYPE_NAMES.get(timer.type, timer.type)} "
-            f"**{structure.name if structure else timer.name}** · "
-            f"{state}{marker}" + (f" · {owner}" if owner else "") + "\n"
+        by_side[side].append(
+            timer_line(
+                timer,
+                name=structure.name if structure else None,
+                owner=_owner(structure) if structure else timer.alliance_name,
+            )
         )
-        by_side[side].append(line)
 
     lines = []
     for side, heading in SIDE_HEADINGS:
         if by_side[side]:
             lines.append(f"### {heading}\n")
             lines.extend(by_side[side])
-    head = f"## {campaign.name} · Timers\n"
+    return timers_message(
+        f"## {campaign.name} · Timers\n",
+        lines,
+        campaign_url(campaign, "timers"),
+    )
+
+
+def timer_line(timer, *, owner: str | None, name: str | None = None) -> str:
+    _, final = timer_stage(timer.type, timer.state)
+    state = STATE_LABELS.get(timer.state, timer.state.title())
+    marker = " (final)" if final else ""
+    return (
+        f"- {_when(timer.timer)} · {timer.system_name} · "
+        f"{TYPE_NAMES.get(timer.type, timer.type)} "
+        f"**{name or timer.name}** · "
+        f"{state}{marker}" + (f" · {owner}" if owner else "") + "\n"
+    )
+
+
+def timers_message(head: str, lines: list[str], url: str) -> dict:
     if not lines:
         lines = ["No upcoming timers.\n"]
     stamp = int(timezone.now().timestamp())
     return {
         "content": clip(lines, head, f"-# Updated <t:{stamp}:R>"),
         "allowed_mentions": NO_MENTIONS,
-        "components": _button("Open timers", campaign_url(campaign, "timers")),
+        "components": _button("Open timers", url),
     }
 
 

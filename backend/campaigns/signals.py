@@ -50,6 +50,7 @@ from campaigns.services import (
     roles,
 )
 from campaigns.services import structures as structure_service
+from discord.forwarding.queue import TIMERBOARD, queue_boards
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter
 from fleets.helpers.ally_fleets import (
@@ -143,31 +144,17 @@ def campaign_fleet_deleted(sender, instance: EveFleet, **kwargs):
         _refresh_boards({instance.campaign_id}, discord_posts.SCHEDULE)
 
 
-def _timer_campaign_ids(timer) -> set:
-    ids = set(
-        CampaignStructure.objects.filter(timer_id=timer.pk).values_list(
-            "campaign_id", flat=True
-        )
-    )
-    ids.add(timer.campaign_id)
-    return ids
-
-
 @receiver(
     post_save, sender=EveStructureTimer, dispatch_uid="campaigns_timer_board"
 )
-def campaign_timer_saved(sender, instance, **kwargs):
-    _refresh_boards(_timer_campaign_ids(instance), discord_posts.TIMERS)
-
-
 @receiver(
     post_delete,
     sender=EveStructureTimer,
     dispatch_uid="campaigns_timer_board_deleted",
 )
-def campaign_timer_deleted(sender, instance, **kwargs):
-    # The recon row's link is cleared by now; the beat catches those.
-    _refresh_boards({instance.campaign_id}, discord_posts.TIMERS)
+def timer_changed(sender, instance, **kwargs):
+    """An alliance board shows every timer, so a campaign isn't needed."""
+    queue_boards(TIMERBOARD)
 
 
 @receiver(

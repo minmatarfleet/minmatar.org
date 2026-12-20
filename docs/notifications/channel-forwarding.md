@@ -9,7 +9,7 @@ receive is worked out when something is sent, never stored.
 | --- | --- | --- |
 | `fleet_schedule` | One message with upcoming fleets | board, edited in place |
 | `fleet_ping` | The fleet's start ping | one post per fleet |
-| `timerboard` | One message with a campaign's upcoming timers | board |
+| `timerboard` | One message with upcoming timers: a campaign's, or every timer for an alliance rule that names no campaign | board |
 | `structure_intel` | New structures of a campaign | one post each |
 | `timer_intel` | New timers of a campaign | one post each |
 
@@ -25,8 +25,10 @@ receive is worked out when something is sent, never stored.
 The owner is the ceiling and the filters (campaign, audience, tribe group, own
 fleets only) only narrow it. The rules are pure functions in
 `backend/discord/forwarding/matching.py`; `rule_problem` there says which rules
-can't exist. Private fleets, standing fleets, gangs and cancelled fleets never
-post. Tribe group channels and corporation follows keep their own settings.
+can't exist. Private and cancelled fleets never post. Standing fleets and gangs
+are never on a schedule, but they ping when they start. An alliance rule for a
+campaign also pings for a tribe group's fleet in it, when the fleet is open to
+the alliance. Tribe group channels and corporation follows keep their own settings.
 
 ## Columns that are copied into rules
 
@@ -49,7 +51,8 @@ and event (`DiscordBoard`), whoever owns the rules. The message is claimed
 under a row lock and Discord is called outside it. Unchanged content is not
 sent; a deleted message is posted again the next time the content changes; the
 first post removes the bot's older board messages and nothing else. A finished
-campaign's board is left as it was. Each app registers what its event shows in
+campaign's board is left as it was. The board with every timer shows only the timer's own
+details, never a campaign's name or its notes on the structure. Each app registers what its event shows in
 `AppConfig.ready()` (`discord/forwarding/registry.py`), so `discord` imports
 neither `fleets` nor `campaigns`.
 

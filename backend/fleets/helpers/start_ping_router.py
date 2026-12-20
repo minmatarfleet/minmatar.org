@@ -21,6 +21,7 @@ from fleets.helpers.channel_facts import (
     fleet_facts,
     rule_of,
 )
+from fleets.helpers.start_ping import ALLIANCE_PING_CONTENT
 from tribes.helpers.fleet_post_destinations import Destination
 
 # On a channel registered by several owners, the first of these words it
@@ -118,4 +119,7 @@ def _payload(fleet, owner: str) -> dict:
         return Destination(channel_id=0, follow_id=0).apply(
             ping.payload, "start_ping"
         )
+    if fleet.host_group_id:
+        # The group's role is for its own channel.
+        return {**ping.payload, "content": ALLIANCE_PING_CONTENT}
     return ping.payload
