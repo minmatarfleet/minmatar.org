@@ -196,3 +196,12 @@ class ChannelTimerboardTest(TestCase):
             with self.captureOnCommitCallbacks(execute=True):
                 timer.delete()
             queued.assert_called_once()
+
+    def test_an_undisclosed_campaign_stays_off_alliance_channels(self):
+        row = DiscordChannelForwardingRule.objects.get()
+        self.campaign.undisclosed = True
+        self.campaign.save()
+        row.refresh_from_db()
+        self.assertEqual(timerboard_standing(row), registry.LIVE)
+        row.owner = Owner.ALLIANCE
+        self.assertEqual(timerboard_standing(row), registry.REVOKED)

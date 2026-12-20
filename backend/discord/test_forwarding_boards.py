@@ -83,8 +83,23 @@ class BoardTest(TestCase):
         self.client.create_message.side_effect = HTTPError("403 Forbidden")
         self._refresh()
         self.row.refresh_from_db()
-        self.assertIn("403", self.row.last_error)
+        self.assertEqual(self.row.last_error, "error")
         self.assertIsNone(DiscordBoard.objects.get().sending_at)
+
+    def test_a_bug_building_the_message_is_raised_not_blamed_on_the_channel(
+        self,
+    ):
+        def broken(rows):
+            raise ValueError("bug")
+
+        with patch.dict(registry.BUILDERS, {Event.FLEET_SCHEDULE: broken}):
+            with self.assertRaises(ValueError):
+                self._refresh()
+        self.row.refresh_from_db()
+        self.assertEqual(self.row.last_error, "")
+        self.assertFalse(
+            DiscordBoard.objects.filter(sending_at__isnull=False).exists()
+        )
 
     def test_a_claimed_board_is_left_to_its_sender(self):
         DiscordBoard.objects.create(

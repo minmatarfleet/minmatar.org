@@ -47,6 +47,7 @@ def admin_picker_guilds():
         # A server only a campaign posts to stays out too.
         .exclude(
             Q(is_primary=False)
+            & Q(tribe_group_bindings__isnull=True)
             & Q(
                 pk__in=DiscordChannel.objects.filter(
                     forwarding_rules__campaign_link__isnull=False

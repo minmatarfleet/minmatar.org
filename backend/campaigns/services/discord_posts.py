@@ -32,16 +32,19 @@ from app.links import site_url
 from campaigns.constants import STRUCTURE_TYPE_IDS
 from campaigns.models import (
     Campaign,
-    CampaignStatus,
     CampaignStructure,
     StructureAffiliation,
 )
 from campaigns.services import disclosure
-from campaigns.services.forwarding_rules import SLOT_EVENTS
+from campaigns.services.forwarding_rules import (
+    CATCH_UP_STATUSES,
+    SLOT_EVENTS,
+)
 from campaigns.services.discord_link_access import link_is_active
 from campaigns.services.structures import structure_affiliation
 from campaigns.services.tickers import alliance_tickers, owner_alliance
 from campaigns.services.timers import TYPE_NAMES, timer_stage
+from discord.forwarding.queue import queue_boards
 from discord.models import DiscordChannelForwardingRule
 from discord.forwarding.matching import RUNNING, Event
 
@@ -60,12 +63,7 @@ FLEETS = "fleets"
 SLOTS = (INTEL, TIMERS, SCHEDULE, FLEETS)
 
 # Campaign statuses the bot posts for: planning and running, not finished.
-POSTING_STATUSES = (
-    CampaignStatus.DRAFT,
-    CampaignStatus.SCHEDULED,
-    CampaignStatus.ACTIVE,
-    CampaignStatus.PAUSED,
-)
+POSTING_STATUSES = CATCH_UP_STATUSES
 
 DISCORD_MESSAGE_LIMIT = 2000
 NO_MENTIONS = {"parse": []}
@@ -568,17 +566,11 @@ def has_board(campaign: Campaign, kind: str) -> bool:
 
 
 def queue_board_refresh(campaign_id: int, kind: str) -> None:
-    """Refresh one board after the transaction commits."""
-    # pylint: disable=import-outside-toplevel
-    from campaigns.tasks import refresh_campaign_board
-    from discord.outbox import on_commit_enqueue
-
-    on_commit_enqueue(
-        refresh_campaign_board,
-        (campaign_id, kind),
-        context=f"campaign {campaign_id} {kind} board",
-        countdown=2,
-    )
+    """Refresh the channel boards of one kind after the transaction
+    commits. A channel's message covers every campaign on it, so the
+    campaign only names the caller."""
+    del campaign_id
+    queue_boards(SLOT_EVENTS[kind][0])
 
 
 def queue_all_board_refreshes(campaign_id: int) -> None:

@@ -20,7 +20,12 @@ from campaigns.services.discord_posts import (
 )
 from campaigns.services import disclosure
 from discord.forwarding import registry
-from discord.forwarding.matching import RUNNING, Owner, lists
+from discord.forwarding.matching import (
+    CAMPAIGN_OWNERS,
+    RUNNING,
+    Owner,
+    lists,
+)
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
@@ -107,6 +112,9 @@ def schedule_standing(row) -> str:
         return registry.LIVE
     if campaign.status not in POSTING_STATUSES:
         return registry.FROZEN
+    if campaign.undisclosed and row.owner not in CAMPAIGN_OWNERS:
+        # Only its managers and coordinators may know of it.
+        return registry.REVOKED
     if row.owner == Owner.CAMPAIGN_ALLY and (
         # A draft campaign posts to its coordination server only.
         campaign.status not in RUNNING

@@ -187,7 +187,8 @@ linked server (`CampaignDiscordLink.<slot>_channel_id`). The code is
   (`coordinator_scopes`): `structures` for structure intel, `timers` for
   timer intel and the timerboard, `fleets` for the schedule and pings. Its
   ping links to the campaign page, ours to the fleet page.
-- Private fleets, standing fleets and gangs never show or ping.
+- Private fleets never show or ping. Standing fleets and gangs ping when
+  they start, but are never on a schedule.
 - Completed and archived campaigns post nothing and keep their last boards.
 - The picked channels are mirrored into forwarding rules
   ([docs/notifications/channel-forwarding.md](../../docs/notifications/channel-forwarding.md)).

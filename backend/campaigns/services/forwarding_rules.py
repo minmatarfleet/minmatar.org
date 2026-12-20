@@ -6,7 +6,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db.models import Exists, OuterRef, Q
 
-from campaigns.models import Campaign, CampaignDiscordLink
+from campaigns.models import Campaign, CampaignDiscordLink, CampaignStatus
 from discord.forwarding.matching import Event, Owner
 from discord.forwarding.mirror import mirror_channel
 from discord.models import DiscordChannelForwardingRule
@@ -20,16 +20,27 @@ SLOT_EVENTS = {
 }
 
 
+# Planning and running, not finished: the campaign statuses the bot posts
+# for (discord_posts.POSTING_STATUSES).
+CATCH_UP_STATUSES = (
+    CampaignStatus.DRAFT,
+    CampaignStatus.SCHEDULED,
+    CampaignStatus.ACTIVE,
+    CampaignStatus.PAUSED,
+)
+
+
 def sync_all() -> None:
     """Catch edits that skipped the save signal: the previous release during
-    a deploy or a rollback. Most campaigns have no channel and no rule."""
+    a deploy or a rollback. Most campaigns have no channel and no rule, and
+    a finished one posts nothing, so neither is read."""
     for campaign in _with_channels(
         Campaign, "coordination_{}_channel_id", "campaign"
-    ):
+    ).filter(status__in=CATCH_UP_STATUSES):
         sync_campaign(campaign)
     for link in _with_channels(
         CampaignDiscordLink, "{}_channel_id", "campaign_link"
-    ):
+    ).filter(campaign__status__in=CATCH_UP_STATUSES):
         sync_link(link)
 
 

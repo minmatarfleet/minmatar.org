@@ -253,7 +253,7 @@ def sync_discord_user(user_id: int):
 
 # Deduped while waiting: saves close together share one refresh, and a run
 # that finds the board claimed can still queue itself again.
-@app.task(bind=True, ignore_result=True, max_retries=6)
+@app.task(bind=True, ignore_result=True, max_retries=6, expires=15 * 60)
 def refresh_board(self, channel_id: int, event: str) -> None:
     """Bring one channel's board up to date."""
     busy = boards.refresh_board(channel_id, event, discord) == boards.BUSY
@@ -278,5 +278,8 @@ def post_channel_ping(rule_id: int, payload: dict, context: str = "") -> bool:
     except Exception as exc:  # pylint: disable=broad-exception-caught
         error = delivery_error(exc)
         logger.warning("%s failed: %s", context, error, exc_info=True)
-    rows.update(last_posted_at=timezone.now(), last_error=error)
+    if error:
+        rows.update(last_error=error)
+    else:
+        rows.update(last_posted_at=timezone.now(), last_error="")
     return not error

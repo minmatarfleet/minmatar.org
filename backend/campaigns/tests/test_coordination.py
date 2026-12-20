@@ -4,7 +4,9 @@ import json
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from campaigns.models import CampaignDiscordLink
@@ -250,3 +252,21 @@ class CoordinationTestCase(TestCase):
             **auth_headers(self.director),
         )
         self.assertNotIn(str(OTHER), response.content.decode())
+
+    def test_linked_servers_cost_no_query_each(self):
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                self.client.get(self.url, **auth_headers(self.admin))
+            return len(queries)
+
+        CampaignDiscordLink.objects.create(
+            campaign=self.campaign, guild_id=OTHER, fleets_channel_id=11
+        )
+        one = count()
+        for number in (1, 2):
+            CampaignDiscordLink.objects.create(
+                campaign=self.campaign,
+                guild_id=OTHER + number,
+                fleets_channel_id=20 + number,
+            )
+        self.assertEqual(count(), one)
