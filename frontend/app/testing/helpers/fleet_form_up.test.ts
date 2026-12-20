@@ -46,3 +46,10 @@ test('several form-up locations are labelled by short name', async () => {
         { name: 'Forward - Outpost', label: 'Forward' },
     ])
 })
+
+test('the signed-in pilot\'s token is passed on, so their own locations are named', async () => {
+    api.get_locations.mockReset()
+    api.get_locations.mockResolvedValue([])
+    await fetch_schedule_locations([fleet('Home - Station'), fleet('Forward - Outpost')], 'pilot-token')
+    expect(api.get_locations).toHaveBeenCalledWith('pilot-token')
+})

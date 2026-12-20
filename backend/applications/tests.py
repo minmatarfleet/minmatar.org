@@ -1000,7 +1000,9 @@ class NotifyApplicationTransferredTest(TestCase):
             discord_thread_id=999,
         )
 
-        with patch("applications.discord.discord") as discord_mock:
+        with patch("applications.discord.discord") as discord_mock, patch(
+            "applications.discord.recruiter_role_id", return_value=4242
+        ):
             notify_application_transferred(
                 application,
                 previous_corporation_id=source_corporation.corporation_id,
@@ -1013,7 +1015,14 @@ class NotifyApplicationTransferredTest(TestCase):
             )
             discord_mock.update_message.assert_called_once()
             discord_mock.create_message.assert_called_once()
-            message = discord_mock.create_message.call_args.kwargs["message"]
+            payload = discord_mock.create_message.call_args.kwargs["payload"]
+            message = payload["content"]
+            # The new corporation's recruiters are pinged, and only they.
+            self.assertIn("<@&4242>", message)
+            self.assertEqual(
+                payload["allowed_mentions"],
+                {"parse": ["users"], "roles": ["4242"]},
+            )
             self.assertIn("Source Corporation", message)
             self.assertIn("Target Corporation", message)
             self.assertIn("Recruiter", message)

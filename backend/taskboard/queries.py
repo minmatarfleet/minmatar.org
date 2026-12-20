@@ -657,7 +657,34 @@ def visible_projects(user):
     mine = Q(lead=user) | Q(tasks__user=user) | Q(tasks__created_by=user)
     if can_assign(user):
         mine |= Q(created_by=user)
+        team_projects = _team_task_project_ids(user)
+        if team_projects:
+            mine |= Q(pk__in=team_projects)
     return projects.filter(mine).distinct()
+
+
+def _team_task_project_ids(user) -> set[int]:
+    """Projects holding a task shared with a team this leader acts for: the
+    tasks ``project_detail`` would show them, so the list finds them too."""
+    membership = Membership(user)
+    allowed: dict[tuple, bool] = {}
+    ids: set[int] = set()
+    rows = (
+        Task.objects.filter(project__isnull=False)
+        .exclude(team_kind="")
+        .exclude(status=Task.STATUS_CANCELLED)
+        .values_list("project_id", "team_kind", "team_id", "team_role")
+        .distinct()
+    )
+    for project_id, kind, team_id, role in rows:
+        if project_id in ids:
+            continue
+        key = (kind, team_id, role)
+        if key not in allowed:
+            allowed[key] = membership.can_act(kind, team_id, role)
+        if allowed[key]:
+            ids.add(project_id)
+    return ids
 
 
 def projects_list(user) -> dict:

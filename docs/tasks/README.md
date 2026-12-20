@@ -39,7 +39,7 @@ To add a rule, write a `collect_*` function that returns `Item`s and add a `Rule
 
 ## Projects (not on the website)
 
-A project has a lead, stages, tasks, and weekly updates (on track / at risk / off track). Templates (`ProjectTemplate` and `TemplateTask`, seeded in `0002_seed_project_templates`, edited in the Django admin) fill in the stages and tasks. A template task goes to the lead or to a manage screen's team (`goes_to = "screen:<key>"`), and its date is an offset from the start. A project started late doesn't open with overdue tasks, because past dates move to today. The Projects list marks an open project with no update in a week.
+A project has a lead, stages, tasks, and weekly updates (on track / at risk / off track). Templates (`ProjectTemplate` and `TemplateTask`, seeded in `0002_seed_project_templates`, edited in the Django admin) fill in the stages and tasks. A template task goes to the lead or to a manage screen's team (`goes_to = "screen:<key>"`), and its date is an offset from the start. A project started late doesn't open with overdue tasks, because past dates move to today. The Projects list marks an open project with no update in a week. It lists the projects a pilot leads, started, holds or created a task in, or that hold a task for a team they act for (`visible_projects` in `backend/taskboard/queries.py`); inside one, they see only the tasks they could open themselves.
 
 ## Settings
 

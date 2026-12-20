@@ -19542,7 +19542,7 @@
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
           "description": {
-            "maxLength": 4000,
+            "maxLength": 50000,
             "title": "Description",
             "type": "string"
           },
@@ -25991,7 +25991,7 @@
       "FittingChangeRequest": {
         "properties": {
           "description": {
-            "maxLength": 4000,
+            "maxLength": 50000,
             "title": "Description",
             "type": "string"
           },

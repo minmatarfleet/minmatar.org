@@ -12,3 +12,6 @@ MAX_PASTE_LINE_CHARS = 300
 MAX_FITTING_CHARS = 20_000
 # A note, description or message typed by a person.
 MAX_NOTE_CHARS = 4_000
+# A long-form description edited on the site, such as a doctrine's or a
+# fitting's guide text (stored in a TextField; older ones run past a note).
+MAX_DESCRIPTION_CHARS = 50_000

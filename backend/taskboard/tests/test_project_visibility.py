@@ -9,7 +9,7 @@ from app.test import TestCase
 from app.testing import auth_headers
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 from groups.helpers.feature_access import clear_feature_cache
-from taskboard.models import Project, ProjectStage, Task
+from taskboard.models import Project, ProjectStage, Task, TeamKind
 from taskboard.queries import project_detail, visible_projects
 from taskboard.tests.test_tasks import make_pilot
 
@@ -88,6 +88,40 @@ class ProjectVisibilityTestCase(TestCase):
         self.assertIn(
             project.pk,
             set(visible_projects(self.root).values_list("pk", flat=True)),
+        )
+
+    def test_a_leader_lists_projects_holding_their_teams_tasks(self):
+        project, stage = self._project()
+        other, other_stage = self._project()
+        Task.objects.create(
+            title="For the corporation's directors",
+            kind=Task.KIND_ASSIGNED,
+            project=project,
+            stage=stage,
+            team_kind=TeamKind.CORPORATION,
+            team_id=self.corporation.corporation_id,
+            team_role="leaders",
+            created_by=self.root,
+            opened_at=timezone.now(),
+            last_activity_at=timezone.now(),
+        )
+        Task.objects.create(
+            title="For another corporation",
+            kind=Task.KIND_ASSIGNED,
+            project=other,
+            stage=other_stage,
+            team_kind=TeamKind.CORPORATION,
+            team_id=12345,
+            team_role="leaders",
+            created_by=self.root,
+            opened_at=timezone.now(),
+            last_activity_at=timezone.now(),
+        )
+        ids = set(visible_projects(self.leader).values_list("pk", flat=True))
+        self.assertEqual(ids, {project.pk})
+        self.assertNotIn(
+            project.pk,
+            set(visible_projects(self.stranger).values_list("pk", flat=True)),
         )
 
     def test_a_leader_cannot_hand_the_lead_to_anyone(self):

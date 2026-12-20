@@ -7646,6 +7646,7 @@ export const ui = {
         'flash_form': 'Flash form',
         'flash_form_dialog_text': 'Call to arms your **alliance members**. This action will instantly initiate a fleet. Make sure having one created in-game with an advert.',
         'start_formation': 'Start formation',
+        'flash_form_confirm_text': 'Start a fleet now and ping **AUDIENCE**.',
         'flash_form_error': 'An error occurred while initializing the flash form.',
         'flash_form_hint_title': 'Flash Form Express',
         'warzone_flash_form_hint_title': 'Warzone',

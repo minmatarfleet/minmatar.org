@@ -3,8 +3,7 @@
 import hashlib
 from typing import Optional
 
-from django.core.cache import cache
-
+from app.cache import cache_get, cache_set
 from app.errors import ErrorResponse
 from app.throttles import CallerRateThrottle
 from industry.endpoints.planner.schemas import PlanInventionSchema
@@ -86,7 +85,7 @@ def get_invention_quote(
             ).encode()
         ).hexdigest()
     )
-    cached = cache.get(cache_key)
+    cached = cache_get(cache_key)
     if cached is not None:
         return 200, cached
     try:
@@ -97,5 +96,5 @@ def get_invention_quote(
             return 502, ErrorResponse(detail=msg)
         return 400, ErrorResponse(detail=msg)
     result = invention_to_dict(choice)
-    cache.set(cache_key, result, QUOTE_CACHE_SECONDS)
+    cache_set(cache_key, result, QUOTE_CACHE_SECONDS)
     return 200, result

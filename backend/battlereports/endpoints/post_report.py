@@ -1,5 +1,7 @@
 """POST /api/brs — create a battle report and queue its build."""
 
+import logging
+
 from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
@@ -17,6 +19,8 @@ from battlereports.models import (
 )
 from battlereports.services import access, sources, text
 
+logger = logging.getLogger(__name__)
+
 # Reports one pilot may have building at once.
 MAX_BUILDING = 5
 # Builds (new reports and rebuilds) one pilot may start in a day.
@@ -28,10 +32,13 @@ def claim_daily_build(user) -> bool:
     if getattr(settings, "API_THROTTLE_DISABLED", False):
         return True
     key = f"battlereports:builds:{user.id}:{timezone.now():%Y%m%d}"
-    cache.add(key, 0, 25 * 60 * 60)
     try:
+        cache.add(key, 0, 25 * 60 * 60)
         return cache.incr(key) <= MAX_BUILDS_PER_DAY
-    except ValueError:
+    except Exception:  # pylint: disable=broad-exception-caught
+        # The cache is down or the key expired between the calls: the cap
+        # is a guard, so the build goes ahead (app/cache.py).
+        logger.warning("Battle report build cap unavailable", exc_info=True)
         return True
 
 

@@ -19,7 +19,8 @@ const can_view_page = can(gates, 'fleets.create')
 if (!can_view_page)
     return HTTP_403_Forbidden()
 
-import { create_fleet, start_fleet } from '@helpers/api.minmatar.org/fleets'
+import { create_fleet, get_audiences, start_fleet } from '@helpers/api.minmatar.org/fleets'
+import { flash_confirm_text } from '@helpers/flash_form'
 import type { FleetRequest } from '@dtypes/api.minmatar.org'
 import { send_active_fleet_notification } from '@helpers/notifications'
 
@@ -79,13 +80,20 @@ import Markdown from '@components/blocks/Markdown.astro'
 import Button from '@components/blocks/Button.astro'
 
 const action = `${Astro.url.pathname}${Astro.url.search}`
+// Name who gets pinged; without the list the general text stays.
+let confirm_text: string | null = null
+try {
+    confirm_text = flash_confirm_text(t('flash_form_confirm_text'), await get_audiences(auth_token as string), audience_id)
+} catch (_) {
+    confirm_text = null
+}
 ---
 
 <Viewport title={t('flash_form')}>
     <PageDefault>
         <PageTitle slot="header">{t('flash_form')}</PageTitle>
         <Flexblock>
-            <Markdown markdown={t('flash_form_dialog_text')} inline={true} />
+            <Markdown markdown={confirm_text ?? t('flash_form_dialog_text')} inline={true} />
             <form method="POST" action={action}>
                 <Button type="submit" variant="primary" id="flash-form-confirm">{t('start_formation')}</Button>
             </form>

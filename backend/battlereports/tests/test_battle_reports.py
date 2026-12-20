@@ -208,6 +208,16 @@ class BattleReportApiTests(TestCase):
                 201, self.post({"killmails": "131234567"}).status_code
             )
 
+    @override_settings(API_THROTTLE_DISABLED=False)
+    def test_a_cache_outage_does_not_stop_builds(self):
+        with patch(
+            "battlereports.endpoints.post_report.cache.incr",
+            side_effect=ConnectionError("cache down"),
+        ):
+            self.assertEqual(
+                201, self.post({"killmails": "131234567"}).status_code
+            )
+
     def test_non_members_cant_create(self):
         stranger = User.objects.create(username="stranger")
         response = self.post(

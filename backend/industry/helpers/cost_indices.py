@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 from typing import Dict, List, Tuple
 
-from django.core.cache import cache
 from django.utils import timezone
 
+from app.cache import cache_add
 from eveonline.client import (
     _esi_to_python,
     assert_esi_http_allowed,
@@ -122,7 +122,7 @@ def _cost_index_row(system_id: int) -> IndustrySystemCostIndex:
             )
         # The beat job keeps the table current; a request only fills a table
         # that was never synced, and at most once per window.
-        if not cache.add(SYNC_LOCK_KEY, 1, SYNC_LOCK_SECONDS):
+        if not cache_add(SYNC_LOCK_KEY, 1, SYNC_LOCK_SECONDS):
             raise ValueError(
                 f"No industry cost indices for system {system_id}"
             )

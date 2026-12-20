@@ -5,11 +5,16 @@ const t = ((key: string) => ({
     code_hint: 'Quote error ID CODE',
     exchange_token_failed: 'Error during Discord login',
     DENIED: 'Access denied',
+    LOGIN_STATE: 'Start the sign-in again.',
 } as Record<string, string>)[key]) as any
 
 describe('sign_in_error_message', () => {
     test('a translated code shows its message', () => {
         expect(sign_in_error_message(t, 'DENIED', 'abc-1')).toBe('Access denied. Quote error ID abc-1')
+    })
+
+    test('a message ending in a full stop gets no second one', () => {
+        expect(sign_in_error_message(t, 'LOGIN_STATE', null)).toBe('Start the sign-in again. Quote error ID ---')
     })
 
     test('an untranslated plain code is shown as the code', () => {

@@ -70,5 +70,6 @@ export function sign_in_error_message(
     const plain_code = /^[A-Z0-9_]{1,40}$/.test(error) ? error : null
     const message = query_error_html(t, error) ?? plain_code ?? t('exchange_token_failed')
     const error_id = id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '---'
-    return `${message}. ${String(t('code_hint')).replace('CODE', error_id)}`
+    // Messages that end in a full stop already have one before the hint.
+    return `${String(message).replace(/\.$/, '')}. ${String(t('code_hint')).replace('CODE', error_id)}`
 }

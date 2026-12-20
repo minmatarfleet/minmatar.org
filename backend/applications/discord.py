@@ -5,7 +5,7 @@ import logging
 from django.conf import settings
 
 from app.links import site_url
-from discord.client import DiscordClient
+from discord.client import DiscordClient, mention_only_roles
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCorporation
 from groups.models import EveCorporationGroup
@@ -267,7 +267,14 @@ def notify_application_transferred(
 
     try:
         discord.create_message(
-            channel_id=application.discord_thread_id, message=message
+            channel_id=application.discord_thread_id,
+            payload={
+                "content": message,
+                # The new corporation's recruiters are pinged on purpose.
+                "allowed_mentions": mention_only_roles(
+                    recruiter_role_id(new_corporation)
+                ),
+            },
         )
     except Exception as e:
         logger.error("Error notifying application transfer on discord: %s", e)
