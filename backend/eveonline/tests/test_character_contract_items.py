@@ -191,6 +191,27 @@ class ContractItemsTestCase(TestCase):
             esi.call_args_list.count(mock.call(10)),
         )
 
+    def test_two_refusals_in_a_row_stop_the_run(self, client):
+        # A token refused for everything costs two errors a run, not one
+        # per contract, and only the first contract is counted.
+        for contract_id in (10, 11, 12):
+            self.contract(contract_id, days_ago=contract_id)
+        esi = client.return_value.get_character_contract_items
+        esi.return_value = EsiResponse(response_code=403)
+
+        result = contract_items.update_character_contract_items(101)
+
+        self.assertEqual([10, 11], self.calls(client))
+        self.assertEqual({"read": 0, "items": 0, "left": 3}, result)
+        self.assertEqual(
+            [1, 0, 0],
+            list(
+                EveCharacterContract.objects.order_by("pk").values_list(
+                    "items_failures", flat=True
+                )
+            ),
+        )
+
     def test_contracts_that_failed_before_go_last(self, client):
         self.contract(10, days_ago=1, items_failures=1)
         self.contract(11, days_ago=2)

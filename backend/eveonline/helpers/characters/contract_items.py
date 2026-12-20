@@ -15,7 +15,9 @@ limit, token or server reasons (420, 429, 5xx, 9xx), or when the app-wide
 error budget is low; the rest wait for the next run. A 404 marks the
 contract read with no items. Any other 4xx counts against that contract
 only (``items_failures``): it moves to the back of the line, and after
-``MAX_FAILURES`` it is marked read with no items
+``MAX_FAILURES`` it is marked read with no items. Two such refusals in a
+row stop the run without counting the second, since a token refused for
+everything would otherwise spend an error per contract
 (docs/architecture/external-limits.md).
 """
 
@@ -128,7 +130,7 @@ def update_character_contract_items(character_id: int) -> dict:
         return {}
     client = EsiClient(character)
     pending = list(pending_contracts(character)[:MAX_CONTRACTS_PER_RUN])
-    read = stored = 0
+    read = stored = refused_in_a_row = 0
     for contract in pending:
         if _budget_low():
             logger.info(
@@ -146,7 +148,8 @@ def update_character_contract_items(character_id: int) -> dict:
             _store(contract, rows)
             read += 1
             stored += len(rows)
-        elif _stops_run(code):
+            refused_in_a_row = 0
+        elif _stops_run(code) or refused_in_a_row:
             logger.info(
                 "Contract items for %s stopped at contract %s: %s",
                 character_id,
@@ -154,8 +157,10 @@ def update_character_contract_items(character_id: int) -> dict:
                 code,
             )
             break
-        elif _count_failure(contract):
-            read += 1
+        else:
+            refused_in_a_row += 1
+            if _count_failure(contract):
+                read += 1
     return {
         "read": read,
         "items": stored,
