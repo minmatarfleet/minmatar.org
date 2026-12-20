@@ -141,6 +141,10 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.contracts.view_all': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
+    // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
+    'fleets.mail': (is_superuser) => is_superuser,
+    'agent.mcp.use': (is_superuser) => is_superuser,
+    'tribes.configure': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('tribes.change_tribegroup'),
     'esi_health.manage': (is_superuser) => is_superuser,
     'site.debug_pages': (is_superuser) => is_superuser,
     'characters.lookup': (is_superuser) => is_superuser,

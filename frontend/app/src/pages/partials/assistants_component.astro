@@ -18,10 +18,12 @@ import {
     get_assistants,
     revoke_assistant_key,
 } from '@helpers/api.minmatar.org/assistants'
+import { get_gates, can } from '@helpers/gates'
 import type { Assistants, AssistantCall } from '@dtypes/api.minmatar.org'
 
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'agent.mcp.use')) return HTTP_403_Forbidden()
 // Actions come only from this partial's own htmx buttons.
 if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return HTTP_403_Forbidden()
 

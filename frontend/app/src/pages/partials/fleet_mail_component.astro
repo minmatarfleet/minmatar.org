@@ -7,10 +7,15 @@ import { get_request_user } from '@helpers/request_user'
 import { local_path } from '@helpers/local_path'
 import { get_public_api_url, get_app_url } from '@helpers/env'
 import { account_user_id_query } from '@helpers/account_user_query'
+import { get_gates, can } from '@helpers/gates'
 
 const { auth_token, user } = get_request_user(Astro)
 
 if (!user)
+    return HTTP_403_Forbidden()
+
+// The API checks the pilot is this fleet's FC; the gate keeps the partial to pilots with the feature.
+if (!can(await get_gates(Astro), 'fleets.mail'))
     return HTTP_403_Forbidden()
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
