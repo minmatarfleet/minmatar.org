@@ -18,6 +18,8 @@ interface Props {
     group_id:           number;
     /** The review partial for this pilot, for the actions. */
     action_url:         string;
+    /** The tab to open (qual, back, hist); the first when unset or not shown. */
+    section?:           string | null;
     [propName: string]: any;
 }
 
@@ -26,6 +28,7 @@ const {
     tribe_id,
     group_id,
     action_url,
+    section = null,
     ...attributes
 } = Astro.props
 
@@ -53,6 +56,7 @@ const tabs = [
         : []),
 ]
 const id_prefix = `membership-review-${review.membership_id}`
+const open = tabs.find((tab) => tab.id === section)?.id ?? 'qual'
 
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -105,17 +109,18 @@ import MembershipDecisionButtons from '@components/blocks/MembershipDecisionButt
         tabs={tabs}
         aria_label={t('tribes.membership.review_tabs')}
         id_prefix={id_prefix}
+        default_tab={open}
         sync_hash={false}
         class="[ membership-review__tabs ]"
     >
-        <SectionTabPanel id="qual" id_prefix={id_prefix} is_default={true}>
+        <SectionTabPanel id="qual" id_prefix={id_prefix} is_default={open === 'qual'}>
             <MembershipRequirements review={review} />
         </SectionTabPanel>
-        <SectionTabPanel id="back" id_prefix={id_prefix}>
+        <SectionTabPanel id="back" id_prefix={id_prefix} is_default={open === 'back'}>
             <MembershipBackground review={review} />
         </SectionTabPanel>
         {review.history.length > 0 &&
-            <SectionTabPanel id="hist" id_prefix={id_prefix}>
+            <SectionTabPanel id="hist" id_prefix={id_prefix} is_default={open === 'hist'}>
                 <MembershipHistory events={review.history} />
             </SectionTabPanel>
         }

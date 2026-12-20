@@ -22,6 +22,7 @@ export default {
         view: { control: 'select', options: ['requests', 'members'] },
         rows: { control: 'object', description: 'MembershipQueueRow[] from the queue API.' },
         selected_id: { control: 'number' },
+        filter: { control: 'text', description: 'The open chip, from the page URL; the first chip when unset.' },
     },
     args: {
         view: 'requests',
@@ -56,5 +57,16 @@ export const Members = {
         await expect(canvas.getByText('Vaska Tennen')).not.toBeVisible()
         await userEvent.click(canvas.getByRole('radio', { name: /Inactive/ }))
         await waitFor(() => expect(canvas.getByText('Vaska Tennen')).toBeVisible())
+    },
+}
+
+export const OpenOnAFilter = {
+    // A link with ?filter=inactive opens the queue on that chip, rendered by the server.
+    args: { view: 'members', rows: membership_queue_members, selected_id: null, filter: 'inactive', target: 'membership-review-members' },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('radio', { name: /Inactive/ })).toBeChecked()
+        await expect(canvas.getByText('Vaska Tennen')).toBeVisible()
+        await expect(canvas.getByText('Hela Brutori')).not.toBeVisible()
     },
 }

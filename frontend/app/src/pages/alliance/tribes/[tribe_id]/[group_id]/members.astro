@@ -1,16 +1,15 @@
 ---
-import { i18n, t_key } from '@helpers/i18n'
+import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
-import { query_string } from '@helpers/string'
 
 /**
  * The chief's membership page (docs/tribes/membership-review.md): Requests,
  * Members, Invitations and the Audit log. Requests and Members are a queue on
- * the left and one pilot's review on the right; picking a pilot swaps the
- * review in with htmx.
+ * the left and one pilot's review on the right. What is open lives in the
+ * query string (?tab=, m=, filter=, section=), so the server renders it as is.
  */
 const { auth_token, user } = get_request_user(Astro)
 
@@ -23,26 +22,16 @@ const group_id = parseInt(Astro?.params?.group_id ?? '')
 if (isNaN(tribe_id) || isNaN(group_id))
     return HTTP_400_Bad_Request()
 
-import type {
-    MembershipQueueRow,
-    MembershipReview as MembershipReviewData,
-    SummaryCharacter,
-    TribeGroup,
-} from '@dtypes/api.minmatar.org'
-import {
-    get_group_invitations,
-    get_membership_queue,
-    get_membership_review,
-    get_tribe_group,
-} from '@helpers/api.minmatar.org/tribes'
+import type { SummaryCharacter, TribeGroup } from '@dtypes/api.minmatar.org'
+import { get_tribe_group } from '@helpers/api.minmatar.org/tribes'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
+import { load_membership_workspace, type MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
+import { MEMBERSHIP_TABS, read_membership_state } from '@helpers/membership_page'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
 import { seated_chiefs } from '@helpers/tribe_chiefs'
 
 let tribe_group: TribeGroup | null = null
-let requests: MembershipQueueRow[] = []
-let members: MembershipQueueRow[] = []
-let invitation_count: number | null = null
+let workspace: MembershipWorkspaceData | null = null
 let fetch_error: Error | false = false
 
 try {
@@ -54,56 +43,11 @@ try {
     if (!tribe_group_can_manage({ group: tribe_group, is_leader: is_chief }))
         return HTTP_403_Forbidden()
 
-    const [request_queue, member_queue, former_queue, invitations] = await Promise.all([
-        get_membership_queue(auth_token, tribe_id, group_id, 'requests'),
-        get_membership_queue(auth_token, tribe_id, group_id, 'members'),
-        get_membership_queue(auth_token, tribe_id, group_id, 'inactive'),
-        get_group_invitations(auth_token, tribe_id, group_id).catch(() => null),
-    ])
-    requests = request_queue?.rows ?? []
-    // Members, then former members: the Inactive chip shows the second.
-    members = [...(member_queue?.rows ?? []), ...(former_queue?.rows ?? [])]
-    invitation_count = invitations ? invitations.length : null
+    workspace = await load_membership_workspace(auth_token, tribe_id, group_id, read_membership_state(Astro.url.searchParams), tribe_group)
 } catch (error) {
     fetch_error = error as Error
 }
 
-// The pilot named in ?m=, else the oldest request, else the longest-serving member.
-const wanted = parseInt(Astro.url.searchParams.get('m') ?? '')
-const requested_tab = requests.some((row) => row.membership_id === wanted) ? 'requests'
-    : members.some((row) => row.membership_id === wanted) ? 'members'
-    : null
-const selected_request = requested_tab === 'requests' ? wanted : (requests[0]?.membership_id ?? null)
-const selected_member = requested_tab === 'members'
-    ? wanted
-    // The Members list opens on the Active chip, so its first pilot.
-    : (members.find((row) => row.state === 'active')?.membership_id ?? members[0]?.membership_id ?? null)
-const default_tab = requested_tab ?? (requests.length > 0 || members.length === 0 ? 'requests' : 'members')
-
-// After a decision the review partial reloads the page with ?did=<action>.
-const did = Astro.url.searchParams.get('did')
-const done_text = did && ['approve', 'deny', 'inactive', 'remove'].includes(did)
-    ? t(t_key('tribes.membership.done.', did))
-    : null
-
-// The review the page opens on renders with it; the other tab's loads when shown.
-let first_review: MembershipReviewData | null = null
-const first_id = default_tab === 'requests' ? selected_request : selected_member
-if (!fetch_error && first_id !== null)
-    first_review = await get_membership_review(auth_token, tribe_id, group_id, first_id).catch(() => null)
-
-const PAGE_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members/`)
-const REVIEW_PARTIAL_URL = translatePath('/partials/tribe_group_membership_review_component/')
-const review_url = (membership_id: number) => `${REVIEW_PARTIAL_URL}?${query_string({
-    tribe_id: String(tribe_id),
-    group_id: String(group_id),
-    membership_id: String(membership_id),
-})}`
-const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}`)
-const AUDIT_PARTIAL_URL = translatePath(`/partials/tribe_group_membership_audit_component/?${query_string({
-    tribe_id: String(tribe_id),
-    group_id: String(group_id),
-})}`)
 const SETTINGS_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/#chiefs`)
 
 const page_title = t('tribes.groups.membership.page_title').replace('{group}', tribe_group?.name ?? '')
@@ -112,14 +56,6 @@ const chief_names = chiefs.length > 0 ? chiefs.join(', ') : tribe_group?.acting_
 const subtitle = !tribe_group ? '' : chief_names
     ? t('tribes.membership.subtitle').replace('{tribe}', tribe_group.tribe_name).replace('{chief}', chief_names)
     : tribe_group.tribe_name
-
-const member_count = members.filter((row) => row.state !== 'inactive').length
-const page_tabs = [
-    { id: 'requests', label: t('tribes.membership.tab.requests'), meta: String(requests.length) },
-    { id: 'members', label: t('tribes.membership.tab.members'), meta: String(member_count) },
-    { id: 'invitations', label: t('tribes.membership.tab.invitations'), ...(invitation_count !== null && { meta: String(invitation_count) }) },
-    { id: 'audit', label: t('tribes.membership.tab.audit') },
-]
 
 const breadcrumbs = [
     { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
@@ -137,15 +73,9 @@ import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'
 import PageHeading from '@components/page/PageHeading.astro'
 import Button from '@components/blocks/Button.astro'
-import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import MembershipQueue from '@components/blocks/MembershipQueue.astro'
-import MembershipReview from '@components/blocks/MembershipReview.astro'
+import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
 ---
 
 <Viewport
@@ -176,108 +106,21 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
 
         {fetch_error ?
             <EmptyState title={fetch_error.message} hint={t('tribes.membership.reload_hint')} role="alert" />
-            : !tribe_group ?
+            : !workspace ?
                 <DebugTag set:html={t('no_tribe_group_unexpected_error')} />
             :
             <>
-            {done_text && <p class="[ membership-page__done ]" role="status">{done_text}</p>}
-            <SectionTabs
-                tabs={page_tabs}
-                aria_label={t('tribes.membership.tabs_label')}
-                id_prefix="membership"
-                default_tab={default_tab}
-                class="[ membership-page ]"
-            >
-                {(['requests', 'members'] as const).map((view) => {
-                    const rows = view === 'requests' ? requests : members
-                    const selected = view === 'requests' ? selected_request : selected_member
-                    const target = `membership-review-${view}`
-                    return (
-                        <SectionTabPanel id={view} id_prefix="membership" is_default={default_tab === view}>
-                            <div class="[ membership-page__layout ]">
-                                <MembershipQueue
-                                    view={view}
-                                    rows={rows}
-                                    selected_id={selected}
-                                    tribe_id={tribe_id}
-                                    group_id={group_id}
-                                    page_url={PAGE_URL}
-                                    review_url={REVIEW_PARTIAL_URL}
-                                    target={target}
-                                />
-                                <div id={target} class="[ membership-page__review ]">
-                                    {selected === null ?
-                                        <EmptyState title={t('tribes.membership.empty.review')} />
-                                        : default_tab === view && first_review ?
-                                            <MembershipReview
-                                                review={first_review}
-                                                tribe_id={tribe_id}
-                                                group_id={group_id}
-                                                action_url={review_url(selected)}
-                                            />
-                                            :
-                                            <LazyPartial url={review_url(selected)} trigger="reveal" swap="outerHTML">
-                                                <small>{t('loading')}</small>
-                                            </LazyPartial>
-                                    }
-                                </div>
-                            </div>
-                        </SectionTabPanel>
-                    )
-                })}
-
-                <SectionTabPanel id="invitations" id_prefix="membership" is_default={false}>
-                    <Flexblock gap="var(--space-m)" class="[ membership-page__invitations ]">
-                        <ButtonInvitePilots
-                            variant="primary"
-                            tribe_id={tribe_id}
-                            group_id={tribe_group.id}
-                            group_name={tribe_group.name}
-                        />
-                        <LazyPartial url={INVITATIONS_PARTIAL_URL} swap="outerHTML" trigger="reveal" />
-                    </Flexblock>
-                </SectionTabPanel>
-
-                <SectionTabPanel id="audit" id_prefix="membership" is_default={false}>
-                    <div class="[ membership-page__audit ]">
-                        <LazyPartial url={AUDIT_PARTIAL_URL} swap="outerHTML" trigger="reveal">
-                            <small>{t('loading')}</small>
-                        </LazyPartial>
-                    </div>
-                </SectionTabPanel>
-            </SectionTabs>
+            <MembershipWorkspace data={workspace} tribe_id={tribe_id} group_id={group_id} />
+            {/* Older links named the tab in the hash (#members): open that tab, which moves it into ?tab=. */}
+            <script is:inline define:vars={{ tabs: [...MEMBERSHIP_TABS], open: workspace.tab }}>
+                const hash = window.location.hash.slice(1)
+                if (tabs.includes(hash) && hash !== open && !new URLSearchParams(window.location.search).has('tab')) {
+                    const pick = () => document.getElementById(`membership-tab-${hash}`)?.click()
+                    if (window.Alpine) pick()
+                    else document.addEventListener('alpine:initialized', pick, { once: true })
+                }
+            </script>
             </>
         }
     </PageWide>
 </Viewport>
-
-<style lang="scss" is:global>
-    .viewport-layout .membership-page__done {
-        margin: 0 0 var(--space-s);
-        font-size: var(--step--1);
-        color: var(--highlight);
-    }
-
-    .membership-page__layout {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        gap: var(--space-l);
-        padding-top: var(--space-m);
-
-        > .membership-queue {
-            flex: 0 1 25rem;
-            min-width: min(20rem, 100%);
-        }
-    }
-
-    .membership-page__review {
-        flex: 1 1 32rem;
-        min-width: 0;
-    }
-
-    .membership-page__invitations,
-    .membership-page__audit {
-        padding-top: var(--space-m);
-    }
-</style>
