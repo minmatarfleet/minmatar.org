@@ -117,7 +117,7 @@ def _region(report: BattleReport, system_ids) -> str:
     """The region every system is in, or "" when they span regions;
     cached per saved version of the report, like its sides."""
     stamp = report.updated_at.timestamp() if report.updated_at else 0
-    key = f"battlereports:region:{report.id}:{stamp}"
+    key = f"battlereports:region:v1:{report.id}:{stamp}"
     cached = cache_get(key)
     if cached is not None:
         return cached
