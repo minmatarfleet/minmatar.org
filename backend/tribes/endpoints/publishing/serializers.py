@@ -61,4 +61,5 @@ def serialize_publishing(group: TribeGroup) -> TribeGroupPublishingSchema:
         effective_discord_channel_id=_snowflake(effective_id),
         effective_discord_channel_name=channel_name(effective_id),
         discord_role_name=group_role_name(group),
+        welcome_note=group.welcome_note,
     )

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { TribeGroupPublishing } from '@dtypes/api.minmatar.org'
 import {
     discord_settings_patch,
+    membership_settings_patch,
     ROUNDUP_HOURS,
     parse_settings_section,
     policy_of,
@@ -151,5 +152,13 @@ describe('discord_settings_patch: daily roundup', () => {
         expect(ROUNDUP_HOURS).toHaveLength(24)
         expect(ROUNDUP_HOURS[0]).toEqual({ value: 0, label: '00:00' })
         expect(ROUNDUP_HOURS[20]).toEqual({ value: 20, label: '20:00' })
+    })
+})
+
+describe('membership settings', () => {
+    it('trims the note to new members and caps it at 1000 characters', () => {
+        expect(membership_settings_patch(form([['welcome_note', '  Glad to have you.  ']]))).toEqual({ welcome_note: 'Glad to have you.' })
+        expect(membership_settings_patch(form([['welcome_note', 'x'.repeat(1200)]])).welcome_note).toHaveLength(1000)
+        expect(membership_settings_patch(form([]))).toEqual({ welcome_note: '' })
     })
 })

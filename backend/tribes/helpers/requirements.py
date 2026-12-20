@@ -228,6 +228,7 @@ def characters_meeting_requirements_batch(  # noqa: C901
     tribe_group: TribeGroup,
     using: str | None = None,
     requirements: list | None = None,
+    respect_locations: bool = False,
 ) -> set[int]:
     """
     Check many characters against the tribe group's requirements using at most
@@ -236,6 +237,10 @@ def characters_meeting_requirements_batch(  # noqa: C901
 
     Use this for reports over many users/characters instead of calling
     check_character_meets_requirements per character.
+
+    Assets count wherever they are unless respect_locations is set; then a
+    hull counts only at the asset type's locations (any, when it has none),
+    as check_character_meets_requirements counts it.
     """
     if not characters:
         return set()
@@ -245,6 +250,7 @@ def characters_meeting_requirements_batch(  # noqa: C901
     if requirements is None:
         req_qs = tribe_group.requirements.prefetch_related(
             "asset_types__eve_type",
+            "asset_types__locations",
             "qualifying_skills__eve_type",
         )
         if using:
@@ -258,7 +264,7 @@ def characters_meeting_requirements_batch(  # noqa: C901
     asset_type_ids = set()
     asset_requirements = (
         []
-    )  # (req, eve_type_id, minimum_count) — location excluded in batch
+    )  # (req, eve_type_id, minimum_count, location_ids or None for any)
     skill_requirements_per_req = []  # list of [(skill_id, min_level), ...]
     for req in requirements:
         asset_qs = req.asset_types.all()
@@ -271,8 +277,18 @@ def characters_meeting_requirements_batch(  # noqa: C901
         for at in at_list:
             if at.eve_type_id is not None:
                 asset_type_ids.add(at.eve_type_id)
+                location_ids = (
+                    {loc.location_id for loc in at.locations.all()}
+                    if respect_locations
+                    else set()
+                )
                 asset_requirements.append(
-                    (req, at.eve_type_id, getattr(at, "minimum_count", 1))
+                    (
+                        req,
+                        at.eve_type_id,
+                        getattr(at, "minimum_count", 1),
+                        location_ids or None,
+                    )
                 )
         skill_requirements_per_req.append(
             [
@@ -282,17 +298,17 @@ def characters_meeting_requirements_batch(  # noqa: C901
             ]
         )
 
-    # (char_pk, type_id) -> count (location excluded in batch)
-    asset_counts = defaultdict(lambda: defaultdict(int))
+    # (char_pk, type_id) -> location_id -> count
+    asset_counts = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
     if asset_type_ids:
         qs = EveCharacterAsset.objects.filter(
             character_id__in=char_pks,
             type_id__in=asset_type_ids,
-        ).values_list("character_id", "type_id")
+        ).values_list("character_id", "type_id", "location_id")
         if using:
             qs = qs.using(using)
-        for char_pk, type_id in qs.iterator():
-            asset_counts[char_pk][type_id] += 1
+        for char_pk, type_id, location_id in qs.iterator():
+            asset_counts[char_pk][type_id][location_id] += 1
 
     # (char_pk, skill_id) -> level
     skill_levels = defaultdict(dict)
@@ -313,8 +329,8 @@ def characters_meeting_requirements_batch(  # noqa: C901
             )
 
     req_asset_map = defaultdict(list)
-    for req, eve_type_id, min_count in asset_requirements:
-        req_asset_map[req.pk].append((eve_type_id, min_count))
+    for req, eve_type_id, min_count, location_ids in asset_requirements:
+        req_asset_map[req.pk].append((eve_type_id, min_count, location_ids))
 
     meeting = set()
     for char in characters:
@@ -325,8 +341,14 @@ def characters_meeting_requirements_batch(  # noqa: C901
 
             asset_met = None
             if asset_tuples:
-                for eve_type_id, min_count in asset_tuples:
-                    count = asset_counts[char_pk].get(eve_type_id, 0)
+                for eve_type_id, min_count, location_ids in asset_tuples:
+                    count = sum(
+                        n
+                        for location_id, n in asset_counts[char_pk]
+                        .get(eve_type_id, {})
+                        .items()
+                        if location_ids is None or location_id in location_ids
+                    )
                     if count >= min_count:
                         asset_met = True
                         break

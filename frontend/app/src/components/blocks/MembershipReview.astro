@@ -1,0 +1,186 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { MembershipReview } from '@dtypes/api.minmatar.org'
+import { get_player_icon, get_corporation_logo } from '@helpers/eve_image'
+import { eve_day_short } from '@helpers/date'
+
+/**
+ * The right column of the chief's membership page: who the pilot is, the
+ * decision buttons, then tabs. A request: Qualifications, Background,
+ * History. A member: Capabilities, Activity, History. History only shows
+ * when there is some (docs/tribes/membership-review.md).
+ */
+interface Props {
+    review:             MembershipReview;
+    tribe_id:           number;
+    group_id:           number;
+    /** The review partial for this pilot, for the actions. */
+    action_url:         string;
+    [propName: string]: any;
+}
+
+const {
+    review,
+    tribe_id,
+    group_id,
+    action_url,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const is_request = review.status === 'pending'
+
+const days = (count: number | null | undefined) =>
+    count === 1 ? t('tribes.membership.day') : t('tribes.membership.days').replace('{count}', String(count ?? 0))
+const day = (iso: string) => eve_day_short(lang, iso, { year: true })
+
+const meta = review.status === 'pending'
+    ? { text: t('tribes.membership.waiting').replace('{days}', days(review.waiting_days)), title: t('tribes.membership.applied_on').replace('{date}', day(review.applied_at)) }
+    : review.status === 'active' && review.approved_at
+        ? { text: t('tribes.membership.member_for').replace('{days}', days(review.member_days)), title: t('tribes.membership.approved_on').replace('{date}', day(review.approved_at)) }
+        : { text: review.history.find((event) => ['left', 'removed', 'inactive', 'denied'].includes(event.kind))
+            ? t('tribes.membership.left_on').replace('{date}', day(review.history.find((event) => ['left', 'removed', 'inactive', 'denied'].includes(event.kind))!.at))
+            : '', title: undefined }
+
+const tabs = [
+    { id: 'qual', label: t(is_request ? 'tribes.membership.tab.qualifications' : 'tribes.membership.tab.capabilities') },
+    { id: 'back', label: t(is_request ? 'tribes.membership.tab.background' : 'tribes.membership.tab.activity') },
+    ...(review.history.length > 0
+        ? [{ id: 'hist', label: t('tribes.membership.tab.history'), meta: String(review.history.length) }]
+        : []),
+]
+const id_prefix = `membership-review-${review.membership_id}`
+
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import MembershipRequirements from '@components/blocks/MembershipRequirements.astro'
+import MembershipBackground from '@components/blocks/MembershipBackground.astro'
+import MembershipHistory from '@components/blocks/MembershipHistory.astro'
+import MembershipDecisionButtons from '@components/blocks/MembershipDecisionButtons.astro'
+---
+
+<section
+    class:list={['[ membership-review ]', Astro.props.class]}
+    aria-label={t('tribes.membership.review_label').replace('{name}', review.character_name)}
+    data-membership-id={review.membership_id}
+    {...attributes}
+>
+    <header class="[ membership-review__head ]">
+        <img
+            class="[ membership-review__portrait ]"
+            src={get_player_icon(review.character_id ?? 1, 128)}
+            alt=""
+            width="112"
+            height="112"
+        />
+        <div class="[ membership-review__who ]">
+            <h2>{review.character_name}</h2>
+            {review.corporation_name &&
+                <div class="[ membership-review__corp ]">
+                    {review.corporation_id &&
+                        <img src={get_corporation_logo(review.corporation_id, 32)} alt="" width="24" height="24" />
+                    }
+                    <span class="[ membership-review__corp-name ]">{review.corporation_name}</span>
+                    {review.corporation_days !== null && review.corporation_days !== undefined &&
+                        <span title={review.corporation_joined_at ? t('tribes.membership.joined_corp').replace('{date}', day(review.corporation_joined_at)) : undefined}>
+                            · {days(review.corporation_days)}
+                        </span>
+                    }
+                </div>
+            }
+            {meta.text && <span title={meta.title}>{meta.text}</span>}
+        </div>
+        <MembershipDecisionButtons
+            review={review}
+            tribe_id={tribe_id}
+            group_id={group_id}
+            action_url={action_url}
+        />
+    </header>
+
+    <SectionTabs
+        tabs={tabs}
+        aria_label={t('tribes.membership.review_tabs')}
+        id_prefix={id_prefix}
+        sync_hash={false}
+        class="[ membership-review__tabs ]"
+    >
+        <SectionTabPanel id="qual" id_prefix={id_prefix} is_default={true}>
+            <MembershipRequirements review={review} />
+        </SectionTabPanel>
+        <SectionTabPanel id="back" id_prefix={id_prefix}>
+            <MembershipBackground review={review} />
+        </SectionTabPanel>
+        {review.history.length > 0 &&
+            <SectionTabPanel id="hist" id_prefix={id_prefix}>
+                <MembershipHistory events={review.history} />
+            </SectionTabPanel>
+        }
+    </SectionTabs>
+</section>
+
+<style lang="scss" is:global>
+    .membership-review {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+
+    /* Portrait, who, then the decision on the right; the decision drops
+       under the name on narrow screens. */
+    .membership-review__head {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-m);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: auto minmax(0, 1fr);
+
+            > .membership-decision {
+                grid-column: 1 / -1;
+            }
+        }
+    }
+
+    .membership-review__portrait {
+        flex: none;
+        width: 7rem;
+        height: 7rem;
+    }
+
+    .membership-review__who {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-3);
+            overflow-wrap: anywhere;
+            line-height: 1;
+            color: var(--highlight);
+        }
+    }
+
+    .membership-review__corp {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .membership-review__corp-name {
+        color: var(--highlight);
+    }
+</style>

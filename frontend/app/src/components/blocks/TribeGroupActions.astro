@@ -1,7 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { login_url } from '@helpers/http_responses'
-const { t, translatePath } = i18n(Astro.url)
+const { t, translatePath, lang } = i18n(Astro.url)
 
 import type {
     TribeGroup,
@@ -11,6 +11,7 @@ import type {
 } from '@dtypes/api.minmatar.org'
 import { tribe_group_apply_ui_state, tribe_group_shows_membership_action } from '@helpers/tribe_group_apply_ui'
 import { query_string } from '@helpers/string'
+import { eve_day_short } from '@helpers/date'
 
 interface Props {
     group: TribeGroup
@@ -54,6 +55,7 @@ const {
     has_open_membership,
     can_apply,
     blocked_by_trial,
+    reapply_after,
 } = apply_ui
 const status_id = `tribe-group-status-${group.tribe_id}-${group.id}`
 const withdraw_url = (membership_id: number) => translatePath(
@@ -111,7 +113,11 @@ import Tag from '@components/blocks/Tag.astro'
                     </Button>
                 </ButtonConfirm>
             : !is_pending && !is_approved && can_apply ?
-                (blocked_by_trial ?
+                (reapply_after ?
+                    <Button size="sm" disabled={true}>
+                        {t('tribes.membership.apply_from').replace('{date}', eve_day_short(lang, reapply_after))}
+                    </Button>
+                : blocked_by_trial ?
                     <small class="[ tribe-group-actions__blocked ]">{t('tribes.detail.off_trial_apply_blocked')}</small>
                     :
                     <ButtonApplyTribe

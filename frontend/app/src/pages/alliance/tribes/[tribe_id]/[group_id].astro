@@ -392,6 +392,8 @@ import TribeGroupEvents from '@components/blocks/TribeGroupEvents.astro'
 import TribeGroupPosts from '@components/blocks/TribeGroupPosts.astro'
 import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
+import TribeGroupMembershipSettings from '@components/blocks/TribeGroupMembershipSettings.astro'
+import TribeGroupDeclined from '@components/blocks/TribeGroupDeclined.astro'
 import LandingSwiper from '@components/blocks/LandingSwiper.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -488,6 +490,9 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                 :
                 tribe_group &&
                     <div id="tribe-group-hub">
+                        {!invitation && membership?.status === 'inactive' && membership.decided_at &&
+                            <TribeGroupDeclined class="[ mb-[var(--space-l)] ]" membership={membership} />
+                        }
                         {invitation &&
                             <TribeGroupInvitationBanner
                                 class="[ mb-[var(--space-l)] ]"
@@ -760,6 +765,14 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                                 <small>{t('loading')}</small>
                                             </LazyPartial>
                                         )}
+                                        {show_publishing_settings && publishing &&
+                                            <TribeGroupMembershipSettings
+                                                settings={publishing}
+                                                tribe_id={tribe_id}
+                                                group_id={group_id}
+                                                group_name={tribe_group.name}
+                                            />
+                                        }
                                         {show_publishing_settings && publishing &&
                                             <TribeGroupPublishingSettings
                                                 settings={publishing}

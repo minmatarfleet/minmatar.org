@@ -83,6 +83,13 @@ def tribe_group_membership_post_save(sender, instance, created, **kwargs):
             to_status=current_status,
             changed_by=instance.history_changed_by,
             reason=reason,
+            decision_reason=instance.history_decision_reason or "",
+            message=instance.history_message or "",
+            reapply_after=(
+                instance.reapply_after
+                if current_status == TribeGroupMembership.STATUS_INACTIVE
+                else None
+            ),
         )
 
     # ── Auth group sync ────────────────────────────────────────────────────

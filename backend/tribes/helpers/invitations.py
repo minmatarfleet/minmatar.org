@@ -398,6 +398,8 @@ def accept_invitation(
             membership.removed_by = None
             membership.characters.all().delete()
         membership.status = TribeGroupMembership.STATUS_ACTIVE
+        # An invite overrides an earlier decline's wait.
+        membership.reapply_after = None
         membership.requirement_snapshot = build_membership_snapshot(
             user, tribe_group, picked_ids
         )

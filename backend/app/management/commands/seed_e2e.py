@@ -12,6 +12,10 @@ signs in as:
 - outsider: signed in, with no character.
 - fc: an alliance pilot in Pulse / Fleet Commanders, no superuser.
 
+- applicant: Teo Harrowind, an invented pilot whose application to
+  Capitals / Dreads waits for the chief's membership review; the group's
+  other applicants, members and a former member are in _membership_review.py.
+
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
 """
@@ -54,6 +58,8 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncPilotFeatures,
 )
 from tech import testdata
+
+from ._membership_review import seed_membership_review
 from users.jwt_auth import encode_jwt
 
 MEMBER_ID = 2
@@ -248,6 +254,7 @@ class Command(BaseCommand):
         for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
         join_fleet_commanders(fc)
+        review_personas = seed_membership_review(admin)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -261,6 +268,7 @@ class Command(BaseCommand):
                 ("outsider", outsider),
                 ("coordinator", coordinator),
                 ("fc", fc),
+                ("applicant", review_personas["applicant"]),
             )
         }
 

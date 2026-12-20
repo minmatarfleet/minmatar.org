@@ -352,3 +352,129 @@ TRIBE_EXTERNAL_GUILD_CLEANUP = register(
         supports_topic_subscription=False,
     )
 )
+
+
+TRIBE_MEMBERSHIP_APPROVED_KEY = "tribes.membership_approved"
+TRIBE_MEMBERSHIP_DECLINED_KEY = "tribes.membership_declined"
+
+
+def _decision_embed(title: str, description: str, url: str) -> dict:
+    embed = {
+        "author": {"name": "Tribes"},
+        "color": feature_color("tribes"),
+        "title": title,
+        "description": description,
+    }
+    if url:
+        embed["url"] = url
+    return embed
+
+
+def _quote(text: str) -> str:
+    return "\n".join(f"> {line}" for line in text.splitlines() if line)
+
+
+def render_membership_approved(ctx: dict) -> dict:
+    """The pilot's DM when a chief approves them, with the welcome note."""
+    group_name = ctx["group_name"]
+    chief = ctx.get("chief") or "A chief"
+    note = (ctx.get("note") or "").strip()
+    url = ctx.get("url") or ""
+    title = f"Welcome to {group_name}"
+    body = f"{chief} approved your application to {group_name}."
+    description = f"{chief} approved your application to **{group_name}**."
+    if note:
+        description += f"\n{_quote(note)}"
+    payload = {
+        "title": title,
+        "body": f"{body} {note}".strip(),
+        "url": url,
+        "discord_message": f"**{title}**\n{description}",
+        "discord_embed": _decision_embed(title, description, url),
+    }
+    if url:
+        payload["discord_link"] = {"label": f"Open {group_name}", "url": url}
+    return payload
+
+
+def render_membership_declined(ctx: dict) -> dict:
+    """The pilot's DM when a chief declines them: the reason, the chief's
+    message and when they can apply again."""
+    group_name = ctx["group_name"]
+    chief = ctx.get("chief") or "A chief"
+    reason = ctx.get("reason") or ""
+    message = (ctx.get("message") or "").strip()
+    reapply = ctx.get("reapply_after") or ""
+    url = ctx.get("url") or ""
+    title = f"Your application to {group_name} was declined"
+    lines = [f"{chief} declined your application to **{group_name}**."]
+    if reason:
+        lines.append(f"**Reason:** {reason}")
+    if message:
+        lines.append(_quote(message))
+    lines.append(
+        f"You can apply again from {reapply}."
+        if reapply
+        else "You can apply again any time."
+    )
+    description = "\n".join(lines)
+    payload = {
+        "title": title,
+        "body": " ".join(
+            line.replace("**", "").replace("> ", "") for line in lines
+        ),
+        "url": url,
+        "discord_message": f"**{title}**\n{description}",
+        "discord_embed": _decision_embed(title, description, url),
+    }
+    if url:
+        payload["discord_link"] = {"label": f"Open {group_name}", "url": url}
+    return payload
+
+
+# On by default: a pilot who applied is waiting for the answer. Pilots can
+# turn either off in their notification settings.
+TRIBE_MEMBERSHIP_APPROVED = register(
+    NotificationType(
+        key=TRIBE_MEMBERSHIP_APPROVED_KEY,
+        feature="tribes",
+        label="My tribe applications approved",
+        description=(
+            "Ping me when a chief approves my application, with their "
+            "welcome note."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        defaults={
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.WEB: False,
+        },
+        render=render_membership_approved,
+        supports_topic_subscription=False,
+    )
+)
+
+
+TRIBE_MEMBERSHIP_DECLINED = register(
+    NotificationType(
+        key=TRIBE_MEMBERSHIP_DECLINED_KEY,
+        feature="tribes",
+        label="My tribe applications declined",
+        description=(
+            "Ping me when a chief declines my application, with the reason "
+            "and when I can apply again."
+        ),
+        channels=(
+            NotificationChannel.DISCORD,
+            NotificationChannel.WEB,
+        ),
+        defaults={
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.WEB: False,
+        },
+        render=render_membership_declined,
+        supports_topic_subscription=False,
+    )
+)

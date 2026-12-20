@@ -7,7 +7,10 @@ from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
 from tribes.endpoints.memberships.schemas import MembershipSchema
-from tribes.endpoints.memberships.serializers import serialize_membership
+from tribes.endpoints.memberships.serializers import (
+    latest_history_rows,
+    serialize_membership,
+)
 from tribes.helpers import user_can_manage_group
 from tribes.models import TribeGroup, TribeGroupMembership
 
@@ -66,12 +69,14 @@ def get_memberships(
 
     memberships = list(qs)
     mains = primary_characters_for_users(m.user_id for m in memberships)
+    latest = latest_history_rows(memberships)
     return 200, [
         serialize_membership(
             m,
             include_requirement_status=check_requirements,
             include_characters=include_characters,
             primary=mains.get(m.user_id),
+            latest=latest,
         )
         for m in memberships
     ]

@@ -56,6 +56,14 @@ class TribeGroupMembership(models.Model):
         blank=True,
         help_text="Set when status becomes inactive.",
     )
+    reapply_after = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Set when a chief declines with a wait: the pilot can't apply "
+            "again before this time."
+        ),
+    )
     removed_by = models.ForeignKey(
         "auth.User",
         null=True,
@@ -74,6 +82,10 @@ class TribeGroupMembership(models.Model):
     #: Machine-readable reason when transitioning to inactive
     #: (e.g. "denied", "left", "removed").
     history_inactive_reason = ""
+    #: Why a chief declined or removed (a DECISION_REASONS key).
+    history_decision_reason = ""
+    #: The chief's message to the pilot with the decision.
+    history_message = ""
     #: Snapshot of status before save, populated by the pre_save signal.
     history_pre_save_status = None
     #: Snapshot of rank_id before save, populated by the pre_save signal.

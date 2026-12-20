@@ -7,6 +7,8 @@ export type TribeGroupApplyUiState = {
     has_open_membership: boolean
     can_apply: boolean
     blocked_by_trial: boolean
+    /** When a declined pilot may apply again; null when they may now. */
+    reapply_after: string | null
     can_show_apply: boolean
     show_ineligible: boolean
     affiliation_names: string
@@ -34,6 +36,12 @@ export function tribe_group_apply_ui_state(args: {
         && !is_leader
         && !is_pending
         && !is_approved
+    // A chief declined the last application and set a wait: Apply shows,
+    // disabled, with the date (docs/tribes/membership-review.md).
+    const reapply_after = membership?.status === 'inactive' && membership.reapply_after
+        && new Date(membership.reapply_after).getTime() > Date.now()
+        ? membership.reapply_after
+        : null
     const show_ineligible =
         is_auth
         && !can_apply
@@ -48,6 +56,7 @@ export function tribe_group_apply_ui_state(args: {
         has_open_membership,
         can_apply,
         blocked_by_trial,
+        reapply_after,
         can_show_apply,
         show_ineligible,
         affiliation_names: tribe_group_affiliation_names(group),

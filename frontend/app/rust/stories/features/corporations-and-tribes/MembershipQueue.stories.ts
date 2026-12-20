@@ -1,0 +1,60 @@
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import MembershipQueue from '@components/blocks/MembershipQueue.astro'
+import {
+    membership_queue_members,
+    membership_queue_requests,
+} from '../../../fixtures/features/corporations-and-tribes'
+
+export default {
+    title: 'Features/Corporations and tribes/MembershipQueue',
+    component: MembershipQueue,
+    parameters: {
+        docs: {
+            description: {
+                component: [
+                    "The left column of a tribe group's membership page (chiefs only): filter chips over the pilots, one row each with a Qualified / Unqualified (requests) or Active / Inactive / Unqualified (members) chip. A row loads that pilot's review beside it; J and K move through the rows the filter shows.",
+                    'Scenarios show the request queue, oldest first, and the members queue with a former member under Inactive.',
+                ].join('\n\n'),
+            },
+        },
+    },
+    argTypes: {
+        view: { control: 'select', options: ['requests', 'members'] },
+        rows: { control: 'object', description: 'MembershipQueueRow[] from the queue API.' },
+        selected_id: { control: 'number' },
+    },
+    args: {
+        view: 'requests',
+        rows: membership_queue_requests,
+        selected_id: 9102,
+        tribe_id: 1,
+        group_id: 3,
+        page_url: '/alliance/tribes/1/3/members/',
+        review_url: '/partials/tribe_group_membership_review_component/',
+        target: 'membership-review-requests',
+    },
+}
+
+export const Requests = {
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Vaska Tennen')).toBeVisible()
+        await expect(canvasElement.querySelectorAll('[data-queue-row]').length).toBe(3)
+        await expect(canvasElement.querySelector('[aria-current="true"]')?.textContent).toContain('SLTAR · 19 days')
+        await userEvent.click(canvas.getByRole('radio', { name: /Unqualified/ }))
+        // The filter is Alpine: wait for it to hide the qualified rows.
+        await waitFor(() => expect(canvas.getByText('Ordan Sebiestor')).not.toBeVisible())
+    },
+}
+
+export const Members = {
+    args: { view: 'members', rows: membership_queue_members, selected_id: 9201, target: 'membership-review-members' },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Hela Brutori')).toBeVisible()
+        // Former members wait under Inactive.
+        await expect(canvas.getByText('Vaska Tennen')).not.toBeVisible()
+        await userEvent.click(canvas.getByRole('radio', { name: /Inactive/ }))
+        await waitFor(() => expect(canvas.getByText('Vaska Tennen')).toBeVisible())
+    },
+}
