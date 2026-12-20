@@ -12,6 +12,8 @@ from esi.models import CallbackRedirect, Token
 from app.errors import create_error_id
 from audit.models import AuditEntry
 from applications.models import EveCorporationApplication
+from eveonline import character_sync
+from eveonline.client import live_esi_allowed
 from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.endpoints.characters.schemas import UserCharacter
 from eveonline.helpers.characters import (
@@ -323,12 +325,18 @@ def apply_token_to_existing_character(
     character.esi_scope_groups = merged_groups
     character.esi_token_level = level
     character.esi_suspended = False
-    if old_token != token or moves_owner:
+    replaced = old_token != token or moves_owner
+    if replaced:
         logger.info("Replacing token for %s", token.character_id)
         character.token = token
         character.user = owner
     character.save()
     _delete_other_character_tokens(character.character_id, token)
+    if replaced and live_esi_allowed():
+        # Same first fetch as a new character: whatever the new token
+        # grants (wallet, orders, contracts) is read now, not on the next
+        # schedule. Recruiters see an applicant's data straight away.
+        character_sync.queue_full_sync(character)
 
 
 def maybe_populate_ceo_corporation(character, token_type):
