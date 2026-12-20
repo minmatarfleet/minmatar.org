@@ -147,3 +147,32 @@ test("without the SDE every line offers Fitting included", async () => {
 
   expect(html).toContain('"type_id":519,"name":"Gyrostabilizer II","is_ship":true');
 });
+
+test("a refused fit on a line that isn't a ship isn't kept as fitted, and only ship lines send a fit", async () => {
+  const needed_by = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const eft = "[Typhoon, Brawler]\nLarge Shield Extender II";
+  vi.mocked(create_order).mockRejectedValueOnce(new Error("The fit is for a Typhoon"));
+  const container = await AstroContainer.create();
+  const response = await container.renderToResponse(Page, {
+    request: new Request("http://localhost/industry/orders/create", {
+      method: "POST",
+      body: new URLSearchParams({
+        needed_by,
+        location_id: "1",
+        character_id: "9",
+        contract_to: "Builder",
+        items_json: JSON.stringify([
+          { eve_type_id: 644, quantity: 1 },
+          { eve_type_id: 519, quantity: 1 },
+        ]),
+        fits_json: JSON.stringify({ 644: eft, 519: eft }),
+      }),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    }),
+  });
+  const html = (await response.text()).replaceAll("&#34;", '"').replaceAll("&#38;", "&");
+
+  expect(html).toMatch(/"eve_type_id":644,[^}]*"is_ship":true,"fitting_included":true/);
+  expect(html).toMatch(/"eve_type_id":519,[^}]*"is_ship":false,"fitting_included":false/);
+  expect(html).toContain("if (line.is_ship && line.fitting_included && line.fit_eft.trim())");
+});
