@@ -49,6 +49,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import Button from '@components/blocks/Button.astro'
 import DiscordServerAccess from '@components/blocks/DiscordServerAccess.astro'
 import Input from '@components/blocks/Input.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 const ROOT_ID = 'corporation-discord'
 const URL_HELP_ID = 'corp-discord-url-help'
@@ -64,6 +65,10 @@ const partial_url = (extra: Record<string, string> = {}) => translatePath(`/part
     ...extra,
 })}`)
 const PARTIAL_URL = partial_url()
+// Invite missing members (#3639): its own partial, so the section's saves don't reset it.
+const INVITES_URL = translatePath(`/partials/corporation_discord_invites_component/?${query_string({
+    corporation_id: String(corporation_id),
+})}`)
 // A full page navigation: Discord's install page, then back to Settings.
 const BOT_CONNECT_URL = translatePath(`/redirects/discord_bot_connect_init?${query_string({
     corporation_id: String(corporation_id),
@@ -435,6 +440,9 @@ import { safe_href } from '@helpers/safe_html'
             }
         </Flexblock>
     </form>
+    <LazyPartial url={INVITES_URL}>
+        <p class="[ corp-discord__muted ]">{t('corporations.discord_invites.loading')}</p>
+    </LazyPartial>
 </div>
 
 <style lang="scss">

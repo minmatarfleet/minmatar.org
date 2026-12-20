@@ -41,7 +41,7 @@ Web push is off until `VAPID_PRIVATE_KEY` is set: the web channel is not enqueue
 
 Discord DMs are sent as **embeds** with an author line for the product area
 (e.g. `Industry`), so pilots can tell what kind of ping it is at a glance.
-Each DM also includes a **Mark as read** button (`custom_id`: `notif_ack:{delivery_id}`), unless the payload carries its own `discord_components` (tribe invites, the Review link on tribe applications). On click the bot:
+Each DM also includes a **Mark as read** button (`custom_id`: `notif_ack:{delivery_id}`), unless the payload carries its own `discord_components` (tribe invites, the Review link on tribe applications). A payload's `discord_link` (`{label, url}`) puts a link button before Mark as read, in the same row (a corporation's Discord invite: Join server). On click the bot:
 
 1. Calls `POST /api/notifications/deliveries/{id}/ack` with the clicker's Discord snowflake
 2. Deletes the DM if ack succeeds
@@ -85,6 +85,7 @@ isn't deleted unanswered (`yes_no_components` in `backend/notifications/discord_
 | `agent.sign_in` | The pilot, every time an AI assistant signs in as them ([agent-pilot-sign-in](../auth/agent-pilot-sign-in.md)) | Discord (on) |
 | `recruitment.lead` | A corporation's CEO, when the recruitment scout routes a pilot to them and the person running it says send (Was this helpful?) | Discord (on) |
 | `community.status_changed` | A pilot, when an officer on their corp's Members tab promotes them off trial, puts them on leave (names the CEO; says the trial is paused when it was one) or takes them off leave (`alliance/helpers/status_notice.py`). Every notice names the pilot's own alliance corp, even when another corp's tab made the change, and falls back to the tab's corp when their main isn't in one. Once per status history row. Alumni keep their own DM; the admin CSV upload and automatic affiliation changes send nothing | Discord (on) |
+| `corporations.discord_invite` | A corporation member who isn't on its Discord server, when the CEO, a director or a superuser invites them from Settings › Discord server (#3639, `eveonline/helpers/corporations/discord_member_invites.py`). At most once per pilot per corporation every 7 days. Join server links the corporation page, which holds the live invite; Mark as read sits beside it | Discord (on) |
 | `tribes.external_guild_cleanup_failed` | The group's chiefs, once, when the bot can't kick a pilot who left the group from its own Discord server (only when the binding has no alert channel, or posting there fails). The chiefs' `external_guild_cleanup` task stays open until the pilot is removed | Discord (on), Web (off) |
 
 ## Discord outside notifications

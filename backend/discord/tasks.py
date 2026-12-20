@@ -94,7 +94,7 @@ def snapshot_guild_roles_task(guild_pk: int):
 MEMBER_LIST_REFRESH_COOLDOWN = 5 * 60
 
 
-@app.task(expires=25 * 60, exclusive=True)
+@app.task(expires=25 * 60, exclusive=25 * 60)
 def snapshot_corporation_guild_members(guild_pk: int | None = None):
     """Store who is on each connected corporation server, for the Settings
     tab's "Invite missing members" (discord.guild_members)."""

@@ -12911,6 +12911,86 @@
         "title": "CorporationDiscordBot",
         "type": "object"
       },
+      "CorporationDiscordInvitePerson": {
+        "description": "One person with a character in the corporation (#3639).",
+        "properties": {
+          "can_resend_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Can Resend At"
+          },
+          "has_discord": {
+            "title": "Has Discord",
+            "type": "boolean"
+          },
+          "last_invited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Invited At"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on_server": {
+            "title": "On Server",
+            "type": "boolean"
+          },
+          "skip_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Reason"
+          },
+          "switched_off": {
+            "title": "Switched Off",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "has_discord",
+          "on_server",
+          "switched_off"
+        ],
+        "title": "CorporationDiscordInvitePerson",
+        "type": "object"
+      },
       "CorporationDiscordInvitePreview": {
         "properties": {
           "checked": {
@@ -12962,6 +13042,180 @@
           "invite_url"
         ],
         "title": "CorporationDiscordInviteRequest",
+        "type": "object"
+      },
+      "CorporationDiscordInviteSkip": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "reason"
+        ],
+        "title": "CorporationDiscordInviteSkip",
+        "type": "object"
+      },
+      "CorporationDiscordInvites": {
+        "description": "Settings › Discord server › Invite missing members.",
+        "properties": {
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "invite_every_days": {
+            "title": "Invite Every Days",
+            "type": "integer"
+          },
+          "list_read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Read At"
+          },
+          "max_per_send": {
+            "title": "Max Per Send",
+            "type": "integer"
+          },
+          "members": {
+            "default": 0,
+            "title": "Members",
+            "type": "integer"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CorporationDiscordInvitePerson"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "note_max_length": {
+            "title": "Note Max Length",
+            "type": "integer"
+          },
+          "on_server": {
+            "default": 0,
+            "title": "On Server",
+            "type": "integer"
+          },
+          "sender": {
+            "title": "Sender",
+            "type": "string"
+          },
+          "server_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Name"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "unregistered": {
+            "default": 0,
+            "title": "Unregistered",
+            "type": "integer"
+          },
+          "without_discord": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CorporationDiscordInvitePerson"
+            },
+            "title": "Without Discord",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state",
+          "corporation_name",
+          "sender",
+          "note_max_length",
+          "invite_every_days",
+          "max_per_send"
+        ],
+        "title": "CorporationDiscordInvites",
+        "type": "object"
+      },
+      "CorporationDiscordInvitesRefresh": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "CorporationDiscordInvitesRefresh",
+        "type": "object"
+      },
+      "CorporationDiscordInvitesRequest": {
+        "properties": {
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "user_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_ids"
+        ],
+        "title": "CorporationDiscordInvitesRequest",
+        "type": "object"
+      },
+      "CorporationDiscordInvitesSent": {
+        "properties": {
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "sent": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Sent",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationDiscordInviteSkip"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sent",
+          "skipped",
+          "minutes"
+        ],
+        "title": "CorporationDiscordInvitesSent",
         "type": "object"
       },
       "CorporationDiscordSettings": {
@@ -85554,6 +85808,208 @@
           }
         ],
         "summary": "Ask for a tribe group's fleet posts in a channel of this corporation's Discord (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/invites": {
+      "get": {
+        "operationId": "eveonline_endpoints_corporations_get_corporation_discord_invites_get_corporation_discord_invites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationDiscordInvites"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Members missing from the corporation's Discord (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      },
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_discord_invites_post_corporation_discord_invites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorporationDiscordInvitesRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationDiscordInvitesSent"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Invite members to the corporation's Discord by bot DM (CEO and directors)",
+        "tags": [
+          "Corporations",
+          "Corporations"
+        ]
+      }
+    },
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/invites/refresh": {
+      "post": {
+        "operationId": "eveonline_endpoints_corporations_post_corporation_discord_invites_refresh_post_corporation_discord_invites_refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorporationDiscordInvitesRefresh"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Read the corporation's Discord member list again (CEO and directors)",
         "tags": [
           "Corporations",
           "Corporations"

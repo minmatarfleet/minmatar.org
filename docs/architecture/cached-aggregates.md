@@ -46,6 +46,14 @@ Users today:
 - **Shared locks**: a pass that stores many values under one lock calls `store(..., release=False)` for each and `release()` once at the end.
 - **Celery tasks that must not overlap** (a slow run still going when the next is due) use `@app.task(exclusive=<seconds>)` (see [celery-queues.md](celery-queues.md)) or `app.locks.single_flight`, which hold an owner token so a late run never releases its successor's lock. If the cache is down they run unguarded rather than not at all.
 
+## Stored snapshot tables
+
+When an endpoint reads a whole per-entity list that Celery builds (LP store offer economics, the reactions tracker,
+who is on a corporation's Discord server), store it as rows instead of a cache value: rebuild one entity's rows with
+`replace_with_bulk_create` (`backend/eveonline/helpers/db_sync.py`) and serve them from the table. Say when a snapshot
+can't be trusted rather than serving it: `backend/discord/guild_members.py` marks a server's list unusable after a
+failed or empty read, or once it is older than two hours, so a cut-short list never reads as "everyone is missing".
+
 ## Adding a heavy aggregate
 
 1. Write `compute_...()` that builds the whole value from the database. Keep it out of the request path.

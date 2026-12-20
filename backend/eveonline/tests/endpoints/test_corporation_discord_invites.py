@@ -118,6 +118,11 @@ class MissingTest(InviteTestCase):
         self.assertEqual(["Alice"], self.names(body["missing"]))
         self.assertEqual(4, body["members"])
 
+    def test_names_the_sender_as_the_dm_will(self):
+        body = self.get().json()
+        self.assertEqual("Ceo Main, CEO", body["sender"])
+        self.assertEqual("Rattini Tribe", body["corporation_name"])
+
     def test_on_the_server_is_not_listed(self):
         body = self.get().json()
         self.assertNotIn("Bob", self.names(body["missing"]))

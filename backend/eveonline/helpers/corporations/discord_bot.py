@@ -20,6 +20,9 @@ dies the way a pasted one can.
   discord.guild_departures).
 - The pasted invite (``discord_invite``) stays as the fallback while the
   bot is setting up or can't make invites.
+- Who is on the server is read by Celery (discord.guild_members), so
+  Settings can list members who are missing and have the bot DM them a
+  link to the corporation page (discord_member_invites, #3639).
 """
 
 import logging

@@ -3717,6 +3717,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Members missing from the corporation's Discord (CEO and directors) */
+        get: operations["eveonline_endpoints_corporations_get_corporation_discord_invites_get_corporation_discord_invites"];
+        put?: never;
+        /** Invite members to the corporation's Discord by bot DM (CEO and directors) */
+        post: operations["eveonline_endpoints_corporations_post_corporation_discord_invites_post_corporation_discord_invites"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/eveonline/corporations/corporations/{corporation_id}/discord/invites/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the corporation's Discord member list again (CEO and directors) */
+        post: operations["eveonline_endpoints_corporations_post_corporation_discord_invites_refresh_post_corporation_discord_invites_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/corporations/corporations/{corporation_id}/discord/members": {
         parameters: {
             query?: never;
@@ -20523,6 +20558,30 @@ export interface components {
             /** Status */
             status?: string | null;
         };
+        /**
+         * CorporationDiscordInvitePerson
+         * @description One person with a character in the corporation (#3639).
+         */
+        CorporationDiscordInvitePerson: {
+            /** Can Resend At */
+            can_resend_at?: string | null;
+            /** Has Discord */
+            has_discord: boolean;
+            /** Last Invited At */
+            last_invited_at?: string | null;
+            /** Last Status */
+            last_status?: string | null;
+            /** Name */
+            name: string;
+            /** On Server */
+            on_server: boolean;
+            /** Skip Reason */
+            skip_reason?: string | null;
+            /** Switched Off */
+            switched_off: boolean;
+            /** User Id */
+            user_id: number;
+        };
         /** CorporationDiscordInvitePreview */
         CorporationDiscordInvitePreview: {
             /** Checked */
@@ -20538,6 +20597,84 @@ export interface components {
         CorporationDiscordInviteRequest: {
             /** Invite Url */
             invite_url: string;
+        };
+        /** CorporationDiscordInviteSkip */
+        CorporationDiscordInviteSkip: {
+            /** Reason */
+            reason: string;
+            /** User Id */
+            user_id: number;
+        };
+        /**
+         * CorporationDiscordInvites
+         * @description Settings › Discord server › Invite missing members.
+         */
+        CorporationDiscordInvites: {
+            /** Corporation Name */
+            corporation_name: string;
+            /** Invite Every Days */
+            invite_every_days: number;
+            /** List Read At */
+            list_read_at?: string | null;
+            /** Max Per Send */
+            max_per_send: number;
+            /**
+             * Members
+             * @default 0
+             */
+            members?: number;
+            /**
+             * Missing
+             * @default []
+             */
+            missing?: components["schemas"]["CorporationDiscordInvitePerson"][];
+            /** Note Max Length */
+            note_max_length: number;
+            /**
+             * On Server
+             * @default 0
+             */
+            on_server?: number;
+            /** Sender */
+            sender: string;
+            /** Server Name */
+            server_name?: string | null;
+            /** State */
+            state: string;
+            /**
+             * Unregistered
+             * @default 0
+             */
+            unregistered?: number;
+            /**
+             * Without Discord
+             * @default []
+             */
+            without_discord?: components["schemas"]["CorporationDiscordInvitePerson"][];
+        };
+        /** CorporationDiscordInvitesRefresh */
+        CorporationDiscordInvitesRefresh: {
+            /** Queued */
+            queued: boolean;
+        };
+        /** CorporationDiscordInvitesRequest */
+        CorporationDiscordInvitesRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** User Ids */
+            user_ids: number[];
+        };
+        /** CorporationDiscordInvitesSent */
+        CorporationDiscordInvitesSent: {
+            /** Minutes */
+            minutes: number;
+            /** Sent */
+            sent: number[];
+            /** Skipped */
+            skipped: components["schemas"]["CorporationDiscordInviteSkip"][];
         };
         /** CorporationDiscordSettings */
         CorporationDiscordSettings: {
@@ -52815,6 +52952,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporationFleetFollows"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_get_corporation_discord_invites_get_corporation_discord_invites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationDiscordInvites"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corporation_discord_invites_post_corporation_discord_invites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorporationDiscordInvitesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationDiscordInvitesSent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    eveonline_endpoints_corporations_post_corporation_discord_invites_refresh_post_corporation_discord_invites_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                corporation_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporationDiscordInvitesRefresh"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Forbidden */

@@ -15,6 +15,7 @@ from eveonline.helpers.corporations.discord_member_invites import (
     NOTE_MAX_LENGTH,
     Person,
     roster,
+    sender_label,
 )
 from eveonline.helpers.corporations.permissions import (
     can_edit_corporation_settings,
@@ -60,6 +61,8 @@ def get_corporation_discord_invites(request, corporation_id: int):
     return CorporationDiscordInvites(
         state=current.state,
         server_name=guild.name if guild else None,
+        corporation_name=corporation.name,
+        sender=sender_label(request.user, corporation),
         members=len(current.people),
         on_server=len(current.on_server),
         unregistered=current.unregistered,

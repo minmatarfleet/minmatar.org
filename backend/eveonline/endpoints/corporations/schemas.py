@@ -885,6 +885,10 @@ class CorporationDiscordInvites(Schema):
     # not_connected, unavailable or ready
     state: str
     server_name: Optional[str] = None
+    # The DM's title names the corporation; its text names the sender:
+    # "Name, CEO" or "Name, director", as the person viewing.
+    corporation_name: str
+    sender: str
     members: int = 0
     on_server: int = 0
     unregistered: int = 0
