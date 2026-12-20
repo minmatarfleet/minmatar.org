@@ -303,7 +303,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My connected AI apps and access keys */
+        /** My connected AI apps */
         get: operations["agent_access_router_get_assistants"];
         put?: never;
         post?: never;
@@ -342,40 +342,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistants/keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create a personal access key (shown once) */
-        post: operations["agent_access_router_post_key"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/assistants/keys/{key_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke one of my access keys */
-        delete: operations["agent_access_router_delete_key"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15914,12 +15880,6 @@ export interface components {
             can_use: boolean;
             /** Enabled */
             enabled: boolean;
-            /** Expiry Days */
-            expiry_days: number[];
-            /** Keys */
-            keys: components["schemas"]["MemberKeySchema"][];
-            /** Max Keys */
-            max_keys: number;
             /** Mcp Url */
             mcp_url: string;
         };
@@ -32423,24 +32383,6 @@ export interface components {
             status_actions?: string[];
             trial?: components["schemas"]["TrialProgressResponse"] | null;
         };
-        /** MemberKeySchema */
-        MemberKeySchema: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Expires At */
-            expires_at?: string | null;
-            /** Id */
-            id: number;
-            /** Key Prefix */
-            key_prefix: string;
-            /** Last Used At */
-            last_used_at?: string | null;
-            /** Name */
-            name: string;
-        };
         /** MembershipCharacterHistorySchema */
         MembershipCharacterHistorySchema: {
             /** Action */
@@ -33668,33 +33610,6 @@ export interface components {
             source: string;
             /** Type Id */
             type_id: number;
-        };
-        /** NewKeyRequest */
-        NewKeyRequest: {
-            /** Expires In Days */
-            expires_in_days?: number | null;
-            /** Name */
-            name: string;
-        };
-        /** NewKeySchema */
-        NewKeySchema: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Expires At */
-            expires_at?: string | null;
-            /** Id */
-            id: number;
-            /** Key */
-            key: string;
-            /** Key Prefix */
-            key_prefix: string;
-            /** Last Used At */
-            last_used_at?: string | null;
-            /** Name */
-            name: string;
         };
         /** NoteIn */
         NoteIn: {
@@ -44396,79 +44311,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecentCallSchema"][];
-                };
-            };
-        };
-    };
-    agent_access_router_post_key: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewKeyRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewKeySchema"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    agent_access_router_delete_key: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                key_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

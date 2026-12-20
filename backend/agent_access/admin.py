@@ -4,11 +4,10 @@ from django.contrib import admin, messages
 from django.utils import timezone
 
 
-from . import member_keys, oauth
+from . import oauth
 from .keys import assign_new_key
 from .models import (
     AgentGrant,
-    AgentMemberKey,
     AgentPilotCall,
     AgentPilotSettings,
     AgentDiscordCall,
@@ -364,42 +363,6 @@ class AgentGrantAdmin(admin.ModelAdmin):
                 user, f"revoked by {request.user.username}"
             )
         messages.success(request, f"Revoked {total} sign-ins.")
-
-
-@admin.register(AgentMemberKey)
-class AgentMemberKeyAdmin(admin.ModelAdmin):
-    """Members' personal access keys. Revoke here; the secret is never
-    stored, so nothing can be shown or edited."""
-
-    list_display = (
-        "created_at",
-        "user",
-        "name",
-        "key_prefix",
-        "expires_at",
-        "revoked_at",
-        "revoke_reason",
-        "last_used_at",
-    )
-    list_filter = (("revoked_at", admin.EmptyFieldListFilter),)
-    search_fields = ("user__username", "name", "key_prefix")
-    list_select_related = ("user",)
-    actions = ("revoke",)
-
-    def has_add_permission(self, request):
-        return False
-
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-    @admin.action(description="Revoke the selected keys")
-    def revoke(self, request, queryset):
-        for key in queryset:
-            member_keys.revoke_key(key, f"revoked by {request.user.username}")
-        messages.success(request, f"Revoked {queryset.count()} keys.")
 
 
 @admin.register(AgentPilotCall)

@@ -1,18 +1,15 @@
-"""Personal access keys, the member's own assistants API, the redirect
-allowlist and the industry tools of the pilot MCP."""
+"""The pilot MCP's member tools, the member's own assistants API, the
+redirect allowlist and the industry tools."""
 
 import inspect
 import json
-import logging
 from unittest import mock
 
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 
-from agent_access import industry_tools, member_keys, oauth, pilot
+from agent_access import industry_tools, oauth, pilot
 from agent_access.models import (
     AgentGrant,
-    AgentMemberKey,
     AgentPilotCall,
     AgentPilotSettings,
 )
@@ -30,12 +27,12 @@ from industry.endpoints.planner.schemas import (
 
 CHATGPT = "https://chatgpt.com/connector_platform_oauth_redirect"
 CHATGPT_PER_CONNECTOR = "https://chatgpt.com/connector/oauth/abc123"
+INDUSTRY_NAMES = set(INDUSTRY_TOOL_NAMES)
 
 
-class KeyCase(PilotTestCase):
-    def new_key(self, user, name="Gemini", **extra):
-        key, raw = member_keys.create_key(user, name, extra.get("days"))
-        return key, raw
+class AssistantsCase(PilotTestCase):
+    def token(self, user) -> str:
+        return self.sign_in(user)["access_token"]
 
     def api(self, user, method, path, body=None):
         self.client.logout()
@@ -46,239 +43,75 @@ class KeyCase(PilotTestCase):
         return getattr(self.client, method)(f"/api/assistants{path}", **kwargs)
 
 
-class MemberKeyMcpTest(KeyCase):
-    def test_key_signs_in_and_lists_member_tools_only(self):
-        user = self.member()
-        _, raw = self.new_key(user)
-        self.assertTrue(raw.startswith("mfk_"))
-        self.assertEqual(self.tool_names(raw), {"whoami", *INDUSTRY_NAMES})
-
-    def test_only_the_hash_is_stored(self):
-        key, raw = self.new_key(self.member())
-        self.assertNotIn(raw, (key.key_hash, key.key_prefix))
-        self.assertEqual(len(key.key_prefix), 8)
-        self.assertNotIn(
-            raw, json.dumps(list(AgentMemberKey.objects.values()), default=str)
-        )
+class PilotSignInTest(AssistantsCase):
+    def test_sign_in_lists_member_tools_only(self):
+        token = self.token(self.member())
+        self.assertEqual(self.tool_names(token), {"whoami", *INDUSTRY_NAMES})
 
     def test_whoami_shows_only_pilot_scope(self):
         user = self.member()
         self.character(user, 9001)
-        _, raw = self.new_key(user)
-        out = self.call_tool(raw, "whoami").json()["result"]
+        out = self.call_tool(self.token(user), "whoami").json()["result"]
         data = out["structuredContent"]
         self.assertEqual(data["scopes"], ["pilot"])
         self.assertEqual(
             [c["character_id"] for c in data["characters"]], [9001]
         )
 
-    def test_revoked_and_expired_keys_are_refused(self):
-        user = self.member()
-        key, raw = self.new_key(user)
-        member_keys.revoke_key(key, "test")
-        self.assertEqual(self.call(raw).status_code, 401)
-        key2, raw2 = self.new_key(user, "two")
-        AgentMemberKey.objects.filter(pk=key2.pk).update(
-            expires_at=timezone.now() - timezone.timedelta(seconds=1)
-        )
-        self.assertEqual(self.call(raw2).status_code, 401)
-
-    def test_unknown_key_is_refused(self):
-        self.assertEqual(self.call("mfk_" + "x" * 43).status_code, 401)
-        self.assertEqual(self.call("mfk_").status_code, 401)
-
-    def test_account_without_the_feature_or_inactive_is_refused(self):
-        user = self.member()
-        _, raw = self.new_key(user)
-        self.set_status(user, "on_leave")
-        self.assertEqual(self.call(raw).status_code, 401)
-
-        other = self.member("other")
-        _, raw2 = self.new_key(other)
-        other.is_active = False
-        other.save()
-        self.assertEqual(self.call(raw2).status_code, 401)
-
-    def test_switched_off_refuses_keys(self):
-        _, raw = self.new_key(self.member())
-        AgentPilotSettings.objects.filter(pk=1).update(enabled=False)
-        self.assertEqual(self.call(raw).status_code, 503)
-
-    def test_admin_tools_are_unreachable_from_a_key(self):
-        """Even a superuser's key is a pilot principal."""
+    def test_admin_tools_are_unreachable_without_the_admin_scope(self):
+        """Even a superuser who signs in for pilot tools only."""
         admin = self.superuser()
-        _, raw = self.new_key(admin)
-        names = self.tool_names(raw)
-        self.assertEqual(names & pilot.ADMIN_TOOLS_NAMES, set())
+        token = self.token(admin)
+        self.assertEqual(
+            self.tool_names(token) & pilot.ADMIN_TOOLS_NAMES, set()
+        )
         for name in sorted(pilot.ADMIN_TOOLS_NAMES)[:3]:
-            reply = self.call_tool(raw, name).json()
-            self.assertIn("error", reply)
+            reply = self.call_tool(token, name).json()
             self.assertEqual(reply["error"]["message"], f"Unknown tool {name}")
         self.assertTrue(
-            AgentPilotCall.objects.filter(
-                member_key__user=admin, refused=True
-            ).exists()
+            AgentPilotCall.objects.filter(user=admin, refused=True).exists()
         )
 
-    def test_a_key_is_not_an_admin_key_on_the_service_endpoints(self):
-        _, raw = self.new_key(self.member())
-        for path in ("discord", "esi", "reddit", "media"):
-            response = self.client.post(
-                f"/api/agent/{path}/mcp",
-                data="{}",
-                content_type="application/json",
-                HTTP_AUTHORIZATION=f"Bearer {raw}",
-            )
-            self.assertEqual(response.status_code, 404)
-
-    def test_key_never_appears_in_logs(self):
-        with self.assertLogs(level=logging.DEBUG) as logs:
-            logging.getLogger("agent_access").info("start")
-            user = self.member()
-            _, raw = self.new_key(user)
-            self.call_tool(raw, "whoami")
-            self.call("mfk_" + "z" * 43)
-            self.call_tool(raw, "nothing_here")
-            member_keys.revoke_all_for_user(user, "test")
-        text = "\n".join(logs.output)
-        self.assertNotIn(raw, text)
-        self.assertNotIn(raw[4:], text)
-        self.assertNotIn("z" * 43, text)
-
-    def test_key_is_never_in_the_audit_rows(self):
-        user = self.member()
-        _, raw = self.new_key(user)
-        self.call_tool(raw, "whoami")
-        rows = json.dumps(list(AgentPilotCall.objects.values()), default=str)
-        self.assertNotIn(raw, rows)
-        call = AgentPilotCall.objects.get()
-        self.assertIsNone(call.grant)
-        self.assertEqual(call.user, user)
-
-    def test_refusals_revoke_the_key(self):
-        user = self.member()
-        key, raw = self.new_key(user)
-        for _ in range(5):
-            self.call_tool(raw, "send_message")
-        key.refresh_from_db()
-        self.assertIsNotNone(key.revoked_at)
-        self.assertEqual(self.call(raw).status_code, 401)
-
-    def test_limits_are_per_pilot_and_per_key(self):
+    def test_limits_are_per_pilot_across_sign_ins(self):
         AgentPilotSettings.objects.filter(pk=1).update(calls_per_minute=2)
         user = self.member()
-        _, raw1 = self.new_key(user, "one")
-        _, raw2 = self.new_key(user, "two")
-        self.call_tool(raw1, "whoami")
-        self.call_tool(raw2, "whoami")
-        reply = self.call_tool(raw1, "whoami").json()["result"]
+        first, second = self.token(user), self.token(user)
+        self.call_tool(first, "whoami")
+        self.call_tool(second, "whoami")
+        reply = self.call_tool(first, "whoami").json()["result"]
         self.assertTrue(reply["isError"])
         self.assertIn("Rate limit", reply["content"][0]["text"])
         # another member is unaffected
-        _, raw3 = self.new_key(self.member("other"))
-        reply = self.call_tool(raw3, "whoami").json()["result"]
+        reply = self.call_tool(
+            self.token(self.member("other")), "whoami"
+        ).json()["result"]
         self.assertFalse(reply["isError"])
 
-    def test_browser_requests_are_refused(self):
-        _, raw = self.new_key(self.member())
-        response = self.call(raw, HTTP_ORIGIN="https://evil.example")
-        self.assertEqual(response.status_code, 403)
 
-
-INDUSTRY_NAMES = set(INDUSTRY_TOOL_NAMES)
-
-
-class MemberKeyModelTest(KeyCase):
-    def test_at_most_five_active_keys(self):
-        user = self.member()
-        for i in range(5):
-            self.new_key(user, f"k{i}")
-        with self.assertRaises(member_keys.MemberKeyError):
-            self.new_key(user, "sixth")
-        # revoking frees a slot; another member has their own five
-        member_keys.revoke_key(AgentMemberKey.objects.first(), "x")
-        self.new_key(user, "sixth")
-        self.new_key(self.member("other"), "k")
-
-    def test_name_and_expiry_are_validated(self):
-        user = self.member()
-        for name in ("", "   ", "x" * 61):
-            with self.assertRaises(member_keys.MemberKeyError):
-                member_keys.create_key(user, name, None)
-        with self.assertRaises(member_keys.MemberKeyError):
-            member_keys.create_key(user, "ok", 7)
-        key, _ = member_keys.create_key(user, "ok", 90)
-        self.assertIsNotNone(key.expires_at)
-
-    def test_a_guest_cannot_create_a_key(self):
-        with self.assertRaises(member_keys.MemberKeyError):
-            member_keys.create_key(self.guest(), "ok", None)
-
-
-class AssistantsApiTest(KeyCase):
+class AssistantsApiTest(AssistantsCase):
     def test_anonymous_is_refused(self):
         self.client.logout()
         for method, path in (
             ("get", ""),
-            ("post", "/keys"),
-            ("delete", "/keys/1"),
             ("delete", "/apps/1"),
             ("get", "/calls"),
         ):
             response = getattr(self.client, method)(f"/api/assistants{path}")
             self.assertEqual(response.status_code, 401, path)
 
-    def test_create_shows_the_key_once_then_lists_it_without(self):
+    def test_the_key_endpoints_are_gone(self):
         user = self.member()
-        response = self.api(user, "post", "/keys", {"name": "Gem"})
-        self.assertEqual(response.status_code, 201, response.content)
-        raw = response.json()["key"]
-        self.assertTrue(raw.startswith("mfk_"))
-        listing = self.api(user, "get", "")
-        self.assertNotIn(raw, listing.content.decode())
-        self.assertEqual(len(listing.json()["keys"]), 1)
-        self.assertEqual(self.tool_names(raw), {"whoami", *INDUSTRY_NAMES})
-
-    def test_create_validates_input(self):
-        user = self.member()
-        for body in (
-            {"name": ""},
-            {"name": "x" * 61},
-            {"name": "ok", "expires_in_days": 7},
-            {},
-        ):
-            response = self.api(user, "post", "/keys", body)
-            self.assertIn(response.status_code, (400, 422), body)
-        for i in range(5):
-            self.assertEqual(
-                self.api(user, "post", "/keys", {"name": f"k{i}"}).status_code,
-                201,
-            )
         self.assertEqual(
-            self.api(user, "post", "/keys", {"name": "six"}).status_code, 400
+            self.api(user, "post", "/keys", {"name": "x"}).status_code, 404
+        )
+        self.assertEqual(self.api(user, "delete", "/keys/1").status_code, 404)
+        self.assertEqual(
+            set(self.api(user, "get", "").json()),
+            {"mcp_url", "enabled", "can_use", "apps"},
         )
 
-    def test_guest_cannot_create_but_can_list(self):
-        guest = self.guest()
-        self.assertEqual(
-            self.api(guest, "post", "/keys", {"name": "x"}).status_code, 403
-        )
-        self.assertEqual(self.api(guest, "get", "").status_code, 200)
-
-    def test_member_revokes_own_key_and_not_anothers(self):
-        mine, other = self.member(), self.member("other")
-        key, raw = self.new_key(mine)
-        theirs, their_raw = self.new_key(other, "theirs")
-        denied = self.api(other, "delete", f"/keys/{key.pk}")
-        self.assertEqual(denied.status_code, 404)
-        self.assertEqual(self.call(raw).status_code, 200)
-        self.assertEqual(
-            self.api(mine, "delete", f"/keys/{key.pk}").status_code, 200
-        )
-        self.assertEqual(self.call(raw).status_code, 401)
-        self.assertEqual(self.call(their_raw).status_code, 200)
-        theirs.refresh_from_db()
-        self.assertIsNone(theirs.revoked_at)
+    def test_a_guest_can_list(self):
+        self.assertEqual(self.api(self.guest(), "get", "").status_code, 200)
 
     def test_disconnect_own_app_and_not_anothers(self):
         mine, other = self.member(), self.member("other")
@@ -299,23 +132,20 @@ class AssistantsApiTest(KeyCase):
         self.assertIsNotNone(grant.revoked_at)
         self.assertEqual(self.api(mine, "get", "").json()["apps"], [])
 
-    def test_others_apps_and_keys_are_not_listed(self):
+    def test_others_apps_are_not_listed(self):
         mine, other = self.member(), self.member("other")
         self.sign_in(other)
-        self.new_key(other)
-        data = self.api(mine, "get", "").json()
-        self.assertEqual((data["apps"], data["keys"]), ([], []))
+        self.assertEqual(self.api(mine, "get", "").json()["apps"], [])
 
     def test_recent_calls_are_only_my_own_and_hide_arguments(self):
         mine, other = self.member(), self.member("other")
-        _, raw = self.new_key(mine, "Laptop")
-        _, raw_other = self.new_key(other, "Theirs")
-        self.call_tool(raw, "whoami")
-        self.call_tool(raw_other, "whoami")
+        token, other_token = self.token(mine), self.token(other)
+        self.call_tool(token, "whoami")
+        self.call_tool(other_token, "whoami")
         rows = self.api(mine, "get", "/calls").json()
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["tool"], "whoami")
-        self.assertEqual(rows[0]["via"], "Key: Laptop")
+        self.assertEqual(rows[0]["via"], "Claude")
         self.assertNotIn("arguments", rows[0])
         self.assertNotIn("ip", rows[0])
         self.assertEqual(
@@ -437,13 +267,13 @@ class RedirectAllowlistTest(PilotTestCase):
         self.assertNotContains(page, "Let an AI assistant")
 
 
-class IndustryToolsTest(KeyCase):
+class IndustryToolsTest(AssistantsCase):
     def setUp(self):
         super().setUp()
         self.user = self.member()
         self.character(self.user, 7001)
         self.other_character = self.character(self.member("other"), 7002)
-        _, self.raw = self.new_key(self.user)
+        self.raw = self.token(self.user)
 
     def result(self, name, args):
         reply = self.call_tool(self.raw, name, args).json()

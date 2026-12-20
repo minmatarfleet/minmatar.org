@@ -16,7 +16,7 @@ import json
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
-from . import keys, mcp, member_keys, oauth, pilot
+from . import keys, mcp, oauth, pilot
 from .esi_tools import ESI
 from .media_tools import MEDIA
 from .models import (
@@ -145,17 +145,11 @@ def pilot_mcp_endpoint(request):
         return JsonResponse(
             {"detail": "Pilot sign-in is switched off"}, status=503
         )
-    if keys.bearer_token(request).startswith(member_keys.PREFIX):
-        member_key, reason = member_keys.authenticate(request)
-        if member_key is None:
-            return _unauthorized(reason)
-        principal = pilot.Principal(member_key=member_key)
-    else:
-        grant, reason = oauth.authenticate(request)
-        if grant is None:
-            # Before the Origin check: the 401 is how a client finds sign-in.
-            return _unauthorized(reason)
-        principal = pilot.Principal(grant)
+    grant, reason = oauth.authenticate(request)
+    if grant is None:
+        # Before the Origin check: the 401 is how a client finds sign-in.
+        return _unauthorized(reason)
+    principal = pilot.Principal(grant)
     if request.headers.get("Origin"):
         return HttpResponse(status=403)
     payload, refused = _read_body(request)

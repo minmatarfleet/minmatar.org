@@ -1,10 +1,9 @@
 ---
 // The Account tab's "AI assistants" section: how to connect Claude, ChatGPT or Gemini
-// (the MCP URL), the member's own connected apps (OAuth sign-ins) and personal access
-// keys, each with Disconnect/Revoke, and the recent calls their assistants made.
+// (the MCP URL), the member's own connected apps (OAuth sign-ins) with Disconnect, and the
+// recent calls their assistants made.
 // GET renders it all. POST acts on the member's own rows only (the backend answers 404
-// for anyone else's): ?action=create_key (form: name, expires_in_days), revoke_key&id=,
-// disconnect_app&id=. A new key is shown once, right after it is made.
+// for anyone else's): ?action=disconnect_app&id=.
 // no-error-refetch: a failed read says so in place; every action re-renders this partial.
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -12,11 +11,9 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_request_user } from '@helpers/request_user'
 import { HTTP_403_Forbidden, is_htmx_request } from '@helpers/http_responses'
 import {
-    create_assistant_key,
     disconnect_assistant_app,
     get_assistant_calls,
     get_assistants,
-    revoke_assistant_key,
 } from '@helpers/api.minmatar.org/assistants'
 import { get_gates, can } from '@helpers/gates'
 import type { Assistants, AssistantCall } from '@dtypes/api.minmatar.org'
@@ -30,31 +27,13 @@ if (Astro.request.method === 'POST' && !is_htmx_request(Astro.request)) return H
 const PARTIAL_URL = translatePath('/partials/assistants_component/')
 const ROOT_ID = 'assistants'
 
-let new_key: string | null = null
-let new_key_name = ''
 let action_error: string | null = null
 
 if (Astro.request.method === 'POST') {
     const action = Astro.url.searchParams.get('action')
     const id = parseInt(Astro.url.searchParams.get('id') ?? '')
     try {
-        if (action === 'create_key') {
-            const form = await Astro.request.formData()
-            const days = String(form.get('expires_in_days') ?? '')
-            const result = await create_assistant_key(
-                auth_token,
-                String(form.get('name') ?? '').trim(),
-                days === '' ? null : parseInt(days),
-            )
-            if (result.created) {
-                new_key = result.created.key
-                new_key_name = result.created.name
-            } else {
-                action_error = result.error
-            }
-        } else if (action === 'revoke_key' && Number.isInteger(id)) {
-            if (!await revoke_assistant_key(auth_token, id)) action_error = t('assistants.action_failed')
-        } else if (action === 'disconnect_app' && Number.isInteger(id)) {
+        if (action === 'disconnect_app' && Number.isInteger(id)) {
             if (!await disconnect_assistant_app(auth_token, id)) action_error = t('assistants.action_failed')
         }
     } catch (error) {
@@ -80,8 +59,6 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
-import Input from '@components/blocks/Input.astro'
-import Select from '@components/blocks/Select.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 ---
 
@@ -102,7 +79,6 @@ import SettingRow from '@components/blocks/SettingRow.astro'
                         <li><strong>ChatGPT</strong>: {t('assistants.step_chatgpt')}</li>
                         <li><strong>Gemini</strong>: {t('assistants.step_gemini')}</li>
                     </ol>
-                    <small>{t('assistants.step_key')}</small>
                     {!assistants.enabled && <small role="status">{t('assistants.switched_off')}</small>}
                 </Flexblock>
             </ComponentBlock>
@@ -110,6 +86,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
             <ComponentBlock>
                 <Flexblock gap="var(--space-s)">
                     <h3>{t('assistants.apps_title')}</h3>
+                    {action_error && <p role="alert">{action_error}</p>}
                     {assistants.apps.length === 0 ?
                         <EmptyState title={t('assistants.apps_empty')} />
                         :
@@ -131,64 +108,6 @@ import SettingRow from '@components/blocks/SettingRow.astro'
                                 </ButtonConfirm>
                             </SettingRow>
                         )
-                    }
-                </Flexblock>
-            </ComponentBlock>
-
-            <ComponentBlock>
-                <Flexblock gap="var(--space-s)">
-                    <h3>{t('assistants.keys_title')}</h3>
-                    <p>{t('assistants.keys_intro').replace('~MAX', String(assistants.max_keys))}</p>
-                    {new_key !== null &&
-                        <div role="status">
-                            <strong>{t('assistants.key_once').replace('~NAME', new_key_name)}</strong>
-                            <ClipboardButton id="copy-new-key">{new_key}</ClipboardButton>
-                            <code>{new_key}</code>
-                        </div>
-                    }
-                    {action_error && <p role="alert">{action_error}</p>}
-                    {assistants.keys.length === 0 ?
-                        <EmptyState title={t('assistants.keys_empty')} />
-                        :
-                        assistants.keys.map(key =>
-                            <SettingRow
-                                title={`${key.name} (${key.key_prefix}…)`}
-                                description={`${t('assistants.created')} ${when(key.created_at)} · ${key.expires_at ? `${t('assistants.expires')} ${when(key.expires_at)}` : t('assistants.no_expiry')} · ${t('assistants.last_used')} ${when(key.last_used_at)}`}
-                            >
-                                <ButtonConfirm label={t('assistants.revoke')} size="sm">
-                                    <Button
-                                        size="sm"
-                                        color="fleet-red"
-                                        hx-post={`${PARTIAL_URL}?action=revoke_key&id=${key.id}`}
-                                        hx-target={`#${ROOT_ID}`}
-                                        hx-swap="outerHTML"
-                                    >
-                                        {t('assistants.revoke_confirm')}
-                                    </Button>
-                                </ButtonConfirm>
-                            </SettingRow>
-                        )
-                    }
-                    {assistants.can_use && assistants.keys.length < assistants.max_keys &&
-                        <form
-                            hx-post={`${PARTIAL_URL}?action=create_key`}
-                            hx-target={`#${ROOT_ID}`}
-                            hx-swap="outerHTML"
-                            hx-disabled-elt="find button"
-                        >
-                            <SettingRow title={t('assistants.key_name')} for="assistant-key-name" wide>
-                                <Input id="assistant-key-name" name="name" required maxlength="60" size="sm" />
-                            </SettingRow>
-                            <SettingRow title={t('assistants.key_expiry')} for="assistant-key-expiry">
-                                <Select id="assistant-key-expiry" name="expires_in_days" size="sm">
-                                    <option value="">{t('assistants.no_expiry')}</option>
-                                    {assistants.expiry_days.map(days =>
-                                        <option value={days}>{t('assistants.expiry_days').replace('~DAYS', String(days))}</option>
-                                    )}
-                                </Select>
-                            </SettingRow>
-                            <Button type="submit" size="sm" variant="primary">{t('assistants.create_key')}</Button>
-                        </form>
                     }
                 </Flexblock>
             </ComponentBlock>

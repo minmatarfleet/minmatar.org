@@ -8,7 +8,7 @@ Issue: #3591. Plan and security review: the "Pilot sign-in for the Minmatar Flee
 
 Code: `backend/agent_access/oauth.py` (the authorization server), `oauth_views.py` (its endpoints and the consent
 page), `pilot.py` (the MCP server and its one permission check), `industry_tools.py` (the industry planning tools),
-`member_keys.py` and `router.py` (personal access keys and the member's own "AI assistants" API).
+`router.py` (the member's own "AI assistants" API).
 Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON replies, no sessions).
 
 ## Connecting
@@ -20,8 +20,6 @@ Members see these steps, with the address to copy, in **Account › AI assistant
 2. The app opens a browser window. Sign in with Discord (the backend login the admin uses), then press **Allow** on the
    consent page. The page names the app from its registration and the host it will return to.
 3. The app's tools are now the ones your roles allow. `whoami` says who it is acting as.
-
-An app that can't sign in but can send a header uses a **personal access key** instead (below).
 
 Superusers get admin tools from claude.ai (cloud sessions included) or Claude Code (`claude mcp add --transport http
 minmatar https://api.minmatar.org/api/agent/mcp`, then `/mcp`): tick **Also give it admin tools** on the consent page.
@@ -139,31 +137,13 @@ fails the build.
   has a "not you? sign out" link.
 - **Rate limits**: registration per address; the token endpoint per address and per client.
 
-## Personal access keys
-
-For clients that send a header instead of signing in with OAuth. A member makes, names and revokes their own keys in
-**Account › AI assistants** (`/api/assistants/keys`, max 5 active, optional expiry of 30, 90, 180 or 365 days).
-
-- `mfk_…`, 32 random bytes, stored only as a SHA-256 hash, shown once at creation, never logged or audited (the audit
-  rows hold the tool and its arguments, not the header).
-- Sent as `Authorization: Bearer mfk_…` to `/api/agent/mcp`. It is a pilot principal (`pilot.Principal(member_key=…)`):
-  the same pilot tools and gates as the member's OAuth sign-in, limited to that member's characters, never an
-  admin `AgentKey`, never an admin tool (`admin_only` needs a grant with the admin scope), and refused on the Discord,
-  ESI, Reddit and media endpoints (their `mfa_` keys are a different table and prefix).
-- Rights come from the account as it is now: an inactive account, or one without `agent.mcp.use`, gets a 401 (the key
-  is kept). The kill switch refuses keys too. Wrong, revoked or expired keys are rate-limited per address.
-- The per-pilot limits (`calls_per_minute`, `calls_per_day`) count all of a member's sign-ins and keys together, and
-  each key against the same limits on its own. Five refused calls in 10 minutes revoke the key, as for a sign-in.
-- **Agent member keys** in the admin lists them (revoke only).
-
 ## The member's own view
 
 **Account › AI assistants** (gate `agent.mcp.use`; htmx partial `assistants_component`) shows the MCP address with setup
-steps for Claude, ChatGPT and Gemini, the member's connected apps (Disconnect revokes the sign-in), their keys
-(Revoke) and their recent calls (tool, result, which app or key; no arguments or addresses).
-`GET /api/assistants`, `POST /api/assistants/keys`, `DELETE /api/assistants/keys/{id}`,
-`DELETE /api/assistants/apps/{id}` and `GET /api/assistants/calls` touch only the signed-in member's rows: another
-member's id is a 404. Creating a key needs `agent.mcp.use`; listing and revoking never do.
+steps for Claude, ChatGPT and Gemini, the member's connected apps (Disconnect revokes the sign-in) and their recent calls (tool, result, which app; no
+arguments or addresses).
+`GET /api/assistants`, `DELETE /api/assistants/apps/{id}` and `GET /api/assistants/calls` touch only the signed-in
+member's rows: another member's id is a 404. Listing and disconnecting never need `agent.mcp.use`.
 
 ## Kill switches and revoking
 

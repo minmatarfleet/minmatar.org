@@ -704,43 +704,6 @@ class AgentToken(models.Model):
     )
 
 
-class AgentMemberKey(models.Model):
-    """A member's personal access key for MCP clients that send a header
-    instead of signing in with OAuth. Only the hash is stored; the raw key
-    is shown once. It acts as that member with the pilot tools only, never
-    as an admin `AgentKey`."""
-
-    user = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="agent_member_keys"
-    )
-    name = models.CharField(max_length=60)
-    key_prefix = models.CharField(max_length=8, editable=False)
-    key_hash = models.CharField(max_length=64, unique=True, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    expires_at = models.DateTimeField(null=True, blank=True)
-    revoked_at = models.DateTimeField(null=True, blank=True)
-    revoke_reason = models.CharField(max_length=200, blank=True)
-    last_used_at = models.DateTimeField(null=True, blank=True)
-    last_used_ip = models.GenericIPAddressField(null=True, blank=True)
-
-    class Meta:
-        verbose_name = "Agent member key"
-        indexes = [
-            models.Index(
-                fields=["user", "revoked_at"], name="agent_member_key_user"
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.name} ({self.key_prefix}…) of {self.user_id}"
-
-    @property
-    def is_active(self) -> bool:
-        if self.revoked_at is not None:
-            return False
-        return self.expires_at is None or self.expires_at > timezone.now()
-
-
 class AgentPilotCall(models.Model):
     """One call on the pilot endpoint, allowed or refused."""
 
@@ -749,14 +712,6 @@ class AgentPilotCall(models.Model):
     )
     grant = models.ForeignKey(
         AgentGrant, null=True, on_delete=models.SET_NULL, related_name="calls"
-    )
-    member_key = models.ForeignKey(
-        "AgentMemberKey",
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="calls",
-        help_text="Set when the call used a member's personal access key.",
     )
     tool = models.CharField(max_length=64)
     arguments = models.JSONField(default=dict)

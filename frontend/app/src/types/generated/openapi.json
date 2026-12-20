@@ -2679,24 +2679,6 @@
             "title": "Enabled",
             "type": "boolean"
           },
-          "expiry_days": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Expiry Days",
-            "type": "array"
-          },
-          "keys": {
-            "items": {
-              "$ref": "#/components/schemas/MemberKeySchema"
-            },
-            "title": "Keys",
-            "type": "array"
-          },
-          "max_keys": {
-            "title": "Max Keys",
-            "type": "integer"
-          },
           "mcp_url": {
             "title": "Mcp Url",
             "type": "string"
@@ -2706,10 +2688,7 @@
           "mcp_url",
           "enabled",
           "can_use",
-          "max_keys",
-          "expiry_days",
-          "apps",
-          "keys"
+          "apps"
         ],
         "title": "AssistantsSchema",
         "type": "object"
@@ -43335,59 +43314,6 @@
         "title": "MemberInsightsResponse",
         "type": "object"
       },
-      "MemberKeySchema": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "key_prefix": {
-            "title": "Key Prefix",
-            "type": "string"
-          },
-          "last_used_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Used At"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "key_prefix",
-          "created_at"
-        ],
-        "title": "MemberKeySchema",
-        "type": "object"
-      },
       "MembershipCharacterHistorySchema": {
         "properties": {
           "action": {
@@ -46720,90 +46646,6 @@
           "depth"
         ],
         "title": "NestedBreakdownNode",
-        "type": "object"
-      },
-      "NewKeyRequest": {
-        "properties": {
-          "expires_in_days": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires In Days"
-          },
-          "name": {
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "NewKeyRequest",
-        "type": "object"
-      },
-      "NewKeySchema": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "key_prefix": {
-            "title": "Key Prefix",
-            "type": "string"
-          },
-          "last_used_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Used At"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "key_prefix",
-          "created_at",
-          "key"
-        ],
-        "title": "NewKeySchema",
         "type": "object"
       },
       "NoteIn": {
@@ -72361,7 +72203,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "My connected AI apps and access keys",
+        "summary": "My connected AI apps",
         "tags": [
           "AI assistants"
         ]
@@ -72451,110 +72293,6 @@
           }
         ],
         "summary": "My assistants' recent calls",
-        "tags": [
-          "AI assistants"
-        ]
-      }
-    },
-    "/api/assistants/keys": {
-      "post": {
-        "operationId": "agent_access_router_post_key",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewKeyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NewKeySchema"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Create a personal access key (shown once)",
-        "tags": [
-          "AI assistants"
-        ]
-      }
-    },
-    "/api/assistants/keys/{key_id}": {
-      "delete": {
-        "operationId": "agent_access_router_delete_key",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "key_id",
-            "required": true,
-            "schema": {
-              "title": "Key Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Revoke one of my access keys",
         "tags": [
           "AI assistants"
         ]

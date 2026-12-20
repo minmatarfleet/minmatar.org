@@ -35,7 +35,7 @@ from eveonline.models import EveCharacter
 
 from groups.helpers.feature_access import can_use_feature
 
-from . import corp_tools, industry_tools, member_keys, mcp, media_tools, oauth
+from . import corp_tools, industry_tools, mcp, media_tools, oauth
 from .esi_tools import ESI
 from .mcp import Server
 from .models import (
@@ -44,7 +44,6 @@ from .models import (
     AgentGrant,
     AgentKey,
     AgentMediaSettings,
-    AgentMemberKey,
     AgentPilotCall,
     AgentPilotSettings,
     AgentRedditSettings,
@@ -70,27 +69,21 @@ class Refused(Exception):
 
 @dataclass(frozen=True)
 class Principal:
-    """Who is calling: an OAuth sign-in (`grant`) or a member's personal
-    access key (`member_key`), never both. A key is never an admin."""
+    """Who is calling: an OAuth sign-in (`grant`)."""
 
-    grant: AgentGrant | None = None
-    member_key: AgentMemberKey | None = None
-
-    def __post_init__(self):
-        if (self.grant is None) == (self.member_key is None):
-            raise ValueError("A principal is a grant or a member key")
+    grant: AgentGrant
 
     @property
     def user(self):
-        return (self.grant or self.member_key).user
+        return self.grant.user
 
     @property
     def is_admin(self) -> bool:
-        return self.grant is not None and self.grant.is_admin
+        return self.grant.is_admin
 
     @property
     def expires_at(self):
-        return (self.grant or self.member_key).expires_at
+        return self.grant.expires_at
 
 
 Gate = Callable[[Principal], bool]
@@ -156,9 +149,7 @@ def _whoami(principal: Principal, args: dict, meta: dict):
     return {
         "username": user.username,
         "characters": characters,
-        "scopes": sorted(
-            principal.grant.scopes if principal.grant else {"pilot"}
-        ),
+        "scopes": sorted(principal.grant.scopes),
         "signed_in_until": (
             principal.expires_at.isoformat() if principal.expires_at else None
         ),
@@ -310,9 +301,8 @@ PILOT_TOOLS = [
 
 
 def _admin_key(principal: Principal) -> AgentKey:
-    """The key an admin sign-in's tools run under. A member key has no
-    grant and so never gets one (and never matches a key without a grant)."""
-    if principal.grant is None or not principal.is_admin:
+    """The key an admin sign-in's tools run under."""
+    if not principal.is_admin:
         raise Refused("No admin key for this sign-in")
     key = AgentKey.objects.filter(
         grant=principal.grant, revoked_at=None
@@ -488,7 +478,6 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
         AgentPilotCall.objects.create(
             user=principal.user,
             grant=principal.grant,
-            member_key=principal.member_key,
             tool=name[:64],
             arguments=args if isinstance(args, dict) else {"_": str(args)},
             ok=ok,
@@ -529,43 +518,29 @@ def _call(request_id, params: dict, principal: Principal, meta: dict):
 def _rate_limited(principal: Principal) -> str:
     settings = AgentPilotSettings.get()
     now = timezone.now()
-    # Per pilot (all their sign-ins and keys together), and for a key also
-    # per key: a runaway client can't use the pilot's whole allowance.
-    scopes = [AgentPilotCall.objects.filter(user=principal.user)]
-    if principal.member_key is not None:
-        scopes.append(
-            AgentPilotCall.objects.filter(member_key=principal.member_key)
-        )
-    for calls in scopes:
-        calls = calls.filter(refused=False)
-        if (
-            calls.filter(created_at__gte=now - timedelta(minutes=1)).count()
-            >= settings.calls_per_minute
-        ):
-            return "Rate limit: too many calls this minute"
-        if (
-            calls.filter(created_at__gte=now - timedelta(days=1)).count()
-            >= settings.calls_per_day
-        ):
-            return "Rate limit: too many calls today"
+    # Per pilot (all their sign-ins together): a runaway client can't use
+    # the pilot's whole allowance.
+    calls = AgentPilotCall.objects.filter(user=principal.user, refused=False)
+    if (
+        calls.filter(created_at__gte=now - timedelta(minutes=1)).count()
+        >= settings.calls_per_minute
+    ):
+        return "Rate limit: too many calls this minute"
+    if (
+        calls.filter(created_at__gte=now - timedelta(days=1)).count()
+        >= settings.calls_per_day
+    ):
+        return "Rate limit: too many calls today"
     return ""
 
 
 def _revoke_if_probing(principal: Principal) -> None:
     settings = AgentPilotSettings.get()
-    source = (
-        {"grant": principal.grant}
-        if principal.grant is not None
-        else {"member_key": principal.member_key}
-    )
     refusals = AgentPilotCall.objects.filter(
         refused=True,
         created_at__gte=timezone.now() - REFUSAL_WINDOW,
-        **source,
+        grant=principal.grant,
     ).count()
     if refusals >= settings.refusals_to_revoke:
         reason = f"{refusals} refused calls in {REFUSAL_WINDOW}"
-        if principal.grant is not None:
-            oauth.revoke_grant(principal.grant, reason)
-        else:
-            member_keys.revoke_key(principal.member_key, reason)
+        oauth.revoke_grant(principal.grant, reason)

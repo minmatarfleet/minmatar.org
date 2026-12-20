@@ -119,7 +119,7 @@ In Freight Routes, managers can enable **Shadow contracts** for one direction. T
 | `fittings.doctrine.propose` | `tribe_membership` | — | Readiness tribe group (`pulse.readiness`); the tier change permissions still grant it in the API |
 | `fittings.admin` | `staff` | `fittings.change_evefitting` | staff permission (superusers too): create, edit, retire and restore fittings and doctrines on the site without review |
 | `tech.ops` | `auth_group` | — | Technology Team auth group (no `on_leave` deny) |
-| `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP from Claude, ChatGPT or Gemini, make personal access keys, plan industry jobs; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
+| `agent.mcp.use` | `affiliation` | — | Alliance, Associate (sign in to the agent MCP from Claude, ChatGPT or Gemini, plan industry jobs; [agent-pilot-sign-in.md](agent-pilot-sign-in.md)) |
 | `agent.mcp.admin` | `auth_group` | — | none: superusers only, and `is_superuser` is also checked in code, so wiring never widens it; superusers pass every feature, so the admin kill switch is the real off switch (no `on_leave` deny) |
 | `publishing.submit` | `auth_group` | — | group `Media Submitters`: wire the Thinkspeak Media submitter rank's group (`docs/media/README.md`) |
 | `publishing.approve` | `staff` | `publishing.approve_submission` | staff permission; superusers and the `Media Editors` group, which a migration gives the permission (approve, schedule, send back, publish; no `on_leave` deny) |
