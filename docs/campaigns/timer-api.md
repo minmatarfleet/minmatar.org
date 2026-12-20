@@ -1,6 +1,6 @@
 # Campaign timer API
 
-A party outside the alliance (an ally or a third party listed under a campaign's **Sides**) can send structure timers straight into that campaign's Timers tab from its own tools, and read every timer on it. A campaign manager gives them a token; every timer they send says who sent it.
+A party outside the alliance (an ally or a third party listed under a campaign's **Sides**) can send structure timers straight into that campaign's Timers tab from its own tools, and read every timer on it. The token uses the campaign's slug (`/api/campaigns/<slug>/...`), not its public key. A campaign manager gives them a token; every timer they send says who sent it.
 
 Code: `backend/campaigns/services/timer_tokens.py` (tokens, rate limits), `backend/campaigns/endpoints/post_timer.py` (sending a timer), `get_timers.py` (reading the board), `backend/campaigns/endpoints/get_timer_tokens.py`, `post_timer_token.py` and `delete_timer_token.py` (Settings). Issue #3573.
 
@@ -9,7 +9,8 @@ Code: `backend/campaigns/services/timer_tokens.py` (tokens, rate limits), `backe
 Settings → Connections → **Timer API** (shown while the campaign's Timers feature is on).
 
 - **Create token**: pick an ally or third party (never an enemy) and an optional label such as "Their timer bot". The token is shown **once**, with the address to send timers to. Copy it and send it to them privately. Only its SHA-256 is stored, so a lost token can't be shown again: revoke it and create another.
-- **Revoke** stops the token at once. Timers it already sent stay on the board, still marked as theirs.
+- A token also **reads** the campaign's whole Timers board (every timer, the alliance's own included). On an undisclosed campaign it reads only while the managers share **Timers** with coordinators (Settings → Coordinators).
+- **Revoke** stops the token at once, for sending and reading. Timers it already sent stay on the board, still marked as theirs.
 - Removing the party from **Sides**, or adding it again as an enemy, also stops its tokens.
 - Each row shows the token's first characters (`mtt_ab12cd34…`), how many timers it sent and when it was last used, so a leaked token can be found and revoked.
 - Only campaign managers (`_can_manage`) list, create and revoke tokens.
@@ -65,7 +66,7 @@ Each row has `id`, `name`, `structure_type`, `system`, `state`, `at` (EVE time),
 |---|---|
 | `200` | The board. |
 | `401` | A wrong or revoked token, or the party was removed from the campaign or made an enemy. |
-| `403` | The token is for another campaign, or the campaign isn't taking timers. |
+| `403` | The token is for another campaign, the campaign isn't taking timers, or it is undisclosed and its managers don't share timers with other parties. |
 | `429` | Over 120 reads an hour per token. Reads have their own allowance: polling the board never uses up the 30 an hour for sending timers. |
 
 Both endpoints are in the API's OpenAPI document (`post_campaign_timer`, `get_campaign_timers`).

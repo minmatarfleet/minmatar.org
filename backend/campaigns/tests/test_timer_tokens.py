@@ -420,15 +420,27 @@ class ReadTimersTestCase(TimerTokenTestCase):
         # Polling the board leaves the allowance for sending timers alone.
         self.assertEqual(self.submit(self.token).status_code, 200)
 
+    def test_undisclosed_campaign_follows_what_managers_share(self):
+        self.campaign.undisclosed = True
+        self.campaign.coordinator_scopes = ["sides", "timers"]
+        self.campaign.save(update_fields=["undisclosed", "coordinator_scopes"])
+        self.assertEqual(self.read(self.token).status_code, 200)
+
+        self.campaign.coordinator_scopes = ["sides"]
+        self.campaign.save(update_fields=["coordinator_scopes"])
+        self.assertEqual(self.read(self.token).status_code, 403)
+
     def test_pilots_and_visitors_read_as_before(self):
-        self.assertEqual(
-            Client()
-            .get(f"{self.url}/timers", **auth_headers(self.manager))
-            .status_code,
-            200,
+        self.submit(self.token)
+        board = Client().get(
+            f"{self.url}/timers", **auth_headers(self.manager)
         )
-        response = Client().get(f"{self.url}/timers")
-        self.assertNotEqual(response.status_code, 401)
+        self.assertEqual(board.status_code, 200)
+        self.assertEqual(board.json(), self.read(self.token).json())
+        # make_campaign is not public: a visitor needs the campaigns feature.
+        self.assertEqual(Client().get(f"{self.url}/timers").status_code, 403)
+        # A malformed bearer is neither a token nor a login.
+        self.assertEqual(self.read("not-a-jwt").status_code, 401)
 
 
 class QueryCountTestCase(TimerTokenTestCase):

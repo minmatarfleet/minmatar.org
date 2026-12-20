@@ -10,7 +10,7 @@ from campaigns.endpoints.base import router
 from campaigns.endpoints.post_timer import TimerTokenAuth
 from campaigns.endpoints.public import _get, _may_read
 from campaigns.models import CampaignTimerToken
-from campaigns.services import timer_tokens, timers
+from campaigns.services import disclosure, timer_tokens, timers
 from campaigns.services.discord_reports import REPORTING_STATUSES
 
 
@@ -45,7 +45,9 @@ def get_campaign_timers(request, slug: str):
 
 def _token_timers(token: CampaignTimerToken, slug: str):
     """Every timer on the token's own campaign, under the same rules as
-    sending one: its campaign only, while it takes timers."""
+    sending one: its campaign only, while it takes timers. On an undisclosed
+    campaign the party reads the board only when the managers share timers
+    with coordinators, as its coordinators do."""
     campaign = token.campaign
     if campaign.slug != slug:
         return 403, ErrorResponse(
@@ -62,5 +64,11 @@ def _token_timers(token: CampaignTimerToken, slug: str):
     ):
         return 403, ErrorResponse(
             detail="This campaign isn't taking timers right now."
+        )
+    if campaign.undisclosed and not disclosure.coordinator_may(
+        campaign, "timers"
+    ):
+        return 403, ErrorResponse(
+            detail="This campaign's timers aren't shared with other parties."
         )
     return timers.campaign_timers(campaign)
