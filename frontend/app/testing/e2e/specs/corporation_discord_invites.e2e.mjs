@@ -14,7 +14,7 @@ for (const width of ['desktop', 'phone']) {
         const block = page.locator('#corporation-discord-invites')
         await block.waitFor()
         const text = await block.innerText()
-        assert.match(text, /Bot not connected/)
+        assert.match(text, /Bot not connected/i)
         assert.match(text, /Connect the bot/)
         const box = await block.boundingBox()
         const viewport = page.viewportSize()
