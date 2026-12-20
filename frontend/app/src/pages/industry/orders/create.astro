@@ -21,6 +21,7 @@ import {
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
 import { order_idempotency_key } from '@helpers/order_idempotency'
+import { ship_type_ids } from '@helpers/sde/ships'
 import {
     MAX_ORDER_LINE_QUANTITY,
     clamp_order_quantity,
@@ -213,10 +214,20 @@ if (Astro.request.method === 'POST') {
     }
 }
 
+// "Fitting included" is for ships. Without the SDE the box is offered on
+// every line, and the API refuses a fit that isn't for the line's hull.
+let ship_ids: Set<number> | null = null
+try {
+    ship_ids = await ship_type_ids(products.map((product) => product.type_id))
+} catch (error) {
+    console.log(`Ship lookup failed: ${(error as Error).message}`)
+}
+const is_ship = (type_id: number) => ship_ids === null || ship_ids.has(type_id)
 const products_json = JSON.stringify(
     products.map((product) => ({
         type_id: product.type_id,
         name: product.name,
+        is_ship: is_ship(product.type_id),
     }))
 )
 const product_by_type_id = Object.fromEntries(
@@ -228,6 +239,7 @@ const items_seed = submitted_items
         eve_type_id: row.eve_type_id,
         name: product_by_type_id[row.eve_type_id] || String(row.eve_type_id),
         quantity: row.quantity,
+        is_ship: is_ship(row.eve_type_id),
         fitting_included: Boolean(row.fit_eft),
         fit_eft: row.fit_eft ?? '',
     }))
@@ -364,6 +376,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         eve_type_id: product.type_id,
                                         name: product.name,
                                         quantity: 1,
+                                        is_ship: product.is_ship,
                                         fitting_included: false,
                                         fit_eft: '',
                                     })
@@ -634,7 +647,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 ></StylessButton>
                                             </div>
                                             <!-- The fit doesn't change the hull's price: keep its changes from re-pricing the line. -->
-                                            <Flexblock gap="var(--space-2xs)" class="[ create-order-form__fitting ]" x-on:change.stop>
+                                            <Flexblock gap="var(--space-2xs)" class="[ create-order-form__fitting ]" x-show="line.is_ship" x-on:change.stop>
                                                 <RadioCheckInput
                                                     type="checkbox"
                                                     x-model="line.fitting_included"

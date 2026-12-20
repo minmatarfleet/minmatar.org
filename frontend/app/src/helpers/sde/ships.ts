@@ -226,3 +226,21 @@ export async function get_ship_hull_group_ids():Promise<Map<number, number>> {
 
     return new Map(q.map(row => [row.typeId, row.groupId as number]))
 }
+
+/** The type ids among `type_ids` that are ships (SDE category 6). */
+export async function ship_type_ids(type_ids:number[]): Promise<Set<number>> {
+    if (type_ids.length === 0) return new Set()
+    const q = await sde_db.select({ typeId: schema.invTypes.typeId })
+    .from(schema.invTypes)
+    .innerJoin(
+        schema.invGroups,
+        eq(schema.invGroups.groupId, schema.invTypes.groupId),
+    )
+    .where(
+        and(
+            inArray(schema.invTypes.typeId, type_ids),
+            eq(schema.invGroups.categoryId, SHIP_CATEGORY_ID),
+        )
+    )
+    return new Set(q.map(row => row.typeId))
+}
