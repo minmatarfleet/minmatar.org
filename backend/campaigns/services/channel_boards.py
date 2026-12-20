@@ -12,7 +12,7 @@ from app.links import site_url
 from campaigns.services import disclosure, discord_posts
 from campaigns.services.discord_link_access import link_is_active
 from discord.forwarding import registry
-from discord.forwarding.matching import Owner, RUNNING
+from discord.forwarding.matching import CAMPAIGN_OWNERS, Owner, RUNNING
 
 # Discord allows five buttons in a row.
 MAX_BUTTONS = 5
@@ -80,6 +80,9 @@ def timerboard_standing(row) -> str:
         return registry.REVOKED
     if campaign.status not in discord_posts.POSTING_STATUSES:
         return registry.FROZEN
+    if campaign.undisclosed and row.owner not in CAMPAIGN_OWNERS:
+        # Only its managers and coordinators may know of it.
+        return registry.REVOKED
     # A draft campaign posts to its coordination server only.
     if (
         row.owner != Owner.CAMPAIGN_COORDINATION

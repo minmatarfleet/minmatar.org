@@ -187,3 +187,12 @@ class ScheduleBoardTest(TestCase):
         ally.campaign_link.refresh_from_db()
         ally.campaign_link.campaign.refresh_from_db()
         self.assertEqual(schedule_standing(ally), registry.REVOKED)
+
+    def test_an_undisclosed_campaign_stays_off_alliance_channels(self):
+        war = self._register(Owner.ALLIANCE, campaign=self.campaign)
+        # update(): a save would mirror the campaign's (empty) columns.
+        Campaign.objects.filter(pk=self.campaign.pk).update(undisclosed=True)
+        for row in (war, self.coordination):
+            row.refresh_from_db()
+        self.assertEqual(schedule_standing(war), registry.REVOKED)
+        self.assertEqual(schedule_standing(self.coordination), registry.LIVE)

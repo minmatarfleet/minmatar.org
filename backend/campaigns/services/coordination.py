@@ -194,5 +194,10 @@ def coordination_out(campaign: Campaign, server_id: int | None = None) -> dict:
         "channels_unavailable": channels is None,
         "invite_url": connect_path(campaign, "ours"),
         "link_url": connect_path(campaign, "link"),
-        "links": [link_out(link) for link in campaign.discord_links.all()],
+        "links": [
+            link_out(link)
+            for link in campaign.discord_links.select_related(
+                "linked_by"
+            ).prefetch_related("discord_forwarding_rules")
+        ],
     }

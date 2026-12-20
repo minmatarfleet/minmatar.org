@@ -10,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
+from campaigns.services.discord_posts import queue_board_refresh
 from campaigns.services.forwarding_rules import sync_all
 from campaigns.models import Campaign, CampaignDiscordLink
 from campaigns.tasks import (
@@ -23,8 +24,10 @@ from discord.forwarding.matching import Event
 from discord.models import (
     DiscordBoard,
     DiscordChannelForwardingRule,
+    DiscordGuild,
 )
 from fleets.tasks import update_fleet_schedule
+from tribes.models import Tribe, TribeExternalGuild, TribeGroup
 
 
 class ForwardingRuleSyncTest(TestCase):
@@ -183,3 +186,36 @@ class ForwardingRuleSyncTest(TestCase):
                 {call.kwargs["args"][0] for call in queued.call_args_list},
                 {31, 32},
             )
+
+    def test_a_tribe_server_with_a_campaign_channel_stays_in_the_pickers(self):
+        guild = DiscordGuild.objects.create(guild_id=900_355_653, name="F")
+        tribe = Tribe.objects.create(name="Fish", slug="fish")
+        group = TribeGroup.objects.create(tribe=tribe, name="Fishermen")
+        TribeExternalGuild.objects.create(
+            tribe_group=group, guild=guild, member_role_id=1
+        )
+        self.campaign.coordination_guild_id = guild.guild_id
+        self.campaign.coordination_schedule_channel_id = 23
+        self.campaign.save()
+        self.assertTrue(admin_picker_guilds().filter(pk=guild.pk).exists())
+
+    def test_the_catch_up_skips_finished_campaigns(self):
+        self.campaign.coordination_schedule_channel_id = 44
+        self.campaign.save()
+        Campaign.objects.filter(pk=self.campaign.pk).update(
+            status="completed", coordination_schedule_channel_id=45
+        )
+        sync_all()
+        self.assertEqual(
+            self._channels("campaign_coordination"), {("fleet_schedule", 44)}
+        )
+
+    def test_a_board_refresh_queues_the_channel_boards_directly(self):
+        self.campaign.coordination_schedule_channel_id = 46
+        self.campaign.save()
+        with patch("discord.tasks.refresh_board.apply_async") as queued:
+            with self.captureOnCommitCallbacks(execute=True):
+                queue_board_refresh(self.campaign.pk, "schedule")
+        self.assertEqual(
+            queued.call_args.kwargs["args"], (46, "fleet_schedule")
+        )

@@ -16,6 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 from requests import HTTPError
 
+from discord.delivery import delivery_error
 from discord.forwarding import registry
 from discord.forwarding.matching import Event
 from discord.models import DiscordBoard, DiscordChannelForwardingRule
@@ -71,12 +72,15 @@ def refresh_board(channel_id: int, event: str, client):
     builder = registry.BUILDERS.get(event)
     if not rows or builder is None:
         return None
+    # Built before the claim, and outside the try: a bug here is ours, not
+    # the channel's, and must reach Sentry.
+    payload = builder(rows)
     board = _claim(channel_id, event)
     if board is None:
         return BUSY
     ids = [row.pk for row in rows]
     try:
-        if _send(board, builder(rows), client):
+        if _send(board, payload, client):
             DiscordChannelForwardingRule.objects.filter(pk__in=ids).update(
                 last_posted_at=timezone.now(), last_error=""
             )
@@ -88,7 +92,7 @@ def refresh_board(channel_id: int, event: str, client):
             exc_info=True,
         )
         DiscordChannelForwardingRule.objects.filter(pk__in=ids).update(
-            last_error=str(error)[:255]
+            last_error=delivery_error(error)
         )
     finally:
         DiscordBoard.objects.filter(pk=board.pk).update(sending_at=None)

@@ -380,7 +380,8 @@ class StartPingRouterTest(TestCase):
         with patch("discord.tasks.discord") as client:
             self.assertTrue(post_channel_ping(row.id, {"content": "x"}, ""))
             row.refresh_from_db()
-            self.assertIsNotNone(row.last_posted_at)
+            posted = row.last_posted_at
+            self.assertIsNotNone(posted)
             self.assertEqual(row.last_error, "")
 
             client.create_message.side_effect = RuntimeError("Missing Access")
@@ -388,6 +389,8 @@ class StartPingRouterTest(TestCase):
 
         row.refresh_from_db()
         self.assertEqual(row.last_error, "error")
+        # A failed ping is not a post.
+        self.assertEqual(row.last_posted_at, posted)
 
     def test_the_preview_names_who_else_gets_the_ping(self):
         self._register(OTHER_CHANNEL, Owner.ALLIANCE, campaign=self.campaign)
