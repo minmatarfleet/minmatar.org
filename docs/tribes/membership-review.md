@@ -21,7 +21,7 @@ The review pane has three tabs for a request:
 | Background | The pilot's characters (applied or not, skill points), an activity summary (fleets, kills, voice over the last 90 days against full members of the same corporation, as tiers from well below to well above), and the trial summary (fleets per week from start to promotion, who promoted them, and the corporation's average trial length). |
 | History | This group's earlier decisions about the pilot: applications, approvals, declines with their reason and message, removals. Hidden when there is none. |
 
-For a member the tabs are **Capabilities** (the same requirement check, so a chief sees a member who no longer qualifies), **Activity** (group fleets and kills in the group's hulls over 90 days, against the alliance) and **History**.
+For a member the tabs are **Capabilities** (the same requirement check, so a chief sees a member who no longer qualifies), **Activity** (group fleets and kills in the group's hulls over 90 days, against the group's other members, and alliance activity against their corp) and **History**.
 
 The **Audit log** tab lists every membership change in the group, newest first: who decided, what, the reason and the message.
 
@@ -52,7 +52,7 @@ Chiefs only (403 otherwise). Paths are under `/api/tribes/{tribe_id}/groups/{gro
 
 | Method | Path | Does |
 | --- | --- | --- |
-| GET | `/membership-queue?view=requests\|members\|inactive` | the queue rows and the tab and chip counts |
+| GET | `/membership-queue?view=requests\|members\|inactive` | the queue rows; with `with_counts=true`, the counts of every view |
 | GET | `/memberships/{id}/review` | everything in the review pane |
 | GET | `/membership-audit` | the audit log |
 | POST | `/memberships/{id}/approve` | approve; optional body `{note}` (the group default when left out) |
@@ -64,7 +64,7 @@ The approve and deny bodies are optional so older callers keep working. `TribeGr
 ## Data and code
 
 - Models: `TribeGroup.welcome_note`, `TribeGroupMembership.reapply_after`, and the decision fields on `TribeGroupMembershipHistory` (migration `tribes/0065_membership_decisions`).
-- Review data: `tribes/helpers/membership_review.py`. Activity and trial comparisons reuse the alliance health snapshot (`alliance/helpers/trial_peers.py`, the `corp_90d` peers and `trial_lengths`), so the page does no heavy queries per pilot.
+- Review data: `tribes/helpers/membership_review.py`. Activity and trial comparisons reuse the alliance health snapshot (`alliance/helpers/trial_peers.py`, the `corp_90d` peers and `trial_lengths`), so the page builds no rollup per request. The trial section's fleet and kill queries are bounded to the trial window; the queue's counts are only built when asked (`?with_counts=true`).
 - Decisions and DMs: `tribes/helpers/membership_decisions.py`.
 - Website: `pages/alliance/tribes/[tribe_id]/[group_id]/members.astro`, `pages/partials/tribe_group_membership_review_component.astro`, `components/blocks/Membership*.astro`, `TribeGroupDeclined.astro`. Stories: `Features/Corporations and tribes/Membership review`, `Membership queue`, `Tribe group declined`.
 - Tests: `tribes/tests/test_membership_review.py`, and the e2e spec `testing/e2e/specs/tribe_group_membership_review.e2e.mjs` on the seeded Capitals / Dreads group (`app/management/commands/_membership_review.py`, invented pilots only).

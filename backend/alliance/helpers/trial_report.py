@@ -71,16 +71,26 @@ def helpful_role(role: Optional[str], academy: bool) -> bool:
     return role == ACADEMY_ROLE and academy
 
 
-def fleet_ships(character_ids: list[int], days: int = WINDOW_DAYS) -> list:
+def fleet_ships(
+    character_ids: list[int],
+    days: int = WINDOW_DAYS,
+    *,
+    since: Optional[datetime] = None,
+    until: Optional[datetime] = None,
+) -> list:
     """One row per fleet the person was in: the hull and its doctrine role.
 
-    Role is None when the fleet had no doctrine.
+    Role is None when the fleet had no doctrine. ``since``/``until`` bound
+    the join time instead of the last ``days``.
     """
-    cutoff = timezone.now() - timedelta(days=days)
+    cutoff = since or timezone.now() - timedelta(days=days)
+    members = EveFleetInstanceMember.objects.filter(
+        character_id__in=character_ids, join_time__gte=cutoff
+    )
+    if until is not None:
+        members = members.filter(join_time__lte=until)
     rows = list(
-        EveFleetInstanceMember.objects.filter(
-            character_id__in=character_ids, join_time__gte=cutoff
-        ).values(
+        members.values(
             "eve_fleet_instance_id",
             "join_time",
             "ship_type_id",

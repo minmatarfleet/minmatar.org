@@ -31,8 +31,12 @@ class TribeGroupMembershipHistory(models.Model):
 
     # A chief's decision: why, what they told the pilot, and until when the
     # pilot has to wait before applying again.
-    decision_reason = models.CharField(max_length=32, blank=True, default="")
-    message = models.TextField(blank=True, default="", max_length=1000)
+    decision_reason = models.CharField(
+        max_length=32, blank=True, default="", db_default=""
+    )
+    message = models.TextField(
+        blank=True, default="", db_default="", max_length=1000
+    )
     reapply_after = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):

@@ -64,6 +64,7 @@ class TribeGroup(models.Model):
     welcome_note = models.TextField(
         blank=True,
         default="",
+        db_default="",
         max_length=1000,
         help_text=(
             "The note a chief's approval starts from. Sent to the pilot in "

@@ -33,7 +33,6 @@ from eveonline.models import (
     EveCharacter,
     EveCharacterAsset,
     EveCharacterCorporationHistory,
-    EveCharacterKillmail,
     EveCharacterKillmailAttacker,
     EveCorporation,
 )
@@ -137,7 +136,13 @@ def _memberships(tribe_group: TribeGroup, view: str):
         qs = qs.filter(
             status=TribeGroupMembership.STATUS_INACTIVE, pk__in=former
         )
-    return list(qs.prefetch_related("characters__character"))
+    # The user and their community status ride along: the trial check and
+    # the name fallback read them for every row.
+    return list(
+        qs.select_related("user", "user__community_status").prefetch_related(
+            "characters__character"
+        )
+    )
 
 
 def queue(tribe_group: TribeGroup, view: str) -> dict[str, Any]:
@@ -196,11 +201,21 @@ def queue(tribe_group: TribeGroup, view: str) -> dict[str, Any]:
     return {"view": view, "rows": rows}
 
 
-def counts(tribe_group: TribeGroup) -> dict[str, int]:
-    """Tab and filter counts for the page header and chips."""
-    requests = queue(tribe_group, VIEW_REQUESTS)["rows"]
-    members = queue(tribe_group, VIEW_MEMBERS)["rows"]
-    inactive = _memberships(tribe_group, VIEW_INACTIVE)
+def counts(
+    tribe_group: TribeGroup, known: Optional[dict[str, list]] = None
+) -> dict[str, int]:
+    """Tab and filter counts for the page header and chips. ``known`` holds
+    rows a caller already built ({view: rows}), so no view is built twice."""
+    known = known or {}
+
+    def rows(view: str) -> list:
+        if view not in known:
+            known[view] = queue(tribe_group, view)["rows"]
+        return known[view]
+
+    requests = rows(VIEW_REQUESTS)
+    members = rows(VIEW_MEMBERS)
+    inactive = rows(VIEW_INACTIVE)
     return {
         "requests": len(requests),
         "requests_qualified": sum(r["state"] == QUALIFIED for r in requests),
@@ -421,26 +436,23 @@ def _trial_window(user) -> Optional[tuple]:
 def _kill_count(
     character_ids: list[int], start: datetime, end: datetime
 ) -> int:
-    killmail_ids = set(
-        EveCharacterKillmailAttacker.objects.filter(
-            character_id__in=character_ids
-        ).values_list("killmail_id", flat=True)
-    )
-    if not killmail_ids:
-        return 0
+    """Killmails in [start, end) the characters attacked on, not their own
+    losses. One query bounded by the window, however long their history."""
     return (
-        EveCharacterKillmail.objects.filter(
-            id__in=killmail_ids,
-            killmail_time__gte=start,
-            killmail_time__lt=end,
+        EveCharacterKillmailAttacker.objects.filter(
+            character_id__in=character_ids,
+            killmail__killmail_time__gte=start,
+            killmail__killmail_time__lt=end,
         )
-        .exclude(victim_character_id__in=character_ids)
+        .exclude(killmail__victim_character_id__in=character_ids)
+        .values("killmail_id")
+        .distinct()
         .count()
     )
 
 
 def _trial(
-    user, character_ids: list[int], corporation_id, now
+    user, character_ids: list[int], corporation_id, now, payload
 ) -> Optional[dict]:
     window = _trial_window(user)
     if window is None:
@@ -450,7 +462,7 @@ def _trial(
     days = max(1, (stop - start).days)
     fleets = [
         f
-        for f in fleet_ships(character_ids, days=(now - start).days + 1)
+        for f in fleet_ships(character_ids, since=start, until=stop)
         if start <= f["start_time"] <= stop
     ]
     weeks = max(1, -(-days // 7))
@@ -460,7 +472,7 @@ def _trial(
         weekly[index] += 1
     academy = is_academy(user)
     doctrine = [f for f in fleets if f["role"] is not None]
-    average = corp_trial_length(latest_payload(), corporation_id)
+    average = corp_trial_length(payload, corporation_id)
     return {
         "started_at": start.isoformat(),
         "ended_at": end.isoformat() if end else None,
@@ -477,8 +489,8 @@ def _trial(
     }
 
 
-def _compare(user_id: int) -> Optional[dict]:
-    compare = compare_in_corp(latest_payload(), user_id)
+def _compare(user_id: int, payload) -> Optional[dict]:
+    compare = compare_in_corp(payload, user_id)
     if compare is None:
         return None
     corp = EveCorporation.objects.filter(
@@ -646,6 +658,8 @@ def review(membership: TribeGroupMembership) -> dict[str, Any]:
     ).exists()
     full_since = _full_member_since(user)
     is_member = membership.status == TribeGroupMembership.STATUS_ACTIVE
+    # The health snapshot is a large JSON row: read it once per review.
+    payload = latest_payload()
     return {
         "membership_id": membership.pk,
         "group_name": tribe_group.name,
@@ -681,7 +695,7 @@ def review(membership: TribeGroupMembership) -> dict[str, Any]:
             if trial_required
             else None
         ),
-        "compare": _compare(user.pk),
+        "compare": _compare(user.pk, payload),
         "trial": (
             None
             if is_member
@@ -690,6 +704,7 @@ def review(membership: TribeGroupMembership) -> dict[str, Any]:
                 all_character_ids,
                 main.corporation_id if main else None,
                 now,
+                payload,
             )
         ),
         "group_activity": (

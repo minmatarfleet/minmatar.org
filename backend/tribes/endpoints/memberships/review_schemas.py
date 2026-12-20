@@ -32,7 +32,8 @@ class MembershipQueueCountsSchema(BaseModel):
 class MembershipQueueSchema(BaseModel):
     view: str
     rows: List[MembershipQueueRowSchema]
-    counts: MembershipQueueCountsSchema
+    # Only with ?with_counts=true: the page that shows one view needs none.
+    counts: Optional[MembershipQueueCountsSchema] = None
 
 
 class ReviewCharacterSchema(BaseModel):

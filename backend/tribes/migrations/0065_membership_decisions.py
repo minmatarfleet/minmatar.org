@@ -15,6 +15,7 @@ class Migration(migrations.Migration):
             name="welcome_note",
             field=models.TextField(
                 blank=True,
+                db_default="",
                 default="",
                 help_text="The note a chief's approval starts from. Sent to the pilot in the approval DM; the chief can edit it each time.",
                 max_length=1000,
@@ -32,12 +33,16 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="tribegroupmembershiphistory",
             name="decision_reason",
-            field=models.CharField(blank=True, default="", max_length=32),
+            field=models.CharField(
+                blank=True, db_default="", default="", max_length=32
+            ),
         ),
         migrations.AddField(
             model_name="tribegroupmembershiphistory",
             name="message",
-            field=models.TextField(blank=True, default="", max_length=1000),
+            field=models.TextField(
+                blank=True, db_default="", default="", max_length=1000
+            ),
         ),
         migrations.AddField(
             model_name="tribegroupmembershiphistory",

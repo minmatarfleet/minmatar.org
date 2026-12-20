@@ -43864,7 +43864,14 @@
       "MembershipQueueSchema": {
         "properties": {
           "counts": {
-            "$ref": "#/components/schemas/MembershipQueueCountsSchema"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MembershipQueueCountsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "rows": {
             "items": {
@@ -43880,8 +43887,7 @@
         },
         "required": [
           "view",
-          "rows",
-          "counts"
+          "rows"
         ],
         "title": "MembershipQueueSchema",
         "type": "object"
@@ -126341,7 +126347,7 @@
     },
     "/api/tribes/{tribe_id}/groups/{group_id}/membership-queue": {
       "get": {
-        "description": "view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). Counts cover every view.",
+        "description": "view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). with_counts=true adds the counts of every view.",
         "operationId": "tribes_endpoints_memberships_get_membership_queue_get_membership_queue",
         "parameters": [
           {
@@ -126370,6 +126376,16 @@
               "default": "requests",
               "title": "View",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "with_counts",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "With Counts",
+              "type": "boolean"
             }
           }
         ],

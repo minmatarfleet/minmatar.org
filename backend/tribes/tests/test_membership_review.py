@@ -362,8 +362,15 @@ class ApproveTestCase(ReviewFixture):
 class QueueTestCase(ReviewFixture):
     def queue(self, view):
         return self.client.get(
-            self.url(f"membership-queue?view={view}"), **self.as_chief()
+            self.url(f"membership-queue?view={view}&with_counts=true"),
+            **self.as_chief(),
         ).json()
+
+    def test_counts_only_when_asked(self):
+        data = self.client.get(
+            self.url("membership-queue?view=requests"), **self.as_chief()
+        ).json()
+        self.assertIsNone(data["counts"])
 
     def test_requests_view_flags_qualified(self):
         data = self.queue("requests")
@@ -382,6 +389,19 @@ class QueueTestCase(ReviewFixture):
         )
         row = self.queue("requests")["rows"][0]
         self.assertEqual(row["state"], "unqualified")
+
+    def test_requests_view_reads_trial_status_with_the_rows(self):
+        self.group.require_off_trial = True
+        self.group.save()
+        url = self.url("membership-queue?view=requests")
+        with CaptureQueriesContext(connection) as queries:
+            self.client.get(url, **self.as_chief())
+        status_reads = [
+            q
+            for q in queries
+            if 'FROM "groups_usercommunitystatus"' in q["sql"]
+        ]
+        self.assertEqual(status_reads, [])
 
     def test_members_view_flags_members_who_no_longer_qualify(self):
         self.membership.status = TribeGroupMembership.STATUS_ACTIVE

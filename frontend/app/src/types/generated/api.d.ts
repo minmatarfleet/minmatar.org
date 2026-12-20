@@ -13919,7 +13919,7 @@ export interface paths {
         };
         /**
          * The chief's queue: requests, members or former members.
-         * @description view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). Counts cover every view.
+         * @description view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). with_counts=true adds the counts of every view.
          */
         get: operations["tribes_endpoints_memberships_get_membership_queue_get_membership_queue"];
         put?: never;
@@ -32614,7 +32614,7 @@ export interface components {
         };
         /** MembershipQueueSchema */
         MembershipQueueSchema: {
-            counts: components["schemas"]["MembershipQueueCountsSchema"];
+            counts?: components["schemas"]["MembershipQueueCountsSchema"] | null;
             /** Rows */
             rows: components["schemas"]["MembershipQueueRowSchema"][];
             /** View */
@@ -79958,6 +79958,7 @@ export interface operations {
         parameters: {
             query?: {
                 view?: string;
+                with_counts?: boolean;
             };
             header?: never;
             path: {
