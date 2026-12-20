@@ -99,7 +99,7 @@ Each trigger only moves `next_due_at` earlier:
 - **A new industry order:** the owner's contracts.
 - **A pilot joining a fleet:** killmails and mining, 15 minutes later.
 - **A user coming back from leave:** every section.
-- **A token re-added to a character that already exists** (new scopes, an applicant coming back, or a plain re-login, since every SSO makes a new token; `apply_token_to_existing_character`): every section is brought forward and `update_character_urgent` is queued, the same first fetch a new character gets (`character_sync.queue_full_sync`). A copy still queued is dropped (AppTask dedupe) and the sync lock stops overlapping runs; a re-login after the first fetch finished runs every section again, which in fanout mostly moves work earlier rather than adding it. A narrower token that is discarded queues nothing.
+- **A token re-added to a character that already exists** (new scopes, an applicant coming back, or a plain re-login, since every SSO makes a new token; `apply_token_to_existing_character`): `update_character_urgent` is queued, the same first fetch a new character gets (`character_sync.queue_full_sync`). It names every section, so the daily ones (wallet, orders) run too, and it marks nothing due, so the scheduler doesn't race it with a second run. A copy still queued is dropped (AppTask dedupe) and the sync lock stops overlapping runs; a re-login after the first fetch finished runs every section again, which in fanout mostly moves work earlier rather than adding it. A narrower token that is discarded queues nothing.
 
 ### Freight and buyback
 Both read corporation data, so they have their own tasks (freight every 5 minutes, buyback every 10):

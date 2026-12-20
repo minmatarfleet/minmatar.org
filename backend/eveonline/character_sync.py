@@ -833,14 +833,14 @@ def queue_full_sync(character: EveCharacter) -> None:
     """Fetch every section for a character soon, as for a new character.
 
     For a token re-added to a character that already exists (new scopes,
-    an applicant coming back): every section is brought forward, so the
-    forced run doesn't skip the daily ones, then the first-fetch task is
-    queued 30 seconds out (after any ESI downtime).
+    an applicant coming back): the first-fetch task is queued 30 seconds
+    out (after any ESI downtime) and names every section, so the daily ones
+    run too. Nothing is marked due here, so the scheduler doesn't race it
+    with a second run of the same sections.
     """
     # pylint: disable=import-outside-toplevel
     from eveonline.tasks import update_character_urgent
 
-    mark_due([character.pk], SECTIONS_BY_NAME.keys())
     update_character_urgent.apply_async(
         args=[character.character_id],
         countdown=30 + get_esi_downtime_countdown(),

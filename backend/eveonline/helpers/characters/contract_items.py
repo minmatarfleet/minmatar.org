@@ -37,6 +37,7 @@ from eveonline.models import (
     EveCharacterContract,
     EveCharacterContractItem,
 )
+from market.helpers.contract_match import valid_contract_item_rows
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +59,8 @@ MAX_FAILURES = 3
 
 def _items(contract, rows) -> list[EveCharacterContractItem]:
     items = {}
-    for raw in rows or []:
-        if raw.get("record_id") is None or raw.get("type_id") is None:
+    for raw in valid_contract_item_rows(rows or [], contract.contract_id):
+        if raw.get("record_id") is None:
             continue
         item = EveCharacterContractItem(
             contract=contract,

@@ -309,7 +309,9 @@ class ContractItemsSectionTestCase(TestCase):
             )[0],
         )
 
-    def test_queue_full_sync_brings_every_section_forward(self):
+    def test_queue_full_sync_queues_the_fetch_without_marking_due(self):
+        # The scheduler must not see the rows as due, or it would race the
+        # fetch with a second run of the same sections.
         later = timezone.now() + timedelta(days=1)
         for name in (character_sync.WALLET, character_sync.CONTRACT_ITEMS):
             EveCharacterSyncState.objects.create(
@@ -322,8 +324,30 @@ class ContractItemsSectionTestCase(TestCase):
 
         queue.assert_called_once()
         self.assertEqual([101], queue.call_args.kwargs["args"])
-        self.assertFalse(
+        self.assertEqual(
+            2,
             EveCharacterSyncState.objects.filter(
-                character=self.character, next_due_at__gt=timezone.now()
-            ).exists()
+                character=self.character, next_due_at=later
+            ).count(),
         )
+
+    def test_the_urgent_fetch_names_every_section(self):
+        # Named sections run even when keep_interval_when_forced would skip
+        # them (wallet, orders): an applicant's re-auth reads them all.
+        tasks = "eveonline.tasks.characters"
+        with mock.patch(
+            f"{tasks}.get_esi_downtime_countdown", return_value=0
+        ), mock.patch(f"{tasks}.refresh_character_public_data"), mock.patch(
+            f"{tasks}.character_sync.run_character_sync"
+        ) as run:
+            from eveonline.tasks import (  # pylint: disable=import-outside-toplevel
+                update_character_urgent,
+            )
+
+            update_character_urgent.run(101)
+
+        self.assertEqual(
+            list(character_sync.SECTIONS_BY_NAME),
+            list(run.call_args.kwargs["sections"]),
+        )
+        self.assertTrue(run.call_args.kwargs["force"])
