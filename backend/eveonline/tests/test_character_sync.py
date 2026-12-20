@@ -1,5 +1,6 @@
 """Character sync: registry, audiences, stamping, scheduler, triggers."""
 
+import dataclasses
 from datetime import timedelta
 from io import StringIO
 from unittest.mock import patch
@@ -94,14 +95,7 @@ class SyncTestCase(TestCase):
             sync,
             "SECTIONS",
             tuple(
-                sync.Section(
-                    s.name,
-                    s.scopes,
-                    self._recorder(s.name),
-                    s.interval,
-                    s.weight,
-                    s.keep_interval_when_forced,
-                )
+                dataclasses.replace(s, run=self._recorder(s.name))
                 for s in sync.SECTIONS
             ),
         )
