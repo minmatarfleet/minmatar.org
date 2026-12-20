@@ -24,4 +24,4 @@ def get_manage_settings(request):
         return forbidden()
     settings = FreightSettings.load()
     names = user_names([settings.updated_by])
-    return 200, settings_schema(settings, names)
+    return 200, settings_schema(settings, names, request.user)

@@ -38,6 +38,7 @@ const settings: FreightServiceSettings = {
   quote_disclaimer: "Prices may change.",
   updated_at: "2026-12-01T10:00:00Z",
   updated_by_name: "Chief One",
+  can_edit_corporation: true,
 };
 const log: FreightChangeLogPage = {
   total: 2,
@@ -76,6 +77,18 @@ describe("freight service settings", () => {
     expect(html).toContain("Prices may change.");
     expect(html).toContain("98705678");
     expect(html).toContain("Chief One");
+  });
+
+  test("shows the freight corporation read-only to a chief who is not a superuser", async () => {
+    vi.mocked(get_freight_service_settings).mockResolvedValue({ ...settings, can_edit_corporation: false });
+    const html = await render(url("service"));
+    expect(html).toMatch(/<input[^>]*name="corporation_id"[^>]*readonly/);
+    expect(html).toContain("Only a superuser can change the freight corporation.");
+  });
+
+  test("lets a superuser edit the freight corporation", async () => {
+    const html = await render(url("service"));
+    expect(html).not.toMatch(/<input[^>]*name="corporation_id"[^>]*readonly/);
   });
 
   test("saves what was typed and says so", async () => {

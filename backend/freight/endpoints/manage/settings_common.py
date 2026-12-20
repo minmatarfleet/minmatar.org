@@ -21,6 +21,15 @@ NULLABLE_SETTINGS_FIELDS = frozenset(
 )
 
 
+def can_edit_corporation(user) -> bool:
+    """The contract corporation is a superuser's to change (owner decision)."""
+    return bool(
+        user
+        and getattr(user, "is_active", False)
+        and getattr(user, "is_superuser", False)
+    )
+
+
 class FreightServiceSettings(BaseModel):
     corporation_id: int
     default_max_m3: Optional[int] = None
@@ -30,6 +39,8 @@ class FreightServiceSettings(BaseModel):
     quote_disclaimer: str
     updated_at: datetime
     updated_by_name: str = ""
+    # Only superusers change the contract corporation; chiefs see it read-only.
+    can_edit_corporation: bool = False
 
 
 MAX_INT = 2_147_483_647
@@ -70,7 +81,9 @@ class FreightChangeLogPage(BaseModel):
 
 
 def settings_schema(
-    settings: FreightSettings, names: Optional[dict] = None
+    settings: FreightSettings,
+    names: Optional[dict] = None,
+    user=None,
 ) -> FreightServiceSettings:
     return FreightServiceSettings(
         corporation_id=settings.corporation_id,
@@ -81,6 +94,7 @@ def settings_schema(
         quote_disclaimer=settings.quote_disclaimer,
         updated_at=settings.updated_at,
         updated_by_name=(names or {}).get(settings.updated_by_id, ""),
+        can_edit_corporation=can_edit_corporation(user),
     )
 
 

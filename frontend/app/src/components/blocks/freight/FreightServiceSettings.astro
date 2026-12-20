@@ -1,6 +1,7 @@
 ---
 /**
- * The Service settings section: the freight corporation, what a new route
+ * The Service settings section: the freight corporation (read-only unless
+ * `settings.can_edit_corporation`: superusers), what a new route
  * starts with, and the quote disclaimer. It posts to the settings partial,
  * which answers with this form again (`saved` or `error`). When the boxes
  * were refused the typed text stays in them (`values`).
@@ -54,8 +55,8 @@ const updated = settings.updated_by_name
     hx-swap="outerHTML"
 >
     <SettingsGroup title={t('manage.freight.section_service')}>
-        <ManageField label={t('manage.freight.service_corporation')} for="freight-service-corporation" hint={t('manage.freight.service_corporation_hint')}>
-            <Input id="freight-service-corporation" name="corporation_id" size="sm" width="12rem" inputmode="numeric" value={shown('corporation_id', String(settings.corporation_id))} required />
+        <ManageField label={t('manage.freight.service_corporation')} for="freight-service-corporation" hint={settings.can_edit_corporation ? t('manage.freight.service_corporation_hint') : t('manage.freight.service_corporation_superuser')}>
+            <Input id="freight-service-corporation" name="corporation_id" size="sm" width="12rem" inputmode="numeric" value={shown('corporation_id', String(settings.corporation_id))} readonly={!settings.can_edit_corporation} required />
         </ManageField>
     </SettingsGroup>
 

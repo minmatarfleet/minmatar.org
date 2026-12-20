@@ -312,7 +312,9 @@ the editor says to keep it retired. Removing is logged.
 `FreightSettings` (one row, Settings › Service settings, `freight.manage`
 holders only; `GET|PATCH /api/freight/manage/settings`) holds the freight
 corporation id (default `FREIGHT_CORPORATION_ID`, 98705678, which stays the
-fallback while there is no row), the default max volume, max collateral and
+fallback while there is no row; **only a superuser may change it**: a chief's
+PATCH that changes it is a 403, sending the current value back is fine, and
+`can_edit_corporation` in the response tells the form to show it read-only), the default max volume, max collateral and
 contract times that a new route starts with (a route created without those
 fields takes them; the Add route form is pre-filled), and the quote disclaimer
 (plain text, 1,000 characters at most). `freight_corporation_id()` reads the

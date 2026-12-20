@@ -245,9 +245,46 @@ class SettingsTests(ServiceSettingsBase):
         self.call("patch", "/settings", self.chief, {"default_max_m3": None})
         self.assertEqual(FreightChangeLog.objects.count(), 0)
 
+    def test_only_a_superuser_changes_the_contract_corporation(self):
+        response = self.call(
+            "patch",
+            "/settings",
+            self.chief,
+            {"corporation_id": 555, "default_expiration_days": 9},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("superusers", response.json()["detail"])
+        self.assertEqual(freight_corporation_id(), FREIGHT_CORPORATION_ID)
+        self.assertNotEqual(FreightSettings.load().default_expiration_days, 9)
+        response = self.call(
+            "patch", "/settings", self.admin, {"corporation_id": 555}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["can_edit_corporation"])
+        self.assertEqual(freight_corporation_id(), 555)
+
+    def test_a_chief_can_send_the_corporation_back_unchanged(self):
+        response = self.call(
+            "patch",
+            "/settings",
+            self.chief,
+            {
+                "corporation_id": FREIGHT_CORPORATION_ID,
+                "default_expiration_days": 9,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()["can_edit_corporation"])
+        self.assertEqual(response.json()["default_expiration_days"], 9)
+        self.assertFalse(
+            self.call("get", "/settings", self.chief).json()[
+                "can_edit_corporation"
+            ]
+        )
+
     def test_the_corporation_id_is_read_from_the_settings(self):
         self.assertEqual(freight_corporation_id(), FREIGHT_CORPORATION_ID)
-        self.call("patch", "/settings", self.chief, {"corporation_id": 555})
+        self.call("patch", "/settings", self.admin, {"corporation_id": 555})
         self.assertEqual(freight_corporation_id(), 555)
         corp = EveCorporation.objects.create(
             corporation_id=555, name="Other", ticker="O"

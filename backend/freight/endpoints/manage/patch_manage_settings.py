@@ -12,6 +12,7 @@ from freight.endpoints.manage.settings_common import (
     SETTINGS_FIELDS,
     FreightServiceSettings,
     FreightServiceSettingsPatch,
+    can_edit_corporation,
     settings_schema,
 )
 from freight.helpers.changelog import log_changes
@@ -31,6 +32,15 @@ def patch_manage_settings(request, payload: FreightServiceSettingsPatch):
         return forbidden()
     settings = FreightSettings.load()
     sent = payload.model_fields_set
+    if (
+        "corporation_id" in sent
+        and payload.corporation_id is not None
+        and payload.corporation_id != settings.corporation_id
+        and not can_edit_corporation(request.user)
+    ):
+        return 403, ErrorResponse(
+            detail="Only superusers can change the contract corporation."
+        )
     rows = []
     for field in SETTINGS_FIELDS:
         if field not in sent:
@@ -60,4 +70,6 @@ def patch_manage_settings(request, payload: FreightServiceSettingsPatch):
                 "Freight settings changed: "
                 + ", ".join(field for field, _, _ in rows),
             )
-    return 200, settings_schema(settings, user_names([settings.updated_by]))
+    return 200, settings_schema(
+        settings, user_names([settings.updated_by]), request.user
+    )
