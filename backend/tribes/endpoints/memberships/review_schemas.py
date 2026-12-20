@@ -19,21 +19,9 @@ class MembershipQueueRowSchema(BaseModel):
     state: str
 
 
-class MembershipQueueCountsSchema(BaseModel):
-    requests: int
-    requests_qualified: int
-    requests_unqualified: int
-    members: int
-    members_active: int
-    members_unqualified: int
-    members_inactive: int
-
-
 class MembershipQueueSchema(BaseModel):
     view: str
     rows: List[MembershipQueueRowSchema]
-    # Only with ?with_counts=true: the page that shows one view needs none.
-    counts: Optional[MembershipQueueCountsSchema] = None
 
 
 class ReviewCharacterSchema(BaseModel):

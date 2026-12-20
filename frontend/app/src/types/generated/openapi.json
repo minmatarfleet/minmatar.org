@@ -43752,49 +43752,6 @@
         "title": "MembershipHistorySchema",
         "type": "object"
       },
-      "MembershipQueueCountsSchema": {
-        "properties": {
-          "members": {
-            "title": "Members",
-            "type": "integer"
-          },
-          "members_active": {
-            "title": "Members Active",
-            "type": "integer"
-          },
-          "members_inactive": {
-            "title": "Members Inactive",
-            "type": "integer"
-          },
-          "members_unqualified": {
-            "title": "Members Unqualified",
-            "type": "integer"
-          },
-          "requests": {
-            "title": "Requests",
-            "type": "integer"
-          },
-          "requests_qualified": {
-            "title": "Requests Qualified",
-            "type": "integer"
-          },
-          "requests_unqualified": {
-            "title": "Requests Unqualified",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "requests",
-          "requests_qualified",
-          "requests_unqualified",
-          "members",
-          "members_active",
-          "members_unqualified",
-          "members_inactive"
-        ],
-        "title": "MembershipQueueCountsSchema",
-        "type": "object"
-      },
       "MembershipQueueRowSchema": {
         "properties": {
           "character_id": {
@@ -43863,16 +43820,6 @@
       },
       "MembershipQueueSchema": {
         "properties": {
-          "counts": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MembershipQueueCountsSchema"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/MembershipQueueRowSchema"
@@ -126347,7 +126294,7 @@
     },
     "/api/tribes/{tribe_id}/groups/{group_id}/membership-queue": {
       "get": {
-        "description": "view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). with_counts=true adds the counts of every view.",
+        "description": "view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members).",
         "operationId": "tribes_endpoints_memberships_get_membership_queue_get_membership_queue",
         "parameters": [
           {
@@ -126376,16 +126323,6 @@
               "default": "requests",
               "title": "View",
               "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "with_counts",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "With Counts",
-              "type": "boolean"
             }
           }
         ],

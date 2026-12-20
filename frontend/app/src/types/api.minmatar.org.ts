@@ -120,10 +120,8 @@ export type TribeGroupPublishing = ApiResponse<'TribeGroupPublishingSchema'>
 /** The chief's membership page (docs/tribes/membership-review.md). */
 export type MembershipQueue = ApiResponse<'MembershipQueueSchema'>
 export type MembershipQueueRow = ApiResponse<'MembershipQueueRowSchema'>
-export type MembershipQueueCounts = ApiResponse<'MembershipQueueCountsSchema'>
 export type MembershipReview = ApiResponse<'MembershipReviewSchema'>
 export type MembershipReviewRequirement = ApiResponse<'ReviewRequirementSchema'>
-export type MembershipReviewSignal = ApiResponse<'ReviewSignalSchema'>
 export type MembershipEvent = ApiResponse<'MembershipEventSchema'>
 export type MembershipAuditEvent = ApiResponse<'AuditEventSchema'>
 export type ApproveMembership = ApiOperationBody<'tribes_endpoints_memberships_post_membership_approve_post_membership_approve'>

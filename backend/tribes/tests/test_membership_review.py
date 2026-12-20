@@ -362,15 +362,42 @@ class ApproveTestCase(ReviewFixture):
 class QueueTestCase(ReviewFixture):
     def queue(self, view):
         return self.client.get(
-            self.url(f"membership-queue?view={view}&with_counts=true"),
+            self.url(f"membership-queue?view={view}"),
             **self.as_chief(),
         ).json()
 
-    def test_counts_only_when_asked(self):
-        data = self.client.get(
-            self.url("membership-queue?view=requests"), **self.as_chief()
-        ).json()
-        self.assertIsNone(data["counts"])
+    def add_applicant(self, n: int):
+        user = User.objects.create_user(username=f"applicant{n}")
+        character = EveCharacter.objects.create(
+            character_id=2000 + n,
+            character_name=f"Applicant {n}",
+            user=user,
+            corporation_id=98000001,
+        )
+        EvePlayer.objects.update_or_create(
+            user=user,
+            defaults={"primary_character": character, "nickname": f"a{n}"},
+        )
+        membership = TribeGroupMembership.objects.create(
+            user=user,
+            tribe_group=self.group,
+            status=TribeGroupMembership.STATUS_PENDING,
+        )
+        TribeGroupMembershipCharacter.objects.create(
+            membership=membership, character=character
+        )
+
+    def test_queue_queries_do_not_grow_with_rows(self):
+        def query_count():
+            with CaptureQueriesContext(connection) as queries:
+                self.queue("requests")
+            return len(queries)
+
+        self.add_applicant(1)
+        two = query_count()
+        self.add_applicant(2)
+        self.add_applicant(3)
+        self.assertEqual(query_count(), two)
 
     def test_requests_view_flags_qualified(self):
         data = self.queue("requests")
@@ -379,7 +406,6 @@ class QueueTestCase(ReviewFixture):
         self.assertEqual(row["character_name"], "Lazarus Li")
         self.assertEqual(row["corporation_ticker"], "SLTAR")
         self.assertEqual(row["state"], "qualified")
-        self.assertEqual(data["counts"]["requests_qualified"], 1)
 
     def test_a_hull_off_staging_does_not_qualify(self):
         # The main has the skills, but its only Naglfar is in Jita.
@@ -412,7 +438,6 @@ class QueueTestCase(ReviewFixture):
         EveCharacterAsset.objects.filter(character=self.hauler).delete()
         data = self.queue("members")
         self.assertEqual(data["rows"][0]["state"], "unqualified")
-        self.assertEqual(data["counts"]["members_unqualified"], 1)
 
     def test_inactive_view_lists_former_members_only(self):
         self.membership.status = TribeGroupMembership.STATUS_ACTIVE
@@ -456,6 +481,41 @@ class ReviewTestCase(ReviewFixture):
                 ("Lazarus Li", "Jita IV - Moon 4", False),
             ],
         )
+
+    def test_hull_on_one_character_and_skills_on_another_is_not_met(self):
+        # The hauler keeps the staged Naglfar but loses the skill; the main
+        # has the skill (raised to 5) but its Naglfar is in Jita.
+        EveCharacterSkill.objects.filter(character=self.hauler).update(
+            skill_level=1
+        )
+        EveCharacterSkill.objects.filter(character=self.main).update(
+            skill_level=5
+        )
+        requirement = self.review()["requirements"][0]
+        self.assertTrue(requirement["assets_met"])
+        self.assertTrue(requirement["skills_met"])
+        self.assertFalse(requirement["met"])
+        row = self.client.get(
+            self.url("membership-queue?view=requests"), **self.as_chief()
+        ).json()["rows"][0]
+        self.assertEqual(row["state"], "unqualified")
+
+    def test_only_chiefs_see_the_review(self):
+        url = self.url(f"memberships/{self.membership.pk}/review")
+        response = self.client.get(url, **self.as_pilot())
+        self.assertEqual(response.status_code, 403)
+
+    def test_a_membership_of_another_group_is_not_found(self):
+        other = TribeGroup.objects.create(tribe=self.tribe, name="Carriers")
+        elsewhere = TribeGroupMembership.objects.create(
+            user=self.pilot,
+            tribe_group=other,
+            status=TribeGroupMembership.STATUS_PENDING,
+        )
+        response = self.client.get(
+            self.url(f"memberships/{elsewhere.pk}/review"), **self.as_chief()
+        )
+        self.assertEqual(response.status_code, 404)
 
     def test_review_names_the_hull_and_the_group(self):
         review = self.review()

@@ -201,34 +201,6 @@ def queue(tribe_group: TribeGroup, view: str) -> dict[str, Any]:
     return {"view": view, "rows": rows}
 
 
-def counts(
-    tribe_group: TribeGroup, known: Optional[dict[str, list]] = None
-) -> dict[str, int]:
-    """Tab and filter counts for the page header and chips. ``known`` holds
-    rows a caller already built ({view: rows}), so no view is built twice."""
-    known = known or {}
-
-    def rows(view: str) -> list:
-        if view not in known:
-            known[view] = queue(tribe_group, view)["rows"]
-        return known[view]
-
-    requests = rows(VIEW_REQUESTS)
-    members = rows(VIEW_MEMBERS)
-    inactive = rows(VIEW_INACTIVE)
-    return {
-        "requests": len(requests),
-        "requests_qualified": sum(r["state"] == QUALIFIED for r in requests),
-        "requests_unqualified": sum(
-            r["state"] == UNQUALIFIED for r in requests
-        ),
-        "members": len(members),
-        "members_active": sum(r["state"] == ACTIVE for r in members),
-        "members_unqualified": sum(r["state"] == UNQUALIFIED for r in members),
-        "members_inactive": len(inactive),
-    }
-
-
 # ----------------------------------------------------------------- review
 
 
@@ -295,12 +267,14 @@ def _asset_evidence(requirement, characters: list[EveCharacter]) -> dict:
         ).order_by("type_name", "location_name")
     )
     rows = []
-    counted: dict[int, int] = defaultdict(int)
+    # Per character, as characters_meeting_requirements_batch counts them:
+    # one character has to hold the minimum of a hull at a place that counts.
+    counted: dict[tuple[int, int], int] = defaultdict(int)
     for asset in assets:
         wanted = locations.get(asset.type_id) or set()
         counts_here = not wanted or asset.location_id in wanted
         if counts_here:
-            counted[asset.type_id] += 1
+            counted[(asset.character_id, asset.type_id)] += 1
         rows.append(
             {
                 "type_id": asset.type_id,
@@ -312,7 +286,11 @@ def _asset_evidence(requirement, characters: list[EveCharacter]) -> dict:
         )
     # Counting hulls first, as the chief reads down for the ones that count.
     rows.sort(key=lambda r: not r["counts"])
-    met = any(counted[t] >= minimum[t] for t in minimum)
+    holders = {
+        character_id
+        for (character_id, type_id), count in counted.items()
+        if count >= minimum[type_id]
+    }
     hulls = [at.eve_type.name for at in types if at.eve_type]
     title = " or ".join(hulls[:2]) + (
         f" +{len(hulls) - 2}" if len(hulls) > 2 else ""
@@ -321,7 +299,8 @@ def _asset_evidence(requirement, characters: list[EveCharacter]) -> dict:
         "assets_title": title,
         "assets_on_staging": any(locations.values()),
         "assets": rows,
-        "assets_met": met,
+        "assets_met": bool(holders),
+        "asset_holders": holders,
         "assets_counted": sum(counted.values()),
         "asset_characters": len({r["character_name"] for r in rows}),
     }
@@ -360,6 +339,9 @@ def _skill_evidence(requirement, characters: list[EveCharacter]) -> dict:
         "skill_characters": [c.character_name for c in characters],
         "skills": rows,
         "skills_met": any(complete),
+        "skill_holders": {
+            c.pk for c, done in zip(characters, complete) if done
+        },
         "skills_complete": [
             sum(row["levels"][i] >= row["minimum_level"] for row in rows)
             for i in range(len(characters))
@@ -377,15 +359,19 @@ def _requirements(tribe_group: TribeGroup, characters: list[EveCharacter]):
     for requirement in requirements:
         assets = _asset_evidence(requirement, characters)
         skills = _skill_evidence(requirement, characters)
-        parts = [
-            p
-            for p in (assets.get("assets_met"), skills.get("skills_met"))
-            if p is not None
+        # Met when one character has both, as the queue chip decides it.
+        holders = [
+            h
+            for h in (
+                assets.pop("asset_holders", None),
+                skills.pop("skill_holders", None),
+            )
+            if h is not None
         ]
         rows.append(
             {
                 "requirement_id": requirement.pk,
-                "met": bool(parts) and all(parts),
+                "met": bool(holders) and bool(set.intersection(*holders)),
                 **assets,
                 **skills,
             }

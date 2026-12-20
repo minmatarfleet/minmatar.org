@@ -13919,7 +13919,7 @@ export interface paths {
         };
         /**
          * The chief's queue: requests, members or former members.
-         * @description view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members). with_counts=true adds the counts of every view.
+         * @description view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members).
          */
         get: operations["tribes_endpoints_memberships_get_membership_queue_get_membership_queue"];
         put?: never;
@@ -32576,23 +32576,6 @@ export interface components {
             /** To Status */
             to_status: string;
         };
-        /** MembershipQueueCountsSchema */
-        MembershipQueueCountsSchema: {
-            /** Members */
-            members: number;
-            /** Members Active */
-            members_active: number;
-            /** Members Inactive */
-            members_inactive: number;
-            /** Members Unqualified */
-            members_unqualified: number;
-            /** Requests */
-            requests: number;
-            /** Requests Qualified */
-            requests_qualified: number;
-            /** Requests Unqualified */
-            requests_unqualified: number;
-        };
         /** MembershipQueueRowSchema */
         MembershipQueueRowSchema: {
             /** Character Id */
@@ -32614,7 +32597,6 @@ export interface components {
         };
         /** MembershipQueueSchema */
         MembershipQueueSchema: {
-            counts?: components["schemas"]["MembershipQueueCountsSchema"] | null;
             /** Rows */
             rows: components["schemas"]["MembershipQueueRowSchema"][];
             /** View */
@@ -79958,7 +79940,6 @@ export interface operations {
         parameters: {
             query?: {
                 view?: string;
-                with_counts?: boolean;
             };
             header?: never;
             path: {
