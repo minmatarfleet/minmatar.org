@@ -15,7 +15,10 @@ Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON r
 
 Members see these steps, with the address to copy, in **Account › AI assistants**. The public page `/mcp/`
 (`frontend/app/src/pages/mcp/index.astro`) explains the same to anyone, signed in or not: the steps for each app,
-and the tools each role gets. Its tool list is tested against this app's tools (`testing/pages/mcp_page.test.ts`).
+and the tools each role gets. Its tool list (`src/data/mcp/tools.ts`) is tested against
+`frontend/app/testing/contracts/agent_pilot_tools.json`, every tool's name, gate and admin flag, which
+`agent_access.tests.test_pilot_tools_contract` writes from `pilot.ALL_TOOLS`. After adding, renaming or regating a tool,
+rerun that test with `UPDATE_CONTRACTS=1` and update the page.
 
 1. Add the URL `https://api.minmatar.org/api/agent/mcp` as a custom connector (Claude), a custom MCP app in developer
    mode (ChatGPT), or an `httpUrl` server in `settings.json` followed by `/mcp auth` (Gemini CLI).
@@ -37,7 +40,7 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
 | Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
 | Superusers | pass every gate above, as on the site | all of the above |
-| Superusers who tick **Also give it admin tools** on the consent page (claude.ai or Claude Code) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
 
 ### Industry planning tools
 

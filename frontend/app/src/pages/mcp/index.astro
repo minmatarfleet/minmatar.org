@@ -12,8 +12,11 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
 
-// The pilot MCP endpoint (backend/agent_access/views.py). The account page's
-// AI assistants tab shows the same address.
+import { ADMIN_GROUPS, GROUP_TOOLS, PERSONA_GROUPS, type McpGroup } from '@/data/mcp/tools'
+
+// Production's public MCP address (backend oauth.resource()). The page is the
+// same on every environment, so it is not built from API_URL, which can be an
+// internal address.
 const MCP_URL = 'https://api.minmatar.org/api/agent/mcp'
 const MANAGE_URL = '/account/#assistants'
 
@@ -62,20 +65,7 @@ const CLIENT_STEPS: Record<string, { text: string, code?: string }[]> = {
     ],
 }
 
-// Capability groups: one accordion row each, listing the real tools in
-// backend/agent_access/pilot.py. A new tool set becomes a new group.
-const GROUP_TOOLS = {
-    account: ['whoami'],
-    industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate'],
-    corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
-    alliance: ['list_corporations', 'list_corporation_members'],
-    discord: ['read_messages', 'list_active_threads', 'send_message', 'close_help_ticket', 'find_corporation_ceo'],
-    esi: ['list_characters', 'esi_get', 'esi_post'],
-    reddit: ['list_new', 'search', 'get_post'],
-    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule'],
-}
-type GroupKey = keyof typeof GROUP_TOOLS
-const ADMIN_GROUPS: GroupKey[] = ['discord', 'esi', 'reddit', 'media']
+type GroupKey = McpGroup
 
 const GROUPS = (Object.keys(GROUP_TOOLS) as GroupKey[]).reduce((groups, key) => {
     groups[key] = {
@@ -83,16 +73,16 @@ const GROUPS = (Object.keys(GROUP_TOOLS) as GroupKey[]).reduce((groups, key) => 
         summary: t(t_key('mcp.group.', key, '.summary')),
         ask: t(t_key('mcp.group.', key, '.ask')),
         admin: ADMIN_GROUPS.includes(key),
-        tools: GROUP_TOOLS[key].map((name) => ({ name, text: t(t_key('mcp.tool.', `${key}.${name}`)) })),
+        tools: GROUP_TOOLS[key].map((name: string) => ({ name, text: t(t_key('mcp.tool.', `${key}.${name}`)) })),
     }
     return groups
 }, {} as Record<GroupKey, { title: string, summary: string, ask: string, admin: boolean, tools: { name: string, text: string }[] }>)
 
-const PERSONAS: { id: string, label: string, lead: string, groups: GroupKey[] }[] = [
-    { id: 'member', label: t('mcp.persona.member'), lead: t('mcp.persona.member.lead'), groups: ['account', 'industry'] },
-    { id: 'director', label: t('mcp.persona.director'), lead: t('mcp.persona.director.lead'), groups: ['account', 'industry', 'corporation'] },
-    { id: 'executor', label: t('mcp.persona.executor'), lead: t('mcp.persona.executor.lead'), groups: ['account', 'industry', 'alliance'] },
-    { id: 'superuser', label: t('mcp.persona.superuser'), lead: t('mcp.persona.superuser.lead'), groups: ['account', 'industry', 'corporation', 'alliance', 'discord', 'esi', 'reddit', 'media'] },
+const PERSONAS: { id: string, label: string, lead: string, groups: readonly GroupKey[] }[] = [
+    { id: 'member', label: t('mcp.persona.member'), lead: t('mcp.persona.member.lead'), groups: PERSONA_GROUPS.member },
+    { id: 'director', label: t('mcp.persona.director'), lead: t('mcp.persona.director.lead'), groups: PERSONA_GROUPS.director },
+    { id: 'executor', label: t('mcp.persona.executor'), lead: t('mcp.persona.executor.lead'), groups: PERSONA_GROUPS.executor },
+    { id: 'superuser', label: t('mcp.persona.superuser'), lead: t('mcp.persona.superuser.lead'), groups: PERSONA_GROUPS.superuser },
 ]
 
 const EXPLAIN = [1, 2, 3].map((step) => ({
