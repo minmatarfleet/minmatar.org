@@ -82,6 +82,7 @@ const PERSONAS: { id: string, label: string, lead: string, groups: readonly Grou
     { id: 'member', label: t('mcp.persona.member'), lead: t('mcp.persona.member.lead'), groups: PERSONA_GROUPS.member },
     { id: 'director', label: t('mcp.persona.director'), lead: t('mcp.persona.director.lead'), groups: PERSONA_GROUPS.director },
     { id: 'executor', label: t('mcp.persona.executor'), lead: t('mcp.persona.executor.lead'), groups: PERSONA_GROUPS.executor },
+    { id: 'readiness', label: t('mcp.persona.readiness'), lead: t('mcp.persona.readiness.lead'), groups: PERSONA_GROUPS.readiness },
     { id: 'superuser', label: t('mcp.persona.superuser'), lead: t('mcp.persona.superuser.lead'), groups: PERSONA_GROUPS.superuser },
 ]
 
@@ -165,7 +166,7 @@ const SAFETY = [1, 2, 3, 4].map((fact) => ({
                                 {persona.groups.map((key, group_index) => {
                                     const group = GROUPS[key]
                                     return (
-                                        <CollapsibleBlock class="[ mcp-group ]" expanded={group_index === 1} padding_inline="0" gap="0">
+                                        <CollapsibleBlock class="[ mcp-group ]" expanded={group_index === Math.min(2, persona.groups.length - 1)} padding_inline="0" gap="0">
                                             <span slot="head" class="mcp-group__head">
                                                 <span class="mcp-group__name">
                                                     <span class="mcp-group__title">{group.title}{group.admin && <span class="mcp-group__admin">{t('mcp.group.admin')}</span>}</span>

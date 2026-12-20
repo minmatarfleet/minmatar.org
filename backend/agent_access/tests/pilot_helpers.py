@@ -153,6 +153,26 @@ class PilotTestCase(TestCase):
             executor_corporation_id=corporation.corporation_id
         )
 
+    def readiness_tribe(self, chief, members=()):
+        """Pulse's Readiness group, led by `chief` (the default holder of
+        the doctrine review feature), with `members` in it."""
+        # pylint: disable-next=import-outside-toplevel
+        from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+
+        tribe = Tribe.objects.create(name="Pulse", slug="pulse", chief=chief)
+        group = TribeGroup.objects.create(
+            tribe=tribe, name="Readiness", code="pulse.readiness"
+        )
+        for user in members:
+            TribeGroupMembership.objects.create(
+                user=user,
+                tribe_group=group,
+                status=TribeGroupMembership.STATUS_ACTIVE,
+            )
+        SyncCommand().handle()
+        clear_feature_cache()
+        return group
+
     def set_status(self, user, status):
         UserCommunityStatus.objects.update_or_create(
             user=user, defaults={"status": status}

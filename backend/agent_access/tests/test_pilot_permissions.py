@@ -34,6 +34,16 @@ INDUSTRY_TOOLS = frozenset(
     }
 )
 MEMBER_TOOLS = frozenset({"whoami"}) | INDUSTRY_TOOLS
+# Doctrines and fittings: whoever may approve their changes (Readiness chief).
+READINESS_TOOLS = frozenset(
+    {
+        "list_doctrines",
+        "get_doctrine",
+        "get_fitting",
+        "list_change_requests",
+        "review_change_request",
+    }
+)
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
 # sign-in itself is refused (test_oauth.AuthorizeTest).
@@ -45,10 +55,16 @@ PERMISSIONS = {
     "director": MEMBER_TOOLS | CORP_LEADER_TOOLS,
     "ceo": MEMBER_TOOLS | CORP_LEADER_TOOLS,
     "executor": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
-    "superuser": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
+    "readiness_chief": MEMBER_TOOLS | READINESS_TOOLS,
+    "readiness_member": MEMBER_TOOLS,
+    "superuser": MEMBER_TOOLS
+    | CORP_LEADER_TOOLS
+    | EXECUTOR_TOOLS
+    | READINESS_TOOLS,
     "superuser_admin": MEMBER_TOOLS
     | CORP_LEADER_TOOLS
     | EXECUTOR_TOOLS
+    | READINESS_TOOLS
     | ADMIN_TOOLS,
 }
 
@@ -67,6 +83,9 @@ class PermissionMatrixTest(PilotTestCase):
         people.groups.add(Group.objects.get_or_create(name="People Team")[0])
         outsider = self.member("outsider")
         self.corporation(98000300, alliance_id=99000001, ceo=outsider)
+        readiness_chief = self.member("readiness_chief")
+        readiness_member = self.member("readiness_member")
+        self.readiness_tribe(chief=readiness_chief, members=[readiness_member])
         return {
             "member": (self.member(), "pilot"),
             "recruiter": (recruiter, "pilot"),
@@ -75,6 +94,8 @@ class PermissionMatrixTest(PilotTestCase):
             "director": (director, "pilot"),
             "ceo": (ceo, "pilot"),
             "executor": (executor, "pilot"),
+            "readiness_chief": (readiness_chief, "pilot"),
+            "readiness_member": (readiness_member, "pilot"),
             "superuser": (self.superuser(), "pilot"),
             "superuser_admin": (self.superuser("admin2"), "pilot admin"),
         }
