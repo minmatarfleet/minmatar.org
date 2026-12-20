@@ -62,12 +62,16 @@ def enforce_guild_member_policy(guild_pk: int | None = None):
         enforce_member_policies,
     )
 
-    enforce_member_policies(guild_pk)
-    if guild_pk is None:
-        # pylint: disable-next=import-outside-toplevel
-        from discord.channel_exposure import check_channel_exposure
+    try:
+        enforce_member_policies(guild_pk)
+    finally:
+        # A server that fails its member pass must not skip every
+        # corporation's exposure check for the hour.
+        if guild_pk is None:
+            # pylint: disable-next=import-outside-toplevel
+            from discord.channel_exposure import check_channel_exposure
 
-        check_channel_exposure()
+            check_channel_exposure()
 
 
 @app.task()

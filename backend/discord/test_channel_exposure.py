@@ -4,9 +4,12 @@
 from unittest.mock import MagicMock, patch
 
 from django.contrib.auth.models import Group, User
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from discord.channel_exposure import check_guild
+from discord.tasks import enforce_guild_member_policy
 from discord.models import (
     DiscordChannel,
     DiscordChannelExposure,
@@ -213,3 +216,64 @@ class ChannelExposureTest(TestCase):
             .count(),
             2,
         )
+
+    def test_a_viewer_who_comes_back_is_reported_again(self):
+        self.run_check()
+        self.overwrites = [
+            {"id": str(GUILD), "type": 0, "allow": "0", "deny": str(VIEW)}
+        ]
+        self.run_check()
+        self.overwrites = []
+
+        notify = self.run_check()
+
+        # The server owner sees it throughout; only u3 came back.
+        self.assertEqual(
+            [p["username"] for p in notify.call_args.args[2]["people"]],
+            ["u3"],
+        )
+
+    def test_the_hourly_check_writes_nothing_when_nothing_changed(self):
+        self.members += [member(100 + n) for n in range(30)]
+        self.run_check()
+
+        with CaptureQueriesContext(connection) as again:
+            self.run_check()
+        self.members += [member(200 + n) for n in range(30)]
+        with CaptureQueriesContext(connection) as more:
+            self.run_check()
+
+        writes = [
+            q
+            for q in again.captured_queries
+            if "discord_discordchannelexposure" in q["sql"]
+            and q["sql"].startswith(("INSERT", "UPDATE"))
+        ]
+        # Only the one statement that resolves rows of unchecked channels.
+        self.assertLessEqual(len(writes), 1)
+        self.assertFalse([w for w in writes if w["sql"].startswith("INSERT")])
+        # Thirty more viewers cost no extra query.
+        self.assertLessEqual(len(more), len(again) + 3)
+
+    def test_the_exposure_check_runs_even_when_the_member_pass_fails(self):
+        with patch(
+            "discord.guild_access.enforce_member_policies",
+            side_effect=RuntimeError("one server broke"),
+        ), patch("discord.channel_exposure.check_channel_exposure") as check:
+            with self.assertRaises(RuntimeError):
+                enforce_guild_member_policy(None)
+        check.assert_called_once()
+
+    def test_a_pause_turned_off_during_the_read_is_not_set_again(self):
+        self.guild.pause_exposed_channels = True
+        self.guild.save()
+        stale = DiscordGuild.objects.get(pk=self.guild.pk)
+        DiscordGuild.objects.filter(pk=self.guild.pk).update(
+            pause_exposed_channels=False
+        )
+        self.guild = stale
+
+        self.run_check()
+
+        self.rule.refresh_from_db()
+        self.assertIsNone(self.rule.paused_at)

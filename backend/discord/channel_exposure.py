@@ -24,11 +24,11 @@ from discord.permissions import VIEW_CHANNEL, channel_permissions
 from discord.forwarding.matching import Event, Owner
 from notifications.service import notify_users
 from notifications.types.discord import CHANNEL_EXPOSURE_KEY
+from universe.access import ALLIANCE_AFFILIATION
 
 logger = logging.getLogger(__name__)
 
 PAUSED_REASON = "exposed"
-ALLIANCE_AFFILIATION = "Alliance"
 
 
 def _alliance_rules(**filters) -> list:
@@ -100,6 +100,8 @@ def check_guild(guild: DiscordGuild) -> None:
             continue
         viewers = _viewers(guild, channel, roles, owner_id, members)
         _record(guild, channel_id, channel.get("name", ""), viewers)
+        # A director may have changed the setting during the slow read.
+        guild.refresh_from_db(fields=["pause_exposed_channels"])
         _set_pause(
             guild, [r for r in rows if r.channel.channel_id == channel_id]
         )
@@ -170,20 +172,36 @@ def _record(guild, channel_id: int, channel_name: str, viewers: dict) -> None:
         for row in DiscordChannelExposure.objects.filter(channel_id=channel_id)
     }
     new, resolved = [], []
+    created, changed = [], []
     for discord_id, (username, reason) in sorted(viewers.items()):
         row = known.get(discord_id)
-        if row is None or row.resolved_at is not None:
+        if row is None:
             new.append({"username": username, "reason": reason})
-        DiscordChannelExposure.objects.update_or_create(
-            channel_id=channel_id,
-            discord_id=discord_id,
-            defaults={
-                "guild": guild,
-                "username": username,
-                "reason": reason,
-                "resolved_at": None,
-            },
-        )
+            created.append(
+                DiscordChannelExposure(
+                    guild=guild,
+                    channel_id=channel_id,
+                    discord_id=discord_id,
+                    username=username,
+                    reason=reason,
+                )
+            )
+            continue
+        if row.resolved_at is not None:
+            new.append({"username": username, "reason": reason})
+        if (row.username, row.reason, row.resolved_at) != (
+            username,
+            reason,
+            None,
+        ):
+            row.username, row.reason, row.resolved_at = username, reason, None
+            changed.append(row)
+    # One write each, not one per viewer: a channel everyone can read
+    # may have hundreds of them, every hour.
+    DiscordChannelExposure.objects.bulk_create(created)
+    DiscordChannelExposure.objects.bulk_update(
+        changed, ["username", "reason", "resolved_at"]
+    )
     for discord_id, row in sorted(known.items()):
         if row.resolved_at is None and discord_id not in viewers:
             row.resolved_at = now

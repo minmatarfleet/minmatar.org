@@ -125,9 +125,72 @@ class CorporationForwardingRuleTests(TestCase):
             ("get", "", None),
             ("put", "/fleet_schedule", {"channel_id": "880000111"}),
             ("delete", "/fleet_schedule", None),
+            ("put", "", {"pause_exposed": True}),
         ):
             response = self.call(method, path, outsider, data)
             self.assertEqual(response.status_code, 403, method)
+        self.corporation.discord_guild.refresh_from_db()
+        self.assertFalse(self.corporation.discord_guild.pause_exposed_channels)
+
+    @patch(CLIENT)
+    def test_a_director_of_another_corporation_may_not_act_here(self, client):
+        fake_discord(client)
+        self.register()
+        other_user = User.objects.create(username="other-director")
+        other = EveCharacter.objects.create(
+            character_id=2099, character_name="Other", user=other_user
+        )
+        EveCorporation.objects.create(
+            corporation_id=98000042,
+            name="Elsewhere",
+            ceo=other,
+            alliance=self.corporation.alliance,
+        ).directors.add(other)
+
+        for method, path, data in (
+            ("get", "", None),
+            ("put", "/fleet_ping", {"channel_id": "880000111"}),
+            ("delete", "/fleet_schedule", None),
+            ("put", "", {"pause_exposed": True}),
+        ):
+            response = self.call(method, path, other_user, data)
+            self.assertEqual(response.status_code, 403, (method, path))
+        self.assertEqual(DiscordChannelForwardingRule.objects.count(), 1)
+
+    @patch(CLIENT)
+    def test_a_director_may_pause(self, client):
+        fake_discord(client)
+        director_user = User.objects.create(username="director")
+        director = EveCharacter.objects.create(
+            character_id=2002, character_name="Dir", user=director_user
+        )
+        self.corporation.directors.add(director)
+
+        response = self.call("put", "", director_user, {"pause_exposed": True})
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.corporation.discord_guild.refresh_from_db()
+        self.assertTrue(self.corporation.discord_guild.pause_exposed_channels)
+
+    @patch(CLIENT)
+    def test_nothing_is_registered_while_the_bot_is_not_connected(
+        self, client
+    ):
+        fake_discord(client)
+        for status in (
+            EveCorporation.DISCORD_BOT_PENDING,
+            EveCorporation.DISCORD_BOT_NO_PERMISSION,
+            EveCorporation.DISCORD_BOT_REMOVED,
+        ):
+            EveCorporation.objects.filter(pk=self.corporation.pk).update(
+                discord_bot_status=status
+            )
+            response = self.register()
+            self.assertEqual(
+                response.status_code, 400, (status, response.content)
+            )
+            self.assertIn("not_connected", response.content.decode())
+        self.assertFalse(DiscordChannelForwardingRule.objects.exists())
 
     @patch(CLIENT)
     def test_a_channel_the_bot_cannot_post_in_is_refused(self, client):
