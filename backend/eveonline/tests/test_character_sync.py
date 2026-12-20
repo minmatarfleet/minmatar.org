@@ -544,6 +544,9 @@ class RunCharacterSyncTests(SyncTestCase):
         )
 
 
+# Room for every test character's full cost in one tick; the budget tests
+# set their own.
+@override_settings(CHARACTER_SYNC_COST_PER_TICK=1000)
 class SchedulerTests(SyncTestCase):
     def setUp(self):
         super().setUp()

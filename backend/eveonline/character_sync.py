@@ -43,6 +43,10 @@ from eveonline.helpers.characters import (
     update_character_planets as refresh_character_planets,
     update_character_skills as refresh_character_skills,
 )
+from eveonline.helpers.characters.wallet import (
+    update_character_orders,
+    update_character_wallet,
+)
 from eveonline.helpers.standings import update_character_standings
 from eveonline.models import (
     EveCharacter,
@@ -72,6 +76,8 @@ SCOPE_BLUEPRINTS = ["esi-characters.read_blueprints.v1"]
 SCOPE_CLONES = ["esi-clones.read_clones.v1"]
 SCOPE_IMPLANTS = ["esi-clones.read_implants.v1"]
 SCOPE_STANDINGS = ["esi-characters.read_standings.v1"]
+SCOPE_WALLET = ["esi-wallet.read_character_wallet.v1"]
+SCOPE_ORDERS = ["esi-markets.read_character_orders.v1"]
 
 # Audience intervals. Which one applies, highest priority first: active
 # fleet, industry, on leave, then the section's own interval.
@@ -204,6 +210,14 @@ def _run_standings(character: EveCharacter) -> None:
     update_character_standings(character.character_id)
 
 
+def _run_wallet(character: EveCharacter) -> None:
+    update_character_wallet(character.character_id)
+
+
+def _run_orders(character: EveCharacter) -> None:
+    update_character_orders(character.character_id)
+
+
 @dataclass(frozen=True)
 class Section:
     name: str
@@ -226,6 +240,8 @@ PLANETS = "planets"
 BLUEPRINTS = "blueprints"
 CLONES = "clones"
 STANDINGS = "standings"
+WALLET = "wallet"
+ORDERS = "orders"
 
 # Today's order in update_character.
 SECTIONS: tuple[Section, ...] = (
@@ -276,6 +292,24 @@ SECTIONS: tuple[Section, ...] = (
         (tuple(SCOPE_STANDINGS),),
         _run_standings,
         timedelta(hours=24),
+    ),
+    # Balance, journal and transactions: three reads, the journal paged.
+    # ESI keeps 30 days of journal, so a daily pull loses no rows; only a
+    # pilot with over 2,500 market transactions a day outruns it.
+    Section(
+        WALLET,
+        (tuple(SCOPE_WALLET),),
+        _run_wallet,
+        timedelta(hours=24),
+        3,
+    ),
+    # Open orders and the last 90 days of history, so daily loses nothing.
+    Section(
+        ORDERS,
+        (tuple(SCOPE_ORDERS),),
+        _run_orders,
+        timedelta(hours=24),
+        2,
     ),
 )
 SECTIONS_BY_NAME = {section.name: section for section in SECTIONS}

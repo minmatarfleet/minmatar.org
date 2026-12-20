@@ -684,6 +684,41 @@ class EsiClient:
         )
         return self._operation_results(operation)
 
+    def get_character_order_history(self) -> EsiResponse:
+        """Closed and expired orders from the last 90 days, all pages.
+        Requires esi-markets.read_character_orders.v1."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/orders/history/",
+            ["esi-markets.read_character_orders.v1"],
+            paged=True,
+        )
+
+    def get_character_wallet_balance(self) -> EsiResponse:
+        """The character's ISK balance (a number).
+        Requires esi-wallet.read_character_wallet.v1."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/wallet/",
+            ["esi-wallet.read_character_wallet.v1"],
+        )
+
+    def get_character_wallet_journal(self) -> EsiResponse:
+        """Wallet journal for the last 30 days, all pages.
+        Requires esi-wallet.read_character_wallet.v1."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/wallet/journal/",
+            ["esi-wallet.read_character_wallet.v1"],
+            paged=True,
+        )
+
+    def get_character_wallet_transactions(self) -> EsiResponse:
+        """The most recent market transactions (up to 2,500; ESI does not
+        page this route). Requires esi-wallet.read_character_wallet.v1."""
+        return self._raw_get(
+            f"/characters/{self.character_id}/wallet/transactions/",
+            ["esi-wallet.read_character_wallet.v1"],
+            empty=[],
+        )
+
     def get_corporation_orders(self, corporation_id: int) -> EsiResponse:
         """Open market orders placed on behalf of a corporation."""
         token, status = self._valid_token(

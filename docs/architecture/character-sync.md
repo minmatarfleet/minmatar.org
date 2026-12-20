@@ -28,6 +28,8 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | Clones and implants | 24 h | — | Fleets poll implants live separately |
 | Blueprints | 24 h | — | |
 | Standings | 24 h | — | Stores the Minmatar Republic standing for Corporation Health; skipped for tokens without `esi-characters.read_standings.v1` |
+| Wallet | 24 h | — | Balance (`EveCharacterWallet`), new journal rows (`EveCharacterWalletJournalEntry`) and new market transactions (`EveCharacterWalletTransaction`), for tokens with `esi-wallet.read_character_wallet.v1` (Basic since 2026-12). ESI keeps 30 days of journal, so a daily pull loses no rows; transactions return the latest 2,500. Journal and transaction rows never change, so only new ones are inserted, and they are kept after ESI drops them |
+| Orders | 24 h | — | Open orders and the last 90 days of history (`EveCharacterMarketOrder`), for tokens with `esi-markets.read_character_orders.v1` (Basic since 2026-12). An order that leaves the open list before it shows in history is stored as `closed` until history gives its state. Separate from the market tools' `EveMarketAttributedOrder` snapshot |
 | Planets | weekly | **72 h** for active members of the PI tribe group (`supply.planetary-interaction`) | |
 
 - **Mining ledger tiers** (first match wins):
@@ -52,7 +54,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 ## How it works
 
 ### Sections and outcomes
-`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets and blueprints weigh 3, planets and killmails weigh 2, and the rest weigh 1.
+`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets, blueprints and wallet weigh 3, planets, killmails and orders weigh 2, and the rest weigh 1.
 
 A section's outcome comes from the ESI responses it saw. `eveonline.client.record_esi_outcomes()` collects the `response_code` of every `EsiResponse` built while the section runs, so the existing helpers didn't need to change.
 
