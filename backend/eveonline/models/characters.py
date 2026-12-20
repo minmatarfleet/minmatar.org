@@ -514,6 +514,9 @@ class EveSkillset(models.Model):
     name = models.CharField(max_length=255)
     skills = models.TextField(blank=True)
     total_skill_points = models.BigIntegerField()
+    # A retired plan is hidden from pilots and cannot be newly linked, but
+    # keeps its progress rows and links (a plan is never silently lost).
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
 

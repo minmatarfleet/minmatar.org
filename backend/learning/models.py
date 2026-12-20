@@ -453,3 +453,77 @@ class MentorRequest(models.Model):
             f"{self.pilot.username} → {self.mentor.user.username} · "
             f"{self.mentor_class.slug} ({self.status})"
         )
+
+
+class SkillPlanLink(models.Model):
+    """A skill plan (``EveSkillset``) tied to a doctrine or to one fitting.
+
+    A doctrine has at most one required and one recommended plan. A fitting
+    has at most one plan (always ``required``). Exactly one of ``doctrine``
+    and ``fitting`` is set. The plan is protected: a linked plan cannot be
+    deleted until the link is removed.
+    """
+
+    KIND_REQUIRED = "required"
+    KIND_RECOMMENDED = "recommended"
+    KIND_CHOICES = (
+        (KIND_REQUIRED, "Required"),
+        (KIND_RECOMMENDED, "Recommended"),
+    )
+
+    plan = models.ForeignKey(
+        "eveonline.EveSkillset",
+        on_delete=models.PROTECT,
+        related_name="links",
+    )
+    doctrine = models.ForeignKey(
+        "fittings.EveDoctrine",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="skill_plan_links",
+    )
+    fitting = models.ForeignKey(
+        "fittings.EveFitting",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="skill_plan_links",
+    )
+    kind = models.CharField(
+        max_length=16, choices=KIND_CHOICES, default=KIND_REQUIRED
+    )
+    created_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(doctrine__isnull=False, fitting__isnull=True)
+                    | models.Q(doctrine__isnull=True, fitting__isnull=False)
+                ),
+                name="skill_plan_link_one_target",
+            ),
+            models.UniqueConstraint(
+                fields=["doctrine", "kind"],
+                condition=models.Q(doctrine__isnull=False),
+                name="skill_plan_link_doctrine_kind_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["fitting"],
+                condition=models.Q(fitting__isnull=False),
+                name="skill_plan_link_fitting_unique",
+            ),
+        ]
+
+    def __str__(self):
+        target = self.doctrine or self.fitting
+        return f"{self.plan} → {target} ({self.kind})"
