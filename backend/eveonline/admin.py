@@ -706,9 +706,8 @@ class EveCharacterWalletJournalEntryAdmin(admin.ModelAdmin):
         "second_party_id",
     )
     list_filter = ("ref_type",)
-    search_fields = ("ref_id", "character__character_name", "description")
+    search_fields = ("ref_id", "character__character_name")
     autocomplete_fields = ("character",)
-    date_hierarchy = "date"
 
 
 @admin.register(EveCharacterWalletTransaction)
@@ -726,7 +725,6 @@ class EveCharacterWalletTransactionAdmin(admin.ModelAdmin):
     list_filter = ("is_buy", "is_personal")
     search_fields = ("transaction_id", "character__character_name")
     autocomplete_fields = ("character",)
-    date_hierarchy = "date"
 
 
 @admin.register(EveCharacterMarketOrder)
@@ -746,7 +744,6 @@ class EveCharacterMarketOrderAdmin(admin.ModelAdmin):
     search_fields = ("order_id", "character__character_name")
     readonly_fields = ("updated_at",)
     autocomplete_fields = ("character",)
-    date_hierarchy = "issued"
 
 
 class EveCorporationProjectContributorInline(admin.TabularInline):

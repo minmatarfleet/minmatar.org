@@ -29,7 +29,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | Blueprints | 24 h | — | |
 | Standings | 24 h | — | Stores the Minmatar Republic standing for Corporation Health; skipped for tokens without `esi-characters.read_standings.v1` |
 | Wallet | 24 h | — | Balance (`EveCharacterWallet`), new journal rows (`EveCharacterWalletJournalEntry`) and new market transactions (`EveCharacterWalletTransaction`), for tokens with `esi-wallet.read_character_wallet.v1` (Basic since 2026-12). ESI keeps 30 days of journal, so a daily pull loses no rows; transactions return the latest 2,500. Journal and transaction rows never change, so only new ones are inserted, and they are kept after ESI drops them |
-| Orders | 24 h | — | Open orders and the last 90 days of history (`EveCharacterMarketOrder`), for tokens with `esi-markets.read_character_orders.v1` (Basic since 2026-12). An order that leaves the open list before it shows in history is stored as `closed` until history gives its state. Separate from the market tools' `EveMarketAttributedOrder` snapshot |
+| Orders | 24 h | — | Open orders and the last 90 days of history (`EveCharacterMarketOrder`), for tokens with `esi-markets.read_character_orders.v1` (Basic since 2026-12). An order that leaves the open list before it shows in history is stored as `closed` until history gives its state. Separate from the market tools' `EveMarketAttributedOrder` snapshot. Both sections keep their 24 h interval in a run that forces every section (fanout's `update_character`) |
 | Planets | weekly | **72 h** for active members of the PI tribe group (`supply.planetary-interaction`) | |
 
 - **Mining ledger tiers** (first match wins):
@@ -80,7 +80,7 @@ A section's outcome comes from the ESI responses it saw. `eveonline.client.recor
 2. Skips during ESI downtime.
 3. Runs the due sections in order, and stamps each one as it returns.
 
-A character with no attempted rows is always forced. `update_character`, which is used by fanout mode, new characters and the tech router, runs every section with `force=True`. The tribes refresh button runs assets and skills inline with `lock=False`, because its response is built from the fresh data. `refresh_character_skills_now` forces the skills section from Celery for one character (used by the corp Apply tab, at most once per pilot per hour).
+A character with no attempted rows is always forced. A run that forces every section still skips a section marked `keep_interval_when_forced` (wallet, orders) until it is due; naming the section forces it. `update_character`, which is used by fanout mode, new characters and the tech router, runs every section with `force=True`. The tribes refresh button runs assets and skills inline with `lock=False`, because its response is built from the fresh data. `refresh_character_skills_now` forces the skills section from Celery for one character (used by the corp Apply tab, at most once per pilot per hour).
 
 ### The scheduler
 `queue_due_character_syncs` runs every minute, in shadow and scheduled modes. (It ran every 5 minutes until November 2026; in production every queued sync then started in the first seconds of the tick, so ESI calls came in bursts.) Each tick:

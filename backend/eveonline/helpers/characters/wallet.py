@@ -64,10 +64,12 @@ def _insert_new(model, character, key: str, rows: list) -> int:
     transaction rows never change once written, so known ones are skipped."""
     if not rows:
         return 0
-    ids = [getattr(row, key) for row in rows]
+    # ESI ids only grow, so a range on the unique index reads just the
+    # stored rows ESI still returns, instead of one IN list per page.
+    oldest = min(getattr(row, key) for row in rows)
     known = set(
         model.objects.filter(
-            character=character, **{f"{key}__in": ids}
+            character=character, **{f"{key}__gte": oldest}
         ).values_list(key, flat=True)
     )
     new = [row for row in rows if getattr(row, key) not in known]
@@ -127,9 +129,22 @@ def _transaction(character, raw: dict):
     )
 
 
+def _not_read(part: str, character_id: int, response) -> None:
+    logger.debug(
+        "Wallet %s for %s not read: %s",
+        part,
+        character_id,
+        response.response_code,
+    )
+
+
 def update_character_wallet(character_id: int) -> dict:
     """Store the balance and any new journal and transaction rows.
-    Returns what was written, by part; a part ESI didn't answer is absent."""
+
+    Returns what was written, by part. The first read ESI refuses ends the
+    run (docs/architecture/external-limits.md: stop at the first failed
+    call), so the parts after it are absent.
+    """
     character = _character(character_id)
     if character is None:
         return {}
@@ -137,53 +152,41 @@ def update_character_wallet(character_id: int) -> dict:
     written: dict = {}
 
     response = client.get_character_wallet_balance()
-    if response.success() and response.data is not None:
-        EveCharacterWallet.objects.update_or_create(
-            character=character,
-            defaults={
-                "balance": _decimal(response.data),
-                "synced_at": timezone.now(),
-            },
-        )
-        written["balance"] = 1
-    else:
-        logger.debug(
-            "Wallet balance for %s not read: %s",
-            character_id,
-            response.response_code,
-        )
+    if not response.success() or response.data is None:
+        _not_read("balance", character_id, response)
+        return written
+    EveCharacterWallet.objects.update_or_create(
+        character=character,
+        defaults={
+            "balance": _decimal(response.data),
+            "synced_at": timezone.now(),
+        },
+    )
+    written["balance"] = 1
 
     response = client.get_character_wallet_journal()
-    if response.success():
-        rows = [_journal_entry(character, raw) for raw in response.data or []]
-        written["journal"] = _insert_new(
-            EveCharacterWalletJournalEntry,
-            character,
-            "ref_id",
-            [row for row in rows if row],
-        )
-    else:
-        logger.debug(
-            "Wallet journal for %s not read: %s",
-            character_id,
-            response.response_code,
-        )
+    if not response.success():
+        _not_read("journal", character_id, response)
+        return written
+    rows = [_journal_entry(character, raw) for raw in response.data or []]
+    written["journal"] = _insert_new(
+        EveCharacterWalletJournalEntry,
+        character,
+        "ref_id",
+        [row for row in rows if row],
+    )
 
     response = client.get_character_wallet_transactions()
-    if response.success():
-        rows = [_transaction(character, raw) for raw in response.data or []]
-        written["transactions"] = _insert_new(
-            EveCharacterWalletTransaction,
-            character,
-            "transaction_id",
-            [row for row in rows if row],
-        )
-    else:
-        logger.debug(
-            "Wallet transactions for %s not read: %s",
-            character_id,
-            response.response_code,
-        )
+    if not response.success():
+        _not_read("transactions", character_id, response)
+        return written
+    rows = [_transaction(character, raw) for raw in response.data or []]
+    written["transactions"] = _insert_new(
+        EveCharacterWalletTransaction,
+        character,
+        "transaction_id",
+        [row for row in rows if row],
+    )
     return written
 
 
@@ -265,8 +268,23 @@ def update_character_orders(character_id: int) -> dict:
             orders[order.order_id] = order
             open_ids.add(order.order_id)
 
+    # History rows are final: skip the ones already stored as they are.
+    stored = {
+        order_id: (state, volume_remain)
+        for order_id, state, volume_remain in EveCharacterMarketOrder.objects.filter(
+            character=character
+        ).values_list(
+            "order_id", "state", "volume_remain"
+        )
+    }
+    changed = [
+        order
+        for order in orders.values()
+        if order.order_id in open_ids
+        or stored.get(order.order_id) != (order.state, order.volume_remain)
+    ]
     EveCharacterMarketOrder.objects.bulk_create(
-        list(orders.values()),
+        changed,
         batch_size=BULK_BATCH,
         update_conflicts=True,
         # MySQL upserts on any unique key and refuses a target; SQLite and
@@ -278,18 +296,20 @@ def update_character_orders(character_id: int) -> dict:
         ),
         update_fields=ORDER_UPDATE_FIELDS,
     )
-    closed = (
-        EveCharacterMarketOrder.objects.filter(
-            character=character, state=EveCharacterMarketOrder.STATE_OPEN
-        )
-        .exclude(order_id__in=list(orders))
-        .update(
-            state=EveCharacterMarketOrder.STATE_CLOSED,
-            updated_at=timezone.now(),
-        )
+    gone = [
+        order_id
+        for order_id, (state, _) in stored.items()
+        if state == EveCharacterMarketOrder.STATE_OPEN
+        and order_id not in orders
+    ]
+    closed = EveCharacterMarketOrder.objects.filter(
+        character=character, order_id__in=gone
+    ).update(
+        state=EveCharacterMarketOrder.STATE_CLOSED,
+        updated_at=timezone.now(),
     )
     return {
         "open": len(open_ids),
-        "history": len(orders) - len(open_ids),
+        "history": len(changed) - len(open_ids),
         "closed": closed,
     }

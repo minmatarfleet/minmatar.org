@@ -28,6 +28,9 @@ class EveCharacterWallet(models.Model):
 class EveCharacterWalletJournalEntry(models.Model):
     """One wallet journal row (esi-wallet.read_character_wallet.v1).
 
+    Only the unique index for now: add an index with the feature that
+    reads by date or type (this table grows by millions of rows a year).
+
     ESI returns the last 30 days; rows are kept after they leave that window.
     A transfer between two of a pilot's characters is one ``ref_id`` in both
     journals, so it is unique per character, not globally.
@@ -37,6 +40,8 @@ class EveCharacterWalletJournalEntry(models.Model):
         "eveonline.EveCharacter",
         on_delete=models.CASCADE,
         related_name="wallet_journal_entries",
+        # The unique (character, ref_id) index leads with it.
+        db_index=False,
     )
     ref_id = models.BigIntegerField()
     date = models.DateTimeField()
@@ -59,22 +64,11 @@ class EveCharacterWalletJournalEntry(models.Model):
     tax_receiver_id = models.BigIntegerField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-date"]
         constraints = [
             models.UniqueConstraint(
                 fields=["character", "ref_id"],
                 name="eveonline_charjournal_character_ref",
             )
-        ]
-        indexes = [
-            models.Index(
-                fields=["character", "date"],
-                name="eveonline_charjournal_date",
-            ),
-            models.Index(
-                fields=["ref_type", "date"],
-                name="eveonline_charjournal_type",
-            ),
         ]
         verbose_name = "character wallet journal entry"
         verbose_name_plural = "character wallet journal entries"
@@ -90,6 +84,8 @@ class EveCharacterWalletTransaction(models.Model):
         "eveonline.EveCharacter",
         on_delete=models.CASCADE,
         related_name="wallet_transactions",
+        # The unique (character, transaction_id) index leads with it.
+        db_index=False,
     )
     transaction_id = models.BigIntegerField()
     date = models.DateTimeField()
@@ -103,20 +99,11 @@ class EveCharacterWalletTransaction(models.Model):
     journal_ref_id = models.BigIntegerField()
 
     class Meta:
-        ordering = ["-date"]
         constraints = [
             models.UniqueConstraint(
                 fields=["character", "transaction_id"],
                 name="eveonline_chartxn_character_txn",
             )
-        ]
-        indexes = [
-            models.Index(
-                fields=["character", "date"], name="eveonline_chartxn_date"
-            ),
-            models.Index(
-                fields=["type_id", "date"], name="eveonline_chartxn_type"
-            ),
         ]
 
     def __str__(self):
@@ -148,6 +135,8 @@ class EveCharacterMarketOrder(models.Model):
         "eveonline.EveCharacter",
         on_delete=models.CASCADE,
         related_name="market_orders",
+        # The unique (character, order_id) index leads with it.
+        db_index=False,
     )
     order_id = models.BigIntegerField()
     type_id = models.IntegerField()
@@ -169,20 +158,11 @@ class EveCharacterMarketOrder(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-issued"]
         constraints = [
             models.UniqueConstraint(
                 fields=["character", "order_id"],
                 name="eveonline_charorder_character_order",
             )
-        ]
-        indexes = [
-            models.Index(
-                fields=["character", "state"], name="eveonline_charorder_state"
-            ),
-            models.Index(
-                fields=["type_id", "state"], name="eveonline_charorder_type"
-            ),
         ]
 
     def __str__(self):

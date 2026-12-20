@@ -139,24 +139,34 @@ class WalletSyncTestCase(TestCase):
             EveCharacterWalletJournalEntry.objects.filter(ref_id=9001).count(),
         )
 
-    def test_a_failed_read_keeps_what_is_stored(self, client):
+    def test_a_failed_read_keeps_what_is_stored_and_stops(self, client):
         self.answer(client)
         wallet.update_character_wallet(101)
         esi = client.return_value
+        esi.reset_mock()
         esi.get_character_wallet_balance.return_value = EsiResponse(
-            response_code=403
-        )
-        esi.get_character_wallet_journal.return_value = EsiResponse(
-            response_code=502
+            response_code=420
         )
 
         written = wallet.update_character_wallet(101)
 
-        self.assertEqual({"transactions": 0}, written)
+        self.assertEqual({}, written)
+        esi.get_character_wallet_journal.assert_not_called()
+        esi.get_character_wallet_transactions.assert_not_called()
         self.assertEqual(
             Decimal("12345.67"), EveCharacterWallet.objects.get().balance
         )
         self.assertEqual(2, EveCharacterWalletJournalEntry.objects.count())
+
+    def test_a_failed_journal_read_skips_transactions(self, client):
+        self.answer(client)
+        esi = client.return_value
+        esi.get_character_wallet_journal.return_value = EsiResponse(
+            response_code=502
+        )
+
+        self.assertEqual({"balance": 1}, wallet.update_character_wallet(101))
+        esi.get_character_wallet_transactions.assert_not_called()
 
     def test_suspended_character_is_skipped(self, client):
         EveCharacter.objects.filter(pk=self.character.pk).update(
@@ -227,6 +237,16 @@ class OrderSyncTestCase(TestCase):
         self.assertEqual(1, written["closed"])
         self.assertEqual({1: "closed", 2: "open"}, self.states())
 
+    def test_unchanged_history_is_not_rewritten(self, client):
+        history = [open_order(2, state="cancelled")]
+        self.answer(client, [open_order(1)], history)
+        wallet.update_character_orders(101)
+
+        written = wallet.update_character_orders(101)
+
+        self.assertEqual({"open": 1, "history": 0, "closed": 0}, written)
+        self.assertEqual({1: "open", 2: "cancelled"}, self.states())
+
     def test_failed_open_orders_read_changes_nothing(self, client):
         self.answer(client, [open_order(1)], [])
         wallet.update_character_orders(101)
@@ -254,6 +274,37 @@ class WalletSectionsTestCase(TestCase):
             (("esi-markets.read_character_orders.v1",),),
             sections[character_sync.ORDERS].scopes,
         )
+
+    def test_a_forced_run_of_every_section_keeps_their_interval(self):
+        character = EveCharacter.objects.create(
+            character_id=101, character_name="Pilot"
+        )
+        ran = []
+        sections = tuple(
+            character_sync.Section(
+                s.name,
+                (),
+                lambda _c, name=s.name: ran.append(name),
+                s.interval,
+                s.weight,
+                s.keep_interval_when_forced,
+            )
+            for s in character_sync.SECTIONS
+        )
+        with mock.patch.object(character_sync, "SECTIONS", sections):
+            character_sync.run_character_sync(character, force=True)
+            self.assertIn(character_sync.WALLET, ran)
+            ran.clear()
+            # fanout's next 4-hourly forced run
+            character_sync.run_character_sync(character, force=True)
+            self.assertIn(character_sync.SKILLS, ran)
+            self.assertNotIn(character_sync.WALLET, ran)
+            self.assertNotIn(character_sync.ORDERS, ran)
+            # Naming the section still forces it.
+            character_sync.run_character_sync(
+                character, sections=[character_sync.WALLET], force=True
+            )
+            self.assertIn(character_sync.WALLET, ran)
 
     @mock.patch.object(character_sync, "update_character_orders")
     @mock.patch.object(character_sync, "update_character_wallet")

@@ -228,6 +228,10 @@ class Section:
     # Rough relative ESI cost, for the scheduler's per-tick budget. Assets
     # and blueprints are paged.
     weight: int = 1
+    # A run that forces every section (fanout's 4-hourly update_character)
+    # still skips this one until it is due, so a daily section isn't read
+    # six times a day. Naming the section, or a first sync, still runs it.
+    keep_interval_when_forced: bool = False
 
 
 ASSETS = "assets"
@@ -302,6 +306,7 @@ SECTIONS: tuple[Section, ...] = (
         _run_wallet,
         timedelta(hours=24),
         3,
+        keep_interval_when_forced=True,
     ),
     # Open orders and the last 90 days of history, so daily loses nothing.
     Section(
@@ -310,6 +315,7 @@ SECTIONS: tuple[Section, ...] = (
         _run_orders,
         timedelta(hours=24),
         2,
+        keep_interval_when_forced=True,
     ),
 )
 SECTIONS_BY_NAME = {section.name: section for section in SECTIONS}
@@ -692,7 +698,7 @@ def _run_character_sync(character, sections, force, audiences) -> dict:
         row = rows.get(section.name) or EveCharacterSyncState(
             character=character, section=section.name, next_due_at=now
         )
-        if not force and row.pk and row.next_due_at > now:
+        if _not_due(row, section, now, force, forced_all=wanted is None):
             continue
         if character.esi_suspended:
             outcome = Outcome.SUSPENDED
@@ -730,6 +736,15 @@ def _run_character_sync(character, sections, force, audiences) -> dict:
     if stopped:
         result["stopped"] = stopped.value
     return result
+
+
+def _not_due(row, section, now, force, forced_all) -> bool:
+    """Whether a run leaves this section until its next_due_at."""
+    if not row.pk or row.next_due_at <= now:
+        return False
+    if not force:
+        return True
+    return forced_all and section.keep_interval_when_forced
 
 
 def _stamp_timing(character, section, outcome, interval, started):
