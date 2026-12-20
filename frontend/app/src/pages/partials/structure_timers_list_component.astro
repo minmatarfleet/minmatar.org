@@ -49,7 +49,8 @@ try {
         duplicated_count = unfiltered_count - structure_timers.length
     }
 
-    timers_clipboard = structure_timers.reduce((c, item) => `${c}${item.timer}: ${t(dynamic_key(item.structure_type)) ?? item.structure_type} [${item.corporation_name}] [${item.system_name} - ${remove_line_breaks(item.name)}]\r`, '')
+    // On Active, copy only timers still to come: a pasted line reads as a future timer.
+    timers_clipboard = structure_timers.filter(item => !active || new Date(item.timer) > new Date()).reduce((c, item) => `${c}${item.timer}: ${t(dynamic_key(item.structure_type)) ?? item.structure_type} [${item.corporation_name}] [${item.system_name} - ${remove_line_breaks(item.name)}]\r`, '')
 } catch (error) {
     structure_timers_error = error
 }
@@ -99,7 +100,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
             }
         </Button>
 
-        {structure_timers.length > 0 &&
+        {timers_clipboard !== '' &&
             <ClipboardButton id="active-timers-to-clipboard">
                 {timers_clipboard}
             </ClipboardButton>
