@@ -31,7 +31,7 @@ export const FullFittingForFourShips = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Fitting included')).toBeInTheDocument()
-        await expect(canvas.getByText(/The fitting is part of the delivery/)).toBeInTheDocument()
+        await expect(canvas.getByText(/The fitting goes in your contract/)).toBeInTheDocument()
         await expect(canvas.getByText('Fitting: 210 m³ for 4 ships (hull not counted)')).toBeInTheDocument()
         await expect(canvas.getByText('Copy EFT')).toBeInTheDocument()
     },

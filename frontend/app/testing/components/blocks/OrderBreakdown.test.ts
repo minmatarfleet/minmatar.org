@@ -147,7 +147,7 @@ test("claiming says the fitting is part of the delivery", async () => {
   const result = await render_breakdown({ order_breakdown: [fitted_item()] });
 
   expect(result).toContain(
-    "You deliver each Rifter fitted with &quot;Rifter - Fleet Tackle&quot;: every module, loaded charge, drone and cargo item in it. The fitting is part of the delivery and of the contract you make.",
+    "Deliver each Rifter fitted with &quot;Rifter - Fleet Tackle&quot;. The fitting goes in your contract.",
   );
   // The claim dialog can't know how many ships will be claimed, so its m3 is per ship.
   expect(result).toContain("Fitting: 12.5 m³ per ship (hull not counted)");
