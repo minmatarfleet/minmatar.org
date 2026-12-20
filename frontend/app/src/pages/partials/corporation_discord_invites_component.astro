@@ -28,6 +28,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import StatCard from '@components/blocks/StatCard.astro'
@@ -209,15 +210,12 @@ const list_names = new Intl.ListFormat(lang, { type: 'conjunction' }).format(nam
             </form>
 
         : data!.missing.length === 0 ?
-            <Flexblock gap="var(--space-s)">
-                <h3>{t('corporations.discord_invites.nobody_title')}</h3>
-                <p>
-                    {t('corporations.discord_invites.nobody_body')}
-                    {data!.without_discord.length > 0 &&
-                        <> {t('corporations.discord_invites.nobody_unlinked').replace('{count}', String(data!.without_discord.length))}</>
-                    }
-                </p>
-            </Flexblock>
+            <EmptyState
+                title={t('corporations.discord_invites.nobody_title')}
+                hint={data!.without_discord.length > 0
+                    ? `${t('corporations.discord_invites.nobody_body')} ${t('corporations.discord_invites.nobody_unlinked').replace('{count}', String(data!.without_discord.length))}`
+                    : t('corporations.discord_invites.nobody_body')}
+            />
 
         :
             <form
