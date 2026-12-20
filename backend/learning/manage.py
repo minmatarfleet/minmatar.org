@@ -9,7 +9,7 @@ import uuid
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils.text import slugify
-from eveuniverse.models import EveType, EveTypeDogmaAttribute
+from eveuniverse.models import EveType
 from ninja import Router
 
 from app.errors import ErrorResponse
@@ -17,6 +17,15 @@ from audit.helpers import record_audit
 from authentication import AuthBearer
 from eveonline.models import EveCharacter, EveSkillset
 from groups.helpers.feature_access import require_feature
+from learning import skill_plans
+from learning.skill_plan_schemas import (
+    ManageDoctrineSkillPlansRequest,
+    ManageFittingSkillPlanRequest,
+    ManageSkillImportError,
+    ManageSkillImportPreview,
+    ManageSkillImportRequest,
+    ManageSkillPlanLinkRequest,
+)
 from learning.manage_schemas import (
     ManageAwardRequest,
     ManageAwardResponse,
@@ -27,6 +36,7 @@ from learning.manage_schemas import (
     ManageLearningSchema,
     ManageOnboardingSchema,
     ManageSkillLine,
+    ManageSkillPlanLink,
     ManageSkillSearchResult,
     ManageSkillsetRequest,
     ManageSkillsetSchema,
@@ -37,8 +47,10 @@ from learning.models import (
     ContentKind,
     Learning,
     Persona,
+    SkillPlanLink,
     UserCertificateAward,
 )
+from fittings.models import EveDoctrine, EveFitting
 from onboarding.models import (
     OnboardingProgram,
     OnboardingProgramType,
@@ -48,9 +60,8 @@ from onboarding.models import (
 FEATURE_LEARNING = "learning.manage"
 FEATURE_SKILLSETS = "skillsets.manage"
 SKILL_CATEGORY_ID = 16
-ATTR_SKILL_RANK = 275
-# Skill points to train one rank of a level (250 * 2^(2.5 * (level - 1))).
-LEVEL_POINTS = {1: 250, 2: 1414, 3: 8000, 4: 45255, 5: 256000}
+SKILLSET_NAME_MAX = 255
+LEVEL_POINTS = skill_plans.LEVEL_POINTS
 
 router = Router(tags=["Learning Center management"], auth=AuthBearer())
 
@@ -494,34 +505,46 @@ def _parse_skills(text: str) -> list[ManageSkillLine]:
     return lines
 
 
-def _skillset_schema(skillset: EveSkillset) -> ManageSkillsetSchema:
+def _link_schema(link: SkillPlanLink) -> ManageSkillPlanLink:
+    return ManageSkillPlanLink(
+        id=link.pk,
+        plan_id=link.plan_id,
+        plan_name=link.plan.name,
+        kind=link.kind,
+        doctrine_id=link.doctrine_id,
+        doctrine_name=link.doctrine.name if link.doctrine_id else "",
+        fitting_id=link.fitting_id,
+        fitting_name=link.fitting.name if link.fitting_id else "",
+    )
+
+
+def _skillset_schema(
+    skillset: EveSkillset,
+    links: list[SkillPlanLink] | None = None,
+) -> ManageSkillsetSchema:
+    if links is None:
+        links = list(skill_plans.links_for_plan([skillset.pk]))
     return ManageSkillsetSchema(
         id=skillset.pk,
         name=skillset.name,
         total_skill_points=skillset.total_skill_points,
         skills=_parse_skills(skillset.skills),
+        active=skillset.is_active,
+        links=[_link_schema(link) for link in links],
     )
 
 
 def _skill_points(lines: list[ManageSkillLine]) -> int:
-    ranks = {
-        row.eve_type.name: row.value
-        for row in EveTypeDogmaAttribute.objects.filter(
-            dogma_attribute_id=ATTR_SKILL_RANK,
-            eve_type__name__in=[line.name for line in lines],
-        ).select_related("eve_type")
-    }
-    return int(
-        sum(
-            LEVEL_POINTS[line.level] * ranks.get(line.name, 1)
-            for line in lines
-        )
+    return skill_plans.skill_points(
+        [(line.name, line.level) for line in lines]
     )
 
 
 def _validate_skillset(payload: ManageSkillsetRequest) -> str | None:
     if not payload.name.strip():
         return "Name is required."
+    if len(payload.name.strip()) > SKILLSET_NAME_MAX:
+        return f"Name is at most {SKILLSET_NAME_MAX} characters."
     if not payload.skills:
         return "Pick at least one skill."
     if any(line.level not in LEVEL_POINTS for line in payload.skills):
@@ -549,6 +572,8 @@ def _apply_skillset(skillset: EveSkillset, payload: ManageSkillsetRequest):
         if payload.total_skill_points is not None
         else _skill_points(payload.skills)
     )
+    if payload.active is not None:
+        skillset.is_active = payload.active
     skillset.save()
 
 
@@ -560,7 +585,13 @@ def _apply_skillset(skillset: EveSkillset, payload: ManageSkillsetRequest):
 def list_skillsets(request):
     if denied := require_feature(request.user, FEATURE_SKILLSETS):
         return denied
-    return [_skillset_schema(s) for s in EveSkillset.objects.order_by("name")]
+    by_plan: dict[int, list[SkillPlanLink]] = {}
+    for link in skill_plans.links_for_plan():
+        by_plan.setdefault(link.plan_id, []).append(link)
+    return [
+        _skillset_schema(s, by_plan.get(s.pk, []))
+        for s in EveSkillset.objects.order_by("name")
+    ]
 
 
 @router.get(
@@ -602,6 +633,29 @@ def create_skillset(request, payload: ManageSkillsetRequest):
     return _skillset_schema(skillset)
 
 
+@router.post(
+    "skillsets/import-preview",
+    response={200: ManageSkillImportPreview, 403: dict},
+    summary="Read EVE skill plan text and preview it, saving nothing.",
+)
+def import_skillset_preview(request, payload: ManageSkillImportRequest):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    result = skill_plans.parse_plan_text(payload.text)
+    return ManageSkillImportPreview(
+        skills=[
+            ManageSkillLine(name=name, level=level)
+            for name, level in result.skills
+        ],
+        errors=[
+            ManageSkillImportError(line=line, text=text, reason=reason)
+            for line, text, reason in result.errors
+        ],
+        warnings=list(dict.fromkeys(result.warnings)),
+        total_skill_points=skill_plans.skill_points(result.skills),
+    )
+
+
 @router.put(
     "skillsets/{skillset_id}",
     response={
@@ -620,6 +674,283 @@ def update_skillset(request, skillset_id: int, payload: ManageSkillsetRequest):
         return _error("Skillset not found.", 404)
     if message := _validate_skillset(payload):
         return _error(message)
+    was_active = skillset.is_active
     _apply_skillset(skillset, payload)
     record_audit(request.user, f"Edited skillset {skillset.name}")
+    if skillset.is_active != was_active:
+        record_audit(
+            request.user,
+            f"{'Restored' if skillset.is_active else 'Retired'} skillset "
+            f"{skillset.name}",
+        )
     return _skillset_schema(skillset)
+
+
+@router.delete(
+    "skillsets/{skillset_id}",
+    response={
+        200: ManageSkillsetSchema,
+        403: dict,
+        404: ErrorResponse,
+        409: ErrorResponse,
+    },
+    summary="Delete a skillset that no doctrine or fitting links to.",
+)
+def delete_skillset(request, skillset_id: int):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    skillset = EveSkillset.objects.filter(pk=skillset_id).first()
+    if skillset is None:
+        return _error("Skillset not found.", 404)
+    with transaction.atomic():
+        if linked := skill_plans.live_links_blocking_delete(skillset):
+            return _error(
+                "This plan is still linked to: " + ", ".join(linked) + ".",
+                409,
+            )
+        # Links left behind by removed doctrines and fittings would block
+        # the delete (the plan is protected); they point at nothing live.
+        SkillPlanLink.objects.filter(plan=skillset).delete()
+        schema = _skillset_schema(skillset, [])
+        name = skillset.name
+        skillset.delete()
+    record_audit(request.user, f"Deleted skillset {name}")
+    return schema
+
+
+# --- Skill plan links ------------------------------------------------------
+
+
+def _plan_for_link(plan_id: int):
+    plan = EveSkillset.objects.filter(pk=plan_id).first()
+    if plan is None:
+        return None, _error("Skillset not found.", 404)
+    if not plan.is_active:
+        return None, _error("A retired skillset can't be linked.")
+    return plan, None
+
+
+@transaction.atomic
+def _put_link(user, plan, kind, *, doctrine=None, fitting=None):
+    target = {"doctrine": doctrine} if doctrine else {"fitting": fitting}
+    if doctrine is None:
+        kind = SkillPlanLink.KIND_REQUIRED
+    link = SkillPlanLink.objects.filter(
+        **target, **({"kind": kind} if doctrine else {})
+    ).first()
+    if link is None:
+        link = SkillPlanLink(**target, kind=kind)
+    link.plan = plan
+    link.created_by = user
+    link.save()
+    where = doctrine.name if doctrine else fitting.name
+    record_audit(
+        user,
+        f"Linked skillset {plan.name} to "
+        f"{'doctrine' if doctrine else 'fitting'} {where} ({kind})",
+    )
+    return link
+
+
+def _drop_link(user, link: SkillPlanLink) -> None:
+    target = link.doctrine or link.fitting
+    record_audit(
+        user,
+        f"Unlinked skillset {link.plan.name} from {target.name} "
+        f"({link.kind})",
+    )
+    link.delete()
+
+
+@router.post(
+    "skillsets/{skillset_id}/links",
+    response={
+        200: ManageSkillPlanLink,
+        400: ErrorResponse,
+        403: dict,
+        404: ErrorResponse,
+    },
+    summary="Link a skillset to a doctrine (required or recommended) or "
+    "to a fitting.",
+)
+def link_skillset(
+    request, skillset_id: int, payload: ManageSkillPlanLinkRequest
+):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    if (payload.doctrine_id is None) == (payload.fitting_id is None):
+        return _error("Give a doctrine or a fitting, not both.")
+    plan, failure = _plan_for_link(skillset_id)
+    if failure:
+        return failure
+    if payload.doctrine_id is not None:
+        doctrine = EveDoctrine.objects.filter(pk=payload.doctrine_id).first()
+        if doctrine is None:
+            return _error("Doctrine not found.", 404)
+        other = (
+            SkillPlanLink.KIND_RECOMMENDED
+            if payload.kind == SkillPlanLink.KIND_REQUIRED
+            else SkillPlanLink.KIND_REQUIRED
+        )
+        if SkillPlanLink.objects.filter(
+            doctrine=doctrine, kind=other, plan=plan
+        ).exists():
+            return _error("A doctrine can't use one plan for both slots.")
+        link = _put_link(request.user, plan, payload.kind, doctrine=doctrine)
+    else:
+        fitting = EveFitting.objects.filter(pk=payload.fitting_id).first()
+        if fitting is None:
+            return _error("Fitting not found.", 404)
+        link = _put_link(request.user, plan, payload.kind, fitting=fitting)
+    return _link_schema(link)
+
+
+@router.delete(
+    "skillsets/{skillset_id}/links/{link_id}",
+    response={200: ManageSkillPlanLink, 403: dict, 404: ErrorResponse},
+    summary="Remove one link from a skillset.",
+)
+def unlink_skillset(request, skillset_id: int, link_id: int):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    link = (
+        SkillPlanLink.objects.filter(pk=link_id, plan_id=skillset_id)
+        .select_related("plan", "doctrine", "fitting")
+        .first()
+    )
+    if link is None:
+        return _error("Link not found.", 404)
+    schema = _link_schema(link)
+    _drop_link(request.user, link)
+    return schema
+
+
+@router.get(
+    "doctrines/{doctrine_id}/skill-plans",
+    response={200: list[ManageSkillPlanLink], 403: dict, 404: ErrorResponse},
+    summary="A doctrine's required and recommended skill plans.",
+)
+def get_doctrine_skill_plans(request, doctrine_id: int):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    if not EveDoctrine.objects.filter(pk=doctrine_id).exists():
+        return _error("Doctrine not found.", 404)
+    links = SkillPlanLink.objects.filter(
+        doctrine_id=doctrine_id
+    ).select_related("plan", "doctrine")
+    return [_link_schema(link) for link in links.order_by("kind")]
+
+
+@router.put(
+    "doctrines/{doctrine_id}/skill-plans",
+    response={
+        200: list[ManageSkillPlanLink],
+        400: ErrorResponse,
+        403: dict,
+        404: ErrorResponse,
+    },
+    summary="Set a doctrine's required and recommended skill plans.",
+)
+def set_doctrine_skill_plans(
+    request, doctrine_id: int, payload: ManageDoctrineSkillPlansRequest
+):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    doctrine = EveDoctrine.objects.filter(pk=doctrine_id).first()
+    if doctrine is None:
+        return _error("Doctrine not found.", 404)
+    wanted = {
+        SkillPlanLink.KIND_REQUIRED: payload.required_plan_id,
+        SkillPlanLink.KIND_RECOMMENDED: payload.recommended_plan_id,
+    }
+    if (
+        payload.required_plan_id is not None
+        and payload.required_plan_id == payload.recommended_plan_id
+    ):
+        return _error("A doctrine can't use one plan for both slots.")
+    plans = {}
+    for kind, plan_id in wanted.items():
+        if plan_id is None:
+            continue
+        existing = SkillPlanLink.objects.filter(
+            doctrine=doctrine, kind=kind, plan_id=plan_id
+        ).exists()
+        plan = EveSkillset.objects.filter(pk=plan_id).first()
+        if plan is None:
+            return _error("Skillset not found.", 404)
+        # Keeping a plan that has since been retired is allowed; picking one
+        # newly is not.
+        if not plan.is_active and not existing:
+            return _error("A retired skillset can't be linked.")
+        plans[kind] = plan
+    with transaction.atomic():
+        for kind, plan_id in wanted.items():
+            current = SkillPlanLink.objects.filter(
+                doctrine=doctrine, kind=kind
+            ).select_related("plan", "doctrine")
+            if plan_id is None:
+                for link in current:
+                    _drop_link(request.user, link)
+            elif not current.filter(plan_id=plan_id).exists():
+                _put_link(request.user, plans[kind], kind, doctrine=doctrine)
+    links = SkillPlanLink.objects.filter(doctrine=doctrine).select_related(
+        "plan", "doctrine"
+    )
+    return [_link_schema(link) for link in links.order_by("kind")]
+
+
+@router.get(
+    "fittings/{fitting_id}/skill-plan",
+    response={200: list[ManageSkillPlanLink], 403: dict, 404: ErrorResponse},
+    summary="A fitting's skill plan link, if it has one.",
+)
+def get_fitting_skill_plan(request, fitting_id: int):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    if not EveFitting.objects.filter(pk=fitting_id).exists():
+        return _error("Fitting not found.", 404)
+    links = SkillPlanLink.objects.filter(fitting_id=fitting_id).select_related(
+        "plan", "fitting"
+    )
+    return [_link_schema(link) for link in links]
+
+
+@router.put(
+    "fittings/{fitting_id}/skill-plan",
+    response={
+        200: list[ManageSkillPlanLink],
+        400: ErrorResponse,
+        403: dict,
+        404: ErrorResponse,
+    },
+    summary="Set (or clear, with a null plan) a fitting's skill plan.",
+)
+def set_fitting_skill_plan(
+    request, fitting_id: int, payload: ManageFittingSkillPlanRequest
+):
+    if denied := require_feature(request.user, FEATURE_SKILLSETS):
+        return denied
+    fitting = EveFitting.objects.filter(pk=fitting_id).first()
+    if fitting is None:
+        return _error("Fitting not found.", 404)
+    current = SkillPlanLink.objects.filter(fitting=fitting).select_related(
+        "plan", "fitting"
+    )
+    with transaction.atomic():
+        if payload.plan_id is None:
+            for link in current:
+                _drop_link(request.user, link)
+        elif not current.filter(plan_id=payload.plan_id).exists():
+            plan, failure = _plan_for_link(payload.plan_id)
+            if failure:
+                return failure
+            _put_link(
+                request.user,
+                plan,
+                SkillPlanLink.KIND_REQUIRED,
+                fitting=fitting,
+            )
+    links = SkillPlanLink.objects.filter(fitting=fitting).select_related(
+        "plan", "fitting"
+    )
+    return [_link_schema(link) for link in links]

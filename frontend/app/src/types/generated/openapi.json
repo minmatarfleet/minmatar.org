@@ -20292,6 +20292,40 @@
         "title": "DoctrineShipResponse",
         "type": "object"
       },
+      "DoctrineSkillPlans": {
+        "properties": {
+          "doctrine_id": {
+            "title": "Doctrine Id",
+            "type": "integer"
+          },
+          "fittings": {
+            "items": {
+              "$ref": "#/components/schemas/FittingFlyStatus"
+            },
+            "title": "Fittings",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanProgress"
+            },
+            "title": "Plans",
+            "type": "array"
+          }
+        },
+        "required": [
+          "doctrine_id",
+          "name",
+          "plans",
+          "fittings"
+        ],
+        "title": "DoctrineSkillPlans",
+        "type": "object"
+      },
       "DoneOut": {
         "properties": {
           "id": {
@@ -26665,6 +26699,47 @@
         "title": "FittingExpectationRow",
         "type": "object"
       },
+      "FittingFlyStatus": {
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/FlyCharacter"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanProgress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "name",
+          "ship_id",
+          "characters"
+        ],
+        "title": "FittingFlyStatus",
+        "type": "object"
+      },
       "FittingProposalBody": {
         "description": "Propose a NEW fitting. The name comes from the EFT header unless set.",
         "properties": {
@@ -31639,6 +31714,47 @@
           "weapons"
         ],
         "title": "FleetWindowWeaponsResponse",
+        "type": "object"
+      },
+      "FlyCharacter": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingSkill"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rated": {
+            "title": "Rated",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "name",
+          "rated",
+          "ready",
+          "unlocked",
+          "missing"
+        ],
+        "title": "FlyCharacter",
         "type": "object"
       },
       "FormResponse": {
@@ -40747,6 +40863,35 @@
         "title": "ManageCertificateSchema",
         "type": "object"
       },
+      "ManageDoctrineSkillPlansRequest": {
+        "description": "A doctrine's plans. A null id clears that slot.",
+        "properties": {
+          "recommended_plan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Plan Id"
+          },
+          "required_plan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Plan Id"
+          }
+        },
+        "title": "ManageDoctrineSkillPlansRequest",
+        "type": "object"
+      },
       "ManageEntityMatchResponse": {
         "properties": {
           "detail": {
@@ -40779,6 +40924,23 @@
           "name"
         ],
         "title": "ManageEntityMatchResponse",
+        "type": "object"
+      },
+      "ManageFittingSkillPlanRequest": {
+        "properties": {
+          "plan_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Id"
+          }
+        },
+        "title": "ManageFittingSkillPlanRequest",
         "type": "object"
       },
       "ManageFreightSystem": {
@@ -41544,6 +41706,80 @@
         "title": "ManageSettings",
         "type": "object"
       },
+      "ManageSkillImportError": {
+        "properties": {
+          "line": {
+            "title": "Line",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "line",
+          "text",
+          "reason"
+        ],
+        "title": "ManageSkillImportError",
+        "type": "object"
+      },
+      "ManageSkillImportPreview": {
+        "properties": {
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/ManageSkillImportError"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/ManageSkillLine"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "total_skill_points": {
+            "title": "Total Skill Points",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "errors",
+          "warnings",
+          "total_skill_points"
+        ],
+        "title": "ManageSkillImportPreview",
+        "type": "object"
+      },
+      "ManageSkillImportRequest": {
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ManageSkillImportRequest",
+        "type": "object"
+      },
       "ManageSkillLine": {
         "properties": {
           "level": {
@@ -41562,6 +41798,104 @@
         "title": "ManageSkillLine",
         "type": "object"
       },
+      "ManageSkillPlanLink": {
+        "properties": {
+          "doctrine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctrine Id"
+          },
+          "doctrine_name": {
+            "default": "",
+            "title": "Doctrine Name",
+            "type": "string"
+          },
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "fitting_name": {
+            "default": "",
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "integer"
+          },
+          "plan_name": {
+            "title": "Plan Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "plan_id",
+          "plan_name",
+          "kind"
+        ],
+        "title": "ManageSkillPlanLink",
+        "type": "object"
+      },
+      "ManageSkillPlanLinkRequest": {
+        "description": "Link a plan to a doctrine (with a kind) or to one fitting.",
+        "properties": {
+          "doctrine_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctrine Id"
+          },
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "kind": {
+            "default": "required",
+            "enum": [
+              "required",
+              "recommended"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "ManageSkillPlanLinkRequest",
+        "type": "object"
+      },
       "ManageSkillSearchResult": {
         "properties": {
           "name": {
@@ -41577,6 +41911,17 @@
       },
       "ManageSkillsetRequest": {
         "properties": {
+          "active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -41609,9 +41954,22 @@
       },
       "ManageSkillsetSchema": {
         "properties": {
+          "active": {
+            "default": true,
+            "title": "Active",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ManageSkillPlanLink"
+            },
+            "title": "Links",
+            "type": "array"
           },
           "name": {
             "title": "Name",
@@ -44721,6 +45079,29 @@
           "pilots"
         ],
         "title": "MissingSignupsResponse",
+        "type": "object"
+      },
+      "MissingSkill": {
+        "properties": {
+          "have": {
+            "title": "Have",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "need": {
+            "title": "Need",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "have",
+          "need"
+        ],
+        "title": "MissingSkill",
         "type": "object"
       },
       "ModerationAccountSchema": {
@@ -49064,6 +49445,42 @@
         "title": "PilotSchema",
         "type": "object"
       },
+      "PlanCharacterProgress": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingSkill"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "character_id",
+          "name",
+          "progress",
+          "ready",
+          "missing"
+        ],
+        "title": "PlanCharacterProgress",
+        "type": "object"
+      },
       "PlanCharacterResponse": {
         "properties": {
           "account": {
@@ -50004,6 +50421,47 @@
           "quantity"
         ],
         "title": "PlanProductSchema",
+        "type": "object"
+      },
+      "PlanProgress": {
+        "properties": {
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/PlanCharacterProgress"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "plan_id": {
+            "title": "Plan Id",
+            "type": "integer"
+          },
+          "skill_count": {
+            "title": "Skill Count",
+            "type": "integer"
+          },
+          "total_skill_points": {
+            "title": "Total Skill Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plan_id",
+          "name",
+          "kind",
+          "skill_count",
+          "total_skill_points",
+          "characters"
+        ],
+        "title": "PlanProgress",
         "type": "object"
       },
       "PlanRequestSchema": {
@@ -103239,6 +103697,298 @@
         ]
       }
     },
+    "/api/learning/manage/doctrines/{doctrine_id}/skill-plans": {
+      "get": {
+        "operationId": "learning_manage_get_doctrine_skill_plans",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageSkillPlanLink"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A doctrine's required and recommended skill plans.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      },
+      "put": {
+        "operationId": "learning_manage_set_doctrine_skill_plans",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageDoctrineSkillPlansRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageSkillPlanLink"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set a doctrine's required and recommended skill plans.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      }
+    },
+    "/api/learning/manage/fittings/{fitting_id}/skill-plan": {
+      "get": {
+        "operationId": "learning_manage_get_fitting_skill_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageSkillPlanLink"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "A fitting's skill plan link, if it has one.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      },
+      "put": {
+        "operationId": "learning_manage_set_fitting_skill_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageFittingSkillPlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManageSkillPlanLink"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set (or clear, with a null plan) a fitting's skill plan.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      }
+    },
     "/api/learning/manage/guides": {
       "get": {
         "operationId": "learning_manage_list_guides",
@@ -103627,6 +104377,56 @@
         ]
       }
     },
+    "/api/learning/manage/skillsets/import-preview": {
+      "post": {
+        "operationId": "learning_manage_import_skillset_preview",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageSkillImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageSkillImportPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Read EVE skill plan text and preview it, saving nothing.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      }
+    },
     "/api/learning/manage/skillsets/skill-search": {
       "get": {
         "operationId": "learning_manage_search_skills",
@@ -103683,6 +104483,74 @@
       }
     },
     "/api/learning/manage/skillsets/{skillset_id}": {
+      "delete": {
+        "operationId": "learning_manage_delete_skillset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "skillset_id",
+            "required": true,
+            "schema": {
+              "title": "Skillset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageSkillsetSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete a skillset that no doctrine or fitting links to.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      },
       "put": {
         "operationId": "learning_manage_update_skillset",
         "parameters": [
@@ -103756,6 +104624,155 @@
           }
         ],
         "summary": "Edit a skillset.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      }
+    },
+    "/api/learning/manage/skillsets/{skillset_id}/links": {
+      "post": {
+        "operationId": "learning_manage_link_skillset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "skillset_id",
+            "required": true,
+            "schema": {
+              "title": "Skillset Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManageSkillPlanLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageSkillPlanLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Link a skillset to a doctrine (required or recommended) or to a fitting.",
+        "tags": [
+          "Learning Center",
+          "Learning Center management"
+        ]
+      }
+    },
+    "/api/learning/manage/skillsets/{skillset_id}/links/{link_id}": {
+      "delete": {
+        "operationId": "learning_manage_unlink_skillset",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "skillset_id",
+            "required": true,
+            "schema": {
+              "title": "Skillset Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "required": true,
+            "schema": {
+              "title": "Link Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageSkillPlanLink"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Remove one link from a skillset.",
         "tags": [
           "Learning Center",
           "Learning Center management"
@@ -106093,6 +107110,102 @@
         ],
         "summary": "Recommend a Learning Center persona for the authenticated user.",
         "tags": [
+          "Learning Center"
+        ]
+      }
+    },
+    "/api/learning/skill-plans/doctrines/{doctrine_id}": {
+      "get": {
+        "operationId": "learning_skill_plan_views_doctrine_skill_plans",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "doctrine_id",
+            "required": true,
+            "schema": {
+              "title": "Doctrine Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctrineSkillPlans"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your characters against a doctrine's skill plans and fits.",
+        "tags": [
+          "Learning Center",
+          "Learning Center"
+        ]
+      }
+    },
+    "/api/learning/skill-plans/fittings/{fitting_id}": {
+      "get": {
+        "operationId": "learning_skill_plan_views_fitting_skill_plan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FittingFlyStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Your characters against a fitting's skills and skill plan.",
+        "tags": [
+          "Learning Center",
           "Learning Center"
         ]
       }

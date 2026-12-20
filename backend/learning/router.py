@@ -2,6 +2,7 @@ from ninja import Router
 
 from learning.endpoints.mentors import router as mentors_router
 from learning.manage import router as manage_router
+from learning.skill_plan_views import router as skill_plans_router
 
 from learning.endpoints import (
     get_certificate,
@@ -71,5 +72,6 @@ for method, path, spec, view in _ROUTES:
 
 router.add_router("manage", manage_router)
 router.add_router("mentors", mentors_router)
+router.add_router("skill-plans", skill_plans_router)
 
 __all__ = ["router"]

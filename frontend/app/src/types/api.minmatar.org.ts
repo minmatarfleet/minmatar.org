@@ -2932,6 +2932,12 @@ export type LearningManageAward = ApiRequest<'ManageAwardRequest'>
 export type LearningManageOnboarding = ApiResponse<'ManageOnboardingSchema'>
 export type LearningManageSkillset = ApiResponse<'ManageSkillsetSchema'>
 export type LearningManageSkillsetWrite = ApiRequest<'ManageSkillsetRequest'>
+export type LearningManageSkillImportPreview = ApiResponse<'ManageSkillImportPreview'>
+export type LearningManageSkillPlanLink = ApiResponse<'ManageSkillPlanLink'>
+export type SkillPlanProgress = ApiResponse<'PlanProgress'>
+export type SkillPlanFlyCharacter = ApiResponse<'FlyCharacter'>
+export type SkillPlanFittingStatus = ApiResponse<'FittingFlyStatus'>
+export type DoctrineSkillPlans = ApiResponse<'DoctrineSkillPlans'>
 export type CreatorModerationAccount = ApiResponse<'ModerationAccountSchema'>
 export type CreatorModerationItem = ApiResponse<'ModerationItemSchema'>
 // Corporation recruitment requirements (applications app)

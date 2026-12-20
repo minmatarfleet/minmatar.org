@@ -834,9 +834,12 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         code="skillsets.manage",
         label="Author skillsets",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
-        description="Create and edit skillsets on the Learning page.",
+        description=(
+            "Create, edit, import, retire and delete skill plans, and link "
+            "them to doctrines and fittings (Readiness owns skill plans)."
+        ),
         legacy_permission="eveonline.change_eveskillset",
-        default_tribe_group_codes=_tribe_codes("pulse.thinkspeak"),
+        default_tribe_group_codes=_tribe_codes("pulse.readiness"),
     ),
     "creators.moderate": FeatureDefinition(
         code="creators.moderate",

@@ -5,8 +5,11 @@ const { lang, t, translatePath } = i18n(Astro.url)
 const { fitting_id } = Astro.params;
 
 import { get_gates } from '@helpers/gates'
+import { get_request_user } from '@helpers/request_user'
 import { can_edit_doctrines } from '@helpers/doctrine_editor'
 const can_edit = await can_edit_doctrines(await get_gates(Astro))
+// Signed-in pilots see which of their characters can fly the fit.
+const { auth_token } = get_request_user(Astro)
 
 import type { FittingGroup, CargoItem } from '@dtypes/layout_components';
 import { get_fitting_by_id } from '@helpers/api.minmatar.org/ships'
@@ -78,6 +81,7 @@ import FittingShareButton from '@components/blocks/FittingShareButton.astro';
 import CopyPodButton from '@components/blocks/CopyPodButton.astro';
 import ItemBadge from '@components/blocks/ItemBadge.astro';
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
+import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 const render_view = translatePath(fitting_render_path(fitting.id, fitting.name))
 
@@ -207,6 +211,10 @@ const canonical_url = seo_input.canonicalUrl
             </TextBox>
             
             <Fit fitting_groups={fitting_groups} />
+
+            {auth_token &&
+                <LazyPartial url={`${translatePath('/partials/skill_readiness_component/')}?fitting_id=${fitting.id}`} />
+            }
 
             {fitting && fitting?.refits.length > 0 &&
                 <ComponentBlock width='narrow'>

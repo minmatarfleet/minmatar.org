@@ -147,7 +147,7 @@ Added to move frontend gating off Django permission strings ([frontend-feature-g
 | `skillsets.admin` | `staff` | `eveonline.change_eveskillset` (staff: `eveonline.view_eveskillset`) | staff permission |
 | `learning.mentors` | `affiliation` | — | Alliance |
 | `learning.manage` | `tribe_membership` | `learning.change_certificate` | Thinkspeak (`pulse.thinkspeak`) |
-| `skillsets.manage` | `tribe_membership` | `eveonline.change_eveskillset` | Thinkspeak (`pulse.thinkspeak`) |
+| `skillsets.manage` | `tribe_membership` | `eveonline.change_eveskillset` | Readiness (`pulse.readiness`); a data migration also granted it to the existing Thinkspeak group, so no access was lost: a superuser can remove that grant. Skill plans: import, retire, delete, link to doctrines and fittings. |
 | `creators.moderate` | `tribe_membership` | `creators.change_creatoraccount` | Thinkspeak (`pulse.thinkspeak`) |
 | `content.manage` | `tribe_membership` | — | Thinkspeak (`pulse.thinkspeak`), no `on_leave` deny |
 | `surveys.results.view` | `staff` | `surveys.change_surveycampaign` | staff permission, the same one as `surveys.manage`: survey managers read the results (owner decision 2026-12-07; no `on_leave` deny) |
