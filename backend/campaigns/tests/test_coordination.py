@@ -85,8 +85,8 @@ class CoordinationTestCase(TestCase):
             [row["name"] for row in body["channels"]],
             ["pings", "timers", "war-pings"],
         )
-        self.assertIn("/discord/bot/connect?event=ours", body["invite_url"])
-        self.assertIn("event=link", body["link_url"])
+        self.assertIn("/discord/bot/connect?purpose=ours", body["invite_url"])
+        self.assertIn("purpose=link", body["link_url"])
         url = coordination.authorize_url("state")
         self.assertIn("client_id=bot-client", url)
         self.assertIn("permissions=8", url)
