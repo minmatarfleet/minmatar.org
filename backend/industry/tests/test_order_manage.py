@@ -211,6 +211,32 @@ class DeliveryLocationTests(ManageTestCase):
         self.assertFalse(rows[old.pk]["active"])
         self.assertEqual(rows[old.pk]["order_count"], 1)
 
+    def test_a_manager_never_sees_a_structure_outside_their_audience(self):
+        hidden = EveLocation.objects.create(
+            location_id=1999109,
+            location_name="Secret Keepstar",
+            solar_system_id=300109,
+            solar_system_name="Sys9",
+            short_name="SK",
+            industry_delivery=True,
+            audience=EveLocation.AUDIENCE_GROUPS,
+        )
+        r = self.call("get", "/manage/delivery-locations")
+        self.assertNotIn(hidden.pk, [row["location_id"] for row in r.json()])
+        EveLocation.objects.filter(pk=hidden.pk).update(
+            industry_delivery=False
+        )
+        r = self.call("get", "/manage/delivery-location-candidates?q=secret")
+        self.assertEqual(r.json(), [])
+        r = self.call(
+            "post",
+            "/manage/delivery-locations",
+            {"location_id": hidden.pk, "short_name": "SK"},
+        )
+        self.assertEqual(r.status_code, 404, r.content)
+        hidden.refresh_from_db()
+        self.assertFalse(hidden.industry_delivery)
+
     def test_add_edit_deactivate_are_audited(self):
         spare = EveLocation.objects.create(
             location_id=1999103,

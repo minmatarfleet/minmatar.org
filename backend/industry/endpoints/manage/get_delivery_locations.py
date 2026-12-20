@@ -23,4 +23,4 @@ ROUTE_SPEC = {
 def get_delivery_locations(request):
     if not is_order_manager(request.user):
         return 403, ErrorResponse(detail="Order managers only.")
-    return [location_row(loc) for loc in manageable_locations()]
+    return [location_row(loc) for loc in manageable_locations(request.user)]

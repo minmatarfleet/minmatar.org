@@ -6,7 +6,6 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
 
-from eveonline.models import EveLocation
 from groups.helpers.feature_access import can_use_feature
 from industry.models import IndustryManageAudit, IndustryProduct
 
@@ -30,13 +29,25 @@ def record(user, action, target_id, changes, reason=""):
     )
 
 
-def manageable_locations():
-    """Locations orders deliver to, active or not, with their order counts.
+def locations_visible_to(user):
+    """EveLocations this manager may see: the structure browser's audience
+    rules (#3679), so group-only and alliance-only structures stay hidden
+    from managers outside their audience."""
+    # pylint: disable=import-outside-toplevel
+    from structures import locations as structure_locations
+
+    return structure_locations.visible_locations(user)
+
+
+def manageable_locations(user):
+    """Locations orders deliver to, active or not, with their order counts,
+    among those ``user`` may see.
 
     Includes inactive ones an order still points at, so they stay visible.
     """
     return (
-        EveLocation.objects.annotate(order_count=Count("industry_orders"))
+        locations_visible_to(user)
+        .annotate(order_count=Count("industry_orders"))
         .filter(
             Q(industry_delivery=True)
             | Q(staging_active=True)

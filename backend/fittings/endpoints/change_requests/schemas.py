@@ -72,7 +72,7 @@ class DoctrineChangeRequestBody(BaseModel):
     composition: DoctrineCompositionRequest
     # None keeps the doctrine's current state (older clients send nothing).
     retired: bool | None = None
-    note: str = Field(default="", max_length=1000)
+    note: str = Field(default="", max_length=MAX_NOTE_CHARS)
     preview: bool = False
 
 

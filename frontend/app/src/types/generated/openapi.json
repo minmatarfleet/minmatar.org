@@ -20187,7 +20187,7 @@
           },
           "note": {
             "default": "",
-            "maxLength": 1000,
+            "maxLength": 4000,
             "title": "Note",
             "type": "string"
           },

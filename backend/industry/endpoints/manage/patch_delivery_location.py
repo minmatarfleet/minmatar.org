@@ -37,7 +37,7 @@ def patch_delivery_location(
 ):
     if not is_order_manager(request.user):
         return 403, ErrorResponse(detail="Order managers only.")
-    if not manageable_locations().filter(pk=location_id).exists():
+    if not manageable_locations(request.user).filter(pk=location_id).exists():
         return 404, ErrorResponse(detail=f"Location {location_id} not found.")
     location = EveLocation.objects.get(pk=location_id)
     short_name = None

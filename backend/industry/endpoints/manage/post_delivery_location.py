@@ -4,7 +4,6 @@ from django.db import transaction
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from eveonline.models import EveLocation
 from industry.endpoints.manage.schemas import (
     ManageLocationAdd,
     ManageLocationResponse,
@@ -13,6 +12,7 @@ from industry.helpers.order_manage import (
     clean_short_name,
     is_order_manager,
     location_row,
+    locations_visible_to,
     record,
 )
 from industry.models import IndustryManageAudit
@@ -34,7 +34,11 @@ ROUTE_SPEC = {
 def post_delivery_location(request, payload: ManageLocationAdd):
     if not is_order_manager(request.user):
         return 403, ErrorResponse(detail="Order managers only.")
-    location = EveLocation.objects.filter(pk=payload.location_id).first()
+    location = (
+        locations_visible_to(request.user)
+        .filter(pk=payload.location_id)
+        .first()
+    )
     if location is None:
         return 404, ErrorResponse(
             detail=f"Location {payload.location_id} not found."

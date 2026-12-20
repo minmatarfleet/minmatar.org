@@ -6,9 +6,11 @@ from django.db.models import Q
 
 from app.errors import ErrorResponse
 from authentication import AuthBearer
-from eveonline.models import EveLocation
 from industry.endpoints.manage.schemas import ManageLocationResponse
-from industry.helpers.order_manage import is_order_manager
+from industry.helpers.order_manage import (
+    is_order_manager,
+    locations_visible_to,
+)
 
 PATH = "/delivery-location-candidates"
 METHOD = "get"
@@ -23,7 +25,7 @@ def get_location_candidates(request, q: str = ""):
     if not is_order_manager(request.user):
         return 403, ErrorResponse(detail="Order managers only.")
     query = q.strip()[:64]
-    locations = EveLocation.objects.filter(
+    locations = locations_visible_to(request.user).filter(
         industry_delivery=False, staging_active=False
     )
     if query:

@@ -23,6 +23,7 @@ from eveonline.models import EveCharacter
 from industry.endpoints.planner.get_facilities import get_facilities
 from industry.endpoints.planner.get_facility import get_facility
 from industry.endpoints.planner.get_invention_quote import (
+    MAX_QUOTE_QUANTITY,
     get_invention_quote,
 )
 from industry.endpoints.planner.get_system_industry import (
@@ -315,7 +316,7 @@ TOOL_SPECS: list[tuple[str, str, dict, list, Callable]] = [
                 "type": "integer",
                 "description": "Units wanted. Default 1.",
                 "minimum": 1,
-                "maximum": 10000000,
+                "maximum": MAX_QUOTE_QUANTITY,
             },
             "facility_key": _FACILITY,
             "source_type_id": {
