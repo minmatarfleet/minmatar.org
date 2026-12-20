@@ -4351,7 +4351,7 @@ export const ui = {
         'tribes.membership.hint.requests': 'Oldest first. J / K moves through the queue.',
         'tribes.membership.hint.members': 'Longest-serving first. J / K moves through the queue.',
         'tribes.membership.empty.requests': 'No requests waiting',
-        'tribes.membership.empty.requests_hint': 'New applications show up here, oldest first.',
+        'tribes.membership.empty.requests_hint': 'New applications show up here.',
         'tribes.membership.empty.members': 'No members yet',
         'tribes.membership.empty.filter': 'No pilots in this filter',
         'tribes.membership.empty.review': 'Pick a pilot from the queue',
@@ -4487,7 +4487,7 @@ export const ui = {
         'tribes.membership.apply_from': 'Apply from {date}',
         'tribes.settings.membership.title': 'Membership',
         'tribes.settings.membership.lead': 'What {group} sends the pilots it approves.',
-        'tribes.settings.membership.welcome_note_help': 'Goes in the Discord message to every pilot you approve. You can change it for one pilot when you approve them.',
+        'tribes.settings.membership.welcome_note_help': 'Sent on Discord to each pilot you approve. You can change it per pilot.',
         'tribes.settings.membership.save': 'Save membership',
 
         'tribes.groups': 'groups',
