@@ -141,7 +141,8 @@ try {
             step = 'owner'
         } else {
             const timer = await create_structure_timer(auth_token, {
-                selected_item_window: state.text || `${state.system_name} - ${state.name}`,
+                // What the pilot pasted, kept as is; empty for a timer typed by hand.
+                selected_item_window: state.text,
                 structure_name: state.name,
                 location: state.system_name,
                 timer: state.timer,

@@ -39,6 +39,7 @@ Content-Type: application/json
 - `type`: `astrahus`, `fortizar`, `keepstar`, `raitaru`, `azbel`, `sotiyo`, `athanor`, `tatara`, `tenebrex_cyno_jammer`, `pharolux_cyno_beacon`, `ansiblex_jump_gate`, `orbital_skyhook`, `metenox_moon_drill`, `player_owned_customs_office`, `player_owned_starbase`, `mercenary_den`.
 - `state`: `anchoring`, `armor`, `hull`, `unanchoring`.
 - `alliance_name` and `fitting` are optional.
+- A skyhook, customs office or mercenary den is named with its planet, as the Selected Item window shows it: `"structure_name": "Orbital Skyhook (4B-NQN VII)"`, `"system_name": "4B-NQN"`. Without the planet, two skyhooks in one system read as the same structure.
 
 | Answer | Meaning |
 |---|---|

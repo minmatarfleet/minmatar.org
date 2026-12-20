@@ -155,17 +155,20 @@ def _system_from_location(location: str) -> str:
 
 def parse_placement(text: str, structure_type: str) -> Placement:
     """System and name from the first line of the selected item window."""
-    first = next(
-        (line for line in (text or "").splitlines() if line.strip()), ""
-    )
+    lines = [line for line in (text or "").splitlines() if line.strip()]
+    first = lines[0] if lines else ""
     if structure_type == "orbital_skyhook":
-        match = _SKYHOOK.match(first)
-        if match:
-            return Placement(
-                system_name=_system_from_location(match.group(2)),
-                name=match.group(1).strip(),
-                owner=(match.group(3) or "").strip(),
-            )
+        # A paste copied from Discord starts with the poster's line.
+        for line in lines[:5]:
+            match = _SKYHOOK.match(line)
+            if match:
+                location = match.group(2).strip()
+                # The name keeps its planet: it tells the system's skyhooks apart.
+                return Placement(
+                    system_name=_system_from_location(location),
+                    name=f"{match.group(1).strip()} ({location})",
+                    owner=(match.group(3) or "").strip(),
+                )
     match = _SYSTEM_AND_NAME.match(first)
     if not match:
         raise ReportError(
@@ -227,6 +230,7 @@ def report_timer(
         alliance_name=alliance_name or None,
         system_name=placement.system_name,
         campaign=campaign,
+        selected_item_window=selected_item_window or "",
     )
     try:
         structure_service.attach_timer(campaign, timer, created_by=user)
