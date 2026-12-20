@@ -95,14 +95,14 @@ const page_title = t('doctrine_changes.propose_fitting_title')
                         <Input id="note" type="text" name="note" maxlength="1000" />
                     </Flexblock>
                     <FlexInline gap="var(--space-xs)">
-                        <Button type="submit" name="intent" value="preview" color="alliance-blue">
+                        <Button type="submit" name="intent" value="preview">
                             {t('doctrine_changes.preview')}
                         </Button>
-                        <Button type="submit" name="intent" value="submit" color="green">
+                        <Button type="submit" name="intent" value="submit" variant="primary">
                             {t('doctrine_changes.submit')}
                         </Button>
                         {is_admin &&
-                            <Button type="submit" name="intent" value="create_now" color="fleet-red">
+                            <Button type="submit" name="intent" value="create_now">
                                 {t('doctrine_changes.create_now')}
                             </Button>
                         }

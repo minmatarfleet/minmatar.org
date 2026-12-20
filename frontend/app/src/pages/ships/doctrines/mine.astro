@@ -50,18 +50,18 @@ const page_title = t('doctrine_changes.mine_title')
                 <small>{t('doctrine_changes.mine_leading')}</small>
             </Flexblock>
             <PageActions>
-                <Button href={translatePath('/ships/fittings/propose/')}>
+                <Button variant="primary" href={translatePath('/ships/fittings/propose/')}>
                     {t('doctrine_changes.propose_fitting')}
                 </Button>
                 <Button href={translatePath('/ships/doctrines/propose/')}>
                     {t('doctrine_changes.propose_doctrine')}
                 </Button>
                 {can_admin_fittings(gates) &&
-                    <Button href={translatePath('/ships/fittings/retired/')}>
+                    <Button variant="tertiary" href={translatePath('/ships/fittings/retired/')}>
                         {t('doctrine_changes.retired_list')}
                     </Button>
                 }
-                <Button href={translatePath('/ships/doctrines/review/')}>
+                <Button variant="tertiary" href={translatePath('/ships/doctrines/review/')}>
                     {t('doctrine_changes.review_queue')}
                 </Button>
             </PageActions>

@@ -45,7 +45,7 @@ const inherit_label = inherited_name
 const channel_help = own_channel
     ? t('tribes.settings.discord.channel_help')
     : settings.effective_discord_channel_id
-        ? `${fill(t('tribes.settings.discord.channel_inherited'))} ${t('tribes.settings.discord.channel_help')}`
+        ? fill(t('tribes.settings.discord.channel_inherited'))
         : fill(t('tribes.settings.discord.channel_none'))
 // A saved channel the bot can no longer see still shows, so saving keeps it.
 const own_missing = own_channel && channels && !channels.some((channel) => channel.id === own_channel)

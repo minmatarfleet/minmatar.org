@@ -28,7 +28,8 @@ import {
 } from '@helpers/api.minmatar.org/industry_manage'
 import type { ManageDeliveryLocation, ManageProductList } from '@dtypes/api.minmatar.org'
 import { error_text, form_int, form_text } from '@helpers/manage_forms'
-import { query_string } from '@helpers/string'
+import { query_string, escape_html } from '@helpers/string'
+import { confirm_attributes } from '@helpers/confirm_dialog'
 
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -204,7 +205,7 @@ const product_columns = [
                                     <td class="num is-wide">{location.order_count}</td>
                                     <td class="act">
                                         <form
-                                            class="[ manage-form ]"
+                                            class="[ manage-form flex-row! flex-wrap items-center justify-end gap-[var(--space-2xs)]! md:flex-nowrap! md:min-w-[24rem] ]"
                                             hx-post={partial_url({ part: 'locations' })}
                                             hx-target="#industry-manage-locations"
                                             hx-select="#industry-manage-locations"
@@ -215,9 +216,30 @@ const product_columns = [
                                             <Input id={`short-name-${location.location_id}`} name="short_name" value={location.short_name} maxlength="32" size="sm" required />
                                             <Button type="submit" size="sm" name="action" value="edit">{t('save')}</Button>
                                             {!location.staging && (
-                                                <Button type="submit" size="sm" color="transparent" name="action" value={location.active ? 'deactivate' : 'activate'}>
-                                                    {location.active ? t('industry.manage.deactivate') : t('industry.manage.activate')}
-                                                </Button>
+                                                <>{location.active ? (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="tertiary"
+                                                        hx-post={partial_url({ part: 'locations' })}
+                                                        hx-vals={JSON.stringify({ location_id: location.location_id, action: 'deactivate' })}
+                                                        hx-target="#industry-manage-locations"
+                                                        hx-select="#industry-manage-locations"
+                                                        hx-swap="outerHTML"
+                                                        {...confirm_attributes({
+                                                            title: t('industry.manage.deactivate_title').replace('{name}', location.short_name),
+                                                            content: escape_html(t('industry.manage.deactivate_text').replace('{count}', String(location.order_count))),
+                                                            accept_label: t('industry.manage.deactivate'),
+                                                            cancel_label: t('cancel'),
+                                                        })}
+                                                    >
+                                                        {t('industry.manage.deactivate')}
+                                                    </Button>
+                                                ) : (
+                                                    <Button type="submit" size="sm" variant="tertiary" name="action" value="activate">
+                                                        {t('industry.manage.activate')}
+                                                    </Button>
+                                                )}</>
                                             )}
                                         </form>
                                     </td>

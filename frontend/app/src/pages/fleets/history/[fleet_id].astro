@@ -12,7 +12,7 @@ const { auth_token, user } = get_request_user(Astro)
 
 if (!user) return login_redirect(Astro)
 
-import { get_gates, can } from '@helpers/gates'
+import { get_gates, can, can_custom } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
 const can_view_fleets = can(gates, 'fleets.view')
@@ -155,7 +155,8 @@ if (fleet?.tracking) {
 // Every SRP request on the fleet, only when the backend says the viewer reviews
 // it (its creator with srp.fleet_deny, or an SRP processor). Others get nothing.
 let srp_review:SRP[] | null = null
-if (fleet && !restricted && (can(gates, 'srp.fleet_deny') || can(gates, 'srp.process'))) {
+// srp.fleet_deny is new, so the legacy check has nothing to allow.
+if (fleet && !restricted && (await can_custom(gates, 'srp.fleet_deny', () => false) || can(gates, 'srp.process'))) {
     try {
         const review = await get_fleet_srp_review(auth_token as string, fleet_id)
         if (review.can_review_fleet) srp_review = review.items

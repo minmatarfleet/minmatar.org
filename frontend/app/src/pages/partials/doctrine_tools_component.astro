@@ -12,6 +12,7 @@ if (!user)
     return HTTP_403_Forbidden()
 
 import { get_gates, can } from '@helpers/gates'
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
@@ -125,16 +126,19 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                     <option value={type} selected={type === String(doctrine?.type)}>{t(type)}</option>
                                 )}
                             </Select>
-                            <Button type="submit" color="green">{t('doctrine_changes.set_protection')}</Button>
+                            <Button type="submit">{t('doctrine_changes.set_protection')}</Button>
                         </FlexInline>
                     </form>
                     {doctrine.retired ?
                         <form hx-post={`${PARTIAL_URL}&intent=restore_doctrine`}>
-                            <Button type="submit" color="green">{t('doctrine_changes.restore_now')}</Button>
+                            <Button type="submit">{t('doctrine_changes.restore_now')}</Button>
                         </form>
                         :
-                        <form hx-post={`${PARTIAL_URL}&intent=retire`}>
-                            <Button type="submit" color="fleet-red">{t('doctrine_changes.retire_now')}</Button>
+                        <form
+                            hx-post={`${PARTIAL_URL}&intent=retire`}
+                            {...destructive_confirm_attributes({ action_label: t('doctrine_changes.retire_now'), target: doctrine.name, consequence: t('doctrine_changes.retire_consequence') })}
+                        >
+                            <Button type="submit" variant="danger">{t('doctrine_changes.retire_now')}</Button>
                         </form>
                     }
                 </Flexblock>
@@ -161,7 +165,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                                 </label>
                             ))}
                             <FlexInline gap="var(--space-xs)">
-                                <Button type="submit" color="green">{t('skillplans.doctrine_save')}</Button>
+                                <Button type="submit">{t('skillplans.doctrine_save')}</Button>
                             </FlexInline>
                         </Flexblock>
                     </form>

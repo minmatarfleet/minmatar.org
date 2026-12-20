@@ -114,10 +114,10 @@ const page_title = t('doctrine_changes.propose_doctrine_title')
                             <Input id="note" type="text" name="note" maxlength="1000" />
                         </Flexblock>
                         <FlexInline gap="var(--space-xs)">
-                            <Button type="submit" name="intent" value="preview" color="alliance-blue">{t('doctrine_changes.preview')}</Button>
-                            <Button type="submit" name="intent" value="submit" color="green">{t('doctrine_changes.submit')}</Button>
+                            <Button type="submit" name="intent" value="preview">{t('doctrine_changes.preview')}</Button>
+                            <Button type="submit" name="intent" value="submit" variant="primary">{t('doctrine_changes.submit')}</Button>
                             {is_admin &&
-                                <Button type="submit" name="intent" value="create_now" color="fleet-red">{t('doctrine_changes.create_doctrine_now')}</Button>
+                                <Button type="submit" name="intent" value="create_now">{t('doctrine_changes.create_doctrine_now')}</Button>
                             }
                         </FlexInline>
                     </Flexblock>

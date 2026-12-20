@@ -66,6 +66,8 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     <ErrorRefetch args={{ partial: PARTIAL, error: fetch_error, delay: 0 }} />
 ) : !has_characters ? (
     <EmptyState title={t('skillplans.view_no_characters')} />
+) : plans.length === 0 && !fittings.some((fitting) => fitting.characters.some((character) => character.rated)) ? (
+    <EmptyState title={t('skillplans.view_no_plans')} />
 ) : (
     <ComponentBlock>
         <Flexblock gap="var(--space-m)">
@@ -92,7 +94,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 
             {fittings.length > 0 &&
                 <section class="[ skill-readiness ]" aria-labelledby="skill-readiness-fits">
-                    <h3 id="skill-readiness-fits">{t('skillplans.view_fits')}</h3>
+                    <h3 id="skill-readiness-fits" class:list={[doctrine_id > 0 ? '' : 'visually-hidden']}>{t('skillplans.view_fits')}</h3>
                     {fittings.map((fitting) => (
                         <div class="[ skill-readiness__fit ]">
                             {doctrine_id > 0 && <h4>{fitting.name}</h4>}

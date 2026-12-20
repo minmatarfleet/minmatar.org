@@ -272,8 +272,8 @@ const show_delivery = Boolean(location && (!location.staging || dock_tickers.len
                 </DialogButton>
                 <ConfirmAction
                     label={t('industry.orders.cancel.view')}
-                    title={t('industry.orders.cancel.title')}
-                    consequence={t('industry.orders.cancel.consequence')}
+                    title={t('industry.orders.cancel.title').replace('{id}', String(order_id))}
+                    consequence={t('industry.orders.cancel.consequence').replace('{name}', character_name).replace('{id}', String(order_id))}
                     confirm_label={t('industry.orders.cancel.confirm')}
                     url={CANCEL_PARTIAL}
                     target="#order-detail-header"

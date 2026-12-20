@@ -66,7 +66,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                         <FlexInline justification="space-between">
                             <span>{item.name}</span>
                             <form hx-post={`${PARTIAL_URL}?kind=${kind}&id=${item.id}`} hx-target="#retired-items" hx-swap="innerHTML" hx-indicator=".loader">
-                                <Button type="submit" color="green" size="sm">{t('doctrine_changes.restore_now')}</Button>
+                                <Button type="submit" size="sm">{t('doctrine_changes.restore_now')}</Button>
                             </form>
                         </FlexInline>
                     )}

@@ -59,7 +59,23 @@ const progress = (mail:FleetMail) => {
 const eve_time = (iso:string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} EVE`
 
 const chosen_recipients = draft.recipients ?? 'all'
+const chosen_sender = draft.sender_character_id ?? ready_senders[0]?.character_id ?? 0
+const chosen_role = draft.role ?? Object.keys(overview?.role_counts ?? {})[0] ?? ''
+// Alpine rebuilds the confirm dialog's text from what the FC picked, so it names who gets the mail.
+const confirm_state = JSON.stringify({
+    recipients: chosen_recipients,
+    role: chosen_role,
+    sender: chosen_sender,
+    counts: overview?.recipient_counts ?? {},
+    roles: overview?.role_counts ?? {},
+    names: Object.fromEntries(ready_senders.map(sender => [sender.character_id, sender.character_name])),
+    title: t('fleets.mail.confirm_title'),
+    text: t('fleets.mail.confirm_text'),
+    accept: t('fleets.mail.send'),
+    cancel: t('cancel'),
+})
 
+import { HTMX_CONFIRM_HANDLER } from '@helpers/confirm_dialog'
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -99,7 +115,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                             {blocked_senders.map(sender =>
                                 <FlexInline justification="space-between">
                                     <small>{t('fleets.mail.add_scope_hint').replace('{name}', sender.character_name)}</small>
-                                    <Button href={add_scope_urls[sender.character_id]} size="sm" color="alliance-blue">
+                                    <Button href={add_scope_urls[sender.character_id]} size="sm">
                                         {t('fleets.mail.add_scope')}
                                     </Button>
                                 </FlexInline>
@@ -115,13 +131,26 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                             hx-target="#fleet-mail"
                             hx-swap="outerHTML"
                             hx-disabled-elt="find button[type=submit]"
-                            x-data={`{ recipients: ${JSON.stringify(chosen_recipients)} }`}
+                            x-data={`{
+                                ...${confirm_state},
+                                get count() { return this.recipients === 'role' ? (this.roles[this.role] ?? 0) : (this.counts[this.recipients] ?? 0) },
+                                get confirm() {
+                                    return JSON.stringify({
+                                        title: this.title,
+                                        content: this.text.replace('{count}', this.count).replace('{sender}', String(this.names[this.sender] ?? '').replace(/[<>&]/g, '')),
+                                        accept_label: this.accept,
+                                        cancel_label: this.cancel,
+                                    })
+                                },
+                            }`}
+                            x-bind:data-confirm="confirm"
+                            {...{ 'x-on:htmx:confirm': HTMX_CONFIRM_HANDLER }}
                         >
                             <ComponentBlock>
                                 <Flexblock gap="var(--space-s)">
                                     <Flexblock gap="var(--space-3xs)">
                                         <label for="fleet-mail-sender"><b>{t('fleets.mail.sender')}</b></label>
-                                        <Select id="fleet-mail-sender" name="sender_character_id" required>
+                                        <Select id="fleet-mail-sender" name="sender_character_id" x-model="sender" required>
                                             {ready_senders.map(sender =>
                                                 <option value={sender.character_id} selected={sender.character_id === draft.sender_character_id}>
                                                     {sender.character_name}
@@ -142,7 +171,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 
                                     <Flexblock gap="var(--space-3xs)" x-show="recipients === 'role'" x-cloak>
                                         <label for="fleet-mail-role"><b>{t('fleets.mail.role')}</b></label>
-                                        <Select id="fleet-mail-role" name="role" x-bind:disabled="recipients !== 'role'">
+                                        <Select id="fleet-mail-role" name="role" x-model="role" x-bind:disabled="recipients !== 'role'">
                                             {Object.entries(overview.role_counts).map(([role, count]) =>
                                                 <option value={role} selected={role === draft.role}>
                                                     {t('fleets.mail.role_option').replace('{role}', t(t_key('fleets.mail.role.', role))).replace('{count}', count.toString())}
@@ -176,7 +205,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                                     <Switch name="include_details" value="1" checked={Boolean(draft.include_details)} label={t('fleets.mail.details')} />
 
                                     <FlexInline justification="flex-end">
-                                        <Button type="submit" color="fleet-red">{t('fleets.mail.send')}</Button>
+                                        <Button type="submit" variant="primary" x-bind:disabled="count === 0">{t('fleets.mail.send')}</Button>
                                     </FlexInline>
                                 </Flexblock>
                             </ComponentBlock>

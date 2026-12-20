@@ -89,7 +89,7 @@ import { get_item_icon } from '@helpers/eve_image'
                             }
                         </div>
                         {request.can_deny &&
-                            <DialogButton color="fleet-red" size="sm" max_width="32rem">
+                            <DialogButton variant="danger" size="sm" max_width="32rem">
                                 {t('srp.fleet_review.reject')}
                                 <form
                                     slot="dialog"
@@ -101,8 +101,8 @@ import { get_item_icon } from '@helpers/eve_image'
                                     {...{ 'x-on:htmx:after-request': 'close_dialog()' }}
                                 >
                                     <Flexblock gap="var(--space-s)">
-                                        <h3>{t('srp.fleet_review.reject_title')}</h3>
-                                        <p>{t('srp.fleet_review.reject_hint')}</p>
+                                        <h3>{t('srp.fleet_review.reject_title').replace('{name}', request.character_name).replace('{ship}', request.ship_name)}</h3>
+                                        <p>{t('srp.fleet_review.reject_hint').replace('{amount}', request.amount.toLocaleString(lang)).replace('{name}', request.character_name)}</p>
                                         <label for={`fleet-srp-reason-${request.id}`}>{t('srp.fleet_review.reason_label')}</label>
                                         <Textarea
                                             id={`fleet-srp-reason-${request.id}`}
@@ -116,7 +116,7 @@ import { get_item_icon } from '@helpers/eve_image'
                                         <FlexInline justification="flex-end">
                                             <Button
                                                 type="submit"
-                                                color="fleet-red"
+                                                variant="danger"
                                                 size="sm"
                                                 x-bind:disabled="reason.trim().length < 10"
                                             >

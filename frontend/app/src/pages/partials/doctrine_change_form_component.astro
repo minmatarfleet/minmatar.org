@@ -201,7 +201,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 {is_admin &&
                     <Button
                         type="button"
-                        color="green"
                         hx-post={`${FORM_PARTIAL_URL}&intent=apply_now`}
                         hx-include="#doctrine-form"
                         hx-target="#doctrine-review"
@@ -212,7 +211,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 }
                 <Button
                     type="button"
-                    color="fleet-red"
+                    variant="primary"
                     hx-post={`${FORM_PARTIAL_URL}&intent=submit`}
                     hx-include="#doctrine-form, #doctrine-review-note"
                     hx-target="#doctrine-review"
