@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import MembershipQueue from '@components/blocks/MembershipQueue.astro'
 import {
     membership_queue_members,
@@ -42,7 +42,8 @@ export const Requests = {
         await expect(canvasElement.querySelectorAll('[data-queue-row]').length).toBe(3)
         await expect(canvasElement.querySelector('[aria-current="true"]')?.textContent).toContain('SLTAR · 19 days')
         await userEvent.click(canvas.getByRole('radio', { name: /Unqualified/ }))
-        await expect(canvas.getByText('Ordan Sebiestor')).not.toBeVisible()
+        // The filter is Alpine: wait for it to hide the qualified rows.
+        await waitFor(() => expect(canvas.getByText('Ordan Sebiestor')).not.toBeVisible())
     },
 }
 
@@ -54,6 +55,6 @@ export const Members = {
         // Former members wait under Inactive.
         await expect(canvas.getByText('Vaska Tennen')).not.toBeVisible()
         await userEvent.click(canvas.getByRole('radio', { name: /Inactive/ }))
-        await expect(canvas.getByText('Vaska Tennen')).toBeVisible()
+        await waitFor(() => expect(canvas.getByText('Vaska Tennen')).toBeVisible())
     },
 }
