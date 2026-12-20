@@ -14553,16 +14553,14 @@ export interface components {
             /** Skill Points */
             skill_points?: number | null;
         };
-        /** ApplicantCorpHistoryEntry */
-        ApplicantCorpHistoryEntry: {
+        /** ApplicantCorpStint */
+        ApplicantCorpStint: {
             /** Corporation Id */
             corporation_id: number;
-            /** Corporation Name */
-            corporation_name?: string | null;
             /** End Date */
             end_date?: string | null;
             /** Faction Code */
-            faction_code?: string | null;
+            faction_code: string;
             /**
              * Start Date
              * Format: date-time
@@ -14575,15 +14573,12 @@ export interface components {
             /** Characters */
             characters: components["schemas"]["ApplicantCharacterActivity"][];
             /**
-             * Corp History
-             * @default []
-             */
-            corp_history?: components["schemas"]["ApplicantCorpHistoryEntry"][];
-            /**
              * Corp History 12M Count
              * @default 0
              */
             corp_history_12m_count?: number;
+            /** Corp History Synced At */
+            corp_history_synced_at?: string | null;
             /** Discord Thread Url */
             discord_thread_url?: string | null;
             /**
@@ -14591,12 +14586,14 @@ export interface components {
              * @default 0
              */
             fleet?: number;
+            fleet_stint?: components["schemas"]["ApplicantCorpStint"] | null;
             /** Kills */
             kills: number;
             /** Last Active At */
             last_active_at?: string | null;
             /** Losses */
             losses: number;
+            militia_stint?: components["schemas"]["ApplicantCorpStint"] | null;
             /** Nudges Paused Until */
             nudges_paused_until?: string | null;
             /**
