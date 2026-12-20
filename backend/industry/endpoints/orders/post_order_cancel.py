@@ -9,7 +9,7 @@ from pydantic import Field
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.helpers.characters import user_primary_character
-from groups.helpers.feature_access import can_use_feature
+from industry.helpers.order_manage import is_order_manager, record
 from industry.helpers.notifications import (
     emit_order_cancelled,
     order_cancel_audience,
@@ -17,8 +17,6 @@ from industry.helpers.notifications import (
 from industry.models import IndustryManageAudit, IndustryOrder
 
 logger = logging.getLogger(__name__)
-
-ORDER_MANAGE_FEATURE = "industry.order.manage"
 
 
 class CancelOrderRequest(Schema):
@@ -49,7 +47,7 @@ def _canceller_name(user) -> str:
 
 def post_order_cancel(request, order_id: int, payload: CancelOrderRequest):
     user = request.user
-    if not (user.is_superuser or can_use_feature(user, ORDER_MANAGE_FEATURE)):
+    if not is_order_manager(user):
         return 403, ErrorResponse(
             detail="Only order managers can cancel other pilots' orders."
         )
@@ -75,17 +73,17 @@ def post_order_cancel(request, order_id: int, payload: CancelOrderRequest):
         for item in order.items.select_related("eve_type")
     ]
     with transaction.atomic():
-        IndustryManageAudit.objects.create(
-            user=user,
-            action=IndustryManageAudit.Action.ORDER_CANCELLED,
-            target_id=str(order_id),
-            reason=reason,
-            changes={
+        record(
+            user,
+            IndustryManageAudit.Action.ORDER_CANCELLED,
+            order_id,
+            {
                 "public_short_code": short_code,
                 "owner_user_id": owner_user_id,
                 "notified_user_ids": sorted(audience),
                 "items": items[:50],
             },
+            reason=reason,
         )
         order.delete()
     try:

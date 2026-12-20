@@ -267,7 +267,9 @@ def create_mail(
     include_details: bool = False,
 ) -> EveFleetMail:
     """Validate, record and return the mail with its batches. Raises
-    ``FleetMailError``. The caller queues ``dispatch_mail`` on commit."""
+    ``FleetMailError``. Nothing is sent here: the endpoint queues
+    ``send_fleet_mail_batch`` for each batch (spaced by ``batch_schedule``)
+    on commit."""
     subject = (subject or "").strip()
     if not subject:
         raise FleetMailError("Write a subject")
