@@ -20,6 +20,7 @@ import {
     invite_status_key,
     parse_invite_form,
 } from '@helpers/corporations/discord_invites'
+import type { UiKey } from '@helpers/corporations/discord_invites'
 import { query_string } from '@helpers/string'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -55,7 +56,7 @@ let view: View = 'list'
 let picked: number[] = []
 let note = ''
 let sent: CorporationDiscordInvitesSent | null = null
-let error_key: string | null = null
+let error_key: UiKey | null = null
 
 if (Astro.request.method === 'POST') {
     const form = parse_invite_form(await Astro.request.formData())
