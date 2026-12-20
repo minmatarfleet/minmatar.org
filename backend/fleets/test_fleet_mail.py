@@ -541,6 +541,26 @@ class SendBatchTests(FleetMailTestBase):
         self.assertIsNone(send_fleet_mail_batch(batch.id))
         self.assertEqual(esi.return_value.send_evemail.call_count, 1)
 
+    def test_a_cspa_split_requeues_after_the_batch_spacing(self, esi):
+        esi.return_value.send_evemail.return_value = esi_error(
+            400, "ContactCostNotApproved"
+        )
+        batch = self.make_batch(ids=(11, 12, 13, 14))
+        with patch.object(send_fleet_mail_batch, "apply_async") as queued:
+            send_fleet_mail_batch(batch.id)
+        calls = queued.call_args_list
+        self.assertEqual(len(calls), 2)
+        # The run still holds the exclusive lock for its own batch id, so
+        # even the first requeue waits a full spacing.
+        self.assertEqual(
+            [c.kwargs["countdown"] for c in calls],
+            [
+                fleet_mail.BATCH_SPACING_SECONDS,
+                2 * fleet_mail.BATCH_SPACING_SECONDS,
+            ],
+        )
+        self.assertIn(batch.id, [c.kwargs["args"][0] for c in calls])
+
     def test_task_retries_a_transient_failure(self, esi):
         esi.return_value.send_evemail.return_value = esi_error(502)
         batch = self.make_batch()

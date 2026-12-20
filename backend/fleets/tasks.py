@@ -810,9 +810,12 @@ def send_fleet_mail_batch(self, batch_id: int):
     if batch is None or batch.status == EveFleetMailBatch.STATUS_FAILED:
         return None
     reason, wait, extra = send_batch(batch)
+    # A CSPA split re-queues this very batch next to its new sibling. This
+    # run still holds the exclusive lock for the batch id, so no requeue may
+    # start at countdown 0: the first one waits a full spacing, the rest follow.
     for index, other in enumerate(extra):
         send_fleet_mail_batch.apply_async(
-            args=[other.id], countdown=index * BATCH_SPACING_SECONDS
+            args=[other.id], countdown=(index + 1) * BATCH_SPACING_SECONDS
         )
     if wait:
         raise self.retry(countdown=wait)
