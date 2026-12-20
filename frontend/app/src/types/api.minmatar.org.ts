@@ -1222,6 +1222,7 @@ export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 export interface SRPFilter {
     fleet_id?:  number;
     status?:    SRPStatus;
+    user_id?:   number;
 }
 
 export interface PostRequest {

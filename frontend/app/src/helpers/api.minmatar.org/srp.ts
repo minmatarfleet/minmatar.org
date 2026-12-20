@@ -19,11 +19,12 @@ import type {
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/srp`
 
 export async function get_fleet_srp(access_token:string, srp_filter:SRPFilter) {
-    const { fleet_id, status } = srp_filter
+    const { fleet_id, status, user_id } = srp_filter
 
     const query_params = {
         ...(fleet_id && { fleet_id }),
         ...(status && { status }),
+        ...(user_id && { user_id }),
     };
 
     const query = query_string(query_params)
