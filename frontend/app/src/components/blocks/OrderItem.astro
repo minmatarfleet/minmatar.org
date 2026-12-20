@@ -96,7 +96,9 @@ import TippyOrderItem from './TippyOrderItem.astro';
                         <FlexInline gap='var(--space-2xs)'>
                             {order.items.map((item) =>
                                 <TippyOrderItem
-                                    item_name={item.eve_type_name}
+                                    item_name={item.fitting_included
+                                        ? t('industry.orders.fitting_tag').replace('{hull}', item.eve_type_name)
+                                        : item.eve_type_name}
                                     quantity={item.quantity}
                                     contract_value={item?.target_unit_price ? parseInt(item?.target_unit_price) * item.quantity : undefined}
                                     earnings={item?.estimated_profit_per_unit ? item.estimated_profit_per_unit * item.quantity : undefined}
@@ -107,7 +109,9 @@ import TippyOrderItem from './TippyOrderItem.astro';
                                         quantity={item.quantity}
                                         size={32}
                                     />
-                                    <div class="[ sr-only ]">{item.eve_type_name}</div>
+                                    <div class="[ sr-only ]">{item.fitting_included
+                                        ? t('industry.orders.fitting_tag').replace('{hull}', item.eve_type_name)
+                                        : item.eve_type_name}</div>
                                 </TippyOrderItem>
                             )}
                         </FlexInline>

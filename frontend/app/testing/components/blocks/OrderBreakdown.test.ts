@@ -113,3 +113,49 @@ test("a blocked claim is a disabled item with the reason as its tooltip", async 
   expect(result).toMatch(/<button(?=[^>]*action-menu-item--success)[^>]*disabled/);
   expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(1);
 });
+
+const EFT = "[Rifter, Rifter - Fleet Tackle]\nWarp Disruptor II\n";
+
+const fitted_item = () => item({
+  eve_type_id: 587,
+  eve_type_name: "Rifter",
+  quantity: 20,
+  unassigned_quantity: 20,
+  fitting: {
+    fit_name: "Rifter - Fleet Tackle",
+    eft: EFT,
+    volume_m3: 12.5,
+  },
+});
+
+test("a line with Fitting included keeps the hull and says so", async () => {
+  const result = await render_breakdown({ order_breakdown: [fitted_item()] });
+
+  expect(result).toContain("Rifter");
+  expect(result).toContain("Fitting included");
+});
+
+test("the fitting shows its m3 for the line's ships and the EFT to copy", async () => {
+  const result = await render_breakdown({ order_breakdown: [fitted_item()] });
+
+  expect(result).toContain("Fitting: 250 m³ for 20 ships (hull not counted)");
+  expect(result).toContain("Copy EFT");
+  expect(result).toContain("[Rifter, Rifter - Fleet Tackle]");
+});
+
+test("claiming says the fitting is part of the delivery", async () => {
+  const result = await render_breakdown({ order_breakdown: [fitted_item()] });
+
+  expect(result).toContain(
+    "Deliver each Rifter fitted with &quot;Rifter - Fleet Tackle&quot;. The fitting goes in your contract.",
+  );
+  // The claim dialog can't know how many ships will be claimed, so its m3 is per ship.
+  expect(result).toContain("Fitting: 12.5 m³ per ship (hull not counted)");
+  expect(result).not.toContain("for 1 ship");
+});
+
+test("an ordinary line has no fitting", async () => {
+  const result = await render_breakdown({ order_breakdown: [item()] });
+
+  expect(result).not.toContain("Fitting included");
+});

@@ -47584,6 +47584,30 @@
         "title": "OrderDetailResponse",
         "type": "object"
       },
+      "OrderFittingResponse": {
+        "description": "The fitting the builder delivers with each hull of a line.",
+        "properties": {
+          "eft": {
+            "title": "Eft",
+            "type": "string"
+          },
+          "fit_name": {
+            "title": "Fit Name",
+            "type": "string"
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fit_name",
+          "eft",
+          "volume_m3"
+        ],
+        "title": "OrderFittingResponse",
+        "type": "object"
+      },
       "OrderItemAssignmentsBreakdownResponse": {
         "description": "Breakdown per assignment for an order item.",
         "properties": {
@@ -47607,6 +47631,18 @@
           "eve_type_id": {
             "title": "Eve Type Id",
             "type": "integer"
+          },
+          "fit_eft": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Eft"
           },
           "margin_percent": {
             "anyOf": [
@@ -47681,6 +47717,11 @@
             "title": "Eve Type Name",
             "type": "string"
           },
+          "fitting_included": {
+            "default": false,
+            "title": "Fitting Included",
+            "type": "boolean"
+          },
           "quantity": {
             "title": "Quantity",
             "type": "integer"
@@ -47733,6 +47774,16 @@
           "eve_type_name": {
             "title": "Eve Type Name",
             "type": "string"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderFittingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",

@@ -1499,13 +1499,7 @@ export interface ColonyEntry {
     actual_character:   PlanetaryCharacterRef;
 }
 
-export interface RootItem {
-    eve_type_id:                number;
-    eve_type_name:              string;
-    quantity:                   number;
-    target_unit_price?:         string | null;
-    estimated_profit_per_unit?: number | null;
-}
+export type RootItem = ApiResponse<'OrderItemQuantityResponse'>
 
 export type IndustryOrder = ApiResponse<'OrderListItemResponse'>
 
@@ -1919,6 +1913,7 @@ export interface InferredSalesMonthlyVolumePage {
 export type OrderAssignment = ApiResponse<'AssignmentResponse'>
 
 export type RootSingleItem = ApiResponse<'OrderItemResponse'>
+export type OrderFitting = ApiResponse<'OrderFittingResponse'>
 
 export interface BuildPack {
     title:          string;

@@ -9,6 +9,7 @@ import type {
     ProductInsights,
     ProductOrderLine,
     ProductRunningJob,
+    OrderFitting,
 } from '@dtypes/api.minmatar.org'
 import type { CargoItem, IndustryOrderUI, OrderLocation } from '@dtypes/layout_components'
 import { EVE } from '../../stories/_controls'
@@ -339,7 +340,7 @@ const order_ui = (over: Partial<IndustryOrderUI> & Pick<IndustryOrderUI, 'id' | 
 /** A fresh order with nobody on it yet. */
 export const order_unclaimed: IndustryOrderUI = order_ui({
     id: 8412,
-    items: [{ eve_type_id: 24702, eve_type_name: 'Hurricane', quantity: 20, target_unit_price: '68000000', estimated_profit_per_unit: 4_200_000 }],
+    items: [{ eve_type_id: 24702, eve_type_name: 'Hurricane', quantity: 20, target_unit_price: '68000000', estimated_profit_per_unit: 4_200_000, fitting_included: false }],
     created_at: iso_from_now(-1 * DAY),
     needed_by: day_from_now(9),
 })
@@ -350,9 +351,9 @@ export const order_in_progress: IndustryOrderUI = order_ui({
     character_id: rattini.id,
     character_name: rattini.name,
     items: [
-        { eve_type_id: 24702, eve_type_name: 'Hurricane', quantity: 15, target_unit_price: '68000000', estimated_profit_per_unit: 4_200_000 },
-        { eve_type_id: 12015, eve_type_name: 'Muninn', quantity: 5, target_unit_price: '112000000', estimated_profit_per_unit: 7_900_000 },
-        { eve_type_id: 11978, eve_type_name: 'Scimitar', quantity: 4, target_unit_price: '98000000', estimated_profit_per_unit: null },
+        { eve_type_id: 24702, eve_type_name: 'Hurricane', quantity: 15, target_unit_price: '68000000', estimated_profit_per_unit: 4_200_000, fitting_included: false },
+        { eve_type_id: 12015, eve_type_name: 'Muninn', quantity: 5, target_unit_price: '112000000', estimated_profit_per_unit: 7_900_000, fitting_included: false },
+        { eve_type_id: 11978, eve_type_name: 'Scimitar', quantity: 4, target_unit_price: '98000000', estimated_profit_per_unit: null, fitting_included: false },
     ],
     assigned_to: [
         { id: amamake.id, name: amamake.name, total_value_isk: 1_020_000_000 },
@@ -366,7 +367,7 @@ export const order_overdue: IndustryOrderUI = order_ui({
     id: 8344,
     character_id: hek.id,
     character_name: hek.name,
-    items: [{ eve_type_id: 622, eve_type_name: 'Stabber', quantity: 40, target_unit_price: '8900000', estimated_profit_per_unit: 650_000 }],
+    items: [{ eve_type_id: 622, eve_type_name: 'Stabber', quantity: 40, target_unit_price: '8900000', estimated_profit_per_unit: 650_000, fitting_included: false }],
     assigned_to: [{ id: vard.id, name: vard.name, total_value_isk: 120_000_000 }],
     created_at: iso_from_now(-12 * DAY),
     needed_by: day_from_now(-3),
@@ -378,7 +379,7 @@ export const order_fulfilled: IndustryOrderUI = order_ui({
     id: 8301,
     character_id: amamake.id,
     character_name: amamake.name,
-    items: [{ eve_type_id: 11999, eve_type_name: 'Vagabond', quantity: 6, target_unit_price: '61000000', estimated_profit_per_unit: 3_500_000 }],
+    items: [{ eve_type_id: 11999, eve_type_name: 'Vagabond', quantity: 6, target_unit_price: '61000000', estimated_profit_per_unit: 3_500_000, fitting_included: false }],
     assigned_to: [{ id: kel.id, name: kel.name, total_value_isk: 366_000_000 }],
     created_at: iso_from_now(-14 * DAY),
     needed_by: day_from_now(-2),
@@ -390,13 +391,13 @@ export const order_long: IndustryOrderUI = order_ui({
     id: 8433,
     character_name: "Kel'dar Atram the Third of the Rattini Tribe Freeport Logistics Wing",
     items: [
-        { eve_type_id: 587, eve_type_name: 'Rifter', quantity: 60, target_unit_price: '520000', estimated_profit_per_unit: 40_000 },
-        { eve_type_id: 17713, eve_type_name: 'Stabber Fleet Issue', quantity: 12, target_unit_price: '42000000', estimated_profit_per_unit: 2_100_000 },
-        { eve_type_id: 33157, eve_type_name: 'Hurricane Fleet Issue', quantity: 10, target_unit_price: '88000000', estimated_profit_per_unit: 5_300_000 },
-        { eve_type_id: 17720, eve_type_name: 'Cynabal', quantity: 3, target_unit_price: '121000000', estimated_profit_per_unit: 8_800_000 },
-        { eve_type_id: 17812, eve_type_name: 'Republic Fleet Firetail', quantity: 30, target_unit_price: '9800000', estimated_profit_per_unit: 400_000 },
-        { eve_type_id: 34562, eve_type_name: 'Svipul', quantity: 16, target_unit_price: '34000000', estimated_profit_per_unit: 1_900_000 },
-        { eve_type_id: 28665, eve_type_name: 'Vargur', quantity: 2, target_unit_price: '1480000000', estimated_profit_per_unit: 96_000_000 },
+        { eve_type_id: 587, eve_type_name: 'Rifter', quantity: 60, target_unit_price: '520000', estimated_profit_per_unit: 40_000, fitting_included: false },
+        { eve_type_id: 17713, eve_type_name: 'Stabber Fleet Issue', quantity: 12, target_unit_price: '42000000', estimated_profit_per_unit: 2_100_000, fitting_included: false },
+        { eve_type_id: 33157, eve_type_name: 'Hurricane Fleet Issue', quantity: 10, target_unit_price: '88000000', estimated_profit_per_unit: 5_300_000, fitting_included: false },
+        { eve_type_id: 17720, eve_type_name: 'Cynabal', quantity: 3, target_unit_price: '121000000', estimated_profit_per_unit: 8_800_000, fitting_included: false },
+        { eve_type_id: 17812, eve_type_name: 'Republic Fleet Firetail', quantity: 30, target_unit_price: '9800000', estimated_profit_per_unit: 400_000, fitting_included: false },
+        { eve_type_id: 34562, eve_type_name: 'Svipul', quantity: 16, target_unit_price: '34000000', estimated_profit_per_unit: 1_900_000, fitting_included: false },
+        { eve_type_id: 28665, eve_type_name: 'Vargur', quantity: 2, target_unit_price: '1480000000', estimated_profit_per_unit: 96_000_000, fitting_included: false },
     ],
     assigned_to: builders.slice(1).map((pilot, index) => ({ id: pilot.id, name: pilot.name, total_value_isk: (index + 1) * 180_000_000 })),
 })
@@ -428,7 +429,7 @@ export const orders_busy: IndustryOrderUI[] = busy_hulls.map(([type_id, name, qu
         id: 8300 + index * 7,
         character_id: requester.id,
         character_name: requester.name,
-        items: [{ eve_type_id: type_id, eve_type_name: name, quantity, target_unit_price: price, estimated_profit_per_unit: Math.round(Number(price) * 0.06) }],
+        items: [{ eve_type_id: type_id, eve_type_name: name, quantity, target_unit_price: price, estimated_profit_per_unit: Math.round(Number(price) * 0.06), fitting_included: false }],
         assigned_to: assigned,
         created_at: iso_from_now(-(3 + index) * DAY),
         needed_by: day_from_now(index - 2),
@@ -438,7 +439,7 @@ export const orders_busy: IndustryOrderUI[] = busy_hulls.map(([type_id, name, qu
 export const location_amamake_busy: OrderLocation = { ...AMAMAKE_STATION, orders: orders_busy }
 export const location_amamake_single: OrderLocation = { ...AMAMAKE_STATION, orders: [order_unclaimed] }
 export const location_amamake_empty: OrderLocation = { ...AMAMAKE_STATION, orders: [] }
-export const location_rens: OrderLocation = { ...RENS_STATION, orders: [order_overdue, order_ui({ id: 8350, items: [{ eve_type_id: 587, eve_type_name: 'Rifter', quantity: 50, target_unit_price: '520000', estimated_profit_per_unit: 40_000 }], location: RENS_STATION })] }
+export const location_rens: OrderLocation = { ...RENS_STATION, orders: [order_overdue, order_ui({ id: 8350, items: [{ eve_type_id: 587, eve_type_name: 'Rifter', quantity: 50, target_unit_price: '520000', estimated_profit_per_unit: 40_000, fitting_included: false }], location: RENS_STATION })] }
 export const location_auga: OrderLocation = { ...AUGA_STATION, orders: [order_in_progress] }
 
 // ---------------------------------------------------------------------------
@@ -690,3 +691,37 @@ export const cargo_no_amounts: CargoItem[] = [
     { id: 28668, name: 'Nanite Repair Paste' },
     { id: 587, name: 'Rifter' },
 ]
+
+// ---------------------------------------------------------------------------
+// Order fittings: OrderFitting ("Fitting included" on an order line, #3557)
+
+const fleet_rifter_eft = [
+    '[Rifter, Fleet Rifter]',
+    'Gyrostabilizer II',
+    'Damage Control II',
+    '',
+    '5MN Microwarpdrive II',
+    'Warp Scrambler II',
+    '',
+    '200mm AutoCannon II, Barrage S',
+    '200mm AutoCannon II, Barrage S',
+    '200mm AutoCannon II, Barrage S',
+    '',
+    'Hobgoblin II x2',
+    '',
+    'Nanite Repair Paste x50',
+].join('\n')
+
+/** A full fitting: modules, a loaded charge, drones and cargo. */
+export const order_fitting_full: OrderFitting = {
+    fit_name: 'Fleet Rifter',
+    eft: fleet_rifter_eft,
+    volume_m3: 52.5,
+}
+
+/** One module, for one ship. */
+export const order_fitting_one_module: OrderFitting = {
+    fit_name: '',
+    eft: '[Rifter]\nDamage Control II',
+    volume_m3: 5,
+}
