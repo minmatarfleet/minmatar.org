@@ -114,6 +114,11 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
 </div>
 
 <style lang="scss">
+    // Dates and labels stay quiet, so the bold cue is the only yellow line.
+    small {
+        color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
+    }
+
     // The card is the link: the hitbox covers the whole card, and the cue
     // bottom right says where it goes.
     .campaign-card-link {
@@ -135,6 +140,7 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
         align-self: flex-end;
         font-family: var(--button-font);
         font-size: var(--step--1);
+        font-weight: 600;
         color: var(--fleet-yellow);
     }
 
@@ -157,7 +163,7 @@ import CampaignSides from '@components/blocks/CampaignSides.astro'
         margin: 0;
         font-size: var(--step--1);
         line-height: 1.35;
-        color: var(--foreground);
+        color: color-mix(in srgb, var(--highlight) var(--tint-heavy), transparent);
     }
 
     .isk-stat {

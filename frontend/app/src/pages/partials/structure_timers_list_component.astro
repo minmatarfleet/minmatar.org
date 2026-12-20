@@ -80,6 +80,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
     <FlexInline
         id="subheader-oob"
         hx-swap-oob="true"
+        gap="var(--space-2xs)"
     >
         <Button
             size='sm'
@@ -96,13 +97,6 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
                     number={duplicated_count ?? 0}
                 />
             }
-        </Button>
-
-        <Button
-            href={translatePath('/intel/timers/history/')}
-            size='sm'
-        >
-            {t('timers_history')}
         </Button>
 
         {structure_timers.length > 0 &&

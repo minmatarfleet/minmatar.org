@@ -18,7 +18,9 @@
  * part=order      the commander's order: publish, draft from the week plan
  * part=structures the structures under recon (added from the Structures tab)
  * part=coordination our Discord server and the servers coordinators linked, with channels
+ * part=timer_api  API tokens allies and third parties add timers with: create, revoke
  */
+import { get_api_public_url } from '@helpers/env'
 import { i18n, t_key } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
@@ -34,14 +36,16 @@ import {
     get_campaign_roles,
     get_campaign_role_suggestions,
     change_campaign,
+    get_campaign_timer_tokens,
+    create_campaign_timer_token,
     type CampaignChoices,
 } from '@helpers/api.minmatar.org/campaigns'
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
 import { get_audiences } from '@helpers/api.minmatar.org/fleets'
 import type { Audience } from '@dtypes/api.minmatar.org'
 import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
-import type { CampaignCoordination, CampaignDiscordLink, CampaignPhaseInput, CampaignRoles, CampaignRoleSuggestions, CampaignSettings, Doctrine, Fitting } from '@dtypes/api.minmatar.org'
-import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import type { CampaignCoordination, CampaignDiscordLink, CampaignPhaseInput, CampaignRoles, CampaignRoleSuggestions, CampaignSettings, CampaignTimerToken, Doctrine, Fitting } from '@dtypes/api.minmatar.org'
+import { get_alliance_logo, get_corporation_logo, get_item_icon, get_player_icon } from '@helpers/eve_image'
 import { campaign_sides } from '@helpers/campaign_sides'
 import { form_text } from '@helpers/manage_forms'
 import { eve_clock, eve_day_short } from '@helpers/date'
@@ -66,7 +70,7 @@ const params = Astro.url.searchParams
 const slug = params.get('slug') ?? ''
 if (!/^[a-z0-9-]+$/.test(slug)) return HTTP_403_Forbidden()
 
-const PARTS = ['features', 'basics', 'systems', 'sides', 'coordinators', 'fittings', 'targets', 'order', 'structures', 'coordination'] as const
+const PARTS = ['features', 'basics', 'systems', 'sides', 'coordinators', 'fittings', 'targets', 'order', 'structures', 'coordination', 'timer_api'] as const
 const ROLE_KIND = /^(coordinator|fc|diplomat|recon|it)$/
 type Part = typeof PARTS[number]
 const part = (PARTS as readonly string[]).includes(params.get('part') ?? '') ? params.get('part') as Part : 'basics'
@@ -137,6 +141,9 @@ let doctrines: Doctrine[] = []
 let links: CampaignDiscordLink[] = []
 let roles_data: CampaignRoles | null = null
 let discord_members: CampaignRoleSuggestions | null = null
+let timer_tokens: CampaignTimerToken[] = []
+/** A token just minted: the one time it is shown. */
+let minted_token = ''
 let fetch_error: Error | false = false
 
 try {
@@ -386,6 +393,16 @@ if (is_post && settings && choices) {
                 }
                 saved = true
                 break
+            case 'timer_api':
+                if (op === 'revoke') {
+                    await change_campaign(slug, auth_token, 'DELETE', `/timer-tokens/${posted_number('token_id')}`)
+                } else {
+                    const party_id = posted_number('party_id')
+                    if (!party_id) throw new Error(t('campaigns.timer_api.pick_party'))
+                    minted_token = (await create_campaign_timer_token(slug, auth_token, party_id, field('label').trim())).token
+                }
+                saved = true
+                break
             case 'order':
                 if (op === 'draft') {
                     await change_campaign(slug, auth_token, 'POST', '/commander-order/draft')
@@ -436,6 +453,33 @@ if (settings && part === 'coordinators') {
 
 const SEARCH_URL = translatePath('/partials/campaign_character_search_component')
 
+if (settings && part === 'timer_api') {
+    try {
+        timer_tokens = await get_campaign_timer_tokens(slug, auth_token)
+    } catch (error) {
+        fetch_error = error
+    }
+}
+/** Only allies and third parties get a token (never an enemy). */
+const token_parties = (settings?.parties ?? []).filter((party) => party.side !== 'enemy')
+const party_logo = (party_id: number | null) => {
+    const party = (settings?.parties ?? []).find((row) => row.id === party_id)
+    if (!party) return ''
+    if (party.alliance_id) return get_alliance_logo(party.alliance_id, 64)
+    if (party.corporation_id) return get_corporation_logo(party.corporation_id, 64)
+    if (party.character_id) return get_player_icon(party.character_id, 64)
+    return ''
+}
+/** Where a third party sends timers; the guide is docs/campaigns/timer-api.md. */
+const TIMER_API_URL = `${get_api_public_url()}/api/campaigns/${slug}/timers`
+const TIMER_API_GUIDE = 'https://github.com/minmatarfleet/minmatar.org/blob/main/docs/campaigns/timer-api.md'
+const token_usage = (token: CampaignTimerToken) => [
+    token.label,
+    `${token.prefix}…`,
+    token.timers === 1 ? t('campaigns.timer_api.timers_one') : t('campaigns.timer_api.timers_many').replace('~COUNT', token.timers.toLocaleString(lang)),
+    token.last_used_at ? t('campaigns.timer_api.last_used').replace('~DATE', eve_day_short(lang, token.last_used_at)) : t('campaigns.timer_api.never_used'),
+].filter(Boolean).join(' · ')
+
 if (settings && part === 'coordination') {
     try {
         // A server picked in the form lists its own channels before it is saved.
@@ -467,6 +511,7 @@ const PART_TITLES: Record<Part, string> = {
     order: t('campaigns.manage.order'),
     structures: t('campaigns.manage.structures'),
     coordination: t('campaigns.manage.coordination'),
+    timer_api: t('campaigns.timer_api.title'),
 }
 
 const PARTY_KINDS = ['alliance', 'corporation', 'character'] as const
@@ -496,6 +541,8 @@ import SettingRow from '@components/blocks/SettingRow.astro'
 import SaveBar from '@components/blocks/SaveBar.astro'
 import Switch from '@components/blocks/Switch.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import DestructiveConfirm from '@components/blocks/DestructiveConfirm.astro'
 ---
 
 {fetch_error || !settings || !choices ?
@@ -971,6 +1018,77 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             </Fragment>
         }
 
+        {part === 'timer_api' &&
+            <Fragment>
+                <p class="[ manage-muted ]">{t('campaigns.timer_api.intro')}</p>
+                {minted_token &&
+                    <div class="[ timer-api-new ]" role="status">
+                        <strong>{t('campaigns.timer_api.copy_now')}</strong>
+                        <div class="[ timer-api-new__token ]">
+                            <code>{minted_token}</code>
+                            <ClipboardButton id="campaign-timer-token-new" color="green">{minted_token}</ClipboardButton>
+                        </div>
+                        <span class="[ manage-muted ]">{t('campaigns.timer_api.send_to')}</span>
+                        <code class="[ timer-api-new__url ]">POST {TIMER_API_URL}</code>
+                        <a href={TIMER_API_GUIDE} target="_blank" rel="noopener noreferrer">{t('campaigns.timer_api.guide')}</a>
+                    </div>
+                }
+                {timer_tokens.length === 0 ?
+                    <EmptyState title={t('campaigns.timer_api.empty')} />
+                    :
+                    <ul class="[ campaign-list ]" role="list">
+                        {timer_tokens.map((token) => (
+                            <li class:list={['[ campaign-list__row ]', { 'is-off': !token.active }]}>
+                                {party_logo(token.party_id)
+                                    ? <img src={party_logo(token.party_id)} alt="" width="40" height="40" class="[ campaign-portrait ]" loading="lazy" />
+                                    : <span class="[ campaign-portrait ]" aria-hidden="true"></span>
+                                }
+                                <span class="[ campaign-list__name ]">
+                                    <span class="[ manage-who__name ]">
+                                        {token.party_name}{token.party_ticker && ` [${token.party_ticker}]`}
+                                    </span>
+                                    <span class="[ manage-who__sub ]">{token_usage(token)}</span>
+                                </span>
+                                {token.active ?
+                                    <DestructiveConfirm
+                                        action_label={t('campaigns.timer_api.revoke')}
+                                        target={token.label ? `${token.party_name} · ${token.label}` : token.party_name}
+                                        consequence={t('campaigns.timer_api.revoke_consequence')}
+                                        outline={true}
+                                        hx-post={PART_URL}
+                                        hx-vals={JSON.stringify({ op: 'revoke', token_id: String(token.id) })}
+                                    >{t('campaigns.timer_api.revoke')}</DestructiveConfirm>
+                                    :
+                                    <Tag text={token.revoked_at ? t('campaigns.timer_api.revoked') : t('campaigns.timer_api.party_removed')} variant="outline" narrow={true} />
+                                }
+                            </li>
+                        ))}
+                    </ul>
+                }
+                {token_parties.length === 0 ?
+                    <p class="[ manage-muted ]">{t('campaigns.timer_api.no_parties')}</p>
+                    :
+                    <div class="[ timer-api-add ]">
+                        <ManageField label={t('campaigns.timer_api.party')} for="campaign-timer-token-party">
+                            <Select id="campaign-timer-token-party" size="sm" name="party_id" required>
+                                <option value="" selected>{t('campaigns.timer_api.pick_party')}</option>
+                                {token_parties.map((party) =>
+                                    <option value={party.id}>{party.name}{party.ticker && ` [${party.ticker}]`}</option>
+                                )}
+                            </Select>
+                        </ManageField>
+                        <ManageField label={t('campaigns.timer_api.label')} for="campaign-timer-token-label">
+                            <Input id="campaign-timer-token-label" size="sm" name="label" maxlength="64" placeholder={t('campaigns.timer_api.label_hint')} />
+                        </ManageField>
+                        <Button type="submit" size="sm" name="op" value="mint">{t('campaigns.timer_api.create')}</Button>
+                    </div>
+                }
+                <div class="[ manage-actions ]">
+                    {error_message && <span class="[ manage-field__error ]" role="alert">{error_message}</span>}
+                </div>
+            </Fragment>
+        }
+
         {part === 'coordination' && coordination &&
             <Fragment>
                 <ul class="[ campaign-list ]" role="list">
@@ -1259,6 +1377,45 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 
         > :global(.manage-field) {
             flex: 1 1 12rem;
+        }
+    }
+
+    .timer-api-new {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding: var(--space-s);
+        border: 1px solid color-mix(in srgb, var(--green) var(--tint-strong), transparent);
+        background: color-mix(in srgb, var(--green) var(--tint-subtle), transparent);
+    }
+
+    .timer-api-new__token {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
+
+        code {
+            flex: 1 1 16rem;
+            min-width: 0;
+            overflow-wrap: anywhere;
+            color: var(--highlight);
+        }
+    }
+
+    .timer-api-new__url {
+        overflow-wrap: anywhere;
+        font-size: var(--step--1);
+    }
+
+    .timer-api-add {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-s);
+
+        > :global(.manage-field) {
+            flex: 1 1 14rem;
         }
     }
 

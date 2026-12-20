@@ -164,6 +164,10 @@ When affiliation changes, signals re-evaluate `tribes.apply` **per membership** 
 4. In the endpoint, call `require_feature(request.user, "app.action", **context)` and return the result if truthy.
 5. Add tests in `backend/groups/tests/test_feature_access.py` and/or the app's endpoint tests.
 
+### Endpoints for outside parties
+
+A few endpoints serve tools of parties that are not pilots, so they have no `request.user` and check no pilot feature. They take a scoped token instead: the campaign timer API (`POST /api/campaigns/{slug}/timers`, `TimerTokenAuth`) accepts only a live `CampaignTimerToken` for that campaign, which a campaign manager mints and revokes in Settings (`docs/campaigns/timer-api.md`). Minting, listing and revoking are pilot-feature checks as usual (`_can_manage`).
+
 ## Admin panel
 
 | Admin area | Role |

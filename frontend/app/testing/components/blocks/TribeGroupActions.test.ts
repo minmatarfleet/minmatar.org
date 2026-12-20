@@ -5,7 +5,7 @@ import TribeGroupActions from "@components/blocks/TribeGroupActions.astro";
 
 const group = { id: 9, tribe_id: 4, name: "Capitals", can_apply: true, can_manage: false } as TribeGroup;
 
-async function render(status: string) {
+async function render(status: string | null, overrides: Record<string, unknown> = {}) {
   const container = await AstroContainer.create();
   return container.renderToString(TribeGroupActions, {
     props: {
@@ -16,7 +16,8 @@ async function render(status: string) {
       is_leader: false,
       user_characters: [],
       available_characters: [],
-      membership_by_group: new Map([[9, { id: 21, status } as TribeMembership]]),
+      membership_by_group: new Map([[9, status ? ({ id: 21, status } as TribeMembership) : null]]),
+      ...overrides,
     },
   });
 }
@@ -42,4 +43,29 @@ test("Withdraw keeps the actions layout and a single ? in its URL (TRB-1)", asyn
   expect(params.get("tribe_id")).toBe("4");
   expect(params.get("group_id")).toBe("9");
   expect(params.get("membership_id")).toBe("21");
+});
+
+test("A logged-out pilot gets Log in to apply as the primary", async () => {
+  const html = await render(null, { is_auth: false });
+  expect(html).toContain("Log in to apply");
+  expect(html).not.toContain("hx-delete");
+});
+
+test("A chief sees no membership action on their own group", async () => {
+  const html = await render(null, { is_leader: true });
+  expect(html).not.toContain("tribe-group-actions");
+});
+
+test("A trial pilot sees why they can't apply instead of the Apply button", async () => {
+  const html = await render(null, {
+    group: { ...group, require_off_trial: true } as TribeGroup,
+    user_on_trial: true,
+  });
+  expect(html).toContain("tribe-group-actions__blocked");
+});
+
+test("A pending application offers Withdraw behind a confirm", async () => {
+  const html = await render("pending");
+  expect(html).toContain("Withdraw");
+  expect(html.match(/hx-delete=/g)).toHaveLength(1);
 });

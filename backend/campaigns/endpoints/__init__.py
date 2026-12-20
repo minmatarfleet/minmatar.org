@@ -27,6 +27,10 @@ from campaigns.endpoints import post_order_publish  # noqa: F401
 from campaigns.endpoints import post_system  # noqa: F401
 from campaigns.endpoints import public  # noqa: F401
 from campaigns.endpoints import get_timers  # noqa: F401
+from campaigns.endpoints import post_timer  # noqa: F401
+from campaigns.endpoints import get_timer_tokens  # noqa: F401
+from campaigns.endpoints import post_timer_token  # noqa: F401
+from campaigns.endpoints import delete_timer_token  # noqa: F401
 from campaigns.endpoints import get_destruction  # noqa: F401
 from campaigns.endpoints import get_war  # noqa: F401
 from campaigns.endpoints import get_battles  # noqa: F401

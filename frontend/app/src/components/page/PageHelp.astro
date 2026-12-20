@@ -1,0 +1,70 @@
+---
+/**
+ * The ? beside a page title (#3619). It opens the page's help in a dialog, the
+ * way a "Learn more" button did. Pass the dialog's content in the `dialog` slot
+ * and its buttons in `footer`, as with DialogButton.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+
+interface Props {
+    /** The trigger's accessible name and tooltip. */
+    label?:             string;
+    max_width?:         string;
+    [propName: string]: any;
+}
+
+const {
+    label = t('learn_more'),
+    max_width = '800px',
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+---
+
+<DialogButton
+    styless={true}
+    max_width={max_width}
+    non_centered={false}
+    transparent={true}
+    class:list={['[ page-help ]', Astro.props.class]}
+    aria-label={label}
+    title={label}
+    {...attributes}
+>
+    <span aria-hidden="true">?</span>
+    <slot name="dialog" slot="dialog" />
+    <slot name="footer" slot="footer" />
+</DialogButton>
+
+<style lang="scss">
+    :global(.page-help) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-l);
+        height: var(--space-l);
+        border: 1px solid var(--highlight);
+        border-radius: 50%;
+        color: var(--highlight);
+        font-family: var(--button-font);
+        font-size: var(--step--1);
+        line-height: 1;
+        transition: var(--fast-transition);
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    @media (hover: hover) {
+        :global(.page-help:hover) {
+            color: var(--foreground);
+            border-color: var(--foreground);
+        }
+    }
+</style>

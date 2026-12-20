@@ -16,9 +16,12 @@ import { get_alliance_logo, get_item_icon } from '@helpers/eve_image'
 import { get_structure_id } from '@helpers/eve'
 import { eve_clock } from '@helpers/date'
 
+type TimerRow = Omit<CampaignTimer, 'submitted_by'> & { campaign_name?: string, submitted_by?: string }
+
 interface Props {
-    /** `campaign_name` fills the Campaign column on the global timerboard. */
-    timers:     (CampaignTimer & { campaign_name?: string })[];
+    /** `campaign_name` fills the Campaign column on the global timerboard,
+     * which doesn't say who sent a timer (`submitted_by`). */
+    timers:     TimerRow[];
     /** Show the Campaign column (Universe > Timers). */
     campaigns?: boolean;
     /** Search, filters, sorting and paging (the campaign Timers tab). */
@@ -46,14 +49,14 @@ const timer_columns = [
 ]
 
 const upcoming = timers.filter((timer) => !timer.done)
-const stage_key = (timer: CampaignTimer) => timer.final ? 'final' : (['', 'shield', 'armor', 'hull'][timer.stage] ?? 'shield')
+const stage_key = (timer: TimerRow) => timer.final ? 'final' : (['', 'shield', 'armor', 'hull'][timer.stage] ?? 'shield')
 const owners = [...new Set(timers.map((timer) => timer.alliance_ticker).filter(Boolean))].sort((a, b) => a.localeCompare(b))
 const systems = [...new Set(timers.map((timer) => timer.system))].sort((a, b) => a.localeCompare(b))
 const SORTABLE: Record<number, string> = { 1: 'name', 2: 'at', 3: 'system', 4: 'owner' }
 const sort_key = (index: number) => SORTABLE[index] ?? ''
 const done = timers.filter((timer) => timer.done)
 
-const icon = (timer: CampaignTimer) => {
+const icon = (timer: TimerRow) => {
     const type_id = timer.type_id || get_structure_id(timer.structure_type)
     return type_id ? get_item_icon(type_id, 64) : ''
 }
@@ -154,7 +157,7 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
                         role="row"
                         {...(controls ? {
                             'data-row': '',
-                            'data-search': `${timer.name} ${timer.type_name} ${timer.system} ${timer.alliance_ticker}`.toLowerCase(),
+                            'data-search': `${timer.name} ${timer.type_name} ${timer.system} ${timer.alliance_ticker} ${timer.submitted_by ?? ''}`.toLowerCase(),
                             'data-f-when': timer.done ? 'past' : 'upcoming',
                             'data-f-stage': stage_key(timer),
                             'data-f-owner': timer.alliance_ticker,
@@ -177,7 +180,10 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
                                 x-bind:class="{ 'is-copied': copied }"
                             >
                                 {icon(timer) && <img src={icon(timer)} alt="" width="32" height="32" loading="lazy" />}
-                                <span>{timer.name}</span>
+                                <span class="[ campaign-timers-name__text ]">
+                                    <span>{timer.name}</span>
+                                    {timer.submitted_by && <small class="[ campaign-timers-via ]">{t('campaigns.timers.via').replace('~NAME', timer.submitted_by)}</small>}
+                                </span>
                             </StylessButton>
                         </span>
                         <span role="cell">
@@ -286,6 +292,20 @@ import CampaignTablePager from '@components/blocks/CampaignTablePager.astro'
         &.is-copied span {
             color: var(--green);
         }
+    }
+
+    .campaign-timers-name__text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        text-align: start;
+    }
+
+    .campaign-timers-via {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: var(--step--2);
+        color: var(--fleet-yellow);
     }
 
     .campaign-timers-eve {

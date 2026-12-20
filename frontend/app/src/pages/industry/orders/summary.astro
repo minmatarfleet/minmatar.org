@@ -11,7 +11,8 @@ import Viewport from '@layouts/Viewport.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
 import PageLanding from '@components/page/PageLanding.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import { orders_tabs } from '@helpers/page_tabs'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import OpenOrdersProfitSummary from '@components/blocks/industry/guide-order-summary/OpenOrdersProfitSummary.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
@@ -116,7 +117,12 @@ import {
             <Flexblock gap="var(--space-xl)" class="[ w-full ]">
                 <Flexblock gap="var(--space-3xs)">
                     <PageBreadcrumbs is_landing_page={true} breadcrumbs={breadcrumbs} />
-                    <PageTitle is_landing={true}>{page_title}</PageTitle>
+                    <PageHeading
+                        title={t('industry.orders.page_title')}
+                        tabs={orders_tabs(t, translatePath)}
+                        tabs_label={t('page_tabs.orders_label')}
+                        active_tab="summary"
+                    />
                 </Flexblock>
             </Flexblock>
             
