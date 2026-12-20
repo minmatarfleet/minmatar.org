@@ -21,7 +21,6 @@ from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.services import structures as structure_service
 from campaigns.services import timer_tokens
-from campaigns.services.discord_reports import REPORTING_STATUSES
 
 logger = logging.getLogger(__name__)
 
@@ -57,22 +56,9 @@ def post_campaign_timer(
 ):
     token = request.auth
     campaign = token.campaign
-    if campaign.slug != slug:
-        return 403, ErrorResponse(
-            detail="This token is for a different campaign."
-        )
-    if timer_tokens.rate_limited(token):
-        return 429, ErrorResponse(
-            detail=f"Too many requests: {timer_tokens.RATE_LIMIT} an hour "
-            "per token. Try again later."
-        )
-    timer_tokens.touch(token)
-    if campaign.status not in REPORTING_STATUSES or not campaign.features.get(
-        "timers"
-    ):
-        return 403, ErrorResponse(
-            detail="This campaign isn't taking timers right now."
-        )
+    refused = timer_tokens.refusal(token, slug)
+    if refused:
+        return refused[0], ErrorResponse(detail=refused[1])
 
     when = payload.timer
     if timezone.is_naive(when):

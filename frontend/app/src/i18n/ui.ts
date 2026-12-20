@@ -10979,7 +10979,7 @@ export const ui = {
         'campaigns.timer_api.intro': 'Tokens let allies and third parties add and read timers from their own tools.',
         'campaigns.timer_api.copy_now': "Copy this token now. It won't be shown again.",
         'campaigns.timer_api.send_to': 'Send timers to',
-        'campaigns.timer_api.guide': 'How to send timers',
+        'campaigns.timer_api.guide': 'How to use the timer API',
         'campaigns.timer_api.empty': 'No tokens yet',
         'campaigns.timer_api.timers_one': '1 timer',
         'campaigns.timer_api.timers_many': '~COUNT timers',
