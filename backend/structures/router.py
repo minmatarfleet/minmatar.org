@@ -22,6 +22,7 @@ from feed.models import FeedMonitoredSystem
 from structures.helpers import (
     get_skyhook_details,
     get_structure_details,
+    is_orbital_paste,
     get_generic_details,
 )
 from structures.reported import solar_system_id
@@ -234,7 +235,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 payload.location,
                 payload.timer,
             )
-        elif "Orbital Skyhook" in payload.selected_item_window:
+        elif is_orbital_paste(payload.selected_item_window):
             structure_response = get_skyhook_details(
                 payload.selected_item_window
             )
@@ -245,6 +246,9 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     except ValueError as e:
         return 400, ErrorResponse.warn("Invalid request", str(e))
 
+    # The Discord form leaves the owner optional; a skyhook's paste names it.
+    if not (payload.corporation_name or "").strip():
+        payload.corporation_name = structure_response.owner
     invalid = _timer_input_error(payload, structure_response)
     if invalid:
         return 400, ErrorResponse(detail=invalid)
@@ -287,6 +291,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 name=structure_response.structure_name,
                 campaign_id=payload.campaign_id,
                 fitting=payload.fitting or None,
+                selected_item_window=payload.selected_item_window or "",
             )
             if payload.campaign_id:
                 _attach_timer_to_campaign(

@@ -79,6 +79,7 @@ class StructureTimerAdmin(admin.ModelAdmin):
     )
     list_filter = ("state", "type")
     raw_id_fields = ("structure", "campaign", "created_by", "updated_by")
+    readonly_fields = ("selected_item_window",)
 
     def save_model(self, request, obj, form, change):
         """Keep campaign recon in sync when an operator sets timer.campaign.

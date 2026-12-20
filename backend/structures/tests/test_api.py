@@ -74,6 +74,36 @@ class StructureTimertests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_discord_skyhook_timer_keeps_planet_owner_and_raw_paste(self):
+        permission = Permission.objects.get(codename="add_evestructuretimer")
+        self.user.user_permissions.add(permission)
+        pasted = (
+            "Orbital Skyhook (I-MGAB VII) [The Legion of Spoon]\n0 m\n"
+            f"Reinforced until {_eve_time()}"
+        )
+
+        # The Discord /timer form sends only the paste; the owner is optional.
+        response = self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            content_type="application/json",
+            data=json.dumps(
+                {
+                    "selected_item_window": pasted,
+                    "corporation_name": "",
+                    "state": "armor",
+                    "type": "orbital_skyhook",
+                }
+            ),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        timer = EveStructureTimer.objects.get(id=response.json()["id"])
+        self.assertEqual(timer.name, "Orbital Skyhook (I-MGAB VII)")
+        self.assertEqual(timer.system_name, "I-MGAB")
+        self.assertEqual(timer.corporation_name, "The Legion of Spoon")
+        self.assertEqual(timer.selected_item_window, pasted)
+
     def test_create_structure_timer_structured(self):
         permission = Permission.objects.get(codename="add_evestructuretimer")
         self.user.user_permissions.add(permission)

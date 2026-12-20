@@ -94,6 +94,7 @@ class DiscordReportTests(TestCase):
         self.assertEqual(timer.system_name, "Kamela")
         self.assertEqual(timer.name, "Hostile Fort")
         self.assertEqual(timer.timer, self.when)
+        self.assertEqual(timer.selected_item_window, _window(self.when))
         self.assertIsNone(timer.created_by)
         structure = CampaignStructure.objects.get()
         self.assertEqual(structure.timer, timer)
@@ -251,8 +252,22 @@ class ParsePlacementTests(TestCase):
             "orbital_skyhook",
         )
         self.assertEqual(placement.system_name, "KBP7-G")
-        self.assertEqual(placement.name, "Orbital Skyhook")
+        self.assertEqual(placement.name, "Orbital Skyhook (KBP7-G III)")
         self.assertEqual(placement.owner, "Sukanan Inititive")
+
+    def test_skyhooks_in_one_system_keep_their_planets(self):
+        names = [
+            discord_reports.parse_placement(
+                f"[A-RAT] Pilot — 12/17/2026 9:38 PM\n"
+                f"Orbital Skyhook (4B-NQN {planet}) [The Legion of Spoon]\n0 m",
+                "orbital_skyhook",
+            ).name
+            for planet in ("II", "III")
+        ]
+        self.assertEqual(
+            names,
+            ["Orbital Skyhook (4B-NQN II)", "Orbital Skyhook (4B-NQN III)"],
+        )
 
     def test_name_with_a_dash_keeps_it(self):
         placement = discord_reports.parse_placement(

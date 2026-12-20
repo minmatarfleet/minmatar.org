@@ -39,7 +39,11 @@ from groups.helpers.feature_access import (
     feature_denied_body,
     require_feature,
 )
-from structures.helpers import get_skyhook_details, get_structure_details
+from structures.helpers import (
+    get_skyhook_details,
+    get_structure_details,
+    is_orbital_paste,
+)
 from structures.models import EveStructureTimer
 
 CREATE_FEATURE = "campaigns.create"
@@ -457,7 +461,7 @@ def attach_structure(
     system_name = payload.system_name
     if payload.selected_item_window.strip():
         try:
-            if "Orbital Skyhook" in payload.selected_item_window:
+            if is_orbital_paste(payload.selected_item_window):
                 parsed = get_skyhook_details(payload.selected_item_window)
             else:
                 parsed = get_structure_details(payload.selected_item_window)
@@ -496,6 +500,7 @@ def attach_structure(
             system_name=system_name,
             fitting=payload.fitting or None,
             campaign=campaign,
+            selected_item_window=payload.selected_item_window or "",
         )
 
     try:

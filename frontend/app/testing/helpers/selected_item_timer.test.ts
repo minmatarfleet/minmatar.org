@@ -32,6 +32,18 @@ describe('parse_selected_item_timer', () => {
         })
     })
 
+    it('reads a skyhook pasted from Discord with the poster line first', () => {
+        const parsed = parse_selected_item_timer('[A-RAT] SADIST666 — 12/17/2026 9:38 PM\nOrbital Skyhook (4B-NQN II) [The Legion of Spoon]\n0 m\nReinforced until 2026.12.19 20:11:00')
+        expect(parsed).toMatchObject({
+            system_name: '4B-NQN',
+            name: 'Orbital Skyhook (4B-NQN II)',
+            corporation_name: 'The Legion of Spoon',
+            structure_type: 'orbital_skyhook',
+            date: '2026-12-19',
+            time: '20:11:00',
+        })
+    })
+
     it('reads a jump gate as the system it stands in', () => {
         const parsed = parse_selected_item_timer('Kamela » Amamake - Knock Knock Bridge\n3.1 AU')
         expect(parsed.system_name).toBe('Kamela')
