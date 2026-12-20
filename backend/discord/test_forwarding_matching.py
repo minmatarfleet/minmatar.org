@@ -1,4 +1,4 @@
-"""Which fleets a registered channel may receive (issue #3556, tables A-D).
+"""What a forwarding rule may be and which fleets it gets (issue #3556, tables A-D).
 
 The rules are pure: no database, no Discord.
 """
@@ -13,7 +13,7 @@ from discord.forwarding.matching import (
     Event,
     FleetFacts,
     Owner,
-    Registration,
+    Rule,
     lists,
     pings,
     rule_problem,
@@ -22,29 +22,29 @@ from discord.forwarding.matching import (
 NOW = timezone.now()
 CAMPAIGN = 7
 GROUP = 3
+AUDIENCE = 5
 CORP = 98000001
 
 # The columns of table A.
-ALLIANCE = Registration(owner=Owner.ALLIANCE)
-ALLY_CORP = Registration(
+ALLIANCE = Rule(owner=Owner.ALLIANCE)
+ALLY_CORP = Rule(
     owner=Owner.CORPORATION, corporation_id=CORP, in_alliance=True
 )
-FOLLOWER = Registration(
+FOLLOWER = Rule(
     owner=Owner.CORPORATION,
     corporation_id=CORP,
     in_alliance=False,
     followed_group_ids=frozenset({GROUP}),
 )
-COORDINATION = Registration(
-    owner=Owner.CAMPAIGN_COORDINATION, campaign_id=CAMPAIGN
-)
-ALLY = Registration(owner=Owner.CAMPAIGN_ALLY, campaign_id=CAMPAIGN)
+COORDINATION = Rule(owner=Owner.CAMPAIGN_COORDINATION, campaign_id=CAMPAIGN)
+ALLY = Rule(owner=Owner.CAMPAIGN_ALLY, campaign_id=CAMPAIGN)
+ALLIANCE_PING = replace(ALLIANCE, audience_id=AUDIENCE)
 COLUMNS = (ALLIANCE, ALLY_CORP, FOLLOWER, COORDINATION, ALLY)
 
 ALLIANCE_FLEET = FleetFacts(
     start_time=NOW + timedelta(hours=2),
     status="pending",
-    has_audience=True,
+    audience_id=AUDIENCE,
     audience_on_schedule=True,
     audience_open_to_alliance=True,
 )
@@ -58,14 +58,14 @@ IN_CAMPAIGN = replace(
 ALLIED_WITH_AUDIENCE = IN_CAMPAIGN
 ALLIED_NO_AUDIENCE = replace(
     ALLIED_WITH_AUDIENCE,
-    has_audience=False,
+    audience_id=None,
     audience_on_schedule=False,
     audience_open_to_alliance=False,
     listed_without_audience=True,
 )
 TRIBE_FLEET = replace(
     ALLIANCE_FLEET,
-    has_audience=False,
+    audience_id=None,
     audience_on_schedule=False,
     audience_open_to_alliance=False,
     host_group_id=GROUP,
@@ -148,14 +148,13 @@ TABLE_A = {
 class ScheduleListingTest(SimpleTestCase):
     def test_every_cell_of_table_a(self):
         for name, (fleet, marks) in TABLE_A.items():
-            for registration, expected in zip(COLUMNS, row(marks)):
-                with self.subTest(fleet=name, owner=registration):
-                    self.assertEqual(lists(registration, fleet, NOW), expected)
+            for rule, expected in zip(COLUMNS, row(marks)):
+                with self.subTest(fleet=name, owner=rule):
+                    self.assertEqual(lists(rule, fleet, NOW), expected)
 
 
 class PingTest(SimpleTestCase):
-    """Table B for stored registrations. Audience, tribe group and follow
-    channels keep their own senders."""
+    """Table B."""
 
     def test_who_is_pinged(self):
         cases = {
@@ -185,10 +184,11 @@ class PingTest(SimpleTestCase):
                 "yynyn",
             ),
         }
+        columns = (ALLIANCE_PING, *COLUMNS[1:])
         for name, (fleet, marks) in cases.items():
-            for registration, expected in zip(COLUMNS, row(marks)):
-                with self.subTest(fleet=name, owner=registration):
-                    self.assertEqual(pings(registration, fleet), expected)
+            for rule, expected in zip(columns, row(marks)):
+                with self.subTest(fleet=name, owner=rule):
+                    self.assertEqual(pings(rule, fleet), expected)
 
     def test_an_alliance_corporation_is_pinged_for_a_followed_group(self):
         following = replace(ALLY_CORP, followed_group_ids=frozenset({GROUP}))
@@ -196,7 +196,6 @@ class PingTest(SimpleTestCase):
 
     def test_a_restricted_audience_pings_no_registered_channel(self):
         restricted = replace(ALLIANCE_FLEET, audience_open_to_alliance=False)
-        self.assertFalse(pings(ALLIANCE, restricted))
         self.assertFalse(pings(ALLY_CORP, restricted))
         # The alliance #schedule lists it today, so it stays listed.
         self.assertTrue(lists(ALLIANCE, restricted, NOW))
@@ -206,13 +205,13 @@ class FilterTest(SimpleTestCase):
     """Table C: filters only narrow."""
 
     def test_campaign_filter(self):
-        only = replace(ALLIANCE, only_campaign_id=CAMPAIGN)
+        only = replace(ALLIANCE, campaign_id=CAMPAIGN)
         self.assertTrue(lists(only, IN_CAMPAIGN, NOW))
         self.assertFalse(lists(only, ALLIANCE_FLEET, NOW))
         self.assertFalse(pings(only, ALLIANCE_FLEET))
 
     def test_tribe_group_filter(self):
-        only = replace(ALLY_CORP, only_tribe_group_id=GROUP)
+        only = replace(ALLY_CORP, tribe_group_id=GROUP)
         self.assertTrue(lists(only, TRIBE_FLEET, NOW))
         self.assertFalse(lists(only, ALLIANCE_FLEET, NOW))
 
@@ -231,7 +230,7 @@ class FilterTest(SimpleTestCase):
         self.assertFalse(pings(only, ALLIANCE_FLEET))
 
     def test_a_filter_never_widens(self):
-        only = replace(FOLLOWER, only_campaign_id=CAMPAIGN)
+        only = replace(FOLLOWER, campaign_id=CAMPAIGN)
         self.assertFalse(lists(only, IN_CAMPAIGN, NOW))
 
 
@@ -254,9 +253,9 @@ class ClearanceChangeTest(SimpleTestCase):
 
     def test_another_campaigns_channels_get_nothing(self):
         other = replace(IN_CAMPAIGN, campaign_id=CAMPAIGN + 1)
-        for registration in (COORDINATION, ALLY):
-            self.assertFalse(lists(registration, other, NOW))
-            self.assertFalse(pings(registration, other))
+        for rule in (COORDINATION, ALLY):
+            self.assertFalse(lists(rule, other, NOW))
+            self.assertFalse(pings(rule, other))
 
 
 class RestrictedAudienceListingTest(SimpleTestCase):
@@ -302,3 +301,72 @@ class RuleProblemTest(SimpleTestCase):
             with self.subTest(event=event, **fields):
                 problem = rule_problem(event=event, **fields)
                 self.assertEqual(problem is None, allowed, problem)
+
+
+WAR = replace(ALLIANCE, campaign_id=CAMPAIGN)
+CAPITALS = replace(ALLIANCE, audience_id=AUDIENCE + 1)
+CAPITALS_FLEET = replace(
+    ALLIANCE_FLEET, audience_id=AUDIENCE + 1, audience_open_to_alliance=False
+)
+CAPITALS_IN_WAR = replace(
+    IN_CAMPAIGN, audience_id=AUDIENCE + 1, audience_open_to_alliance=False
+)
+
+
+class AlliancePingTest(SimpleTestCase):
+    """An alliance rule pings for its audience or its campaign."""
+
+    def test_who_pings_which_channel(self):
+        # Columns: ALLIANCE_PING, CAPITALS, WAR.
+        cases = {
+            "alliance fleet": (ALLIANCE_FLEET, "ynn"),
+            "capitals fleet": (CAPITALS_FLEET, "nyn"),
+            "alliance fleet in the war": (IN_CAMPAIGN, "yny"),
+            "capitals fleet in the war": (CAPITALS_IN_WAR, "nyn"),
+            "allied fleet with an audience": (ALLIED_WITH_AUDIENCE, "yny"),
+            "allied fleet, no audience": (ALLIED_NO_AUDIENCE, "nny"),
+            "tribe fleet": (TRIBE_FLEET, "nnn"),
+            "tribe fleet in the war": (
+                replace(
+                    TRIBE_FLEET,
+                    campaign_id=CAMPAIGN,
+                    campaign_status="active",
+                ),
+                "nnn",
+            ),
+            "private": (replace(IN_CAMPAIGN, invite_only=True), "nnn"),
+            "standing": (replace(IN_CAMPAIGN, kind="standing"), "nnn"),
+            "war is over": (
+                replace(IN_CAMPAIGN, campaign_status="completed"),
+                "ynn",
+            ),
+        }
+        for name, (fleet, marks) in cases.items():
+            for rule, expected in zip(
+                (ALLIANCE_PING, CAPITALS, WAR), row(marks)
+            ):
+                with self.subTest(fleet=name, rule=rule):
+                    self.assertEqual(pings(rule, fleet), expected)
+
+    def test_an_unfiltered_alliance_rule_pings_nothing(self):
+        self.assertFalse(pings(ALLIANCE, ALLIANCE_FLEET))
+
+    def test_two_filters_must_both_match(self):
+        both = replace(WAR, audience_id=AUDIENCE)
+        self.assertTrue(pings(both, IN_CAMPAIGN))
+        self.assertFalse(pings(both, ALLIANCE_FLEET))
+        self.assertFalse(pings(both, CAPITALS_IN_WAR))
+
+
+class MalformedRuleTest(SimpleTestCase):
+    def test_a_campaign_owner_without_a_campaign_gets_nothing(self):
+        for owner in (Owner.CAMPAIGN_COORDINATION, Owner.CAMPAIGN_ALLY):
+            for fleet in (ALLIANCE_FLEET, IN_CAMPAIGN):
+                with self.subTest(owner=owner, campaign=fleet.campaign_id):
+                    self.assertFalse(lists(Rule(owner=owner), fleet, NOW))
+                    self.assertFalse(pings(Rule(owner=owner), fleet))
+
+    def test_an_audience_filter_never_widens_a_corporation_rule(self):
+        rule = replace(ALLY_CORP, audience_id=AUDIENCE + 1)
+        self.assertFalse(lists(rule, CAPITALS_FLEET, NOW))
+        self.assertFalse(pings(rule, CAPITALS_FLEET))

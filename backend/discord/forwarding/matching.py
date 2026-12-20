@@ -1,7 +1,8 @@
-"""Which fleets a registered channel may receive (issue #3556, tables A-D).
+"""What a forwarding rule may be, and which fleets it gets (issue #3556,
+tables A-D).
 
-The owner of a registration sets the ceiling, and its filters only narrow
-it. Both are worked out from facts gathered at send time, so a corporation
+The owner of a rule sets the ceiling, and its filters only narrow it. Both
+are worked out from facts gathered at send time, so a corporation
 that leaves the alliance or a campaign that closes needs no settings change.
 """
 
@@ -57,10 +58,10 @@ class FleetFacts:
     kind: str = "strategic"
     invite_only: bool = False
     # The effective audience (an allied fleet takes its campaign's).
-    has_audience: bool = False
+    audience_id: int | None = None
     audience_on_schedule: bool = False
     # Every alliance pilot may see the audience's fleets (it isn't limited
-    # to narrower groups). Only such a fleet pings a registered channel.
+    # to narrower groups).
     audience_open_to_alliance: bool = False
     # fleets.helpers.ally_fleets.on_schedule_without_audience.
     listed_without_audience: bool = False
@@ -75,44 +76,41 @@ class FleetFacts:
 
 
 @dataclass(frozen=True)
-class Registration:
-    """A registered channel's owner and filters, as they are now."""
+class Rule:
+    """A forwarding rule's owner and filters, as they are now."""
 
     owner: str
     corporation_id: int | None = None
     in_alliance: bool = False
     followed_group_ids: frozenset[int] = frozenset()
-    # The campaign that owns a coordination or ally registration.
+    # The campaign that owns a coordination or ally rule; on any other rule
+    # a filter, which gives it none of that campaign's access.
     campaign_id: int | None = None
-    only_campaign_id: int | None = None
-    only_tribe_group_id: int | None = None
+    audience_id: int | None = None
+    tribe_group_id: int | None = None
     own_fleets_only: bool = False
     # False when whoever linked an ally server may no longer do so.
     active: bool = True
 
 
-def lists(
-    registration: Registration, fleet: FleetFacts, now: datetime
-) -> bool:
+def lists(rule: Rule, fleet: FleetFacts, now: datetime) -> bool:
     """Whether the fleet has a line on the channel's schedule message."""
     if fleet.status != "active" and fleet.start_time < now:
         return False
-    if not _may_post(registration, fleet):
+    if not _may_post(rule, fleet):
         return False
-    if registration.campaign_id is not None:
-        return _in_campaign(registration, fleet)
+    if rule.owner in CAMPAIGN_OWNERS:
+        return _in_campaign(rule, fleet)
     if fleet.host_group_id is not None:
         if not (fleet.open_to_alliance and fleet.on_schedule):
             return False
-        return _alliance_clearance(registration) or _follows(
-            registration, fleet
-        )
-    if not _alliance_clearance(registration):
+        return _alliance_clearance(rule) or _follows(rule, fleet)
+    if not _alliance_clearance(rule):
         return False
-    if fleet.has_audience:
+    if fleet.audience_id is not None:
         # A corporation's server must not show a narrower group's fleet.
         if (
-            registration.owner == Owner.CORPORATION
+            rule.owner == Owner.CORPORATION
             and not fleet.audience_open_to_alliance
         ):
             return False
@@ -120,22 +118,36 @@ def lists(
     return fleet.listed_without_audience
 
 
-def pings(registration: Registration, fleet: FleetFacts) -> bool:
+def pings(rule: Rule, fleet: FleetFacts) -> bool:
     """Whether the channel gets the fleet's start ping."""
-    if not _may_post(registration, fleet):
+    if not _may_post(rule, fleet):
         return False
-    if registration.campaign_id is not None:
-        return _in_campaign(registration, fleet)
+    if rule.owner in CAMPAIGN_OWNERS:
+        return _in_campaign(rule, fleet)
     if fleet.host_group_id is not None:
-        return _follows(registration, fleet)
-    return (
-        _alliance_clearance(registration) and fleet.audience_open_to_alliance
+        return _follows(rule, fleet)
+    if rule.owner == Owner.ALLIANCE:
+        return _alliance_pings(rule, fleet)
+    return _alliance_clearance(rule) and fleet.audience_open_to_alliance
+
+
+def _alliance_pings(rule: Rule, fleet: FleetFacts) -> bool:
+    """Only for the audience or campaign the rule names: a fleet must not
+    ping a channel nobody chose for it."""
+    if rule.audience_id is not None:
+        return True
+    if rule.campaign_id is None:
+        return False
+    # The whole alliance reads the channel, so a narrower audience's fleet
+    # stays out of it.
+    return fleet.campaign_status in RUNNING and (
+        fleet.audience_open_to_alliance or fleet.listed_without_audience
     )
 
 
-def _may_post(registration: Registration, fleet: FleetFacts) -> bool:
-    """The rules every owner shares, then the registration's filters."""
-    if not registration.active:
+def _may_post(rule: Rule, fleet: FleetFacts) -> bool:
+    """What every owner shares, then the rule's filters: all must match."""
+    if not rule.active:
         return False
     if fleet.invite_only or fleet.kind in UNLISTED_KINDS:
         return False
@@ -143,36 +155,38 @@ def _may_post(registration: Registration, fleet: FleetFacts) -> bool:
         return False
     if fleet.host_group_id is not None and not fleet.open_to_alliance:
         return False
-    if registration.only_campaign_id not in (None, fleet.campaign_id):
+    if rule.campaign_id not in (None, fleet.campaign_id):
         return False
-    if registration.only_tribe_group_id not in (None, fleet.host_group_id):
+    if rule.audience_id not in (None, fleet.audience_id):
         return False
-    if registration.own_fleets_only:
+    if rule.tribe_group_id not in (None, fleet.host_group_id):
+        return False
+    if rule.own_fleets_only:
         return (
-            registration.corporation_id is not None
-            and fleet.fc_corporation_id == registration.corporation_id
+            rule.corporation_id is not None
+            and fleet.fc_corporation_id == rule.corporation_id
         )
     return True
 
 
-def _in_campaign(registration: Registration, fleet: FleetFacts) -> bool:
-    if fleet.campaign_id != registration.campaign_id:
+def _in_campaign(rule: Rule, fleet: FleetFacts) -> bool:
+    if rule.campaign_id is None or fleet.campaign_id != rule.campaign_id:
         return False
-    if registration.owner == Owner.CAMPAIGN_COORDINATION:
+    if rule.owner == Owner.CAMPAIGN_COORDINATION:
         return fleet.campaign_status in PLANNING_OR_RUNNING
     return fleet.campaign_status in RUNNING and fleet.coordinator_may_fleets
 
 
-def _alliance_clearance(registration: Registration) -> bool:
-    if registration.owner == Owner.ALLIANCE:
+def _alliance_clearance(rule: Rule) -> bool:
+    if rule.owner == Owner.ALLIANCE:
         return True
-    return registration.owner == Owner.CORPORATION and registration.in_alliance
+    return rule.owner == Owner.CORPORATION and rule.in_alliance
 
 
-def _follows(registration: Registration, fleet: FleetFacts) -> bool:
+def _follows(rule: Rule, fleet: FleetFacts) -> bool:
     return (
-        registration.owner == Owner.CORPORATION
-        and fleet.host_group_id in registration.followed_group_ids
+        rule.owner == Owner.CORPORATION
+        and fleet.host_group_id in rule.followed_group_ids
     )
 
 
