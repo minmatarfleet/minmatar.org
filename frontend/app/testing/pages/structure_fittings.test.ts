@@ -151,7 +151,7 @@ describe('the fitting page of a structure', () => {
         })
 
         expect(html).toContain(`types/${FORTIZAR}/render?size=128`)
-        expect(html).toMatch(/<small[^>]*>\s*Fortizar ·/)
+        expect(html).toMatch(/page-heading__count[^>]*>\s*(<span[^>]*>\s*)?Fortizar ·/)
         expect(html).toContain('alt="Fortizar"')
         expect(html).toContain('Standup Market Hub I')
         expect(html).not.toContain('<model-viewer')
