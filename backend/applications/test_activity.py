@@ -14,7 +14,6 @@ from esi.models import Token
 from eveuniverse.models import (
     EveCategory,
     EveConstellation,
-    EveEntity,
     EveGroup,
     EveRegion,
     EveSolarSystem,
@@ -33,14 +32,27 @@ from eveonline.models.characters import (
     EveCharacterKillmailAttacker,
     EveCharacterSkill,
 )
+from eveonline.constants import (
+    AMARR_FACTION_ID,
+    CALDARI_FACTION_ID,
+    GALLENTE_FACTION_ID,
+    MINMATAR_FACTION_ID,
+    MINMATAR_FLEET_ALLIANCE_ID,
+)
 from timezones.models import PilotTimezone
 
 HURRICANE = 24702
+GURISTAS_FACTION_ID = 500010  # pirate faction warfare, not one of the four
 RIFTER = 587
 # The request: sign-in, application, review rights (5), main, characters,
 # kills (4), skill points, ages, fetch times, hull name, top system, stored
 # timezone, corp history, cyno skills.
 QUERIES = 21
+
+
+def _iso(when):
+    """A datetime as the API writes it (UTC, milliseconds)."""
+    return when.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 class ApplicationActivityTest(TestCase):
@@ -321,8 +333,10 @@ class ApplicationActivityTest(TestCase):
                 "last_active_at": None,
                 "synced_at": None,
                 "sync_warning": "unsynced",
-                "corp_history": [],
                 "corp_history_12m_count": 0,
+                "corp_history_synced_at": None,
+                "militia_stint": None,
+                "fleet_stint": None,
                 "discord_thread_url": None,
                 "transferred_at": None,
                 "nudges_paused_until": None,
@@ -664,44 +678,181 @@ class ApplicationActivityTest(TestCase):
             {"region_name": "A-R00001", "space_type": "wormhole"},
         )
 
-    def test_corp_history_flags_and_name_fallbacks_are_recruiter_only(self):
-        EveEntity.objects.create(
-            id=98999001,
-            name="Entity Fallback Corp",
-            category=EveEntity.CATEGORY_CORPORATION,
-        )
-        EveCharacterCorporationHistory.objects.create(
+    def _stint(self, record_id, corporation_id, days_ago, **extra):
+        return EveCharacterCorporationHistory.objects.create(
             character=self.main,
-            record_id=1,
-            corporation_id=1000179,  # 24th Imperial Crusade
-            start_date=self.now - timedelta(days=400),
-        )
-        EveCharacterCorporationHistory.objects.create(
-            character=self.main,
-            record_id=2,
-            corporation_id=98999001,
-            start_date=self.now - timedelta(days=30),
-        )
-        EveCharacterCorporationHistory.objects.create(
-            character=self.main,
-            record_id=3,
-            corporation_id=98999002,
-            start_date=self.now - timedelta(days=7),
+            record_id=record_id,
+            corporation_id=corporation_id,
+            start_date=self.now - timedelta(days=days_ago),
+            **extra,
         )
 
-        recruiter_body = self._get(self.recruiter).json()
-        self.assertEqual(recruiter_body["corp_history_12m_count"], 3)
+    def _long_history(self):
+        """Oldest first: Amarr militia, a FL33T corp, then six plain corps,
+        so both stints are older than the five newest rows."""
+        self._stint(1, 1000179, 2000)  # 24th Imperial Crusade
+        self._stint(2, 98000100, 1800, alliance_id=MINMATAR_FLEET_ALLIANCE_ID)
+        for index in range(6):
+            self._stint(3 + index, 98000200 + index, 1500 - index * 280)
+
+    def test_militia_and_fleet_stints_come_from_the_whole_history(self):
+        self._long_history()
+        body = self._get(self.recruiter).json()
         self.assertEqual(
-            [e["corporation_name"] for e in recruiter_body["corp_history"]],
-            [
-                None,
-                "Entity Fallback Corp",
-                "24th Imperial Crusade",
-            ],
+            body["militia_stint"],
+            {
+                "faction_code": "amarr_militia",
+                "corporation_id": 1000179,
+                "start_date": _iso(self.now - timedelta(days=2000)),
+                "end_date": _iso(self.now - timedelta(days=1800)),
+            },
         )
-        amarr_row = recruiter_body["corp_history"][2]
-        self.assertEqual(amarr_row["faction_code"], "amarr_militia")
-        self.assertEqual(self._get(self.user).status_code, 403)
+        self.assertEqual(
+            body["fleet_stint"],
+            {
+                "faction_code": "minmatar_fleet",
+                "corporation_id": 98000100,
+                "start_date": _iso(self.now - timedelta(days=1800)),
+                "end_date": _iso(self.now - timedelta(days=1500)),
+            },
+        )
+        # The stint list the card no longer shows isn't sent.
+        self.assertNotIn("corp_history", body)
+        self.assertEqual(body["corp_history_12m_count"], 2)
+
+    def test_amarr_militia_wins_over_a_newer_militia(self):
+        self._stint(1, 1000179, 900)  # Amarr militia
+        self._stint(2, 1000180, 600)  # Caldari militia, newer
+        self._stint(3, 98000300, 300, faction_id=MINMATAR_FACTION_ID)
+        body = self._get(self.recruiter).json()
+        self.assertEqual(
+            body["militia_stint"]["faction_code"], "amarr_militia"
+        )
+        self.assertEqual(body["militia_stint"]["corporation_id"], 1000179)
+
+    def test_without_amarr_the_newest_militia_is_sent(self):
+        self._stint(1, 1000180, 900)  # Caldari militia
+        self._stint(2, 98000300, 600, faction_id=MINMATAR_FACTION_ID)
+        self._stint(3, 98000400, 300)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "minmatar_militia")
+        self.assertEqual(stint["corporation_id"], 98000300)
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=300))
+        )
+
+    def test_current_stints_have_no_end_and_amarr_beats_fl33t(self):
+        self._stint(1, 98000100, 400, alliance_id=MINMATAR_FLEET_ALLIANCE_ID)
+        # A corp in the Amarr militia that was also in a FL33T alliance
+        # reads as Amarr militia, as the card did before.
+        self._stint(
+            2,
+            98000500,
+            10,
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
+            faction_id=AMARR_FACTION_ID,
+        )
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["militia_stint"]["corporation_id"], 98000500)
+        self.assertIsNone(body["militia_stint"]["end_date"])
+        self.assertEqual(body["fleet_stint"]["corporation_id"], 98000100)
+        self.assertEqual(
+            body["fleet_stint"]["end_date"],
+            _iso(self.now - timedelta(days=10)),
+        )
+
+    def test_history_without_militia_or_fleet_sends_nulls(self):
+        self._stint(1, 98000400, 900)
+        self._stint(2, 98000401, 30)
+        body = self._get(self.recruiter).json()
+        self.assertIsNone(body["militia_stint"])
+        self.assertIsNone(body["fleet_stint"])
+        self.assertEqual(body["corp_history_12m_count"], 2)
+
+    def test_corp_history_synced_at_is_the_mains(self):
+        self.assertIsNone(
+            self._get(self.recruiter).json()["corp_history_synced_at"]
+        )
+        synced = self.now - timedelta(hours=5)
+        self.main.corporation_history_synced_at = synced
+        self.main.save(update_fields=["corporation_history_synced_at"])
+        # An alt's fetch time is not the main's.
+        self.alt.corporation_history_synced_at = self.now
+        self.alt.save(update_fields=["corporation_history_synced_at"])
+        self.assertEqual(
+            self._get(self.recruiter).json()["corp_history_synced_at"],
+            _iso(synced),
+        )
+
+    def test_corp_history_fields_are_recruiter_only(self):
+        self._long_history()
+        self.main.corporation_history_synced_at = self.now
+        self.main.save(update_fields=["corporation_history_synced_at"])
+        for response, status in (
+            (self.client.get(self.url), 401),
+            (self._get(self.user), 403),
+            (self._get(self.stranger), 403),
+            (
+                self._get(
+                    self.recruiter, self._url(self.application.pk, 98000001)
+                ),
+                404,
+            ),
+        ):
+            self.assertEqual(response.status_code, status)
+            self.assertNotIn("militia_stint", response.json())
+            self.assertNotIn("corp_history_synced_at", response.json())
+
+    def test_break_pirate_faction_is_not_a_militia_stint(self):
+        self._stint(1, 98000700, 900, faction_id=GALLENTE_FACTION_ID)
+        self._stint(2, 98000800, 300, faction_id=GURISTAS_FACTION_ID)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "gallente_militia")
+        self.assertEqual(stint["corporation_id"], 98000700)
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=300))
+        )
+
+    def test_break_duplicate_start_dates_keep_record_id_order(self):
+        # ESI resync: two rows with the same start date. The higher record id
+        # is current; the other ends when it starts.
+        self._stint(1, 98000400, 500)
+        self._stint(2, 1000179, 100)  # Amarr militia
+        self._stint(3, 98000401, 100)
+        body = self._get(self.recruiter).json()
+        stint = body["militia_stint"]
+        self.assertEqual(stint["corporation_id"], 1000179)
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=100))
+        )
+        self.assertEqual(body["corp_history_12m_count"], 3)
+
+    def test_break_superuser_sees_the_corp_history_fields(self):
+        self._long_history()
+        self.main.corporation_history_synced_at = self.now
+        self.main.save(update_fields=["corporation_history_synced_at"])
+        boss = User.objects.create(username="boss", is_superuser=True)
+        body = self._get(boss).json()
+        self.assertEqual(body["militia_stint"]["corporation_id"], 1000179)
+        self.assertEqual(body["fleet_stint"]["corporation_id"], 98000100)
+        self.assertEqual(body["corp_history_synced_at"], _iso(self.now))
+
+    def test_break_synced_with_no_rows_sends_zero_and_the_time(self):
+        # The card reads a 0 count as "not synced" whatever the time says.
+        self.main.corporation_history_synced_at = self.now
+        self.main.save(update_fields=["corporation_history_synced_at"])
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["corp_history_12m_count"], 0)
+        self.assertIsNone(body["militia_stint"])
+        self.assertIsNone(body["fleet_stint"])
+
+    def test_break_any_stored_history_counts_at_least_one(self):
+        # A single stint from years ago is current, so the count is never 0
+        # once rows exist (0 means "not synced" on the card).
+        self._stint(1, 98000400, 4000)
+        self.assertEqual(
+            self._get(self.recruiter).json()["corp_history_12m_count"], 1
+        )
 
     def test_cyno_capabilities_are_detected_and_private_to_recruiters(self):
         covert_alt = self._character(2003, "Covert Alt")
@@ -746,19 +897,18 @@ class ApplicationActivityTest(TestCase):
         self.assertEqual(by_id[2005], ["covert"])
         self.assertEqual(self._get(self.user).status_code, 403)
 
+    def test_corp_history_costs_one_query_however_long(self):
+        with CaptureQueriesContext(connection) as without_history:
+            self._get(self.recruiter)
+        self._long_history()
+        # One history query, and no corporation name lookups (19 before).
+        self.assertEqual(len(without_history), 17)
+        with self.assertNumQueries(17):
+            body = self._get(self.recruiter).json()
+        self.assertIsNotNone(body["militia_stint"])
+
     def test_query_count_with_corp_history_stays_flat_across_alts(self):
-        EveCharacterCorporationHistory.objects.create(
-            character=self.main,
-            record_id=1,
-            corporation_id=1000179,
-            start_date=self.now - timedelta(days=400),
-        )
-        EveCharacterCorporationHistory.objects.create(
-            character=self.main,
-            record_id=2,
-            corporation_id=98999002,
-            start_date=self.now - timedelta(days=7),
-        )
+        self._long_history()
         with CaptureQueriesContext(connection) as two:
             self._get(self.recruiter)
         for character_id in (2003, 2004, 2005):
@@ -772,6 +922,173 @@ class ApplicationActivityTest(TestCase):
             )
         with self.assertNumQueries(len(two)):
             self._get(self.recruiter)
+
+    # Try-to-break-it pass (verify-feature).
+
+    def test_break_an_alts_militia_and_fleet_history_is_not_sent(self):
+        for record_id, corporation_id, days, extra in (
+            (1, 1000179, 900, {}),
+            (2, 98000100, 600, {"alliance_id": MINMATAR_FLEET_ALLIANCE_ID}),
+        ):
+            EveCharacterCorporationHistory.objects.create(
+                character=self.alt,
+                record_id=record_id,
+                corporation_id=corporation_id,
+                start_date=self.now - timedelta(days=days),
+                **extra,
+            )
+        self._stint(10, 98000400, 30)
+        body = self._get(self.recruiter).json()
+        self.assertIsNone(body["militia_stint"])
+        self.assertIsNone(body["fleet_stint"])
+        self.assertEqual(body["corp_history_12m_count"], 1)
+
+    def test_break_of_two_amarr_stints_the_newer_is_sent(self):
+        self._stint(1, 1000179, 1500)
+        self._stint(2, 98000400, 1200)
+        self._stint(3, 98000500, 800, faction_id=AMARR_FACTION_ID)
+        self._stint(4, 98000401, 500)
+        self._stint(5, 98000300, 100, faction_id=MINMATAR_FACTION_ID)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "amarr_militia")
+        self.assertEqual(stint["corporation_id"], 98000500)
+        self.assertEqual(
+            stint["start_date"], _iso(self.now - timedelta(days=800))
+        )
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=500))
+        )
+
+    def test_break_of_two_fleet_stints_the_current_one_is_sent(self):
+        self._stint(1, 98000100, 1500, alliance_id=MINMATAR_FLEET_ALLIANCE_ID)
+        self._stint(2, 98000400, 1000)
+        self._stint(3, 98000101, 200, alliance_id=MINMATAR_FLEET_ALLIANCE_ID)
+        stint = self._get(self.recruiter).json()["fleet_stint"]
+        self.assertEqual(stint["faction_code"], "minmatar_fleet")
+        self.assertEqual(stint["corporation_id"], 98000101)
+        self.assertIsNone(stint["end_date"])
+
+    def test_break_tribal_liberation_force_npc_corp_is_minmatar_militia(self):
+        self._stint(1, 1000182, 400)  # Tribal Liberation Force, no faction_id
+        self._stint(2, 98000400, 100)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "minmatar_militia")
+        self.assertEqual(stint["corporation_id"], 1000182)
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=100))
+        )
+
+    def test_a_fl33t_corp_in_the_minmatar_militia_is_only_a_fleet_stint(self):
+        # Owner's decision: a FL33T stint gives the Minmatar Fleet tag only,
+        # never also a militia tag, so an older militia stint is the one sent.
+        self._stint(1, 1000180, 900)  # Caldari militia
+        self._stint(2, 98000400, 600)
+        self._stint(
+            3,
+            98000100,
+            200,
+            alliance_id=MINMATAR_FLEET_ALLIANCE_ID,
+            faction_id=MINMATAR_FACTION_ID,
+        )
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["fleet_stint"]["corporation_id"], 98000100)
+        self.assertEqual(
+            body["militia_stint"]["faction_code"], "caldari_militia"
+        )
+        EveCharacterCorporationHistory.objects.filter(
+            character=self.main, record_id__in=(1, 2)
+        ).delete()
+        body = self._get(self.recruiter).json()
+        self.assertIsNotNone(body["fleet_stint"])
+        self.assertIsNone(body["militia_stint"])
+
+    def test_militia_npc_corporations_count_without_a_stored_faction(self):
+        # State Protectorate, then Federal Defense Union, neither with a
+        # faction stored: both are militia stints, the newer is sent.
+        self._stint(1, 1000180, 900)
+        self._stint(2, 1000181, 600)
+        self._stint(3, 98000400, 300)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "gallente_militia")
+        self.assertEqual(stint["corporation_id"], 1000181)
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=300))
+        )
+        EveCharacterCorporationHistory.objects.filter(
+            character=self.main, corporation_id=1000181
+        ).delete()
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "caldari_militia")
+        self.assertEqual(stint["corporation_id"], 1000180)
+
+    def test_break_caldari_militia_only_is_sent_as_caldari(self):
+        self._stint(1, 98000600, 300, faction_id=CALDARI_FACTION_ID)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["faction_code"], "caldari_militia")
+        self.assertIsNone(stint["end_date"])
+
+    def test_break_changing_main_moves_every_corp_history_field(self):
+        self._long_history()
+        self.main.corporation_history_synced_at = self.now - timedelta(days=9)
+        self.main.save(update_fields=["corporation_history_synced_at"])
+        alt_synced = self.now - timedelta(hours=1)
+        self.alt.corporation_history_synced_at = alt_synced
+        self.alt.save(update_fields=["corporation_history_synced_at"])
+        EveCharacterCorporationHistory.objects.create(
+            character=self.alt,
+            record_id=50,
+            corporation_id=98000300,
+            faction_id=MINMATAR_FACTION_ID,
+            start_date=self.now - timedelta(days=40),
+        )
+        EvePlayer.objects.filter(user=self.user).update(
+            primary_character=self.alt
+        )
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["corp_history_synced_at"], _iso(alt_synced))
+        self.assertEqual(body["corp_history_12m_count"], 1)
+        self.assertEqual(body["militia_stint"]["corporation_id"], 98000300)
+        self.assertIsNone(body["fleet_stint"])
+
+    def test_break_no_main_sends_no_corp_history_even_with_rows(self):
+        self._long_history()
+        self.main.corporation_history_synced_at = self.now
+        self.main.save(update_fields=["corporation_history_synced_at"])
+        EvePlayer.objects.filter(user=self.user).delete()
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["corp_history_12m_count"], 0)
+        self.assertIsNone(body["corp_history_synced_at"])
+        self.assertIsNone(body["militia_stint"])
+        self.assertIsNone(body["fleet_stint"])
+
+    def test_break_main_without_a_token_still_has_its_corp_history(self):
+        self._stint(1, 1000179, 300)
+        self._stint(2, 98000400, 100)
+        Token.objects.filter(character_id=2001).delete()
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["militia_stint"]["corporation_id"], 1000179)
+        self.assertEqual(body["corp_history_12m_count"], 2)
+
+    def test_break_12m_count_counts_stints_overlapping_the_year(self):
+        # Stint 2 ended 366 days ago: outside. Stint 3 started 366 days ago
+        # and ended 364 days ago: inside. Stint 4 is current: inside.
+        self._stint(1, 98000400, 2000)
+        self._stint(2, 98000401, 1000)
+        self._stint(3, 98000402, 366)
+        self._stint(4, 98000403, 364)
+        body = self._get(self.recruiter).json()
+        self.assertEqual(body["corp_history_12m_count"], 2)
+
+    def test_break_a_stint_older_than_a_newer_record_id_still_ends_right(self):
+        # Rows stored out of record_id order (a resync): dates decide.
+        self._stint(5, 98000400, 100)
+        self._stint(3, 1000179, 500)
+        self._stint(4, 98000401, 300)
+        stint = self._get(self.recruiter).json()["militia_stint"]
+        self.assertEqual(stint["corporation_id"], 1000179)
+        self.assertEqual(
+            stint["end_date"], _iso(self.now - timedelta(days=300))
+        )
 
     @override_settings(DISCORD_GUILD_ID=1041384161505722368)
     def test_application_thread_and_reviewer_meta_visibility(self):

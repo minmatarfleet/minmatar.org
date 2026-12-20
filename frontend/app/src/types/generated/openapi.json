@@ -1857,22 +1857,11 @@
         "title": "ApplicantCharacterActivity",
         "type": "object"
       },
-      "ApplicantCorpHistoryEntry": {
+      "ApplicantCorpStint": {
         "properties": {
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
-          },
-          "corporation_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Name"
           },
           "end_date": {
             "anyOf": [
@@ -1887,15 +1876,8 @@
             "title": "End Date"
           },
           "faction_code": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Faction Code"
+            "title": "Faction Code",
+            "type": "string"
           },
           "start_date": {
             "format": "date-time",
@@ -1904,10 +1886,11 @@
           }
         },
         "required": [
+          "faction_code",
           "corporation_id",
           "start_date"
         ],
-        "title": "ApplicantCorpHistoryEntry",
+        "title": "ApplicantCorpStint",
         "type": "object"
       },
       "ApplicationActivityResponse": {
@@ -1929,18 +1912,22 @@
             "title": "Characters",
             "type": "array"
           },
-          "corp_history": {
-            "default": [],
-            "items": {
-              "$ref": "#/components/schemas/ApplicantCorpHistoryEntry"
-            },
-            "title": "Corp History",
-            "type": "array"
-          },
           "corp_history_12m_count": {
             "default": 0,
             "title": "Corp History 12M Count",
             "type": "integer"
+          },
+          "corp_history_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corp History Synced At"
           },
           "discord_thread_url": {
             "anyOf": [
@@ -1957,6 +1944,16 @@
             "default": 0,
             "title": "Fleet",
             "type": "integer"
+          },
+          "fleet_stint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicantCorpStint"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "kills": {
             "title": "Kills",
@@ -1977,6 +1974,16 @@
           "losses": {
             "title": "Losses",
             "type": "integer"
+          },
+          "militia_stint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicantCorpStint"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "nudges_paused_until": {
             "anyOf": [

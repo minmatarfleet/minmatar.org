@@ -6,8 +6,8 @@ const { lang, t, translatePath } = i18n(Astro.url)
 import type { ApplicationActivity } from '@dtypes/api.minmatar.org'
 import { get_application_activity } from '@helpers/api.minmatar.org/applications'
 import { days_since } from '@helpers/corporations/detail'
-import { format_date } from '@helpers/date'
-import { get_zkillboard_character_link } from '@helpers/eve'
+import { format_date, month_year } from '@helpers/date'
+import { get_evewho_character_link, get_zkillboard_character_link } from '@helpers/eve'
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
 import { format_number, number_thousand_separator } from '@helpers/numbers'
 import { safe_href } from '@helpers/safe_html'
@@ -15,7 +15,6 @@ import { format_standing } from '@helpers/standings'
 import { query_string } from '@helpers/string'
 
 import Context from '@components/layout/Context.astro'
-import BlockList from '@components/compositions/BlockList.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -35,10 +34,12 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
  * Recruiter-only panel below the character column on the application page:
  * 90-day kills and losses, weekly activity, kill style, top space, and active
  * TZ, plus out-of-band updates for the character column (zKillboard link, age,
- * skill points, Minmatar standing, sec status, and cyno tags), recent
- * corporation and militia history, and Discord thread / wait metadata—all from
- * one API call. A failed fetch leaves the page's existing layout untouched; a
- * refusal (403 for applicants and outsiders) swaps nothing.
+ * skill points, Minmatar standing, sec status, and cyno tags), a corporation
+ * history card (12-month corp count or "not synced yet", when the history was
+ * fetched, the main's EveWho link, and the latest militia and Minmatar Fleet
+ * stints), and Discord thread / wait metadata—all from one API call. A failed
+ * fetch leaves the page's existing layout untouched; a refusal (403 for
+ * applicants and outsiders) swaps nothing.
  */
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -160,15 +161,37 @@ const stored_timezone = activity?.timezone ?? null
 const has_stored_timezone = Boolean(stored_timezone?.brackets?.length)
 const active_tz_label = format_active_tz(activity?.active_tz ?? null)
 
-const corp_history = (activity?.corp_history ?? []).map((entry) => ({
-    ...entry,
-    display_name: entry.corporation_name ?? t('corporations.application.unknown_corporation').replace('{id}', String(entry.corporation_id)),
-    faction_label: entry.faction_code ? (faction_labels[entry.faction_code] ?? null) : null,
-}))
+const main_character = (activity?.characters ?? []).find((row) => row.is_main) ?? null
+
+// The API picks the main's latest militia (Amarr first) and Minmatar Fleet stints over their whole history.
+const stint_tag = (stint: ApplicationActivity['militia_stint']) => {
+    // Own keys only: a code such as "constructor" must not find an Object method.
+    const label = stint && Object.hasOwn(faction_labels, stint.faction_code) ? faction_labels[stint.faction_code] : undefined
+    if (!stint || !label) return null
+    if (!stint.end_date) return { label, until: t('corporations.application.corp_history_present') }
+    // A date month_year can't read gets the tag alone, never "until " with no month.
+    const month = month_year(stint.end_date, lang)
+    return { label, until: month ? t('corporations.application.militia_until').replace('{month}', month) : '' }
+}
 const corp_history_12m = activity?.corp_history_12m_count ?? 0
+// A count of 0 means the history was never fetched: "not synced yet" and no tags.
+const stint_tags = corp_history_12m > 0
+    ? [stint_tag(activity?.militia_stint ?? null), stint_tag(activity?.fleet_stint ?? null)]
+        .filter((tag): tag is NonNullable<ReturnType<typeof stint_tag>> => tag !== null)
+    : []
 const corp_history_12m_label = corp_history_12m === 1
     ? t('corporations.application.corp_history_12m_one')
     : t('corporations.application.corp_history_12m_many').replace('{count}', String(corp_history_12m))
+// With no rows the history was never fetched; rows from before the fetch time was recorded show without "updated".
+const corp_history_synced_at = corp_history_12m > 0 ? activity?.corp_history_synced_at ?? null : null
+// Mid-line, so its own phrases rather than days_ago's sentence-start "Today".
+const corp_history_updated_label = (() => {
+    if (!corp_history_synced_at) return ''
+    const days = days_since(corp_history_synced_at, now) ?? 0
+    if (days <= 0) return t('corporations.application.corp_history_updated_today')
+    if (days === 1) return t('corporations.application.corp_history_updated_yesterday')
+    return t('corporations.application.corp_history_updated_days').replace('{count}', String(days))
+})()
 
 const discord_href = safe_href(activity?.discord_thread_url)
 const has_meta = Boolean(discord_href || activity?.transferred_at || activity?.nudges_paused_until)
@@ -251,35 +274,52 @@ const sync_warning = activity?.sync_warning ?? null
     </FlexInline>
 }
 
-{activity && corp_history.length > 0 &&
+{activity && main_character &&
     <div id="application-corp-history" hx-swap-oob="true">
         <ComponentBlock>
-            <Flexblock gap="var(--space-s)">
+            <Flexblock gap="var(--space-2xs)">
                 <Flexblock gap="var(--space-3xs)">
                     <h3>{t('corporations.application.corp_history_title')}</h3>
-                    {corp_history_12m > 0 &&
-                        <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
-                    }
-                </Flexblock>
-                <BlockList gap="var(--space-xs)" role="list">
-                    {corp_history.map((entry) => (
-                        <FlexInline justification="space-between" gap="var(--space-2xs)" class="[ items-center ]" role="listitem">
-                            <FlexInline gap="var(--space-2xs)" class="[ items-center ]">
-                                <strong>{entry.display_name}</strong>
-                                <small class="[ application-activity__muted ]">
-                                    {format_date(lang, entry.start_date)} – {entry.end_date ? format_date(lang, entry.end_date) : t('corporations.application.corp_history_present')}
+                    {/* Every item starts with its "·"; the row is shifted left by one
+                        separator and clipped, so the "·" that starts any line is hidden. */}
+                    <div class="[ application-activity__meta ]">
+                        <FlexInline gap="var(--space-3xs)" class="[ items-center application-activity__meta-row ]">
+                            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                <small class="[ application-activity__muted application-activity__separator ]" aria-hidden="true">·</small>
+                                {corp_history_12m > 0
+                                    ? <small class="[ application-activity__muted ]">{corp_history_12m_label}</small>
+                                    : <small class="[ application-activity__muted ]">{t('corporations.application.corp_history_not_synced')}</small>
+                                }
+                            </FlexInline>
+                            {corp_history_synced_at &&
+                                <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                    <small class="[ application-activity__muted application-activity__separator ]" aria-hidden="true">·</small>
+                                    <small class="[ application-activity__muted ]">{corp_history_updated_label}</small>
+                                </FlexInline>
+                            }
+                            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                <small class="[ application-activity__muted application-activity__separator ]" aria-hidden="true">·</small>
+                                <small>
+                                    <ExternalLink
+                                        href={get_evewho_character_link(main_character.character_id)}
+                                        class="[ application-activity__muted ]"
+                                        aria-label={`${main_character.character_name} — ${t('corporations.application.evewho')}`}
+                                    >{t('corporations.application.evewho')}</ExternalLink>
                                 </small>
                             </FlexInline>
-                            {entry.faction_label &&
-                                <Tag
-                                    text={entry.faction_label}
-                                    variant="outline"
-                                    narrow={true}
-                                />
-                            }
                         </FlexInline>
-                    ))}
-                </BlockList>
+                    </div>
+                </Flexblock>
+                {stint_tags.length > 0 &&
+                    <FlexInline gap="var(--space-xs)" class="[ items-center ]">
+                        {stint_tags.map((tag) => (
+                            <FlexInline gap="var(--space-3xs)" class="[ items-center ]">
+                                <Tag text={tag.label} variant="outline" narrow={true} />
+                                {tag.until && <small class="[ application-activity__muted ]">{tag.until}</small>}
+                            </FlexInline>
+                        ))}
+                    </FlexInline>
+                }
             </Flexblock>
         </ComponentBlock>
     </div>
@@ -447,5 +487,26 @@ const sync_warning = activity?.sync_warning ?? null
 
     .application-activity__metrics {
         margin-block-start: var(--space-3xs);
+    }
+
+    // The corp history meta line: a fixed-width "·" before every item, and the
+    // row pulled left by one separator and its gap, so whichever "·" starts a
+    // line sits outside the clip. The wrapper's padding (taken back by its
+    // margin) moves the clip edge one gap further left: that gap is empty, so
+    // a focus ring on a link that starts a line keeps its left edge.
+    .application-activity__meta {
+        overflow-x: clip;
+        padding-inline-start: var(--space-3xs);
+        margin-inline-start: calc(-1 * var(--space-3xs));
+    }
+
+    .application-activity__meta-row {
+        margin-inline-start: calc(-2 * var(--space-3xs));
+    }
+
+    .application-activity__separator {
+        flex-shrink: 0;
+        inline-size: var(--space-3xs);
+        text-align: center;
     }
 </style>
