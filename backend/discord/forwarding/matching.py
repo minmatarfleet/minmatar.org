@@ -20,6 +20,25 @@ class Owner(models.TextChoices):
     CAMPAIGN_ALLY = "campaign_ally", "Campaign ally"
 
 
+class Event(models.TextChoices):
+    FLEET_SCHEDULE = "fleet_schedule", "Fleet schedule"
+    FLEET_PING = "fleet_ping", "Fleet ping"
+    TIMERBOARD = "timerboard", "Timerboard"
+    STRUCTURE_INTEL = "structure_intel", "Structure intel"
+    TIMER_INTEL = "timer_intel", "Timer intel"
+
+
+FLEET_EVENTS = frozenset({Event.FLEET_SCHEDULE, Event.FLEET_PING})
+CAMPAIGN_OWNERS = frozenset({Owner.CAMPAIGN_COORDINATION, Owner.CAMPAIGN_ALLY})
+# Who may own a rule for each event.
+EVENT_OWNERS = {
+    Event.FLEET_SCHEDULE: frozenset(Owner),
+    Event.FLEET_PING: frozenset(Owner),
+    Event.TIMERBOARD: CAMPAIGN_OWNERS | {Owner.ALLIANCE},
+    Event.STRUCTURE_INTEL: CAMPAIGN_OWNERS,
+    Event.TIMER_INTEL: CAMPAIGN_OWNERS,
+}
+
 # Campaign statuses. An ally server hears about a running campaign only;
 # the coordination server also while it is being planned.
 RUNNING = ("scheduled", "active", "paused")
@@ -129,7 +148,10 @@ def _may_post(registration: Registration, fleet: FleetFacts) -> bool:
     if registration.only_tribe_group_id not in (None, fleet.host_group_id):
         return False
     if registration.own_fleets_only:
-        return fleet.fc_corporation_id == registration.corporation_id
+        return (
+            registration.corporation_id is not None
+            and fleet.fc_corporation_id == registration.corporation_id
+        )
     return True
 
 
@@ -152,3 +174,63 @@ def _follows(registration: Registration, fleet: FleetFacts) -> bool:
         registration.owner == Owner.CORPORATION
         and fleet.host_group_id in registration.followed_group_ids
     )
+
+
+def rule_problem(
+    *,
+    event: str,
+    owner: str,
+    corporation_id: int | None = None,
+    campaign_id: int | None = None,
+    campaign_link_id: int | None = None,
+    audience_id: int | None = None,
+    tribe_group_id: int | None = None,
+    own_fleets_only: bool = False,
+) -> str | None:
+    """Why a rule can't be saved, or None."""
+    if event not in EVENT_OWNERS:
+        return "Unknown event."
+    if owner not in EVENT_OWNERS[event]:
+        return "This owner can't have a rule for this event."
+    problem = _target_problem(
+        owner, corporation_id, campaign_id, campaign_link_id
+    )
+    if problem:
+        return problem
+    if own_fleets_only and owner != Owner.CORPORATION:
+        return "Only a corporation's rule can be limited to its own fleets."
+    if audience_id is not None and (
+        owner != Owner.ALLIANCE or event not in FLEET_EVENTS
+    ):
+        return "Only an alliance fleet rule can name an audience."
+    if tribe_group_id is not None and (
+        owner in CAMPAIGN_OWNERS or event not in FLEET_EVENTS
+    ):
+        return (
+            "Only an alliance or corporation fleet rule can name a tribe "
+            "group."
+        )
+    if owner == Owner.ALLIANCE and campaign_id is None:
+        if event == Event.FLEET_PING and audience_id is None:
+            return "An alliance ping rule needs an audience or a campaign."
+        if event == Event.TIMERBOARD:
+            return "An alliance timerboard rule needs a campaign."
+    return None
+
+
+def _target_problem(
+    owner: str,
+    corporation_id: int | None,
+    campaign_id: int | None,
+    campaign_link_id: int | None,
+) -> str | None:
+    """Each owner names itself, and no other owner."""
+    if (corporation_id is not None) != (owner == Owner.CORPORATION):
+        return "A corporation's rule, and no other, names a corporation."
+    if (campaign_link_id is not None) != (owner == Owner.CAMPAIGN_ALLY):
+        return "An allied server's rule, and no other, names its link."
+    if owner == Owner.CAMPAIGN_COORDINATION and campaign_id is None:
+        return "A coordination rule needs a campaign."
+    if owner == Owner.CAMPAIGN_ALLY and campaign_id is not None:
+        return "An allied server's campaign comes from its link."
+    return None

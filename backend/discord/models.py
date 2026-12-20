@@ -7,7 +7,7 @@ from django.contrib.auth.models import Group, User
 from django.db import models
 
 from discord.client import DiscordClient
-from discord.subscriptions.matching import Owner
+from discord.forwarding.matching import Owner
 
 # Create your models here.
 discord = DiscordClient()
@@ -502,7 +502,7 @@ class DiscordChannelSubscription(models.Model):
     """A channel registered to receive one purpose's posts.
 
     What the owner may receive is worked out at send time
-    (discord.subscriptions.matching), never stored here.
+    (discord.forwarding.matching), never stored here.
     """
 
     class Purpose(models.TextChoices):
@@ -567,7 +567,8 @@ class DiscordChannelSubscription(models.Model):
     paused_reason = models.CharField(max_length=255, blank=True, default="")
     # Channel, purpose, owner and target in one string: MariaDB treats
     # NULLs as distinct, so a unique constraint over the columns wouldn't
-    # stop a duplicate.
+    # stop a duplicate. Only save() and register() fill it: don't write rows
+    # with update() or bulk_create(), and a data migration computes it itself.
     registration_key = models.CharField(
         max_length=191, unique=True, editable=False
     )

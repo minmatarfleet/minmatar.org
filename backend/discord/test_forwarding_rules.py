@@ -1,6 +1,7 @@
 """Stored channel registrations (issue #3556)."""
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
 
 from app.test import TestCase
 from discord.models import (
@@ -9,7 +10,7 @@ from discord.models import (
     DiscordChannelSubscription,
     DiscordGuild,
 )
-from discord.subscriptions.matching import Owner
+from discord.forwarding.matching import Owner
 
 Purpose = DiscordChannelSubscription.Purpose
 
@@ -53,7 +54,7 @@ class SubscriptionModelTest(TestCase):
     def test_one_board_per_channel_and_purpose(self):
         DiscordBoard.objects.create(channel_id=10, purpose=Purpose.SCHEDULE)
         DiscordBoard.objects.create(channel_id=10, purpose=Purpose.TIMERBOARD)
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError), transaction.atomic():
             DiscordBoard.objects.create(
                 channel_id=10, purpose=Purpose.SCHEDULE
             )

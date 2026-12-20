@@ -9,12 +9,14 @@ from datetime import timedelta
 from django.test import SimpleTestCase
 from django.utils import timezone
 
-from discord.subscriptions.matching import (
+from discord.forwarding.matching import (
+    Event,
     FleetFacts,
     Owner,
     Registration,
     lists,
     pings,
+    rule_problem,
 )
 
 NOW = timezone.now()
@@ -223,6 +225,11 @@ class FilterTest(SimpleTestCase):
         self.assertFalse(lists(only, theirs, NOW))
         self.assertFalse(lists(only, unknown, NOW))
 
+    def test_own_fleets_only_without_a_corporation(self):
+        only = replace(ALLIANCE, own_fleets_only=True)
+        self.assertFalse(lists(only, ALLIANCE_FLEET, NOW))
+        self.assertFalse(pings(only, ALLIANCE_FLEET))
+
     def test_a_filter_never_widens(self):
         only = replace(FOLLOWER, only_campaign_id=CAMPAIGN)
         self.assertFalse(lists(only, IN_CAMPAIGN, NOW))
@@ -257,3 +264,41 @@ class RestrictedAudienceListingTest(SimpleTestCase):
         restricted = replace(ALLIANCE_FLEET, audience_open_to_alliance=False)
         self.assertFalse(lists(ALLY_CORP, restricted, NOW))
         self.assertTrue(lists(ALLIANCE, restricted, NOW))
+
+
+class RuleProblemTest(SimpleTestCase):
+    def test_what_can_be_saved(self):
+        corp = {"owner": Owner.CORPORATION, "corporation_id": 1}
+        coordination = {"owner": Owner.CAMPAIGN_COORDINATION, "campaign_id": 7}
+        ally = {"owner": Owner.CAMPAIGN_ALLY, "campaign_link_id": 2}
+        alliance = {"owner": Owner.ALLIANCE}
+        ping, board = Event.FLEET_PING, Event.FLEET_SCHEDULE
+        cases = [
+            # (allowed, event, fields)
+            (True, board, alliance),
+            (False, ping, alliance),  # "every alliance fleet"
+            (True, ping, {**alliance, "audience_id": 5}),
+            (True, ping, {**alliance, "campaign_id": 7}),
+            (False, ping, {**alliance, "tribe_group_id": 3}),
+            (False, Event.TIMERBOARD, alliance),
+            (True, Event.TIMERBOARD, {**alliance, "campaign_id": 7}),
+            (True, ping, corp),
+            (False, ping, {"owner": Owner.CORPORATION}),
+            (False, ping, {**corp, "audience_id": 5}),
+            (False, Event.TIMERBOARD, corp),
+            (False, Event.TIMER_INTEL, corp),
+            (False, Event.TIMER_INTEL, {**alliance, "campaign_id": 7}),
+            (True, Event.STRUCTURE_INTEL, coordination),
+            (False, ping, {"owner": Owner.CAMPAIGN_COORDINATION}),
+            (True, ping, ally),
+            (False, ping, {"owner": Owner.CAMPAIGN_ALLY}),
+            (False, ping, {**ally, "campaign_id": 7}),
+            (False, ping, {**alliance, "audience_id": 5, "corporation_id": 1}),
+            (False, board, {**alliance, "own_fleets_only": True}),
+            (False, "no_such_event", alliance),
+            (False, ping, {"owner": "no_such_owner"}),
+        ]
+        for allowed, event, fields in cases:
+            with self.subTest(event=event, **fields):
+                problem = rule_problem(event=event, **fields)
+                self.assertEqual(problem is None, allowed, problem)
