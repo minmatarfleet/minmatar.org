@@ -45,7 +45,7 @@ export const Classes = {
         const team_b = canvasElement.querySelectorAll('.brs-ships[data-view="classes"]')[1]
         await waitFor(() => expect(team_b).toBeVisible())
         await expect(names(team_b)).toEqual(['Dreadnought', 'Battleship'])
-        await expect(canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[1]).not.toBeVisible()
+        await waitFor(() => expect(canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[1]).not.toBeVisible())
         // Team A's list is its own: it still shows types.
         await expect(canvasElement.querySelectorAll('.brs-ships[data-view="types"]')[0]).toBeVisible()
     },
