@@ -19,7 +19,12 @@ vi.mock("@helpers/api.minmatar.org/industry", async (original) => ({
   ]),
   get_products: vi.fn(async () => [
     { id: 1, type_id: 644, name: "Typhoon", strategy: "produced" },
+    { id: 2, type_id: 519, name: "Gyrostabilizer II", strategy: "produced" },
   ]),
+}));
+vi.mock("@helpers/sde/ships", async (original) => ({
+  ...(await original<typeof import("@helpers/sde/ships")>()),
+  ship_type_ids: vi.fn(async () => new Set([644])),
 }));
 vi.mock("@helpers/api.minmatar.org/characters", () => ({
   get_characters_summary: vi.fn(async () => ({
@@ -33,6 +38,15 @@ vi.mock("@helpers/fetching/campaigns", () => ({
 import Page from "../../src/pages/industry/orders/create.astro";
 import { MAX_ORDER_LINE_QUANTITY } from "@helpers/order_pricing";
 import { create_order } from "@helpers/api.minmatar.org/industry";
+import { ship_type_ids } from "@helpers/sde/ships";
+
+const render_create = async () => {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(Page, {
+    request: new Request("http://localhost/industry/orders/create"),
+  });
+  return html.replaceAll("&#34;", '"');
+};
 
 test("the create form locks its submit button after the first submit", async () => {
   const container = await AstroContainer.create();
@@ -117,4 +131,19 @@ test("Fitting included sends the fit with the hull line, and a blank fit is left
   const items = vi.mocked(create_order).mock.calls[0][1].items;
   expect(items[0]).toEqual({ eve_type_id: 644, quantity: 3, fit_eft: eft });
   expect(items[1]).toEqual({ eve_type_id: 645, quantity: 1 });
+});
+
+test("only ship lines offer Fitting included", async () => {
+  const html = await render_create();
+
+  expect(html).toContain('x-show="line.is_ship"');
+  expect(html).toContain('"type_id":644,"name":"Typhoon","is_ship":true');
+  expect(html).toContain('"type_id":519,"name":"Gyrostabilizer II","is_ship":false');
+});
+
+test("without the SDE every line offers Fitting included", async () => {
+  vi.mocked(ship_type_ids).mockRejectedValueOnce(new Error("no SDE"));
+  const html = await render_create();
+
+  expect(html).toContain('"type_id":519,"name":"Gyrostabilizer II","is_ship":true');
 });

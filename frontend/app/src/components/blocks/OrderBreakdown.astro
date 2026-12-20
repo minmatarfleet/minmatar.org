@@ -127,9 +127,6 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
                         size={32}
                         centered={true}
                     >
-                        {item.fitting &&
-                            <small class="[ block text-highlight ]">{t('industry.orders.fitting_included')}</small>
-                        }
                         <small>{t('claimed')} <span class="[ text-highlight ]">{number_thousand_separator(item.quantity - item.unassigned_quantity)}</span> / {number_thousand_separator(item.quantity)}</small>
                     </ItemBadge>
                 </div>

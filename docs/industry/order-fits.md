@@ -1,7 +1,8 @@
 # Fitting included on an order line
 
 An industry order line can ask for fitted ships (#3557). On the create order
-page each line has a **Fitting included** box. Ticking it opens a box for the
+page each ship line has a **Fitting included** box (ships per the SDE; without
+the SDE every line offers it). Ticking it opens a box for the
 fit in EFT format. The line's item stays the hull, and the builder delivers
 each hull fitted with that fit.
 
@@ -22,7 +23,7 @@ each hull fitted with that fit.
 ## What the builder sees
 
 On the order breakdown, the claim dialog and the delivery contract page, a
-fitted line says "Fitting included" and shows:
+fitted line shows a "Fitting included" panel with:
 
 - that the fitting is part of the delivery and of the contract the builder
   makes,

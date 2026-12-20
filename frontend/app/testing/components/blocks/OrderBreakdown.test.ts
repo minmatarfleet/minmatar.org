@@ -132,7 +132,8 @@ test("a line with Fitting included keeps the hull and says so", async () => {
   const result = await render_breakdown({ order_breakdown: [fitted_item()] });
 
   expect(result).toContain("Rifter");
-  expect(result).toContain("Fitting included");
+  // Once in the fitting panel and once in the claim dialog: not again on the item.
+  expect(result.match(/Fitting included/g)).toHaveLength(2);
 });
 
 test("the fitting shows its m3 for the line's ships and the EFT to copy", async () => {
