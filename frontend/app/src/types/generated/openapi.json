@@ -33052,6 +33052,11 @@
       },
       "FreightServiceSettings": {
         "properties": {
+          "can_edit_corporation": {
+            "default": false,
+            "title": "Can Edit Corporation",
+            "type": "boolean"
+          },
           "corporation_id": {
             "title": "Corporation Id",
             "type": "integer"
@@ -33628,6 +33633,11 @@
             },
             "title": "Affiliations",
             "type": "array"
+          },
+          "can_grant": {
+            "default": false,
+            "title": "Can Grant",
+            "type": "boolean"
           },
           "grants": {
             "items": {
@@ -72184,7 +72194,7 @@
     },
     "/api/assistants": {
       "get": {
-        "operationId": "agent_access_router_get_assistants",
+        "operationId": "agent_access_endpoints_get_assistants_get_assistants",
         "parameters": [],
         "responses": {
           "200": {
@@ -72211,7 +72221,7 @@
     },
     "/api/assistants/apps/{grant_id}": {
       "delete": {
-        "operationId": "agent_access_router_delete_app",
+        "operationId": "agent_access_endpoints_delete_assistant_app_delete_assistant_app",
         "parameters": [
           {
             "in": "path",
@@ -72258,7 +72268,7 @@
     },
     "/api/assistants/calls": {
       "get": {
-        "operationId": "agent_access_router_get_calls",
+        "operationId": "agent_access_endpoints_get_assistant_calls_get_assistant_calls",
         "parameters": [
           {
             "in": "query",
@@ -81720,7 +81730,7 @@
     },
     "/api/doctrines/admin": {
       "post": {
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_create",
+        "operationId": "fittings_endpoints_doctrines_post_admin_doctrine_post_admin_doctrine",
         "parameters": [],
         "requestBody": {
           "content": {
@@ -81789,7 +81799,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Create",
+        "summary": "Post Admin Doctrine",
         "tags": [
           "Ships"
         ]
@@ -81797,7 +81807,7 @@
     },
     "/api/doctrines/admin/retired": {
       "get": {
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_get_admin_retired",
+        "operationId": "fittings_endpoints_doctrines_get_admin_retired_doctrines_get_admin_retired_doctrines",
         "parameters": [],
         "responses": {
           "200": {
@@ -81830,7 +81840,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Get Admin Retired",
+        "summary": "Get Admin Retired Doctrines",
         "tags": [
           "Ships"
         ]
@@ -81866,7 +81876,7 @@
     "/api/doctrines/proposals": {
       "post": {
         "description": "Propose a NEW doctrine. Approval makes it live.",
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_doctrine_proposal",
+        "operationId": "fittings_endpoints_doctrines_post_doctrine_proposal_post_doctrine_proposal",
         "parameters": [],
         "requestBody": {
           "content": {
@@ -81985,7 +81995,7 @@
     },
     "/api/doctrines/{doctrine_id}/admin": {
       "put": {
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_put_admin_doctrine",
+        "operationId": "fittings_endpoints_doctrines_put_admin_doctrine_put_admin_doctrine",
         "parameters": [
           {
             "in": "path",
@@ -82073,7 +82083,7 @@
     "/api/doctrines/{doctrine_id}/admin/protection": {
       "post": {
         "description": "Set the doctrine's protection level (its type).",
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_protection",
+        "operationId": "fittings_endpoints_doctrines_post_admin_doctrine_protection_post_admin_doctrine_protection",
         "parameters": [
           {
             "in": "path",
@@ -82152,7 +82162,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Protection",
+        "summary": "Post Admin Doctrine Protection",
         "tags": [
           "Ships"
         ]
@@ -82160,7 +82170,7 @@
     },
     "/api/doctrines/{doctrine_id}/admin/restore": {
       "post": {
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_restore",
+        "operationId": "fittings_endpoints_doctrines_post_admin_doctrine_restore_post_admin_doctrine_restore",
         "parameters": [
           {
             "in": "path",
@@ -82229,7 +82239,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Restore",
+        "summary": "Post Admin Doctrine Restore",
         "tags": [
           "Ships"
         ]
@@ -82237,7 +82247,7 @@
     },
     "/api/doctrines/{doctrine_id}/admin/retire": {
       "post": {
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_admin_retire",
+        "operationId": "fittings_endpoints_doctrines_post_admin_doctrine_retire_post_admin_doctrine_retire",
         "parameters": [
           {
             "in": "path",
@@ -82306,7 +82316,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Retire",
+        "summary": "Post Admin Doctrine Retire",
         "tags": [
           "Ships"
         ]
@@ -82401,7 +82411,7 @@
     },
     "/api/doctrines/{doctrine_id}/history": {
       "get": {
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_get_history",
+        "operationId": "fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history",
         "parameters": [
           {
             "in": "path",
@@ -82474,7 +82484,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Get History",
+        "summary": "Get Doctrine History",
         "tags": [
           "Ships"
         ]
@@ -82483,7 +82493,7 @@
     "/api/doctrines/{doctrine_id}/history/{history_id}/restore": {
       "post": {
         "description": "Restore an earlier version as a new change (directly for admins).",
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_restore",
+        "operationId": "fittings_endpoints_doctrines_post_doctrine_history_restore_post_doctrine_history_restore",
         "parameters": [
           {
             "in": "path",
@@ -82571,7 +82581,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Restore",
+        "summary": "Post Doctrine History Restore",
         "tags": [
           "Ships"
         ]
@@ -82580,7 +82590,7 @@
     "/api/doctrines/{doctrine_id}/retire-proposals": {
       "post": {
         "description": "Propose retiring a doctrine.",
-        "operationId": "fittings_endpoints_doctrines_admin_endpoints_post_retire_proposal",
+        "operationId": "fittings_endpoints_doctrines_post_doctrine_retire_proposal_post_doctrine_retire_proposal",
         "parameters": [
           {
             "in": "path",
@@ -82659,7 +82669,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Retire Proposal",
+        "summary": "Post Doctrine Retire Proposal",
         "tags": [
           "Ships"
         ]
@@ -87735,7 +87745,7 @@
     "/api/fittings/admin": {
       "post": {
         "description": "Create a fitting from EFT, with refits, substitutions and pods.",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_admin_create",
+        "operationId": "fittings_endpoints_eve_fittings_post_admin_fitting_post_admin_fitting",
         "parameters": [],
         "requestBody": {
           "content": {
@@ -87804,7 +87814,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Create",
+        "summary": "Post Admin Fitting",
         "tags": [
           "Ships"
         ]
@@ -87812,7 +87822,7 @@
     },
     "/api/fittings/admin/retired": {
       "get": {
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_get_admin_retired",
+        "operationId": "fittings_endpoints_eve_fittings_get_admin_retired_fittings_get_admin_retired_fittings",
         "parameters": [],
         "responses": {
           "200": {
@@ -87845,7 +87855,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Get Admin Retired",
+        "summary": "Get Admin Retired Fittings",
         "tags": [
           "Ships"
         ]
@@ -87854,7 +87864,7 @@
     "/api/fittings/proposals": {
       "post": {
         "description": "Propose a NEW fitting. Approval makes it live.",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_fitting_proposal",
+        "operationId": "fittings_endpoints_eve_fittings_post_fitting_proposal_post_fitting_proposal",
         "parameters": [],
         "requestBody": {
           "content": {
@@ -87973,7 +87983,7 @@
     },
     "/api/fittings/{fitting_id}/admin": {
       "get": {
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_get_admin_fitting",
+        "operationId": "fittings_endpoints_eve_fittings_get_admin_fitting_get_admin_fitting",
         "parameters": [
           {
             "in": "path",
@@ -88048,7 +88058,7 @@
         ]
       },
       "put": {
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_put_admin_fitting",
+        "operationId": "fittings_endpoints_eve_fittings_put_admin_fitting_put_admin_fitting",
         "parameters": [
           {
             "in": "path",
@@ -88135,7 +88145,7 @@
     },
     "/api/fittings/{fitting_id}/admin/restore": {
       "post": {
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_admin_restore",
+        "operationId": "fittings_endpoints_eve_fittings_post_admin_fitting_restore_post_admin_fitting_restore",
         "parameters": [
           {
             "in": "path",
@@ -88204,7 +88214,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Restore",
+        "summary": "Post Admin Fitting Restore",
         "tags": [
           "Ships"
         ]
@@ -88213,7 +88223,7 @@
     "/api/fittings/{fitting_id}/admin/retire": {
       "post": {
         "description": "Retire (soft-delete) a fitting. It can be restored.",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_admin_retire",
+        "operationId": "fittings_endpoints_eve_fittings_post_admin_fitting_retire_post_admin_fitting_retire",
         "parameters": [
           {
             "in": "path",
@@ -88282,7 +88292,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Admin Retire",
+        "summary": "Post Admin Fitting Retire",
         "tags": [
           "Ships"
         ]
@@ -88377,7 +88387,7 @@
     },
     "/api/fittings/{fitting_id}/history": {
       "get": {
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_get_history",
+        "operationId": "fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history",
         "parameters": [
           {
             "in": "path",
@@ -88450,7 +88460,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Get History",
+        "summary": "Get Fitting History",
         "tags": [
           "Ships"
         ]
@@ -88459,7 +88469,7 @@
     "/api/fittings/{fitting_id}/history/{history_id}/restore": {
       "post": {
         "description": "Restore an earlier version as a new change (directly for admins).",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_restore",
+        "operationId": "fittings_endpoints_eve_fittings_post_fitting_history_restore_post_fitting_history_restore",
         "parameters": [
           {
             "in": "path",
@@ -88547,7 +88557,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Restore",
+        "summary": "Post Fitting History Restore",
         "tags": [
           "Ships"
         ]
@@ -88556,7 +88566,7 @@
     "/api/fittings/{fitting_id}/refit-proposals": {
       "post": {
         "description": "Propose adding, changing or removing a refit.",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_refit_proposal",
+        "operationId": "fittings_endpoints_eve_fittings_post_fitting_refit_proposal_post_fitting_refit_proposal",
         "parameters": [
           {
             "in": "path",
@@ -88635,7 +88645,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Refit Proposal",
+        "summary": "Post Fitting Refit Proposal",
         "tags": [
           "Ships"
         ]
@@ -88644,7 +88654,7 @@
     "/api/fittings/{fitting_id}/retire-proposals": {
       "post": {
         "description": "Propose retiring a fitting.",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_retire_proposal",
+        "operationId": "fittings_endpoints_eve_fittings_post_fitting_retire_proposal_post_fitting_retire_proposal",
         "parameters": [
           {
             "in": "path",
@@ -88723,7 +88733,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Retire Proposal",
+        "summary": "Post Fitting Retire Proposal",
         "tags": [
           "Ships"
         ]
@@ -88732,7 +88742,7 @@
     "/api/fittings/{fitting_id}/skill-overrides": {
       "put": {
         "description": "Replace a fitting's skill overrides (and optionally its fleet job).",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_put_skill_overrides",
+        "operationId": "fittings_endpoints_eve_fittings_put_fitting_skill_overrides_put_fitting_skill_overrides",
         "parameters": [
           {
             "in": "path",
@@ -88811,7 +88821,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Put Skill Overrides",
+        "summary": "Put Fitting Skill Overrides",
         "tags": [
           "Ships"
         ]
@@ -88863,7 +88873,7 @@
     "/api/fittings/{fitting_id}/substitution-proposals": {
       "post": {
         "description": "Propose adding or removing a module substitution.",
-        "operationId": "fittings_endpoints_eve_fittings_admin_endpoints_post_substitution_proposal",
+        "operationId": "fittings_endpoints_eve_fittings_post_fitting_substitution_proposal_post_fitting_substitution_proposal",
         "parameters": [
           {
             "in": "path",
@@ -88942,7 +88952,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Post Substitution Proposal",
+        "summary": "Post Fitting Substitution Proposal",
         "tags": [
           "Ships"
         ]
@@ -121529,7 +121539,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Give a pilot feature to the group's members, or take it away (tribes.configure).",
+        "summary": "Give a pilot feature to the group's members, or take it away (superusers only).",
         "tags": [
           "Tribes"
         ]

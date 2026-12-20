@@ -304,7 +304,7 @@ export interface paths {
             cookie?: never;
         };
         /** My connected AI apps */
-        get: operations["agent_access_router_get_assistants"];
+        get: operations["agent_access_endpoints_get_assistants_get_assistants"];
         put?: never;
         post?: never;
         delete?: never;
@@ -324,7 +324,7 @@ export interface paths {
         put?: never;
         post?: never;
         /** Disconnect one of my AI apps */
-        delete: operations["agent_access_router_delete_app"];
+        delete: operations["agent_access_endpoints_delete_assistant_app_delete_assistant_app"];
         options?: never;
         head?: never;
         patch?: never;
@@ -338,7 +338,7 @@ export interface paths {
             cookie?: never;
         };
         /** My assistants' recent calls */
-        get: operations["agent_access_router_get_calls"];
+        get: operations["agent_access_endpoints_get_assistant_calls_get_assistant_calls"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2845,8 +2845,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Admin Create */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_admin_create"];
+        /** Post Admin Doctrine */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_post_admin_doctrine"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2860,8 +2860,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Admin Retired */
-        get: operations["fittings_endpoints_doctrines_admin_endpoints_get_admin_retired"];
+        /** Get Admin Retired Doctrines */
+        get: operations["fittings_endpoints_doctrines_get_admin_retired_doctrines_get_admin_retired_doctrines"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2903,7 +2903,7 @@ export interface paths {
          * Post Doctrine Proposal
          * @description Propose a NEW doctrine. Approval makes it live.
          */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_doctrine_proposal"];
+        post: operations["fittings_endpoints_doctrines_post_doctrine_proposal_post_doctrine_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2936,7 +2936,7 @@ export interface paths {
         };
         get?: never;
         /** Put Admin Doctrine */
-        put: operations["fittings_endpoints_doctrines_admin_endpoints_put_admin_doctrine"];
+        put: operations["fittings_endpoints_doctrines_put_admin_doctrine_put_admin_doctrine"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2954,10 +2954,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Admin Protection
+         * Post Admin Doctrine Protection
          * @description Set the doctrine's protection level (its type).
          */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_admin_protection"];
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_protection_post_admin_doctrine_protection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2973,8 +2973,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Admin Restore */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_admin_restore"];
+        /** Post Admin Doctrine Restore */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_restore_post_admin_doctrine_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2990,8 +2990,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Admin Retire */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_admin_retire"];
+        /** Post Admin Doctrine Retire */
+        post: operations["fittings_endpoints_doctrines_post_admin_doctrine_retire_post_admin_doctrine_retire"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3022,8 +3022,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get History */
-        get: operations["fittings_endpoints_doctrines_admin_endpoints_get_history"];
+        /** Get Doctrine History */
+        get: operations["fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3042,10 +3042,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Restore
+         * Post Doctrine History Restore
          * @description Restore an earlier version as a new change (directly for admins).
          */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_restore"];
+        post: operations["fittings_endpoints_doctrines_post_doctrine_history_restore_post_doctrine_history_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3062,10 +3062,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Retire Proposal
+         * Post Doctrine Retire Proposal
          * @description Propose retiring a doctrine.
          */
-        post: operations["fittings_endpoints_doctrines_admin_endpoints_post_retire_proposal"];
+        post: operations["fittings_endpoints_doctrines_post_doctrine_retire_proposal_post_doctrine_retire_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4309,10 +4309,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Admin Create
+         * Post Admin Fitting
          * @description Create a fitting from EFT, with refits, substitutions and pods.
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_admin_create"];
+        post: operations["fittings_endpoints_eve_fittings_post_admin_fitting_post_admin_fitting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4326,8 +4326,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Admin Retired */
-        get: operations["fittings_endpoints_eve_fittings_admin_endpoints_get_admin_retired"];
+        /** Get Admin Retired Fittings */
+        get: operations["fittings_endpoints_eve_fittings_get_admin_retired_fittings_get_admin_retired_fittings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4349,7 +4349,7 @@ export interface paths {
          * Post Fitting Proposal
          * @description Propose a NEW fitting. Approval makes it live.
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_fitting_proposal"];
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_proposal_post_fitting_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4381,9 +4381,9 @@ export interface paths {
             cookie?: never;
         };
         /** Get Admin Fitting */
-        get: operations["fittings_endpoints_eve_fittings_admin_endpoints_get_admin_fitting"];
+        get: operations["fittings_endpoints_eve_fittings_get_admin_fitting_get_admin_fitting"];
         /** Put Admin Fitting */
-        put: operations["fittings_endpoints_eve_fittings_admin_endpoints_put_admin_fitting"];
+        put: operations["fittings_endpoints_eve_fittings_put_admin_fitting_put_admin_fitting"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4400,8 +4400,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Admin Restore */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_admin_restore"];
+        /** Post Admin Fitting Restore */
+        post: operations["fittings_endpoints_eve_fittings_post_admin_fitting_restore_post_admin_fitting_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4418,10 +4418,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Admin Retire
+         * Post Admin Fitting Retire
          * @description Retire (soft-delete) a fitting. It can be restored.
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_admin_retire"];
+        post: operations["fittings_endpoints_eve_fittings_post_admin_fitting_retire_post_admin_fitting_retire"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4452,8 +4452,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get History */
-        get: operations["fittings_endpoints_eve_fittings_admin_endpoints_get_history"];
+        /** Get Fitting History */
+        get: operations["fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4472,10 +4472,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Restore
+         * Post Fitting History Restore
          * @description Restore an earlier version as a new change (directly for admins).
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_restore"];
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_history_restore_post_fitting_history_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4492,10 +4492,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Refit Proposal
+         * Post Fitting Refit Proposal
          * @description Propose adding, changing or removing a refit.
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_refit_proposal"];
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_refit_proposal_post_fitting_refit_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4512,10 +4512,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Retire Proposal
+         * Post Fitting Retire Proposal
          * @description Propose retiring a fitting.
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_retire_proposal"];
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_retire_proposal_post_fitting_retire_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4531,10 +4531,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Put Skill Overrides
+         * Put Fitting Skill Overrides
          * @description Replace a fitting's skill overrides (and optionally its fleet job).
          */
-        put: operations["fittings_endpoints_eve_fittings_admin_endpoints_put_skill_overrides"];
+        put: operations["fittings_endpoints_eve_fittings_put_fitting_skill_overrides_put_fitting_skill_overrides"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4572,10 +4572,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Post Substitution Proposal
+         * Post Fitting Substitution Proposal
          * @description Propose adding or removing a module substitution.
          */
-        post: operations["fittings_endpoints_eve_fittings_admin_endpoints_post_substitution_proposal"];
+        post: operations["fittings_endpoints_eve_fittings_post_fitting_substitution_proposal_post_fitting_substitution_proposal"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13339,7 +13339,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Give a pilot feature to the group's members, or take it away (tribes.configure). */
+        /** Give a pilot feature to the group's members, or take it away (superusers only). */
         put: operations["tribes_endpoints_configuration_put_group_grant_put_group_grant"];
         post?: never;
         delete?: never;
@@ -28441,6 +28441,11 @@ export interface components {
         };
         /** FreightServiceSettings */
         FreightServiceSettings: {
+            /**
+             * Can Edit Corporation
+             * @default false
+             */
+            can_edit_corporation?: boolean;
             /** Corporation Id */
             corporation_id: number;
             /** Default Days To Complete */
@@ -28666,6 +28671,11 @@ export interface components {
         GroupConfigSchema: {
             /** Affiliations */
             affiliations: components["schemas"]["AffiliationOptionSchema"][];
+            /**
+             * Can Grant
+             * @default false
+             */
+            can_grant?: boolean;
             /** Grants */
             grants: components["schemas"]["GrantSchema"][];
             /** Group Id */
@@ -44242,7 +44252,7 @@ export interface operations {
             };
         };
     };
-    agent_access_router_get_assistants: {
+    agent_access_endpoints_get_assistants_get_assistants: {
         parameters: {
             query?: never;
             header?: never;
@@ -44262,7 +44272,7 @@ export interface operations {
             };
         };
     };
-    agent_access_router_delete_app: {
+    agent_access_endpoints_delete_assistant_app_delete_assistant_app: {
         parameters: {
             query?: never;
             header?: never;
@@ -44293,7 +44303,7 @@ export interface operations {
             };
         };
     };
-    agent_access_router_get_calls: {
+    agent_access_endpoints_get_assistant_calls_get_assistant_calls: {
         parameters: {
             query?: {
                 limit?: number;
@@ -50296,7 +50306,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_admin_create: {
+    fittings_endpoints_doctrines_post_admin_doctrine_post_admin_doctrine: {
         parameters: {
             query?: never;
             header?: never;
@@ -50356,7 +50366,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_get_admin_retired: {
+    fittings_endpoints_doctrines_get_admin_retired_doctrines_get_admin_retired_doctrines: {
         parameters: {
             query?: never;
             header?: never;
@@ -50405,7 +50415,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_doctrine_proposal: {
+    fittings_endpoints_doctrines_post_doctrine_proposal_post_doctrine_proposal: {
         parameters: {
             query?: never;
             header?: never;
@@ -50496,7 +50506,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_put_admin_doctrine: {
+    fittings_endpoints_doctrines_put_admin_doctrine_put_admin_doctrine: {
         parameters: {
             query?: never;
             header?: never;
@@ -50558,7 +50568,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_admin_protection: {
+    fittings_endpoints_doctrines_post_admin_doctrine_protection_post_admin_doctrine_protection: {
         parameters: {
             query?: never;
             header?: never;
@@ -50620,7 +50630,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_admin_restore: {
+    fittings_endpoints_doctrines_post_admin_doctrine_restore_post_admin_doctrine_restore: {
         parameters: {
             query?: never;
             header?: never;
@@ -50678,7 +50688,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_admin_retire: {
+    fittings_endpoints_doctrines_post_admin_doctrine_retire_post_admin_doctrine_retire: {
         parameters: {
             query?: never;
             header?: never;
@@ -50798,7 +50808,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_get_history: {
+    fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history: {
         parameters: {
             query?: never;
             header?: never;
@@ -50856,7 +50866,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_restore: {
+    fittings_endpoints_doctrines_post_doctrine_history_restore_post_doctrine_history_restore: {
         parameters: {
             query?: never;
             header?: never;
@@ -50919,7 +50929,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_doctrines_admin_endpoints_post_retire_proposal: {
+    fittings_endpoints_doctrines_post_doctrine_retire_proposal_post_doctrine_retire_proposal: {
         parameters: {
             query?: never;
             header?: never;
@@ -54333,7 +54343,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_admin_create: {
+    fittings_endpoints_eve_fittings_post_admin_fitting_post_admin_fitting: {
         parameters: {
             query?: never;
             header?: never;
@@ -54393,7 +54403,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_get_admin_retired: {
+    fittings_endpoints_eve_fittings_get_admin_retired_fittings_get_admin_retired_fittings: {
         parameters: {
             query?: never;
             header?: never;
@@ -54422,7 +54432,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_fitting_proposal: {
+    fittings_endpoints_eve_fittings_post_fitting_proposal_post_fitting_proposal: {
         parameters: {
             query?: never;
             header?: never;
@@ -54513,7 +54523,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_get_admin_fitting: {
+    fittings_endpoints_eve_fittings_get_admin_fitting_get_admin_fitting: {
         parameters: {
             query?: never;
             header?: never;
@@ -54571,7 +54581,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_put_admin_fitting: {
+    fittings_endpoints_eve_fittings_put_admin_fitting_put_admin_fitting: {
         parameters: {
             query?: never;
             header?: never;
@@ -54633,7 +54643,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_admin_restore: {
+    fittings_endpoints_eve_fittings_post_admin_fitting_restore_post_admin_fitting_restore: {
         parameters: {
             query?: never;
             header?: never;
@@ -54691,7 +54701,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_admin_retire: {
+    fittings_endpoints_eve_fittings_post_admin_fitting_retire_post_admin_fitting_retire: {
         parameters: {
             query?: never;
             header?: never;
@@ -54811,7 +54821,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_get_history: {
+    fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history: {
         parameters: {
             query?: never;
             header?: never;
@@ -54869,7 +54879,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_restore: {
+    fittings_endpoints_eve_fittings_post_fitting_history_restore_post_fitting_history_restore: {
         parameters: {
             query?: never;
             header?: never;
@@ -54932,7 +54942,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_refit_proposal: {
+    fittings_endpoints_eve_fittings_post_fitting_refit_proposal_post_fitting_refit_proposal: {
         parameters: {
             query?: never;
             header?: never;
@@ -54994,7 +55004,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_retire_proposal: {
+    fittings_endpoints_eve_fittings_post_fitting_retire_proposal_post_fitting_retire_proposal: {
         parameters: {
             query?: never;
             header?: never;
@@ -55056,7 +55066,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_put_skill_overrides: {
+    fittings_endpoints_eve_fittings_put_fitting_skill_overrides_put_fitting_skill_overrides: {
         parameters: {
             query?: never;
             header?: never;
@@ -55149,7 +55159,7 @@ export interface operations {
             };
         };
     };
-    fittings_endpoints_eve_fittings_admin_endpoints_post_substitution_proposal: {
+    fittings_endpoints_eve_fittings_post_fitting_substitution_proposal_post_fitting_substitution_proposal: {
         parameters: {
             query?: never;
             header?: never;
