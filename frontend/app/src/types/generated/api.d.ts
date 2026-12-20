@@ -13092,7 +13092,7 @@ export interface paths {
             cookie?: never;
         };
         /** The configuration log, newest first (tribes.configure). */
-        get: operations["tribes_endpoints_configuration_views_get_config_log"];
+        get: operations["tribes_endpoints_configuration_get_config_log_get_config_log"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13226,7 +13226,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Edit the group's description and About text (the group's chiefs). */
-        patch: operations["tribes_endpoints_configuration_views_patch_group_about"];
+        patch: operations["tribes_endpoints_configuration_patch_group_about_patch_group_about"];
         trace?: never;
     };
     "/api/tribes/groups/{group_id}/config": {
@@ -13237,7 +13237,7 @@ export interface paths {
             cookie?: never;
         };
         /** A group's join rules, switches and granted features (tribes.configure). */
-        get: operations["tribes_endpoints_configuration_views_get_group_config"];
+        get: operations["tribes_endpoints_configuration_get_group_config_get_group_config"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13374,7 +13374,7 @@ export interface paths {
         };
         get?: never;
         /** Give a pilot feature to the group's members, or take it away (tribes.configure). */
-        put: operations["tribes_endpoints_configuration_views_put_group_grant"];
+        put: operations["tribes_endpoints_configuration_put_group_grant_put_group_grant"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13468,7 +13468,7 @@ export interface paths {
         };
         get?: never;
         /** Lock or unlock a rank; chiefs can't change a locked one (tribes.configure). */
-        put: operations["tribes_endpoints_configuration_views_put_rank_lock"];
+        put: operations["tribes_endpoints_configuration_put_rank_lock_put_rank_lock"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13521,7 +13521,7 @@ export interface paths {
         };
         get?: never;
         /** Lock or unlock a requirement; chiefs can't change a locked one (tribes.configure). */
-        put: operations["tribes_endpoints_configuration_views_put_requirement_lock"];
+        put: operations["tribes_endpoints_configuration_put_requirement_lock_put_requirement_lock"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13543,7 +13543,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Change a group's join rules and feature switches (tribes.configure). */
-        patch: operations["tribes_endpoints_configuration_views_patch_group_rules"];
+        patch: operations["tribes_endpoints_configuration_patch_group_rules_patch_group_rules"];
         trace?: never;
     };
     "/api/tribes/invitations/mine": {
@@ -13717,7 +13717,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Leave the tribe chief seat, and put a member forward for the executor to appoint. */
-        post: operations["tribes_endpoints_configuration_views_post_tribe_step_down"];
+        post: operations["tribes_endpoints_configuration_post_tribe_step_down_post_tribe_step_down"];
         delete?: never;
         options?: never;
         head?: never;
@@ -13849,7 +13849,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Leave your chief seat in the group, and put a member forward for the executor to appoint. */
-        post: operations["tribes_endpoints_configuration_views_post_group_step_down"];
+        post: operations["tribes_endpoints_configuration_post_group_step_down_post_group_step_down"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14168,7 +14168,7 @@ export interface paths {
         options?: never;
         head?: never;
         /** Change a tribe's description and Discord channel or server (tribes.configure). */
-        patch: operations["tribes_endpoints_configuration_views_patch_tribe_settings"];
+        patch: operations["tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings"];
         trace?: never;
     };
     "/api/universe/moons": {
@@ -76450,7 +76450,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_get_config_log: {
+    tribes_endpoints_configuration_get_config_log_get_config_log: {
         parameters: {
             query?: {
                 tribe_id?: number | null;
@@ -76722,7 +76722,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_patch_group_about: {
+    tribes_endpoints_configuration_patch_group_about_patch_group_about: {
         parameters: {
             query?: never;
             header?: never;
@@ -76775,7 +76775,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_get_group_config: {
+    tribes_endpoints_configuration_get_group_config_get_group_config: {
         parameters: {
             query?: never;
             header?: never;
@@ -77190,7 +77190,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_put_group_grant: {
+    tribes_endpoints_configuration_put_group_grant_put_group_grant: {
         parameters: {
             query?: never;
             header?: never;
@@ -77614,7 +77614,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_put_rank_lock: {
+    tribes_endpoints_configuration_put_rank_lock_put_rank_lock: {
         parameters: {
             query?: never;
             header?: never;
@@ -77883,7 +77883,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_put_requirement_lock: {
+    tribes_endpoints_configuration_put_requirement_lock_put_requirement_lock: {
         parameters: {
             query?: never;
             header?: never;
@@ -77928,7 +77928,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_patch_group_rules: {
+    tribes_endpoints_configuration_patch_group_rules_patch_group_rules: {
         parameters: {
             query?: never;
             header?: never;
@@ -78522,7 +78522,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_post_tribe_step_down: {
+    tribes_endpoints_configuration_post_tribe_step_down_post_tribe_step_down: {
         parameters: {
             query?: never;
             header?: never;
@@ -79076,7 +79076,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_post_group_step_down: {
+    tribes_endpoints_configuration_post_group_step_down_post_group_step_down: {
         parameters: {
             query?: never;
             header?: never;
@@ -80135,7 +80135,7 @@ export interface operations {
             };
         };
     };
-    tribes_endpoints_configuration_views_patch_tribe_settings: {
+    tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings: {
         parameters: {
             query?: never;
             header?: never;

@@ -120534,7 +120534,7 @@
     },
     "/api/tribes/config-log": {
       "get": {
-        "operationId": "tribes_endpoints_configuration_views_get_config_log",
+        "operationId": "tribes_endpoints_configuration_get_config_log_get_config_log",
         "parameters": [
           {
             "in": "query",
@@ -120618,8 +120618,7 @@
         ],
         "summary": "The configuration log, newest first (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -120997,7 +120996,7 @@
     },
     "/api/tribes/groups/{group_id}/about": {
       "patch": {
-        "operationId": "tribes_endpoints_configuration_views_patch_group_about",
+        "operationId": "tribes_endpoints_configuration_patch_group_about_patch_group_about",
         "parameters": [
           {
             "in": "path",
@@ -121068,14 +121067,13 @@
         ],
         "summary": "Edit the group's description and About text (the group's chiefs).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
     "/api/tribes/groups/{group_id}/config": {
       "get": {
-        "operationId": "tribes_endpoints_configuration_views_get_group_config",
+        "operationId": "tribes_endpoints_configuration_get_group_config_get_group_config",
         "parameters": [
           {
             "in": "path",
@@ -121126,8 +121124,7 @@
         ],
         "summary": "A group's join rules, switches and granted features (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -121708,7 +121705,7 @@
     },
     "/api/tribes/groups/{group_id}/grants": {
       "put": {
-        "operationId": "tribes_endpoints_configuration_views_put_group_grant",
+        "operationId": "tribes_endpoints_configuration_put_group_grant_put_group_grant",
         "parameters": [
           {
             "in": "path",
@@ -121793,8 +121790,7 @@
         ],
         "summary": "Give a pilot feature to the group's members, or take it away (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -122339,7 +122335,7 @@
     },
     "/api/tribes/groups/{group_id}/ranks/{rank_id}/lock": {
       "put": {
-        "operationId": "tribes_endpoints_configuration_views_put_rank_lock",
+        "operationId": "tribes_endpoints_configuration_put_rank_lock_put_rank_lock",
         "parameters": [
           {
             "in": "path",
@@ -122409,8 +122405,7 @@
         ],
         "summary": "Lock or unlock a rank; chiefs can't change a locked one (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -122742,7 +122737,7 @@
     },
     "/api/tribes/groups/{group_id}/requirements/{requirement_id}/lock": {
       "put": {
-        "operationId": "tribes_endpoints_configuration_views_put_requirement_lock",
+        "operationId": "tribes_endpoints_configuration_put_requirement_lock_put_requirement_lock",
         "parameters": [
           {
             "in": "path",
@@ -122812,14 +122807,13 @@
         ],
         "summary": "Lock or unlock a requirement; chiefs can't change a locked one (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
     "/api/tribes/groups/{group_id}/rules": {
       "patch": {
-        "operationId": "tribes_endpoints_configuration_views_patch_group_rules",
+        "operationId": "tribes_endpoints_configuration_patch_group_rules_patch_group_rules",
         "parameters": [
           {
             "in": "path",
@@ -122890,8 +122884,7 @@
         ],
         "summary": "Change a group's join rules and feature switches (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -123706,7 +123699,7 @@
     },
     "/api/tribes/{tribe_id}/chief/step-down": {
       "post": {
-        "operationId": "tribes_endpoints_configuration_views_post_tribe_step_down",
+        "operationId": "tribes_endpoints_configuration_post_tribe_step_down_post_tribe_step_down",
         "parameters": [
           {
             "in": "path",
@@ -123787,8 +123780,7 @@
         ],
         "summary": "Leave the tribe chief seat, and put a member forward for the executor to appoint.",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -124535,7 +124527,7 @@
     },
     "/api/tribes/{tribe_id}/groups/{group_id}/chief/step-down": {
       "post": {
-        "operationId": "tribes_endpoints_configuration_views_post_group_step_down",
+        "operationId": "tribes_endpoints_configuration_post_group_step_down_post_group_step_down",
         "parameters": [
           {
             "in": "path",
@@ -124625,8 +124617,7 @@
         ],
         "summary": "Leave your chief seat in the group, and put a member forward for the executor to appoint.",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
@@ -126358,7 +126349,7 @@
     },
     "/api/tribes/{tribe_id}/settings": {
       "patch": {
-        "operationId": "tribes_endpoints_configuration_views_patch_tribe_settings",
+        "operationId": "tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings",
         "parameters": [
           {
             "in": "path",
@@ -126429,8 +126420,7 @@
         ],
         "summary": "Change a tribe's description and Discord channel or server (tribes.configure).",
         "tags": [
-          "Tribes",
-          "Tribes - Configuration"
+          "Tribes"
         ]
       }
     },
