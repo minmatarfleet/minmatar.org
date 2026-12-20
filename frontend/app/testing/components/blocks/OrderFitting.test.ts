@@ -22,10 +22,6 @@ const render = async (props: Record<string, unknown> = {}) => {
         fit_name: "Rifter - Fleet Tackle",
         eft: EFT,
         volume_m3: 12.5,
-        contents: [
-          { eve_type_id: 3831, eve_type_name: "Warp Disruptor II", quantity: 1, group: "module" },
-          { eve_type_id: 2185, eve_type_name: "Hammerhead II", quantity: 2, group: "drone" },
-        ],
       },
       hulls: 3,
       ...props,

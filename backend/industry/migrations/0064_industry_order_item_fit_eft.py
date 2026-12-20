@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("industry", "0062_industry_reaction_snapshot"),
+        ("industry", "0063_industry_manage_audit"),
     ]
 
     operations = [

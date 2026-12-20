@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { OrderFitting } from '@dtypes/api.minmatar.org'
-import { fit_content_groups, fitting_volume } from '@helpers/order_fits'
+import { fitting_volume } from '@helpers/order_fits'
 import { number_thousand_separator } from '@helpers/numbers'
 import { get_gates, can } from '@helpers/gates'
 
@@ -14,8 +14,6 @@ interface Props {
     fitting:    OrderFitting;
     /** Hulls the m3 and the Jita fitting order are for. Left out, the m3 is per ship. */
     hulls?:     number | null;
-    /** Open the contents on render (the claim dialog shows them straight away). */
-    open?:      boolean;
     /** Offer the Jita fitting order. Off inside another form, such as the claim dialog. */
     jita_order?: boolean;
 }
@@ -25,11 +23,9 @@ const {
     hull_name,
     fitting,
     hulls = null,
-    open = false,
     jita_order = true,
 } = Astro.props
 
-const groups = fit_content_groups(fitting.contents)
 const volume = fitting_volume(fitting.volume_m3, hulls ?? 1)
 const volume_text = (hulls === null ? t('industry.orders.fitting_volume_per_ship')
     : hulls !== 1 ? t('industry.orders.fitting_volume_plural')
@@ -43,8 +39,6 @@ const can_order_fitting = jita_order && can(await get_gates(Astro), 'market.fitt
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
-import Grid from '@components/compositions/Grid.astro';
-import ItemBadge from '@components/blocks/ItemBadge.astro';
 import Button from '@components/blocks/Button.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 ---
@@ -64,47 +58,10 @@ import ClipboardButton from '@components/blocks/ClipboardButton.astro';
             </form>
         }
     </FlexInline>
-    {groups.length > 0 &&
-        <details class="[ order-fitting__contents ]" open={open}>
-            <summary>{t('industry.orders.fit_contents')}</summary>
-            <Flexblock gap='var(--space-xs)' class="[ order-fitting__groups ]">
-                {groups.map(group =>
-                    <Flexblock gap='var(--space-3xs)'>
-                        <small class="[ order-fitting__group ]">{t(`industry.orders.fit_group_${group.group}`)}</small>
-                        <Grid min_item_width="15rem" row_gap="var(--space-3xs)" column_gap="var(--space-s)" role="list" class="[ order-fitting__list ]">
-                            {group.rows.map(row =>
-                                <div role="listitem">
-                                    <ItemBadge
-                                        item_name={row.eve_type_name}
-                                        type_id={row.eve_type_id}
-                                        size={32}
-                                    >
-                                        <small>× {number_thousand_separator(row.quantity, lang)}</small>
-                                    </ItemBadge>
-                                </div>
-                            )}
-                        </Grid>
-                    </Flexblock>
-                )}
-            </Flexblock>
-        </details>
-    }
 </Flexblock>
 
 <style lang="scss">
-    .order-fitting__volume,
-    .order-fitting__group {
+    .order-fitting__volume {
         color: var(--faded);
-    }
-
-    .order-fitting__contents {
-        summary {
-            color: var(--faded);
-            cursor: pointer;
-        }
-    }
-
-    .order-fitting__groups {
-        margin-top: var(--space-xs);
     }
 </style>

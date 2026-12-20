@@ -712,27 +712,16 @@ const fleet_rifter_eft = [
     'Nanite Repair Paste x50',
 ].join('\n')
 
-/** A full fitting: modules, a loaded charge (counted as cargo), drones and cargo. */
+/** A full fitting: modules, a loaded charge, drones and cargo. */
 export const order_fitting_full: OrderFitting = {
     fit_name: 'Fleet Rifter',
     eft: fleet_rifter_eft,
     volume_m3: 52.5,
-    contents: [
-        { eve_type_id: 519, eve_type_name: 'Gyrostabilizer II', quantity: 1, group: 'module' },
-        { eve_type_id: 2048, eve_type_name: 'Damage Control II', quantity: 1, group: 'module' },
-        { eve_type_id: 440, eve_type_name: '5MN Microwarpdrive II', quantity: 1, group: 'module' },
-        { eve_type_id: 448, eve_type_name: 'Warp Scrambler II', quantity: 1, group: 'module' },
-        { eve_type_id: 2889, eve_type_name: '200mm AutoCannon II', quantity: 3, group: 'module' },
-        { eve_type_id: 2456, eve_type_name: 'Hobgoblin II', quantity: 2, group: 'drone' },
-        { eve_type_id: 12625, eve_type_name: 'Barrage S', quantity: 3, group: 'cargo' },
-        { eve_type_id: 28668, eve_type_name: 'Nanite Repair Paste', quantity: 50, group: 'cargo' },
-    ],
 }
 
-/** Modules only: no drone or cargo group is shown. */
-export const order_fitting_modules_only: OrderFitting = {
+/** One module, for one ship. */
+export const order_fitting_one_module: OrderFitting = {
     fit_name: '',
     eft: '[Rifter]\nDamage Control II',
     volume_m3: 5,
-    contents: [{ eve_type_id: 2048, eve_type_name: 'Damage Control II', quantity: 1, group: 'module' }],
 }

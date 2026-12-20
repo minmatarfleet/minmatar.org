@@ -1914,7 +1914,6 @@ export type OrderAssignment = ApiResponse<'AssignmentResponse'>
 
 export type RootSingleItem = ApiResponse<'OrderItemResponse'>
 export type OrderFitting = ApiResponse<'OrderFittingResponse'>
-export type OrderFitContent = ApiResponse<'OrderFitContentResponse'>
 
 export interface BuildPack {
     title:          string;

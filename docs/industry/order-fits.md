@@ -10,10 +10,10 @@ each hull fitted with that fit.
 - The line is the hull: same type, quantity, claims (partial claims included)
   and price as any hull line. The price is for the hull only; the builder
   buys the fitting.
-- The whole fitting counts and nothing is dropped: every module, drone and
-  cargo item. A charge loaded in a module counts as one charge per module
-  line and is delivered as cargo, the count `fittings.eft.item_quantities`
-  uses.
+- The whole fitting is delivered: every module, drone and cargo item. A
+  charge loaded in a module counts as one charge per module line and is
+  delivered as cargo. The site doesn't list the contents; the builder copies
+  the EFT.
 - Named modules and LP items are allowed. The produced-only rule checks the
   hull only.
 - The fit must be for the line's hull, and every item must be a known type.
@@ -36,18 +36,17 @@ fitted line says "Fitting included" and shows:
   have claimed ships on the line, for the ships they claimed; not in the claim
   dialog, which is a form of its own). That page's Create order
   button locks after the first press, so a double click places one order.
-- the fitting's contents, grouped as modules, drones and cargo.
 
 ## Code
 
-- `IndustryOrderItem.fit_eft` (migration 0063); `fitting_included` is true
+- `IndustryOrderItem.fit_eft` (migration 0064); `fitting_included` is true
   when it is set.
 - `backend/industry/helpers/order_fits.py`: `check_fitting` (hull, unknown
-  items, contents, m3), `line_fitting` for responses, `order_line_label` for
+  items, m3), `line_fitting` for responses, `order_line_label` for
   notifications.
 - `POST /api/industry/orders` takes `fit_eft` on an item. The list marks a
   line with `fitting_included`; the detail and breakdown carry `fitting`
-  (name, EFT, m3, contents).
+  (name, EFT, m3).
 - Website: `src/pages/industry/orders/create.astro` (the box),
   `src/components/blocks/OrderFitting.astro` (the panel),
   `src/helpers/order_fits.ts`.

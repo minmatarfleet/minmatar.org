@@ -26,7 +26,6 @@ const fitted_line = (assignments: unknown[]) => ({
     fit_name: "Rifter - Fleet Tackle",
     eft: "[Rifter, Rifter - Fleet Tackle]\nWarp Disruptor II\n",
     volume_m3: 12.5,
-    contents: [{ eve_type_id: 3831, eve_type_name: "Warp Disruptor II", quantity: 1, group: "module" }],
   },
 });
 

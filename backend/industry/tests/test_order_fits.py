@@ -113,21 +113,10 @@ class CheckFittingTests(AppTestCase):
         super().setUp()
         _make_types()
 
-    def test_the_whole_fitting_counts_and_loaded_charges_are_cargo(self):
+    def test_the_fitting_keeps_its_name(self):
         fitting = check_fitting(FIT_EFT, HULL_ID)
         self.assertTrue(fitting.ok, fitting.error)
         self.assertEqual(fitting.fit_name, "Brawler Prime")
-        rows = {(r.group, r.type_id): r.quantity for r in fitting.contents}
-        self.assertEqual(
-            rows,
-            {
-                ("module", GUN_ID): 2,
-                ("module", NAMED_ID): 1,
-                ("drone", DRONE_ID): 3,
-                # 100 in the cargo hold plus one loaded in each gun.
-                ("cargo", AMMO_ID): 102,
-            },
-        )
 
     def test_volume_is_the_fitting_without_the_hull(self):
         fitting = check_fitting(FIT_EFT, HULL_ID)
@@ -255,13 +244,7 @@ class FittingOrderApiTests(FittingOrderBase):
             fitting["eft"].startswith("[Fit Test Hull, Brawler Prime]")
         )
         self.assertAlmostEqual(fitting["volume_m3"], FIT_M3, places=2)
-        contents = {
-            (c["group"], c["eve_type_name"]): c["quantity"]
-            for c in fitting["contents"]
-        }
-        self.assertEqual(contents[("cargo", "Fit Test Ammo")], 102)
-        self.assertEqual(contents[("drone", "Fit Test Drone")], 3)
-        self.assertEqual(contents[("module", "Fit Test Named Plate")], 1)
+        self.assertNotIn("contents", fitting)
 
     def test_order_items_carry_the_fitting(self):
         # The breakdown and the claim dialog read this endpoint.
@@ -307,9 +290,8 @@ class FittingOrderApiTests(FittingOrderBase):
         item = IndustryOrderItem.objects.get(order_id=order_id)
         with self.assertLogs("industry.helpers.order_fits", "WARNING"):
             fitting = line_fitting(item)
-        names = {row.name for row in fitting.contents}
-        self.assertNotIn("Fit Test Named Plate", names)
-        self.assertIn("Fit Test Gun", names)
+        # The renamed 10 m3 plate drops out; the rest still counts.
+        self.assertAlmostEqual(fitting.volume_m3, FIT_M3 - 10, places=2)
 
 
 class FittingProducedOnlyTests(FittingOrderBase):

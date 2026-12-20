@@ -19,7 +19,7 @@ vi.mock("@helpers/api.minmatar.org/industry", async (original) => ({
     items: [
       { id: 1, eve_type_id: 644, eve_type_name: "Typhoon", quantity: 2, target_unit_price: "1", estimated_profit_per_unit: null,
         unassigned_quantity: 2, self_assign_window_ends_at: null, assignments: [],
-        fitting: { fit_name: "Brawler", eft: "[Typhoon, Brawler]", volume_m3: 10, contents: [] } },
+        fitting: { fit_name: "Brawler", eft: "[Typhoon, Brawler]", volume_m3: 10 } },
       { id: 2, eve_type_id: 587, eve_type_name: "Rifter", quantity: 1, target_unit_price: "1", estimated_profit_per_unit: null,
         unassigned_quantity: 1, self_assign_window_ends_at: null, assignments: [], fitting: null },
     ],

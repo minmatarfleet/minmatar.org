@@ -47584,50 +47584,9 @@
         "title": "OrderDetailResponse",
         "type": "object"
       },
-      "OrderFitContentResponse": {
-        "description": "One item of a line's fitting, per hull.",
-        "properties": {
-          "eve_type_id": {
-            "title": "Eve Type Id",
-            "type": "integer"
-          },
-          "eve_type_name": {
-            "title": "Eve Type Name",
-            "type": "string"
-          },
-          "group": {
-            "enum": [
-              "module",
-              "drone",
-              "cargo"
-            ],
-            "title": "Group",
-            "type": "string"
-          },
-          "quantity": {
-            "title": "Quantity",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "eve_type_id",
-          "eve_type_name",
-          "quantity",
-          "group"
-        ],
-        "title": "OrderFitContentResponse",
-        "type": "object"
-      },
       "OrderFittingResponse": {
         "description": "The fitting the builder delivers with each hull of a line.",
         "properties": {
-          "contents": {
-            "items": {
-              "$ref": "#/components/schemas/OrderFitContentResponse"
-            },
-            "title": "Contents",
-            "type": "array"
-          },
           "eft": {
             "title": "Eft",
             "type": "string"
@@ -47644,8 +47603,7 @@
         "required": [
           "fit_name",
           "eft",
-          "volume_m3",
-          "contents"
+          "volume_m3"
         ],
         "title": "OrderFittingResponse",
         "type": "object"

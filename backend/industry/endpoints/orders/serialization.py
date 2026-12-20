@@ -6,7 +6,6 @@ from industry.endpoints.orders.schemas import (
     AssignmentResponse,
     BlueprintCoordinatorEveTypeResponse,
     BlueprintCoordinatorResponse,
-    OrderFitContentResponse,
     OrderFittingResponse,
     OrderItemResponse,
     OrderLpStockpileContactResponse,
@@ -84,15 +83,6 @@ def order_fitting_response(item) -> OrderFittingResponse | None:
         fit_name=fitting.fit_name,
         eft=fitting.eft,
         volume_m3=fitting.volume_m3,
-        contents=[
-            OrderFitContentResponse(
-                eve_type_id=row.type_id,
-                eve_type_name=row.name,
-                quantity=row.quantity,
-                group=row.group,
-            )
-            for row in fitting.contents
-        ],
     )
 
 

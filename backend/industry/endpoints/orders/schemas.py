@@ -34,15 +34,6 @@ class OrderItemQuantityResponse(BaseModel):
     fitting_included: bool = False
 
 
-class OrderFitContentResponse(BaseModel):
-    """One item of a line's fitting, per hull."""
-
-    eve_type_id: int
-    eve_type_name: str
-    quantity: int
-    group: Literal["module", "drone", "cargo"]
-
-
 class OrderFittingResponse(BaseModel):
     """The fitting the builder delivers with each hull of a line."""
 
@@ -50,7 +41,6 @@ class OrderFittingResponse(BaseModel):
     eft: str
     # Everything in the fitting, hull not counted, per hull.
     volume_m3: float
-    contents: List[OrderFitContentResponse]
 
 
 class OrderAssigneeResponse(BaseModel):

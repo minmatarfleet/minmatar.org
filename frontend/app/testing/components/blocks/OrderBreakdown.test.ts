@@ -125,24 +125,14 @@ const fitted_item = () => item({
     fit_name: "Rifter - Fleet Tackle",
     eft: EFT,
     volume_m3: 12.5,
-    contents: [
-      { eve_type_id: 3831, eve_type_name: "Warp Disruptor II", quantity: 1, group: "module" },
-      { eve_type_id: 2185, eve_type_name: "Hammerhead II", quantity: 2, group: "drone" },
-      { eve_type_id: 21894, eve_type_name: "Republic Fleet EMP S", quantity: 3, group: "cargo" },
-    ],
   },
 });
 
-test("a line with Fitting included keeps the hull and shows the whole fitting", async () => {
+test("a line with Fitting included keeps the hull and says so", async () => {
   const result = await render_breakdown({ order_breakdown: [fitted_item()] });
 
   expect(result).toContain("Rifter");
   expect(result).toContain("Fitting included");
-  expect(result).toContain("Fitting contents (per ship)");
-  for (const name of ["Warp Disruptor II", "Hammerhead II", "Republic Fleet EMP S"]) {
-    expect(result).toContain(name);
-  }
-  expect(result).toContain("Cargo (loaded charges included)");
 });
 
 test("the fitting shows its m3 for the line's ships and the EFT to copy", async () => {
@@ -157,7 +147,7 @@ test("claiming says the fitting is part of the delivery", async () => {
   const result = await render_breakdown({ order_breakdown: [fitted_item()] });
 
   expect(result).toContain(
-    "You deliver each Rifter fitted with &quot;Rifter - Fleet Tackle&quot;: every module, loaded charge, drone and cargo item below. The fitting is part of the delivery and of the contract you make.",
+    "You deliver each Rifter fitted with &quot;Rifter - Fleet Tackle&quot;: every module, loaded charge, drone and cargo item in it. The fitting is part of the delivery and of the contract you make.",
   );
   // The claim dialog can't know how many ships will be claimed, so its m3 is per ship.
   expect(result).toContain("Fitting: 12.5 m³ per ship (hull not counted)");
@@ -168,5 +158,4 @@ test("an ordinary line has no fitting", async () => {
   const result = await render_breakdown({ order_breakdown: [item()] });
 
   expect(result).not.toContain("Fitting included");
-  expect(result).not.toContain("Fitting contents");
 });

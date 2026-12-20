@@ -3,19 +3,17 @@
 
 The line stays its hull: it is priced, claimed and built as the hull. When
 the box is ticked the line also carries an EFT block, and the builder
-delivers every hull fitted with it. Nothing in the block is dropped: each
-fitted module, each loaded charge (kept as cargo, one per module line, the
-way ``fittings.eft`` counts it), drones and cargo. Named and LP items are
-allowed; the fit's contents are not priced and not checked against the
-produced-only list.
+delivers every hull fitted with it. The builder copies the block or buys it
+in Jita; the site only needs its m3. Named and LP items are allowed; the
+fit's contents are not priced and not checked against the produced-only
+list.
 """
 
 from __future__ import annotations
 
 import logging
-from collections import Counter
-from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from dataclasses import dataclass
+from typing import Optional
 
 from eveuniverse.models import EveType
 
@@ -24,20 +22,6 @@ from market.helpers.fitting_buy_custom import normalize_eft, resolve_custom_fit
 
 logger = logging.getLogger(__name__)
 
-DRONE_CATEGORY_ID = 18
-FIGHTER_CATEGORY_ID = 87
-
-# Display order of the groups in a fitting.
-FIT_GROUPS = ("module", "drone", "cargo")
-
-
-@dataclass(frozen=True)
-class FitContentRow:
-    type_id: int
-    name: str
-    quantity: int  # per hull
-    group: str  # one of FIT_GROUPS
-
 
 @dataclass
 class OrderFitting:
@@ -45,7 +29,6 @@ class OrderFitting:
 
     eft: str = ""
     fit_name: str = ""
-    contents: List[FitContentRow] = field(default_factory=list)
     # m3 of everything in the fitting, hull not counted, per hull.
     volume_m3: float = 0.0
     error: str = ""
@@ -55,57 +38,37 @@ class OrderFitting:
         return not self.error
 
 
-def _items(eft: str) -> List[tuple]:
-    """``(kind, name, quantity)`` for every item in the block but the hull."""
-    out = []
+def _quantities(eft: str) -> dict[str, int]:
+    """How many of each item the block holds, hull not counted. A loaded
+    charge counts once per module line: the builder hands it in too."""
+    out: dict[str, int] = {}
     for item in parse_eft_items(eft):
-        out.append(
-            ("stacked" if item.stacked else "module", item.name, item.quantity)
-        )
+        out[item.name] = out.get(item.name, 0) + item.quantity
         if item.charge:
-            # A loaded charge is cargo: the builder hands it in.
-            out.append(("cargo", item.charge, 1))
+            out[item.charge] = out.get(item.charge, 0) + 1
     return out
 
 
 def _read(eft: str) -> OrderFitting:
-    """Contents and m3 of a block whose names were already checked."""
+    """Name and m3 of a block whose names were already checked."""
     _, fit_name = parse_eft_header(eft)
-    fitting = OrderFitting(eft=eft, fit_name=fit_name or "")
-    items = _items(eft)
-    names = {name for _, name, _ in items}
-    rows = EveType.objects.filter(name__in=names).values_list(
-        "name", "id", "eve_group__eve_category_id", "packaged_volume", "volume"
-    )
-    by_name: Dict[str, tuple] = {row[0]: row[1:] for row in rows}
-    missing = names - set(by_name)
+    quantities = _quantities(eft)
+    volumes = {
+        name: packaged or unpackaged or 0
+        for name, packaged, unpackaged in EveType.objects.filter(
+            name__in=quantities
+        ).values_list("name", "packaged_volume", "volume")
+    }
+    missing = set(quantities) - set(volumes)
     if missing:
-        # A type renamed since the order was made: keep the rest visible.
+        # A type renamed since the order was made: count the rest.
         logger.warning("Fitting names no longer match: %s", sorted(missing))
-    totals: Counter = Counter()
-    volume = 0.0
-    for kind, name, quantity in items:
-        if name not in by_name:
-            continue
-        type_id, category_id, packaged, unpackaged = by_name[name]
-        group = kind
-        if kind == "stacked":
-            group = (
-                "drone"
-                if category_id in (DRONE_CATEGORY_ID, FIGHTER_CATEGORY_ID)
-                else "cargo"
-            )
-        totals[(group, type_id, name)] += quantity
-        volume += (packaged or unpackaged or 0) * quantity
-    fitting.contents = sorted(
-        (
-            FitContentRow(type_id=tid, name=name, quantity=qty, group=group)
-            for (group, tid, name), qty in totals.items()
-        ),
-        key=lambda row: (FIT_GROUPS.index(row.group), row.name),
+    volume = sum(
+        volumes.get(name, 0) * qty for name, qty in quantities.items()
     )
-    fitting.volume_m3 = round(volume, 2)
-    return fitting
+    return OrderFitting(
+        eft=eft, fit_name=fit_name or "", volume_m3=round(volume, 2)
+    )
 
 
 def check_fitting(eft: str, hull_type_id: int) -> OrderFitting:
