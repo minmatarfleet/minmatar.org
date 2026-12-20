@@ -131,6 +131,12 @@ class WalletSyncTestCase(TestCase):
             Decimal("1.00"), EveCharacterWallet.objects.get().balance
         )
 
+    def test_a_row_repeated_across_pages_is_stored_once(self, client):
+        self.answer(client, journal=[*JOURNAL, JOURNAL[0]])
+        written = wallet.update_character_wallet(101)
+        self.assertEqual(2, written["journal"])
+        self.assertEqual(2, EveCharacterWalletJournalEntry.objects.count())
+
     def test_the_same_journal_row_is_kept_for_each_character(self, client):
         EveCharacter.objects.create(character_id=102, character_name="Alt")
         self.answer(client)

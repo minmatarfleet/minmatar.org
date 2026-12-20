@@ -73,7 +73,14 @@ def _insert_new(model, character, key: str, rows: list) -> int:
             character=character, **{f"{key}__gte": oldest}
         ).values_list(key, flat=True)
     )
-    new = [row for row in rows if getattr(row, key) not in known]
+    # One row per key: a paged read can repeat a row across pages.
+    new = list(
+        {
+            getattr(row, key): row
+            for row in rows
+            if getattr(row, key) not in known
+        }.values()
+    )
     # No ignore_conflicts: on MySQL it is INSERT IGNORE, which also hides
     # truncated values. The character sync lock keeps two syncs of one
     # character apart, so a duplicate key here is a real error.
