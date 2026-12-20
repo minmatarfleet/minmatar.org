@@ -16,6 +16,7 @@ directors and superusers have the Minmatar Fleet bot DM them a link.
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -48,6 +49,8 @@ from notifications.types.corporations import (
     DISCORD_INVITE_KEY,
     corporation_page_url,
 )
+
+logger = logging.getLogger(__name__)
 
 INVITE_EVERY = timedelta(days=7)
 MAX_PER_SEND = 200
@@ -352,7 +355,20 @@ def send_invites(
 
 
 def _notify(corporation, invites, label: str, note: str, key: str) -> None:
-    """One paced fan-out for the whole send."""
+    """One paced fan-out for the whole send. Runs after commit: a failure
+    is logged, never raised into the request that already saved the
+    invites (their status then reads as waiting)."""
+    try:
+        _queue(corporation, invites, label, note, key)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Couldn't queue Discord invites %s for corporation %s",
+            key,
+            corporation.corporation_id,
+        )
+
+
+def _queue(corporation, invites, label: str, note: str, key: str) -> None:
     notify_users(
         User.objects.filter(pk__in=[invite.user_id for invite in invites]),
         DISCORD_INVITE_KEY,

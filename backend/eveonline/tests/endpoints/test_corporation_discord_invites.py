@@ -4,8 +4,10 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.db.models import signals
 from django.test import Client, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.test import TestCase
@@ -174,6 +176,23 @@ class MissingTest(InviteTestCase):
         self.assertEqual([], body["missing"])
 
 
+class QueryCountTest(InviteTestCase):
+    def test_the_list_costs_the_same_for_more_people(self):
+        """No query per person: two more people (one invited) add none."""
+        self.send([self.alice.pk])
+
+        def count():
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(200, self.get().status_code)
+            return len(queries)
+
+        before = count()
+        dave = self.person("dave", 3004, "Dave", discord=904)
+        self.person("erin", 3005, "Erin", discord=None)
+        self.send([dave.pk])
+        self.assertEqual(before, count())
+
+
 class StatusTest(InviteTestCase):
     def invite(self, user):
         self.assertEqual(200, self.send([user.pk]).status_code)
@@ -215,6 +234,15 @@ class StatusTest(InviteTestCase):
 
 
 class SendTest(InviteTestCase):
+    def test_a_queue_failure_keeps_the_request_working(self):
+        with patch(
+            "eveonline.helpers.corporations.discord_member_invites._queue",
+            side_effect=RuntimeError("broker down"),
+        ):
+            response = self.send([self.alice.pk])
+        self.assertEqual(200, response.status_code)
+        self.assertEqual(1, CorporationDiscordInvite.objects.count())
+
     def test_message(self):
         self.send([self.alice.pk], note="Come say hi.")
         invite = CorporationDiscordInvite.objects.get(user=self.alice)
