@@ -32,7 +32,8 @@ Who can reach what in production, where each kind of secret lives, how secrets a
 | Secret | Where | Used by |
 | --- | --- | --- |
 | Backend settings: Django `SECRET_KEY`, database password, Discord bot and OAuth secrets, EVE SSO client secret, Reddit, Twitch and YouTube app secrets, Sentry DSNs, the shared secret between frontend and API | Doppler project `minmatar-backend`, config `prd`; written to `.env` in the server's checkout on each deploy (shape in `backend/.env.example`) | `app`, the Celery workers, `beat` |
-| Metabase's database login, fleet voice secrets (Ice, server and superuser passwords, internal callback secret) | The same Doppler config and `.env` (shape in `.env.example`) | `metabase`, `voice-murmur`, `voice-auth` |
+| Metabase's database settings (`MB_DB_*`) | The same Doppler config and `.env` (shape in `.env.example`). Compose passes Metabase only these keys, never the rest of `.env` | `metabase` |
+| Fleet voice secrets (Ice, server and superuser passwords, internal callback secret) | The same Doppler config and `.env` (shape in `.env.example`) | `voice-murmur`, `voice-auth` |
 | Bot token and its API token | Doppler `minmatar-bot` `prd`, written to `bot/.env` (shape in `bot/.env.example`) | `bot` |
 | Website secrets: the shared secret, Sentry, Turso, web push (VAPID) keys | Doppler `minmatar-frontend` `prd`, written to `frontend/.env` (shape in `frontend/.env.example`) and passed to the build as a Compose secret | `frontend` |
 | The server's Doppler tokens: one read-only service token per `prd` config | `/etc/doppler/<project>.token`, root-owned, readable by the deploy account only | `scripts/deploy.sh` |
