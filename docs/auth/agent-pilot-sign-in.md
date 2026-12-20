@@ -8,7 +8,7 @@ Issue: #3591. Plan and security review: the "Pilot sign-in for the Minmatar Flee
 
 Code: `backend/agent_access/oauth.py` (the authorization server), `oauth_views.py` (its endpoints and the consent
 page), `pilot.py` (the MCP server and its one permission check), `industry_tools.py` (the industry planning tools),
-`endpoints/` (the member's own "AI assistants" API, one module per route).
+`backend/agent_access/endpoints/` (the member's own "AI assistants" API, one module per route).
 Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON replies, no sessions).
 
 ## Connecting
