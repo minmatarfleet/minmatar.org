@@ -21,6 +21,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | --- | --- | --- | --- |
 | Assets | 4 h | — | Buyback reads M-EXC's corp hangar, not character assets (below) |
 | Contracts | 4 h | **1 h** if the character owns an open industry order | Reconcile is queued only for owners of an open order. Runs for tokens with `esi-contracts.read_character_contracts.v1`: Market only until 2026-12-18 (859 of 4,601 working tokens), then Basic, so as pilots log in again it reaches every member, the same audience and interval as Assets (about 2,800 × 6 = 16,800 calls a day) |
+| Contract items | 4 h | **15 min** in scheduled mode while contracts still wait for their items | Items of each contract the contracts section stored (`EveCharacterContractItem`), read once per contract (`EveCharacterContract.items_fetched_at`), only for contracts ESI still lists (issued in the last 30 days, or still open), newest first, at most 200 a run, pausing when the app-wide ESI error budget is low (`backend/eveonline/helpers/characters/contract_items.py`). A 404 marks the contract read with no items; any other refusal stops the run. No ESI call once every contract is read. Kept for auditing; nothing prunes them |
 | Industry jobs | 4 h | **1 h** for characters with an undelivered assignment on an open order, and their user's other characters | Replaces `sync_industry_jobs_for_order_assignees` in scheduled mode |
 | Killmails | 24 h | **15 min** while on an active fleet, plus 30 min after it ends | Fleet fights use the zKill feed, not this |
 | Mining ledger | 24 h | Tiered by how likely new rows are (below) | Fixed per-pilot slot instead of jitter |
@@ -48,13 +49,13 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 - **On leave:** characters of users whose `UserCommunityStatus` is On Leave or Alumni use 72 h for every section. A section that is already longer (planets, weekly) keeps its own interval.
 - **Priority:** active fleet, then industry, then on leave, then the default.
 - **Industry characters outside the members:** the 1 h audiences are kept fresh even when the character isn't a member, but only for that one section.
-- **Applicants and other non-members:** every section is fetched once when the character is added (`update_character_urgent`), and not again until the affiliation sync puts them in a tracked alliance.
+- **Applicants and other non-members:** every section is fetched once when the character is added (`update_character_urgent`), and again whenever a token is re-added to it, and not otherwise until the affiliation sync puts them in a tracked alliance.
 - **Unchanged jobs:** public data (`update_all_character_public_data`, every 8 h) and corporation history (`queue_stale_character_corporation_history`, 24 h TTL, every character) keep their own jobs, because both cover every character, applicants included.
 
 ## How it works
 
 ### Sections and outcomes
-`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets, blueprints and wallet weigh 3, planets, killmails and orders weigh 2, and the rest weigh 1.
+`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets, blueprints and wallet weigh 3, planets, killmails, orders and contract items weigh 2, and the rest weigh 1.
 
 A section's outcome comes from the ESI responses it saw. `eveonline.client.record_esi_outcomes()` collects the `response_code` of every `EsiResponse` built while the section runs, so the existing helpers didn't need to change.
 
@@ -98,6 +99,7 @@ Each trigger only moves `next_due_at` earlier:
 - **A new industry order:** the owner's contracts.
 - **A pilot joining a fleet:** killmails and mining, 15 minutes later.
 - **A user coming back from leave:** every section.
+- **A token re-added to a character that already exists** (new scopes, an applicant coming back; `apply_token_to_existing_character`): every section is brought forward and `update_character_urgent` is queued, the same first fetch a new character gets (`character_sync.queue_full_sync`). A narrower token that is discarded queues nothing.
 
 ### Freight and buyback
 Both read corporation data, so they have their own tasks (freight every 5 minutes, buyback every 10):

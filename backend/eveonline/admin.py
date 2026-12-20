@@ -22,6 +22,7 @@ from .models import (
     EveCharacterBlueprint,
     EveCharacterClone,
     EveCharacterContract,
+    EveCharacterContractItem,
     EveCharacterIndustryJob,
     EveCharacterPlanet,
     EveCharacterPlanetOutput,
@@ -370,8 +371,26 @@ class EveTagAdmin(admin.ModelAdmin):
     search_fields = ("title", "description")
 
 
+class EveCharacterContractItemInline(admin.TabularInline):
+    model = EveCharacterContractItem
+    fields = (
+        "record_id",
+        "type_id",
+        "quantity",
+        "is_included",
+        "is_singleton",
+    )
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(EveCharacterContract)
 class EveCharacterContractAdmin(admin.ModelAdmin):
+    inlines = [EveCharacterContractItemInline]
     list_display = (
         "contract_id",
         "character",
@@ -383,7 +402,7 @@ class EveCharacterContractAdmin(admin.ModelAdmin):
     )
     list_filter = ("type", "status")
     search_fields = ("contract_id", "character__character_name")
-    readonly_fields = ("updated_at",)
+    readonly_fields = ("updated_at", "items_fetched_at")
     autocomplete_fields = ("character",)
     date_hierarchy = "date_issued"
 

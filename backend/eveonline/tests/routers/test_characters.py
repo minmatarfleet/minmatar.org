@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import factory
 
 from django.db.models import signals
@@ -678,6 +680,41 @@ class CharacterRouterTestCase(TestCase):
         self.assertIn("Industry", new_char.esi_scope_groups)
         self.assertFalse(Token.objects.filter(pk=director_token_id).exists())
         self.assertEqual(1, Token.objects.filter(character_id=char_id).count())
+
+    def test_re_adding_a_token_queues_a_full_sync(self):
+        char_id = 99005
+        char = self.make_character(self.user, char_id, f"TestChar {char_id}")
+        new_token = self.make_token(char_id)
+        add_scopes(TokenType.BASIC, new_token)
+
+        req = self.make_request("/", char_id)
+        with patch(
+            "eveonline.endpoints.characters._helpers.live_esi_allowed",
+            return_value=True,
+        ), patch(
+            "eveonline.endpoints.characters._helpers.character_sync.queue_full_sync"
+        ) as queue:
+            handle_add_character_esi_callback(req, new_token, TokenType.BASIC)
+
+        queue.assert_called_once()
+        self.assertEqual(char.pk, queue.call_args.args[0].pk)
+
+    def test_a_discarded_narrower_token_queues_nothing(self):
+        char_id = 99006
+        char = self.make_character(self.user, char_id, f"TestChar {char_id}")
+        add_scopes(TokenType.DIRECTOR, char.token)
+        narrower = self.make_token(char_id)
+
+        req = self.make_request("/", char_id)
+        with patch(
+            "eveonline.endpoints.characters._helpers.live_esi_allowed",
+            return_value=True,
+        ), patch(
+            "eveonline.endpoints.characters._helpers.character_sync.queue_full_sync"
+        ) as queue:
+            handle_add_character_esi_callback(req, narrower, TokenType.BASIC)
+
+        queue.assert_not_called()
 
     def test_add_industry_token_rejects_downgrade(self):
         char_id = 99003
