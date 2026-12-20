@@ -3,7 +3,7 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a live disclosed campaign
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a Fortizar (structure) fit, a live disclosed campaign
 (``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
 signs in as:
 
@@ -191,6 +191,7 @@ class Command(BaseCommand):
         testdata.setup_fittings()
         testdata.setup_fleets(main)
         seed_fleet_ships(EveFleet.objects.get(id=123))
+        seed_structure_fit()
         campaign = seed_campaign()
         # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
         call_command(
@@ -531,6 +532,37 @@ def seed_fleet_ships(fleet):
         eve_fleet=fleet,
         fitting=fitting,
         defaults={"name": fitting.name, "ship_id": fitting.ship_id},
+    )
+
+
+def seed_structure_fit():
+    """A Fortizar fit, so the fitting pages show a structure's service rack."""
+    EveFitting.objects.get_or_create(
+        name="[FL33T] Home Fortizar",
+        defaults={
+            "ship_id": 35833,
+            "description": "Staging citadel",
+            "eft_format": "\n".join(
+                [
+                    "[Fortizar, [FL33T] Home Fortizar]",
+                    "[Empty Low slot]",
+                    "",
+                    "[Empty Med slot]",
+                    "",
+                    "Standup Anticapital Missile Launcher I",
+                    "",
+                    "Standup L-Set Ammunition Manufacturing Efficiency I",
+                    "",
+                    "Standup Market Hub I",
+                    "Standup Cloning Center I",
+                    "[Empty Service slot]",
+                    "",
+                    "",
+                    "Standup Einherji I x6",
+                    "Nitrogen Fuel Block x500",
+                ]
+            ),
+        },
     )
 
 

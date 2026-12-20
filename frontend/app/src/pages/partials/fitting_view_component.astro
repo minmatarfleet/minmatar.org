@@ -12,6 +12,7 @@ import type { Fitting, FittingSkillPlan } from '@dtypes/api.minmatar.org'
 import type { FittingGroup } from '@dtypes/layout_components'
 import { get_fitting_by_id, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
 import { fitting_render_groups } from '@helpers/fitting_render_groups'
+import { get_ship_info } from '@helpers/sde/ships'
 import { query_string } from '@helpers/string'
 
 const fitting_id = parseInt(Astro.url.searchParams.get('fitting_id') ?? '0') || 0
@@ -22,6 +23,7 @@ let fitting: Fitting | null = null
 let plan: FittingSkillPlan | null = null
 let fetch_error: Error | null = null
 let fitting_groups: FittingGroup[] = []
+let is_structure = false
 
 if (fitting_id > 0) {
     const [fitting_result, plan_result] = await Promise.allSettled([
@@ -37,6 +39,13 @@ if (fitting_id > 0) {
     }
     if (plan_result.status === 'fulfilled') plan = plan_result.value
     else console.log(`Skill plan unavailable for ${fitting_id}: ${plan_result.reason?.message}`)
+    if (!plan && fitting) {
+        try {
+            is_structure = (await get_ship_info(fitting.ship_id))?.is_structure ?? false
+        } catch (error) {
+            console.log(`Hull lookup failed for fitting ${fitting_id}: ${error.message}`)
+        }
+    }
 }
 
 const id_prefix = `fitting-view-${fitting_id}`
@@ -83,6 +92,8 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             <SkillPlanTier tier={plan.optimal} kind="optimal" id={`${id_prefix}-optimal`} core_skillset={plan.core_skillset} />
                         </SectionTabPanel>
                     </SectionTabs>
+                ) : is_structure ? (
+                    <EmptyState title={t('fitting_view.structure_no_plan')} prominent />
                 ) : (
                     <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
                 )}

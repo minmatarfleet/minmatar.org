@@ -62,11 +62,16 @@ const initial_tag_filter =
 const initial_name_filter = Astro.url.searchParams.get('q') ?? ''
 
 let fitting_ship_types = unique_values(fittings.map((fitting) => fitting.ship_type))
-fitting_ship_types = fitting_ship_types.sort((a, b) => SHIP_TYPES_SORTED.indexOf(a) - SHIP_TYPES_SORTED.indexOf(b))
+// Ships by class, then structures by type.
+const structure_types = new Set(fittings.filter((fitting) => fitting.is_structure).map((fitting) => fitting.ship_type))
+const has_structures = structure_types.size > 0
+fitting_ship_types = fitting_ship_types.sort((a, b) =>
+    Number(structure_types.has(a)) - Number(structure_types.has(b)) || SHIP_TYPES_SORTED.indexOf(a) - SHIP_TYPES_SORTED.indexOf(b)
+)
 
 const search_ship_type = Astro.url.searchParams.get('ship_type')
 const initial_ship_type_filter =
-    search_ship_type && fitting_ship_types.includes(search_ship_type)
+    search_ship_type && (fitting_ship_types.includes(search_ship_type) || (search_ship_type === 'structures' && has_structures))
         ? search_ship_type
         : '-1'
 
@@ -83,6 +88,7 @@ const fitting_groups = fittings_grouped_by_ship_type.map(fittings_group => {
 
     return {
         ship_type: fittings_group[0].ship_type,
+        is_structure: structure_types.has(fittings_group[0].ship_type),
         ship_groups: Object.entries(fittings_by_ship).map(([ship_name, ship_fittings]) => ({
             ship_name: ship_name,
             ship_id: ship_fittings[0].ship_id,
@@ -96,7 +102,16 @@ const fitting_groups = fittings_grouped_by_ship_type.map(fittings_group => {
     } as ShipTypeFittingGroups
 })
 
-const ships_count = fitting_groups.flatMap(fitting_group => fitting_group.ship_groups).length
+const count_hulls = (groups: ShipTypeFittingGroups[]) => groups.flatMap(fitting_group => fitting_group.ship_groups).length
+const ships_count = count_hulls(fitting_groups)
+const structures_count = count_hulls(fitting_groups.filter(group => group.is_structure))
+// "Showing 4 ships, 1 structure": a structure isn't a ship.
+const counted = (count: number, one: string, many: string) => `${count} ${(count === 1 ? one : many).toLowerCase()}`
+const words = [t('ship'), `${t('ship')}s`, t('structure'), t('structures')]
+const count_label = [
+    (ships_count > structures_count || structures_count === 0) && counted(ships_count - structures_count, words[0], words[1]),
+    structures_count > 0 && counted(structures_count, words[2], words[3]),
+].filter(Boolean).join(', ')
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -174,6 +189,16 @@ const structured_data = buildFittingsListJsonLd(
             fitting_tag_filter: ${JSON.stringify(initial_tag_filter)},
             ship_type_filter: ${JSON.stringify(initial_ship_type_filter)},
             ships_count: ${ships_count},
+            structures_count: ${structures_count},
+            count_label() {
+                const [ship, ships, structure, structures] = ${JSON.stringify(words.map(word => word.toLowerCase()))}
+                const counted = (count, one, many) => count + ' ' + (count === 1 ? one : many)
+                const flown = this.ships_count - this.structures_count
+                return [
+                    (flown > 0 || this.structures_count === 0) && counted(flown, ship, ships),
+                    this.structures_count > 0 && counted(this.structures_count, structure, structures),
+                ].filter(Boolean).join(', ')
+            },
             countVisibleElements(selector, parent = document) {
                 const elements = parent.querySelectorAll(selector)
                 let visible_count = 0
@@ -188,6 +213,7 @@ const structured_data = buildFittingsListJsonLd(
             },
             refresh_ships_count() {
                 this.ships_count = this.countVisibleElements('.fitting-card')
+                this.structures_count = this.countVisibleElements('[data-structure="true"] .fitting-card')
             },
             sync_filters_to_url() {
                 const url = new URL(window.location.href)
@@ -225,7 +251,7 @@ const structured_data = buildFittingsListJsonLd(
                 return (
                     (name_filter === '' || (name_el && name_el.textContent.toLowerCase().includes(name_filter.toLowerCase()))) &&
                     (tag_filter === '-1' || tag_list.includes(tag_filter)) &&
-                    (type_filter === '-1' || (ship_el && ship_el.textContent === type_filter))
+                    (type_filter === '-1' || (type_filter === 'structures' ? el.dataset.structure === 'true' : ship_el && ship_el.textContent === type_filter))
                 )
             },
         }`}
@@ -237,8 +263,8 @@ const structured_data = buildFittingsListJsonLd(
         `}
     >
         <PageHeading slot="header" title={page_title}>
-            <span slot="count" x-text={'`'+t('showing')+' ${ships_count} '+t('ship').toLowerCase()+'${ships_count != 1 ? `s` : ``}`'}>
-                {t('showing')} {ships_count} {t('ship').toLowerCase()}{ships_count != 1 ? 's' : ''}
+            <span slot="count" x-text={`${JSON.stringify(t('showing'))} + ' ' + count_label()`}>
+                {t('showing')} {count_label}
             </span>
 
             <Input
@@ -275,6 +301,9 @@ const structured_data = buildFittingsListJsonLd(
                 {fitting_ship_types.map((option) =>
                     <option value={option} selected={initial_ship_type_filter === option}>{option}</option>
                 )}
+                {has_structures &&
+                    <option value="structures" selected={initial_ship_type_filter === 'structures'}>{t('all_structures')}</option>
+                }
             </Select>
 
             <FlexInline slot="toolbar" gap="var(--space-3xs)" class="[ fittings-view ]" role="group" aria-label={t('page_tabs.view_mode')}>
@@ -331,6 +360,7 @@ const structured_data = buildFittingsListJsonLd(
                                 <div
                                     class="[ fitting-card-container ][ flex ]"
                                     data-fitting-tags={(ship_group.tags ?? []).join(' ')}
+                                    data-structure={ship_type_group.is_structure ? 'true' : undefined}
                                     x-show="show_item($el)"
                                 >
                                     {card_size === 'lg' ?
