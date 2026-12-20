@@ -3,7 +3,6 @@ import BrsShips from '@components/blocks/brs/BrsShips.astro'
 import { brs_killmails, brs_two_sides } from '../../../fixtures/features/battle-reports'
 
 const CLASSES: Record<number, string> = { 644: 'Battleship', 642: 'Battleship', 24692: 'Battleship', 19720: 'Dreadnought', 670: 'Capsule' }
-const group_of = (type_id: number | null | undefined) => CLASSES[type_id ?? 0] ?? 'Other ships'
 
 // Rows in the order the list shows them: its sort's CSS `order` value.
 const names = (list: Element, sort: 'isk' | 'flown' = 'isk') => [...list.querySelectorAll<HTMLElement>('.brs-ships__row')]
@@ -23,8 +22,9 @@ export default {
     argTypes: {
         sides: { control: 'object', description: 'The teams, in order.' },
         killmails: { control: 'object', description: 'The report\'s killmails, for the ISK each type cost.' },
+        ship_classes: { control: 'object', description: 'Each type\'s ship class by type id; a type without one is "Other ships", and fighters are left out.' },
     },
-    args: { sides: brs_two_sides, killmails: brs_killmails, group_of },
+    args: { sides: brs_two_sides, killmails: brs_killmails, ship_classes: CLASSES },
     decorators: [(Story: () => string) => `<div x-data="{ shown: [0, 1] }" style="width: 1200px; max-width: 100%">${Story()}</div>`],
 }
 

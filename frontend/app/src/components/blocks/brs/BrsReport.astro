@@ -64,7 +64,6 @@ try {
 } catch (error) {
     console.log(`Battle report ship groups: ${error.message}`)
 }
-const group_of = (type_id: number | null | undefined) => (type_id && ship_groups.get(type_id)) || t('fleets.report.other_ships')
 const is_hull = (type_id: number) => !is_fighter_group(ship_groups.get(type_id))
 const move = may_move ? PARTIAL_URL : null
 
@@ -174,7 +173,7 @@ const tabs = [
                             <BrsPilots sides={report.sides} killmails={report.killmails} is_hull={is_hull} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="summary" id_prefix="brs">
-                            <BrsShips sides={report.sides} killmails={report.killmails} group_of={group_of} is_hull={is_hull} move_url={move} target={ROOT_ID} />
+                            <BrsShips sides={report.sides} killmails={report.killmails} ship_classes={Object.fromEntries(ship_groups)} move_url={move} target={ROOT_ID} />
                         </SectionTabPanel>
                         <SectionTabPanel id="timeline" id_prefix="brs">
                             <BrsTimeline sides={report.sides} killmails={report.killmails} move_url={move} target={ROOT_ID} />

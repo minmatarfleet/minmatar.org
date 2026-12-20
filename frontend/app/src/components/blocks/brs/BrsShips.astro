@@ -5,7 +5,7 @@ const { t } = i18n(Astro.url)
 import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
-import { ship_summary } from '@helpers/brs'
+import { is_fighter_group, ship_summary } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
 import FilterChip from '@components/blocks/FilterChip.astro'
 import Grid from '@components/compositions/Grid.astro'
@@ -14,22 +14,25 @@ import Grid from '@components/compositions/Grid.astro'
  * What each picked team flew, as br.evetools' Summary: one row per ship
  * type with its class under the name, how many flew, how many died (red)
  * and the ISK they cost, with a bar against the team's costliest type.
- * Chips switch every team at once between types and classes, and between
+ * Each team's chips switch its own list between types and classes, and between
  * sorting by ISK lost and by how many flew (CSS `order`, so nothing is
  * rendered twice).
  */
 interface Props {
     sides:              BattleReportSide[];
     killmails:          BattleReport['killmails'];
-    group_of:           (type_id: number | null | undefined) => string;
-    is_hull?:           (type_id: number) => boolean;
+    /** Each type's ship class (its SDE group), by type id: plain data, so stories can pass it. */
+    ship_classes:       Record<number, string>;
     move_url?:          string | null;
     target?:            string;
     [propName: string]: any;
 }
 
-const { sides, killmails, group_of, is_hull, move_url = null, target = 'brs-report', ...attributes } = Astro.props
+const { sides, killmails, ship_classes, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
+
+const group_of = (type_id: number | null | undefined) => (type_id && ship_classes[type_id]) || t('fleets.report.other_ships')
+const is_hull = (type_id: number) => !is_fighter_group(ship_classes[type_id])
 
 const views = [
     { value: 'types', label: t('brs.ships.types') },
