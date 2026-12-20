@@ -177,7 +177,13 @@ class PingTest(SimpleTestCase):
                 "nnnnn",
             ),
             "private": (replace(IN_CAMPAIGN, invite_only=True), "nnnnn"),
-            "gang": (replace(IN_CAMPAIGN, kind="gang"), "nnnnn"),
+            # Never on the schedule, but they ping when they start.
+            "standing": (replace(IN_CAMPAIGN, kind="standing"), "yynyy"),
+            "gang": (replace(IN_CAMPAIGN, kind="gang"), "yynyy"),
+            "private gang": (
+                replace(IN_CAMPAIGN, kind="gang", invite_only=True),
+                "nnnnn",
+            ),
             "cancelled": (replace(IN_CAMPAIGN, status="cancelled"), "nnnnn"),
             "draft campaign": (
                 replace(IN_CAMPAIGN, campaign_status="draft"),
@@ -240,7 +246,7 @@ class FilterTest(SimpleTestCase):
             "own_fleets_only": True,
         }
         fleets = [fleet for fleet, _ in TABLE_A.values()]
-        fleets += [CAPITALS_FLEET, CAPITALS_IN_WAR]
+        fleets += [CAPITALS_FLEET, CAPITALS_IN_WAR, TRIBE_IN_WAR]
         wider = {
             "lists": (ALLIANCE, ALLY_CORP, FOLLOWER),
             # An alliance ping rule names an audience or a campaign.
@@ -313,7 +319,7 @@ class RuleProblemTest(SimpleTestCase):
                 {**alliance, "campaign_id": 7, "tribe_group_id": 3},
             ),
             (True, board, {**alliance, "tribe_group_id": 3}),
-            (False, Event.TIMERBOARD, alliance),
+            (True, Event.TIMERBOARD, alliance),  # every timer
             (True, Event.TIMERBOARD, {**alliance, "campaign_id": 7}),
             (True, ping, corp),
             (False, ping, {"owner": Owner.CORPORATION}),
@@ -345,6 +351,9 @@ CAPITALS_FLEET = replace(
 CAPITALS_IN_WAR = replace(
     IN_CAMPAIGN, audience_id=AUDIENCE + 1, audience_open_to_alliance=False
 )
+TRIBE_IN_WAR = replace(
+    TRIBE_FLEET, campaign_id=CAMPAIGN, campaign_status="active"
+)
 
 
 class AlliancePingTest(SimpleTestCase):
@@ -360,16 +369,25 @@ class AlliancePingTest(SimpleTestCase):
             "allied fleet with an audience": (ALLIED_WITH_AUDIENCE, "yny"),
             "allied fleet, no audience": (ALLIED_NO_AUDIENCE, "nny"),
             "tribe fleet": (TRIBE_FLEET, "nnn"),
-            "tribe fleet in the war": (
-                replace(
-                    TRIBE_FLEET,
-                    campaign_id=CAMPAIGN,
-                    campaign_status="active",
-                ),
+            "tribe fleet in the war": (TRIBE_IN_WAR, "nny"),
+            "tribe fleet in the war, not on the schedule": (
+                replace(TRIBE_IN_WAR, on_schedule=False),
+                "nny",
+            ),
+            "members-only tribe fleet in the war": (
+                replace(TRIBE_IN_WAR, open_to_alliance=False),
+                "nnn",
+            ),
+            "tribe fleet in another war": (
+                replace(TRIBE_IN_WAR, campaign_id=CAMPAIGN + 1),
+                "nnn",
+            ),
+            "tribe fleet, war is over": (
+                replace(TRIBE_IN_WAR, campaign_status="completed"),
                 "nnn",
             ),
             "private": (replace(IN_CAMPAIGN, invite_only=True), "nnn"),
-            "standing": (replace(IN_CAMPAIGN, kind="standing"), "nnn"),
+            "standing": (replace(IN_CAMPAIGN, kind="standing"), "yny"),
             "war is over": (
                 replace(IN_CAMPAIGN, campaign_status="completed"),
                 "ynn",
@@ -390,6 +408,7 @@ class AlliancePingTest(SimpleTestCase):
         self.assertTrue(pings(both, IN_CAMPAIGN))
         self.assertFalse(pings(both, ALLIANCE_FLEET))
         self.assertFalse(pings(both, CAPITALS_IN_WAR))
+        self.assertFalse(pings(both, TRIBE_IN_WAR))
         for status in ("draft", "completed", "archived"):
             over = replace(IN_CAMPAIGN, campaign_status=status)
             with self.subTest(status=status):
