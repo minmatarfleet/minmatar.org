@@ -25,6 +25,7 @@ from campaigns.models import (
     CampaignTimerToken,
     PartySide,
 )
+from campaigns.services.discord_reports import REPORTING_STATUSES
 
 # Tokens start with this, so they are easy to recognise in a leaked paste.
 TOKEN_PREFIX = "mtt_"
@@ -111,6 +112,31 @@ def rate_limited(row: CampaignTimerToken, read: bool = False) -> bool:
         capacity=limit,
     )[0]
     return not allowed
+
+
+def refusal(
+    row: CampaignTimerToken, slug: str, read: bool = False
+) -> tuple[int, str] | None:
+    """Why this request with ``row`` is refused, as (status, detail), or
+    None. Sending and reading share these rules: the token's own campaign
+    only, within its hourly allowance, while the campaign takes timers. A
+    request that gets as far as the allowance marks the token as used."""
+    campaign = row.campaign
+    if campaign.slug != slug:
+        return 403, "This token is for a different campaign."
+    if rate_limited(row, read=read):
+        limit = READ_RATE_LIMIT if read else RATE_LIMIT
+        what = "reads" if read else "requests"
+        return 429, (
+            f"Too many requests: {limit} {what} an hour per token. "
+            "Try again later."
+        )
+    touch(row)
+    if campaign.status not in REPORTING_STATUSES or not campaign.features.get(
+        "timers"
+    ):
+        return 403, "This campaign isn't taking timers right now."
+    return None
 
 
 def touch(row: CampaignTimerToken) -> None:

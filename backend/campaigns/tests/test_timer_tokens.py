@@ -413,6 +413,27 @@ class ReadTimersTestCase(TimerTokenTestCase):
         self.campaign.save(update_fields=["status"])
         self.assertEqual(self.read(self.token).status_code, 403)
 
+    def test_no_reads_once_the_timers_tab_is_off(self):
+        self.campaign.timers_enabled = False
+        self.campaign.save(update_fields=["timers_enabled"])
+        response = self.read(self.token)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.json()["detail"],
+            "This campaign isn't taking timers right now.",
+        )
+
+    def test_an_ally_turned_enemy_reads_nothing(self):
+        self.ally.side = PartySide.ENEMY
+        self.ally.save(update_fields=["side"])
+        self.assertEqual(self.read(self.token).status_code, 401)
+
+    def test_removing_the_party_stops_its_reads(self):
+        Client().delete(
+            f"{self.url}/parties/{self.ally.id}", **auth_headers(self.manager)
+        )
+        self.assertEqual(self.read(self.token).status_code, 401)
+
     def test_reads_have_their_own_rate_limit(self):
         for _ in range(timer_tokens.READ_RATE_LIMIT):
             self.assertEqual(self.read(self.token).status_code, 200)

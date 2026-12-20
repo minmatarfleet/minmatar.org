@@ -61,7 +61,7 @@ GET https://api.minmatar.org/api/campaigns/<campaign-slug>/timers
 Authorization: Bearer mtt_...
 ```
 
-Each row has `id`, `name`, `structure_type`, `system`, `state`, `at` (EVE time), `stage`, `final`, `alliance_ticker`, `done`, `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
+Each row has `id`, `name`, `structure_type`, `type_name`, `type_id` (null when unknown), `system`, `state`, `at` (EVE time), `stage`, `final`, `alliance_id` (null when unknown), `alliance_ticker`, `done`, `outcome` and `submitted_by` (the party that sent it; empty for the alliance's own).
 
 | Answer | Meaning |
 |---|---|
