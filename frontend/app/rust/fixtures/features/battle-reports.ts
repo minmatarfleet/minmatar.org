@@ -20,14 +20,17 @@ const pilot = (character_id: number, name: string, group_id: number, ships: Pilo
     damage,
 })
 
-const side = (index: number, name: string, group_id: number, pilots: number, isk_lost: number, efficiency: number | null = null, roster: Pilot[] = []): BattleReportSide => ({
+type Group = BattleReportSide['groups'][number]
+const side = (index: number, name: string, group_id: number, pilots: number, isk_lost: number, efficiency: number | null = null, roster: Pilot[] = [], more_groups: Group[] = []): BattleReportSide => ({
     index,
     name,
     ours: index === 0,
     totals: totals(pilots, isk_lost, efficiency),
-    groups: [{ id: group_id, kind: 'alliance', name, pilots, ships_lost: 0, isk_lost, bloc: null }],
+    groups: [{ id: group_id, kind: 'alliance', name, pilots, ships_lost: 0, isk_lost, bloc: null }, ...more_groups],
     pilots: roster,
 })
+
+const group = (id: number, name: string, pilots: number): Group => ({ id, kind: 'alliance', name, pilots, ships_lost: 0, isk_lost: 0, bloc: null })
 
 export const brs_two_sides: BattleReportSide[] = [
     side(0, 'Minmatar Fleet Alliance', 99011978, 290, 31_000_000_000, 65, [
@@ -36,7 +39,22 @@ export const brs_two_sides: BattleReportSide[] = [
     ]),
     side(1, 'Slide On Contact', 99012122, 169, 57_500_000_000, 35, [
         pilot(2112000003, 'Kara Corvinus', 99012122, [{ type_id: 19720, name: 'Revelation', lost: true, killmail_id: 131000003 }], 900_000, 4),
+        pilot(2112000004, 'Fallen Aurora', 99012122, [{ type_id: 642, name: 'Apocalypse', lost: true, killmail_id: 131000002 }, { type_id: 24692, name: 'Abaddon', lost: false, killmail_id: null }], 600_000, 2),
     ]),
+]
+
+/** Team B brings eight groups: its list scrolls after five and a half. */
+export const brs_many_groups: BattleReportSide[] = [
+    brs_two_sides[0],
+    {
+        ...brs_two_sides[1],
+        groups: [
+            ...brs_two_sides[1].groups,
+            group(99003581, 'Fraternity.', 40), group(1354830081, 'Goonswarm Federation', 31), group(99005338, 'Pandemic Horde', 22),
+            group(498125261, 'Test Alliance Please Ignore', 16), group(99001317, 'Banderlogs Alliance', 9), group(99010079, 'Brave United', 6),
+            group(99009163, 'Dracarys.', 4),
+        ],
+    },
 ]
 
 type Mail = BattleReport['killmails'][number]
@@ -59,19 +77,9 @@ const mail = (id: number, minute: number, victim_name: string, ship_name: string
     final_blow: null,
 })
 
-export const brs_timeline_one_system: Pick<BattleReport, 'killmails' | 'systems'> = {
-    systems: [{ id: 30002541, name: 'Dal' }],
-    killmails: [
-        mail(131000001, 0, 'Grus Sun-Stealer', 'Typhoon', 644, 0, 310_000_000),
-        mail(131000002, 2, 'Fallen Aurora', 'Apocalypse', 642, 1, 280_000_000),
-        mail(131000003, 5, 'Kara Corvinus', 'Revelation', 19720, 1, 2_400_000_000),
-    ],
-}
-
-export const brs_timeline_two_systems: Pick<BattleReport, 'killmails' | 'systems'> = {
-    systems: [{ id: 30002541, name: 'Dal' }, { id: 30002540, name: 'Lantorn' }],
-    killmails: [
-        mail(131000011, 1, 'Ivy dog', 'Typhoon', 644, 0, 300_000_000),
-        mail(131000012, 9, 'babutta', 'Scorpion', 640, 1, 250_000_000, 'Lantorn'),
-    ],
-}
+/** brs_two_sides' losses, out of order: Team B's later loss is listed first. */
+export const brs_killmails: BattleReport['killmails'] = [
+    mail(131000003, 5, 'Kara Corvinus', 'Revelation', 19720, 1, 2_400_000_000, 'Lantorn'),
+    mail(131000001, 0, 'Grus Sun-Stealer', 'Typhoon', 644, 0, 310_000_000),
+    mail(131000002, 2, 'Fallen Aurora', 'Apocalypse', 642, 1, 280_000_000),
+]

@@ -1138,7 +1138,17 @@ export interface BattlePilotRow {
     alliance_id:        number | null;
     alliance_name:      string;
     /** The other hulls they flew, shown as icons after the ship name. */
-    extras:             { type_id: number, title: string, lost: boolean, killmail_id: number | null }[];
+    extras:             BattlePilotHull[];
+    /** Every hull they flew, in the order they first flew it (FleetBattlePilotRow `reships`). */
+    chain:              BattlePilotHull[];
+}
+
+/** A hull a pilot flew: its name (and ISK, when lost) is the title. */
+export interface BattlePilotHull {
+    type_id:            number;
+    title:              string;
+    lost:               boolean;
+    killmail_id:        number | null;
 }
 
 // Manage screens kit (components/blocks/manage)

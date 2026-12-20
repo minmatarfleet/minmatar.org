@@ -607,6 +607,7 @@ const battle_pilot = (overrides: Partial<BattlePilotRow>): BattlePilotRow => ({
     alliance_id: 99011978,
     alliance_name: 'Minmatar Fleet Alliance',
     extras: [],
+    chain: [],
     ...overrides,
 })
 
@@ -648,6 +649,11 @@ export const battle_pilot_multi_hull: BattlePilotRow = battle_pilot({
     corporation_name: CORPS.tdt.corporation_name,
     extras: [
         { type_id: 12015, title: 'Muninn, lost', lost: true, killmail_id: MUNINN_KILL },
+        { type_id: 11978, title: 'Scimitar, survived', lost: false, killmail_id: null },
+    ],
+    chain: [
+        { type_id: 12015, title: 'Muninn, lost', lost: true, killmail_id: MUNINN_KILL },
+        { type_id: 622, title: 'Stabber, lost', lost: true, killmail_id: 134510252 },
         { type_id: 11978, title: 'Scimitar, survived', lost: false, killmail_id: null },
     ],
 })

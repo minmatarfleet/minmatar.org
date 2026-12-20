@@ -15,16 +15,18 @@ import Grid from '@components/compositions/Grid.astro'
  */
 interface Props {
     sides:              BattleReportSide[];
+    move_url?:          string | null;
+    target?:            string;
     [propName: string]: any;
 }
 
-const { sides, ...attributes } = Astro.props
+const { sides, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 ---
 
 <Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" {...attributes}>
     {sides.map(side => (
-        <BrsSideColumn side={side}>
+        <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
             <ul class="[ brs-composition ]">
                 {team_composition(side).map(group => (
                     <li>

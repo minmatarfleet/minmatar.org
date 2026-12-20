@@ -4,7 +4,7 @@
  * Pure functions over the /fights payload, so the tab renders on the server.
  */
 import type { FleetFights, FleetFightRound, FleetBattleReport } from '@helpers/api.minmatar.org/fleets'
-import type { BattlePilotRow } from '@dtypes/layout_components'
+import type { BattlePilotHull, BattlePilotRow } from '@dtypes/layout_components'
 import { format_isk } from '@helpers/numbers'
 
 const MINUTE_MS = 60 * 1000
@@ -313,17 +313,27 @@ export interface BattlePilotRowContext {
     /** ISK of each killmail, by id. */
     mail_isk:       Map<number, number>;
     t:              (key: string) => string;
+    /** False for a type that isn't a hull the pilot flew (a fighter): left out. */
+    is_hull?:       (type_id: number) => boolean;
 }
 
 /**
  * A FleetBattlePilotRow for one pilot: the hull they lost (else the first
  * they flew) as the main ship, the rest as extras, the pod apart. Shared
- * by the fleet battle report and /brs.
+ * by the fleet battle report and /brs. `chain` is every hull in the order
+ * the pilot first flew it, for /brs' reship arrows.
  */
 export function battle_pilot_row(pilot: BattleTeamPilot, context: BattlePilotRowContext): BattlePilotRow {
     const { t, mail_isk } = context
     const isk_of = (killmail_id: number | null | undefined) => mail_isk.get(killmail_id ?? 0) ?? 0
-    const hulls = pilot.ships.filter(ship => ship.type_id && !CAPSULE_TYPE_IDS.includes(ship.type_id))
+    const is_hull = context.is_hull ?? (() => true)
+    const hulls = pilot.ships.filter(ship => ship.type_id && !CAPSULE_TYPE_IDS.includes(ship.type_id) && is_hull(ship.type_id))
+    const hull_of = (ship: BattleTeamPilot['ships'][number]): BattlePilotHull => ({
+        type_id: ship.type_id as number,
+        title: ship.lost ? t('fleets.report.hull_lost').replace('{ship}', ship.name).replace('{isk}', format_isk(isk_of(ship.killmail_id))) : ship.name,
+        lost: ship.lost,
+        killmail_id: ship.lost ? ship.killmail_id ?? null : null,
+    })
     const lost = hulls.filter(ship => ship.lost)
     const main = lost[0] ?? hulls[0] ?? pilot.ships[0]
     const pod = pilot.ships.find(ship => ship.lost && ship.type_id && CAPSULE_TYPE_IDS.includes(ship.type_id))
@@ -348,11 +358,7 @@ export function battle_pilot_row(pilot: BattleTeamPilot, context: BattlePilotRow
         corporation_name: pilot.corporation_name,
         alliance_id: pilot.alliance_id ?? null,
         alliance_name: pilot.alliance_name,
-        extras: hulls.filter(ship => ship !== main).map(ship => ({
-            type_id: ship.type_id as number,
-            title: ship.lost ? t('fleets.report.hull_lost').replace('{ship}', ship.name).replace('{isk}', format_isk(isk_of(ship.killmail_id))) : ship.name,
-            lost: ship.lost,
-            killmail_id: ship.lost ? ship.killmail_id ?? null : null,
-        })),
+        extras: hulls.filter(ship => ship !== main).map(hull_of),
+        chain: hulls.map(hull_of),
     }
 }

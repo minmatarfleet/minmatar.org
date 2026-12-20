@@ -2,131 +2,233 @@
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
-import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { get_item_icon } from '@helpers/eve_image'
-import { hull_classes } from '@helpers/brs'
+import { format_isk } from '@helpers/numbers'
+import { is_fighter_group, ship_summary } from '@helpers/brs'
 import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
 import Grid from '@components/compositions/Grid.astro'
-import Button from '@components/blocks/Button.astro'
 
 /**
- * Every hull each compared side flew, by class, as br.evetools lists
- * them: how many flew and how many died. A hull that every pilot lost
- * turns red. Long sides show their first rows until "Show all".
+ * What each picked team flew, as br.evetools' Summary: one row per ship
+ * type with its class under the name, how many flew, how many died (red)
+ * and the ISK they cost, with a bar against the team's costliest type.
+ * Each team's chips switch its own list between types and classes, and between
+ * sorting by ISK lost and by how many flew (CSS `order`, so nothing is
+ * rendered twice).
  */
 interface Props {
     sides:              BattleReportSide[];
-    group_of:           (type_id: number | null | undefined) => string;
+    killmails:          BattleReport['killmails'];
+    /** Each type's ship class (its SDE group), by type id: plain data, so stories can pass it. */
+    ship_classes:       Record<number, string>;
+    move_url?:          string | null;
+    target?:            string;
     [propName: string]: any;
 }
 
-const { sides, group_of, ...attributes } = Astro.props
+const { sides, killmails, ship_classes, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
-const ROWS_SHOWN = 22
+const group_of = (type_id: number | null | undefined) => (type_id && ship_classes[type_id]) || t('fleets.report.other_ships')
+const is_hull = (type_id: number) => !is_fighter_group(ship_classes[type_id])
+
+const views = [
+    { value: 'types', label: t('brs.ships.types') },
+    { value: 'classes', label: t('brs.ships.classes') },
+]
+const sorts = [
+    { value: 'isk', label: t('fleets.report.isk_lost') },
+    { value: 'flown', label: t('fleets.report.col_flown') },
+]
 ---
 
-<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" x-data="{ all_ships: false }" {...attributes}>
+<Grid
+    class:list={['[ brs-columns ]', Astro.props.class]}
+    min_item_width="18rem"
+    column_gap="var(--space-xl)"
+    row_gap="var(--space-xl)"
+    {...attributes}
+>
     {sides.map(side => {
-        const classes = hull_classes(side, group_of)
-        let row = 0
-        const total = classes.reduce((sum, entry) => sum + entry.hulls.length, 0)
+        const summary = ship_summary(side, killmails, group_of, is_hull)
         return (
-            <BrsSideColumn side={side}>
-                <ul class="[ brs-ships ]">
-                    {classes.map(entry => {
-                        row += 1
-                        const head_row = row
-                        return (
-                            <>
-                                <li class="[ brs-ships__class ]" x-show={head_row > ROWS_SHOWN ? 'all_ships' : undefined}>
-                                    <span>{entry.name}</span>
-                                    <span>{entry.flown}</span>
-                                    <span>{entry.lost > 0 ? t('brs.ships_lost').replace('{count}', entry.lost.toString()) : ''}</span>
-                                </li>
-                                {entry.hulls.map(hull => {
-                                    row += 1
-                                    return (
-                                        <li
-                                            class:list={['[ brs-ships__hull ]', { 'brs-ships__hull--gone': hull.lost > 0 && hull.lost === hull.flown }]}
-                                            x-show={row > ROWS_SHOWN ? 'all_ships' : undefined}
-                                        >
-                                            {hull.type_id ? <img src={get_item_icon(hull.type_id, 32)} alt="" width="24" height="24" loading="lazy" /> : <span />}
-                                            <span class="[ brs-ships__name ]">{hull.name}</span>
-                                            <span>{hull.flown}</span>
-                                            <span class="[ brs-ships__lost ]">{hull.lost > 0 ? t('brs.ships_lost').replace('{count}', hull.lost.toString()) : ''}</span>
-                                        </li>
-                                    )
-                                })}
-                            </>
-                        )
-                    })}
-                </ul>
-                {total + classes.length > ROWS_SHOWN &&
-                    <Button type="button" size="sm" color="transparent" narrow={true} centered={false} x-show="!all_ships" x-on:click="all_ships = true">
-                        {t('brs.show_all').replace('{count}', total.toString())}
-                    </Button>
-                }
+            <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+                <div class="[ brs-ships__team ]" x-data="{ ships_view: 'types', ships_sort: 'isk' }">
+                <div class="[ brs-ships__toggles ]">
+                    <div class="[ brs-ships__toggle ]" role="group" aria-label={t('brs.ships.show')}>
+                        {views.map(view => (
+                            <FilterChip
+                                active={view.value === 'types'}
+                                x-bind:class={`{ 'is-active': ships_view === '${view.value}' }`}
+                                x-bind:aria-pressed={`(ships_view === '${view.value}').toString()`}
+                                x-on:click={`ships_view = '${view.value}'`}
+                            >{view.label}</FilterChip>
+                        ))}
+                    </div>
+                    <div class="[ brs-ships__toggle ]" role="group" aria-label={t('brs.ships.sort')}>
+                        {sorts.map(sort => (
+                            <FilterChip
+                                active={sort.value === 'isk'}
+                                x-bind:class={`{ 'is-active': ships_sort === '${sort.value}' }`}
+                                x-bind:aria-pressed={`(ships_sort === '${sort.value}').toString()`}
+                                x-on:click={`ships_sort = '${sort.value}'`}
+                            >{sort.label}</FilterChip>
+                        ))}
+                    </div>
+                </div>
+                <div class="[ brs-ships__table ]">
+                <div class="[ brs-ships__head ]">
+                    <span /><span>{t('fleets.report.col_ship')}</span>
+                    <span>{t('fleets.report.col_flown')}</span>
+                    <span>{t('fleets.report.col_lost')}</span>
+                    <span>{t('fleets.report.isk_lost')}</span>
+                </div>
+                {(['types', 'classes'] as const).map(view => (
+                    <ul
+                        class="[ brs-ships ]"
+                        data-view={view}
+                        x-show={`ships_view === '${view}'`}
+                        x-bind:class="{ 'brs-ships--by-flown': ships_sort === 'flown' }"
+                        x-cloak={view === 'classes' ? '' : undefined}
+                    >
+                        {summary[view].map(row => (
+                            <li class="[ brs-ships__row ]" style={`--isk-order: ${row.isk_order}; --flown-order: ${row.flown_order}`}>
+                                {row.type_id ? <img src={get_item_icon(row.type_id, 64)} alt="" width="36" height="36" loading="lazy" /> : <span />}
+                                <span class="[ brs-ships__name ]">
+                                    <strong>{row.name}</strong>
+                                    {row.group && <small>{row.group}</small>}
+                                </span>
+                                <span class="[ brs-ships__num ]">{row.flown}</span>
+                                <span class="[ brs-ships__num brs-ships__lost ]">{row.lost || ''}</span>
+                                <span class="[ brs-ships__num brs-ships__isk ]">
+                                    {row.isk > 0 && format_isk(row.isk)}
+                                    {row.isk > 0 && <span class="[ brs-ships__bar ]" style={`--share: ${row.bar}%`} aria-hidden="true" />}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                ))}
+                </div>
+                </div>
             </BrsSideColumn>
         )
     })}
 </Grid>
 
 <style lang="scss">
+    // Each team's toggles change only that team's list; the wrapper adds no box.
+    .brs-ships__team {
+        display: contents;
+    }
+
+    .brs-ships__toggles {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+    }
+
+    .brs-ships__toggle {
+        display: flex;
+        gap: var(--space-3xs);
+    }
+
     .brs-ships {
+        display: flex;
+        flex-direction: column;
         list-style: none;
         margin: 0;
         padding: 0;
     }
 
-    .brs-ships__class {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) var(--space-l) 4.5em;
-        gap: var(--space-xs);
-        padding-block: var(--space-2xs) var(--space-3xs);
-        color: var(--faded);
-        font-size: var(--step--1);
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-
-        > span:not(:first-child) {
-            text-align: end;
-        }
+    .brs-ships__row {
+        order: var(--isk-order);
     }
 
-    .brs-ships__hull {
+    .brs-ships--by-flown .brs-ships__row {
+        order: var(--flown-order);
+    }
+
+    .brs-ships__head,
+    .brs-ships__row {
         display: grid;
-        grid-template-columns: var(--space-m) minmax(0, 1fr) var(--space-l) 4.5em;
+        grid-template-columns: 2.25rem minmax(0, 1fr) 3rem 3rem 5.5rem;
         align-items: center;
-        gap: var(--space-xs);
-        padding-block: var(--space-3xs);
+        column-gap: var(--space-2xs);
+        padding: var(--space-3xs) var(--space-2xs);
         border-block-end: 1px solid var(--border-color);
 
         img {
-            width: var(--space-m);
-            height: var(--space-m);
+            display: block;
+            width: 2.25rem;
+            height: 2.25rem;
         }
+    }
 
-        > span:nth-child(3) {
+    .brs-ships__head {
+        padding-block-start: 0;
+        border-block-end-color: var(--border-color-hover);
+        font-size: var(--step--2);
+        color: var(--faded);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+
+        > span:nth-child(n + 3) {
             text-align: end;
         }
     }
 
-    .brs-ships__hull--gone {
-        background-color: color-mix(in srgb, var(--fleet-red) var(--tint-soft), transparent);
+    .brs-ships__row {
+        min-height: 3rem;
     }
 
     .brs-ships__name {
-        overflow: hidden;
-        text-overflow: ellipsis;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        strong,
+        small {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+
+        small {
+            font-size: var(--step--2);
+            color: var(--faded);
+        }
+    }
+
+    .brs-ships__num {
+        text-align: end;
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
     }
 
     .brs-ships__lost {
         color: var(--fleet-red-300);
-        font-size: var(--step--1);
-        text-align: end;
-        white-space: nowrap;
+        font-weight: 700;
     }
 
+    .brs-ships__isk {
+        position: relative;
+        padding-block-end: var(--space-3xs);
+        color: var(--fleet-red-300);
+    }
+
+    .brs-ships__bar {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block-end: 0;
+        width: var(--share);
+        height: 2px;
+        background-color: var(--fleet-red-300);
+    }
 </style>

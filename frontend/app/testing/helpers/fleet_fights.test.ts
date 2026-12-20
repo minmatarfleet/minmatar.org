@@ -242,6 +242,17 @@ describe('battle_pilot_row', () => {
         expect(row.loss).not.toBe('')
     })
 
+    it('chains every hull in the order flown, without the pod or what is_hull drops', () => {
+        const fighter = { type_id: 40362, name: 'Einherji I', lost: false, killmail_id: null }
+        const row = battle_pilot_row({ ...pilot, ships: [...pilot.ships, fighter] }, {
+            team_damage: 2000, max_damage: 500, max_kills: 4, mail_isk: new Map([[11, 300_000_000]]), t,
+            is_hull: type_id => type_id !== 40362,
+        })
+        expect(row.chain.map(hull => hull.type_id)).toEqual([587, 644])
+        expect(row.chain[1]).toMatchObject({ lost: true, killmail_id: 11 })
+        expect(row.chain[1].title).toMatch(/^Typhoon · lost /)
+    })
+
     it('reads a pilot who lost nothing as flying their first hull', () => {
         const row = battle_pilot_row({ ...pilot, ships: [pilot.ships[0]] }, { team_damage: 0, max_damage: 0, max_kills: 0, mail_isk: new Map(), t })
         expect(row).toMatchObject({ ship: 'Rifter', killmail_id: null, lost: false, loss: '', share: '', pod_killmail_id: null })
