@@ -81,10 +81,6 @@ class Principal:
     def is_admin(self) -> bool:
         return self.grant.is_admin
 
-    @property
-    def expires_at(self):
-        return self.grant.expires_at
-
 
 Gate = Callable[[Principal], bool]
 
@@ -150,9 +146,7 @@ def _whoami(principal: Principal, args: dict, meta: dict):
         "username": user.username,
         "characters": characters,
         "scopes": sorted(principal.grant.scopes),
-        "signed_in_until": (
-            principal.expires_at.isoformat() if principal.expires_at else None
-        ),
+        "signed_in_until": principal.grant.expires_at.isoformat(),
     }, ""
 
 
@@ -537,10 +531,12 @@ def _rate_limited(principal: Principal) -> str:
 def _revoke_if_probing(principal: Principal) -> None:
     settings = AgentPilotSettings.get()
     refusals = AgentPilotCall.objects.filter(
+        grant=principal.grant,
         refused=True,
         created_at__gte=timezone.now() - REFUSAL_WINDOW,
-        grant=principal.grant,
     ).count()
     if refusals >= settings.refusals_to_revoke:
-        reason = f"{refusals} refused calls in {REFUSAL_WINDOW}"
-        oauth.revoke_grant(principal.grant, reason)
+        oauth.revoke_grant(
+            principal.grant,
+            f"{refusals} refused calls in {REFUSAL_WINDOW}",
+        )

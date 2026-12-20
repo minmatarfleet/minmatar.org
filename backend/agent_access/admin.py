@@ -3,7 +3,6 @@ import logging
 from django.contrib import admin, messages
 from django.utils import timezone
 
-
 from . import oauth
 from .keys import assign_new_key
 from .models import (
@@ -23,6 +22,8 @@ from .models import (
     AgentRedditCall,
     AgentRedditSettings,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @admin.register(AgentKey)
@@ -281,9 +282,6 @@ class AgentMediaCallAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
-
-
-logger = logging.getLogger(__name__)
 
 
 @admin.register(AgentPilotSettings)
