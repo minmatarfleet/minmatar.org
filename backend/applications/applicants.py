@@ -1,8 +1,8 @@
 """What a corporation's recruiters see about an applicant's characters:
 each character's age, skill points, standings, security status and cyno
 capabilities, the person's kills and losses over the last 90 days (with
-weekly activity, gang-size split, top space and active timezone), recent
-corporation and militia history, and application thread metadata.
+weekly activity, gang-size split, top space and active timezone), the main's
+latest militia and Minmatar Fleet stints, and application thread metadata.
 
 Every query is keyed by the applicant's character ids, so the count stays
 the same however many alts they have. Applicants are synced once, when they
@@ -41,12 +41,12 @@ from eveonline.models import (
     EveCharacter,
     EveCharacterCorporationHistory,
     EveCharacterSkill,
-    EveCorporation,
 )
 from eveonline.models.character_sync import EveCharacterSyncState
 from industry.helpers.loyalty_store import (
     AMARR_MILITIA_CORPORATION_ID,
-    MILITIA_DEFAULT_NAMES,
+    CALDARI_MILITIA_CORPORATION_ID,
+    GALLENTE_MILITIA_CORPORATION_ID,
     MINMATAR_MILITIA_CORPORATION_ID,
 )
 from timezones.brackets import PRIME, bracket_for
@@ -54,7 +54,6 @@ from timezones.inference import CONFIDENT as TZ_CONFIDENT
 from timezones.inference import assess as assess_timezone
 from timezones.services import timezone_for, timezone_tag
 
-CORP_HISTORY_LIMIT = 5
 CORP_HISTORY_WINDOW_DAYS = 365
 POCHVEN_REGION_ID = 10_000_070
 WORMHOLE_SYSTEM_ID_MIN = 31_000_000
@@ -69,6 +68,12 @@ _FACTION_CODES = {
     MINMATAR_FACTION_ID: "minmatar_militia",
     CALDARI_FACTION_ID: "caldari_militia",
     GALLENTE_FACTION_ID: "gallente_militia",
+}
+# The militias' own NPC corporations: an old stint there often has no
+# faction stored with it.
+_MILITIA_CORPORATION_CODES = {
+    CALDARI_MILITIA_CORPORATION_ID: "caldari_militia",
+    GALLENTE_MILITIA_CORPORATION_ID: "gallente_militia",
 }
 
 _SKILL_CYNOSURAL_FIELD_THEORY = 21603
@@ -210,33 +215,6 @@ def _cyno_capabilities(pks: list[int]) -> dict[int, list[str]]:
     return result
 
 
-def _corporation_names(corp_ids: set[int]) -> dict[int, str]:
-    if not corp_ids:
-        return {}
-    names = {
-        corp_id: name
-        for corp_id, name in MILITIA_DEFAULT_NAMES.items()
-        if corp_id in corp_ids
-    }
-    names.update(
-        EveCorporation.objects.filter(corporation_id__in=corp_ids).values_list(
-            "corporation_id", "name"
-        )
-    )
-    missing = corp_ids - set(names)
-    if missing:
-        from eveuniverse.models import (  # pylint: disable=import-outside-toplevel
-            EveEntity,
-        )
-
-        names.update(
-            EveEntity.objects.filter(id__in=missing)
-            .exclude(name="")
-            .values_list("id", "name")
-        )
-    return names
-
-
 def _corp_faction_code(
     corporation_id: int,
     alliance_id: Optional[int],
@@ -256,49 +234,65 @@ def _corp_faction_code(
         return "minmatar_militia"
     if faction_id in _FACTION_CODES:
         return _FACTION_CODES[faction_id]
-    return None
+    return _MILITIA_CORPORATION_CODES.get(corporation_id)
+
+
+def _latest_stint(
+    stints: list[dict[str, Any]], *codes: str
+) -> Optional[dict[str, Any]]:
+    """The newest stint whose faction code is one of codes (stints are
+    newest first)."""
+    return next(
+        (stint for stint in stints if stint["faction_code"] in codes), None
+    )
 
 
 def _corp_history(
     main: Optional[EveCharacter],
     now: datetime,
-) -> tuple[list[dict[str, Any]], int]:
+) -> dict[str, Any]:
+    """Over the main's whole stored history: how many corps they were in over
+    the last 12 months, and their latest militia and Minmatar Fleet stints."""
+    summary: dict[str, Any] = {
+        "corp_history_12m_count": 0,
+        "corp_history_synced_at": (
+            main.corporation_history_synced_at if main else None
+        ),
+        "militia_stint": None,
+        "fleet_stint": None,
+    }
     if main is None:
-        return [], 0
+        return summary
     rows = list(
         EveCharacterCorporationHistory.objects.filter(character=main)
         .order_by("-start_date", "-record_id")
         .values("corporation_id", "alliance_id", "faction_id", "start_date")
     )
-    if not rows:
-        return [], 0
-
     cutoff_12m = now - timedelta(days=CORP_HISTORY_WINDOW_DAYS)
-    enriched: list[dict[str, Any]] = []
-    count_12m = 0
-
+    stints: list[dict[str, Any]] = []
     for index, row in enumerate(rows):
         end_date = rows[index - 1]["start_date"] if index > 0 else None
         if end_date is None or end_date >= cutoff_12m:
-            count_12m += 1
-        if len(enriched) < CORP_HISTORY_LIMIT:
-            enriched.append(
-                {
-                    "corporation_id": row["corporation_id"],
-                    "start_date": row["start_date"],
-                    "end_date": end_date,
-                    "faction_code": _corp_faction_code(
-                        row["corporation_id"],
-                        row["alliance_id"],
-                        row["faction_id"],
-                    ),
-                }
-            )
-
-    names = _corporation_names({entry["corporation_id"] for entry in enriched})
-    for entry in enriched:
-        entry["corporation_name"] = names.get(entry["corporation_id"])
-    return enriched, count_12m
+            summary["corp_history_12m_count"] += 1
+        stints.append(
+            {
+                "faction_code": _corp_faction_code(
+                    row["corporation_id"],
+                    row["alliance_id"],
+                    row["faction_id"],
+                ),
+                "corporation_id": row["corporation_id"],
+                "start_date": row["start_date"],
+                "end_date": end_date,
+            }
+        )
+    # Amarr militia matters most to a recruiter, so it wins over a more
+    # recent stint in another militia.
+    summary["militia_stint"] = _latest_stint(
+        stints, "amarr_militia"
+    ) or _latest_stint(stints, *_FACTION_CODES.values())
+    summary["fleet_stint"] = _latest_stint(stints, "minmatar_fleet")
+    return summary
 
 
 def applicant_activity(
@@ -308,8 +302,8 @@ def applicant_activity(
 ) -> dict[str, Any]:
     """Per character, main first: name, age, skill points, standings and sec;
     for the person: kills, losses, gang-size split, weekly activity, most flown
-    hull, top space, active TZ, last activity, when kills were fetched, recent
-    corporation history, and application metadata."""
+    hull, top space, active TZ, last activity, when kills were fetched, the
+    main's corporation history summary, and application metadata."""
     # As the application page lists them: the main (the pilot's profile),
     # then the detail's characters without it.
     main = primary_character_for_user(user)
@@ -342,7 +336,7 @@ def applicant_activity(
         sync_warning = None
 
     now = timezone.now()
-    corp_history, corp_history_12m_count = _corp_history(main, now)
+    corp_history = _corp_history(main, now)
     cyno_map = _cyno_capabilities(pks)
     thread_url = (
         discord_thread_url(application.discord_thread_id)
@@ -404,8 +398,7 @@ def applicant_activity(
         ),
         "synced_at": synced_at,
         "sync_warning": sync_warning,
-        "corp_history": corp_history,
-        "corp_history_12m_count": corp_history_12m_count,
+        **corp_history,
         "discord_thread_url": thread_url,
         "transferred_at": transferred_at,
         "nudges_paused_until": nudges_paused_until,
