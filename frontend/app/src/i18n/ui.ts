@@ -1683,7 +1683,7 @@ export const ui = {
 
         'fleets.upcoming.page_title': 'Fleets',
         'fleets.upcoming.empty_message': 'No fleets scheduled.',
-        'fleets.upcoming.empty_hint': 'Sneak is touching grass. Check back soon.',
+        'fleets.upcoming.empty_hint': 'Sneak’s touching grass.',
         'fleets.upcoming.empty_action': 'See past fleets',
         'page_finder.fleets.upcoming.description': 'List of upcoming fleets.',
         'page_finder.fleets.upcoming.meta_description': 'Wondering when the next fleet is? We’ve got you covered.',

@@ -305,14 +305,14 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
         }
     }
 
-    /* Phones: the trail starts just past the fixed menu button (48px), level with it, not centred in the bar. */
+    /* Phones: the trail starts just past the fixed menu button (48px), level with it, not centred; the end keeps clear of the fixed button at the top right. */
     @media screen and (max-width: 890px) {
         .breadcrumbs {
             margin: 0;
         }
 
         .mobile-padding {
-            padding-inline: var(--space-xl) var(--space-s);
+            padding-inline: var(--space-xl);
         }
     }
 </style>

@@ -80,7 +80,7 @@ export const WithAction = {
 export const Pictured = {
     args: {
         title: 'No fleets scheduled.',
-        hint: 'Sneak is touching grass. Check back soon.',
+        hint: 'Sneak’s touching grass.',
         slots: {
             picture: '<img src="/images/sneak-grass.png" alt="" width="224" height="224" />',
             action: { component: Button, props: { href: '/fleets/history/', size: 'sm' }, slots: { default: 'See past fleets' } },
