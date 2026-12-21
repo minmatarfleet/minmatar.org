@@ -35,7 +35,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          SKIP_BY_PATH: ${{ vars.CI_SKIP_BY_PATH }}
+          SKIP_BY_PATH: ${{ vars.CI_SKIP_BY_PATH || 'false' }}
         run: |
           if [ "$EVENT_NAME" != "pull_request" ] || [ "$SKIP_BY_PATH" = "false" ]; then
             python3 scripts/ci_changes.py --all --github-output
@@ -150,7 +150,7 @@ jobs:
       # The CI_BACKEND_SHARDS variable lists the shards: `[1]` runs the
       # whole suite in one job, as before.
       matrix:
-        shard: ${{ fromJSON(vars.CI_BACKEND_SHARDS || '[1, 2, 3]') }}
+        shard: ${{ fromJSON(vars.CI_BACKEND_SHARDS || '[1]') }}
     defaults:
       run:
         working-directory: backend
@@ -159,7 +159,7 @@ jobs:
       SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
       # sys.monitoring (Python 3.12) records the same lines as the C tracer,
       # with less overhead. CI_COVERAGE_CORE=ctrace switches back.
-      COVERAGE_CORE: ${{ vars.CI_COVERAGE_CORE || 'sysmon' }}
+      COVERAGE_CORE: ${{ vars.CI_COVERAGE_CORE || 'ctrace' }}
       CI_EXECUTED_TESTS: executed-tests.txt
       CI_DISCOVERED_TESTS: discovered-tests.txt
     steps:
