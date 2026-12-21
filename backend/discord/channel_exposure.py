@@ -202,11 +202,15 @@ def _record(guild, channel_id: int, channel_name: str, viewers: dict) -> None:
     DiscordChannelExposure.objects.bulk_update(
         changed, ["username", "reason", "resolved_at"]
     )
-    for discord_id, row in sorted(known.items()):
-        if row.resolved_at is None and discord_id not in viewers:
-            row.resolved_at = now
-            row.save(update_fields=["resolved_at"])
-            resolved.append({"username": row.username, "reason": row.reason})
+    gone = [
+        row
+        for discord_id, row in sorted(known.items())
+        if row.resolved_at is None and discord_id not in viewers
+    ]
+    for row in gone:
+        row.resolved_at = now
+        resolved.append({"username": row.username, "reason": row.reason})
+    DiscordChannelExposure.objects.bulk_update(gone, ["resolved_at"])
     if not new and not resolved:
         return
     notify_users(
