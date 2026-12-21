@@ -176,6 +176,8 @@ export function ping_preview_request(data:FormValues):FleetPingPreviewRequest {
         audience_id: host_group_id === null && host_campaign_id === null ? int_or_null(data.get('audience_id')) : null,
         host_group_id,
         host_campaign_id,
+        // The campaign picker is for alliance fleets; -1 is "no campaign".
+        campaign_id: host_group_id === null && host_campaign_id === null && data.get('campaign_id') !== '-1' ? int_or_null(data.get('campaign_id')) : null,
         voice_option_id: int_or_null(data.get('voice_option_id')),
         voice_channel_id: data.get('voice_channel_id') ? String(data.get('voice_channel_id')) : null,
         mumble_open: data.get('mumble_open') === 'open',

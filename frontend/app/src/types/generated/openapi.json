@@ -30856,6 +30856,17 @@
             ],
             "title": "Audience Id"
           },
+          "campaign_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Id"
+          },
           "description": {
             "default": "",
             "title": "Description",

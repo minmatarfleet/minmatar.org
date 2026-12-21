@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group
 from django.db import connection
+from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
@@ -408,3 +409,24 @@ class StartPingRouterTest(TestCase):
             names, sorted([self.guild.name, self.campaign.name, "Allies"])
         )
         self.assertFalse(DiscordPingSent.objects.exists())
+
+    def test_the_preview_endpoint_lists_the_fleets_campaign_rules(self):
+        """The form's campaign picker: the preview matches what the ping
+        would reach, campaign rules included."""
+        self.make_superuser()
+        payload = {"type": "strategic", "audience_id": self.audience.id}
+
+        def names(**extra):
+            response = Client().post(
+                "/api/fleets/ping-preview",
+                data={**payload, **extra},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            return response.json()["also_posted_to"]
+
+        self.assertNotIn(self.campaign.name, names())
+        self.assertIn(self.campaign.name, names(campaign_id=self.campaign.id))
+        # A campaign the fleet couldn't take previews as none.
+        self.assertNotIn(self.campaign.name, names(campaign_id=987_654))

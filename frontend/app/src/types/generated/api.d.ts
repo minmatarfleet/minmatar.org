@@ -27653,6 +27653,8 @@ export interface components {
         FleetPingPreviewRequest: {
             /** Audience Id */
             audience_id?: number | null;
+            /** Campaign Id */
+            campaign_id?: number | null;
             /**
              * Description
              * @default

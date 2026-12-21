@@ -13,7 +13,10 @@ from fleets.endpoints.schemas import (
 )
 from fleets.helpers.ally_fleets import resolve_host_campaign
 from fleets.helpers.fleet_location import resolve_scheduled_fleet_location
-from fleets.helpers.schedule_fleet import resolve_host_group
+from fleets.helpers.schedule_fleet import (
+    resolve_campaign,
+    resolve_host_group,
+)
 from fleets.helpers.start_ping import build_start_ping
 from fleets.helpers.start_ping_router import rule_names
 from fleets.helpers.voice_channels import ping_voice
@@ -151,6 +154,10 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
 
     channel_name = ping.channel_name
     also_posted_to = []
+    # As for the voice: a campaign the fleet couldn't take previews without one.
+    campaign = resolve_campaign(payload.campaign_id, request.user)
+    if isinstance(campaign, tuple):
+        campaign = None
     if host_group is not None and ping.channel_id:
         # pylint: disable=import-outside-toplevel
         from tribes.helpers.discord_channels import channel_name as lookup
@@ -171,6 +178,7 @@ def post_ping_preview(request, payload: FleetPingPreviewRequest):
             audience=audience,
             host_group=host_group,
             open_to_alliance=payload.open_to_alliance,
+            campaign=campaign,
         ),
         commander=user_primary_character(request.user),
         already=(ping.channel_id,),
