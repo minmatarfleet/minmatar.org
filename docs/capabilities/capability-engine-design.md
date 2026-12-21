@@ -418,7 +418,8 @@ two cache their results in Redis:
   `GET /api/fleets/window/weapon-fittings` and
   `/api/fleets/window/weapon-fittings/{fitting_id}`. Only the timer reads
   these: the desktop asks for a fleet's weapons once, when the FC turns the
-  timer on, and again only when the fleet's fits change, so the fleet window
+  timer on, and again only when the fleet's fits change (a fit added, dropped
+  or edited: the window's ships carry a `fit_rev`), so the fleet window
   poll never touches the SDE and a worker only loads it once an FC uses the
   timer. The fleet's weapons are cached per fleet against the SDE build and
   each fit's EFT, and a cached copy is checked against the build number
@@ -431,8 +432,9 @@ two cache their results in Redis:
   more than 50 modules isn't checked.
 
 The snapshot costs about 37 MB per web worker and about 135 ms to load, once
-per worker lifetime and again after a new SDE build; after that a read takes
-about 0.9 ms. Only workers that serve a timer read with a cold cache or a fit check load it,
+per worker lifetime and again after a new SDE build; once loaded it stays in
+that worker until the worker restarts. After that a read takes about 0.9 ms.
+Only workers that serve a timer read with a cold cache or a fit check load it,
 so at most about 300 MB in all on the app container (8 Gunicorn workers),
 and nothing while neither is used.
 

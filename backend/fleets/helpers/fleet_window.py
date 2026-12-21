@@ -320,6 +320,13 @@ def _volunteer_keys(fleet) -> dict[int, str]:
     }
 
 
+def _fit_rev(entry) -> str:
+    """Changes when the fit is edited in place (its key stays the same)."""
+    if not entry.eft_format:
+        return ""
+    return hashlib.sha256(entry.eft_format.encode()).hexdigest()[:16]
+
+
 def _ships_and_roles(composition, pilots, volunteers, live):
     """Doctrine rows (flying / signed up) and which fit roles are filled."""
     by_hull = {}
@@ -344,6 +351,7 @@ def _ships_and_roles(composition, pilots, volunteers, live):
             "role_label": _role_label(entry),
             "flying": flying.get(entry.key, 0),
             "signed_up": signed_up.get(entry.key, 0),
+            "fit_rev": _fit_rev(entry),
         }
         for entry in composition
     ]
@@ -506,7 +514,7 @@ def fleet_weapons(fleet) -> list[dict]:
                 e.role,
                 e.ship_id,
                 e.ship_name or e.name,
-                hashlib.sha256(e.eft_format.encode()).hexdigest()[:16],
+                _fit_rev(e),
             ]
             for e in fits
         ],
@@ -774,8 +782,14 @@ def _runs_fleet(shared, user, mine: set[int]) -> bool:
 
 
 def is_window_fc(fleet, user) -> bool:
-    """``user`` gets the FC's fleet window: the FC, or the in-game boss."""
-    return _runs_fleet(shared_fleet_window(fleet), user, _character_ids(user))
+    """``user`` gets the FC's fleet window: the FC, or the in-game boss.
+
+    The same rule as ``_runs_fleet``, without building the fleet window.
+    """
+    if user.id == fleet.created_by_id:
+        return True
+    instance = _instance(fleet)
+    return instance is not None and instance.boss_id in _character_ids(user)
 
 
 def fleet_window(fleet, user, shared=None) -> dict:
