@@ -4,7 +4,7 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { plan_steps, related_tests, run_limited } from '../e2e/pool.mjs'
+import { parse_shard, plan_steps, related_tests, run_limited, shard_tests, writer_groups } from '../e2e/pool.mjs'
 import { is_abi_mismatch, load_error, native_module_problems, native_packages } from '../e2e/preflight.mjs'
 
 const t = (file: string, title: string, read_only = false) => ({ file, title, read_only, body: async () => {} })
@@ -87,5 +87,49 @@ describe('preflight', () => {
         } finally {
             rmSync(app, { recursive: true, force: true })
         }
+    })
+})
+
+describe('shard_tests', () => {
+    const sources: Record<string, string> = {
+        '/specs/a.e2e.mjs': "await visit('admin', '/market/')",
+        '/specs/b.e2e.mjs': "await visit('member', '/fleets/1?tab=x')",
+        '/specs/c.e2e.mjs': "const PATH = '/fleets/1#info'\nawait visit('fc', PATH)",
+        '/specs/d.e2e.mjs': "await visit('applicant', '/join/')",
+    }
+    const read = (file: string) => sources[file] ?? null
+    const tests = [
+        ...Object.keys(sources).flatMap((file) => [t(file, `${file} 1`), t(file, `${file} 2`)]),
+        ...Array.from({ length: 40 }, (_, i) => t('/specs/smoke.e2e.mjs', `GET /p${i}/ as member`, true)),
+    ]
+    const shards = (total: number) => Array.from({ length: total }, (_, i) => shard_tests(tests, { index: i + 1, total }, read))
+
+    it.each([1, 2, 3, 7, 60])('puts every test in exactly one of %i shards, in the usual order', (total) => {
+        const parts = shards(total)
+        expect(parts.flat()).toHaveLength(tests.length)
+        expect(new Set(parts.flat())).toEqual(new Set(tests))
+        for (const part of parts) expect(part).toEqual(tests.filter((test) => part.includes(test)))
+        expect(shards(total)).toEqual(parts)
+    })
+
+    it('keeps specs that write and share a page or a persona together', () => {
+        const groups = writer_groups(tests, read).map((group) => [...group].sort())
+        expect(groups).toContainEqual(['/specs/b.e2e.mjs', '/specs/c.e2e.mjs'])
+        expect(groups).toHaveLength(3)
+        const by_persona = { ...sources, '/specs/d.e2e.mjs': "const WHO = 'admin'\nawait visit(WHO, '/join/')" }
+        expect(writer_groups(tests, (file: string) => by_persona[file as keyof typeof by_persona]).map((group) => [...group].sort()))
+            .toContainEqual(['/specs/a.e2e.mjs', '/specs/d.e2e.mjs'])
+    })
+
+    it('fills the lighter shard with the page loads', () => {
+        const [first, second] = shards(2)
+        const seconds = (part: typeof tests) => part.reduce((sum, test) => sum + (test.read_only ? 0.75 : 2.5), 0)
+        expect(Math.abs(seconds(first) - seconds(second))).toBeLessThan(2.5)
+    })
+
+    it('reads I/N and refuses anything else', () => {
+        expect(parse_shard('2/3')).toEqual({ index: 2, total: 3 })
+        expect(parse_shard(undefined)).toBeNull()
+        for (const bad of ['0/2', '3/2', '2', 'a/b', '1/2/3']) expect(() => parse_shard(bad)).toThrow('expected I/N')
     })
 })
