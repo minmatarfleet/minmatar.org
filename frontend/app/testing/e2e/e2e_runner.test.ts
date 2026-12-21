@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+
+import { plan_steps, related_tests, run_limited } from './pool.mjs'
+import { is_abi_mismatch, native_module_problems } from './preflight.mjs'
+
+const t = (file: string, title: string, read_only = false) => ({ file, title, read_only, body: async () => {} })
+
+describe('plan_steps', () => {
+    it('keeps every test alone and in order at concurrency 1', () => {
+        const tests = [t('a', 'x'), t('s', 'GET / as member', true), t('s', 'GET /f/ as member', true)]
+        expect(plan_steps(tests, 1)).toEqual(tests.map((test) => [test]))
+    })
+
+    it('groups only consecutive read-only tests, leaving writers in their place', () => {
+        const write_1 = t('a', 'writes 1')
+        const read_1 = t('s', 'GET / as member', true)
+        const read_2 = t('s', 'GET /f/ as member', true)
+        const write_2 = t('z', 'writes 2')
+        const read_3 = t('z2', 'GET /x/ as admin', true)
+        expect(plan_steps([write_1, read_1, read_2, write_2, read_3], 4)).toEqual([[write_1], [read_1, read_2], [write_2], [read_3]])
+    })
+})
+
+describe('run_limited', () => {
+    it('never runs more than the limit at once and keeps the input order', async () => {
+        let running = 0
+        let peak = 0
+        const delays = [30, 5, 20, 1, 10, 15]
+        const results = await run_limited(delays, 3, async (delay: number) => {
+            running += 1
+            peak = Math.max(peak, running)
+            await new Promise((resolve) => setTimeout(resolve, delay))
+            running -= 1
+            return delay * 2
+        })
+        expect(peak).toBe(3)
+        expect(results).toEqual(delays.map((delay) => delay * 2))
+    })
+})
+
+describe('related_tests', () => {
+    const changed = '/specs/new.e2e.mjs'
+    const sources: Record<string, string> = {
+        [changed]: "await visit('member', '/tribes/1/roster/')",
+        '/specs/chief.e2e.mjs': "await visit('member', '/tribes/2/')",
+        '/specs/other.e2e.mjs': "await visit('admin', '/market/')",
+    }
+    const tests = [
+        t('/specs/chief.e2e.mjs', 'chief seats'),
+        t(changed, 'new spec'),
+        t('/specs/other.e2e.mjs', 'market'),
+        t('/specs/smoke.e2e.mjs', 'GET /tribes/1/roster/ as admin', true),
+        t('/specs/smoke.e2e.mjs', 'GET /market/ as member', true),
+    ]
+
+    it('runs the changed specs, writers sharing a persona, and smoke loads of the same page', () => {
+        const titles = related_tests(tests, [changed], (file: string) => sources[file] ?? null).map((test) => test.title)
+        expect(titles).toEqual(['chief seats', 'new spec', 'GET /tribes/1/roster/ as admin'])
+    })
+
+    it('runs nothing when no changed file is a spec', () => {
+        expect(related_tests(tests, ['/specs/none.e2e.mjs'], () => null)).toEqual([])
+    })
+})
+
+describe('preflight', () => {
+    it('recognises a module built for another Node', () => {
+        expect(is_abi_mismatch('was compiled against a different Node.js version using NODE_MODULE_VERSION 127')).toBe(true)
+        expect(is_abi_mismatch('Cannot find module better-sqlite3')).toBe(false)
+    })
+
+    it('finds no problems when the native modules load', () => {
+        expect(native_module_problems(new URL('../..', import.meta.url).pathname, { rebuild: false })).toEqual([])
+    })
+})

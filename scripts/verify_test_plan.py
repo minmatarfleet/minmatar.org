@@ -20,6 +20,16 @@ branch's servers (`run.mjs --root`).
     python3 scripts/verify_test_plan.py              # $PR_BODY, else the PR's
     python3 scripts/verify_test_plan.py --head-only  # skip the base run
 
+CI runs the two sides in parallel jobs and decides in a third:
+
+    verify_test_plan.py --side head --results-out head.json
+    verify_test_plan.py --side base --results-out base.json
+    verify_test_plan.py --decide head.json base.json
+
+`--plan-key` prints a key for the plan (the tests it names and whether it
+says behaviour changed), so CI can reuse a result when an edit to the
+description leaves the plan as it was.
+
 The description comes from --body-file, $PR_BODY, or `gh pr view` for this
 branch; with none (no pull request yet) there is nothing to verify. Prints
 a table, writes it to $GITHUB_STEP_SUMMARY, and exits 1 when a rule fails.
@@ -29,6 +39,7 @@ Standard library only. docs/testing/verification.md describes the process.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -422,9 +433,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="only print run=true|false: whether the plan names tests to run",
     )
+    parser.add_argument("--plan-key", action="store_true", help="only print key=<hash of the plan>")
+    parser.add_argument("--side", choices=("head", "base"), help="run one side only (with --results-out)")
+    parser.add_argument("--results-out", help="where --side writes its results (JSON)")
+    parser.add_argument("--decide", nargs=2, metavar=("HEAD_JSON", "BASE_JSON"), help="apply the rules to two sides' results")
     args = parser.parse_args(argv)
     if args.needs_run:
         return needs_run(read_body(args.body_file))
+    if args.plan_key:
+        print(f"key={plan_key(read_body(args.body_file))}")
+        return 0
+    if args.side and not args.results_out:
+        parser.error("--side needs --results-out")
 
     if os.environ.get("PR_DRAFT") == "true":
         print("verify_test_plan: draft pull request; verified when it is marked ready.")
@@ -453,16 +473,36 @@ def main(argv: list[str] | None = None) -> int:
     state = ci_local._state_dir()  # pylint: disable=protected-access
     log_dir = state / "verify"
     log_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.decide:
+        head = json.loads(Path(args.decide[0]).read_text(encoding="utf-8"))
+        base = json.loads(Path(args.decide[1]).read_text(encoding="utf-8"))
+        return decide(refs, head, base, set(ci_local.changed_files(args.base)), log_dir)
+
+    if args.side:
+        results = run_side(args.side, refs, args.base, state, log_dir)
+        Path(args.results_out).write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
+        print(f"verify_test_plan: {args.side} results written to {args.results_out}")
+        return 0
+
     changed = set(ci_local.changed_files(args.base))
+    head = run_side("head", refs, args.base, state, log_dir)
+    base = None if args.head_only else run_side("base", refs, args.base, state, log_dir)
+    return decide(refs, head, base, changed, log_dir)
 
-    print(f"verify_test_plan: running {len(refs)} tests on this branch")
-    head = Runner(ROOT, log_dir, "head").run(refs)
-    base = None
-    if not args.head_only:
-        tree, start = base_tree(args.base, state)
-        print(f"verify_test_plan: running them on the base branch ({start[:10]})")
-        base = Runner(tree, log_dir, "base", base_ports=True).run(refs)
 
+def run_side(side: str, refs, base: str, state: Path, log_dir: Path) -> dict[str, str]:
+    """Run the named tests on this branch (head) or the merge base (base)."""
+    if side == "head":
+        print(f"verify_test_plan: running {len(refs)} tests on this branch")
+        return Runner(ROOT, log_dir, "head").run(refs)
+    tree, start = base_tree(base, state)
+    print(f"verify_test_plan: running them on the base branch ({start[:10]})")
+    return Runner(tree, log_dir, "base", base_ports=True).run(refs)
+
+
+def decide(refs, head, base, changed, log_dir: Path) -> int:
+    """Apply the rules, print the table and write the job summary."""
     errors, notices = verify(refs, head, base, changed, True)
     report = table(refs, head, base, changed)
     print(report)
@@ -480,6 +520,18 @@ def main(argv: list[str] | None = None) -> int:
             out.write("\n")
     return 1 if errors else 0
 
+
+def plan_key(body: str | None) -> str:
+    """A short hash of what the run depends on in the description: the tests
+    the plan names, whether "no behaviour changed" is ticked, and whether the
+    pull request is a draft. Other edits leave it the same."""
+    section = check_pull_request.sections(body or "").get("test plan") or ""
+    parts = [
+        f"draft={os.environ.get('PR_DRAFT') == 'true'}",
+        f"no_change={check_pull_request.ticked(section, test_plan.NO_CHANGE_BOX)}",
+        *sorted(cell.strip() for _, cell in test_plan.rows(section) if cell.strip()),
+    ]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16]
 
 if __name__ == "__main__":
     sys.exit(main())

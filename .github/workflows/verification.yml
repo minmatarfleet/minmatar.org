@@ -34,20 +34,37 @@ jobs:
           fetch-depth: 0
       - name: Does the plan name tests?
         id: plan
-        run: python3 scripts/verify_test_plan.py --needs-run >> "$GITHUB_OUTPUT"
-      - if: steps.plan.outputs.run == 'true'
+        run: |
+          python3 scripts/verify_test_plan.py --needs-run >> "$GITHUB_OUTPUT"
+          python3 scripts/verify_test_plan.py --plan-key >> "$GITHUB_OUTPUT"
+      # An edit to the description that leaves the plan as it was (the same
+      # tests, the same boxes) on a commit whose plan already passed needs no
+      # new run: the result would be the same. CI_TEST_PLAN_REUSE=false turns
+      # this off.
+      - if: steps.plan.outputs.run == 'true' && vars.CI_TEST_PLAN_REUSE != 'false'
+        name: Did this plan already pass on this commit?
+        id: passed
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .test-plan-passed
+          key: test-plan-passed-${{ github.event.pull_request.head.sha }}-${{ steps.plan.outputs.key }}
+          lookup-only: true
+      - if: steps.passed.outputs.cache-hit == 'true'
+        name: Reuse the passing result
+        run: echo "The test plan passed on this commit with the same plan; nothing to run again."
+      - if: steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
           cache: pipenv
           cache-dependency-path: backend/Pipfile.lock
-      - if: steps.plan.outputs.run == 'true'
+      - if: steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true'
         name: Install backend dependencies
         working-directory: backend
         run: |
           pip install pipenv
           pipenv sync --dev
-      - if: steps.plan.outputs.run == 'true'
+      - if: steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
@@ -55,7 +72,7 @@ jobs:
           cache-dependency-path: frontend/app/package-lock.json
       # main's migrated test database (pr-check.yml saves it): the branch
       # and the base branch then migrate only what they add.
-      - if: steps.plan.outputs.run == 'true'
+      - if: steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true'
         name: Restore migrated test database
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -65,7 +82,7 @@ jobs:
           key: test-db-${{ runner.os }}-py3.10-${{ hashFiles('backend/Pipfile.lock') }}-${{ hashFiles('backend/**/migrations/*.py') }}
           restore-keys: |
             test-db-${{ runner.os }}-py3.10-${{ hashFiles('backend/Pipfile.lock') }}-
-      - if: steps.plan.outputs.run == 'true'
+      - if: steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true'
         name: Seed the test database templates
         run: |
           state="$(git rev-parse --git-path ci_local)"
@@ -76,11 +93,30 @@ jobs:
               cp backend/.test-db/test_db.sqlite3.manifest.json "$target.manifest.json"
             done
           fi
-      - if: steps.plan.outputs.run == 'true'
+      # The two sides run at the same time (the base side on its own ports
+      # and database); --decide then applies the rules to both.
+      - if: steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true'
         name: Run the plan's tests here and on the base branch
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: python3 scripts/verify_test_plan.py --base "origin/$BASE_REF"
+        run: |
+          python3 scripts/verify_test_plan.py --base "origin/$BASE_REF" --side head --results-out "$RUNNER_TEMP/head.json" > "$RUNNER_TEMP/head.out" 2>&1 &
+          head=$!
+          python3 scripts/verify_test_plan.py --base "origin/$BASE_REF" --side base --results-out "$RUNNER_TEMP/base.json" > "$RUNNER_TEMP/base.out" 2>&1 &
+          base=$!
+          status=0
+          wait "$head" || status=1
+          wait "$base" || status=1
+          cat "$RUNNER_TEMP/head.out" "$RUNNER_TEMP/base.out"
+          if [ "$status" != 0 ]; then echo "::error::Test plan: a side failed to run (output above)"; exit 1; fi
+          python3 scripts/verify_test_plan.py --base "origin/$BASE_REF" --decide "$RUNNER_TEMP/head.json" "$RUNNER_TEMP/base.json"
+          touch .test-plan-passed
+      - if: success() && steps.plan.outputs.run == 'true' && steps.passed.outputs.cache-hit != 'true' && vars.CI_TEST_PLAN_REUSE != 'false'
+        name: Remember that this plan passed on this commit
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .test-plan-passed
+          key: test-plan-passed-${{ github.event.pull_request.head.sha }}-${{ steps.plan.outputs.key }}
       - if: failure() && steps.plan.outputs.run == 'true'
         name: Keep the test logs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

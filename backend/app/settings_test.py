@@ -39,6 +39,15 @@ PLANNER_FACILITY_CACHE_SECONDS = 0
 # fixtures create thousands of users. Tests never need a strong hash.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
+# Shards, the executed-tests list and fresh worker clones (testrunner.py).
+TEST_RUNNER = "testrunner.SafeRunner"
+
+# `--parallel auto` starts one worker per core, which runs a 24-core WSL
+# machine out of memory. Outside CI it starts at most 4 (as ci_local.py
+# does); DJANGO_TEST_PROCESSES still overrides it.
+if not os.environ.get("CI"):
+    os.environ.setdefault("DJANGO_TEST_PROCESSES", "4")
+
 # Developer switches are always off in tests, whatever .env says. A truthy
 # SETUP_TEST_DATA would seed rows at URLconf import and collide with fixtures.
 FAKE_LOGIN_USER_ID = None
