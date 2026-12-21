@@ -55,8 +55,9 @@ export const FilterByTimezone = {
         const visible = () => [...canvasElement.querySelectorAll<HTMLElement>('article')].filter((a) => a.style.display !== 'none')
         await waitFor(() => expect(visible().map((a) => a.querySelector('strong')?.textContent)).toEqual([FCS.tarsus.name]))
         // Only Skirmish FC has an AUTZ commander: the other tiers hide, and its count follows the filter.
+        // A browser hides the emptied tiers a frame after their cards.
         const sections = [...canvasElement.querySelectorAll<HTMLElement>('section')]
-        await expect(sections.filter((s) => s.style.display !== 'none').map((s) => s.querySelector('h2')?.textContent?.trim())).toEqual(['Skirmish FC1'])
+        await waitFor(() => expect(sections.filter((s) => s.style.display !== 'none').map((s) => s.querySelector('h2')?.textContent?.trim())).toEqual(['Skirmish FC1']))
 
         await userEvent.click(canvas.getByRole('button', { name: /^All/ }))
         await waitFor(() => expect(visible()).toHaveLength(6))
@@ -83,8 +84,9 @@ export const BasePlusBracketAndNoTz = {
         // No TZ yet shows only the commander with no brackets; the other tiers hide.
         await userEvent.click(canvas.getByRole('button', { name: /^No TZ yet/ }))
         await waitFor(() => expect(visible()).toEqual([FCS.ilsa.name]))
+        // A browser hides the emptied tiers a frame after their cards.
         const sections = [...canvasElement.querySelectorAll<HTMLElement>('section')]
-        await expect(sections.filter((s) => s.style.display !== 'none')).toHaveLength(1)
+        await waitFor(() => expect(sections.filter((s) => s.style.display !== 'none')).toHaveLength(1))
     },
 }
 
