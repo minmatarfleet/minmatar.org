@@ -17,7 +17,8 @@ const gates = await get_gates(Astro)
 if (!await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
-const QUEUE_PARTIAL_URL = translatePath('/partials/doctrine_change_queue_component/')
+// ?kind= and ?id= open that request (links, and the stream keeps the URL in step).
+const QUEUE_PARTIAL_URL = `${translatePath('/partials/doctrine_change_queue_component/')}${Astro.url.search}`
 
 import Viewport from '@layouts/Viewport.astro'
 

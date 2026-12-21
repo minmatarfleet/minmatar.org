@@ -46,6 +46,8 @@ def save(
             "last_ok_at": timezone.now(),
             "last_error": "",
             "last_error_at": None,
+            "stats_error": "",
+            "insights_granted": None,
         },
     )
     return credential
@@ -80,4 +82,22 @@ def mark_ok(credential: PublishingCredential) -> None:
 def mark_error(credential: PublishingCredential, error: str) -> None:
     PublishingCredential.objects.filter(pk=credential.pk).update(
         last_error=error[:500], last_error_at=timezone.now()
+    )
+
+
+def mark_stats_read(platform: str) -> None:
+    PublishingCredential.objects.filter(platform=platform).update(
+        stats_read_at=timezone.now(), stats_error=""
+    )
+
+
+def mark_stats_error(platform: str, error: str) -> None:
+    PublishingCredential.objects.filter(platform=platform).update(
+        stats_error=error[:500]
+    )
+
+
+def mark_insights(platform: str, granted: bool) -> None:
+    PublishingCredential.objects.filter(platform=platform).update(
+        insights_granted=granted
     )

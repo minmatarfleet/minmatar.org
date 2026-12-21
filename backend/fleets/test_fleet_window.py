@@ -116,8 +116,6 @@ def loss_row(killmail_id, character_id, minutes_ago=2, outcome="loss"):
 class FleetWindowTestCase(TestCase):
     def setUp(self):
         cache.clear()
-        # Features are cached in the process, so one that another test set up
-        # would add queries here.
         clear_feature_cache()
         self.client = Client()
         disconnect_fleet_signals()

@@ -3,6 +3,7 @@
 from ninja import Router
 
 from fittings.endpoints.change_requests import (
+    get_change_request,
     get_change_requests,
     get_my_proposals,
     post_review_change_request,
@@ -17,6 +18,12 @@ _ROUTES = (
         get_change_requests.PATH,
         get_change_requests.ROUTE_SPEC,
         get_change_requests.get_change_requests,
+    ),
+    (
+        get_change_request.METHOD,
+        get_change_request.PATH,
+        get_change_request.ROUTE_SPEC,
+        get_change_request.get_change_request,
     ),
     (
         post_review_change_request.METHOD,

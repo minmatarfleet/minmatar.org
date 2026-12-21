@@ -12,11 +12,14 @@ from agent_access.models import AgentMediaCall, AgentMediaSettings
 from publishing.models import (
     AgentReview,
     Platform,
+    PostStats,
     Story,
     StoryStatus,
     Submission,
     SubmissionKind,
     SubmissionStatus,
+    YouTubePost,
+    YouTubeStatus,
 )
 from publishing.tests.helpers import PublishingTestMixin, png_bytes
 
@@ -68,6 +71,7 @@ class MediaToolTests(PublishingTestMixin, TestCase):
                 "draft_post",
                 "draft_story",
                 "list_schedule",
+                "post_stats",
                 "start_upload",
             },
         )
@@ -544,3 +548,56 @@ class AgentUploadTests(MediaToolReadAndRefusalTests):
                 files=[{"content_type": "image/png", "size": 3}],
             )
         self.assertIn("isn't set up", text)
+
+
+class PostStatsToolTests(MediaToolTests):
+    def _published(self):
+        self.submission.status = SubmissionStatus.PUBLISHED
+        self.submission.save()
+        YouTubePost.objects.create(
+            submission=self.submission,
+            title="Providence",
+            video_id="abc",
+            status=YouTubeStatus.PUBLIC,
+            made_public_at=timezone.now(),
+        )
+        PostStats.objects.create(
+            submission=self.submission,
+            day=timezone.now().date(),
+            views=120,
+            read_at=timezone.now(),
+        )
+
+    def test_post_stats_gives_the_numbers(self):
+        self._published()
+        result = self.call("post_stats", platform="youtube").json()["result"]
+        self.assertFalse(result["isError"], result)
+        out = json.loads(result["content"][0]["text"])
+        self.assertEqual(out["posts"][0]["views"], 120)
+        self.assertEqual(
+            out["posts"][0]["link"], "https://www.youtube.com/watch?v=abc"
+        )
+
+    def test_post_stats_works_with_writes_switched_off(self):
+        AgentMediaSettings.objects.update_or_create(
+            pk=1, defaults={"writes_enabled": False}
+        )
+        result = self.call("post_stats").json()["result"]
+        self.assertFalse(result["isError"], result)
+
+    def test_post_stats_refuses_bad_filters(self):
+        for bad in (
+            {"platform": "tiktok"},
+            {"story_id": "7"},
+            {"limit": True},
+            {"history": "yes"},
+            {"published_from": "yesterday"},
+        ):
+            with self.subTest(bad=bad):
+                result = self.call("post_stats", **bad).json()["result"]
+                self.assertTrue(result["isError"], result)
+                self.assertNotIn("Internal", result["content"][0]["text"])
+
+    def test_post_stats_is_refused_without_the_media_flag(self):
+        response = self.call("post_stats", raw=self.plain_raw)
+        self.assertEqual(response.status_code, 404)

@@ -1,6 +1,7 @@
 import type {
     DoctrineChangeBody,
     DoctrineChangePreview,
+    DoctrineChangeRequestDetail,
     DoctrineChangeRequestRow,
     FittingChangeBody,
     NewFittingProposalBody,
@@ -15,6 +16,13 @@ export async function get_change_requests(access_token:string, status:'pending' 
     return await api_request<DoctrineChangeRequestRow[]>(`${API_URL}/api/change-requests/?status=${status}`, {
         token: access_token,
         error: 'Error fetching change requests',
+    })
+}
+
+export async function get_change_request(access_token:string, kind:'fitting' | 'doctrine', request_id:number) {
+    return await api_request<DoctrineChangeRequestDetail>(`${API_URL}/api/change-requests/${kind}/${request_id}`, {
+        token: access_token,
+        error: 'Error fetching change request',
     })
 }
 
