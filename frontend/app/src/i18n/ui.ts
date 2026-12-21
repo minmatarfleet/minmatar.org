@@ -1690,7 +1690,6 @@ export const ui = {
 
         'fleets.history.page_title': 'Fleet history',
         'page_finder.fleets.history.description': 'History of fleets.',
-        'page_finder.fleets.commanders.description': 'Fleet commanders: level, timezone and when they last led.',
 
         'intel.page_title': 'Tools',
         'intel.leading_text': 'Pilot tools for fleet operations: structure timers, moon tracking, combat log analysis, and fitting orders.',
@@ -10085,7 +10084,6 @@ export const ui = {
         'fleets.hub.label': 'Fleets',
         'fleets.hub.upcoming': 'Fleet Schedule',
         'fleets.hub.history': 'Fleet History',
-        'fleets.hub.commanders': 'Commanders',
         'fleets.hub.campaigns': 'Campaigns',
         'fleets.rsvp.page_title': 'Fleet sign-up',
         'fleets.rsvp.meta_description': 'Sign up for a fleet you were invited to.',
@@ -10149,9 +10147,6 @@ export const ui = {
         'fleets.invite_changes.meta_title': 'Fleet invitation feedback: what you told us and what changed',
         'fleets.invite_changes.meta_description': 'Results of the November 2026 fleet invite survey and the changes it led to: answer from your phone without signing in, clearer buttons, and room for real life.',
         'page_finder.fleets.invite_changes.description': 'Fleet invite survey results and the changes made because of them.',
-        'fleets.commanders.page_title': 'Fleet Commanders',
-        'fleets.commanders.meta_description': 'Who is commanding fleets: level, timezone and when they last led.',
-        'fleets.commanders.count': '{count} commanders',
         'fleets.commanders.empty': 'No fleet commanders yet.',
         'fleets.commanders.tier_fc': 'FC',
         'fleets.commanders.total': '{count} fleets',
