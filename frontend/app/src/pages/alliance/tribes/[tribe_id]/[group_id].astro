@@ -8,7 +8,7 @@ const { auth_token, user } = get_request_user(Astro)
 const is_auth = Boolean(user)
 
 import { get_user_profile } from '@helpers/permissions'
-import { chief_notice_labels, open_chief_seats } from '@helpers/tribe_chiefs'
+import { chief_notice_labels, has_visible_open_seat, open_chief_seats } from '@helpers/tribe_chiefs'
 import { tribe_group_settings_nav, type TribeGroupSettingsNavId } from '@helpers/tribe_group_settings'
 import { semantic_list } from '@helpers/array'
 import { get_gates, can } from '@helpers/gates'
@@ -17,7 +17,8 @@ import { strip_markdown } from '@helpers/string'
 import { tribe_group_cover } from '@helpers/tribe_covers'
 import { getGuidesByTribeGroupCode } from '@/data/guides'
 import { get_posts } from '@helpers/api.minmatar.org/posts'
-import { get_fleets_v3 } from '@helpers/api.minmatar.org/fleets'
+import { get_fleet_commanders, get_fleets_v3 } from '@helpers/api.minmatar.org/fleets'
+import { COMMANDERS_VIEW, is_fleet_commanders_group } from '@helpers/fleet_commanders'
 import { add_fleet_info } from '@helpers/fetching/fleets'
 import { fetch_doctrine_names, type FleetScheduleDoctrine } from '@helpers/fetching/fleet_schedule'
 
@@ -33,6 +34,7 @@ import type {
     TribeEvent,
     TribeGroupAbout as TribeGroupAboutData,
     TribeInvitation,
+    FleetCommander,
 } from '@dtypes/api.minmatar.org'
 import type { DiscordChannelUI, FleetItem, PostTileUI, TribeVisibility } from '@dtypes/layout_components'
 import type { GuideMeta } from '@/data/guides/types'
@@ -191,8 +193,13 @@ const can_see_roster = roster_hidden
 // Chiefs and the People Team change members' ranks on the Members tab (#3317).
 const can_rank_members = Boolean(tribe_group?.can_manage || can_manage_structure)
 let member_ranks: TribeGroupRanks | null = null
+// The Fleet Commanders group's Members tab shows the commanders in rank tiers
+// (#3702), as Fleets › Commanders does. Any other group, a viewer who can't
+// see the roster or fleets, or a failed or empty fetch keeps the plain roster.
+let commanders: FleetCommander[] | null = null
 if (!fetch_group_error && auth_token && tribe_group && can_see_roster) {
-    ;[roster, member_ranks] = await Promise.all([
+    const shows_commanders = is_fleet_commanders_group(tribe_group.code) && can(gates, 'fleets.view')
+    ;[roster, member_ranks, commanders] = await Promise.all([
         get_tribe_group_roster(
             auth_token as string,
             tribe_id,
@@ -201,12 +208,17 @@ if (!fetch_group_error && auth_token && tribe_group && can_see_roster) {
         can_rank_members
             ? get_group_ranks(auth_token as string, group_id).catch(() => null)
             : Promise.resolve(null),
+        shows_commanders
+            ? get_fleet_commanders(auth_token as string).then((list) => list.length > 0 ? list : null, () => null)
+            : Promise.resolve(null),
     ])
 }
 const MEMBERS_PARTIAL_URL = translatePath(`/partials/tribe_group_members_component/?${new URLSearchParams({
     tribe_id: String(tribe_id),
     group_id: String(group_id),
 })}`)
+
+const COMMANDERS_RANKS_PARTIAL_URL = `${MEMBERS_PARTIAL_URL}&${new URLSearchParams({ view: COMMANDERS_VIEW })}`
 
 const activity = tribe_group?.code
     ? TRIBE_ACTIVITY_BY_CODE[tribe_group.code]
@@ -408,6 +420,8 @@ import NotificationBadge from '@components/blocks/NotificationBadge.astro'
 import TribeGroupActivity from '@components/blocks/TribeGroupActivity.astro'
 import TribeGroupAbout from '@components/blocks/tribe_about/TribeGroupAbout.astro'
 import TribeGroupMembersGallery from '@components/blocks/TribeGroupMembersGallery.astro'
+import FleetCommandersList from '@components/blocks/FleetCommandersList.astro'
+import Button from '@components/blocks/Button.astro'
 import TribeGroupActions from '@components/blocks/TribeGroupActions.astro'
 import TribeGroupApplyHint from '@components/blocks/TribeGroupApplyHint.astro'
 import TribeGroupTokenRequirement from '@components/blocks/TribeGroupTokenRequirement.astro'
@@ -670,6 +684,51 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                             }
 
                             <SectionTabPanel id="members" id_prefix="tribe-group" is_default={default_tribe_tab === 'members'}>
+                                {commanders ?
+                                    <div x-data="{ editing_ranks: false }">
+                                        {/* The chiefs already show beside the title: their seats only while one is open. */}
+                                        {has_visible_open_seat(tribe_group) &&
+                                            <TribeGroupChiefSeats
+                                                class="[ mb-[var(--space-l)] ]"
+                                                group={tribe_group}
+                                                partial_url={CHIEF_SEATS_PARTIAL_URL}
+                                            />
+                                        }
+                                        <div x-show="!editing_ranks">
+                                            <FleetCommandersList commanders={commanders}>
+                                                {member_ranks && member_ranks.ranks.length > 0 &&
+                                                    <Button
+                                                        slot="actions"
+                                                        size="sm"
+                                                        type="button"
+                                                        data-edit-ranks
+                                                        x-on:click="editing_ranks = true"
+                                                    >
+                                                        {t('tribes.member_rank.edit')}
+                                                    </Button>
+                                                }
+                                            </FleetCommandersList>
+                                        </div>
+                                        {member_ranks && member_ranks.ranks.length > 0 &&
+                                            <div x-show="editing_ranks" style="display: none">
+                                                <TribeGroupMembersGallery
+                                                    roster={roster}
+                                                    member_count={tribe_group.member_count}
+                                                    is_alliance_member={can_see_roster}
+                                                    is_auth={is_auth}
+                                                    rank_editor={{
+                                                        ranks: member_ranks.ranks,
+                                                        can_link_roles: member_ranks.can_link_roles,
+                                                        partial_url: COMMANDERS_RANKS_PARTIAL_URL,
+                                                        editing: true,
+                                                        reload_on_done: true,
+                                                    }}
+                                                />
+                                            </div>
+                                        }
+                                    </div>
+                                :
+                                <>
                                 <TribeGroupChiefSeats
                                     class="[ mb-[var(--space-l)] ]"
                                     group={tribe_group}
@@ -690,6 +749,8 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                                         : null
                                     }
                                 />
+                                </>
+                                }
                             </SectionTabPanel>
 
                             {tribe_tab_ids.includes('fleets') &&

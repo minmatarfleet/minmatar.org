@@ -603,8 +603,11 @@ def _stale_native(app: Path, path: str) -> list[str]:
 
 
 def _backend_venv_missing(repo: Path) -> bool:
-    """No backend virtualenv: neither the cached bin dir nor `pipenv --venv`."""
+    """No backend virtualenv: not the cached bin dir, the backend/.venv that
+    scripts/ci_local.py links when pipenv can't build one, or `pipenv --venv`."""
     if not (repo / "backend" / "Pipfile").exists():
+        return False
+    if (repo / "backend" / ".venv" / "bin" / "python").exists():
         return False
     try:
         cached = Path(
@@ -664,8 +667,9 @@ def preflight(repo: Path) -> tuple[list[str], dict[str, str]]:
         )
     if _backend_venv_missing(repo):
         notes.append(
-            "No backend virtualenv: `cd backend && pipenv sync --dev` before "
-            "running backend tests (a fresh container: docs/agent-ci-hooks.md)."
+            "No backend virtualenv: `cd backend && pipenv sync --dev`, or "
+            "`python3 scripts/ci_local.py --only backend-tests`, which builds "
+            "one with uv when pipenv can't (docs/agent-ci-hooks.md)."
         )
     return notes, env
 

@@ -19,6 +19,9 @@ Use Django's test runner with the test settings (SQLite, no external DB):
 pipenv run python manage.py test --settings=app.settings_test
 ```
 
+A worktree has no virtualenv of its own: `python3 scripts/ci_local.py` builds one with `uv` when pipenv can't and links
+it as `backend/.venv`, so `pipenv run` works after its first run (`docs/agent-ci-hooks.md`).
+
 Run from the **backend** directory (`/root/minmatar.org/backend` or project's `backend/`).
 
 - To run a specific app: `pipenv run python manage.py test eveonline --settings=app.settings_test`

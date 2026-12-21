@@ -360,6 +360,24 @@ class SessionStartTest(unittest.TestCase):
         with mock.patch.object(hooks, "preflight", return_value=([], {})):
             self.assertIsNone(hooks.session_start("claude", REPO))
 
+    def test_a_linked_uv_venv_counts_as_the_backend_venv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "backend" / ".venv" / "bin").mkdir(parents=True)
+            (repo / "backend" / "Pipfile").write_text("")
+            (repo / "backend" / ".venv" / "bin" / "python").write_text("")
+            with mock.patch("shutil.which", return_value=None):
+                missing = self.hooks._backend_venv_missing(  # pylint: disable=protected-access
+                    repo
+                )
+            self.assertFalse(missing)
+            (repo / "backend" / ".venv" / "bin" / "python").unlink()
+            with mock.patch("shutil.which", return_value=None):
+                missing = self.hooks._backend_venv_missing(  # pylint: disable=protected-access
+                    repo
+                )
+            self.assertTrue(missing)
+
     def test_native_addons_are_found_by_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             modules = Path(tmp)

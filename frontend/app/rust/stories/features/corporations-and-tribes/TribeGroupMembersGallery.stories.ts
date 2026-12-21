@@ -63,6 +63,21 @@ export const Chief = {
     },
 }
 
+export const FleetCommandersRankEditor = {
+    name: 'Fleet Commanders: Done reloads the tiers',
+    args: { rank_editor: { ranks: tribe_group_ranks.ranks, can_link_roles: false, partial_url: `${PARTIAL}&view=commanders`, editing: true, reload_on_done: true } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        // One Done, which reloads the page; no toggle back to Change ranks.
+        const done = canvas.getByRole('button', { name: 'Done' })
+        await expect(done).toHaveAttribute('x-on:click', 'window.location.reload()')
+        await expect(canvas.queryByRole('button', { name: 'Change ranks' })).toBeNull()
+        await expect(canvas.getByRole('combobox', { name: 'Rank of New Pilot' })).toBeVisible()
+        await expect(canvas.getByRole('combobox', { name: 'Rank of New Pilot' }).closest('form'))
+            .toHaveAttribute('hx-post', '/partials/tribe_group_members_component/?tribe_id=3&group_id=7&view=commanders&membership=33')
+    },
+}
+
 export const PeopleTeam = {
     name: 'The People Team',
     args: { rank_editor: { ranks: tribe_group_ranks.ranks, can_link_roles: true, partial_url: PARTIAL, editing: true } },
