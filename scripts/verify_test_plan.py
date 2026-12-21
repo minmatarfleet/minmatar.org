@@ -39,6 +39,8 @@ Standard library only. docs/testing/verification.md describes the process.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import os
@@ -240,19 +242,29 @@ class Runner:
             statuses.update({r.cited: results.get(r.label, MISSING) for r in group})
         return statuses
 
-    def _node_modules(self, project: str) -> None:
-        source = ROOT / project / "node_modules"
-        if not source.exists():
-            _run(["npm", "ci", "--no-audit", "--no-fund"], ROOT / project, {"PATH": ci_local.node_path()})
-        here = self.root / project / "node_modules"
-        if here.exists() or not source.exists():
-            return
-        # Hard links: a copy in seconds, no download, no extra space.
-        _run(["cp", "-al", str(source), str(here)], self.root)
+    @contextlib.contextmanager
+    def _install_lock(self):
+        """One install at a time: CI runs the two sides at once, and both use
+        this branch's node_modules and browser. Without it the second side
+        starts on a half-finished install."""
+        with open(self.log_dir / "install.lock", "w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            yield
+
+    def node_modules(self, project: str) -> None:
+        with self._install_lock():
+            source = ROOT / project / "node_modules"
+            if not source.exists():
+                _run(["npm", "ci", "--no-audit", "--no-fund"], ROOT / project, {"PATH": ci_local.node_path()})
+            here = self.root / project / "node_modules"
+            if here.exists() or not source.exists():
+                return
+            # Hard links: a copy in seconds, no download, no extra space.
+            _run(["cp", "-al", str(source), str(here)], self.root)
 
     def vitest(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         app = self.root / "frontend/app"
-        self._node_modules("frontend/app")
+        self.node_modules("frontend/app")
         files = sorted({str(self.root / r.path) for r in refs if (self.root / r.path).exists()})
         if not files:
             return {r.cited: MISSING for r in refs}
@@ -271,7 +283,7 @@ class Runner:
         return {r.cited: results.get((r.path, r.name), MISSING) for r in refs}
 
     def node(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
-        self._node_modules("desktop")
+        self.node_modules("desktop")
         statuses = {}
         for path in sorted({r.path for r in refs}):
             group = [r for r in refs if r.path == path]
@@ -291,13 +303,14 @@ class Runner:
     def e2e(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         app = ROOT / "frontend/app"  # this branch's harness and specs
         # The harness needs playwright here; the stack runs astro in root.
-        self._node_modules("frontend/app")
+        self.node_modules("frontend/app")
         report = self.log_dir / f"{self.label}-e2e.json"
         report.unlink(missing_ok=True)
         install = ["npx", "playwright", "install", "chromium"]
         if os.environ.get("CI"):
             install.insert(3, "--with-deps")
-        _run(install, app, {"PATH": ci_local.node_path()})
+        with self._install_lock():
+            _run(install, app, {"PATH": ci_local.node_path()})
         ports = ("8095", "4395") if self.base_ports else ("8094", "4394")
         cmd = ["node", "testing/e2e/run.mjs", "--root", str(self.root), "--json", str(report), "--work", str(self.log_dir / f"{self.label}-e2e")]
         cmd += ["--backend-port", ports[0], "--frontend-port", ports[1]]
