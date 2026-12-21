@@ -99,6 +99,11 @@ Rules:
   [verify]); the site reads both from each answer. A refresh issues a new refresh token and ends the old one, so it
   runs under a row lock. Scheduled clips start uploading at their slot, so several on one slot can meet the 5-drafts
   limit; they wait and the reconciler retries.
+- **Post stats** (`read_post_stats`, every 4 hours): YouTube `videos.list` with `part=statistics`, 1 unit per 50
+  videos, so 6 units a day until more than 50 are due at once. Instagram takes two calls a post (counts, insights; one
+  without `instagram_manage_insights`): a post costs 12 a day in its first week, 2 a day until 90 days, then 2 a week.
+  At 5 new posts a week that is about 235 calls a day after a year, spread over 6 runs, and a run reads at most 200
+  posts per platform. Meta allows 4,800 calls times the account's impressions in each 24 hours [verify]. A rate-limit or sign-in answer ends the platform's run until the next one.
 - **Scheduled posts** (`publish_due`, every 5 minutes): a few small indexed queries a run and one row lock per post
   that is due. A video with a slot uploads at approval and goes public at its time with one 50-unit update.
 - **Host bandwidth and disk**: a 5 GB video is streamed in ranges (never written whole to disk), so the media worker's
