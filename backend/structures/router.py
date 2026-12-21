@@ -13,7 +13,8 @@ from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
-from authentication import AuthBearer
+from authentication import AuthBearer, has_service_account_permission
+from discord.models import DiscordUser
 from groups.helpers.feature_access import can_use_feature
 from intel.services.tasks import claimed_task, delivery_label, link_delivery
 
@@ -88,6 +89,10 @@ class EveStructureTimerRequest(BaseModel):
     # The intel task this timer is for. A taken task also lets its scout add
     # a timer for its system without the timers feature.
     task_id: int | None = None
+    # Set by the Discord bot only: the member who submitted /timer. The API
+    # checks that member's rights, not the bot's, and ignores the field from
+    # any other caller.
+    discord_user_id: int | None = None
 
 
 class EveStructureTimerVerificationRequest(BaseModel):
@@ -214,9 +219,10 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
 
     Parse this and create an EveStructureTimer
     """
-    allowed, task = _timer_permission(request.user, payload)
+    user = _timer_author(request.user, payload)
+    allowed, task = _timer_permission(user, payload)
     if not allowed:
-        return 403, ErrorResponse(detail="Permission denied")
+        return 403, ErrorResponse(detail=_refusal(user))
 
     # Parse the request
     try:
@@ -253,10 +259,8 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
     existing = _already_reported_timer(structure_response)
     if existing:
         # The scout still found it, so it counts for their task.
-        delivery = _deliver_timer(
-            request.user, payload, structure_response, existing
-        )
-        visible = can_use_feature(request.user, "structures.timers.view") or (
+        delivery = _deliver_timer(user, payload, structure_response, existing)
+        visible = can_use_feature(user, "structures.timers.view") or (
             payload.campaign_id is not None
             and existing.campaign_id == payload.campaign_id
         )
@@ -276,7 +280,7 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 state=payload.state.value,
                 type=payload.type.value,
                 timer=structure_response.timer,
-                created_by=request.user,
+                created_by=user,
                 corporation_name=payload.corporation_name,
                 system_name=structure_response.location,
                 name=structure_response.structure_name,
@@ -285,14 +289,12 @@ def create_structure_timer(request, payload: EveStructureTimerRequest):
                 selected_item_window=payload.selected_item_window or "",
             )
             if payload.campaign_id:
-                _attach_timer_to_campaign(
-                    payload.campaign_id, timer, request.user
-                )
+                _attach_timer_to_campaign(payload.campaign_id, timer, user)
     except ValueError as e:
         return 400, ErrorResponse(detail=str(e))
 
-    logger.info("Timer %d submitted by %s", timer.id, request.user.username)
-    delivery = _deliver_timer(request.user, payload, structure_response, timer)
+    logger.info("Timer %d submitted by %s", timer.id, user.username)
+    delivery = _deliver_timer(user, payload, structure_response, timer)
 
     return {
         **_timer_response(timer),
@@ -401,9 +403,42 @@ def _timer_input_error(payload, structure_response) -> str | None:
     return None
 
 
+def _timer_author(caller, payload):
+    """Who the timer is from. The Discord bot (the holder of
+    ``users.service_account``, never a superuser or staff fallback) submits
+    /timer for a member named by ``discord_user_id``: that member, or None
+    when their Discord account isn't linked to an active site user. Anyone
+    else is themselves."""
+    if payload.discord_user_id is None or not has_service_account_permission(
+        caller
+    ):
+        return caller
+    discord_user = (
+        DiscordUser.objects.filter(id=payload.discord_user_id)
+        .select_related("user")
+        .first()
+    )
+    if discord_user is None:
+        return None
+    return discord_user.user
+
+
+UNLINKED_DISCORD = (
+    "Link your Discord account on my.minmatar.org first, "
+    "then submit the timer again."
+)
+
+
+def _refusal(user) -> str:
+    return UNLINKED_DISCORD if user is None else "Permission denied"
+
+
 def _timer_permission(user, payload):
     """``(allowed, task)``: ``task`` is set when only a taken intel task lets
-    them add the timer. A task never covers a timer on a campaign."""
+    them add the timer. A task never covers a timer on a campaign. Nobody
+    may as an unlinked Discord user (``None``) or an inactive account."""
+    if user is None or not user.is_active:
+        return False, None
     if can_use_feature(
         user, "structures.timers.manage"
     ) or _campaign_timer_editor(user, payload.campaign_id):

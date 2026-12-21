@@ -25145,6 +25145,8 @@ export interface components {
             campaign_id?: number | null;
             /** Corporation Name */
             corporation_name: string;
+            /** Discord User Id */
+            discord_user_id?: number | null;
             /** Fitting */
             fitting?: string | null;
             /** Location */
