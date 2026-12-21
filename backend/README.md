@@ -71,6 +71,7 @@ pipenv run python manage.py test --settings=app.settings_test
 
 - One app or test: `pipenv run python manage.py test eveonline --settings=app.settings_test`,
   or a dotted path such as `eveonline.tests.test_models.EvePlayerTestCase`.
+- CI splits the suite into three jobs (`--shard 1/3` ... `3/3`, `docs/agent-ci-hooks.md`); `--shard` works locally too.
 - Faster full runs: add `--parallel 4 --keepdb` and set
   `TEST_DB_NAME=.test-db/test_db.sqlite3` so the migrated SQLite schema is reused.
   Delete `.test-db/` after adding a migration.

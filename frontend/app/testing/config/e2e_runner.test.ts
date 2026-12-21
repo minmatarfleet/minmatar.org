@@ -4,8 +4,8 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { plan_steps, related_tests, run_limited } from './pool.mjs'
-import { is_abi_mismatch, load_error, native_module_problems, native_packages } from './preflight.mjs'
+import { plan_steps, related_tests, run_limited } from '../e2e/pool.mjs'
+import { is_abi_mismatch, load_error, native_module_problems, native_packages } from '../e2e/preflight.mjs'
 
 const t = (file: string, title: string, read_only = false) => ({ file, title, read_only, body: async () => {} })
 
