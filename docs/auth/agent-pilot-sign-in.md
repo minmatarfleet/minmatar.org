@@ -63,9 +63,10 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
 
 - **Nothing goes live.** Every proposal is a pending change request, also for an experimental doctrine, whose edits
   skip review on the site.
-- **The fit is checked first.** Unknown items, or a fit that runs out of CPU, power grid or calibration with every
-  skill at V (`fittings/helpers/fit_check.py`, the capabilities engine), are refused with the reason. So is a fit the
-  engine can't check (an Upwell structure): propose those on the site.
+- **The fit is checked first.** Unknown items, or a fit with more modules than the hull has slots or hardpoints, or
+  one that runs out of CPU, power grid or calibration with every skill at V (`fittings/helpers/fit_check.py`, the
+  capabilities engine), are refused with the reason. So is a fit the engine can't check (an Upwell structure): propose
+  those on the site.
 - **A person decides.** The request is marked `submitted_via = "assistant"` in the transaction that files it.
   `review_change_request` refuses those, whoever asks; a reviewer decides on the review stream,
   `/ships/doctrines/review/`, which shows the diff, the fit check and that an assistant proposed it.

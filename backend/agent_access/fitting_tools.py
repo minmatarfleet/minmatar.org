@@ -33,7 +33,7 @@ from app.limits import (
 )
 from app.links import site_url
 from eveuniverse.models import EveType
-from fittings.eft import parse_eft_header
+from fittings.eft import item_quantities, parse_eft_header
 from fittings.endpoints.change_requests.get_change_requests import (
     get_change_requests,
 )
@@ -105,7 +105,7 @@ from fittings.models import (
     FittingTag,
     composition_snapshot_for_doctrine,
 )
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import can_use_feature, feature_batch
 
 REVIEW_FEATURE = "fittings.doctrine.approve"
 
@@ -122,11 +122,18 @@ def is_readiness_chief(user) -> bool:
 def can_propose(user) -> bool:
     """May propose doctrine or fitting changes on the site, at any tier
     (Readiness members by default; the endpoint checks the exact tier)."""
-    return any(
-        check(user, tier)
-        for check in (can_propose_doctrine_change, can_propose_fitting_change)
-        for tier in (PROTECTION_TIER_NON_STRATEGIC, PROTECTION_TIER_STRATEGIC)
-    )
+    with feature_batch(user):
+        return any(
+            check(user, tier)
+            for check in (
+                can_propose_doctrine_change,
+                can_propose_fitting_change,
+            )
+            for tier in (
+                PROTECTION_TIER_NON_STRATEGIC,
+                PROTECTION_TIER_STRATEGIC,
+            )
+        )
 
 
 def may_read(user) -> bool:
@@ -237,6 +244,18 @@ def review_change_request(user, args: dict):
 # Proposals ----------------------------------------------------------------
 
 
+_PROBLEMS = {
+    "high_slots": "too many high-slot modules",
+    "mid_slots": "too many mid-slot modules",
+    "low_slots": "too many low-slot modules",
+    "rig_slots": "too many rigs",
+    "turrets": "too many turrets",
+    "launchers": "too many launchers",
+    "rig_size": "a rig made for another hull size",
+    "drones": "more drones than it can control",
+}
+
+
 def _checked_fit(
     eft: str, pod: str = "", substitutes: dict[int, int] | None = None
 ) -> dict:
@@ -254,12 +273,10 @@ def _checked_fit(
         )
     if not check["fits"]:
         short = [
-            f"{name} {check[f'{name}_used']} of {check[f'{name}_output']}"
+            _PROBLEMS.get(name)
+            or f"{name} {check[f'{name}_used']} of {check[f'{name}_output']}"
             for name in check["problems"]
-            if name != "drones"
         ]
-        if "drones" in check["problems"]:
-            short.append("more drones than it can control")
         raise SpecError(
             "This doesn't fit even with every skill at V: " + ", ".join(short)
         )
@@ -403,6 +420,10 @@ def propose_module_substitution(user, args: dict):
     )
     check = None
     if body.action == "add":
+        if args["preferred_module"].strip() not in item_quantities(
+            fitting.eft_format
+        ):
+            raise SpecError(f"{args['preferred_module']} isn't in this fit")
         check = _checked_fit(
             fitting.eft_format,
             fitting.minimum_pod or "",
@@ -561,7 +582,8 @@ PROPOSE_SPECS = [
     (
         "propose_fitting",
         "Propose a new fitting. Refused if an item is unknown or it doesn't "
-        "fit with every skill at V." + _PENDING,
+        "fit with every skill at V (slots, hardpoints, CPU, power grid, "
+        "calibration, drones)." + _PENDING,
         {
             "eft_format": _text(_EFT, MAX_FITTING_CHARS),
             "name": _text(

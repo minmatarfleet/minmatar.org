@@ -1158,6 +1158,7 @@ class ChangeRequestAdminMixin:
         review_fields = [
             "review_action",
             "submitted_by",
+            "submitted_via",
             "submitted_at",
             "reviewed_by",
             "reviewed_at",
@@ -1380,10 +1381,11 @@ class EveDoctrineChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "tier",
         "status",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
         "reviewed_by",
     )
-    list_filter = ("status", "tier")
+    list_filter = ("status", "tier", "submitted_via")
     search_fields = ("doctrine__name", "submitted_by__username")
     readonly_fields = (
         "doctrine",
@@ -1392,6 +1394,7 @@ class EveDoctrineChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "change_kind",
         "payload_display",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
         "reviewed_by",
         "reviewed_at",
@@ -1420,9 +1423,10 @@ class EveFittingChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "tier",
         "status",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
     )
-    list_filter = ("status", "tier", "change_kind")
+    list_filter = ("status", "tier", "change_kind", "submitted_via")
     search_fields = ("fitting__name", "submitted_by__username")
     readonly_fields = (
         "fitting",
@@ -1432,6 +1436,7 @@ class EveFittingChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "change_kind",
         "payload_display",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
         "reviewed_by",
         "reviewed_at",

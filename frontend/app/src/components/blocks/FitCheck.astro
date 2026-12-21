@@ -6,8 +6,8 @@ import type { ProposedFitCheck } from '@dtypes/api.minmatar.org'
 
 /**
  * The fitting engine's answer for a proposed fit: whether it goes together
- * with every skill at V, and how much CPU, power grid and calibration it
- * uses. What runs short is red.
+ * with every skill at V, how much CPU, power grid and calibration it uses,
+ * and what it has too many of. What runs short is red.
  */
 interface Props {
     fit_check:          ProposedFitCheck;
@@ -18,12 +18,14 @@ const { fit_check, ...attributes } = Astro.props
 
 delete attributes.class
 
+const PROBLEMS = ['high_slots', 'mid_slots', 'low_slots', 'rig_slots', 'turrets', 'launchers', 'rig_size', 'drones'] as const
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 })
 const resources = (['cpu', 'power', 'calibration'] as const).map((key) => ({
     label: t(t_key('doctrine_changes.fit_', key)),
     text: `${number(fit_check[`${key}_used`])} / ${number(fit_check[`${key}_output`])}`,
     short: fit_check.problems.includes(key),
 }))
+const no_place = PROBLEMS.filter((problem) => fit_check.problems.includes(problem))
 ---
 
 <div class:list={['[ fit-check ]', Astro.props.class]} {...attributes}>
@@ -33,9 +35,9 @@ const resources = (['cpu', 'power', 'calibration'] as const).map((key) => ({
     {resources.map((resource) =>
         <span class:list={['[ fit-check__resource ]', { 'is-short': resource.short }]}>{resource.label} {resource.text}</span>
     )}
-    {fit_check.problems.includes('drones') &&
-        <span class="[ fit-check__resource is-short ]">{t('doctrine_changes.fit_drones')}</span>
-    }
+    {no_place.map((problem) =>
+        <span class="[ fit-check__resource is-short ]">{t(t_key('doctrine_changes.fit_problem.', problem))}</span>
+    )}
 </div>
 
 <style lang="scss">

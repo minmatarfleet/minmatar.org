@@ -47,7 +47,9 @@ class FitCheckResponse(BaseModel):
     """Whether a proposed fit goes together at all skills V."""
 
     fits: bool
-    # Of cpu, power, calibration and drones: what runs short.
+    # What runs short: high_slots, mid_slots, low_slots, rig_slots, turrets,
+    # launchers, rig_size (made for another hull size), cpu, power,
+    # calibration, drones.
     problems: List[str]
     cpu_used: float
     cpu_output: float

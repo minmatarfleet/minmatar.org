@@ -176,7 +176,7 @@ export const change_by_assistant = request(36, 'fitting', 'Hurricane Fleet Issue
 export const fit_check_ok: ProposedFitCheck = {
     fits: true, problems: [], cpu_used: 512.5, cpu_output: 531.25, power_used: 1650, power_output: 1687.5, calibration_used: 400, calibration_output: 400,
 }
-export const fit_check_short: ProposedFitCheck = { ...fit_check_ok, fits: false, problems: ['cpu', 'drones'], cpu_used: 548.2 }
+export const fit_check_short: ProposedFitCheck = { ...fit_check_ok, fits: false, problems: ['high_slots', 'cpu', 'drones'], cpu_used: 548.2 }
 
 const help_category = (id: number, code: string, title: string, is_active: boolean, extra: Partial<HelpSettings['categories'][number]> = {}): HelpSettings['categories'][number] => ({
     id, code, title, is_active, description: `${title} tickets`, section: 'general', sort_order: id, assignee_names: ["Kel'dar Atram"], tribe_group_id: null, tribe_group_name: null, ...extra,

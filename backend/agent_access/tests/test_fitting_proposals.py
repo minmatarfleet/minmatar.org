@@ -63,7 +63,7 @@ def seed_types(*names):
 
 class FittingProposalsTest(PilotTestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls):  # pylint: disable=invalid-name
         super().setUpTestData()
         store_fixture_snapshot()
         seed_types(*item_quantities(EFT))
@@ -177,6 +177,39 @@ class FittingProposalsTest(PilotTestCase):
             "doesn't fit even with every skill at V: ",
         )
 
+    def test_a_fit_with_more_modules_than_places_is_refused(self):
+        rig = "Small Trimark Armor Pump I"
+        plate = "400mm Rolled Tungsten Compact Plates"
+        for extra, because in (
+            (rig, "too many rigs"),
+            (plate, "too many low-slot modules"),
+            ("Medium Trimark Armor Pump II", "a rig made for another hull"),
+        ):
+            seed_types(extra)
+            self.refused(
+                "propose_fitting",
+                {
+                    "eft_format": EFT.replace(
+                        "\n", "\n" + f"{extra}\n" * 4, 1
+                    ),
+                    "name": "Overfull",
+                    "note": "n",
+                },
+                because,
+            )
+
+    def test_a_text_with_far_too_many_modules_is_not_checked(self):
+        lines = "400mm Rolled Tungsten Compact Plates\n" * 60
+        self.refused(
+            "propose_fitting",
+            {
+                "eft_format": EFT.replace("\n", "\n" + lines, 1),
+                "name": "Absurd",
+                "note": "n",
+            },
+            "can't check this fit",
+        )
+
     def test_a_fit_the_engine_does_not_know_is_refused(self):
         category = EveCategory.objects.get(id=6)
         group = EveGroup.objects.create(
@@ -280,6 +313,15 @@ class FittingProposalsTest(PilotTestCase):
             "propose_module_substitution",
             {**arguments, "substitute_module": "Made Up"},
             "Unknown module: Made Up",
+        )
+        self.refused(
+            "propose_module_substitution",
+            {
+                **arguments,
+                "preferred_module": "1600mm Steel Plates II",
+                "substitute_module": "Multispectrum Coating II",
+            },
+            "isn't in this fit",
         )
         filed = self.filed(
             "propose_module_substitution",

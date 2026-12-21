@@ -33,7 +33,7 @@ from django.utils import timezone
 
 from eveonline.models import EveCharacter
 
-from groups.helpers.feature_access import can_use_feature
+from groups.helpers.feature_access import can_use_feature, feature_batch
 
 from . import (
     corp_tools,
@@ -426,7 +426,8 @@ def authorize(principal: Principal, tool: PilotTool | None) -> bool:
 
 
 def available_tools(principal: Principal) -> list[PilotTool]:
-    return [t for t in ALL_TOOLS.values() if authorize(principal, t)]
+    with feature_batch(principal.user):
+        return [t for t in ALL_TOOLS.values() if authorize(principal, t)]
 
 
 def _arguments_problem(tool: PilotTool, args) -> str:

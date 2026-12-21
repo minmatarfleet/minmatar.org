@@ -8,7 +8,7 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The fitting engine\'s answer for a proposed fit: whether it goes together with every skill at V, and the CPU, power grid and calibration it uses. What runs short is red. Shown on a change request in the doctrine review stream.',
+                component: 'The fitting engine\'s answer for a proposed fit: whether it goes together with every skill at V, the CPU, power grid and calibration it uses, and what it has too many of. What runs short is red. Shown on a change request in the doctrine review stream.',
             },
         },
     },
@@ -34,6 +34,7 @@ export const RunsShort = {
         await expect(canvas.getByText('Doesn’t fit at all skills V')).toBeVisible()
         await expect(canvas.getByText('CPU 548.2 / 531.3')).toHaveClass('is-short')
         await expect(canvas.getByText('Power grid 1,650 / 1,687.5')).not.toHaveClass('is-short')
+        await expect(canvas.getByText('Too many high-slot modules')).toBeVisible()
         await expect(canvas.getByText('Too many drones')).toBeVisible()
     },
 }
