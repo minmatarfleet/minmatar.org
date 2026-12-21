@@ -1,0 +1,11 @@
+// The battle-report pilot row's columns (FleetBattlePilotRow), and the width
+// below which the row folds to two lines. The column headings above the rows
+// (FleetBattleReport, BrsPilots) use the same values so they stay lined up:
+//
+//     @use '../../styles/mixins/battle_pilot_columns' as pilot;
+//     .head { grid-template-columns: pilot.$wide; }
+//     @container (max-width: #{pilot.$fold}) { .head { grid-template-columns: pilot.$narrow; } }
+
+$wide: 2.25rem minmax(0, 1fr) 4.5rem 2.25rem 4rem 3.25rem;
+$narrow: 2.25rem minmax(0, 1fr) 3.25rem;
+$fold: 28.75rem;

@@ -1,6 +1,6 @@
 # Tribe group settings for chiefs
 
-A group's chiefs (anyone `user_can_manage_group` allows: the group's chiefs, the tribe chief, an interim chief, superusers) change these on the group page's **Settings** tab (it was the Chiefs tab; the `#chiefs` and `#settings` links both open it), without the Django admin (#3001). The admin pages stay for superusers as break-glass.
+A group's chiefs (anyone `user_can_manage_group` allows: the group's chiefs, the tribe chief, an interim chief, superusers) change these on the group page's **Settings** tab (it was the Chiefs tab; the `#chiefs` and `#settings` links both open it), without the Django admin (#3001). The tab is on the settings standard ([frontend-design.md](../frontend-design.md), "Settings pages", #3701): the sections in groups on the left (Profile: About page, Chiefs, Requirements, Ranks; Discord: Channel and pings, Second server, Fleet pings; Members: New members, Publishing; Superuser: Join rules, Member features, Locks, Change log) and one section on the right, loaded from `tribe_group_settings_component?section=`. `?section=ranks#chiefs` links straight to one. Which sections a viewer gets: `tribe_group_settings_nav` in `frontend/app/src/helpers/tribe_group_settings.ts`. Text fields save with the save bar. The admin pages stay for superusers as break-glass.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ On the website the editor is a plain htmx form, the `requirements` section of `t
 
 A group's ranks (`TribeGroupRank`) are the ladder chiefs give members (e.g. Strategic / Skirmish FC). Chiefs add, rename, reorder and remove them, except as below. A rank's **code** is set once (from the name unless given) and stays when the rank is renamed; it is unique in the group.
 
-**Renaming a rank never renames its Discord role**: roles such as "Strategic FC" are referenced elsewhere. Anything that touches the role is for the People Team (`tribes.structure.manage`, as for new tribes and groups, [tribe-structure.md](tribe-structure.md)): giving a rank a role, taking it off, and removing a rank that has one. Chiefs see the role. The People Team reaches the ranks without leading the group (`load_managed_group(..., allow_structure=True)`), so **anyone with that permission can add, rename, reorder and remove ranks on every group**, and the Chiefs tab shows them the Ranks section.
+**Renaming a rank never renames its Discord role**: roles such as "Strategic FC" are referenced elsewhere. Anything that touches the role is for the People Team (`tribes.structure.manage`, as for new tribes and groups, [tribe-structure.md](tribe-structure.md)): giving a rank a role, taking it off, and removing a rank that has one. Chiefs see the role. The People Team reaches the ranks without leading the group (`load_managed_group(..., allow_structure=True)`), so **anyone with that permission can add, rename, reorder and remove ranks on every group**, and the Settings tab shows them the Ranks section.
 
 A new role is an auth group named as the People Team types it (`role_name`; blank means `{group} {rank}`), after the same name checks (no other auth group, stored Discord role or Discord server role with that name). Taking a role off unlinks it and leaves the auth group; the rank remembers it (`unlinked_group`), and linking again gives back that same role. Removing a rank leaves its holders in the group without a rank and takes its role off them; the auth group stays for a superuser to remove.
 
@@ -50,6 +50,8 @@ On the website each rank row is its own htmx form, the `ranks` section of `tribe
 ## Giving members a rank
 
 Chiefs give a member a rank, move them to another, or clear it on the group's **Members** tab (#3317): **Change ranks** shows a rank picker under each member, and picking one saves it. Chiefs give and take ranks **without** a Discord role. A rank with one grants site permissions (such as Strategic FC) and a role, so **giving** it, including moving a member onto it, is for the People Team (`tribes.structure.manage`). **Taking** a member off it is open to chiefs too: clearing the rank, or moving them to a rank without a role (decided on #3462). For a chief, the role-carrying ranks other than the member's current one are disabled in the picker, and a member holding one shows a hint that only the People Team gives it back. The People Team gets the picker on every group's Members tab, as on the Ranks section.
+
+The **Fleet Commanders** group (`pulse.fleet-commanders`) has its own Members tab (#3702): the commanders in tiers, one per rank, highest first, as Fleets › Commanders (`/fleets/commanders`) shows them (`FleetCommandersList`, from `GET /api/fleets/commanders`), with timezone chips that filter the cards. It shows to viewers who can see the roster and fleets (`tribes.roster.view` and `fleets.view`); anyone else, or a failed or empty fetch, gets the plain roster. **Change ranks** opens the usual rank editor (`view=commanders` on the members partial keeps it open after each change), and **Done** reloads the page so the tiers show the new ranks. Every other group keeps the plain Members tab.
 
 | Method | Path | Does |
 | --- | --- | --- |

@@ -42,8 +42,11 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import TribeChiefSwap from '@components/blocks/TribeChiefSwap.astro'
 import TribeChiefStepDown from '@components/blocks/TribeChiefStepDown.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Tag from '@components/blocks/Tag.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
 <section
@@ -51,111 +54,80 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     aria-labelledby="tribe-chief-settings-title"
     {...attributes}
 >
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-chief-settings-title">{t('tribes.chiefs.title')}</h2>
-                <p>{seats.length > 0 ? t('tribes.chief.open_seats_hint') : t('tribes.chiefs.lead')}</p>
-            </div>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-chief-settings-title">{t('tribes.chiefs.title')}</h2>
 
+        <SettingsGroup>
             {chief_is_interim && acting_chief &&
-                <div class="[ tribe-settings-section__row ]">
-                    <span class="[ tribe-settings-section__label ]">
-                        <b>{t('tribes.chief.interim')}</b>
-                        <small>{t('tribes.chiefs.interim_help')}</small>
-                    </span>
-                    <PilotBadge
-                        character_id={acting_chief.character_id}
-                        character_name={acting_chief.character_name}
-                        size={32}
-                        centered={true}
-                    />
-                </div>
+                <SettingRow title={t('tribes.chief.interim')} description={t('tribes.chiefs.interim_help')}>
+                    <PilotBadge character_id={acting_chief.character_id} character_name={acting_chief.character_name} size={32} centered={true} />
+                </SettingRow>
             }
 
             {seats.length > 0 ?
                 seats.map((seat) =>
-                    <div class="[ tribe-settings-section__row ]">
-                        <span class="[ tribe-settings-section__label ]">
-                            <b>{t('tribes.chief.seat_chief').replace('{tz}', seat.label)}</b>
+                    <SettingRow title={t('tribes.chief.seat_chief').replace('{tz}', seat.label)}>
+                        <FlexInline gap="var(--space-s)" class="[ tribe-chief-settings__control ]">
                             {seat.chief ?
-                                <PilotBadge
-                                    character_id={seat.chief.character_id}
-                                    character_name={seat.chief.character_name}
-                                    size={32}
-                                    centered={true}
-                                />
+                                <PilotBadge character_id={seat.chief.character_id} character_name={seat.chief.character_name} size={32} centered={true} />
                                 :
-                                <small class="[ tribe-chief-settings__open ]">{t('tribes.chiefs.open')}</small>
+                                <Tag text={t('tribes.chiefs.open')} color="fleet-yellow" />
                             }
-                        </span>
-                        {step_down_regions.includes(seat.region) &&
-                            <TribeChiefStepDown
-                                tribe_id={group.tribe_id}
-                                group_id={group.id}
-                                region={seat.region}
-                                seat_name={`${group.name} (${seat.label})`}
-                            />
+                            {step_down_regions.includes(seat.region) &&
+                                <TribeChiefStepDown
+                                    tribe_id={group.tribe_id}
+                                    group_id={group.id}
+                                    region={seat.region}
+                                    seat_name={`${group.name} (${seat.label})`}
+                                />
+                            }
+                            {can_set &&
+                                <TribeChiefSwap
+                                    tribe_id={group.tribe_id}
+                                    group_id={group.id}
+                                    region={seat.region}
+                                    seat_name={`${group.name} (${seat.label})`}
+                                    can_set={true}
+                                    empty={!seat.chief}
+                                    button={Boolean(seat.chief)}
+                                />
+                            }
+                        </FlexInline>
+                    </SettingRow>
+                )
+                :
+                <SettingRow title={t('group_chief')}>
+                    <FlexInline gap="var(--space-s)" class="[ tribe-chief-settings__control ]">
+                        {!chief_is_interim && acting_chief ?
+                            <PilotBadge character_id={acting_chief.character_id} character_name={acting_chief.character_name} size={32} centered={true} />
+                            :
+                            <Tag text={t('tribes.chiefs.open')} color="fleet-yellow" />
                         }
                         {can_set &&
                             <TribeChiefSwap
                                 tribe_id={group.tribe_id}
                                 group_id={group.id}
-                                region={seat.region}
-                                seat_name={`${group.name} (${seat.label})`}
+                                seat_name={group.name}
                                 can_set={true}
-                                empty={!seat.chief}
-                                button={Boolean(seat.chief)}
+                                empty={chief_is_interim || !acting_chief}
+                                button={!chief_is_interim && Boolean(acting_chief)}
                             />
                         }
-                    </div>
-                )
-                :
-                <div class="[ tribe-settings-section__row ]">
-                    <span class="[ tribe-settings-section__label ]">
-                        <b>{t('group_chief')}</b>
-                        {!chief_is_interim && acting_chief ?
-                            <PilotBadge
-                                character_id={acting_chief.character_id}
-                                character_name={acting_chief.character_name}
-                                size={32}
-                                centered={true}
-                            />
-                            :
-                            <small class="[ tribe-chief-settings__open ]">{t('tribes.chiefs.open')}</small>
-                        }
-                    </span>
-                    {can_set &&
-                        <TribeChiefSwap
-                            tribe_id={group.tribe_id}
-                            group_id={group.id}
-                            seat_name={group.name}
-                            can_set={true}
-                            empty={chief_is_interim || !acting_chief}
-                            button={!chief_is_interim && Boolean(acting_chief)}
-                        />
-                    }
-                </div>
+                    </FlexInline>
+                </SettingRow>
             }
+        </SettingsGroup>
 
-            {group.can_appoint_chief && needs_chief(group) &&
-                <div class="[ tribe-chief-settings__volunteers ]">
-                    <LazyPartial url={volunteers_url}>
-                        <span class="[ text-muted ]">{t('tribes.chief.volunteers')}</span>
-                    </LazyPartial>
-                </div>
-            }
-        </Flexblock>
-    </ComponentBlock>
+        {group.can_appoint_chief && needs_chief(group) &&
+            <LazyPartial url={volunteers_url}>
+                <span class="[ text-[var(--faded)] ]">{t('tribes.chief.volunteers')}</span>
+            </LazyPartial>
+        }
+    </Flexblock>
 </section>
 
 <style lang="scss">
-    .tribe-chief-settings__open {
-        color: var(--fleet-yellow);
-    }
-
-    .tribe-chief-settings__volunteers {
-        padding-block-start: var(--space-xs);
-        border-top: 1px solid var(--border-color);
+    .tribe-chief-settings__control {
+        justify-content: flex-end;
     }
 </style>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { battle_place, hull_classes, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
+import { battle_place, hull_classes, is_fighter_group, ship_summary, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
 
 const totals = { pilots: 2, damage: 0, ships_lost: 1, pods_lost: 0, isk_lost: 10, isk_destroyed: 0, efficiency: null }
 
@@ -45,6 +45,39 @@ describe('brs helpers', () => {
         const classes = hull_classes(side(), type_id => GROUPS[type_id ?? 0] ?? 'Other')
         expect(classes.map(entry => entry.name)).toEqual(['Logistics', 'Frigate'])
         expect(classes[1].hulls[0]).toMatchObject({ name: 'Rifter', flown: 2, lost: 1 })
+    })
+
+    it('sums the ISK each type lost and ranks types and classes both ways', () => {
+        const mails = [
+            { team: 0, ship_type_id: 587, isk: 5_000_000 },
+            { team: 1, ship_type_id: 587, isk: 9_000_000 },
+        ] as Parameters<typeof ship_summary>[1]
+        const summary = ship_summary(side(), mails, type_id => GROUPS[type_id ?? 0] ?? 'Other')
+        expect(summary.types.map(row => [row.name, row.group, row.flown, row.lost, row.isk])).toEqual([
+            ['Rifter', 'Frigate', 2, 1, 5_000_000],
+            ['Scythe', 'Logistics', 1, 0, 0],
+        ])
+        expect(summary.types[0]).toMatchObject({ bar: 100, isk_order: 0, flown_order: 0 })
+        expect(summary.classes.map(row => [row.name, row.group, row.isk])).toEqual([['Frigate', '', 5_000_000], ['Logistics', '', 0]])
+    })
+
+    it('orders by flown apart from ISK when they disagree', () => {
+        const mails = [{ team: 0, ship_type_id: 11971, isk: 80_000_000 }] as Parameters<typeof ship_summary>[1]
+        const lost_scythe = side()
+        lost_scythe.pilots[1].ships[1] = { ...lost_scythe.pilots[1].ships[1], lost: true, killmail_id: 2 }
+        const summary = ship_summary(lost_scythe, mails, type_id => GROUPS[type_id ?? 0] ?? 'Other')
+        const by = (key: 'isk_order' | 'flown_order') => [...summary.types].sort((a, b) => a[key] - b[key]).map(row => row.name)
+        expect(by('isk_order')).toEqual(['Scythe', 'Rifter'])
+        expect(by('flown_order')).toEqual(['Rifter', 'Scythe'])
+    })
+
+    it('leaves out what is_hull drops, and knows a fighter class', () => {
+        const summary = ship_summary(side(), [], type_id => GROUPS[type_id ?? 0] ?? 'Other', type_id => type_id !== 11971)
+        expect(summary.types.map(row => row.name)).toEqual(['Rifter'])
+        expect(summary.classes.map(row => row.name)).toEqual(['Frigate'])
+        expect(is_fighter_group('Light Fighter')).toBe(true)
+        expect(is_fighter_group('Interdictor')).toBe(false)
+        expect(is_fighter_group(undefined)).toBe(false)
     })
 
     it('names an untitled report after its systems', () => {

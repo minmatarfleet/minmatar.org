@@ -7,8 +7,14 @@ They read the repo checkout, so they skip when only `backend/` is present
 (the backend Docker image).
 """
 
+import contextlib
+import hashlib
+import importlib
 import importlib.util
+import io
 import json
+import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -638,3 +644,249 @@ class CiLocalWorkerCapTest(unittest.TestCase):
             ):
                 self.ci.run_check(check, Path(logs))
             self.assertEqual(seen["VITEST_MAX_WORKERS"], "1")
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class FreshCheckoutTest(unittest.TestCase):
+    """A new worktree runs the checks without hand setup: the test DB's
+    folder, the backend venv and the errors when either can't be made."""
+
+    def setUp(self):
+        self.ci = _load("ci_local")
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        (self.tmp / "backend").mkdir()
+        (self.tmp / "backend" / "Pipfile").write_text(
+            '[requires]\npython_version = "3.12"\n'
+        )
+        (self.tmp / "backend" / "Pipfile.lock").write_text(
+            json.dumps(
+                {
+                    "default": {
+                        "django": {
+                            "version": "==5.2.1",
+                            "markers": "python_version >= '3.10'",
+                            "hashes": ["sha256:aa", "sha256:bb"],
+                        },
+                        "celery": {"version": "==5.4.0", "extras": ["redis"]},
+                        "django-admin-tabs": {
+                            "git": "https://github.com/x/tabs.git",
+                            "ref": "441780aa",
+                        },
+                    },
+                    "develop": {"black": {"version": "==24.1.0"}},
+                }
+            )
+        )
+        self.venvs = self.tmp / "venvs"
+        patches = (
+            mock.patch.object(self.ci, "ROOT", self.tmp),
+            mock.patch.dict("os.environ", {"CI_LOCAL_VENVS": str(self.venvs)}),
+        )
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def fake_uv(self, fail_install=False, on_venv=None):
+        """subprocess.run for pipenv (no Python 3.12) and uv. ``on_venv``
+        runs after `uv venv`, to stage another checkout's state."""
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append(cmd)
+            if cmd[0] == "pipenv":
+                return mock.Mock(
+                    returncode=1,
+                    stdout=b"" if cmd[1] == "--venv" else "",
+                    stderr=(
+                        b"No virtualenv"
+                        if cmd[1] == "--venv"
+                        else "Warning: Python 3.12 was not found on your "
+                        "system...\n$ pipenv --python path/to/python\n"
+                    ),
+                )
+            if cmd[:2] == ["uv", "venv"]:
+                work = Path(cmd[-1])
+                (work / "bin").mkdir(parents=True)
+                (work / "bin" / "python").write_text("")
+                if on_venv:
+                    on_venv(work)
+                return mock.Mock(returncode=0, stdout="", stderr="")
+            requirements = Path(cmd[cmd.index("-r") + 1])
+            calls.append(requirements.name)
+            calls.append(requirements.read_text(encoding="utf-8"))
+            if fail_install:
+                return mock.Mock(
+                    returncode=2,
+                    stdout="",
+                    stderr="  Building mysqlclient\nerror: mysql_config not found\n",
+                )
+            return mock.Mock(returncode=0, stdout="", stderr="")
+
+        return calls, run
+
+    def pipenv_bin(self, run):
+        out = io.StringIO()
+        with mock.patch.object(
+            self.ci.shutil, "which", return_value="/usr/bin/x"
+        ), mock.patch.object(
+            self.ci.subprocess, "run", side_effect=run
+        ), contextlib.redirect_stdout(
+            out
+        ):
+            found = self.ci.pipenv_bin("backend")
+        return found, out.getvalue()
+
+    def test_lock_requirements_keep_pins_extras_markers_and_git(self):
+        lock = json.loads((self.tmp / "backend" / "Pipfile.lock").read_text())
+
+        self.assertEqual(
+            self.ci.lock_requirements(lock),
+            (
+                [
+                    "celery[redis]==5.4.0",
+                    "django==5.2.1 ; python_version >= '3.10'"
+                    " --hash=sha256:aa --hash=sha256:bb",
+                    "black==24.1.0",
+                ],
+                [
+                    "django-admin-tabs @ "
+                    "git+https://github.com/x/tabs.git@441780aa"
+                ],
+            ),
+        )
+
+    def test_no_python_for_pipenv_builds_a_shared_uv_venv(self):
+        calls, run = self.fake_uv()
+
+        found, out = self.pipenv_bin(run)
+
+        target = next(self.venvs.glob("backend-py3.12-*"))
+        self.assertEqual(found, target / "bin")
+        self.assertEqual(
+            (self.tmp / "backend" / ".venv").resolve(), target.resolve()
+        )
+        self.assertIn(
+            "pipenv sync failed in backend/: Warning: Python 3.12 was not "
+            "found",
+            out,
+        )
+        self.assertIn(
+            ["uv", "venv", "--quiet", "--relocatable", "--python", "3.12"],
+            [c[:6] for c in calls if isinstance(c, list)],
+        )
+        installs = [c for c in calls if isinstance(c, list) and c[1] == "pip"]
+        # Pinned packages with the lock's hashes, then git without any.
+        self.assertIn("--require-hashes", installs[0])
+        self.assertNotIn("--require-hashes", installs[1])
+        texts = [c for c in calls if isinstance(c, str)]
+        self.assertIn("--hash=sha256:aa", texts[1])
+        self.assertIn("git+https://github.com/x/tabs.git", texts[3])
+        # Each build's files carry its process id: no two builds share one.
+        self.assertTrue(all(f".{os.getpid()}." in n for n in texts[0::2]))
+        self.assertEqual([], list(self.venvs.glob(".backend-*")))
+
+    def test_a_second_checkout_reuses_the_venv(self):
+        _, run = self.fake_uv()
+        first, _ = self.pipenv_bin(run)
+        (self.tmp / "backend" / ".venv").unlink()
+        calls, run = self.fake_uv()
+
+        second, _ = self.pipenv_bin(run)
+
+        self.assertEqual(first, second)
+        self.assertFalse([c for c in calls if c[0] == "uv"])
+        self.assertTrue((self.tmp / "backend" / ".venv").is_symlink())
+
+    def test_a_failed_build_says_why_and_leaves_nothing(self):
+        _, run = self.fake_uv(fail_install=True)
+
+        found, out = self.pipenv_bin(run)
+
+        self.assertIsNone(found)
+        self.assertIn("uv pip failed: error: mysql_config not found", out)
+        self.assertEqual([], list(self.venvs.iterdir()))
+        self.assertFalse((self.tmp / "backend" / ".venv").exists())
+
+    def target(self):
+        lock = (self.tmp / "backend" / "Pipfile.lock").read_bytes()
+        digest = hashlib.sha256(lock).hexdigest()[:12]
+        return self.venvs / f"backend-py3.12-{digest}"
+
+    def test_a_half_deleted_venv_is_rebuilt(self):
+        (self.target() / "lib").mkdir(parents=True)
+        _, run = self.fake_uv()
+
+        found, _ = self.pipenv_bin(run)
+
+        self.assertEqual(found, self.target() / "bin")
+        self.assertTrue((self.target() / "bin" / "python").exists())
+
+    def test_another_checkout_finishing_first_wins(self):
+        def finish_first(work):  # pylint: disable=unused-argument
+            (self.target() / "bin").mkdir(parents=True)
+            (self.target() / "bin" / "python").write_text("theirs")
+
+        _, run = self.fake_uv(on_venv=finish_first)
+
+        found, _ = self.pipenv_bin(run)
+
+        self.assertEqual(found, self.target() / "bin")
+        self.assertEqual(
+            "theirs", (self.target() / "bin" / "python").read_text()
+        )
+        self.assertEqual([], list(self.venvs.glob(".backend-*")))
+
+    def test_a_build_that_cant_land_says_why_in_one_line(self):
+        def block(work):  # pylint: disable=unused-argument
+            (self.target() / "junk").mkdir(parents=True)
+
+        _, run = self.fake_uv(on_venv=block)
+
+        found, out = self.pipenv_bin(run)
+
+        self.assertIsNone(found)
+        self.assertIn("ci_local: couldn't build the backend/ venv:", out)
+
+    def test_a_real_venv_folder_is_left_alone(self):
+        real = self.tmp / "backend" / ".venv"
+        real.mkdir()
+        _, run = self.fake_uv()
+
+        self.pipenv_bin(run)
+
+        self.assertTrue(real.is_dir())
+        self.assertFalse(real.is_symlink())
+
+    def test_migrate_creates_the_test_db_folder(self):
+        ci_test_db = importlib.import_module("ci_test_db")
+        db = self.tmp / "fresh" / ".test-db" / "template.sqlite3"
+        seen = []
+        creation = mock.Mock()
+        creation.create_test_db.side_effect = lambda **kwargs: seen.append(
+            db.parent.is_dir()
+        )
+
+        with mock.patch.dict("os.environ"), mock.patch(
+            "django.setup"
+        ), mock.patch("django.db.connection") as connection:
+            connection.creation = creation
+            ci_test_db.migrate(db)
+
+        self.assertEqual([True], seen)
+
+    def test_a_failed_step_keeps_what_it_printed_in_the_log(self):
+        verify = _load("verify_test_plan")
+        runner = verify.Runner(self.tmp, self.tmp, "head")
+
+        def django(refs):
+            # pylint: disable=protected-access
+            runner._log("django", "sqlite3.OperationalError: unable to open\n")
+            raise RuntimeError("ci_test_db.py migrate failed")
+
+        with mock.patch.object(runner, "django", side_effect=django):
+            runner.run([mock.Mock(kind="django", cited="t")])
+
+        log = (self.tmp / "head-django.log").read_text()
+        self.assertIn("unable to open", log)
+        self.assertIn("ci_test_db.py migrate failed", log)

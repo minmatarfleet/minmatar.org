@@ -4,9 +4,11 @@ import logging
 
 import requests
 from django.contrib.auth.models import Group, User
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from discord.client import DiscordClient
+from discord.forwarding.matching import Event, Owner, rule_problem
 
 # Create your models here.
 discord = DiscordClient()
@@ -512,3 +514,126 @@ class DiscordChannel(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.get_channel_type_display()})"
+
+
+class DiscordChannelForwardingRule(models.Model):
+    """Posts of one event go to one channel, narrowed by the filters set.
+
+    What the owner may receive is worked out at send time
+    (discord.forwarding.matching), never stored here.
+    """
+
+    channel = models.ForeignKey(
+        DiscordChannel,
+        on_delete=models.CASCADE,
+        related_name="forwarding_rules",
+    )
+    event = models.CharField(max_length=32, choices=Event.choices)
+    owner = models.CharField(max_length=24, choices=Owner.choices)
+    corporation = models.ForeignKey(
+        "eveonline.EveCorporation",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="discord_forwarding_rules",
+    )
+    # The owner of a coordination rule; a filter on any other.
+    campaign = models.ForeignKey(
+        "campaigns.Campaign",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="discord_forwarding_rules",
+    )
+    campaign_link = models.ForeignKey(
+        "campaigns.CampaignDiscordLink",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="discord_forwarding_rules",
+    )
+    audience = models.ForeignKey(
+        "fleets.EveFleetAudience",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="discord_forwarding_rules",
+    )
+    tribe_group = models.ForeignKey(
+        "tribes.TribeGroup",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="discord_forwarding_rules",
+    )
+    # Not part of the key: switching it changes the rule.
+    own_fleets_only = models.BooleanField(default=False)
+    registered_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_posted_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=255, blank=True, default="")
+    paused_at = models.DateTimeField(null=True, blank=True)
+    paused_reason = models.CharField(max_length=255, blank=True, default="")
+    # KEY_FIELDS in one string: MariaDB treats NULLs as distinct, so a
+    # unique constraint over the columns wouldn't stop a duplicate. Only
+    # save() and register() fill it: don't use bulk_create(), or update() on
+    # one of KEY_FIELDS. A data migration computes it itself.
+    rule_key = models.CharField(max_length=191, unique=True, editable=False)
+
+    KEY_FIELDS = (
+        "channel_id",
+        "event",
+        "owner",
+        "corporation_id",
+        "campaign_id",
+        "campaign_link_id",
+        "audience_id",
+        "tribe_group_id",
+    )
+
+    def __str__(self) -> str:
+        return f"{self.get_event_display()} to {self.channel}"
+
+    def key(self) -> str:
+        return ":".join(str(getattr(self, name)) for name in self.KEY_FIELDS)
+
+    def clean(self):
+        problem = rule_problem(
+            event=self.event,
+            owner=self.owner,
+            corporation_id=self.corporation_id,
+            campaign_id=self.campaign_id,
+            campaign_link_id=self.campaign_link_id,
+            audience_id=self.audience_id,
+            tribe_group_id=self.tribe_group_id,
+            own_fleets_only=self.own_fleets_only,
+        )
+        if problem:
+            raise ValidationError(problem)
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        fields = kwargs.get("update_fields")
+        key_names = {name.removesuffix("_id") for name in self.KEY_FIELDS}
+        if fields is None:
+            self.rule_key = self.key()
+        elif key_names & {name.removesuffix("_id") for name in fields}:
+            # The key and what it is made of are stored together. Any other
+            # partial save leaves it alone: this copy may be out of date.
+            self.rule_key = self.key()
+            kwargs["update_fields"] = {*fields, *self.KEY_FIELDS, "rule_key"}
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def register(cls, *, registered_by=None, **fields):
+        """Create the rule, or update the one that already exists. Without
+        ``registered_by`` it keeps whoever set it up."""
+        fields = {"own_fleets_only": False, **fields}
+        if registered_by is not None:
+            fields["registered_by"] = registered_by
+        rule, _ = cls.objects.update_or_create(
+            rule_key=cls(**fields).key(), defaults=fields
+        )
+        return rule

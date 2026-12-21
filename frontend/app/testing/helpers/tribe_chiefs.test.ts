@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 
 import type { Tribe, TribeGroup } from '@dtypes/api.minmatar.org'
-import { chief_notice_labels, chief_seat_cards, help_wanted_props } from '@helpers/tribe_chiefs'
+import { chief_notice_labels, chief_seat_cards, has_visible_open_seat, help_wanted_props } from '@helpers/tribe_chiefs'
 
 const faye = { character_id: 2120834555, character_name: 'Faye Vaelent' }
 const bear = { character_id: 634915984, character_name: 'BearThatCares' }
@@ -151,5 +151,23 @@ describe('chief_notice_labels', () => {
         const offered = seats({ is_member: true })
         offered.chiefs = offered.chiefs.map((seat) => ({ ...seat, has_volunteered: seat.region === 'EU' }))
         expect(chief_notice_labels(offered)).toEqual(['AUTZ'])
+    })
+})
+
+describe('has_visible_open_seat', () => {
+    test('a member or whoever seats chiefs sees an open seat', () => {
+        expect(has_visible_open_seat(seats({ is_member: true }))).toBe(true)
+        expect(has_visible_open_seat(seats({ can_seat_chief: true }))).toBe(true)
+    })
+
+    test('a non-member sees none, so the Fleet Commanders tab leaves the seats off', () => {
+        expect(has_visible_open_seat(seats())).toBe(false)
+    })
+
+    test('no open seat, or no group, means none', () => {
+        const full = seats({ is_member: true })
+        full.chiefs = full.chiefs.map((seat) => ({ ...seat, is_open: false }))
+        expect(has_visible_open_seat(full)).toBe(false)
+        expect(has_visible_open_seat(null)).toBe(false)
     })
 })

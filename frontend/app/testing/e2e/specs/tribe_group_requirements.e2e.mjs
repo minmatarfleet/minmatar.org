@@ -1,10 +1,10 @@
-// The Chiefs tab's Requirements section (#3001, #3276), on the seeded
+// The Settings tab's Requirements section (#3001, #3276), on the seeded
 // Capitals / Dreadnoughts group (backend/app/management/commands/seed_e2e.py),
 // as the admin (a superuser, who manages every group).
 
 import { assert, test } from '../harness.mjs'
 
-const PATH = '/alliance/tribes/901/902#chiefs'
+const PATH = '/alliance/tribes/901/902?section=requirements#chiefs'
 
 for (const width of ['desktop', 'phone']) {
     test(`the requirements editor warns before removing the last requirement @${width}`, async ({ visit }) => {

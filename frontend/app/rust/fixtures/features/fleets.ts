@@ -481,6 +481,17 @@ export const commanders: FleetCommander[] = [
     commander(6, FCS.long_one, { fleets_total: 14, last_led: days_ago(30).toISOString() }),
 ]
 
+// The Fleet Commanders group's Members tab (#3702): real timezone brackets, so the chips show.
+const zones = (brackets: string[], secondary: string[] = []) => ({ brackets, secondary, source: 'calculated' as const, weekend: [] })
+export const commanders_by_timezone: FleetCommander[] = [
+    commander(1, FCS.keldar, { rank_name: 'Strategic FC', rank_order: 1, fleets_total: 112, last_led: hours_ago(5).toISOString(), timezone: zones(['EUTZ', 'USTZ'], ['EUTZ']) }),
+    commander(2, FCS.brakka, { rank_name: 'Strategic FC', rank_order: 1, fleets_total: 87, last_led: days_ago(1).toISOString(), timezone: zones(['USTZ', 'USTZ+']) }),
+    commander(3, FCS.tarsus, { rank_name: 'Skirmish FC', rank_order: 2, fleets_total: 27, last_led: days_ago(6).toISOString(), timezone: zones(['AUTZ', 'EUTZ']) }),
+    commander(4, FCS.vaenne, { rank_name: 'Skirmish FC', rank_order: 2, fleets_total: 1, last_led: days_ago(2).toISOString(), timezone: zones(['EUTZ', 'EUTZ+']) }),
+    commander(5, FCS.ilsa, { fleets_total: 0, timezone: zones([]) }),
+    commander(6, FCS.long_one, { fleets_total: 14, last_led: days_ago(30).toISOString(), timezone: zones(['USTZ']) }),
+]
+
 // --- SRP ---------------------------------------------------------------------------------
 
 const srp = (id: number, overrides: Partial<SRPUI>): SRPUI => ({
@@ -607,6 +618,7 @@ const battle_pilot = (overrides: Partial<BattlePilotRow>): BattlePilotRow => ({
     alliance_id: 99011978,
     alliance_name: 'Minmatar Fleet Alliance',
     extras: [],
+    chain: [],
     ...overrides,
 })
 
@@ -648,6 +660,11 @@ export const battle_pilot_multi_hull: BattlePilotRow = battle_pilot({
     corporation_name: CORPS.tdt.corporation_name,
     extras: [
         { type_id: 12015, title: 'Muninn, lost', lost: true, killmail_id: MUNINN_KILL },
+        { type_id: 11978, title: 'Scimitar, survived', lost: false, killmail_id: null },
+    ],
+    chain: [
+        { type_id: 12015, title: 'Muninn, lost', lost: true, killmail_id: MUNINN_KILL },
+        { type_id: 622, title: 'Stabber, lost', lost: true, killmail_id: 134510252 },
         { type_id: 11978, title: 'Scimitar, survived', lost: false, killmail_id: null },
     ],
 })
