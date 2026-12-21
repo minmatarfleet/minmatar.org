@@ -102,6 +102,30 @@ test("the list shows how old the server read is", async () => {
   expect(html).toContain("Server list read");
 })
 
+test("the limits in the messages come from the API, not the copy", async () => {
+  send_invites.mockRejectedValue(new DiscordMemberInviteError("too_many"));
+  get_invites.mockResolvedValue(data({ max_per_send: 50, note_max_length: 120 }));
+  expect(await render({ action: "send", user_ids: ["11"], note: "" })).toContain("Invite at most 50 pilots");
+
+  send_invites.mockRejectedValue(new DiscordMemberInviteError("note_too_long"));
+  get_invites.mockResolvedValue(data({ max_per_send: 50, note_max_length: 120 }));
+  expect(await render({ action: "send", user_ids: ["11"], note: "x" })).toContain("Keep the note to 120 characters");
+});
+
+test("a usable list can be read again, not only an unavailable one", async () => {
+  get_invites.mockResolvedValue(data());
+  const html = await render();
+  expect(html).toContain("Read again");
+  expect(html).toContain('value="refresh"');
+});
+
+test("a pilot whose invite was skipped is not told their DMs are closed", async () => {
+  get_invites.mockResolvedValue(data({ missing: [person(11, "Alice", { last_invited_at: "2026-12-20T09:00:00Z", last_status: "skipped" })] }));
+  const html = await render();
+  expect(html).toContain("not sent");
+  expect(html).not.toContain("DMs closed");
+});
+
 test("a switched-off pilot can't be ticked", async () => {
   get_invites.mockResolvedValue(data());
   const html = await render();

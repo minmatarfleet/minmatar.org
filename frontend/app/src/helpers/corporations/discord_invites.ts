@@ -46,6 +46,7 @@ const STATUSES: Record<string, UiKey> = {
     sending: 'corporations.discord_invites.status_sending',
     delivered: 'corporations.discord_invites.status_delivered',
     failed: 'corporations.discord_invites.status_failed',
+    skipped: 'corporations.discord_invites.status_skipped',
     joined: 'corporations.discord_invites.status_joined',
 }
 
@@ -74,6 +75,7 @@ export function invite_row_status(person: CorporationDiscordInvitePerson, now: D
     else if (!invited) key = 'corporations.discord_invites.row_never'
     else if (person.skip_reason === 'invited_recently') key = 'corporations.discord_invites.row_wait'
     else if (person.last_status === 'failed') key = 'corporations.discord_invites.row_failed'
+    else if (person.last_status === 'skipped') key = 'corporations.discord_invites.row_skipped'
     else if (person.last_status === 'delivered') key = 'corporations.discord_invites.row_delivered'
     else key = 'corporations.discord_invites.row_sent'
     return { key, when, after }

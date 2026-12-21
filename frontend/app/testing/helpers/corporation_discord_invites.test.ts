@@ -74,6 +74,8 @@ describe('invite_row_status', () => {
             .toBe('corporations.discord_invites.row_delivered')
         expect(invite_row_status(person({ last_invited_at: days_ago(9), last_status: 'failed' }), NOW, 'en').key)
             .toBe('corporations.discord_invites.row_failed')
+        expect(invite_row_status(person({ last_invited_at: days_ago(9), last_status: 'skipped' }), NOW, 'en').key)
+            .toBe('corporations.discord_invites.row_skipped')
     })
 })
 
@@ -81,7 +83,7 @@ describe('copy', () => {
     it('every error and status has a string', () => {
         for (const code of ['nobody_picked', 'too_many', 'note_too_long', 'note_mentions', 'unavailable', 'not_connected', 'other'])
             expect(ui.en[invite_error_key(code)]).toBeTruthy()
-        for (const status of ['waiting', 'sending', 'delivered', 'failed', 'joined', null])
+        for (const status of ['waiting', 'sending', 'delivered', 'failed', 'skipped', 'joined', null])
             expect(ui.en[invite_status_key(status)]).toBeTruthy()
     })
 })
@@ -147,7 +149,7 @@ describe('break it: invite_row_status', () => {
     })
 
     it('every status of an old invite has a string key', () => {
-        for (const status of ['waiting', 'sending', 'delivered', 'failed', 'joined', null]) {
+        for (const status of ['waiting', 'sending', 'delivered', 'failed', 'skipped', 'joined', null]) {
             const row = invite_row_status(person({ last_invited_at: days_ago(9), last_status: status }), NOW, 'en')
             expect(ui.en[row.key as keyof typeof ui.en]).toBeTruthy()
         }

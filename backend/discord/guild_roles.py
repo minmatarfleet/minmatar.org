@@ -684,14 +684,7 @@ def qualifying_user_ids(
 
 
 def _members(client) -> list:
-    try:
-        return client.get_members()
-    except IndexError:
-        # get_members indexes the last page. An empty page used to raise.
-        logger.warning(
-            "Discord member list for guild %s ended early", client.guild_id
-        )
-        return []
+    return client.get_members()
 
 
 def _apply(client, discord_id: int, role_id: int, add: bool) -> str:

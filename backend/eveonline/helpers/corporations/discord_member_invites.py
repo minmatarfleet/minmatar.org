@@ -66,6 +66,7 @@ STATUS_WAITING = "waiting"
 STATUS_SENDING = "sending"
 STATUS_DELIVERED = "delivered"
 STATUS_FAILED = "failed"
+STATUS_SKIPPED = "skipped"
 STATUS_JOINED = "joined"
 
 SKIP_NO_DISCORD = "no_discord"
@@ -171,11 +172,10 @@ def _delivery_status(delivery: NotificationDelivery | None) -> str:
         NotificationDeliveryStatus.READ,
     ):
         return STATUS_DELIVERED
-    if delivery.status in (
-        NotificationDeliveryStatus.FAILED,
-        NotificationDeliveryStatus.SKIPPED,
-    ):
+    if delivery.status == NotificationDeliveryStatus.FAILED:
         return STATUS_FAILED
+    if delivery.status == NotificationDeliveryStatus.SKIPPED:
+        return STATUS_SKIPPED
     return STATUS_SENDING if delivery.attempts else STATUS_WAITING
 
 

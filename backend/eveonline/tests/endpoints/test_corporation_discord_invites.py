@@ -19,6 +19,7 @@ from eveonline.helpers.corporations.discord_member_invites import (
     STATUS_FAILED,
     STATUS_JOINED,
     STATUS_SENDING,
+    STATUS_SKIPPED,
     STATUS_WAITING,
 )
 from eveonline.models import (
@@ -219,6 +220,13 @@ class StatusTest(InviteTestCase):
         delivery.status = NotificationDeliveryStatus.FAILED
         delivery.save()
         self.assertEqual(STATUS_FAILED, self.status())
+
+    def test_a_skipped_delivery_is_not_called_a_failure(self):
+        # The pilot switched the message off between the review and the send.
+        delivery = self.delivery(self.invite(self.alice))
+        delivery.status = NotificationDeliveryStatus.SKIPPED
+        delivery.save()
+        self.assertEqual(STATUS_SKIPPED, self.status())
 
     def test_joined_once_on_the_server(self):
         invite = self.invite(self.alice)
