@@ -8,7 +8,7 @@ import { get_player_icon } from '@helpers/eve_image'
 import { PUBLISHING_KINDS, PUBLISHING_POLICIES, policy_of, publishers_of } from '@helpers/tribe_group_settings'
 
 /**
- * Chiefs tab, Publishing: who may post, schedule fleets and create events
+ * Settings tab, Publishing: who may post, schedule fleets and create events
  * for the group (chiefs only, chiefs and chosen pilots, any active member),
  * and whether publishers may reach the whole alliance. Chosen pilots come
  * from the group roster; picking them is local UI over the rendered roster.
@@ -68,15 +68,17 @@ const fieldsets = PUBLISHING_KINDS.map((kind) => ({
 
 const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=publishing&tribe_id=${tribe_id}&group_id=${group_id}`)
 
-import Button from '@components/blocks/Button.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
 import Select from '@components/blocks/Select.astro'
 import Switch from '@components/blocks/Switch.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <form
+    id="tribe-group-publishing"
     class:list={['[ tribe-settings-section tribe-publishing-settings ]', Astro.props.class]}
     hx-post={PARTIAL_URL}
     hx-target="this"
@@ -85,30 +87,24 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     aria-labelledby="tribe-settings-publishing-title"
     {...attributes}
 >
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-settings-publishing-title">{t('tribes.settings.publishing.title')}</h2>
-                <p>{fill(t('tribes.settings.publishing.lead'))}</p>
-            </div>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-publishing-title">{t('tribes.settings.publishing.title')}</h2>
 
-            <div class="[ tribe-publishing-settings__who ]">
-                {fieldsets.map((fieldset) =>
-                    <fieldset
-                        class="[ tribe-publishing-settings__fieldset ]"
-                        x-data={`{ policy: ${JSON.stringify(fieldset.policy)}, chosen: ${JSON.stringify(fieldset.chosen)} }`}
-                    >
-                        <legend>{kind_title[fieldset.kind]}</legend>
-                        {PUBLISHING_POLICIES.map((policy) =>
-                            <RadioCheckInput
-                                type="radio"
-                                name={`${fieldset.kind}_policy`}
-                                value={policy}
-                                checked={policy === fieldset.policy}
-                                label={policy_label[policy]}
-                                x-model="policy"
-                            />
-                        )}
+        <SettingsGroup title={t('tribes.settings.publishing.who')}>
+            {fieldsets.map((fieldset) =>
+                <SettingRow
+                    title={kind_title[fieldset.kind]}
+                    description={fieldset.kind === 'event' ? t('tribes.settings.publishing.event_hint') : undefined}
+                    for={`tribe-publishing-${fieldset.kind}`}
+                    wide={true}
+                    x-data={`{ policy: ${JSON.stringify(fieldset.policy)}, chosen: ${JSON.stringify(fieldset.chosen)} }`}
+                >
+                    <Flexblock gap="var(--space-2xs)" class="[ w-full ]">
+                        <Select id={`tribe-publishing-${fieldset.kind}`} name={`${fieldset.kind}_policy`} x-model="policy">
+                            {PUBLISHING_POLICIES.map((policy) =>
+                                <option value={policy} selected={policy === fieldset.policy}>{policy_label[policy]}</option>
+                            )}
+                        </Select>
 
                         <div
                             class="[ tribe-publishing-settings__pilots ]"
@@ -133,7 +129,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                                         <StylessButton
                                             type="button"
                                             aria-label={t('tribes.settings.publishers.remove').replace('{name}', pilot.character_name)}
-                                            x-on:click={`chosen = chosen.filter((id) => id !== ${pilot.character_id})`}
+                                            x-on:click={`chosen = chosen.filter((id) => id !== ${pilot.character_id}); $el.closest('form').dispatchEvent(new Event('change'))`}
                                         >×</StylessButton>
                                     </li>
                                 )}
@@ -157,65 +153,31 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                                 )}
                             </Select>
                         </div>
+                    </Flexblock>
+                </SettingRow>
+            )}
+        </SettingsGroup>
 
-                        {fieldset.kind === 'event' &&
-                            <small class="[ tribe-publishing-settings__hint ]">{t('tribes.settings.publishing.event_hint')}</small>
-                        }
-                    </fieldset>
-                )}
-            </div>
+        <SettingsGroup title={t('tribes.settings.publishing.fleets')}>
+            <SettingRow
+                title={t('tribes.settings.track_mining_by_default')}
+                description={t('tribes.settings.track_mining_by_default_help')}
+                for="tribe-publishing-track-mining"
+            >
+                <Switch id="tribe-publishing-track-mining" name="track_mining_by_default" checked={settings.track_mining_by_default} />
+            </SettingRow>
+        </SettingsGroup>
 
-            <div class="[ tribe-publishing-settings__switches ]">
-                <Switch shape="square"
-                    name="track_mining_by_default"
-                    checked={settings.track_mining_by_default}
-                    label={t('tribes.settings.track_mining_by_default')}
-                    description={t('tribes.settings.track_mining_by_default_help')}
-                />
-            </div>
-
-            <div class="[ tribe-settings-section__foot ]">
-                {status &&
-                    <p
-                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
-                        role={status.kind === 'error' ? 'alert' : 'status'}
-                    >{status.message}</p>
-                }
-                <Button variant="primary" type="submit" size="sm">{t('tribes.settings.publishing.save')}</Button>
-            </div>
-        </Flexblock>
-    </ComponentBlock>
+        <TribeSettingsStatus status={status} />
+        <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.settings.publishing.save')} />
+    </Flexblock>
 </form>
 
 <style lang="scss" is:global>
-    .tribe-publishing-settings__who {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-        gap: var(--space-s);
-    }
-
-    .tribe-publishing-settings__fieldset {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        min-width: 0;
-        margin: 0;
-        padding: var(--space-xs) var(--space-s) var(--space-s);
-        border: 1px solid var(--border-color);
-        background-color: var(--surface-sunken);
-
-        legend {
-            padding-inline: var(--space-3xs);
-            font-weight: 700;
-            color: var(--highlight);
-        }
-    }
-
     .tribe-publishing-settings__pilots {
         display: flex;
         flex-direction: column;
         gap: var(--space-2xs);
-        padding-left: var(--space-s);
 
         ul {
             display: flex;
@@ -267,15 +229,4 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         }
     }
 
-    .tribe-publishing-settings__hint {
-        color: var(--faded);
-    }
-
-    .tribe-publishing-settings__switches {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-        padding-top: var(--space-xs);
-        border-top: 1px solid var(--border-color);
-    }
 </style>

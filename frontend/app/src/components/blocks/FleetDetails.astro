@@ -86,7 +86,9 @@ import FleetOverview from '@components/blocks/FleetOverview.astro';
 import FleetSignups from '@components/blocks/FleetSignups.astro';
 import FleetShipsSetup from '@components/blocks/FleetShipsSetup.astro';
 import FleetCommand from '@components/blocks/FleetCommand.astro';
-import FleetSettings from '@components/blocks/FleetSettings.astro';
+import FleetSettings, { type FleetSettingsSection } from '@components/blocks/FleetSettings.astro';
+import SettingsLayout from '@components/blocks/SettingsLayout.astro';
+import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro';
 import FleetParticipantsDone from '@components/blocks/FleetParticipantsDone.astro';
 import FleetAfterAction from '@components/blocks/FleetAfterAction.astro';
 import FleetKillFeed from '@components/blocks/FleetKillFeed.astro';
@@ -138,7 +140,6 @@ const invites_tab = show_invites ? [{ id: 'invites', label: t('fleets.tabs.invit
 // The FC mails their pilots from their own character (docs/fleets/fc-mail.md).
 // The API still checks it is this fleet's FC; others see a short note.
 const show_mail = Boolean(fleet.can_manage && !cancelled && can(await get_gates(Astro), 'fleets.mail'))
-const mail_tab = show_mail ? [{ id: 'mail', label: t('fleets.tabs.mail') }] : []
 const MAIL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet.id), back: Astro.url.pathname })}`
 const INVITES_URL = `${translatePath('/partials/fleet_invites_component')}?fleet_id=${fleet.id}`
 const VOICE_SETTINGS_URL = translatePath(`/partials/voice_fleet_settings_component/?fleet_id=${fleet.id}`)
@@ -180,8 +181,7 @@ const fleet_tabs = [
         ...(cancelled ? {} : next_step ? { meta: next_step.short_label, flag: 'attention' as const } : { meta: t('fleets.tabs.all_set') }),
     }] : []),
     ...invites_tab,
-    ...mail_tab,
-    // Edit, who sees names, MOTD and cancel: a gear at the end of the row.
+    // Edit, who sees names, MOTD, cancel, voice and mail: a gear at the end of the row.
     ...(show_command ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
 ]
 
@@ -198,7 +198,8 @@ const participant_tabs = [
 // A finished fleet: Overview, what it flew, who flew, every killmail, and the
 // after action report last.
 const show_kills = Boolean(fleet_kills?.tracked && fleet_kills.killmails.length > 0)
-const show_history_settings = Boolean(fleet.can_copy) || (still_private && show_invites)
+const show_history_privacy = still_private && show_invites
+const show_history_settings = Boolean(fleet.can_copy) || show_history_privacy || show_mail
 const show_history_ships = has_ships || Boolean(fleet.doctrine) || (participants?.doctrine_flown?.length ?? 0) > 0
 const history_tabs = [
     { id: 'overview', label: t('fleets.tabs.overview') },
@@ -218,8 +219,7 @@ const history_tabs = [
     }] : []),
     { id: 'aar', label: t('fleets.tabs.fights'), ...(show_fights ? fights_meta : show_mining ? { meta: t('fleets.tabs.mining') } : {}) },
     ...invites_tab,
-    ...mail_tab,
-    // Run it again, or declassify a private fleet.
+    // Run it again, declassify a private fleet, mail the pilots.
     ...(show_history_settings ? [{ id: 'settings', label: t('fleets.tabs.settings'), icon: 'cog' as const }] : []),
 ]
 
@@ -228,7 +228,35 @@ const tab_aliases = {
     'participants-': 'participants',
     'your-pilots': 'ships',
     'fights': 'aar',
+    // Mail moved under the gear (Settings, ?section=mail).
+    'mail': 'settings',
 }
+
+// The gear: one section at a time (SettingsLayout), as on a corporation's.
+// Mail and Voice load their partials; the rest render here and link with
+// ?section= (docs/frontend-design.md, "Settings pages").
+const settings_href = (section: string) => `?section=${section}#settings`
+const fleet_settings_groups: SettingsNavGroup[] = [
+    { label: t('fleets.settings.nav.fleet'), items: [
+        ...(!history && show_command ? [{ id: 'general', label: t('fleets.settings.nav.general'), href: settings_href('general') }] : []),
+        ...(!history && show_command && fleet.uses_mumble ? [{ id: 'voice', label: t('fleets.settings.nav.voice'), href: settings_href('voice'), url: VOICE_SETTINGS_URL }] : []),
+        ...(history && fleet.can_copy ? [{ id: 'run_again', label: t('fleets.settings.nav.run_again'), href: settings_href('run_again') }] : []),
+        // A private fleet is declassified once it's over: cancelled, started
+        // or finished (docs/fleets/private-fleets.md).
+        ...(show_history_privacy && (history || show_command) ? [{
+            id: 'privacy',
+            label: t('fleets.settings.nav.privacy'),
+            href: settings_href('privacy'),
+            flag: t('fleets.settings.nav.private'),
+        }] : []),
+    ] },
+    { label: t('fleets.settings.nav.pilots'), items: show_mail
+        ? [{ id: 'mail', label: t('fleets.settings.nav.mail'), href: settings_href('mail'), url: MAIL_URL }]
+        : [] },
+].filter((group) => group.items.length > 0)
+const fleet_settings_items = fleet_settings_groups.flatMap((group) => group.items)
+const fleet_settings_active = fleet_settings_items.find((item) => item.id === Astro.url.searchParams.get('section'))
+    ?? fleet_settings_items[0]
 
 import { query_string } from '@helpers/string'
 const TARGETS_URL = `${translatePath('/partials/fleet_ship_targets_component')}?${query_string({
@@ -381,17 +409,22 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
                 </SectionTabPanel>
             }
 
-            {show_mail &&
-                <SectionTabPanel id="mail" id_prefix="fleet">
-                    <LazyPartial url={MAIL_URL} trigger="reveal">
-                        <p class="[ loading ]">{t('fleets.tabs.mail')}</p>
-                    </LazyPartial>
-                </SectionTabPanel>
-            }
-
-            {show_history_settings &&
+            {show_history_settings && fleet_settings_active &&
                 <SectionTabPanel id="settings" id_prefix="fleet">
-                    <FleetSettings fleet={fleet} />
+                    <SettingsLayout
+                        id="fleet-settings"
+                        aria_label={t('fleets.settings.nav_label')}
+                        active={fleet_settings_active.id}
+                        groups={fleet_settings_groups}
+                    >
+                        {fleet_settings_active.url ?
+                            <LazyPartial url={fleet_settings_active.url} trigger="reveal">
+                                <p class="[ loading ]">{fleet_settings_active.label}</p>
+                            </LazyPartial>
+                            :
+                            <FleetSettings fleet={fleet} section={fleet_settings_active.id as FleetSettingsSection} />
+                        }
+                    </SettingsLayout>
                 </SectionTabPanel>
             }
         </SectionTabs>
@@ -581,20 +614,22 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
                 </SectionTabPanel>
             }
 
-            {show_mail &&
-                <SectionTabPanel id="mail" id_prefix="fleet">
-                    <LazyPartial url={MAIL_URL} trigger="reveal">
-                        <p class="[ loading ]">{t('fleets.tabs.mail')}</p>
-                    </LazyPartial>
-                </SectionTabPanel>
-            }
-
-            {show_command &&
+            {show_command && fleet_settings_active &&
                 <SectionTabPanel id="settings" id_prefix="fleet">
-                    <FleetSettings fleet={fleet} />
-                    {fleet.uses_mumble &&
-                        <LazyPartial url={VOICE_SETTINGS_URL} trigger="reveal" />
-                    }
+                    <SettingsLayout
+                        id="fleet-settings"
+                        aria_label={t('fleets.settings.nav_label')}
+                        active={fleet_settings_active.id}
+                        groups={fleet_settings_groups}
+                    >
+                        {fleet_settings_active.url ?
+                            <LazyPartial url={fleet_settings_active.url} trigger="reveal">
+                                <p class="[ loading ]">{fleet_settings_active.label}</p>
+                            </LazyPartial>
+                            :
+                            <FleetSettings fleet={fleet} section={fleet_settings_active.id as FleetSettingsSection} />
+                        }
+                    </SettingsLayout>
                 </SectionTabPanel>
             }
         </SectionTabs>

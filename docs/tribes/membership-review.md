@@ -27,7 +27,7 @@ The **Audit log** tab lists every membership change in the group, newest first: 
 
 ## Decisions
 
-**Approve** opens a dialog with the group's default note to new members, which the chief can edit for this pilot. The note goes in the Discord DM. The group default is set in the group's Settings tab, under Membership (`TribeGroup.welcome_note`, `TribeGroupMembershipSettings`). Without an edited note the default goes.
+**Approve** opens a dialog with the group's default note to new members, which the chief can edit for this pilot. The note goes in the Discord DM. The group default is set in the group's Settings tab, under New members (`TribeGroup.welcome_note`, `TribeGroupMembershipSettings`). Without an edited note the default goes.
 
 **Deny** opens a dialog with:
 
