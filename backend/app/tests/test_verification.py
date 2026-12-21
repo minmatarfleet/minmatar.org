@@ -778,7 +778,7 @@ class FreshCheckoutTest(unittest.TestCase):
         lock = json.loads((self.tmp / "backend" / "Pipfile.lock").read_text())
 
         self.assertEqual(
-            self.ci.lock_requirements(lock),
+            self.ci.lock_requirements(lock, self.tmp / "backend"),
             (
                 [
                     "celery[redis]==5.4.0",
@@ -791,6 +791,15 @@ class FreshCheckoutTest(unittest.TestCase):
                     "git+https://github.com/x/tabs.git@441780aa"
                 ],
             ),
+        )
+
+    def test_lock_requirements_install_a_folder_of_the_repository(self):
+        lock = {"default": {"python-jose": {"path": "./vendor/python-jose"}}}
+        folder = (self.tmp / "backend" / "vendor" / "python-jose").resolve()
+
+        self.assertEqual(
+            self.ci.lock_requirements(lock, self.tmp / "backend"),
+            ([], [f"python-jose @ {folder.as_uri()}"]),
         )
 
     def test_no_python_for_pipenv_builds_a_shared_uv_venv(self):
