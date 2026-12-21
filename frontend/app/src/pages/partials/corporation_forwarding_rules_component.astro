@@ -78,6 +78,9 @@ if (!data) {
     }
 }
 
+// Hundreds of people can see a channel everyone may read: name a few.
+const EXPOSED_SHOWN = 10
+
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 const registered = data?.rules ?? []
 
@@ -105,10 +108,13 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 <ErrorRefetch args={{ partial: PARTIAL_URL, error: load_error as Error, delay }} />
 :
 <div id={ROOT_ID} class="[ corp-channel-posts ]">
+    {!data.bot_ready && registered.length > 0 &&
+        <small class="[ corp-channel-posts__warning ]" role="status">{t('corporations.channel_posts.bot_missing')}</small>
+    }
     {data.bot_ready &&
     <Flexblock gap="var(--space-l)">
         <Flexblock gap="var(--space-3xs)">
-            <h2>{t('corporations.channel_posts.title')}</h2>
+            <h3>{t('corporations.channel_posts.title')}</h3>
             <small class="[ corp-channel-posts__muted ]">{t('corporations.channel_posts.lead')}</small>
         </Flexblock>
 
@@ -151,7 +157,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                         }
                         {current.exposed.length > 0 &&
                             <small class="[ corp-channel-posts__warning ]" role="status">
-                                {`${t('corporations.channel_posts.exposed')} `}{current.exposed.map((person) => `@${person.username} (${t(exposure_reason_key(person.reason))})`).join(', ')}
+                                {`${t('corporations.channel_posts.exposed')} `}{current.exposed.slice(0, EXPOSED_SHOWN).map((person) => `@${person.username} (${t(exposure_reason_key(person.reason))})`).join(', ')}{current.exposed.length > EXPOSED_SHOWN && `, ${t('corporations.channel_posts.exposed_more').replace('~COUNT', String(current.exposed.length - EXPOSED_SHOWN))}`}
                             </small>
                         }
                         {current.warnings.map((warning) =>

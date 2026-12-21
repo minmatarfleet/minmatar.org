@@ -117,3 +117,32 @@ test("keeps the current channel in the list when Discord doesn't answer", async 
 
   expect(await render()).toContain("#schedule");
 });
+
+test("names the first ten who can see a channel and counts the rest", async () => {
+  const exposed = Array.from({ length: 25 }, (_, n) => ({ username: `viewer${n}`, reason: "not_linked" }));
+  get_rules.mockResolvedValue({ ...EMPTY, rules: [{ ...SCHEDULE, exposed }] });
+
+  const html = await render();
+
+  expect(html).toContain("@viewer9 ");
+  expect(html).not.toContain("@viewer10 ");
+  expect(html).toContain("and 15 more");
+});
+
+test("says so when channels are set but the bot isn't connected", async () => {
+  get_rules.mockResolvedValue({ ...EMPTY, bot_ready: false, rules: [SCHEDULE] });
+
+  const html = await render();
+
+  expect(html).toContain("bot isn&#39;t connected");
+  expect(html).not.toContain("Save schedule channel");
+});
+
+test("shows nothing while the bot isn't connected and nothing is set", async () => {
+  get_rules.mockResolvedValue({ ...EMPTY, bot_ready: false });
+
+  const html = await render();
+
+  expect(html).not.toContain("bot isn&#39;t connected");
+  expect(html).not.toContain("Fleet schedule");
+});
