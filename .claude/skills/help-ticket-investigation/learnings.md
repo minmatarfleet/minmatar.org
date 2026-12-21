@@ -1144,3 +1144,20 @@ or try a private window, then sign in to EVE and the site again. Only
 investigate our side if it still fails in a private window on a
 my.minmatar.org page.
 **Skill update:** learnings only.
+
+### 2026-12-21 — "I applied, but there is no application anywhere"
+
+**Category:** pulse.technology
+**Verdict:** not-a-bug (the form was opened, never sent)
+**PR:** none
+**Symptom vs cause:** The pilot thought they had applied, saw no thread and
+no longer found an apply button. No application row existed and no create
+request had reached the API. On a corporation's page, "Submit Application"
+only opens the form; "Apply" at its foot sends it, and stays disabled until
+every required answer (and any "apply anyway" box) is filled in. The
+Corporations overview has no apply button, only "Learn more".
+**Durable rule:** Look for the row first. With no row, check the traces for
+a create request before suspecting the Discord thread task. Gaps in
+application ids are other people's deleted rows until a trace says
+otherwise.
+**Skill update:** learnings only.
