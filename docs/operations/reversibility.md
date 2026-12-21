@@ -37,6 +37,7 @@ When an action is in two tiers (a database change that also changes Discord role
 | An agent message or reaction in a #help ticket thread | 1 | A moderator deletes it | The agent has no edit or delete tool |
 | An agent message in any other channel the agent may post in | 4 | A moderator can delete it, but people have read it and may have been notified | Never `@everyone`, `@here` or roles (the endpoint refuses) |
 | A DM to a pilot (`send_direct_message`), a notification (`notify_user`) | 4 | | Every DM already asks a person in the session |
+| A Discord thread the agent opens (`create_thread`) | 4 | A moderator can delete it, but the people added were notified and may have read it | Every thread asks a person in the session |
 | Closing a #help ticket | 2 | Reopen the thread | Posts a closing notice that stays |
 | Approving a member's video (upload to YouTube as private) | 2 | Discard on the approvals page deletes the private video | Nobody outside sees it until Make public |
 | Making a video public, or approving screenshots (posts to Instagram) | 4 | Delete the post on the platform; people have seen it and Discord announced it | A superuser presses the button on `/media/approvals/`; agents have no approve or publish tool ([media/README.md](../media/README.md)) |

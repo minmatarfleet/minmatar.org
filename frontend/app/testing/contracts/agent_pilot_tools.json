@@ -24,6 +24,10 @@
       "admin": false,
       "gate": "corporation_leader"
     },
+    "create_thread": {
+      "admin": true,
+      "gate": "admin_only"
+    },
     "draft_post": {
       "admin": true,
       "gate": "admin_only"

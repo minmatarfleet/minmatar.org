@@ -15,6 +15,7 @@ from typing import Callable
 from .discord_api import AgentDiscordError
 from .models import AgentDiscordCall, AgentDiscordSettings, AgentKey
 from .dm_tools import DM_TOOLS
+from .thread_tools import THREAD_TOOLS
 from .tools import TOOLS, Context, ToolRefused
 
 logger = logging.getLogger(__name__)
@@ -27,7 +28,9 @@ DISCORD_INSTRUCTIONS = (
     "add_reaction work only where get_channel_info says can_post, which "
     "includes every #help ticket thread, and for a superuser's admin "
     "sign-in every channel of a server with a post target; "
-    "close_help_ticket closes one of those. send_direct_message "
+    "close_help_ticket closes one of those. create_thread opens a private "
+    "or public thread under a channel that allows posts and adds people to "
+    "it. send_direct_message "
     "messages a member who linked Discord on the site, for keys with DM "
     "access (kind permission_request asks Yes / No, and get_dm_answer "
     "reads the answer); find_corporation_ceo finds a corporation's CEO. "
@@ -197,6 +200,6 @@ def _run_discord(tool, args: dict, key: AgentKey, meta: dict):
 DISCORD = Server(
     info=DISCORD_INFO,
     instructions=DISCORD_INSTRUCTIONS,
-    tools=[*TOOLS, *DM_TOOLS],
+    tools=[*TOOLS, *THREAD_TOOLS, *DM_TOOLS],
     run=_run_discord,
 )
