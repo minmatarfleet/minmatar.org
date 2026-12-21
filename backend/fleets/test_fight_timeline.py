@@ -2,11 +2,13 @@
 
 import importlib
 import json
+from collections import Counter
 from datetime import datetime, timedelta, timezone as dt_timezone
 from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import unquote
 
+from django.apps import apps as django_apps
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.test import Client, SimpleTestCase
@@ -15,6 +17,7 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import make_token
 from eveonline.models import EveCharacter
+from eveuniverse.models import EveCategory, EveGroup, EveType
 from feed.helpers.fleet_pilots import invalidate_fleet_pilot_cache
 from feed.helpers.ingest import upsert_feed_killmail_from_r2z2
 from feed.models import (
@@ -27,7 +30,7 @@ from feed.tests.helpers import make_killmail_payload
 from fleets.helpers.fights import backfill as fleet_backfill
 from fleets.helpers.fights import timeline as fights
 from fleets.helpers.fights.backfill import backfill_fleets
-from fleets.helpers.fights.collect import collect_events
+from fleets.helpers.fights.collect import collect_events, resolve_names
 from fleets.helpers.fights.rounds import (
     build_payload,
     zkill_related_url,
@@ -86,6 +89,40 @@ def cut(rows, edits=(), events=()):
     )
 
 
+RIFTER, VELATOR, SHUTTLE, CAPSULE = 587, 606, 11129, 670
+
+
+def pickings(killmail_id, clock, *, ship=CAPSULE, pod=False, outcome="kill"):
+    """One mail on 2026-10-18, before fleet 2405's first round."""
+    return {
+        "id": killmail_id,
+        "t": f"2026-10-18T{clock}+00:00",
+        "outcome": outcome,
+        "system": AMAMAKE,
+        "ship": CAPSULE if pod else ship,
+        "victim": None,
+        "victim_group": None,
+        "isk": 10_000,
+        "pending": False,
+        "pod": pod,
+        "pilots": [],
+        "hostiles": [],
+    }
+
+
+def cut_minor(rows):
+    return build_payload(
+        rows,
+        events=[],
+        names={"our_groups": [99011978], "minor_ships": [VELATOR, SHUTTLE]},
+        edits=[],
+        battles={},
+        start=START,
+        end=END,
+        now=END,
+    )
+
+
 def shape(payload):
     return [
         (
@@ -100,7 +137,7 @@ def shape(payload):
 
 
 class RoundCuttingTests(SimpleTestCase):
-    def test_fleet_2405_is_four_rounds_and_three_skirmishes(self):
+    def test_fleet_2405_is_four_rounds_and_two_skirmishes(self):
         payload = cut(fleet_2405_rows())
 
         self.assertEqual(
@@ -108,7 +145,6 @@ class RoundCuttingTests(SimpleTestCase):
                 ("round", "17:17", "17:29", 24, 6),
                 ("skirmish", "17:37", "17:40", 0, 3),
                 ("round", "17:46", "18:01", 14, 24),
-                ("skirmish", "18:09", "18:09", 0, 1),
                 ("skirmish", "18:18", "18:20", 0, 3),
                 ("round", "18:27", "18:48", 31, 32),
                 ("round", "18:54", "19:02", 3, 15),
@@ -116,9 +152,9 @@ class RoundCuttingTests(SimpleTestCase):
             shape(payload),
         )
         self.assertEqual(4, payload["round_count"])
-        self.assertEqual(3, payload["skirmish_count"])
+        self.assertEqual(2, payload["skirmish_count"])
         self.assertEqual(
-            [1, None, 2, None, None, 3, 4],
+            [1, None, 2, None, 3, 4],
             [r["number"] for r in payload["rounds"]],
         )
         self.assertEqual(
@@ -133,7 +169,7 @@ class RoundCuttingTests(SimpleTestCase):
         self.assertEqual(84, payload["totals"]["ships_lost"])
 
     def test_round_three_spans_both_systems(self):
-        round_three = cut(fleet_2405_rows())["rounds"][5]
+        round_three = cut(fleet_2405_rows())["rounds"][4]
 
         self.assertEqual(
             [LANTORN, DAL], [s["id"] for s in round_three["systems"]]
@@ -158,12 +194,12 @@ class RoundCuttingTests(SimpleTestCase):
 
         payload = cut(rows, edits=[edit])
 
-        merged = payload["rounds"][4]
+        merged = payload["rounds"][3]
         self.assertEqual(
-            ("round", "18:18", "18:48", 31, 35), shape(payload)[4]
+            ("round", "18:18", "18:48", 31, 35), shape(payload)[3]
         )
         self.assertEqual([1], merged["merge_edit_ids"])
-        self.assertEqual(6, len(payload["rounds"]))
+        self.assertEqual(5, len(payload["rounds"]))
 
     def test_a_late_mail_inside_a_merge_stays_merged(self):
         rows = fleet_2405_rows()
@@ -178,7 +214,7 @@ class RoundCuttingTests(SimpleTestCase):
 
         payload = cut(rows, edits=[edit])
 
-        self.assertEqual(("round", "18:18", "18:48"), shape(payload)[4][:3])
+        self.assertEqual(("round", "18:18", "18:48"), shape(payload)[3][:3])
 
     def test_split_at_a_gap_starts_a_new_round(self):
         split = {
@@ -195,12 +231,12 @@ class RoundCuttingTests(SimpleTestCase):
                 ("round", "18:27", "18:42", 31, 27),
                 ("round", "18:44", "18:48", 0, 5),
             ],
-            shape(payload)[5:7],
+            shape(payload)[4:6],
         )
-        self.assertEqual([2], payload["rounds"][6]["split_edit_ids"])
+        self.assertEqual([2], payload["rounds"][5]["split_edit_ids"])
 
     def test_split_gaps_offer_the_lull_inside_a_round(self):
-        round_three = cut(fleet_2405_rows())["rounds"][5]
+        round_three = cut(fleet_2405_rows())["rounds"][4]
 
         self.assertIn(
             "2026-10-18T18:44:47+00:00",
@@ -244,6 +280,33 @@ class RoundCuttingTests(SimpleTestCase):
         self.assertTrue(payload["live"])
         self.assertTrue(payload["rounds"][-1]["fighting"])
 
+    def test_live_first_kill_of_a_new_fight_shows_while_fighting(self):
+        rows = [*fleet_2405_rows(), pickings(9001, "19:10:00", ship=RIFTER)]
+        moment = datetime(2026, 10, 18, 19, 10, tzinfo=UTC)
+
+        def live_at(now):
+            return build_payload(
+                rows,
+                events=[],
+                names={},
+                edits=[],
+                battles={},
+                start=START,
+                end=None,
+                now=now,
+            )
+
+        fighting = live_at(moment + timedelta(minutes=1))["rounds"][-1]
+        self.assertEqual(
+            ("skirmish", "19:10", True),
+            (fighting["kind"], fighting["start"][11:16], fighting["fighting"]),
+        )
+        # Once it goes quiet with one ship, it's dropped like any other.
+        quiet = live_at(moment + timedelta(minutes=10))["rounds"][-1]
+        self.assertEqual(
+            ("18:54", False), (quiet["start"][11:16], quiet["fighting"])
+        )
+
     def test_zkill_link_widens_for_a_long_round(self):
         url = zkill_related_url(
             [LANTORN],
@@ -254,6 +317,71 @@ class RoundCuttingTests(SimpleTestCase):
 
         self.assertIn("/related/30002540/202610181800/o/", url)
         self.assertIn("hoursAfter", unquote(url))
+
+    def test_pods_shuttles_and_corvettes_are_not_a_skirmish(self):
+        # 17:05: a Velator, a shuttle and three pods; nothing real died.
+        rows = [
+            pickings(1, "17:05:00", ship=VELATOR),
+            pickings(2, "17:05:20", ship=SHUTTLE),
+            pickings(3, "17:05:40", pod=True),
+            pickings(4, "17:06:00", pod=True),
+            pickings(5, "17:06:10", pod=True),
+            *fleet_2405_rows(),
+        ]
+
+        payload = cut_minor(rows)
+
+        self.assertEqual("17:17", payload["rounds"][0]["start"][11:16])
+        self.assertEqual(2, payload["skirmish_count"])
+        # The mails still count in the fleet's totals.
+        before = cut(fleet_2405_rows())["totals"]
+        self.assertEqual(
+            (before["ships_destroyed"] + 2, before["pods_destroyed"] + 3),
+            (
+                payload["totals"]["ships_destroyed"],
+                payload["totals"]["pods_destroyed"],
+            ),
+        )
+
+    def test_one_real_ship_and_pods_is_not_a_skirmish(self):
+        rows = [
+            pickings(1, "17:05:00", ship=RIFTER),
+            pickings(2, "17:05:20", pod=True),
+            pickings(3, "17:05:40", pod=True),
+            *fleet_2405_rows(),
+        ]
+
+        self.assertEqual("17:17", cut_minor(rows)["rounds"][0]["start"][11:16])
+
+    def test_two_real_ships_are_a_skirmish(self):
+        rows = [
+            pickings(1, "17:05:00", ship=RIFTER),
+            pickings(2, "17:05:20", ship=RIFTER, outcome="loss"),
+            pickings(3, "17:05:40", pod=True),
+            *fleet_2405_rows(),
+        ]
+
+        first = cut_minor(rows)["rounds"][0]
+
+        self.assertEqual(
+            ("skirmish", "17:05", 1, 1),
+            (
+                first["kind"],
+                first["start"][11:16],
+                first["ships_destroyed"],
+                first["ships_lost"],
+            ),
+        )
+
+    def test_shuttles_count_when_names_predate_minor_ships(self):
+        # A timeline resolved before minor_ships existed keeps its skirmish.
+        rows = [
+            pickings(1, "17:05:00", ship=SHUTTLE),
+            pickings(2, "17:05:20", ship=SHUTTLE),
+            *fleet_2405_rows(),
+        ]
+
+        self.assertEqual("skirmish", cut(rows)["rounds"][0]["kind"])
 
     def test_chart_bins_cover_the_fleet(self):
         chart = cut(fleet_2405_rows())["chart"]
@@ -785,3 +913,104 @@ class FleetHistoryBackfillTests(TestCase):
             response, "Queued the history backfill for 1 fleet(s)."
         )
         self.assertContains(response, "Skipped 1")
+
+
+class MinorShipNamesTests(TestCase):
+    def test_resolve_names_lists_pods_shuttles_and_corvettes(self):
+        category = EveCategory.objects.create(
+            id=6, name="Ship", published=True
+        )
+        for group_id, name, type_id, type_name in (
+            (29, "Capsule", CAPSULE, "Capsule"),
+            (31, "Shuttle", SHUTTLE, "Minmatar Shuttle"),
+            (237, "Corvette", VELATOR, "Velator"),
+            (25, "Frigate", RIFTER, "Rifter"),
+        ):
+            group = EveGroup.objects.create(
+                id=group_id, name=name, eve_category=category, published=True
+            )
+            EveType.objects.create(
+                id=type_id, name=type_name, eve_group=group, published=True
+            )
+        rows = [
+            pickings(n, "17:05:00", ship=ship, pod=ship == CAPSULE)
+            for n, ship in enumerate((CAPSULE, SHUTTLE, VELATOR, RIFTER), 1)
+        ]
+
+        names = resolve_names(rows, Counter(), None)
+
+        self.assertEqual(
+            sorted([CAPSULE, SHUTTLE, VELATOR]), names["minor_ships"]
+        )
+
+
+class RecutRecentMigrationTests(TestCase):
+    """fleets 0074: the five latest timelines lose their pod skirmishes."""
+
+    def setUp(self):
+        super().setUp()
+        disconnect_fleet_signals()
+        category = EveCategory.objects.create(
+            id=6, name="Ship", published=True
+        )
+        shuttles = EveGroup.objects.create(
+            id=31, name="Shuttle", eve_category=category, published=True
+        )
+        EveType.objects.create(
+            id=SHUTTLE,
+            name="Minmatar Shuttle",
+            eve_group=shuttles,
+            published=True,
+        )
+        self.migration = importlib.import_module(
+            "fleets.migrations.0074_recut_recent_fight_skirmishes"
+        )
+
+    def timeline(self, days_ago):
+        fleet = EveFleet.objects.create(
+            start_time=START - timedelta(days=days_ago),
+            type="non_strategic",
+            status="complete",
+            created_by=self.user,
+        )
+        rows = [
+            pickings(1, "17:05:00", ship=SHUTTLE),
+            pickings(2, "17:05:20", ship=SHUTTLE),
+            pickings(3, "17:05:40", pod=True),
+            *fleet_2405_rows(),
+        ]
+        names = {"our_groups": [99011978]}
+        EveFleetFightEdit.objects.create(
+            eve_fleet=fleet,
+            kind="split",
+            start=datetime(2026, 10, 18, 18, 44, 47, tzinfo=UTC),
+        )
+        return EveFleetFightTimeline.objects.create(
+            eve_fleet=fleet,
+            killmails=rows,
+            names=names,
+            payload=cut(rows),
+        )
+
+    def test_recuts_the_five_latest_and_keeps_edits(self):
+        timelines = [self.timeline(days_ago) for days_ago in range(6)]
+        self.assertEqual("skirmish", timelines[0].payload["rounds"][0]["kind"])
+
+        self.migration.recut_recent(django_apps, None)
+
+        for timeline in timelines:
+            timeline.refresh_from_db()
+        latest, oldest = timelines[0], timelines[5]
+        self.assertEqual([SHUTTLE], latest.names["minor_ships"])
+        self.assertEqual("17:17", latest.payload["rounds"][0]["start"][11:16])
+        self.assertEqual(
+            1,
+            len([r for r in latest.payload["rounds"] if r["split_edit_ids"]]),
+        )
+        self.assertEqual("17:05", oldest.payload["rounds"][0]["start"][11:16])
+        self.assertNotIn("minor_ships", oldest.names)
+
+    def test_no_timelines_is_a_no_op(self):
+        self.migration.recut_recent(django_apps, None)
+
+        self.assertFalse(EveFleetFightTimeline.objects.exists())

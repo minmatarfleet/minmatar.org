@@ -16,7 +16,7 @@ from collections import Counter
 from datetime import datetime, timedelta
 
 from eveonline.killmail_classes import CAPSULE_TYPE_IDS
-from eveuniverse.models import EveSolarSystem
+from eveuniverse.models import EveSolarSystem, EveType
 from feed.helpers.eve_names import resolve_entity_names, resolve_type_names
 from feed.helpers.fleet_kills import (
     OUTCOME_LOSS,
@@ -38,6 +38,8 @@ FORM_UP = timedelta(minutes=15)
 RESHIP_WAVE_MIN = 8
 RESHIP_WAVE_SHARE = 0.25
 OUR_GROUPS_KEPT = 10
+# Capsule, Shuttle, Corvette: losing one doesn't make a fight.
+MINOR_SHIP_GROUP_IDS = (29, 31, 237)
 
 
 def _group(entity: dict) -> int | None:
@@ -210,6 +212,11 @@ def resolve_names(
         "characters": _named(
             {c: resolved[c] for c in characters if c in resolved},
             known_characters,
+        ),
+        "minor_ships": sorted(
+            EveType.objects.filter(
+                id__in=ships, eve_group_id__in=MINOR_SHIP_GROUP_IDS
+            ).values_list("id", flat=True)
         ),
         "our_groups": [g for g, _ in our_groups.most_common(OUR_GROUPS_KEPT)],
         # Which group ids are alliances: ids alone can't tell for old ones.
