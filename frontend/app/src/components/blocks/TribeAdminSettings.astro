@@ -28,6 +28,7 @@ const PARTIAL_URL = translatePath(`/partials/tribe_admin_settings_component?trib
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import Textarea from '@components/blocks/Textarea.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
@@ -52,14 +53,21 @@ import Flexblock from '@components/compositions/Flexblock.astro'
             <label for={`tribe-admin-guild-${tribe.id}`}><b>{t('tribes.admin.tribe_guild')}</b></label>
             <Input id={`tribe-admin-guild-${tribe.id}`} name="discord_guild_id" inputmode="numeric" pattern="[0-9]*" value={tribe.discord_guild_text ?? ''} />
         </Flexblock>
-        <div class="[ tribe-settings-section__foot ]">
-            {status &&
-                <p
-                    class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
-                    role={status.kind === 'error' ? 'alert' : 'status'}
-                >{status.message}</p>
-            }
+        <div class="[ tribe-admin-settings__foot ]">
+            <TribeSettingsStatus status={status} />
             <Button type="submit" size="sm">{t('tribes.admin.tribe_save')}</Button>
         </div>
     </Flexblock>
 </form>
+
+<style lang="scss">
+    .tribe-admin-settings__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-xs) var(--space-s);
+        padding-top: var(--space-xs);
+        border-top: 1px solid var(--border-color);
+    }
+</style>
