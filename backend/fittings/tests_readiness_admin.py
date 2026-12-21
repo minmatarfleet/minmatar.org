@@ -9,6 +9,7 @@ from app.test import TestCase
 from app.testing import make_token
 from audit.models import AuditEntry
 from fittings.models import (
+    ChangeRevision,
     DOCTRINE_TYPE_EXPERIMENTAL,
     DOCTRINE_TYPE_NON_STRATEGIC,
     DOCTRINE_TYPE_STRATEGIC,
@@ -22,6 +23,7 @@ from fittings.models import (
     EveFittingRefit,
     EveFittingSkillOverride,
 )
+from fittings.revisions import DOCTRINE, FITTING
 from groups.helpers.feature_access import clear_feature_cache
 from users.helpers import add_user_permission
 
@@ -1080,6 +1082,12 @@ class HistoryTests(ReadinessBase):
             "approve_doctrine_fitting_non_strategic",
         )
 
+    @staticmethod
+    def first_version(kind, row):
+        return ChangeRevision.objects.get(
+            kind=kind, object_id=row.pk, number=1
+        )
+
     def test_history_lists_versions_with_diffs(self):
         fitting_history = self.get(
             f"fittings/{self.fitting.pk}/history", user=self.proposer
@@ -1087,12 +1095,17 @@ class HistoryTests(ReadinessBase):
         self.assertEqual(
             200, fitting_history.status_code, fitting_history.content
         )
-        self.assertEqual(1, len(fitting_history.json()))
-        self.assertTrue(fitting_history.json()[0]["diffs"])
+        newest, first = fitting_history.json()
+        self.assertEqual([], newest["diffs"])
+        self.assertEqual(
+            ["EFT", "description"], [d["label"] for d in newest["changes"]]
+        )
+        self.assertEqual([], first["changes"])
+        self.assertTrue(first["diffs"])
         doctrine_history = self.get(
             f"doctrines/{self.doctrine.pk}/history", user=self.admin
         )
-        self.assertEqual(1, len(doctrine_history.json()))
+        self.assertEqual(3, len(doctrine_history.json()))
         for path in (
             f"fittings/{self.fitting.pk}/history",
             f"doctrines/{self.doctrine.pk}/history",
@@ -1101,7 +1114,7 @@ class HistoryTests(ReadinessBase):
             self.assertEqual(403, self.get(path, user=self.nobody).status_code)
 
     def test_admin_restore_applies_directly_as_a_new_version(self):
-        row = self.fitting.version_history.get()
+        row = self.first_version(FITTING, self.fitting)
         response = self.post(
             f"fittings/{self.fitting.pk}/history/{row.pk}/restore",
             user=self.admin,
@@ -1124,7 +1137,7 @@ class HistoryTests(ReadinessBase):
         self.assertEqual(400, nothing.status_code)
 
     def test_member_restore_becomes_a_change_request(self):
-        row = self.fitting.version_history.get()
+        row = self.first_version(FITTING, self.fitting)
         response = self.post(
             f"fittings/{self.fitting.pk}/history/{row.pk}/restore",
             user=self.proposer,
@@ -1145,7 +1158,7 @@ class HistoryTests(ReadinessBase):
         self.assertEqual(EFT, self.fitting.eft_format)
 
     def test_restore_denied_cases(self):
-        row = self.fitting.version_history.get()
+        row = self.first_version(FITTING, self.fitting)
         path = f"fittings/{self.fitting.pk}/history/{row.pk}/restore"
         self.assertEqual(401, self.post(path).status_code)
         self.assertEqual(403, self.post(path, user=self.nobody).status_code)
@@ -1161,7 +1174,7 @@ class HistoryTests(ReadinessBase):
         self.assertEqual(404, wrong.status_code)
 
     def test_doctrine_restore_admin_and_member(self):
-        row = self.doctrine.version_history.get()
+        row = self.first_version(DOCTRINE, self.doctrine)
         path = f"doctrines/{self.doctrine.pk}/history/{row.pk}/restore"
         member = self.post(path, user=self.proposer)
         self.assertEqual(200, member.status_code, member.content)

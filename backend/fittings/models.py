@@ -2,7 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 
 from app.links import doctrine_url
 from app.models import MinmatarSoftDeleteModel
@@ -120,6 +120,15 @@ def composition_snapshot_for_doctrine(doctrine) -> dict:
 
 def location_ids_for_doctrine(doctrine) -> list:
     return sorted(doctrine.locations.values_list("pk", flat=True))
+
+
+class RecordedSaveMixin:
+    """The change history records a save in the same transaction, so a save
+    that can't be recorded isn't made (fittings/revision_signals.py)."""
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
 
 
 class EveFittingTag(models.Model):
@@ -345,6 +354,8 @@ class EveFitting(MinmatarSoftDeleteModel):
                     }
                 )
 
+    # Atomic, so the change and its history are saved together or not at all.
+    @transaction.atomic
     def save(self, *args, **kwargs):
         if self.known_key == "":
             self.known_key = None
@@ -453,7 +464,7 @@ class EveFitting(MinmatarSoftDeleteModel):
         return parse_eft_header(eft_format)[1]
 
 
-class EveFittingPod(MinmatarSoftDeleteModel):
+class EveFittingPod(RecordedSaveMixin, MinmatarSoftDeleteModel):
     """Named implant loadout linked to ship fittings."""
 
     name = models.CharField(max_length=255)
@@ -529,7 +540,7 @@ class EveFittingHistory(models.Model):
         return f"{self.fitting.name} ({vid[:8]})"
 
 
-class EveFittingRefit(models.Model):
+class EveFittingRefit(RecordedSaveMixin, models.Model):
     """
     A refit of an EveFitting: the same ship with the same slot layout (same contents)
     but different modules fitted. The refit's EFT must describe the same ship as the
@@ -576,7 +587,7 @@ class EveFittingRefit(models.Model):
         super().save(*args, **kwargs)
 
 
-class EveFittingModuleSubstitution(models.Model):
+class EveFittingModuleSubstitution(RecordedSaveMixin, models.Model):
     """
     Per-fitting seeder fallback: if the preferred module cannot be sourced,
     buy/stock one of these substitutes instead.
@@ -644,7 +655,7 @@ class EveFittingModuleSubstitution(models.Model):
             )
 
 
-class EveFittingSkillOverride(models.Model):
+class EveFittingSkillOverride(RecordedSaveMixin, models.Model):
     """
     A doctrine-team correction to the computed skill requirements of a
     fitting. Most fittings never need one: the capability engine computes
@@ -787,6 +798,7 @@ class EveDoctrine(MinmatarSoftDeleteModel):  # pragma: allowlist secret
     def __str__(self):
         return str(self.name)
 
+    @transaction.atomic
     def save_without_versioning(self, *args, **kwargs):
         """Save without bumping latest_version / history (approval apply)."""
         self._skip_doctrine_versioning = True
@@ -796,6 +808,7 @@ class EveDoctrine(MinmatarSoftDeleteModel):  # pragma: allowlist secret
             if hasattr(self, "_skip_doctrine_versioning"):
                 del self._skip_doctrine_versioning
 
+    @transaction.atomic
     def save(self, *args, **kwargs):
         if getattr(self, "_skip_doctrine_versioning", False):
             super().save(*args, **kwargs)
@@ -855,7 +868,7 @@ class EveDoctrineHistory(models.Model):
         return f"{self.doctrine.name} ({vid[:8]})"
 
 
-class EveDoctrineFitting(models.Model):
+class EveDoctrineFitting(RecordedSaveMixin, models.Model):
     """
     Model for storing fittings in a doctrine
     """
@@ -984,3 +997,107 @@ class EveFittingChangeRequest(models.Model):
 
     def __str__(self):
         return f"{self.fitting.name} ({self.status})"
+
+
+class RevisionKind(models.TextChoices):
+    FITTING = "fitting", "Fitting"
+    DOCTRINE = "doctrine", "Doctrine"
+
+
+class RevisionSource(models.TextChoices):
+    """How a change was made."""
+
+    REQUEST = "request", "Approved change request"
+    DIRECT = "direct", "Edited directly on the site"
+    ADMIN = "admin", "Django admin"
+    SYSTEM = "system", "Site code or a command"
+    OUTSIDE = "outside", "Changed outside the site's code"
+    BASELINE = "baseline", "State when this history began"
+    LEGACY = "legacy", "Imported from the older history"
+
+
+class AppendOnlyError(TypeError):
+    """Change history is only ever added to."""
+
+
+class ChangeRevisionQuerySet(models.QuerySet):
+    def _refuse(self, *args, **kwargs):
+        raise AppendOnlyError("Change history can't be edited or deleted")
+
+    update = _refuse
+    delete = _refuse
+    bulk_update = _refuse
+    bulk_create = _refuse
+    update_or_create = _refuse
+
+
+class ChangeRevision(models.Model):
+    """One state of a fitting or doctrine, written once and never changed.
+
+    ``snapshot`` is everything about it after the change (docs/fittings.md,
+    "Change history"). The row holds plain ids and names, no foreign keys, so
+    it outlives the fitting, the request and the people it names. ``hash``
+    covers the row and the hash before it: an edited or removed row breaks
+    the object's chain, and the hourly check reports it. ``ChangeHead`` holds
+    the end of each chain, so removing its newest rows shows too.
+    """
+
+    kind = models.CharField(max_length=16, choices=RevisionKind.choices)
+    object_id = models.PositiveBigIntegerField()
+    number = models.PositiveIntegerField()
+    name = models.CharField(max_length=255)
+    snapshot = models.JSONField()
+    # Snapshot fields that differ from the revision before.
+    changes = models.JSONField(default=list)
+    source = models.CharField(max_length=16, choices=RevisionSource.choices)
+    actor_id = models.PositiveBigIntegerField(null=True)
+    actor_name = models.CharField(max_length=255, blank=True)
+    # The change request this came from, and who proposed it.
+    change_request_id = models.PositiveBigIntegerField(null=True)
+    proposed_by_name = models.CharField(max_length=255, blank=True)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField()
+    previous_hash = models.CharField(max_length=64, blank=True)
+    hash = models.CharField(max_length=64)
+
+    objects = ChangeRevisionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["kind", "object_id", "-number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "object_id", "number"],
+                name="unique_change_revision_number",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.name} #{self.number}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise AppendOnlyError("Change history can't be edited")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AppendOnlyError("Change history can't be deleted")
+
+
+class ChangeHead(models.Model):
+    """The newest revision of a fitting or doctrine, kept apart from the
+    revisions: a history that ends before its head had rows removed."""
+
+    kind = models.CharField(max_length=16, choices=RevisionKind.choices)
+    object_id = models.PositiveBigIntegerField()
+    number = models.PositiveIntegerField()
+    hash = models.CharField(max_length=64)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "object_id"], name="unique_change_head"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.kind} {self.object_id} #{self.number}"

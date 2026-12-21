@@ -35147,8 +35147,19 @@
         "type": "object"
       },
       "HistoryVersionResponse": {
-        "description": "An earlier version, with the diff that restoring it would make.",
+        "description": "One version of a fitting or doctrine: who made it, how and why.",
         "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -35168,6 +35179,22 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "proposed_by": {
+            "title": "Proposed By",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "version_id": {
             "title": "Version Id",
             "type": "string"
@@ -35176,8 +35203,14 @@
         "required": [
           "id",
           "version_id",
+          "number",
           "created_at",
           "name",
+          "source",
+          "actor",
+          "proposed_by",
+          "note",
+          "changes",
           "diffs"
         ],
         "title": "HistoryVersionResponse",
@@ -83888,6 +83921,7 @@
     },
     "/api/doctrines/{doctrine_id}/history": {
       "get": {
+        "description": "Newest first, a page at a time; ``before`` is a version number.",
         "operationId": "fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history",
         "parameters": [
           {
@@ -83897,6 +83931,22 @@
             "schema": {
               "title": "Doctrine Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],
@@ -89869,6 +89919,7 @@
     },
     "/api/fittings/{fitting_id}/history": {
       "get": {
+        "description": "Newest first, a page at a time; ``before`` is a version number.",
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history",
         "parameters": [
           {
@@ -89878,6 +89929,22 @@
             "schema": {
               "title": "Fitting Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],

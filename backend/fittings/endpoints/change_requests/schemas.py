@@ -112,10 +112,21 @@ class RestoreBody(BaseModel):
 
 
 class HistoryVersionResponse(BaseModel):
-    """An earlier version, with the diff that restoring it would make."""
+    """One version of a fitting or doctrine: who made it, how and why."""
 
     id: int
     version_id: str
+    # Counts up from 1 per fitting or doctrine.
+    number: int
     created_at: str
     name: str
+    # request, direct, admin, system, outside, baseline or legacy.
+    source: str
+    actor: str
+    # Who proposed the change request it came from.
+    proposed_by: str
+    note: str
+    # What this version changed from the one before.
+    changes: List[FieldDiffResponse]
+    # What restoring it would change now.
     diffs: List[FieldDiffResponse]

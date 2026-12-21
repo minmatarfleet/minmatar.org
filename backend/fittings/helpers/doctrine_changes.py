@@ -12,6 +12,7 @@ from fittings.models import (
     EveDoctrineFitting,
     EveDoctrineHistory,
     DOCTRINE_FITTING_ROLES,
+    RevisionSource,
     composition_snapshot_for_doctrine,
     location_ids_for_doctrine,
 )
@@ -20,6 +21,7 @@ from fittings.helpers.permissions import (
     doctrine_change_tier,
     tier_covers,
 )
+from fittings.revisions import changing
 
 
 def build_doctrine_payload_from_form(cleaned_data) -> dict:
@@ -195,7 +197,8 @@ def submit_doctrine_change_request(
 ) -> EveDoctrineChangeRequest | None:
     tier = change_tier_for(doctrine, payload)
     if tier is None:
-        apply_doctrine_payload(doctrine, payload)
+        with changing(user, RevisionSource.DIRECT, note=note):
+            apply_doctrine_payload(doctrine, payload)
         return None
 
     if not can_propose_doctrine_change(user, tier):
@@ -247,19 +250,20 @@ def approve_doctrine_change_request(
         ).exclude(pk=change_request.doctrine_id)
         if taken.exists():
             raise ValueError("A doctrine with that name already exists.")
-    apply_doctrine_payload(change_request.doctrine, change_request.payload)
-    change_request.status = ChangeRequestStatus.APPROVED
-    change_request.reviewed_by = user
-    change_request.reviewed_at = timezone.now()
-    change_request.review_note = review_note or ""
-    change_request.save(
-        update_fields=[
-            "status",
-            "reviewed_by",
-            "reviewed_at",
-            "review_note",
-        ]
-    )
+    with changing(user, RevisionSource.REQUEST, change_request=change_request):
+        apply_doctrine_payload(change_request.doctrine, change_request.payload)
+        change_request.status = ChangeRequestStatus.APPROVED
+        change_request.reviewed_by = user
+        change_request.reviewed_at = timezone.now()
+        change_request.review_note = review_note or ""
+        change_request.save(
+            update_fields=[
+                "status",
+                "reviewed_by",
+                "reviewed_at",
+                "review_note",
+            ]
+        )
     return change_request.doctrine
 
 

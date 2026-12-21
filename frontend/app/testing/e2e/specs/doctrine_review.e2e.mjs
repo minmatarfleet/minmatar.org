@@ -1,6 +1,6 @@
 // The doctrine review stream on the two seeded fitting changes
-// (backend/app/management/commands/seed_e2e.py), as the admin. The last test
-// decides one, so it runs last.
+// (backend/app/management/commands/seed_e2e.py), as the admin. The last
+// tests decide one and read it back in the fitting's history, so they run last.
 
 import { assert, test } from '../harness.mjs'
 
@@ -37,3 +37,24 @@ test('approving opens the next change', async ({ visit }) => {
     assert.equal(await queue_rows(page).count(), 1)
     assert.match(await page.locator('[aria-current="true"]').innerText(), /Home Fortizar/)
 })
+
+for (const width of ['desktop', 'phone']) {
+    test(`the fitting's history says who approved the change and what it was @${width}`, async ({ visit }) => {
+        // The seed's first fitting. The lists that link to it need the SDE.
+        const { page } = await visit('admin', '/ships/fittings/edit/1/', { width, expect_status: 200 })
+        assert.match(await page.locator('h1').first().innerText(), /AC Rifter/i)
+        const newest = page.locator('#change-history [data-version]').first()
+        await newest.waitFor()
+        const text = await newest.innerText()
+        assert.match(text, /Approved change request · Proposed by/)
+        assert.match(text, /The guide was out of date\./)
+        assert.match(text, /\+ New guide text for AC Rifter/)
+        assert.equal(await newest.getByRole('button').count(), 0, 'the current version offers a restore')
+
+        const first = page.locator('#change-history [data-version]').last()
+        await first.getByRole('button', { name: 'Restore this version' }).click()
+        await first.getByText('- New guide text for AC Rifter').waitFor()
+        const box = await page.locator('#change-history').boundingBox()
+        assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the history overflows the page')
+    })
+}

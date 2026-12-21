@@ -12,7 +12,8 @@ from fittings.endpoints.doctrines.admin_common import (
 )
 from fittings.helpers.admin_access import can_admin_fittings
 from fittings.helpers.change_request_api import can_edit_doctrines
-from fittings.helpers.history import doctrine_history
+from fittings.helpers.history import change_history, has_history
+from fittings.revisions import DOCTRINE
 
 PATH = "{int:doctrine_id}/history"
 METHOD = "get"
@@ -22,12 +23,15 @@ ROUTE_SPEC = {
 }
 
 
-def get_doctrine_history(request, doctrine_id: int):
+def get_doctrine_history(request, doctrine_id: int, before: int | None = None):
+    """Newest first, a page at a time; ``before`` is a version number."""
     if not (
         can_edit_doctrines(request.user) or can_admin_fittings(request.user)
     ):
         return 403, NOT_PROPOSER
-    doctrine = doctrine_row(doctrine_id)
-    if doctrine is None:
+    # The history outlives a row that was deleted for good.
+    if doctrine_row(doctrine_id) is None and not has_history(
+        DOCTRINE, doctrine_id
+    ):
         return 404, NOT_FOUND
-    return doctrine_history(doctrine)
+    return change_history(DOCTRINE, doctrine_id, before)

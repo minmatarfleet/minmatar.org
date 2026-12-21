@@ -16,8 +16,9 @@ from fittings.helpers.change_request_api import (
     can_edit_doctrines,
     serialize_request,
 )
-from fittings.helpers.history import restore_doctrine
+from fittings.helpers.history import restore_doctrine, revision_of
 from fittings.models import EveDoctrine
+from fittings.revisions import DOCTRINE
 
 PATH = "{int:doctrine_id}/history/{int:history_id}/restore"
 METHOD = "post"
@@ -37,7 +38,7 @@ def post_doctrine_history_restore(
     doctrine = EveDoctrine.objects.filter(pk=doctrine_id).first()
     if doctrine is None:
         return 404, NOT_FOUND
-    row = doctrine.version_history.filter(pk=history_id).first()
+    row = revision_of(DOCTRINE, doctrine_id, history_id)
     if row is None:
         return 404, {"detail": "Version not found"}
 
