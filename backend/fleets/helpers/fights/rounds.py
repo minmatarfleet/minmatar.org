@@ -14,7 +14,10 @@ The rules, in order:
    it falls in a lull of at least ``RESHIP_MIN_GAP`` inside a round.
 3. FC edits: a merge drops every cut inside its interval, a split adds one.
    Splits win over merges, so the latest intent of "cut here" holds.
-4. A segment with fewer than ``ROUND_MIN_SHIPS`` ships killed and lost (pods
+4. A segment with fewer than ``SKIRMISH_MIN_SHIPS`` real ships killed and
+   lost (pods, shuttles and corvettes don't count) is not a fight at all: it
+   is left out of the rounds, though its mails still count in the totals.
+5. A segment with fewer than ``ROUND_MIN_SHIPS`` ships killed and lost (pods
    don't count) is a skirmish, not a numbered round.
 
 Cuts are moments: a row starts a new segment when a cut falls after the
@@ -34,6 +37,8 @@ from urllib.parse import quote
 QUIET_GAP = timedelta(minutes=5)
 RESHIP_MIN_GAP = timedelta(minutes=2)
 ROUND_MIN_SHIPS = 4
+# Pod and shuttle pickings are not a skirmish: it takes this many real ships.
+SKIRMISH_MIN_SHIPS = 2
 # Gaps shorter than this are not offered as split points.
 SPLIT_MIN_GAP = timedelta(seconds=90)
 SPLIT_GAPS_SHOWN = 4
@@ -141,6 +146,16 @@ def cut_segments(
 
 def ship_count(rows: Iterable[dict], outcome: str) -> int:
     return sum(1 for r in rows if r["outcome"] == outcome and not r["pod"])
+
+
+def real_ship_count(rows: Iterable[dict], names: dict) -> int:
+    """Ships killed and lost that aren't pods, shuttles or corvettes."""
+    minor = set(names.get("minor_ships") or ())
+    return sum(1 for r in rows if not r["pod"] and r["ship"] not in minor)
+
+
+def is_fight(rows: list[dict], names: dict) -> bool:
+    return real_ship_count(rows, names) >= SKIRMISH_MIN_SHIPS
 
 
 def is_round(rows: list[dict]) -> bool:
@@ -446,6 +461,8 @@ def build_payload(
     summaries = []
     number = 0
     for segment in segments:
+        if not is_fight(segment, names):
+            continue
         if is_round(segment):
             number += 1
             summaries.append(
