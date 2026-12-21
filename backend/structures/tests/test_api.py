@@ -640,6 +640,38 @@ class TimerFromDiscordBotTests(TestCase):
         self.assertIn("Link your Discord account", response.json()["detail"])
         self.assertFalse(EveStructureTimer.objects.exists())
 
+    def test_an_inactive_linked_member_is_refused(self):
+        self.member.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        self.member.is_active = False
+        self.member.save()
+        response = self._post(self.bot_token, discord_user_id=111)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertEqual("Permission denied", response.json()["detail"])
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_a_superuser_naming_someone_else_is_still_themselves(self):
+        """Only the bot's own permission lets a caller act for a member;
+        the superuser and staff fallbacks don't."""
+        self.member.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        self.make_superuser()
+        response = self._post(self.token, discord_user_id=111)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(EveStructureTimer.objects.get().created_by, self.user)
+
+    def test_staff_naming_someone_else_is_still_themselves(self):
+        self.member.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        self.user.is_staff = True
+        self.user.save()
+        response = self._post(self.token, discord_user_id=111)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(EveStructureTimer.objects.exists())
+
     def test_a_member_naming_someone_else_is_still_themselves(self):
         """discord_user_id from anyone but the bot is ignored."""
         self.member.user_permissions.add(

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from app.limits import MAX_FITTING_CHARS, MAX_NOTE_CHARS
-from authentication import AuthBearer, is_service_account
+from authentication import AuthBearer, has_service_account_permission
 from discord.models import DiscordUser
 from groups.helpers.feature_access import can_use_feature
 from intel.services.tasks import claimed_task, delivery_label, link_delivery
@@ -404,17 +404,21 @@ def _timer_input_error(payload, structure_response) -> str | None:
 
 
 def _timer_author(caller, payload):
-    """Who the timer is from. The Discord bot submits /timer for a member,
-    named by ``discord_user_id``: that member, or None when their Discord
-    account isn't linked to a site user. Anyone else is themselves."""
-    if payload.discord_user_id is None or not is_service_account(caller):
+    """Who the timer is from. The Discord bot (the holder of
+    ``users.service_account``, never a superuser or staff fallback) submits
+    /timer for a member named by ``discord_user_id``: that member, or None
+    when their Discord account isn't linked to an active site user. Anyone
+    else is themselves."""
+    if payload.discord_user_id is None or not has_service_account_permission(
+        caller
+    ):
         return caller
     discord_user = (
         DiscordUser.objects.filter(id=payload.discord_user_id)
         .select_related("user")
         .first()
     )
-    if discord_user is None or not discord_user.user.is_active:
+    if discord_user is None:
         return None
     return discord_user.user
 
@@ -432,8 +436,8 @@ def _refusal(user) -> str:
 def _timer_permission(user, payload):
     """``(allowed, task)``: ``task`` is set when only a taken intel task lets
     them add the timer. A task never covers a timer on a campaign. Nobody
-    (``None``, an unlinked Discord user) may."""
-    if user is None:
+    may as an unlinked Discord user (``None``) or an inactive account."""
+    if user is None or not user.is_active:
         return False, None
     if can_use_feature(
         user, "structures.timers.manage"
