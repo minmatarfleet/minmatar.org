@@ -1,5 +1,5 @@
 // The Fleet Commanders group's Members tab (#3702): the commanders in rank
-// tiers, as Fleets › Commanders shows them. The seed puts the admin in it as
+// tiers. The seed puts the admin in it as
 // Strategic FC and the fc persona unranked; nobody holds a chief seat. Only the
 // admin holds tribes.roster.view in the seed, which every group's roster needs.
 
@@ -51,4 +51,11 @@ test('other groups keep the plain roster', async ({ visit }) => {
     const panel = page.locator('#tribe-group-panel-members')
     await panel.locator('#tribe-group-members').waitFor({ state: 'attached' })
     assert.equal(await panel.locator('.fleet-commanders').count(), 0)
+})
+
+test('the old Fleets Commanders address lands on the Members tab', async ({ visit }) => {
+    const { page } = await visit('admin', '/fleets/commanders/', { expect_status: 200 })
+    assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), '/alliance/tribes/960/961')
+    await page.locator('#tribe-group-panel-members .fleet-commanders').waitFor()
+    assert.equal(await page.locator('#fleets-hub-tab-commanders').count(), 0)
 })

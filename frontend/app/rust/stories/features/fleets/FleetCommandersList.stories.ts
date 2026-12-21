@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The Fleet Commanders tribe group in tiers, one per rank (Strategic FC, Skirmish FC, ...), highest first: on Fleets › Commanders (`/fleets/commanders`) and on the group\'s own Members tab (#3702). Pilots without a rank form the plain "FC" tier at the bottom. Inside a tier the FC who has led the most fleets comes first, and pilots who have never led are dimmed. With more than one tier, the top tier has wide cards and the rest portrait cards.',
+                    'The Fleet Commanders tribe group in tiers, one per rank (Strategic FC, Skirmish FC, ...), highest first, on the group\'s Members tab (#3702). Pilots without a rank form the plain "FC" tier at the bottom. Inside a tier the FC who has led the most fleets comes first, and pilots who have never led are dimmed. With more than one tier, the top tier has wide cards and the rest portrait cards.',
                     'Timezone chips (All, then each timezone someone plays in, and No TZ yet) filter the cards in place; tiers with nobody left hide. The `actions` slot sits at the end of the chip row (the group page puts Edit ranks there).',
                     'The scenarios show the full roster, timezone filtering, a single commander, an all-unranked roster, a busy roster of 24 and the empty state.',
                 ].join('\n\n'),
