@@ -73,6 +73,8 @@ class FreightMode(str, Enum):
     off = "off"  # pylint: disable=invalid-name
     alliance_route = "alliance_route"  # pylint: disable=invalid-name
     value_percent = "value_percent"  # pylint: disable=invalid-name
+    # What the builder says they pay, whatever the route costs.
+    fixed = "fixed"  # pylint: disable=invalid-name
 
 
 class FreightOptions(BaseModel):
@@ -91,6 +93,9 @@ class FreightOptions(BaseModel):
         default=RED_FROG_ROUTE_LABEL,
         description="Route label for value_percent mode (e.g. Jita ↔ Amo).",
     )
+    fixed_isk: int = Field(
+        default=0, description="Freight for the whole lot, in fixed mode."
+    )
     alliance_facility_key: Optional[str] = Field(
         default=None,
         description=(
@@ -106,6 +111,10 @@ class FreightOptions(BaseModel):
     @classmethod
     def alliance_default(cls) -> "FreightOptions":
         return cls(mode=FreightMode.alliance_route)
+
+    @classmethod
+    def fixed_cost(cls, isk: int) -> "FreightOptions":
+        return cls(mode=FreightMode.fixed, fixed_isk=max(0, int(isk)))
 
     @classmethod
     def red_frog_jita_amo(cls) -> "FreightOptions":
@@ -257,6 +266,7 @@ class ItemPlanCost(BaseModel):
             "reprocessing_tax_isk": self.reprocessing_tax_isk,
             "taxes_isk": self.taxes_isk,
             "freight_isk": freight.isk,
+            "freight_mode": freight.mode.value,
             "freight_volume_m3": freight.volume_m3,
             "freight_billable_m3": freight.billable_m3,
             "freight_route_id": freight.route_id,
@@ -388,7 +398,7 @@ def _resolve_input_freight(
             volume_m3=estimate.volume_m3,
             billable_m3=estimate.billable_m3,
         )
-    # alliance_route
+    # alliance_route, or its volume at the builder's own price
     key = options.alliance_facility_key or facility_key
     estimate = estimate_plan_freight(
         facility_key=key,
@@ -396,6 +406,15 @@ def _resolve_input_freight(
         named_qtys=named_qtys,
         collateral_isk=materials_isk,
     )
+    if options.mode == FreightMode.fixed:
+        return FreightCost(
+            isk=int(options.fixed_isk),
+            mode=FreightMode.fixed,
+            basis_isk=max(0, int(materials_isk)),
+            label="Freight (your amount)",
+            volume_m3=float(estimate.volume_m3),
+            billable_m3=int(estimate.billable_m3),
+        )
     return _alliance_freight_from_estimate(estimate, basis_isk=materials_isk)
 
 
@@ -539,7 +558,10 @@ def cost_build_plan(
                     amount_isk=freight.isk,
                 )
             )
-        elif freight.mode == FreightMode.value_percent and freight.isk > 0:
+        elif (
+            freight.mode in (FreightMode.value_percent, FreightMode.fixed)
+            and freight.isk > 0
+        ):
             line_items.append(
                 CostLineItemModel(
                     key="freight",

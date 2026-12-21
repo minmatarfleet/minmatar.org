@@ -1,0 +1,481 @@
+"""Proposing fits and doctrines through the pilot MCP, end to end.
+
+What a proposal must guarantee: nothing goes live, the fitting engine has
+checked the fit, and only a person on the site can approve it.
+"""
+
+import json
+
+from django.contrib.auth.models import User
+from django.test import Client
+from eveuniverse.models import EveCategory, EveGroup, EveType
+
+from app.testing import make_token
+from capabilities.tests.helpers import (
+    fixture_eft,
+    fixture_sde,
+    store_fixture_snapshot,
+)
+from fittings.eft import item_quantities, parse_eft_header
+from fittings.models import (
+    DOCTRINE_TYPE_EXPERIMENTAL,
+    DOCTRINE_TYPE_STRATEGIC,
+    ChangeRequestSource,
+    EveDoctrine,
+    EveDoctrineChangeRequest,
+    EveDoctrineFitting,
+    EveFitting,
+    EveFittingChangeRequest,
+    EveFittingRefit,
+)
+
+from .pilot_helpers import PilotTestCase
+
+EFT = fixture_eft("tackle_punisher").strip()
+NAME = parse_eft_header(EFT)[1]
+
+
+def seed_types(*names):
+    """EveTypes for these items, copied from the engine's test data."""
+    sde = fixture_sde()
+    for name in names:
+        type_id = sde.resolve(name)
+        assert type_id, name
+        group_id = sde.group_id(type_id)
+        group_name, category_id = sde.groups[group_id]
+        category, _ = EveCategory.objects.get_or_create(
+            id=category_id,
+            defaults={"name": f"Category {category_id}", "published": True},
+        )
+        group, _ = EveGroup.objects.get_or_create(
+            id=group_id,
+            defaults={
+                "name": group_name,
+                "published": True,
+                "eve_category": category,
+            },
+        )
+        EveType.objects.get_or_create(
+            id=type_id,
+            defaults={"name": name, "published": True, "eve_group": group},
+        )
+
+
+class FittingProposalsTest(PilotTestCase):
+    @classmethod
+    def setUpTestData(cls):  # pylint: disable=invalid-name
+        super().setUpTestData()
+        store_fixture_snapshot()
+        seed_types(*item_quantities(EFT))
+
+    def setUp(self):
+        super().setUp()
+        self.fitting = EveFitting.objects.create(
+            name=NAME, eft_format=EFT, ship_id=597, description="old"
+        )
+        self.doctrine = EveDoctrine.objects.create(
+            name="Strat", type=DOCTRINE_TYPE_STRATEGIC, description="d"
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=self.doctrine, fitting=self.fitting, role="primary"
+        )
+        self.chief = self.member("chief")
+        self.proposer = self.member("proposer")
+        self.readiness_tribe(chief=self.chief, members=[self.proposer])
+        self.token = self.sign_in(self.proposer)["access_token"]
+
+    def tool(self, name, arguments=None, token=None):
+        reply = self.call_tool(token or self.token, name, arguments).json()
+        self.assertIn("result", reply, reply)
+        return reply["result"]
+
+    def filed(self, name, arguments):
+        """The pending request a proposal filed."""
+        result = self.tool(name, arguments)
+        self.assertFalse(result["isError"], result)
+        request = result["structuredContent"]["change_request"]
+        self.assertEqual("pending", request["status"])
+        self.assertEqual("assistant", request["submitted_via"])
+        self.assertFalse(request["can_review"])
+        return result["structuredContent"]
+
+    def refused(self, name, arguments, because):
+        result = self.tool(name, arguments)
+        self.assertTrue(result["isError"], result)
+        self.assertIn(because, result["content"][0]["text"])
+        self.assertFalse(EveFittingChangeRequest.objects.exists())
+        self.assertFalse(EveDoctrineChangeRequest.objects.exists())
+
+    def site(self, user, method, path, body=None):
+        return getattr(Client(), method)(
+            f"/api/change-requests/{path}",
+            json.dumps(body) if body is not None else None,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {make_token(user)}",
+        )
+
+    # Fits ---------------------------------------------------------------
+
+    def test_a_new_fit_waits_for_a_person(self):
+        eft = EFT.replace(NAME, "New Punisher")
+        filed = self.filed(
+            "propose_fitting",
+            {
+                "eft_format": eft,
+                "description": "guide",
+                "tags": "nullsec, nanogang",
+                "note": "why",
+            },
+        )
+        self.assertTrue(filed["fit_check"]["fits"])
+        self.assertIn("/ships/doctrines/review/", filed["review_url"])
+        self.assertEqual("why", filed["change_request"]["submit_note"])
+        self.assertFalse(
+            EveFitting.objects.filter(name="New Punisher").exists()
+        )
+        row = EveFittingChangeRequest.objects.get()
+        self.assertEqual(ChangeRequestSource.ASSISTANT, row.submitted_via)
+        self.assertEqual(["nanogang", "nullsec"], row.payload["tags"])
+
+    def test_an_edit_keeps_what_it_leaves_out(self):
+        self.fitting.set_tag_slugs(["nullsec"])
+        self.filed(
+            "propose_fitting_change",
+            {
+                "fitting_id": self.fitting.pk,
+                "name": "Renamed Punisher",
+                "note": "why",
+            },
+        )
+        payload = EveFittingChangeRequest.objects.get().payload
+        self.assertEqual(
+            EFT.replace(NAME, "Renamed Punisher").splitlines(),
+            payload["eft_format"].splitlines(),
+        )
+        self.assertEqual("old", payload["description"])
+        self.assertEqual(["nullsec"], payload["tags"])
+        self.fitting.refresh_from_db()
+        self.assertEqual(NAME, self.fitting.name)
+
+    def test_unknown_items_are_refused(self):
+        self.refused(
+            "propose_fitting",
+            {
+                "eft_format": EFT.replace(NAME, "New") + "\nMade Up Module II",
+                "note": "why",
+            },
+            "Unknown items: Made Up Module II",
+        )
+
+    def test_a_fit_that_does_not_fit_at_all_v_is_refused(self):
+        seed_types("1600mm Steel Plates II")
+        lines = EFT.replace(NAME, "New").splitlines()
+        lines[2:2] = ["1600mm Steel Plates II"] * 2
+        self.refused(
+            "propose_fitting",
+            {"eft_format": "\n".join(lines), "note": "why"},
+            "doesn't fit even with every skill at V: ",
+        )
+
+    def test_a_fit_with_more_modules_than_places_is_refused(self):
+        rig = "Small Trimark Armor Pump I"
+        plate = "400mm Rolled Tungsten Compact Plates"
+        for extra, because in (
+            (rig, "too many rigs"),
+            (plate, "too many low-slot modules"),
+            ("Medium Trimark Armor Pump II", "a rig made for another hull"),
+        ):
+            seed_types(extra)
+            self.refused(
+                "propose_fitting",
+                {
+                    "eft_format": EFT.replace(
+                        "\n", "\n" + f"{extra}\n" * 4, 1
+                    ),
+                    "name": "Overfull",
+                    "note": "n",
+                },
+                because,
+            )
+
+    def test_a_text_with_far_too_many_modules_is_not_checked(self):
+        lines = "400mm Rolled Tungsten Compact Plates\n" * 60
+        self.refused(
+            "propose_fitting",
+            {
+                "eft_format": EFT.replace("\n", "\n" + lines, 1),
+                "name": "Absurd",
+                "note": "n",
+            },
+            "can't check this fit",
+        )
+
+    def test_a_fit_the_engine_does_not_know_is_refused(self):
+        category = EveCategory.objects.get(id=6)
+        group = EveGroup.objects.create(
+            id=999001, name="New", published=True, eve_category=category
+        )
+        EveType.objects.create(
+            id=999002, name="Brand New Hull", published=True, eve_group=group
+        )
+        self.refused(
+            "propose_fitting",
+            {"eft_format": "[Brand New Hull, New]", "note": "why"},
+            "can't check this fit",
+        )
+
+    def test_missing_fits_and_wrong_tags_are_errors(self):
+        self.refused(
+            "propose_fitting_change",
+            {"fitting_id": 99999, "note": "why"},
+            "Fitting not found",
+        )
+        self.refused(
+            "propose_fitting_change",
+            {"fitting_id": self.fitting.pk, "tags": "nope", "note": "why"},
+            "nope",
+        )
+        self.refused(
+            "propose_fitting_change",
+            {"fitting_id": self.fitting.pk, "note": "why"},
+            "Nothing changed",
+        )
+
+    def test_refits_are_proposed_changed_and_removed(self):
+        refit_eft = EFT.replace(NAME, "Punisher refit")
+        self.filed(
+            "propose_refit",
+            {
+                "fitting_id": self.fitting.pk,
+                "action": "create",
+                "eft_format": refit_eft,
+                "note": "why",
+            },
+        )
+        self.assertFalse(EveFittingRefit.objects.exists())
+        EveFittingChangeRequest.objects.all().delete()
+
+        refit = EveFittingRefit.objects.create(
+            base_fitting=self.fitting,
+            name="Punisher refit",
+            eft_format=refit_eft,
+            description="",
+        )
+        self.filed(
+            "propose_refit",
+            {
+                "fitting_id": self.fitting.pk,
+                "action": "update",
+                "refit_id": refit.pk,
+                "description": "new text",
+                "note": "why",
+            },
+        )
+        payload = EveFittingChangeRequest.objects.get().payload
+        self.assertEqual(refit_eft, payload["eft_format"])
+        EveFittingChangeRequest.objects.all().delete()
+
+        removed = self.filed(
+            "propose_refit",
+            {
+                "fitting_id": self.fitting.pk,
+                "action": "delete",
+                "refit_id": refit.pk,
+                "note": "why",
+            },
+        )
+        self.assertNotIn("fit_check", removed)
+        EveFittingChangeRequest.objects.all().delete()
+        self.refused(
+            "propose_refit",
+            {
+                "fitting_id": self.fitting.pk,
+                "action": "delete",
+                "refit_id": 99999,
+                "note": "why",
+            },
+            "Unknown refit",
+        )
+
+    def test_a_module_swap_is_checked_in_the_fit(self):
+        seed_types("1600mm Steel Plates II")
+        arguments = {
+            "fitting_id": self.fitting.pk,
+            "action": "add",
+            "preferred_module": "400mm Rolled Tungsten Compact Plates",
+        }
+        self.refused(
+            "propose_module_substitution",
+            {**arguments, "substitute_module": "1600mm Steel Plates II"},
+            "doesn't fit",
+        )
+        self.refused(
+            "propose_module_substitution",
+            {**arguments, "substitute_module": "Made Up"},
+            "Unknown module: Made Up",
+        )
+        self.refused(
+            "propose_module_substitution",
+            {
+                **arguments,
+                "preferred_module": "1600mm Steel Plates II",
+                "substitute_module": "Multispectrum Coating II",
+            },
+            "isn't in this fit",
+        )
+        filed = self.filed(
+            "propose_module_substitution",
+            {
+                **arguments,
+                "substitute_module": "Multispectrum Coating II",
+                "notes": "when plates run out",
+            },
+        )
+        self.assertTrue(filed["fit_check"]["fits"])
+
+    # Doctrines ------------------------------------------------------------
+
+    def test_doctrines_wait_even_when_experimental(self):
+        self.filed(
+            "propose_doctrine",
+            {
+                "name": "New doctrine",
+                "type": DOCTRINE_TYPE_EXPERIMENTAL,
+                "support": str(self.fitting.pk),
+                "note": "why",
+            },
+        )
+        self.assertFalse(
+            EveDoctrine.objects.filter(name="New doctrine").exists()
+        )
+        EveDoctrineChangeRequest.objects.all().delete()
+
+        experimental = EveDoctrine.objects.create(
+            name="Exp", type=DOCTRINE_TYPE_EXPERIMENTAL, description="d"
+        )
+        self.filed(
+            "propose_doctrine_change",
+            {
+                "doctrine_id": experimental.pk,
+                "description": "new",
+                "note": "why",
+            },
+        )
+        experimental.refresh_from_db()
+        self.assertEqual("d", experimental.description)
+
+    def test_a_doctrine_edit_moves_fits_and_keeps_the_rest(self):
+        other = EveFitting.objects.create(
+            name="Other",
+            eft_format=EFT.replace(NAME, "Other"),
+            ship_id=597,
+            description="",
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=self.doctrine, fitting=other, role="alts"
+        )
+        self.filed(
+            "propose_doctrine_change",
+            {
+                "doctrine_id": self.doctrine.pk,
+                "primary": "",
+                "support": f"{self.fitting.pk}",
+                "note": "why",
+            },
+        )
+        composition = EveDoctrineChangeRequest.objects.get().payload[
+            "composition"
+        ]
+        self.assertEqual([], composition["primary"])
+        self.assertEqual([self.fitting.pk], composition["support"])
+        self.assertEqual([other.pk], composition["alts"])
+
+    def test_wrong_fitting_ids_are_refused(self):
+        for value, because in (("abc", "fitting ids"), ("99999", "Unknown")):
+            with self.subTest(value):
+                self.refused(
+                    "propose_doctrine_change",
+                    {
+                        "doctrine_id": self.doctrine.pk,
+                        "primary": value,
+                        "note": "why",
+                    },
+                    because,
+                )
+
+    # Review ---------------------------------------------------------------
+
+    def propose_rename(self):
+        return self.filed(
+            "propose_fitting_change",
+            {
+                "fitting_id": self.fitting.pk,
+                "name": "Renamed",
+                "note": "why",
+            },
+        )["change_request"]["id"]
+
+    def test_an_assistant_never_reviews_what_an_assistant_proposed(self):
+        request_id = self.propose_rename()
+        for user in (self.chief, self.superuser()):
+            token = self.sign_in(user)["access_token"]
+            queue = self.tool("list_change_requests", token=token)
+            row = queue["structuredContent"]["change_requests"][0]
+            self.assertFalse(row["can_review"])
+            for action in ("approve", "reject"):
+                with self.subTest(user=user.username, action=action):
+                    reply = self.tool(
+                        "review_change_request",
+                        {
+                            "kind": "fitting",
+                            "request_id": request_id,
+                            "action": action,
+                        },
+                        token=token,
+                    )
+                    self.assertTrue(reply["isError"])
+                    self.assertIn(
+                        "/ships/doctrines/review/", reply["content"][0]["text"]
+                    )
+        self.assertEqual(
+            "pending", EveFittingChangeRequest.objects.get().status
+        )
+
+    def test_a_person_approves_it_on_the_site(self):
+        request_id = self.propose_rename()
+        detail = self.site(self.chief, "get", f"fitting/{request_id}")
+        self.assertEqual(200, detail.status_code)
+        self.assertEqual("assistant", detail.json()["submitted_via"])
+        self.assertTrue(detail.json()["can_review"])
+        self.assertTrue(detail.json()["fit_check"]["fits"])
+        approved = self.site(
+            self.chief,
+            "post",
+            f"fitting/{request_id}/review",
+            {"action": "approve"},
+        )
+        self.assertEqual(200, approved.status_code)
+        self.fitting.refresh_from_db()
+        self.assertEqual("Renamed", self.fitting.name)
+
+    def test_only_the_proposer_withdraws(self):
+        request_id = self.propose_rename()
+        arguments = {"kind": "fitting", "request_id": request_id}
+        admin = self.sign_in(self.superuser())["access_token"]
+        reply = self.tool("withdraw_proposal", arguments, token=admin)
+        self.assertTrue(reply["isError"])
+        mine = self.tool("withdraw_proposal", arguments)
+        self.assertEqual("cancelled", mine["structuredContent"]["status"])
+
+    def test_the_detail_is_for_proposers_and_reviewers(self):
+        request_id = self.propose_rename()
+        stranger = User.objects.create(username="stranger")
+        for user, path, status in (
+            (stranger, f"fitting/{request_id}", 403),
+            (self.chief, "fitting/99999", 404),
+            (self.chief, f"other/{request_id}", 400),
+        ):
+            with self.subTest(path=path, status=status):
+                self.assertEqual(
+                    status, self.site(user, "get", path).status_code
+                )

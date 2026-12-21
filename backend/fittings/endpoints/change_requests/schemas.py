@@ -36,9 +36,34 @@ class ChangeRequestResponse(BaseModel):
     reviewed_at: str | None
     review_note: str
     submit_note: str = ""
+    # "assistant" when an AI assistant proposed it for `submitted_by`.
+    submitted_via: str = "site"
     can_review: bool
     can_cancel: bool
     diffs: List[FieldDiffResponse]
+
+
+class FitCheckResponse(BaseModel):
+    """Whether a proposed fit goes together at all skills V."""
+
+    fits: bool
+    # What runs short: high_slots, mid_slots, low_slots, rig_slots, turrets,
+    # launchers, rig_size (made for another hull size), cpu, power,
+    # calibration, drones.
+    problems: List[str]
+    cpu_used: float
+    cpu_output: float
+    power_used: float
+    power_output: float
+    calibration_used: float
+    calibration_output: float
+
+
+class ChangeRequestDetailResponse(ChangeRequestResponse):
+    """One request, with the engine's check of the fit it proposes."""
+
+    # None when there is no fit to check, or it can't be checked.
+    fit_check: FitCheckResponse | None = None
 
 
 class ChangePreviewResponse(BaseModel):
@@ -53,6 +78,7 @@ class FittingChangeRequest(BaseModel):
     eft_format: str = Field(max_length=MAX_FITTING_CHARS)
     description: str = Field(max_length=MAX_DESCRIPTION_CHARS)
     tags: List[str] = Field(max_length=50)
+    note: str = Field(default="", max_length=MAX_NOTE_CHARS)
     preview: bool = False
 
 
@@ -86,10 +112,21 @@ class RestoreBody(BaseModel):
 
 
 class HistoryVersionResponse(BaseModel):
-    """An earlier version, with the diff that restoring it would make."""
+    """One version of a fitting or doctrine: who made it, how and why."""
 
     id: int
     version_id: str
+    # Counts up from 1 per fitting or doctrine.
+    number: int
     created_at: str
     name: str
+    # request, direct, admin, system, outside, baseline or legacy.
+    source: str
+    actor: str
+    # Who proposed the change request it came from.
+    proposed_by: str
+    note: str
+    # What this version changed from the one before.
+    changes: List[FieldDiffResponse]
+    # What restoring it would change now.
     diffs: List[FieldDiffResponse]

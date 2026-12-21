@@ -34,16 +34,29 @@ INDUSTRY_TOOLS = frozenset(
     }
 )
 MEMBER_TOOLS = frozenset({"whoami"}) | INDUSTRY_TOOLS
-# Doctrines and fittings: whoever may approve their changes (Readiness chief).
-READINESS_TOOLS = frozenset(
+# Doctrines and fittings: whoever may propose or review their changes reads.
+DOCTRINE_READ_TOOLS = frozenset(
     {
         "list_doctrines",
         "get_doctrine",
         "get_fitting",
         "list_change_requests",
-        "review_change_request",
     }
 )
+# Whoever may propose changes on the site (Readiness members).
+PROPOSER_TOOLS = DOCTRINE_READ_TOOLS | frozenset(
+    {
+        "propose_fitting",
+        "propose_fitting_change",
+        "propose_refit",
+        "propose_module_substitution",
+        "propose_doctrine",
+        "propose_doctrine_change",
+        "withdraw_proposal",
+    }
+)
+# Whoever may approve them (Readiness chief).
+REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {"review_change_request"}
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
 # sign-in itself is refused (test_oauth.AuthorizeTest).
@@ -55,16 +68,18 @@ PERMISSIONS = {
     "director": MEMBER_TOOLS | CORP_LEADER_TOOLS,
     "ceo": MEMBER_TOOLS | CORP_LEADER_TOOLS,
     "executor": MEMBER_TOOLS | CORP_LEADER_TOOLS | EXECUTOR_TOOLS,
-    "readiness_chief": MEMBER_TOOLS | READINESS_TOOLS,
-    "readiness_member": MEMBER_TOOLS,
+    "readiness_chief": MEMBER_TOOLS | REVIEWER_TOOLS,
+    "readiness_member": MEMBER_TOOLS | PROPOSER_TOOLS,
     "superuser": MEMBER_TOOLS
     | CORP_LEADER_TOOLS
     | EXECUTOR_TOOLS
-    | READINESS_TOOLS,
+    | PROPOSER_TOOLS
+    | REVIEWER_TOOLS,
     "superuser_admin": MEMBER_TOOLS
     | CORP_LEADER_TOOLS
     | EXECUTOR_TOOLS
-    | READINESS_TOOLS
+    | PROPOSER_TOOLS
+    | REVIEWER_TOOLS
     | ADMIN_TOOLS,
 }
 

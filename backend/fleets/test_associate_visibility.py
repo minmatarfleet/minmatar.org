@@ -30,6 +30,7 @@ from fleets.helpers.visibility import (
     outside_own_groups,
     visible_fleets_q,
 )
+from fleets.helpers.voice_options import clear_voice_options
 from fleets.models import (
     EveFleetAudience,
     EveFleet,
@@ -88,6 +89,11 @@ class AssociateVisibilityTests(GroupFleetTestBase):
             self.affiliate(user, affiliations[name])
         clear_feature_cache()
         self.addCleanup(clear_feature_cache)
+        # The voice options live for the whole process and expire after a
+        # minute: ones an earlier test loaded could expire between a warm-up
+        # and the counted request, adding 2 queries to the count (#3649).
+        clear_voice_options()
+        self.addCleanup(clear_voice_options)
         self.other_group = make_tribe_group(
             "Titans",
             "capitals.titans",

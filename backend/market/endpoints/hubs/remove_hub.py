@@ -38,7 +38,9 @@ def remove_hub(request, location_id: int):
     # Removing it from the hub list must not stop live baseline prices.
     if not location.price_baseline:
         location.prices_active = False
-    location.save()
+    location.save(
+        update_fields=["market_active", "prices_active", "updated_at"]
+    )
     record_change(
         request.user,
         f"Market hub removed: {location.location_name} "

@@ -261,3 +261,11 @@ class PlanStepSavingsFreightTestCase(TestCase):
         self.assertEqual(
             component.saving_isk, component.buy_isk - component.build_isk
         )
+
+    def test_freight_left_out_of_the_plan_is_left_out_of_its_steps(self):
+        rows = {
+            row.type_id: row
+            for row in plan_step_savings(_full_tree(), include_freight=False)
+        }
+        self.assertEqual(rows[COMPONENT].buy_isk, 4_000)
+        self.assertEqual(rows[COMPONENT].build_isk, 1_500 + 400 + 108)

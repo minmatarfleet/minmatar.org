@@ -1,5 +1,5 @@
 ---
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
@@ -18,47 +18,57 @@ const gates = await get_gates(Astro)
 if (!await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
-import type { DoctrineChangeRequestRow } from '@dtypes/api.minmatar.org'
-import { get_change_requests, review_change_request, type ChangeReviewAction } from '@helpers/api.minmatar.org/doctrine_changes'
+import type { DoctrineChangeRequestDetail, DoctrineChangeRequestRow } from '@dtypes/api.minmatar.org'
+import { get_change_request, get_change_requests, review_change_request, type ChangeReviewAction } from '@helpers/api.minmatar.org/doctrine_changes'
+import { change_review_query } from '@helpers/doctrine_change_review'
 
+const PAGE_URL = translatePath('/ships/doctrines/review/')
 const QUEUE_PARTIAL_URL = translatePath('/partials/doctrine_change_queue_component/')
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
+// The request a row or a link opens, or the one a POST decides.
+const kind = Astro.url.searchParams.get('kind') === 'doctrine' ? 'doctrine' : 'fitting'
+const request_id = parseInt(Astro.url.searchParams.get('id') ?? '0')
+
 let flash:string | false = false
+let done:string | false = false
 
 if (Astro.request.method === 'POST') {
-    const kind = Astro.url.searchParams.get('kind') === 'doctrine' ? 'doctrine' : 'fitting'
-    const request_id = parseInt(Astro.url.searchParams.get('id') ?? '0')
     const form = await Astro.request.formData()
     const action = String(form.get('action') ?? '') as ChangeReviewAction
     const review_note = String(form.get('review_note') ?? '')
 
     try {
-        await review_change_request(auth_token as string, kind, request_id, action, review_note)
+        const decided = await review_change_request(auth_token as string, kind, request_id, action, review_note)
+        done = t(t_key('doctrine_changes.done.', action)).replace('{name}', () => decided.target_name)
     } catch (error) {
         flash = error instanceof Error ? error.message : t('doctrine_changes.action_failed')
     }
 }
 
 let fetch_error:Error | false = false
-let change_requests:DoctrineChangeRequestRow[] = []
+let rows:DoctrineChangeRequestRow[] = []
+let open:DoctrineChangeRequestDetail | null = null
 
 try {
-    change_requests = await get_change_requests(auth_token as string)
+    rows = await get_change_requests(auth_token as string)
+    // The one asked for while it is still pending, else the newest.
+    const pick = rows.find((row) => row.kind === kind && row.id === request_id) ?? rows[0]
+    if (pick) open = await get_change_request(auth_token as string, pick.kind as 'fitting' | 'doctrine', pick.id)
+    if (done) Astro.response.headers.set('HX-Replace-Url', `${PAGE_URL}${pick ? change_review_query(pick) : ''}`)
 } catch (error) {
     fetch_error = error
 }
 
-import ChangeRequestCard from '@components/blocks/ChangeRequestCard.astro'
+import ChangeRequestStream from '@components/blocks/ChangeRequestStream.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 {fetch_error ?
     <ErrorRefetch
         args={{
-            partial: QUEUE_PARTIAL_URL,
+            partial: `${QUEUE_PARTIAL_URL}${change_review_query({ kind, id: request_id })}`,
             error: fetch_error,
             delay: delay,
             target: '#doctrine-change-queue',
@@ -67,12 +77,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     :
     <Flexblock gap="var(--space-m)">
         {flash && <p role="alert">⚠️ {flash}</p>}
-        {change_requests.length === 0 ?
-            <EmptyState title={t('doctrine_changes.queue_empty')} />
-            :
-            change_requests.map((change_request) =>
-                <ChangeRequestCard change_request={change_request} />
-            )
-        }
+        {done && <p role="status">{done}</p>}
+        <ChangeRequestStream rows={rows} open={open} />
     </Flexblock>
 }

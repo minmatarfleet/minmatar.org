@@ -32,7 +32,9 @@ Code: `backend/industry/helpers/reported_facilities.py`. `facility_profiles.py` 
 
 An empty tax is unknown. The structure browser cards show no tax for it (`facility_tax: null`). The planner still costs with the freeport default and labels it: the facility API sends `facility_tax_assumed` (and `reprocessing.facility_tax_assumed`), and the card shows "0.75% (assumed)".
 
-Managers edit the taxes in the Django admin under the location's **Industry planner** section, and the FW bonus under **Industry system cost bonuses**. The migrations keep today's values: −50% in Amamake, Huola, Gukarla and Resbroko, and the EveGuru taxes (1% and 3%) on the Auner "Guru" structures.
+Any signed-in pilot who can see a structure can suggest its facility tax, reprocessing tax or the system's faction warfare discount on its page (`/structures/<id>/#structure-taxes`; the planner's facility card links there as "Wrong tax?"). The suggestion (`structures.LocationTaxRequest`) waits on `/structures/manage/` until a structure manager approves or declines it; nothing changes before that. Approving writes the taxes to the location and the discount to `IndustrySystemCostBonus`, which covers every structure in the system, and adds who suggested and who approved it to the structure's history. A pilot can have one suggestion waiting per structure. Code: `backend/structures/tax_requests.py`.
+
+Managers can also edit the taxes in the Django admin under the location's **Industry planner** section, and the FW bonus under **Industry system cost bonuses**. The migrations keep today's values: −50% in Amamake, Huola, Gukarla and Resbroko, and the EveGuru taxes (1% and 3%) on the Auner "Guru" structures.
 
 ## Which structure runs a job
 

@@ -10,6 +10,9 @@ from pydantic import Field
 
 from app.limits import MAX_PASTE_CHARS
 
+# Far above any real load; keeps the number inside what JSON clients hold.
+MAX_FREIGHT_ISK = 10**15
+
 
 class FacilityFittingPieceSchema(Schema):
     name: str
@@ -149,6 +152,13 @@ class PlanRequestSchema(Schema):
     bpc_me: Optional[float] = None
     bpc_te: Optional[float] = None
     invention_skills: Optional[PlanInventionSkillsSchema] = None
+    # False leaves freight out of the plan, its steps and the profit.
+    include_freight: bool = True
+    # What you pay to ship the whole shopping list, instead of the alliance
+    # route's rate.
+    freight_isk: Optional[int] = Field(default=None, ge=0, le=MAX_FREIGHT_ISK)
+    # Percent added to (or taken off) the product's Jita prices.
+    price_adjust_percent: float = Field(default=0, ge=-100, le=1000)
 
 
 class PlanProductSchema(Schema):
@@ -352,6 +362,8 @@ class PlanCostBreakdownSchema(Schema):
     reprocessing_tax_isk: int
     taxes_isk: int
     freight_isk: int = 0
+    # "alliance_route", "fixed" (your amount) or "off".
+    freight_mode: str = "alliance_route"
     freight_volume_m3: float = 0.0
     freight_billable_m3: int = 0
     freight_route_id: Optional[int] = None
@@ -393,6 +405,21 @@ class PlanStepSavingSchema(Schema):
     saving_isk: Optional[int] = None
 
 
+class PlanProfitSchema(Schema):
+    """Selling the whole output in Jita at one side of the order book,
+    against the plan's total cost. Before sales tax and broker fees."""
+
+    side: str  # "sell" | "split" | "buy"
+    # Jita price per unit. The rest is null when Jita has none.
+    jita_price_isk: Optional[float] = None
+    # After price_adjust_percent.
+    unit_price_isk: Optional[float] = None
+    revenue_isk: Optional[int] = None
+    profit_isk: Optional[int] = None
+    # Profit as a percent of revenue. Null when revenue is zero.
+    margin_percent: Optional[float] = None
+
+
 class PlanResponseSchema(Schema):
     product: PlanProductSchema
     blueprint_me: float
@@ -427,3 +454,5 @@ class PlanResponseSchema(Schema):
     stock_unresolved: List[str] = []
     # Every intermediate the product can use, whether ticked or not.
     step_savings: List[PlanStepSavingSchema] = []
+    # Jita sell, split and buy, in that order.
+    profit: List[PlanProfitSchema] = []

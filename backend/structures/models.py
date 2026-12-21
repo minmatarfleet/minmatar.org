@@ -393,6 +393,58 @@ class LocationSubmission(models.Model):
         return f"{self.name} ({self.status})"
 
 
+class LocationTaxRequest(models.Model):
+    """Taxes, or the system's faction warfare bonus, a pilot says are wrong.
+    A manager approves it onto the EveLocation (and the system's
+    IndustrySystemCostBonus). An empty value is not part of the request."""
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_DECLINED = "declined"
+    STATUS_CHOICES = (
+        (STATUS_PENDING, "Pending"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_DECLINED, "Declined"),
+    )
+
+    location = models.ForeignKey(
+        "eveonline.EveLocation",
+        on_delete=models.CASCADE,
+        related_name="tax_requests",
+    )
+    # Fractions, like the fields they change (0.025 = 2.5%).
+    facility_tax = models.FloatField(null=True, blank=True)
+    reprocessing_tax = models.FloatField(null=True, blank=True)
+    system_cost_bonus = models.FloatField(
+        null=True,
+        blank=True,
+        help_text="Faction warfare change to the system's cost index "
+        "(-0.5 = -50%).",
+    )
+    note = models.CharField(max_length=255, blank=True, default="")
+    status = models.CharField(
+        max_length=16,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING,
+        db_index=True,
+    )
+    submitted_by = models.ForeignKey(
+        User, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.location_id} taxes ({self.status})"
+
+
 class LocationChange(models.Model):
     """One entry on a location's History tab."""
 
@@ -403,6 +455,7 @@ class LocationChange(models.Model):
         ("details", "Details"),
         ("audience", "Audience"),
         ("flags", "Site settings"),
+        ("taxes", "Taxes"),
         ("retired", "Retired"),
         ("restored", "Added back"),
     )

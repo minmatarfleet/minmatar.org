@@ -310,6 +310,11 @@
     // ------------------------------------------------------------ the picker
 
     const OTHER = 'Other'
+    const NO_FLEET_FITS = {
+        loading: "Loading this fleet's fits…",
+        failed: "Could not load this fleet's fits. Trying again soon.",
+        ready: 'No fit in this fleet has a weapon.',
+    }
     const pick_row = (key, type_id, title, aside, on) => `<button class="wp-pick" data-pick="${esc(key)}" aria-pressed="${on}">${icon(type_id, 24)}<span class="wp-pick__name">${esc(title)}</span><span class="wp-pick__aside">${esc(aside)}</span></button>`
 
     // The fit picker: "Follow fleet doctrine", the fleet's own fits, then every catalog fitting with a
@@ -336,7 +341,7 @@
         }).join('')
         return `${snap}${follow}
             <h2 class="wp-picker__heading">This fleet</h2>
-            ${fleet || '<p class="wp-picker__empty">No fit in this fleet has a weapon.</p>'}
+            ${fleet || `<p class="wp-picker__empty">${esc(NO_FLEET_FITS[view.fleet_state] || NO_FLEET_FITS.ready)}</p>`}
             <h2 class="wp-picker__heading">All weapon fittings</h2>
             ${catalog || '<p class="wp-picker__empty">No fittings to show.</p>'}`
     }

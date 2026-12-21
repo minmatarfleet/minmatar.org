@@ -1,0 +1,34 @@
+---
+/** Approves or declines a suggested tax change; answers with the row's outcome. */
+// no-error-refetch: a button action; the row says what went wrong.
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden } from '@helpers/http_responses'
+import { decide_structure_taxes } from '@helpers/api.minmatar.org/structure_locations'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token || Astro.request.method !== 'POST') return HTTP_403_Forbidden()
+
+const form = await Astro.request.formData()
+const id = parseInt(String(form.get('id') ?? '0'))
+const action = String(form.get('action') ?? '')
+if (action !== 'approve' && action !== 'decline') return HTTP_400_Bad_Request()
+
+let message = ''
+let error: string | null = null
+try {
+    const row = await decide_structure_taxes(auth_token, id, action)
+    message = t(action === 'approve' ? 'structures.tax.approved' : 'structures.tax.declined').replace('~NAME', row.location_name)
+} catch (failure) {
+    error = (failure as Error).message
+}
+---
+
+<li id={`structure-tax-${id}`}>
+    {error
+        ? <p class="[ manage-field__error ]" role="alert">{error}</p>
+        : <p class="[ manage-saved ]">{message}</p>
+    }
+</li>

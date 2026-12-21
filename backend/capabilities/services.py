@@ -1,6 +1,8 @@
 """
 Database side of the capability engine: load inputs, run the pure engine,
-store results. Called from capabilities.tasks only; never from a request.
+store results. Computing runs from capabilities.tasks only, never in a
+request; requests only read the static data (``current_sde`` and
+``current_sde_build``, for skill plans, the FC Weapon Timer and fit checks).
 """
 
 from __future__ import annotations
