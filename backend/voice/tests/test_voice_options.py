@@ -54,7 +54,7 @@ class FleetFormCase(VoiceTestCase):
 
 class VoiceOptionTest(FleetFormCase):
     def test_the_seed_keeps_discord_default_and_mumble_off(self):
-        discord = FleetVoiceOption.objects.get(kind="discord")
+        discord = FleetVoiceOption.objects.get(name="Minmatar Fleet Discord")
         self.assertTrue(discord.is_default)
         self.assertEqual(discord.link, "https://discord.gg/minmatar")
         # The migration creates Mumble inactive (the test fixture switches it on).
@@ -95,7 +95,7 @@ class VoiceOptionTest(FleetFormCase):
         )
         self.assertEqual(
             [(o["kind"], o["is_default"]) for o in body],
-            [("discord", True), ("mumble", False)],
+            [("discord", True), ("discord", False), ("mumble", False)],
         )
 
     def test_existing_motd_voice_line_is_unchanged(self):
@@ -286,12 +286,7 @@ class VoiceChannelTest(FleetFormCase):
         self.discord.discord_guild_id = ALLIANCE_GUILD
         self.discord.discord_channel_id = 101
         self.discord.save()
-        self.fw = FleetVoiceOption.objects.create(
-            name="Minmatar Faction Warfare Discord",
-            kind="discord",
-            discord_guild_id=FW_GUILD,
-            order=1,
-        )
+        self.fw = FleetVoiceOption.objects.get(discord_guild_id=FW_GUILD)
         patcher = patch(
             "fleets.helpers.voice_channels.DiscordClient.get_guild_channels_raw",
             side_effect=_discord_channels,
@@ -327,13 +322,49 @@ class VoiceChannelTest(FleetFormCase):
             ],
         )
         self.assertEqual(alliance["default_channel_id"], "101")
-        # No default set: the first channel.
-        fw = options["Minmatar Faction Warfare Discord"]
+        # Its default channel is gone: the first one.
+        fw = options["Minmatar Militia Discord"]
         self.assertEqual(fw["default_channel_id"], "110")
         self.assertEqual(options["Mumble"]["channels"], [])
         # Cached: one Discord call per server.
         self.options()
         self.assertEqual(self.discord_api.call_count, 2)
+
+    def test_the_militia_discord_is_offered_with_its_own_channels(self):
+        """Seeded by a migration: ours stays the default, and Mumble last."""
+        self.discord_api.side_effect = lambda guild_id: (
+            [{"id": "1551135609958178817", "type": 2, "name": "FC Comms"}]
+            if guild_id == FW_GUILD
+            else _discord_channels(guild_id)
+        )
+        options = self.options()
+        self.assertEqual(
+            [
+                "Minmatar Fleet Discord",
+                "Minmatar Militia Discord",
+                "Mumble",
+            ],
+            list(options),
+        )
+        militia = options["Minmatar Militia Discord"]
+        self.assertFalse(militia["is_default"])
+        self.assertEqual("1551135609958178817", militia["default_channel_id"])
+
+        body = self.create(
+            voice_option_id=militia["id"],
+            voice_channel_id="1551135609958178817",
+        ).json()
+        self.assertEqual("FC Comms", body["voice_channel_name"])
+        self.assertFalse(body["uses_mumble"])
+
+    def test_a_militia_fleet_without_a_channel_never_links_our_discord(self):
+        fleet = self.fleet(self.fc_user, mumble=False)
+        fleet.voice_option = self.fw
+        link = f"https://discord.com/channels/{FW_GUILD}/1551135609958178817"
+        self.assertEqual(
+            (link, "Minmatar Militia Discord"), fleet.motd_voice()
+        )
+        self.assertEqual(("Minmatar Militia Discord", link), ping_voice(fleet))
 
     def test_discord_down_lists_no_channels(self):
         self.discord_api.side_effect = RuntimeError("down")
@@ -409,7 +440,7 @@ class VoiceChannelTest(FleetFormCase):
         self.assertEqual(
             line,
             f"[Fleet 1](https://discord.com/channels/{FW_GUILD}/100)"
-            " on Minmatar Faction Warfare Discord",
+            " on Minmatar Militia Discord",
         )
         payload = get_fleet_discord_notification(
             fleet_id=1,
