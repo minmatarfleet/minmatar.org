@@ -63,6 +63,46 @@ export const FilterByTimezone = {
     },
 }
 
+export const NoChipsWhenEveryoneSharesAZone = {
+    args: { commanders: commanders_by_timezone.map((commander) => ({ ...commander, timezone: { brackets: ['EUTZ'], secondary: [], source: 'calculated' as const, weekend: [] } })) },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(within(canvasElement).queryByRole('group', { name: 'Timezone' })).toBeNull()
+        await expect(canvasElement.querySelectorAll('article')).toHaveLength(6)
+    },
+}
+
+export const BasePlusBracketAndNoTz = {
+    args: { commanders: commanders_by_timezone },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        const visible = () => [...canvasElement.querySelectorAll<HTMLElement>('article')].filter((a) => a.style.display !== 'none').map((a) => a.querySelector('strong')?.textContent)
+        // EUTZ matches EUTZ+ too: keldar, tarsus, vaenne.
+        await userEvent.click(canvas.getByRole('button', { name: /^EUTZ/ }))
+        await waitFor(() => expect(visible()).toHaveLength(3))
+        await expect(visible()).toEqual(expect.arrayContaining([FCS.keldar.name, FCS.tarsus.name, FCS.vaenne.name]))
+        // No TZ yet shows only the commander with no brackets; the other tiers hide.
+        await userEvent.click(canvas.getByRole('button', { name: /^No TZ yet/ }))
+        await waitFor(() => expect(visible()).toEqual([FCS.ilsa.name]))
+        const sections = [...canvasElement.querySelectorAll<HTMLElement>('section')]
+        await expect(sections.filter((s) => s.style.display !== 'none')).toHaveLength(1)
+    },
+}
+
+export const AllUnrankedHasNoFeaturedGrid = {
+    args: { commanders: commanders_by_timezone.map((commander) => ({ ...commander, rank_name: null, rank_order: null })) },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(canvasElement.querySelectorAll('.fleet-commanders__grid')).toHaveLength(1)
+        await expect(canvasElement.querySelector('.fleet-commanders__grid--featured')).toBeNull()
+    },
+}
+
+export const NullTimezoneAndFleetsTotal = {
+    args: { commanders: [{ ...commanders[0], timezone: null, fleets_total: null, last_led: null }, commanders[1]] },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(canvasElement.querySelectorAll('article')).toHaveLength(2)
+    },
+}
+
 export const ActionsSlot = {
     args: { commanders: commanders_by_timezone, slots: { actions: '<button type="button">Edit ranks</button>' } },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {

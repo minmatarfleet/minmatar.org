@@ -33,9 +33,14 @@ const UNRANKED_ORDER = Number.MAX_SAFE_INTEGER
 
 const last_led_time = (commander: FleetCommander) => commander.last_led ? new Date(commander.last_led).getTime() : 0
 
-/** The filters a commander shows under: each timezone they play in, or 'none'. */
+/**
+ * The filters a commander shows under: each timezone they play in, or 'none'.
+ * A bracket this site doesn't know counts as none, so no commander drops out
+ * of every chip but All.
+ */
 export function commander_filters(commander: FleetCommander): TimezoneFilter[] {
-    return TIMEZONE_FILTERS.filter((filter) => timezone_matches(commander.timezone, filter))
+    const filters = TIMEZONE_FILTERS.filter((filter) => timezone_matches(commander.timezone, filter))
+    return filters.length > 0 ? filters : ['none']
 }
 
 function filter_counts(commanders: FleetCommander[]): Partial<Record<CommanderFilterId, number>> {
