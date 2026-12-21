@@ -40,16 +40,21 @@ if (Astro.request.method === 'POST') {
             .filter((row) => row.fitting_id > 0)
         custom_eft = String(form.get('custom_eft') ?? '')
         custom_quantity = Math.max(1, parseInt(String(form.get('custom_quantity') ?? ''), 10) || 1)
+        // "Review a Jita fitting order" on an industry order line (#3557) only
+        // fills the form in; the pilot places the order from here, or doesn't.
+        const prefill_only = form.get('prefill') === '1'
         const custom_fits = custom_eft.trim() ? [{ eft: custom_eft, quantity: custom_quantity }] : []
 
-        if (submitted_lines.length === 0 && custom_fits.length === 0)
+        if (!prefill_only && submitted_lines.length === 0 && custom_fits.length === 0)
             throw new Error(t('fitting_buy.empty_cart'))
 
-        const created = await create_fitting_buy_order(auth_token as string, {
-            lines: submitted_lines,
-            custom_fits,
-        })
-        return Astro.redirect(translatePath(`/market/fitting_orders/${created.id}/`))
+        if (!prefill_only) {
+            const created = await create_fitting_buy_order(auth_token as string, {
+                lines: submitted_lines,
+                custom_fits,
+            })
+            return Astro.redirect(translatePath(`/market/fitting_orders/${created.id}/`))
+        }
     } catch (error) {
         fetch_error = (error as Error).message
     }
@@ -136,6 +141,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                 result_qty: {},
                 cart: ${cart_seed_json},
                 custom_eft: ${JSON.stringify(custom_eft)},
+                submitting: false,
                 get filtered() {
                     const q = this.search.trim().toLowerCase()
                     if (!q) return []
@@ -308,14 +314,19 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             + {t('fitting_buy.paste_fit')}
                         </p>
 
-                        <form method="post" id={FORM_ID} class="[ fitting-buy-submit ]">
+                        <form
+                            method="post"
+                            id={FORM_ID}
+                            class="[ fitting-buy-submit ]"
+                            x-on:submit="if (submitting) $event.preventDefault(); else submitting = true"
+                        >
                             <input type="hidden" name="lines_json" :value="lines_json()" />
                             <Button
                                 variant="primary"
                                 type="submit"
                                 size="sm"
                                 off_disable={true}
-                                x-bind:disabled="cart.length === 0 && !custom_eft.trim()"
+                                x-bind:disabled="(cart.length === 0 && !custom_eft.trim()) || submitting"
                             >
                                 {t('fitting_buy.submit_order')}
                             </Button>

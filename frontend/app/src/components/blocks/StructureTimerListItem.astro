@@ -43,12 +43,16 @@ import StatusText from '@components/blocks/fleets/StatusText.astro';
 const STRUCTURE_TIMER_LIST_ITEM_PARTIAL_URL = translatePath('/partials/structure_timer_list_item_component/')
 
 const eve_time = new Date(structure_timer.timer);
+const now = Date.now()
+const has_come_out = eve_time.getTime() <= now
+// Out but not repaired yet: the structure is still open to attack.
+const repairing = has_come_out && structure_timer.repair_ends !== null && new Date(structure_timer.repair_ends).getTime() > now
 const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.env.DATETIME_FORMAT))
 ---
 
 <Flexblock
     id={ITEM_ID}
-    class="[ structure-timer-list-item ][ card component border light-transparency ]"
+    class:list={['[ structure-timer-list-item ][ card component border light-transparency ]', { 'structure-timer-list-item--repairing': repairing }]}
     gap='0'
 >
     <Tile
@@ -136,7 +140,7 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                 </FlexInline>
 
                 <Flexblock>
-                    {new Date(structure_timer.timer).getTime() > new Date().getTime() ?
+                    {!has_come_out ?
                         <Flexblock>
                             <TextGroup title={t('eve_time')} class="[ sentence-cap ]">
                                 {eve_time_text}
@@ -154,6 +158,17 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                                     />
                                 </div>
                             </TimeAlternator>
+                        </Flexblock> :
+                        repairing ?
+                        <Flexblock gap='var(--space-2xs)'>
+                            <StatusText>{t('structure_timer_repairing')}</StatusText>
+                            <Countdown
+                                date={structure_timer.repair_ends as string}
+                                id={structure_timer.id}
+                                tag='countdown-repair'
+                                expired_text={t('structure_timer_repaired')}
+                            />
+                            <small>{eve_time_text}</small>
                         </Flexblock> :
                         <Flexblock gap='var(--space-2xs)'>
                             <StatusText tone='danger'>{t('expired')}</StatusText>
@@ -187,5 +202,10 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
     // Phones: compact media-object card. See _phone_media_card.scss.
     .structure-timer-list-item {
         @include phone_tile_list_item;
+    }
+
+    // Out and still repairing: the one card the fleet can still act on.
+    .structure-timer-list-item--repairing {
+        border-color: var(--fleet-yellow);
     }
 </style>

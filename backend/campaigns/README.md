@@ -243,7 +243,8 @@ linked server; elsewhere the API answers that the server runs no campaign.
   (`CampaignTimerToken`, minted in Settings → Timer API):
   `POST /api/campaigns/{slug}/timers`. The timer keeps the token
   (`EveStructureTimer.submitted_via`), so the board and the intel post name
-  the party. See [docs/campaigns/timer-api.md](../../docs/campaigns/timer-api.md).
+  the party. The same token reads the whole board with
+  `GET /api/campaigns/{slug}/timers` (its own, larger rate limit; on an undisclosed campaign only while timers are shared with coordinators). See [docs/campaigns/timer-api.md](../../docs/campaigns/timer-api.md).
 
 Doctrines attach with `CampaignDoctrine` and bring their fittings in as
 `CampaignFitting` rows; `CampaignFitting.enabled` hides one from the page.

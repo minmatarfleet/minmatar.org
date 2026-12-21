@@ -94,6 +94,8 @@ import FilterChip from '@components/blocks/FilterChip.astro'
 import FleetSpotlight from '@components/blocks/FleetSpotlight.astro'
 import FleetScheduleRow from '@components/blocks/FleetScheduleRow.astro'
 import FleetTypeFlag from '@components/blocks/FleetTypeFlag.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 ---
 
 <Flexblock gap='var(--space-l)' x-data="{ fleet_type: 'all', fleet_location: -1 }">
@@ -191,7 +193,15 @@ import FleetTypeFlag from '@components/blocks/FleetTypeFlag.astro'
     )}
 
     {fleets.length === 0 &&
-        <p>{host_filter === 'mine' ? t('fleets.host.mine_empty') : t('fleets.upcoming.empty_message')}</p>
+        <EmptyState
+            title={host_filter === 'mine' ? t('fleets.host.mine_empty') : t('fleets.upcoming.empty_message')}
+            hint={t('fleets.upcoming.empty_hint')}
+        >
+            <img slot="picture" src="/images/sneak-grass.png" alt="" width="224" height="224" loading="lazy" />
+            <Button slot="action" size="sm" href={translatePath('/fleets/history/')}>
+                {t('fleets.upcoming.empty_action')}
+            </Button>
+        </EmptyState>
     }
 </Flexblock>
 

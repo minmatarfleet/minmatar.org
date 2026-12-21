@@ -97,6 +97,8 @@ def migrate(db: Path) -> None:
     )
 
     django.setup()
+    # A fresh checkout has no .test-db/: SQLite can't open a file there.
+    db.parent.mkdir(parents=True, exist_ok=True)
     connection.creation.create_test_db(
         verbosity=0, autoclobber=True, serialize=False, keepdb=True
     )

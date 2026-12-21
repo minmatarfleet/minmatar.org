@@ -10,12 +10,13 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'One pilot on a side of a fleet battle report (`/fleets/<id>/report`): the hull they lost linking to its killmail, the name linking to zKillboard, damage with its share of the team, kills, ISK lost and the corporation and alliance logos. Other hulls they flew sit as small icons after the ship name, and a pod loss gets its own link. The scenarios show a survivor, a lost hull, a pilot who lost two hulls and a pod, a pilot with no hull icon and a long name.',
+                component: 'One pilot on a side of a fleet battle report (`/fleets/<id>/report`): the hull they lost linking to its killmail, the name linking to zKillboard, damage with its share of the team, kills, ISK lost and the corporation and alliance logos. Other hulls they flew sit as small icons after the ship name, and a pod loss gets its own link. With `reships` (the /brs report) a pilot who flew more than one hull shows them all instead, in the order flown, joined by arrows and named on hover. The scenarios show a survivor, a lost hull, a pilot who lost two hulls and a pod, a pilot with no hull icon and a long name.',
             },
         },
     },
     argTypes: {
         row: { control: 'object', description: 'The pilot row the report built: names, hull, killmail links, damage, kills, loss and logos.' },
+        reships: { control: 'boolean', description: 'Show every hull in the order flown, joined by arrows, instead of the ship name and small icons.' },
     },
     args: { row: battle_pilot_lost },
     decorators: [(Story: () => string) => `<div style="width: 760px; max-width: 100%">${Story()}</div>`],
@@ -53,6 +54,17 @@ export const MultiHullWithPod = {
         await expect(canvasElement.querySelector('a[href="https://zkillboard.com/kill/134510250/"]')).not.toBeNull()
         await expect(canvasElement.querySelector('img[alt="Scimitar, survived"]')).not.toBeNull()
         await expect(canvas.getByRole('link', { name: 'Tarsus Rennir' })).toBeVisible()
+    },
+}
+
+export const Reships = {
+    args: { row: battle_pilot_multi_hull, reships: true },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const hulls = [...canvasElement.querySelectorAll('.br-pilot__hull')]
+        await expect(hulls.map(hull => hull.getAttribute('data-tippy-content'))).toEqual(['Muninn, lost', 'Stabber, lost', 'Scimitar, survived'])
+        await expect(canvasElement.querySelectorAll('.br-pilot__arrow').length).toBe(2)
+        await expect(canvasElement.querySelector('.br-pilot__ship-name')).toBeNull()
+        await expect(canvasElement.querySelector('a[href="https://zkillboard.com/kill/134510260/"]')).not.toBeNull()
     },
 }
 

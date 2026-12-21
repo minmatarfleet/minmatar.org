@@ -1,0 +1,67 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { OrderFitting } from '@dtypes/api.minmatar.org'
+import { fitting_volume } from '@helpers/order_fits'
+import { number_thousand_separator } from '@helpers/numbers'
+import { get_gates, can } from '@helpers/gates'
+
+interface Props {
+    /** Unique per page: the copy button reads the EFT from this id. */
+    id:         string;
+    hull_name:  string;
+    fitting:    OrderFitting;
+    /** Hulls the m3 and the Jita fitting order are for. Left out, the m3 is per ship. */
+    hulls?:     number | null;
+    /** Offer the Jita fitting order. Off inside another form, such as the claim dialog. */
+    jita_order?: boolean;
+}
+
+const {
+    id,
+    hull_name,
+    fitting,
+    hulls = null,
+    jita_order = true,
+} = Astro.props
+
+const volume = fitting_volume(fitting.volume_m3, hulls ?? 1)
+const volume_text = (hulls === null ? t('industry.orders.fitting_volume_per_ship')
+    : hulls !== 1 ? t('industry.orders.fitting_volume_plural')
+    : t('industry.orders.fitting_volume_singular'))
+    .replace('{m3}', volume.toLocaleString(lang, { maximumFractionDigits: 1 }))
+    .replace('{count}', number_thousand_separator(hulls ?? 1, lang))
+// The Jita fitting order page is for alliance and associate members (FLT-18).
+// The button only opens that page filled in (prefill=1), for the pilot to
+// review and place the order there; it places nothing itself.
+const can_order_fitting = jita_order && can(await get_gates(Astro), 'market.fitting_buy_orders.create')
+
+import Flexblock from '@components/compositions/Flexblock.astro';
+import FlexInline from '@components/compositions/FlexInline.astro';
+import Button from '@components/blocks/Button.astro';
+import ClipboardButton from '@components/blocks/ClipboardButton.astro';
+---
+
+<Flexblock gap='var(--space-2xs)' class="[ order-fitting ]" data-order-fitting>
+    <strong class="[ text-highlight ]">{t('industry.orders.fitting_included')}</strong>
+    <p>{t('industry.orders.fitting_deliver').replace('{hull}', hull_name).replace('{fit}', fitting.fit_name || hull_name)}</p>
+    <small class="[ order-fitting__volume ]">{volume_text}</small>
+    <FlexInline gap='var(--space-2xs)'>
+        <ClipboardButton id={id} size="sm" text={t('copy_eft')}>{fitting.eft}</ClipboardButton>
+        {can_order_fitting &&
+            <form method="POST" action={translatePath('/market/fitting_orders/new/')} data-fitting-order-review>
+                <input type="hidden" name="prefill" value="1" />
+                <input type="hidden" name="custom_eft" value={fitting.eft} />
+                <input type="hidden" name="custom_quantity" value={String(Math.max(1, hulls ?? 1))} />
+                <Button type="submit" size="sm">{t('industry.orders.fitting_order_jita')}</Button>
+            </form>
+        }
+    </FlexInline>
+</Flexblock>
+
+<style lang="scss">
+    .order-fitting__volume {
+        color: var(--faded);
+    }
+</style>

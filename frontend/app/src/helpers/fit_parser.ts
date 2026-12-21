@@ -6,8 +6,8 @@ import { get_ship_fitting_capabilities } from '@helpers/sde/ships'
 
 /** EFT to the fitting renderer's slot layout (uses the SDE for slot data). For plain EFT parsing use @helpers/eft. */
 export async function parse_eft_for_render(fitting_eft: string) {
-    type EFTSection = 'name' | 'low' | 'med' | 'high' | 'rigs' | 'subsystem' | 'skip-drones' | 'drones' | 'cargo'
-    let EFTSections:EFTSection[] = [ 'name', 'low', 'med', 'high', 'rigs', 'subsystem', 'drones', 'cargo' ]
+    type EFTSection = 'name' | 'low' | 'med' | 'high' | 'rigs' | 'subsystem' | 'service' | 'skip-drones' | 'drones' | 'cargo'
+    let EFTSections:EFTSection[] = [ 'name', 'low', 'med', 'high', 'rigs', 'subsystem', 'service', 'drones', 'cargo' ]
     let has_subsystem = false
     let ship_fitting:ShipFitting | null = null
     let section:EFTSection | null = null
@@ -17,6 +17,7 @@ export async function parse_eft_for_render(fitting_eft: string) {
         'high': 'high_slots',
         'rigs' :'rig_slots',
         'subsystem': 'subsystem_slots',
+        'service': 'service_slots',
         'drones': 'drones',
         'cargo': 'cargohold',
     }
@@ -27,6 +28,7 @@ export async function parse_eft_for_render(fitting_eft: string) {
         'low': 'Low power',
         'rigs': 'Rig Slot',
         'subsystem': 'Sub System',
+        'service': 'Service Slot',
     }
 
     const EMPTY_SLOTS_TAGS = {
@@ -35,6 +37,7 @@ export async function parse_eft_for_render(fitting_eft: string) {
         'high' : '[Empty High slot]',
         'rigs' : '[Empty Rig slot]',
         'subsystem' : '[Empty Subsystem slot]',
+        'service' : '[Empty Service slot]',
     }
 
     const lines = fitting_eft.split('\n')
@@ -58,6 +61,9 @@ export async function parse_eft_for_render(fitting_eft: string) {
             
             if (!has_subsystem)
                 EFTSections = EFTSections.filter( (section) => section !== 'subsystem' )
+            // Only structures have a service rack.
+            if (!ship_capbalitities?.service_slots)
+                EFTSections = EFTSections.filter( (section) => section !== 'service' )
 
             section = 'name'
             continue
@@ -73,6 +79,10 @@ export async function parse_eft_for_render(fitting_eft: string) {
         if (!section) continue
 
         let module_name:string = line.split(',')[0]
+
+        // A "Name xN" line is never a service module: the fit left the rack out.
+        if (section === 'service' && /\sx\d+$/.test(line))
+            section = 'drones'
 
         if (section === 'drones' || section === 'cargo') {
             let words:string[] = line.split(' ')

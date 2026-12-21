@@ -1,6 +1,7 @@
 /**
- * The group page's Settings tab: each section (Discord, Publishing) saves on
- * its own, so each builds only its part of TribeGroupPublishingPatch.
+ * The group page's Settings tab (the settings standard: one section at a
+ * time). Each section saves on its own, so each builds only its part of
+ * TribeGroupPublishingPatch.
  */
 import type {
     PublishingKind,
@@ -9,9 +10,9 @@ import type {
     TribeGroupPublishingPatch,
 } from '@dtypes/api.minmatar.org'
 
-export type TribeGroupSettingsSection = 'discord' | 'publishing' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
+export type TribeGroupSettingsSection = 'chiefs' | 'discord' | 'publishing' | 'membership' | 'requirements' | 'ranks' | 'external_guild' | 'about' | 'rules' | 'grants' | 'locks' | 'log'
 
-const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['discord', 'publishing', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
+const SETTINGS_SECTIONS: TribeGroupSettingsSection[] = ['chiefs', 'discord', 'publishing', 'membership', 'requirements', 'ranks', 'external_guild', 'about', 'rules', 'grants', 'locks', 'log']
 
 export const PUBLISHING_KINDS: PublishingKind[] = ['post', 'fleet', 'event']
 export const PUBLISHING_POLICIES: PublishingPolicy[] = ['chiefs', 'chosen', 'members']
@@ -89,10 +90,59 @@ export function publishing_settings_patch(form: FormValues): TribeGroupPublishin
     return patch
 }
 
+/** Membership section: the welcome note each approval starts from. */
+export function membership_settings_patch(form: FormValues): TribeGroupPublishingPatch {
+    return { welcome_note: String(form.get('welcome_note') ?? '').trim().slice(0, 1000) }
+}
+
 export function policy_of(settings: TribeGroupPublishing, kind: PublishingKind): PublishingPolicy {
     return settings[`${kind}_policy`]
 }
 
 export function publishers_of(settings: TribeGroupPublishing, kind: PublishingKind) {
     return settings[`${kind}_publishers`]
+}
+
+/** A Settings tab section: the partial's sections plus the fleet pings follows. */
+export type TribeGroupSettingsNavId = TribeGroupSettingsSection | 'fleet_pings'
+
+export interface TribeGroupSettingsAccess {
+    /** Leads the group (the API's can_manage). */
+    can_manage:             boolean;
+    /** The People Team: ranks and the second server without leading. */
+    can_manage_structure:   boolean;
+    /** Superusers: join rules, member features, locks and the log. */
+    can_configure:          boolean;
+    /** Sets or appoints chiefs. */
+    can_seat_chiefs:        boolean;
+}
+
+export interface TribeGroupSettingsNavGroup {
+    id:         'profile' | 'discord' | 'members' | 'superuser';
+    sections:   TribeGroupSettingsNavId[];
+}
+
+/**
+ * The Settings tab's section list for one viewer, grouped as on the
+ * corporation Settings tab. Groups with no section for the viewer are left out.
+ */
+export function tribe_group_settings_nav(access: TribeGroupSettingsAccess): TribeGroupSettingsNavGroup[] {
+    const { can_manage, can_manage_structure, can_configure, can_seat_chiefs } = access
+    const structure = can_manage || can_manage_structure
+    const groups: TribeGroupSettingsNavGroup[] = [
+        { id: 'profile', sections: [
+            ...(can_manage ? ['about' as const] : []),
+            ...(can_manage || can_seat_chiefs || can_manage_structure || can_configure ? ['chiefs' as const] : []),
+            ...(can_manage ? ['requirements' as const] : []),
+            ...(structure ? ['ranks' as const] : []),
+        ] },
+        { id: 'discord', sections: [
+            ...(can_manage ? ['discord' as const] : []),
+            ...(structure ? ['external_guild' as const] : []),
+            ...(can_manage ? ['fleet_pings' as const] : []),
+        ] },
+        { id: 'members', sections: can_manage ? ['membership', 'publishing'] : [] },
+        { id: 'superuser', sections: can_configure ? ['rules', 'grants', 'locks', 'log'] : [] },
+    ]
+    return groups.filter((group) => group.sections.length > 0)
 }

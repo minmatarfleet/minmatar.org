@@ -21,7 +21,7 @@ Hardening, all of it tested in `tests/test_oauth.py`:
 - The admin scope needs the `agent.mcp.admin` feature, a Discord login from
   the last few minutes and its own kill switch. A Claude Code sign-in is
   pinned to the IP that signed in; a claude.ai one can't be (claude.ai's
-  servers make the calls). It lasts a day.
+  servers make the calls). It lasts 30 days, like any sign-in.
 - Every new sign-in DMs the pilot; an admin sign-in also reaches Sentry.
 """
 
@@ -70,7 +70,10 @@ ADVERTISED_SCOPES = (SCOPE_PILOT,)
 CODE_TTL = timedelta(seconds=60)
 ACCESS_TTL = timedelta(minutes=15)
 GRANT_TTL = timedelta(days=30)
-ADMIN_GRANT_TTL = timedelta(hours=24)
+# Admin sign-ins last as long as any other: the owner chose this (2026-12-20)
+# over a 24-hour limit. A leaked admin sign-in is serious at any age; it is
+# revoked from Account › AI assistants, and refused from another address.
+ADMIN_GRANT_TTL = GRANT_TTL
 ADMIN_FRESH_LOGIN = timedelta(minutes=5)
 ADMIN_CLIENT_MAX_AGE = timedelta(minutes=10)
 

@@ -2714,6 +2714,110 @@
         "title": "AttachProjectRequest",
         "type": "object"
       },
+      "AuditEventSchema": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Name"
+          },
+          "by_self": {
+            "default": false,
+            "title": "By Self",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "membership_id": {
+            "title": "Membership Id",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "pilot_character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilot Character Id"
+          },
+          "pilot_name": {
+            "title": "Pilot Name",
+            "type": "string"
+          },
+          "reapply_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reapply After"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Label"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at",
+          "membership_id",
+          "pilot_name"
+        ],
+        "title": "AuditEventSchema",
+        "type": "object"
+      },
       "AvailabilitySchema": {
         "properties": {
           "days": {
@@ -3078,6 +3182,24 @@
         "title": "BattleReportListItem",
         "type": "object"
       },
+      "BattleReportMoveIn": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "integer"
+          },
+          "side": {
+            "title": "Side",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "side"
+        ],
+        "title": "BattleReportMoveIn",
+        "type": "object"
+      },
       "BattleReportPatchRequest": {
         "properties": {
           "description": {
@@ -3091,6 +3213,16 @@
               }
             ],
             "title": "Description"
+          },
+          "move": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BattleReportMoveIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "reset_sides": {
             "default": false,
@@ -3146,6 +3278,11 @@
             },
             "title": "Activity",
             "type": "array"
+          },
+          "brtools_url": {
+            "default": "",
+            "title": "Brtools Url",
+            "type": "string"
           },
           "built_at": {
             "anyOf": [
@@ -3229,6 +3366,11 @@
           "pilots": {
             "title": "Pilots",
             "type": "integer"
+          },
+          "region": {
+            "default": "",
+            "title": "Region",
+            "type": "string"
           },
           "sides": {
             "items": {
@@ -17116,6 +17258,11 @@
             "title": "Name",
             "type": "string"
           },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
+            "type": "string"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -17186,7 +17333,8 @@
           "type",
           "timer",
           "created_at",
-          "system_name"
+          "system_name",
+          "repair_ends"
         ],
         "title": "CreatedTimerResponse",
         "type": "object"
@@ -24489,6 +24637,11 @@
             "title": "Name",
             "type": "string"
           },
+          "repair_ends": {
+            "format": "date-time",
+            "title": "Repair Ends",
+            "type": "string"
+          },
           "state": {
             "title": "State",
             "type": "string"
@@ -24548,7 +24701,8 @@
           "type",
           "timer",
           "created_at",
-          "system_name"
+          "system_name",
+          "repair_ends"
         ],
         "title": "EveStructureTimerResponse",
         "type": "object"
@@ -43521,6 +43675,89 @@
         "title": "MembershipCharacterSchema",
         "type": "object"
       },
+      "MembershipEventSchema": {
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Name"
+          },
+          "by_self": {
+            "default": false,
+            "title": "By Self",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "reapply_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reapply After"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Label"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "at"
+        ],
+        "title": "MembershipEventSchema",
+        "type": "object"
+      },
       "MembershipHistorySchema": {
         "properties": {
           "changed_at": {
@@ -43568,6 +43805,93 @@
           "reason"
         ],
         "title": "MembershipHistorySchema",
+        "type": "object"
+      },
+      "MembershipQueueRowSchema": {
+        "properties": {
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_ticker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Ticker"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "membership_id": {
+            "title": "Membership Id",
+            "type": "integer"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "membership_id",
+          "user_id",
+          "character_name",
+          "since",
+          "state"
+        ],
+        "title": "MembershipQueueRowSchema",
+        "type": "object"
+      },
+      "MembershipQueueSchema": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MembershipQueueRowSchema"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "view": {
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "view",
+          "rows"
+        ],
+        "title": "MembershipQueueSchema",
         "type": "object"
       },
       "MembershipRankIn": {
@@ -43622,6 +43946,196 @@
         "title": "MembershipRankOut",
         "type": "object"
       },
+      "MembershipReviewSchema": {
+        "properties": {
+          "applied_at": {
+            "title": "Applied At",
+            "type": "string"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "character_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Character Id"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewCharacterSchema"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "compare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCompareSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corporation_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Days"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_joined_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Joined At"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "group_activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewGroupActivitySchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MembershipEventSchema"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "member_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Days"
+          },
+          "membership_id": {
+            "title": "Membership Id",
+            "type": "integer"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewRequirementSchema"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "trial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTrialSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trial_requirement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewTrialRequirementSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Days"
+          },
+          "welcome_note": {
+            "default": "",
+            "title": "Welcome Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "membership_id",
+          "group_name",
+          "status",
+          "character_name",
+          "applied_at",
+          "characters",
+          "requirements",
+          "history"
+        ],
+        "title": "MembershipReviewSchema",
+        "type": "object"
+      },
       "MembershipSchema": {
         "properties": {
           "approved_at": {
@@ -43657,6 +44171,61 @@
           "created_at": {
             "title": "Created At",
             "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "decision_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Message"
+          },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason"
+          },
+          "decision_reason_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Reason Label"
           },
           "id": {
             "title": "Id",
@@ -43732,6 +44301,17 @@
               }
             ],
             "title": "Rank Name"
+          },
+          "reapply_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reapply After"
           },
           "requirement_snapshot": {
             "anyOf": [
@@ -47589,6 +48169,30 @@
         "title": "OrderDetailResponse",
         "type": "object"
       },
+      "OrderFittingResponse": {
+        "description": "The fitting the builder delivers with each hull of a line.",
+        "properties": {
+          "eft": {
+            "title": "Eft",
+            "type": "string"
+          },
+          "fit_name": {
+            "title": "Fit Name",
+            "type": "string"
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fit_name",
+          "eft",
+          "volume_m3"
+        ],
+        "title": "OrderFittingResponse",
+        "type": "object"
+      },
       "OrderItemAssignmentsBreakdownResponse": {
         "description": "Breakdown per assignment for an order item.",
         "properties": {
@@ -47612,6 +48216,18 @@
           "eve_type_id": {
             "title": "Eve Type Id",
             "type": "integer"
+          },
+          "fit_eft": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Eft"
           },
           "margin_percent": {
             "anyOf": [
@@ -47686,6 +48302,11 @@
             "title": "Eve Type Name",
             "type": "string"
           },
+          "fitting_included": {
+            "default": false,
+            "title": "Fitting Included",
+            "type": "boolean"
+          },
           "quantity": {
             "title": "Quantity",
             "type": "integer"
@@ -47738,6 +48359,16 @@
           "eve_type_name": {
             "title": "Eve Type Name",
             "type": "string"
+          },
+          "fitting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderFittingResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "title": "Id",
@@ -56985,6 +57616,194 @@
         "title": "RetiredItemResponse",
         "type": "object"
       },
+      "ReviewAssetSchema": {
+        "properties": {
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "counts": {
+            "title": "Counts",
+            "type": "boolean"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "type_name": {
+            "title": "Type Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_id",
+          "type_name",
+          "character_name",
+          "location_name",
+          "counts"
+        ],
+        "title": "ReviewAssetSchema",
+        "type": "object"
+      },
+      "ReviewCharacterSchema": {
+        "properties": {
+          "applied": {
+            "title": "Applied",
+            "type": "boolean"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "is_main": {
+            "title": "Is Main",
+            "type": "boolean"
+          },
+          "skill_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Points"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_main",
+          "applied"
+        ],
+        "title": "ReviewCharacterSchema",
+        "type": "object"
+      },
+      "ReviewCompareSchema": {
+        "properties": {
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewSignalSchema"
+            },
+            "title": "Signals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scope",
+          "signals"
+        ],
+        "title": "ReviewCompareSchema",
+        "type": "object"
+      },
+      "ReviewGroupActivitySchema": {
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "fleets_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleets Tier"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "kills_tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kills Tier"
+          },
+          "last_fleet_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Fleet At"
+          },
+          "last_fleet_ship": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Fleet Ship"
+          }
+        },
+        "required": [
+          "fleets",
+          "kills"
+        ],
+        "title": "ReviewGroupActivitySchema",
+        "type": "object"
+      },
       "ReviewOut": {
         "properties": {
           "by": {
@@ -57063,6 +57882,104 @@
         "title": "ReviewRequest",
         "type": "object"
       },
+      "ReviewRequirementSchema": {
+        "properties": {
+          "asset_characters": {
+            "default": 0,
+            "title": "Asset Characters",
+            "type": "integer"
+          },
+          "assets": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReviewAssetSchema"
+            },
+            "title": "Assets",
+            "type": "array"
+          },
+          "assets_counted": {
+            "default": 0,
+            "title": "Assets Counted",
+            "type": "integer"
+          },
+          "assets_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assets Met"
+          },
+          "assets_on_staging": {
+            "default": false,
+            "title": "Assets On Staging",
+            "type": "boolean"
+          },
+          "assets_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assets Title"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "integer"
+          },
+          "skill_characters": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Skill Characters",
+            "type": "array"
+          },
+          "skills": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReviewSkillSchema"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "skills_complete": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skills Complete",
+            "type": "array"
+          },
+          "skills_met": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skills Met"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "met"
+        ],
+        "title": "ReviewRequirementSchema",
+        "type": "object"
+      },
       "ReviewResponse": {
         "properties": {
           "queue": {
@@ -57086,6 +58003,181 @@
           "queue"
         ],
         "title": "ReviewResponse",
+        "type": "object"
+      },
+      "ReviewSignalSchema": {
+        "properties": {
+          "percentile": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percentile"
+          },
+          "signal": {
+            "title": "Signal",
+            "type": "string"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          }
+        },
+        "required": [
+          "signal"
+        ],
+        "title": "ReviewSignalSchema",
+        "type": "object"
+      },
+      "ReviewSkillSchema": {
+        "properties": {
+          "levels": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "minimum_level": {
+            "title": "Minimum Level",
+            "type": "integer"
+          },
+          "skill_id": {
+            "title": "Skill Id",
+            "type": "integer"
+          },
+          "skill_name": {
+            "title": "Skill Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill_name",
+          "minimum_level",
+          "levels"
+        ],
+        "title": "ReviewSkillSchema",
+        "type": "object"
+      },
+      "ReviewTrialRequirementSchema": {
+        "properties": {
+          "full_member_since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Member Since"
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "met"
+        ],
+        "title": "ReviewTrialRequirementSchema",
+        "type": "object"
+      },
+      "ReviewTrialSchema": {
+        "properties": {
+          "average_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Days"
+          },
+          "average_scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Scope"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "doctrine_fleets": {
+            "title": "Doctrine Fleets",
+            "type": "integer"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "helpful_fleets": {
+            "title": "Helpful Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "promoted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted By"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "weekly_fleets": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekly Fleets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "started_at",
+          "days",
+          "weekly_fleets",
+          "doctrine_fleets",
+          "helpful_fleets",
+          "kills"
+        ],
+        "title": "ReviewTrialSchema",
         "type": "object"
       },
       "RigBonus": {
@@ -67043,6 +68135,18 @@
               }
             ],
             "title": "Track Mining By Default"
+          },
+          "welcome_note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Welcome Note"
           }
         },
         "title": "TribeGroupPublishingPatch",
@@ -67185,6 +68289,11 @@
             "default": false,
             "title": "Track Mining By Default",
             "type": "boolean"
+          },
+          "welcome_note": {
+            "default": "",
+            "title": "Welcome Note",
+            "type": "string"
           }
         },
         "required": [
@@ -73333,7 +74442,7 @@
         ]
       },
       "patch": {
-        "description": "The creator edits the report. ``sides`` replaces the saved sides\n(any number, each named, groups moved between them); ``reset_sides``\ngoes back to the automatic split.",
+        "description": "The creator edits the report. ``sides`` replaces the saved sides\n(any number, each named, groups moved between them); ``reset_sides``\ngoes back to the automatic split; ``move`` moves one group to another\nside and keeps the rest.",
         "operationId": "battlereports_endpoints_patch_report_patch_battle_report",
         "parameters": [
           {
@@ -79952,7 +81061,7 @@
     },
     "/api/campaigns/{slug}/timers": {
       "get": {
-        "description": "The campaign timerboard: upcoming soonest first, then done.",
+        "description": "The campaign timerboard: upcoming soonest first, then done. Parties outside the alliance may read it with the campaign's timer API token (Authorization: Bearer mtt_...), 120 reads an hour per token.",
         "operationId": "campaigns_endpoints_get_timers_get_campaign_timers",
         "parameters": [
           {
@@ -79992,9 +81101,22 @@
           },
           "404": {
             "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
+          {
+            "TimerTokenAuth": []
+          },
           {
             "AuthOptional": []
           }
@@ -125154,6 +126276,165 @@
         ]
       }
     },
+    "/api/tribes/{tribe_id}/groups/{group_id}/membership-audit": {
+      "get": {
+        "operationId": "tribes_endpoints_memberships_get_membership_audit_get_membership_audit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEventSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Every membership change in the group, newest first.",
+        "tags": [
+          "Tribes - Memberships",
+          "Tribes - Memberships"
+        ]
+      }
+    },
+    "/api/tribes/{tribe_id}/groups/{group_id}/membership-queue": {
+      "get": {
+        "description": "view is requests (oldest first), members (longest-serving first, with members who no longer meet the requirements flagged) or inactive (former members).",
+        "operationId": "tribes_endpoints_memberships_get_membership_queue_get_membership_queue",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "requests",
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipQueueSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The chief's queue: requests, members or former members.",
+        "tags": [
+          "Tribes - Memberships",
+          "Tribes - Memberships"
+        ]
+      }
+    },
     "/api/tribes/{tribe_id}/groups/{group_id}/memberships": {
       "get": {
         "description": "Use mine=true on tribe landing tiles to fetch only the caller's membership without live requirement checks. Use include_requirements=true on the members management page when chiefs need per-character qualify status.",
@@ -125543,6 +126824,16 @@
               "title": "Membership Id",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "inactive",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Inactive",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -125597,6 +126888,7 @@
     },
     "/api/tribes/{tribe_id}/groups/{group_id}/memberships/{membership_id}/approve": {
       "post": {
+        "description": "DMs the pilot the welcome note: the one sent, else the group's default.",
         "operationId": "tribes_endpoints_memberships_post_membership_approve_post_membership_approve",
         "parameters": [
           {
@@ -125627,6 +126919,32 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "The welcome note sent with the approval DM. Left out, the group's\ndefault note is sent.",
+                "properties": {
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "default": null,
+                    "title": "Note"
+                  }
+                },
+                "title": "ApproveMembershipRequest",
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -126069,6 +127387,7 @@
     },
     "/api/tribes/{tribe_id}/groups/{group_id}/memberships/{membership_id}/deny": {
       "post": {
+        "description": "Takes a reason, a message and a wait in days before the pilot may apply again, and DMs the pilot all three.",
         "operationId": "tribes_endpoints_memberships_post_membership_deny_post_membership_deny",
         "parameters": [
           {
@@ -126099,6 +127418,35 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Why, what to tell the pilot, and how many days before they may\napply again (0, 7, 14, 30 or 90).",
+                "properties": {
+                  "cooldown_days": {
+                    "default": 0,
+                    "title": "Cooldown Days",
+                    "type": "integer"
+                  },
+                  "message": {
+                    "default": "",
+                    "title": "Message",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "default": "",
+                    "title": "Reason",
+                    "type": "string"
+                  }
+                },
+                "title": "DenyMembershipRequest",
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
         "responses": {
           "200": {
             "content": {
@@ -126237,6 +127585,83 @@
           }
         ],
         "summary": "Status history for a tribe group membership (chief or own).",
+        "tags": [
+          "Tribes - Memberships",
+          "Tribes - Memberships"
+        ]
+      }
+    },
+    "/api/tribes/{tribe_id}/groups/{group_id}/memberships/{membership_id}/review": {
+      "get": {
+        "description": "Each required hull on the account with its location, each required skill per applied character, the account's characters, activity against their corp over 90 days, their trial (requests) or their activity in the group (members), and their history in the group.",
+        "operationId": "tribes_endpoints_memberships_get_membership_review_get_membership_review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "title": "Membership Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipReviewSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Why a pilot qualifies, who they are, and earlier decisions.",
         "tags": [
           "Tribes - Memberships",
           "Tribes - Memberships"

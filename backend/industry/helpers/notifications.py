@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from eveonline.models import EveCharacter, EveCharacterIndustryJob
+from industry.helpers.order_fits import order_line_label
 from industry.helpers.producers import (
     PRODUCTION_ACTIVITIES,
     blueprint_activity_pairs_for_product_type,
@@ -224,7 +225,7 @@ def match_industry_job_to_assignment(
 
 def emit_order_created(order: IndustryOrder, *, creator_user_id: int | None):
     items = list(order.items.select_related("eve_type").all())
-    item_lines = [f"{i.quantity}× {i.eve_type.name}" for i in items]
+    item_lines = [f"{i.quantity}× {order_line_label(i)}" for i in items]
     location_name = ""
     if order.location_id:
         location_name = getattr(order.location, "location_name", "") or str(
@@ -261,7 +262,7 @@ def emit_order_assignment(assignment: IndustryOrderItemAssignment, user):
         "public_short_code": order.public_short_code,
         "item_id": item.pk,
         "assignment_id": assignment.pk,
-        "item_name": item.eve_type.name,
+        "item_name": order_line_label(item),
         "quantity": assignment.quantity,
         "coordinators": coordinators_for_order_item(order, item),
     }
@@ -289,7 +290,7 @@ def emit_order_job_if_matched(job: EveCharacterIndustryJob) -> bool:
         "public_short_code": order.public_short_code,
         "item_id": item.pk,
         "assignment_id": assignment.pk,
-        "item_name": item.eve_type.name,
+        "item_name": order_line_label(item),
         "job_id": job.job_id,
     }
     notify_user(

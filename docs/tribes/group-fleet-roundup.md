@@ -130,7 +130,7 @@ Considered and not chosen:
 Data and code:
 
 - `TribeGroup.roundup_enabled`, `roundup_hour` (EVE, 0-23, default 20) and
-  `roundup_last_sent_on`, set in the group's Chiefs tab > Discord by
+  `roundup_last_sent_on`, set in the group's Settings tab > Channel and pings by
   anyone who can manage the group (`PATCH /api/tribes/groups/{id}/publishing`).
 - `tribes.TribeGroupCorporationFollow`
   (`tribes/models/tribe_group_corporation_follow.py`): corporation, group,
@@ -151,7 +151,7 @@ Data and code:
   (CEO and directors); a group's managers use
   `GET /api/tribes/groups/{id}/corporation-follows` and
   `POST .../corporation-follows/{follow_id}` with `approve` or `revoke`.
-- Website: the group's Chiefs tab (roundup switch and hour, and the
+- Website: the group's Settings tab, Channel and pings (roundup switch and hour, and the
   corporation list with Approve and Revoke), and the corporation's
   Settings > Fleet pings.
 

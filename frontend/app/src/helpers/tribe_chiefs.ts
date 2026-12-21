@@ -52,6 +52,14 @@ export function shows_open_chief_seats(group: TribeGroup): boolean {
     return Boolean(group.is_member || group.can_seat_chief || group.can_set_chief || group.can_appoint_chief)
 }
 
+/**
+ * An open seat this viewer is shown. The Fleet Commanders Members tab (#3702)
+ * leaves the seat cards off unless there is one: its chiefs show beside the title.
+ */
+export function has_visible_open_seat(group: TribeGroup | null): boolean {
+    return Boolean(group && shows_open_chief_seats(group) && open_chief_seats(group).length > 0)
+}
+
 function open_seat_action(group: TribeGroup, has_volunteered: boolean): TribeChiefSeatAction {
     if (group.can_seat_chief || group.can_set_chief) return 'appoint'
     if (has_volunteered) return 'waiting'

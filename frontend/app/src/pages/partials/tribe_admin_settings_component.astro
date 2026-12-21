@@ -49,10 +49,11 @@ try {
 }
 
 import TribeAdminSettings from '@components/blocks/TribeAdminSettings.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 ---
 
 {tribe ?
     <TribeAdminSettings tribe={tribe} status={status} />
     :
-    <p class="[ tribe-settings-section__status is-error ]" role="alert">{status?.message ?? t('tribes.settings.load_error')}</p>
+    <TribeSettingsStatus status={{ kind: 'error', message: status?.message ?? t('tribes.settings.load_error') }} />
 }

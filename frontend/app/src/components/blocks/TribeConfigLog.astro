@@ -26,22 +26,24 @@ const shown = (values: Record<string, unknown>) => Object.entries(values)
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
     .join(', ')
 
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
-<section class:list={['[ tribe-settings-section tribe-config-log ]', Astro.props.class]} aria-labelledby="tribe-config-log-title" {...attributes}>
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-config-log-title">{t('tribes.log.title')}</h2>
-                <p>{t('tribes.log.lead')}</p>
-            </div>
+<section
+    id="tribe-group-log"
+    class:list={['[ tribe-settings-section tribe-config-log ]', Astro.props.class]}
+    aria-labelledby="tribe-config-log-title"
+    {...attributes}
+>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-config-log-title">{t('tribes.log.title')}</h2>
 
-            {log.changes.length === 0 ?
-                <EmptyState title={t('tribes.log.empty')} />
-                :
+        {log.changes.length === 0 ?
+            <EmptyState title={t('tribes.log.empty')} />
+            :
+            <SettingsGroup>
                 <ul class="[ tribe-config-log__list ]" role="list">
                     {log.changes.map((change) =>
                         <li class="[ tribe-config-log__row ]">
@@ -57,9 +59,9 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                         </li>
                     )}
                 </ul>
-            }
-        </Flexblock>
-    </ComponentBlock>
+            </SettingsGroup>
+        }
+    </Flexblock>
 </section>
 
 <style lang="scss">
@@ -77,6 +79,10 @@ import Flexblock from '@components/compositions/Flexblock.astro'
         gap: var(--space-3xs);
         padding-block: var(--space-xs);
         border-top: 1px solid var(--border-color);
+
+        &:first-child {
+            border-top: 0;
+        }
 
         small {
             color: var(--faded);

@@ -13,7 +13,15 @@ Endpoint: `POST https://api.minmatar.org/api/agent/mcp` (Streamable HTTP, JSON r
 
 ## Connecting
 
-Members see these steps, with the address to copy, in **Account › AI assistants**.
+Members see these steps, with the address to copy, in **Account › AI assistants**. The public page `/mcp/`
+(`frontend/app/src/pages/mcp/index.astro`) explains the same to anyone, signed in or not: the steps for each app,
+and the tools each role gets. Its tool list (`src/data/mcp/tools.ts`) is tested against
+`frontend/app/testing/contracts/agent_pilot_tools.json`, every tool's name, gate and admin flag, which
+`agent_access.tests.test_pilot_tools_contract` writes from `pilot.ALL_TOOLS`. After adding, renaming or regating a tool,
+rerun that test with `UPDATE_CONTRACTS=1` and update the page. `scripts/check_pull_request.py` fails a pull request that
+changes a file in `backend/agent_access/` (code, endpoints or the consent template; not tests, migrations or management
+commands) or the tool contract without changing `src/data/mcp/` or `src/pages/mcp/`, unless its description says why
+`/mcp/` is still right.
 
 1. Add the URL `https://api.minmatar.org/api/agent/mcp` as a custom connector (Claude), a custom MCP app in developer
    mode (ChatGPT), or an `httpUrl` server in `settings.json` followed by `/mcp auth` (Gemini CLI).
@@ -34,8 +42,9 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami`, and the read-only industry tools (below) |
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
 | Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
+| The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | `list_doctrines`, `get_doctrine`, `get_fitting` and `list_change_requests` (read-only), and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply |
 | Superusers | pass every gate above, as on the site | all of the above |
-| Superusers who tick **Also give it admin tools** on the consent page (claude.ai or Claude Code) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI and Reddit endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
+| Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
 
 ### Industry planning tools
 
@@ -91,7 +100,7 @@ fails the build.
 | Authorization code | 60 seconds, once | SHA-256 hash |
 | Access token (`mfp_…`) | 15 minutes | SHA-256 hash |
 | Refresh token (`mfr_…`) | until the sign-in ends; spent when used | SHA-256 hash |
-| Sign-in (`AgentGrant`) | 30 days; 24 hours with admin tools | — |
+| Sign-in (`AgentGrant`) | 30 days, admin tools included (revoke sooner from Account › AI assistants) | — |
 
 - **Clients are told to ask for `pilot` only.** The 401 challenge names `scope="pilot"`, and both metadata
   documents list only `pilot`: MCP clients ask for the challenge's scope, or else every scope the metadata lists. A

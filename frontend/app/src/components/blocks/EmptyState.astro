@@ -8,6 +8,10 @@
  *            -> a highlighted title with a hint under it, for a panel whose
  *               whole body is empty. `prominent` gives that look without a hint.
  * An `action` slot renders under the prominent layout (a button or link).
+ * Pictured:  a `picture` slot (an <img alt="">, e.g. a Sneak pose) sits
+ *            beside the prominent layout, above it on narrow screens, and
+ *            sets the title in the heading font. For a whole page or tab
+ *            with nothing in it, not for a list inside a panel.
  *
  * Styles live in src/styles/components/_empty-state.scss (loaded on every
  * page), so EmptyState renders correctly inside htmx partials, whose own
@@ -29,12 +33,29 @@ const {
 
 delete attributes.class
 
-const block = prominent || hint !== undefined || Astro.slots.has('action')
+const pictured = Astro.slots.has('picture')
+const block = pictured || prominent || hint !== undefined || Astro.slots.has('action')
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
-{block ?
+{pictured ?
+    <div
+        class:list={['[ empty-state-pictured ]', Astro.props.class]}
+        {...attributes}
+    >
+        <div class="[ empty-state__picture ]"><slot name="picture" /></div>
+        <Flexblock
+            gap="var(--space-2xs)"
+            class="[ empty-state empty-state--prominent ]"
+        >
+            <p class="[ empty-state__title ]">{title}<slot /></p>
+            {hint && <small class="[ empty-state__hint ]">{hint}</small>}
+            <slot name="action" />
+        </Flexblock>
+    </div>
+    :
+    block ?
     <Flexblock
         gap="var(--space-2xs)"
         class:list={['[ empty-state empty-state--prominent ]', Astro.props.class]}

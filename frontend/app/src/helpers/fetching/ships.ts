@@ -30,6 +30,7 @@ export async function get_fitting_item(fitting:Fitting) {
         ship_type: ship_info?.type ?? t('unknown'),
         eft_format: fitting.eft_format,
         ship_meta: ship_info?.meta,
+        is_structure: ship_info?.is_structure ?? false,
     } as FittingItem
 }
 

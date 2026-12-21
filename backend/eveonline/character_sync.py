@@ -43,6 +43,14 @@ from eveonline.helpers.characters import (
     update_character_planets as refresh_character_planets,
     update_character_skills as refresh_character_skills,
 )
+from eveonline.helpers.characters.contract_items import (
+    pending_contracts,
+    update_character_contract_items,
+)
+from eveonline.helpers.characters.wallet import (
+    update_character_orders,
+    update_character_wallet,
+)
 from eveonline.helpers.standings import update_character_standings
 from eveonline.models import (
     EveCharacter,
@@ -72,6 +80,8 @@ SCOPE_BLUEPRINTS = ["esi-characters.read_blueprints.v1"]
 SCOPE_CLONES = ["esi-clones.read_clones.v1"]
 SCOPE_IMPLANTS = ["esi-clones.read_implants.v1"]
 SCOPE_STANDINGS = ["esi-characters.read_standings.v1"]
+SCOPE_WALLET = ["esi-wallet.read_character_wallet.v1"]
+SCOPE_ORDERS = ["esi-markets.read_character_orders.v1"]
 
 # Audience intervals. Which one applies, highest priority first: active
 # fleet, industry, on leave, then the section's own interval.
@@ -105,6 +115,11 @@ MINING_UNLIKELY_INTERVAL = timedelta(hours=72)
 MINING_SHIP_SKILL_IDS = (32918, 33856, 17940, 22551, 16281)
 MINING_SKILLS_CACHE_KEY = "character_sync:mining_skills:v1"
 MINING_SKILLS_CACHE_SECONDS = 60 * 60
+
+# A character with contracts still waiting for their items is due again this
+# soon (scheduled mode). Longer than the char-contract window (15 min, plus
+# jitter), so two 400-token runs never land in one window.
+CONTRACT_ITEMS_BACKLOG_INTERVAL = timedelta(minutes=20)
 
 # Failure handling
 FAILURE_RETRY = timedelta(minutes=30)
@@ -174,6 +189,10 @@ def _run_contracts(character: EveCharacter) -> None:
         ).delay()
 
 
+def _run_contract_items(character: EveCharacter) -> None:
+    update_character_contract_items(character.character_id)
+
+
 def _run_industry_jobs(character: EveCharacter) -> None:
     result = refresh_character_industry_jobs(character.character_id)
     created_job_ids = result[1] if isinstance(result, tuple) else []
@@ -204,6 +223,14 @@ def _run_standings(character: EveCharacter) -> None:
     update_character_standings(character.character_id)
 
 
+def _run_wallet(character: EveCharacter) -> None:
+    update_character_wallet(character.character_id)
+
+
+def _run_orders(character: EveCharacter) -> None:
+    update_character_orders(character.character_id)
+
+
 @dataclass(frozen=True)
 class Section:
     name: str
@@ -214,18 +241,28 @@ class Section:
     # Rough relative ESI cost, for the scheduler's per-tick budget. Assets
     # and blueprints are paged.
     weight: int = 1
+    # A run that forces every section (fanout's 4-hourly update_character)
+    # still skips this one until it is due, so a daily section isn't read
+    # six times a day. Naming the section, or a first sync, still runs it.
+    keep_interval_when_forced: bool = False
+    # ESI codes the run handles itself (a contract gone is a 404, not a
+    # failed section); left out when the outcome is classified.
+    handled_codes: tuple[int, ...] = ()
 
 
 ASSETS = "assets"
 SKILLS = "skills"
 KILLMAILS = "killmails"
 CONTRACTS = "contracts"
+CONTRACT_ITEMS = "contract_items"
 INDUSTRY_JOBS = "industry_jobs"
 MINING = "mining"
 PLANETS = "planets"
 BLUEPRINTS = "blueprints"
 CLONES = "clones"
 STANDINGS = "standings"
+WALLET = "wallet"
+ORDERS = "orders"
 
 # Today's order in update_character.
 SECTIONS: tuple[Section, ...] = (
@@ -245,6 +282,16 @@ SECTIONS: tuple[Section, ...] = (
         (tuple(SCOPE_CONTRACTS),),
         _run_contracts,
         timedelta(hours=4),
+    ),
+    # Items of contracts the contracts section stored, once per contract,
+    # at most 200 a run; costs no ESI call once every contract is read.
+    Section(
+        CONTRACT_ITEMS,
+        (tuple(SCOPE_CONTRACTS),),
+        _run_contract_items,
+        timedelta(hours=4),
+        2,
+        handled_codes=(400, 403, 404),
     ),
     Section(
         INDUSTRY_JOBS,
@@ -276,6 +323,26 @@ SECTIONS: tuple[Section, ...] = (
         (tuple(SCOPE_STANDINGS),),
         _run_standings,
         timedelta(hours=24),
+    ),
+    # Balance, journal and transactions: three reads, the journal paged.
+    # ESI keeps 30 days of journal, so a daily pull loses no rows; only a
+    # pilot with over 2,500 market transactions a day outruns it.
+    Section(
+        WALLET,
+        (tuple(SCOPE_WALLET),),
+        _run_wallet,
+        timedelta(hours=24),
+        3,
+        keep_interval_when_forced=True,
+    ),
+    # Open orders and the last 90 days of history, so daily loses nothing.
+    Section(
+        ORDERS,
+        (tuple(SCOPE_ORDERS),),
+        _run_orders,
+        timedelta(hours=24),
+        2,
+        keep_interval_when_forced=True,
     ),
 )
 SECTIONS_BY_NAME = {section.name: section for section in SECTIONS}
@@ -635,7 +702,7 @@ def run_character_sync(
     ) as acquired:
         if not acquired:
             if force:
-                mark_due([character.pk], sections or SECTIONS_BY_NAME.keys())
+                mark_due([character.pk], sections or _forced_all_sections())
             return {"skipped": "running"}
         return _run_character_sync(character, sections, force, audiences)
 
@@ -658,7 +725,7 @@ def _run_character_sync(character, sections, force, audiences) -> dict:
         row = rows.get(section.name) or EveCharacterSyncState(
             character=character, section=section.name, next_due_at=now
         )
-        if not force and row.pk and row.next_due_at > now:
+        if _not_due(row, section, now, force, forced_all=wanted is None):
             continue
         if character.esi_suspended:
             outcome = Outcome.SUSPENDED
@@ -698,9 +765,29 @@ def _run_character_sync(character, sections, force, audiences) -> dict:
     return result
 
 
+def _forced_all_sections() -> list[str]:
+    """What a forced run of every section brings forward when it can't run
+    now: all but the sections that keep their interval."""
+    return [s.name for s in SECTIONS if not s.keep_interval_when_forced]
+
+
+def _not_due(row, section, now, force, forced_all) -> bool:
+    """Whether a run leaves this section until its next_due_at."""
+    if not row.pk or row.next_due_at <= now:
+        return False
+    if not force:
+        return True
+    return forced_all and section.keep_interval_when_forced
+
+
 def _stamp_timing(character, section, outcome, interval, started):
     """The interval and slot to stamp with. Mining pulls keep the pilot's
-    fixed slot, and one that found new ore makes the pilot hot."""
+    fixed slot, and one that found new ore makes the pilot hot. Contract
+    items come back soon while contracts still wait for their items."""
+    if section.name == CONTRACT_ITEMS:
+        if outcome == Outcome.OK and pending_contracts(character).exists():
+            interval = min(interval, CONTRACT_ITEMS_BACKLOG_INTERVAL)
+        return interval, None
     if section.name != MINING:
         return interval, None
     if outcome == Outcome.OK and mined_recently(character.pk, started):
@@ -723,6 +810,7 @@ def _run_section(
                     section.name,
                     character.character_id,
                 )
+    codes = [c for c in codes if c not in section.handled_codes]
     outcome = classify(codes, error)
     failing = sorted({c for c in codes if c not in (0, None)})
     detail = ",".join(str(c) for c in failing)
@@ -739,6 +827,24 @@ def mark_due(character_pks: Iterable[int], sections: Iterable[str], when=None):
         section__in=list(sections),
         next_due_at__gt=when,
     ).update(next_due_at=when)
+
+
+def queue_full_sync(character: EveCharacter) -> None:
+    """Fetch every section for a character soon, as for a new character.
+
+    For a token re-added to a character that already exists (new scopes,
+    an applicant coming back): the first-fetch task is queued 30 seconds
+    out (after any ESI downtime) and names every section, so the daily ones
+    run too. Nothing is marked due here, so the scheduler doesn't race it
+    with a second run of the same sections.
+    """
+    # pylint: disable=import-outside-toplevel
+    from eveonline.tasks import update_character_urgent
+
+    update_character_urgent.apply_async(
+        args=[character.character_id],
+        countdown=30 + get_esi_downtime_countdown(),
+    )
 
 
 # Reporting

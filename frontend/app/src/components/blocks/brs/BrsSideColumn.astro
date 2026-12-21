@@ -1,59 +1,245 @@
 ---
-import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { get_group_logo } from '@helpers/eve_image'
-import { side_color, top_group } from '@helpers/brs'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
 
-/** A side's column in the Pilots and Ships views; shown when the side is compared. */
+import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import { format_isk } from '@helpers/numbers'
+import { format_damage } from '@helpers/fleet_fights'
+import { get_group_logo } from '@helpers/eve_image'
+import { side_color, side_letter } from '@helpers/brs'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+/**
+ * A team's column in every view of a battle report, as br.evetools draws
+ * it: "Team A (52)" and the team's name, then ISK lost, efficiency, ships
+ * lost and damage, then its groups, then the view's own rows (the slot).
+ *
+ * The groups list stops at five and a half rows and scrolls, so a team
+ * with many groups doesn't push its rows below the other team's; the
+ * half-cut sixth row shows there is more. With `move_url` (the creator)
+ * each group has « » to move it to the team before or after; the move
+ * saves at once and re-renders `target`.
+ *
+ * The column's four parts sit on its grid's rows (`brs-columns`, a
+ * subgrid), so every team's rows start on the same line. Shown while the
+ * team is picked (`shown` on the report).
+ */
 interface Props {
     side:               BattleReportSide;
+    /** How many teams the report has, to disable » on the last. */
+    team_count?:        number;
+    move_url?:          string | null;
+    target?:            string;
     [propName: string]: any;
 }
 
-const { side, ...attributes } = Astro.props
+const { side, team_count = 2, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
-const group = top_group(side)
+const letter = side_letter(side.index)
+const stats = [
+    { label: t('fleets.report.isk_lost'), value: format_isk(side.totals.isk_lost) },
+    { label: t('fleets.report.efficiency'), value: side.totals.efficiency === null ? '–' : `${side.totals.efficiency}%` },
+    { label: t('fleets.report.ships_lost'), value: side.totals.ships_lost.toString() },
+    { label: t('fleets.report.damage_dealt'), value: format_damage(side.totals.damage) },
+]
+const move_label = (name: string, index: number) =>
+    t('brs.move_to').replace('{name}', name).replace('{letter}', side_letter(index))
 ---
 
 <section
     class:list={['[ brs-column ]', Astro.props.class]}
     style={`--side: ${side_color(side.index)}`}
+    aria-label={t('brs.team').replace('{letter}', letter)}
     x-show={`shown.includes(${side.index})`}
     {...attributes}
 >
-    <h3 class="[ brs-column__head ]">
-        {group && <img src={get_group_logo(group.id, 32, group.kind)} alt="" width="24" height="24" loading="lazy" />}
-        <span>{side.name}</span>
-    </h3>
-    <slot />
+    <header class="[ brs-column__head ]">
+        <span class="[ brs-column__swatch ]" aria-hidden="true" />
+        <h3>{t('brs.team').replace('{letter}', letter)} <span class="[ brs-column__count ]">({side.totals.pilots})</span></h3>
+        <span class="[ brs-column__name ]">{side.name}</span>
+    </header>
+    <dl class="[ brs-column__stats ]">
+        {stats.map(stat => (
+            <div>
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+            </div>
+        ))}
+    </dl>
+    <ul class="[ brs-groups ]" aria-label={t('brs.groups')} tabindex={side.groups.length > 5 ? 0 : undefined}>
+        {side.groups.map(group => (
+            <li class="[ brs-groups__row ]">
+                {move_url ?
+                    <StylessButton
+                        type="button"
+                        class="[ brs-groups__move ]"
+                        disabled={side.index === 0}
+                        aria-label={move_label(group.name, side.index - 1)}
+                        title={move_label(group.name, side.index - 1)}
+                        hx-post={`${move_url}&action=move`}
+                        hx-vals={JSON.stringify({ group: group.id, side: side.index - 1 })}
+                        hx-target={`#${target}`}
+                        hx-swap="outerHTML"
+                    >«</StylessButton> : <span />
+                }
+                <img src={get_group_logo(group.id, 32, group.kind)} alt="" width="24" height="24" loading="lazy" />
+                <span class="[ brs-groups__name ]">{group.name}</span>
+                <span class="[ brs-groups__pilots ]">{group.pilots}</span>
+                {move_url ?
+                    <StylessButton
+                        type="button"
+                        class="[ brs-groups__move ]"
+                        disabled={side.index === team_count - 1}
+                        aria-label={move_label(group.name, side.index + 1)}
+                        title={move_label(group.name, side.index + 1)}
+                        hx-post={`${move_url}&action=move`}
+                        hx-vals={JSON.stringify({ group: group.id, side: side.index + 1 })}
+                        hx-target={`#${target}`}
+                        hx-swap="outerHTML"
+                    >»</StylessButton> : <span />
+                }
+            </li>
+        ))}
+    </ul>
+    <div class="[ brs-column__body ]">
+        <slot />
+    </div>
 </section>
 
 <style lang="scss">
+    // Head, stats, groups and body take a row each of the columns' grid.
     .brs-column {
         min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        row-gap: var(--space-m);
     }
 
     .brs-column__head {
         display: flex;
-        align-items: center;
-        gap: var(--space-2xs);
-        font-size: var(--step-0);
+        align-items: baseline;
+        gap: var(--space-xs);
+        min-width: 0;
+
+        h3 {
+            margin: 0;
+            font-size: var(--step-1);
+            white-space: nowrap;
+        }
+    }
+
+    .brs-column__count {
+        color: var(--faded);
+    }
+
+    .brs-column__swatch {
+        flex: none;
+        align-self: center;
+        width: var(--space-xs);
+        height: var(--space-xs);
+        background-color: var(--side);
+    }
+
+    .brs-column__name {
+        color: var(--faded);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    // A label-value list, as br.evetools' team card.
+    .brs-column__stats {
+        align-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
         margin: 0;
-        padding-block-end: var(--space-2xs);
-        border-block-end: 2px solid var(--side);
+        padding: var(--space-s) var(--space-m);
+        background-color: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+        border-block-start: 2px solid var(--side);
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+    }
+
+    // Five and a half rows: the half-cut sixth says the list scrolls.
+    .brs-groups {
+        align-self: start;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: calc(var(--space-l) * 5.5);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-color-hover) transparent;
+    }
+
+    .brs-groups__row {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: auto var(--space-m) minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: var(--space-xs);
+        block-size: var(--space-l);
+        border-block-end: 1px solid var(--border-color);
 
         img {
             width: var(--space-m);
             height: var(--space-m);
         }
+    }
 
-        span {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+    .brs-groups__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brs-groups__pilots {
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .brs-groups__move {
+        padding: 0 var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step-0);
+        line-height: 1;
+
+        &:disabled {
+            visibility: hidden;
         }
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    .brs-column__body {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
     }
 </style>

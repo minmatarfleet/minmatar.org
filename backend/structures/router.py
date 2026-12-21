@@ -25,6 +25,7 @@ from structures.helpers import (
     is_orbital_paste,
     get_generic_details,
 )
+from structures.repair_window import LONGEST_REPAIR, repair_ends
 from structures.reported import solar_system_id
 from .models import EveStructure, EveStructurePing, EveStructureTimer
 
@@ -114,6 +115,9 @@ class EveStructureTimerResponse(BaseModel):
     structure_id: int | None = None
     campaign_id: int | None = None
     fitting: str | None = None
+    # When the structure has repaired after the timer ends; the active board
+    # keeps the timer until then.
+    repair_ends: datetime
 
 
 class CreatedTimerResponse(EveStructureTimerResponse):
@@ -163,31 +167,18 @@ def get_structure_timers(request, active: bool = True):
     if not can_use_feature(request.user, "structures.timers.view"):
         return 403, None
 
+    now = timezone.now()
+    timers = EveStructureTimer.objects.all()
     if active:
-        # get timers that are not expired
-        timers = EveStructureTimer.objects.filter(timer__gte=datetime.now())
-    else:
-        timers = EveStructureTimer.objects.all()
+        # Timers still to come, and lapsed ones until the structure repairs.
+        timers = timers.filter(timer__gte=now - LONGEST_REPAIR)
 
     response = []
     for timer in timers:
-        response_item = {
-            "id": timer.id,
-            "name": timer.name,
-            "state": timer.state,
-            "type": timer.type,
-            "timer": timer.timer,
-            "created_at": timer.created_at,
-            "updated_at": timer.updated_at,
-            "created_by": timer.created_by.id if timer.created_by else None,
-            "system_name": timer.system_name,
-            "corporation_name": timer.corporation_name,
-            "alliance_name": timer.alliance_name,
-            "structure_id": timer.structure.id if timer.structure else None,
-            "campaign_id": timer.campaign_id,
-            "fitting": timer.fitting,
-        }
-        response.append(response_item)
+        item = _timer_response(timer)
+        if active and item["repair_ends"] < now:
+            continue
+        response.append(item)
 
     return response
 
@@ -477,20 +468,7 @@ def verify_structure_timer(
     timer.alliance_name = payload.alliance_name
     timer.save()
 
-    response = {
-        "id": timer.id,
-        "state": timer.state,
-        "type": timer.type,
-        "timer": timer.timer,
-        "created_at": timer.created_at,
-        "updated_at": timer.updated_at,
-        "created_by": timer.created_by.id,
-        "updated_by": timer.updated_by.id,
-        "system_name": timer.system_name,
-        "name": timer.name,
-    }
-
-    return response
+    return _timer_response(timer)
 
 
 CORRECT_FEATURE = "structures.timers.correct"
@@ -546,6 +524,7 @@ def _timer_response(timer: EveStructureTimer) -> dict:
         "structure_id": timer.structure_id,
         "campaign_id": timer.campaign_id,
         "fitting": timer.fitting,
+        "repair_ends": repair_ends(timer.type, timer.state, timer.timer),
     }
 
 

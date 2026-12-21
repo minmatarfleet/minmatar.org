@@ -1,0 +1,211 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { query_string } from '@helpers/string'
+import type { MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
+
+/**
+ * The chief's membership area (docs/tribes/membership-review.md): the tabs,
+ * both queues and the open pilot. The page renders it; a decision re-renders
+ * it in place (tribe_group_membership_review_component), so the chief stays
+ * on the same tab, filter and section with the next pilot open.
+ *
+ * The URL follows what is open (?tab=, m=, filter=, section=), replaced in
+ * place, so a reload or a shared link opens the same view.
+ */
+interface Props {
+    data:       MembershipWorkspaceData;
+    tribe_id:   number;
+    group_id:   number;
+    /** The confirmation after a decision, e.g. "Declined. Your reason goes to them on Discord." */
+    done_text?: string | null;
+    [propName: string]: any;
+}
+
+const {
+    data,
+    tribe_id,
+    group_id,
+    done_text = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const PAGE_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members/`)
+const REVIEW_PARTIAL_URL = translatePath('/partials/tribe_group_membership_review_component/')
+const review_url = (membership_id: number) => `${REVIEW_PARTIAL_URL}?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+    membership_id: String(membership_id),
+})}`
+const INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}`)
+const AUDIT_PARTIAL_URL = translatePath(`/partials/tribe_group_membership_audit_component/?${query_string({
+    tribe_id: String(tribe_id),
+    group_id: String(group_id),
+})}`)
+
+const member_count = data.members.filter((row) => row.state !== 'inactive').length
+const page_tabs = [
+    { id: 'requests', label: t('tribes.membership.tab.requests'), meta: String(data.requests.length) },
+    { id: 'members', label: t('tribes.membership.tab.members'), meta: String(member_count) },
+    { id: 'invitations', label: t('tribes.membership.tab.invitations'), ...(data.invitation_count !== null && { meta: String(data.invitation_count) }) },
+    { id: 'audit', label: t('tribes.membership.tab.audit') },
+]
+
+// Keeps the query string in step with what is open: the page tab, its queue's
+// filter and pilot, and the pilot's section.
+const url_sync = `{
+    init() {
+        this.$el.addEventListener('section-tabs:change', (event) => this.tab_changed(event))
+        this.$el.addEventListener('membership-queue:change', (event) =>
+            this.set({ tab: event.detail.view, m: event.detail.selected, filter: event.detail.filter, section: null }))
+    },
+    set(changes) {
+        const url = new URL(window.location.href)
+        for (const [key, value] of Object.entries(changes)) {
+            if (value === null || value === undefined || value === '') url.searchParams.delete(key)
+            else url.searchParams.set(key, String(value))
+        }
+        url.hash = ''
+        history.replaceState(history.state, '', url)
+    },
+    queue(view) { return this.$root.querySelector('.membership-queue[data-view="' + view + '"]') },
+    tab_changed(event) {
+        if (event.target.closest('.membership-review')) {
+            this.set({ section: event.detail.tab === 'qual' ? null : event.detail.tab })
+            return
+        }
+        const queue = this.queue(event.detail.tab)
+        this.set({
+            tab: event.detail.tab,
+            m: queue?.dataset.selected || null,
+            filter: queue?.dataset.filter || null,
+            section: null,
+        })
+    },
+}`
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import MembershipQueue from '@components/blocks/MembershipQueue.astro'
+import MembershipReview from '@components/blocks/MembershipReview.astro'
+---
+
+<div
+    id="membership-workspace"
+    class:list={['[ membership-workspace ]', Astro.props.class]}
+    x-data={url_sync}
+    {...attributes}
+>
+    <SectionTabs
+        tabs={page_tabs}
+        aria_label={t('tribes.membership.tabs_label')}
+        id_prefix="membership"
+        default_tab={data.tab}
+        sync_hash={false}
+        class="[ membership-page ]"
+    >
+        {(['requests', 'members'] as const).map((view) => {
+            const rows = view === 'requests' ? data.requests : data.members
+            const selected = view === 'requests' ? data.selected_request : data.selected_member
+            const filter = view === 'requests' ? data.request_filter : data.member_filter
+            const open = data.tab === view
+            const target = `membership-review-${view}`
+            return (
+                <SectionTabPanel id={view} id_prefix="membership" is_default={open}>
+                    <div class="[ membership-page__layout ]">
+                        <MembershipQueue
+                            view={view}
+                            rows={rows}
+                            selected_id={selected}
+                            filter={filter}
+                            tribe_id={tribe_id}
+                            group_id={group_id}
+                            page_url={PAGE_URL}
+                            review_url={REVIEW_PARTIAL_URL}
+                            target={target}
+                        />
+                        <div id={target} class="[ membership-page__review ]">
+                            {/* Above the next pilot, where the chief is looking, at every width. */}
+                            {open && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
+                            {selected === null ?
+                                <EmptyState title={t('tribes.membership.empty.review')} />
+                                : open && data.first_review ?
+                                    <MembershipReview
+                                        review={data.first_review}
+                                        tribe_id={tribe_id}
+                                        group_id={group_id}
+                                        action_url={review_url(selected)}
+                                        section={data.section}
+                                    />
+                                    :
+                                    // Loaded in the background, so switching tabs shows the pilot at once.
+                                    <LazyPartial url={review_url(selected)} trigger={data.tab === 'requests' || data.tab === 'members' ? 'load' : 'reveal'} swap="outerHTML">
+                                        <small>{t('loading')}</small>
+                                    </LazyPartial>
+                            }
+                        </div>
+                    </div>
+                </SectionTabPanel>
+            )
+        })}
+
+        <SectionTabPanel id="invitations" id_prefix="membership" is_default={data.tab === 'invitations'}>
+            <Flexblock gap="var(--space-m)" class="[ membership-page__invitations ]">
+                {data.tab === 'invitations' && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
+                <ButtonInvitePilots
+                    variant="primary"
+                    tribe_id={tribe_id}
+                    group_id={data.tribe_group.id}
+                    group_name={data.tribe_group.name}
+                />
+                <LazyPartial url={INVITATIONS_PARTIAL_URL} swap="outerHTML" trigger="reveal" />
+            </Flexblock>
+        </SectionTabPanel>
+
+        <SectionTabPanel id="audit" id_prefix="membership" is_default={data.tab === 'audit'}>
+            <div class="[ membership-page__audit ]">
+                <LazyPartial url={AUDIT_PARTIAL_URL} swap="outerHTML" trigger="reveal">
+                    <small>{t('loading')}</small>
+                </LazyPartial>
+            </div>
+        </SectionTabPanel>
+    </SectionTabs>
+</div>
+
+<style lang="scss" is:global>
+    .viewport-layout .membership-workspace__done {
+        margin: 0 0 var(--space-s);
+        font-size: var(--step--1);
+        color: var(--highlight);
+    }
+
+    .membership-page__layout {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--space-l);
+        padding-top: var(--space-m);
+
+        > .membership-queue {
+            flex: 0 1 25rem;
+            min-width: min(20rem, 100%);
+        }
+    }
+
+    .membership-page__review {
+        flex: 1 1 32rem;
+        min-width: 0;
+    }
+
+    .membership-page__invitations,
+    .membership-page__audit {
+        padding-top: var(--space-m);
+    }
+</style>

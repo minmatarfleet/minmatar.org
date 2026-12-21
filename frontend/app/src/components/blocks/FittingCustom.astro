@@ -6,6 +6,7 @@ import type { ShipFitting, Module } from '@dtypes/layout_components';
 import { ship_weight } from '@helpers/ship_groups'
 
 import { is_disabled_ccpwgl } from '@helpers/env';
+import { get_item_icon } from '@helpers/eve_image';
 
 const DISABLED_CCPWGL = is_disabled_ccpwgl()
 
@@ -13,6 +14,8 @@ interface Props {
     ship_id:    number;
     ship_type:  string | undefined;
     fitting:    ShipFitting;
+    /** A structure has a service rack, and its picture stands in for a 3D model. */
+    is_structure?: boolean;
     text?:      string;
 }
 
@@ -21,6 +24,7 @@ const {
     ship_type,
     fitting,
     text,
+    is_structure = false,
 } = Astro.props
 
 const interpolation_decay = ship_weight(ship_type)
@@ -44,6 +48,7 @@ let med_slots:Module[] = []
 let high_slots:Module[] = []
 let rig_slots:Module[] = []
 let subsystem_slots:Module[] = []
+let service_slots:Module[] = []
 
 try {
     const low_slots_count = Math.max(fitting?.capabilities?.low_slots as number, fitting?.low_slots?.length ?? 0)
@@ -65,6 +70,10 @@ try {
     const subsystem_slots_count = fitting.capabilities?.subsystem_slots ? fitting?.subsystem_slots?.length ?? 0 : 0
     for (let i = 0; i < subsystem_slots_count; i++)
         subsystem_slots.push((fitting?.subsystem_slots as Module[])[i] ?? null)
+
+    const service_slots_count = Math.max(fitting.capabilities?.service_slots ?? 0, fitting?.service_slots?.length ?? 0)
+    for (let i = 0; i < service_slots_count; i++)
+        service_slots.push((fitting?.service_slots as Module[])?.[i] ?? null)
 
 } catch (error) {
     console.log(error)
@@ -94,34 +103,56 @@ import Markdown from '@components/blocks/Markdown.astro';
     </div>
     
     <div class="[ rigs ]">
-        <!-- Rigs and Subsystems -->
-        <Flexblock gap='var(--space-xl)'>
-            <Flexblock>
-                {rig_slots.map( (ship_slot) =>
-                    <FittingSlot
-                        ship_slot={ship_slot}
-                        slot_type='Rig Slots'
-                        placement='right'
-                    />
-                )}
-            </Flexblock>
-
-            {subsystem_slots.length > 0 &&
+        <!-- Rigs and Subsystems, with a structure's service rack beside them -->
+        <FlexInline gap='var(--space-xl)' class="[ flex-nowrap! ]">
+            <Flexblock gap='var(--space-xl)'>
                 <Flexblock>
-                    {subsystem_slots.map( (ship_slot) =>
+                    {rig_slots.map( (ship_slot) =>
                         <FittingSlot
                             ship_slot={ship_slot}
-                            slot_type='Subsystem Slots'
+                            slot_type='Rig Slots'
                             placement='right'
                         />
                     )}
                 </Flexblock>
+
+                {subsystem_slots.length > 0 &&
+                    <Flexblock>
+                        {subsystem_slots.map( (ship_slot) =>
+                            <FittingSlot
+                                ship_slot={ship_slot}
+                                slot_type='Subsystem Slots'
+                                placement='right'
+                            />
+                        )}
+                    </Flexblock>
+                }
+            </Flexblock>
+
+            {service_slots.length > 0 &&
+                <div data-slot="service">
+                    <Flexblock>
+                        {service_slots.map( (ship_slot) =>
+                            <FittingSlot
+                                ship_slot={ship_slot}
+                                slot_type='Service Slots'
+                                placement='right'
+                            />
+                        )}
+                    </Flexblock>
+                </div>
             }
-        </Flexblock>
+        </FlexInline>
     </div>
 
     <div class="[ empty ]">
-        {ship_model_supported ?
+        {is_structure ?
+            <img
+                class="[ structure-render ]"
+                src={get_item_icon(ship_id, 512)}
+                alt={fitting.ship_name}
+            /> :
+        ship_model_supported ?
             <model-viewer
                 id={`ship-model-${ship_id}`}
                 src={`https://estamelgg.github.io/EVE_Model_Gallery/models/${ship_id}_lite.glb`}
@@ -243,7 +274,7 @@ import Markdown from '@components/blocks/Markdown.astro';
         </FlexInline>
     </div>
 
-    <FlexInline gap='var(--space-3xs)' class="[ credits ][ absolute w-full ]" justification='center'>
+    {!is_structure && <FlexInline gap='var(--space-3xs)' class="[ credits ][ absolute w-full ]" justification='center'>
         <Markdown inline={true} inline_element='small' markdown={t('models_credits')} />
         <small>
             <span
@@ -261,7 +292,7 @@ import Markdown from '@components/blocks/Markdown.astro';
             >iDea SP1</span>
             {t('in_eve_online')}
         </small>
-    </FlexInline>
+    </FlexInline>}
 </div>
 
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -303,6 +334,12 @@ import Markdown from '@components/blocks/Markdown.astro';
         position: absolute;
         width: 100%;
         height: 100%;
+    }
+
+    .structure-render {
+        max-width: 70%;
+        max-height: 70%;
+        object-fit: contain;
     }
 
     #bear-model {

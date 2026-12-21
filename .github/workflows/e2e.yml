@@ -70,8 +70,14 @@ jobs:
           npx playwright install --with-deps chromium
       # No SDE snapshot in CI (550 MB, docs/frontend-sde.md): tests marked
       # needs_sde report as skipped.
+      # Smoke pages (read-only) load CI_E2E_CONCURRENCY at a time (default
+      # 4); specs that click or type still run one at a time, in order
+      # (testing/e2e/pool.mjs). The dev server doesn't watch files in CI.
       - name: Run the e2e tests
         working-directory: frontend/app
+        env:
+          E2E_CONCURRENCY: ${{ vars.CI_E2E_CONCURRENCY || '4' }}
+          E2E_NO_WATCH: "1"
         run: node testing/e2e/run.mjs --shots ../../e2e/shots --json ../../e2e/results.json --work ../../e2e/work
       - name: Keep screenshots, results and server logs
         if: always()

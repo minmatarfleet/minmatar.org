@@ -17,6 +17,9 @@ Use Django's test runner with the test settings (SQLite, no external DB):
 pipenv run python manage.py test --settings=app.settings_test
 ```
 
+A worktree has no virtualenv of its own: `python3 scripts/ci_local.py` builds one with `uv` when pipenv can't and links
+it as `backend/.venv`, so `pipenv run` works after its first run (`docs/agent-ci-hooks.md`).
+
 Run from the **backend** directory (`/root/minmatar.org/backend` or project's `backend/`).
 
 - To run a specific app: `pipenv run python manage.py test eveonline --settings=app.settings_test`
@@ -26,7 +29,8 @@ Do **not** use `python manage.py test` without `--settings=app.settings_test` un
 
 ## Speed and isolation
 
-- Add `--parallel 4` to split the run across processes (CI uses `--parallel auto`; locally, one worker per core runs a WSL machine out of memory, and `scripts/ci_local.py` caps it the same way). Add `--keepdb` with `TEST_DB_NAME=.test-db/test_db.sqlite3` to reuse the migrated schema between runs.
+- Add `--parallel auto` to split the run across processes: outside CI the test settings cap it at 4 (one worker per core runs a WSL machine out of memory). Add `--keepdb` with `TEST_DB_NAME=.test-db/test_db.sqlite3` to reuse the migrated schema between runs; the workers' clones are made again each run.
+- CI splits the suite into shards (`--shard I/N`) and runs it on every pull request (`docs/agent-ci-hooks.md`, "How CI is split").
 - The test settings block all non-loopback network access (`app/test_network_guard.py`). A test that reaches ESI, zKill or Discord fails with `NetworkAccessBlocked`. Seed the eveuniverse rows it needs, mock the client, or gate the production call with `live_esi_allowed()`. Set `ALLOW_NETWORK_IN_TESTS=True` only for a deliberate live run.
 
 ## Migration tests

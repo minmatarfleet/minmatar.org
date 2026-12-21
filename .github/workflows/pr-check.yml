@@ -9,7 +9,39 @@ on:
       - main
 permissions:
   contents: read
+# A new push to a pull request cancels the run for the old commit. Runs on
+# main are never cancelled: each one saves the caches pull requests restore.
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # Whether the pull request needs the bot and voice suites
+  # (scripts/ci_changes.py). The backend suite runs on every pull request, so
+  # its jobs don't wait for this one. A push to main runs everything, and so
+  # does every pull request while the CI_SKIP_BY_PATH variable is `false`.
+  changes:
+    runs-on: ubuntu-22.04
+    outputs:
+      backend: ${{ steps.map.outputs.backend }}
+      bot: ${{ steps.map.outputs.bot }}
+      voice: ${{ steps.map.outputs.voice }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Map changed files to suites
+        id: map
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          SKIP_BY_PATH: ${{ vars.CI_SKIP_BY_PATH }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ] || [ "$SKIP_BY_PATH" = "false" ]; then
+            python3 scripts/ci_changes.py --all --github-output
+          else
+            python3 scripts/ci_changes.py --base "origin/$BASE_REF" --github-output
+          fi
   backend-lint:
     runs-on: ubuntu-22.04
     defaults:
@@ -39,6 +71,8 @@ jobs:
   bot-check:
     # The Discord bot (bot/) is a separate deployable; lint it and run its
     # stdlib unittest suite (button custom_id contract, /timer off the loop).
+    needs: changes
+    if: needs.changes.outputs.bot == 'true'
     runs-on: ubuntu-22.04
     defaults:
       run:
@@ -70,6 +104,8 @@ jobs:
   # the backend's contract files, then, when voice code changed, the lab:
   # real Murmur, the service's image and a scripted Mumble client.
   voice-check:
+    needs: changes
+    if: needs.changes.outputs.voice == 'true'
     runs-on: ubuntu-22.04
     defaults:
       run:
@@ -103,19 +139,33 @@ jobs:
       - if: steps.changes.outputs.run == 'true'
         name: Real-Murmur lab
         run: tests/lab/run.sh
+  # The backend suite, split into shards (testrunner.py --shard): every
+  # shard discovers the whole suite and runs its own test modules, so
+  # together they run exactly the tests one job would. backend-coverage then
+  # combines their coverage and checks the changed lines.
   backend-check:
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      # The CI_BACKEND_SHARDS variable lists the shards: `[1]` runs the
+      # whole suite in one job, as before.
+      matrix:
+        shard: ${{ fromJSON(vars.CI_BACKEND_SHARDS || '[1, 2, 3]') }}
     defaults:
       run:
         working-directory: backend
     env:
       TEST_DB_NAME: .test-db/test_db.sqlite3
+      SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+      # sys.monitoring (Python 3.12) records the same lines as the C tracer,
+      # with less overhead. CI_COVERAGE_CORE=ctrace switches back.
+      COVERAGE_CORE: ${{ vars.CI_COVERAGE_CORE || 'sysmon' }}
+      CI_EXECUTED_TESTS: executed-tests.txt
+      CI_DISCOVERED_TESTS: discovered-tests.txt
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          # The changed-line coverage check diffs against the base branch.
-          fetch-depth: 0
       - name: Set up Python 3.12
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -130,7 +180,9 @@ jobs:
       # branch's migrations: --keepdb then applies only the new ones, instead
       # of all ~700 (about 4 minutes). ci_test_db.py discards the DB when a
       # migration it holds was renamed or edited. A Pipfile.lock change can
-      # change third-party migrations, so it starts a fresh chain.
+      # change third-party migrations, so it starts a fresh chain. (The key
+      # still says py3.10, the Python CI once used: renaming it would throw
+      # away every cached database once.)
       - name: Restore migrated test database
         id: test-db
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -147,24 +199,64 @@ jobs:
       - name: Run tests
         run: |
           mkdir -p .test-db
-          pipenv run coverage run manage.py test --settings=app.settings_test --testrunner="testrunner.Runner" --parallel auto --keepdb --noinput --exclude-tag migration
+          pipenv run coverage run manage.py test --settings=app.settings_test --testrunner="testrunner.Runner" --parallel auto --keepdb --noinput --exclude-tag migration --shard "$SHARD"
       - name: Record test database migrations
-        if: always() && steps.test-db.outputs.cache-hit != 'true'
+        if: always() && matrix.shard == 1 && steps.test-db.outputs.cache-hit != 'true'
         run: python ci_test_db.py record "$TEST_DB_NAME"
       - name: Save migrated test database
-        if: always() && steps.test-db.outputs.cache-hit != 'true' && hashFiles('backend/.test-db/test_db.sqlite3') != ''
+        if: always() && matrix.shard == 1 && steps.test-db.outputs.cache-hit != 'true' && hashFiles('backend/.test-db/test_db.sqlite3') != ''
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             backend/.test-db/test_db.sqlite3
             backend/.test-db/test_db.sqlite3.manifest.json
           key: ${{ steps.test-db.outputs.cache-primary-key }}
+      - name: Display test results
+        if: always()
+        run: cat testresults.txt
+      - name: Keep coverage and results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: backend-shard-${{ matrix.shard }}
+          path: |
+            backend/.coverage.*
+            backend/testresults.txt
+            backend/executed-tests.txt
+            backend/discovered-tests.txt
+          include-hidden-files: true
+          retention-days: 3
+  backend-coverage:
+    needs: backend-check
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # The changed-line coverage check diffs against the base branch.
+          fetch-depth: 0
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install coverage
+        run: pip install "coverage==$(python3 -c "import json; print(json.load(open('Pipfile.lock'))['default']['coverage']['version'].lstrip('='))")"
+      - name: Fetch shard results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: backend-shard-*
+          path: backend/shards
+      # Every test discovery found ran in exactly one shard.
+      - name: Check the shards ran every test once
+        run: python ../scripts/ci_parity.py shards --discovered shards/*/discovered-tests.txt --executed shards/*/executed-tests.txt
       - name: Combine coverage
         run: |
-          pipenv run coverage combine
-          pipenv run coverage json
-      - name: Display test results
-        run: cat testresults.txt
+          cp shards/*/.coverage.* .
+          coverage combine
+          coverage json
       - name: Write coverage summary
         run: python testsummary.py
       # The lines this pull request changes must run in the tests
@@ -178,8 +270,10 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-test-results
-          path: backend/testresults.txt
-          retention-days: 1
+          path: |
+            backend/shards/*/testresults.txt
+            backend/coverage.json
+          retention-days: 3
   # Tests that drive MigrationExecutor re-render the whole migration graph
   # and take seconds each, so they run beside backend-check, not in it, and
   # on pull requests only when the PR adds or changes a migration.

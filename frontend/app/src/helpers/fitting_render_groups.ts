@@ -1,6 +1,6 @@
 /**
  * A fitting's slots as the `Fit` block shows them: high, mid, low, rigs,
- * subsystems, drones, cargo and the pods, each as one group, with repeated
+ * subsystems, service slots, drones, cargo and the pods, each as one group, with repeated
  * modules counted once. Used by the fitting page and the FittingView.
  */
 import type { CargoItem, FittingGroup, Module } from '@dtypes/layout_components'
@@ -33,6 +33,7 @@ export async function fitting_render_groups(fitting: Pick<Fitting, 'eft_format' 
     slot(t('low_power'), parsed?.low_slots)
     slot(t('rig_slot'), parsed?.rig_slots)
     slot(t('subsystems'), parsed?.subsystem_slots)
+    slot(t('service_slots'), parsed?.service_slots)
     if ((parsed?.drones?.length ?? 0) > 0) groups.push({ name: t('drones'), modules: parsed?.drones ?? [] })
     if ((parsed?.cargohold?.length ?? 0) > 0) groups.push({ name: t('cargo_hold'), modules: parsed?.cargohold ?? [] })
 

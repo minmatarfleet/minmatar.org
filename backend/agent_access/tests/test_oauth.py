@@ -603,8 +603,12 @@ class AdminSignInTest(PilotTestCase):
         self.assertIn("esi_get", names)
         self.assertIn("list_new", names)
         grant = AgentGrant.objects.get()
+        # As long as any sign-in, ending when the sign-in does.
+        self.assertGreater(
+            grant.expires_at, timezone.now() + timedelta(days=29)
+        )
         self.assertLessEqual(
-            grant.expires_at, timezone.now() + timedelta(hours=24)
+            grant.expires_at, timezone.now() + timedelta(days=30)
         )
         key = AgentKey.objects.get(grant=grant)
         self.assertTrue(key.esi_all_characters)

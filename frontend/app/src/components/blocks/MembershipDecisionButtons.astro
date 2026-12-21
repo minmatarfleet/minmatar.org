@@ -1,0 +1,322 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { MembershipReview } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { confirm_attributes, destructive_confirm_attributes } from '@helpers/confirm_dialog'
+
+/**
+ * The review header's actions. A request: Approve (a welcome note, from the
+ * group's default) and Deny (a reason, a message and how long before they
+ * may apply again). Both are sent to the pilot on Discord. A member: Mark
+ * inactive and Remove. Every action posts to `action_url` with `action=...`;
+ * on success the page reloads on the next pilot.
+ */
+interface Props {
+    review:             MembershipReview;
+    tribe_id:           number;
+    group_id:           number;
+    /** The review partial with tribe, group and membership. */
+    action_url:         string;
+    [propName: string]: any;
+}
+
+const {
+    review,
+    tribe_id,
+    group_id,
+    action_url,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const name = review.character_name
+const is_request = review.status === 'pending'
+const is_member = review.status === 'active'
+
+const REASONS = ['missing_asset', 'missing_skills', 'needs_activity', 'on_trial', 'other'] as const
+const COOLDOWNS = [0, 7, 14, 30, 90]
+const DEFAULT_COOLDOWN = 30
+
+// The hulls a missing-ship decline names: the ones the group requires.
+const hulls = review.requirements.map((requirement) => requirement.assets_title).filter(Boolean).join(' or ')
+const messages: Record<string, string> = {
+    missing_asset: hulls
+        ? t('tribes.membership.message.missing_asset').replace('{hulls}', hulls)
+        : t('tribes.membership.message.missing_asset_any'),
+    missing_skills: t('tribes.membership.message.missing_skills'),
+    needs_activity: t('tribes.membership.message.needs_activity'),
+    on_trial: t('tribes.membership.message.on_trial'),
+    other: '',
+}
+// Start from the reason that fits: a missing ship, then skills, then trial.
+const first_reason =
+    review.requirements.some((requirement) => requirement.assets_met === false) ? 'missing_asset' :
+    review.requirements.some((requirement) => requirement.skills_met === false) ? 'missing_skills' :
+    review.trial_requirement && !review.trial_requirement.met ? 'on_trial' :
+    'needs_activity'
+
+const settings_url = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/#chiefs`)
+
+const sent_line = t('tribes.membership.sent_on_discord').replace('{name}', name)
+const again_from = t('tribes.membership.apply_again_from').replace('{name}', name)
+const again_now = t('tribes.membership.apply_again_now').replace('{name}', name)
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import Select from '@components/blocks/Select.astro'
+import Textarea from '@components/blocks/Textarea.astro'
+---
+
+<div class:list={['[ membership-decision ]', Astro.props.class]} {...attributes}>
+    {is_request &&
+        <>
+            <DialogButton size="sm" color="green" max_width="680px" class="[ membership-decision__approve ]">
+                {t('tribes.membership.approve')}
+                <div slot="header" class="[ membership-decision__title ]">
+                    <img src={get_player_icon(review.character_id ?? 1, 64)} alt="" width="56" height="56" />
+                    <h2>{t('tribes.membership.approve_title').replace('{name}', name)}</h2>
+                </div>
+                <form
+                    slot="dialog"
+                    class="[ membership-decision__form ]"
+                    hx-post={`${action_url}&action=approve`}
+                    hx-target="find .membership-decision__status"
+                    hx-swap="innerHTML"
+                    hx-indicator=".loader"
+                >
+                    <div class="[ membership-decision__label-row ]">
+                        <label for={`approve-note-${review.membership_id}`}>{t('tribes.membership.welcome_note')}</label>
+                        <a href={settings_url}>{t('tribes.membership.edit_default')}</a>
+                    </div>
+                    <Textarea
+                        id={`approve-note-${review.membership_id}`}
+                        name="note"
+                        rows="4"
+                        maxlength="1000"
+                    >{review.welcome_note}</Textarea>
+                    <p class="[ membership-decision__status ]" role="status"></p>
+                    <div class="[ membership-decision__foot ]">
+                        <span>{sent_line}</span>
+                        <Button type="submit" size="sm" color="green">{t('tribes.membership.approve')}</Button>
+                        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('tribes.membership.cancel')}</Button>
+                    </div>
+                </form>
+            </DialogButton>
+
+            <DialogButton size="sm" color="fleet-red" max_width="680px" class="[ membership-decision__deny ]">
+                {t('tribes.membership.deny')}
+                <div slot="header" class="[ membership-decision__title ]">
+                    <img src={get_player_icon(review.character_id ?? 1, 64)} alt="" width="56" height="56" />
+                    <h2>{t('tribes.membership.deny_title').replace('{name}', name)}</h2>
+                </div>
+                <form
+                    slot="dialog"
+                    class="[ membership-decision__form ]"
+                    hx-post={`${action_url}&action=deny`}
+                    hx-target="find .membership-decision__status"
+                    hx-swap="innerHTML"
+                    hx-indicator=".loader"
+                    x-data={`{
+                        reason: ${JSON.stringify(first_reason)},
+                        days: ${DEFAULT_COOLDOWN},
+                        message: ${JSON.stringify(messages[first_reason])},
+                        edited: false,
+                        messages: ${JSON.stringify(messages)},
+                        pick(reason) { if (!this.edited || !this.message.trim()) { this.message = this.messages[reason] ?? ''; this.edited = false } },
+                        until() {
+                            const date = new Date(Date.now() + this.days * 86400000)
+                            return date.toLocaleDateString(document.documentElement.lang || 'en', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+                        },
+                    }`}
+                >
+                    <label for={`deny-reason-${review.membership_id}`}>{t('tribes.membership.reason')}</label>
+                    <Select
+                        id={`deny-reason-${review.membership_id}`}
+                        name="reason"
+                        x-model="reason"
+                        x-on:change="pick(reason)"
+                    >
+                        {REASONS.map((reason) =>
+                            <option value={reason} selected={reason === first_reason}>{t(t_key('tribes.membership.reason.', reason))}</option>
+                        )}
+                    </Select>
+
+                    <label for={`deny-message-${review.membership_id}`}>{t('tribes.membership.message_to').replace('{name}', name)}</label>
+                    <Textarea
+                        id={`deny-message-${review.membership_id}`}
+                        name="message"
+                        rows="4"
+                        maxlength="1000"
+                        x-model="message"
+                        x-on:input="edited = true"
+                    >{messages[first_reason]}</Textarea>
+
+                    <fieldset class="[ membership-decision__cooldown ]">
+                        <legend>{t('tribes.membership.can_apply_again')}</legend>
+                        <ChipGroup aria_label={t('tribes.membership.can_apply_again')} variant="default">
+                            {COOLDOWNS.map((days) =>
+                                <FilterChip
+                                    type="radio"
+                                    name="cooldown_days"
+                                    value={String(days)}
+                                    checked={days === DEFAULT_COOLDOWN}
+                                    input_attributes={{ 'x-model.number': 'days' }}
+                                >{days === 0 ? t('tribes.membership.right_away') : t('tribes.membership.days').replace('{count}', String(days))}</FilterChip>
+                            )}
+                        </ChipGroup>
+                        <p
+                            class="[ membership-decision__until ]"
+                            x-text={`days > 0 ? ${JSON.stringify(again_from)}.replace('{date}', until()) : ${JSON.stringify(again_now)}`}
+                        >{again_from.replace('{date}', '')}</p>
+                    </fieldset>
+
+                    <p class="[ membership-decision__status ]" role="status"></p>
+                    <div class="[ membership-decision__foot ]">
+                        <span>{sent_line}</span>
+                        <Button type="submit" size="sm" color="fleet-red">{t('tribes.membership.deny')}</Button>
+                        <Button type="button" size="sm" color="transparent" x-on:click="close_dialog()">{t('tribes.membership.cancel')}</Button>
+                    </div>
+                </form>
+            </DialogButton>
+        </>
+    }
+
+    {is_member &&
+        <>
+            <Button
+                type="button"
+                size="sm"
+                color="transparent"
+                hx-post={`${action_url}&action=inactive`}
+                hx-target={`#membership-status-${review.membership_id}`}
+                hx-swap="innerHTML"
+                hx-indicator=".loader"
+                {...confirm_attributes({
+                    title: t('tribes.membership.mark_inactive_title').replace('{name}', name),
+                    content: t('tribes.membership.mark_inactive_content').replace('{name}', name).replace('{group}', review.group_name),
+                    accept_label: t('tribes.membership.mark_inactive'),
+                    cancel_label: t('tribes.membership.cancel'),
+                })}
+            >{t('tribes.membership.mark_inactive')}</Button>
+            <Button
+                type="button"
+                size="sm"
+                color="fleet-red"
+                hx-post={`${action_url}&action=remove`}
+                hx-target={`#membership-status-${review.membership_id}`}
+                hx-swap="innerHTML"
+                hx-indicator=".loader"
+                {...destructive_confirm_attributes({
+                    action_label: t('tribes.membership.remove'),
+                    target: name,
+                    consequence: t('tribes.membership.remove_content').replace('{name}', name).replace('{group}', review.group_name),
+                })}
+            >{t('tribes.membership.remove')}</Button>
+            <p class="[ membership-decision__status ]" id={`membership-status-${review.membership_id}`} role="status"></p>
+        </>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .membership-decision {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+    }
+
+    .membership-decision__title {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+
+        img {
+            width: var(--space-xl);
+            height: var(--space-xl);
+        }
+
+        h2 {
+            margin: 0;
+            font-size: var(--step-2);
+            color: var(--highlight);
+        }
+    }
+
+    .membership-decision__form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        text-align: left;
+
+        label,
+        legend {
+            font-weight: 600;
+            color: var(--highlight);
+        }
+
+        > label:not(:first-child),
+        > fieldset {
+            margin-top: var(--space-s);
+        }
+    }
+
+    .membership-decision__label-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-s);
+
+        a {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            text-decoration: underline;
+        }
+    }
+
+    .membership-decision__cooldown {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        legend {
+            margin-bottom: var(--space-2xs);
+        }
+    }
+
+    .membership-decision__until {
+        margin: 0;
+        color: var(--highlight);
+    }
+
+    .membership-decision__status {
+        margin: 0;
+        color: var(--fleet-red);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    .membership-decision__foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-xs);
+        margin-top: var(--space-s);
+        padding-top: var(--space-s);
+        border-top: 1px solid var(--border-color-hover);
+
+        > span {
+            flex: 1;
+            font-size: var(--step--1);
+        }
+    }
+</style>

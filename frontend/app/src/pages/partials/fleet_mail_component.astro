@@ -83,7 +83,7 @@ try {
 const back = local_path(Astro.url.searchParams.get('back'), translatePath('/fleets/upcoming/'))
 const account_user_query = account_user_id_query(auth_token)
 const add_scope_url = (character_id:number) =>
-    `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${back.split('#')[0]}#mail`))}${account_user_query}&token_type=Executor&character_id=${character_id}`
+    `${get_public_api_url()}/api/eveonline/characters/add?redirect_url=${encodeURIComponent(get_app_url(`${back.split('#')[0].split('?')[0]}?section=mail#settings`))}${account_user_query}&token_type=Executor&character_id=${character_id}`
 
 const PARTIAL_URL = `${translatePath('/partials/fleet_mail_component')}?${new URLSearchParams({ fleet_id: String(fleet_id), back })}`
 

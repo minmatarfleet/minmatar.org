@@ -24,6 +24,7 @@ _SLOT_FLAG_PREFIX = {
     "high": "HiSlot",
     "rig": "RigSlot",
     "subsystem": "SubSystemSlot",
+    "service": "ServiceSlot",
 }
 
 

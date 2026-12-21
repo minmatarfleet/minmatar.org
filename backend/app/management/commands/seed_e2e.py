@@ -3,7 +3,7 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a live disclosed campaign
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a Fortizar (structure) fit, a live disclosed campaign
 (``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
 signs in as:
 
@@ -11,6 +11,10 @@ signs in as:
 - member: an alliance pilot with a main character and no extra rights.
 - outsider: signed in, with no character.
 - fc: an alliance pilot in Pulse / Fleet Commanders, no superuser.
+
+- applicant: Teo Harrowind, an invented pilot whose application to
+  Capitals / Dreads waits for the chief's membership review; the group's
+  other applicants, members and a former member are in _membership_review.py.
 
 Prints {"personas": {name: {"user_id", "token"}}} as JSON on the last line.
 Run it on an empty, migrated database; it refuses one that has users.
@@ -54,6 +58,8 @@ from groups.management.commands.sync_pilot_features import (
     Command as SyncPilotFeatures,
 )
 from tech import testdata
+
+from ._membership_review import seed_membership_review
 from users.jwt_auth import encode_jwt
 
 MEMBER_ID = 2
@@ -64,6 +70,9 @@ OUTSIDER_ID = 3
 # A tribe group with one skill requirement, for the Chiefs tab specs.
 TRIBE_ID = 901
 TRIBE_GROUP_ID = 902
+# Pulse / Fleet Commanders, whose Members tab shows the commanders (#3702).
+PULSE_TRIBE_ID = 960
+FLEET_COMMANDERS_GROUP_ID = 961
 COORDINATOR_ID = 4
 MEMBER_CHARACTER_ID = 123458
 # A pilot from another alliance, invited to help run the campaign.
@@ -191,6 +200,7 @@ class Command(BaseCommand):
         testdata.setup_fittings()
         testdata.setup_fleets(main)
         seed_fleet_ships(EveFleet.objects.get(id=123))
+        seed_structure_fit()
         campaign = seed_campaign()
         # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
         call_command(
@@ -246,7 +256,8 @@ class Command(BaseCommand):
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
-        join_fleet_commanders(fc)
+        join_fleet_commanders(fc, admin)
+        review_personas = seed_membership_review(admin)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()
@@ -260,6 +271,7 @@ class Command(BaseCommand):
                 ("outsider", outsider),
                 ("coordinator", coordinator),
                 ("fc", fc),
+                ("applicant", review_personas["applicant"]),
             )
         }
 
@@ -277,23 +289,42 @@ def seed_fleet_commander(corp: EveCorporation) -> User:
     return user
 
 
-def join_fleet_commanders(user: User):
+def join_fleet_commanders(user: User, strategic: User):
     """After the affiliation pass, which removes tribe memberships from a
-    user who has no affiliation yet."""
+    user who has no affiliation yet. `strategic` (the admin, FC of the seeded
+    fleets) holds the Strategic FC rank, so the Members tab shows two tiers."""
     # pylint: disable=import-outside-toplevel
-    from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+    from tribes.models import (
+        Tribe,
+        TribeGroup,
+        TribeGroupMembership,
+        TribeGroupRank,
+    )
 
     tribe, _ = Tribe.objects.get_or_create(
-        slug="pulse", defaults={"name": "Pulse"}
+        slug="pulse", defaults={"id": PULSE_TRIBE_ID, "name": "Pulse"}
     )
     group, _ = TribeGroup.objects.get_or_create(
         code="pulse.fleet-commanders",
-        defaults={"tribe": tribe, "name": "Fleet Commanders"},
+        defaults={
+            "id": FLEET_COMMANDERS_GROUP_ID,
+            "tribe": tribe,
+            "name": "Fleet Commanders",
+        },
+    )
+    rank = TribeGroupRank.objects.create(
+        tribe_group=group, name="Strategic FC", code="strategic", sort_order=1
     )
     TribeGroupMembership.objects.create(
         user=user,
         tribe_group=group,
         status=TribeGroupMembership.STATUS_ACTIVE,
+    )
+    TribeGroupMembership.objects.create(
+        user=strategic,
+        tribe_group=group,
+        status=TribeGroupMembership.STATUS_ACTIVE,
+        rank=rank,
     )
 
 
@@ -531,6 +562,37 @@ def seed_fleet_ships(fleet):
         eve_fleet=fleet,
         fitting=fitting,
         defaults={"name": fitting.name, "ship_id": fitting.ship_id},
+    )
+
+
+def seed_structure_fit():
+    """A Fortizar fit, so the fitting pages show a structure's service rack."""
+    EveFitting.objects.get_or_create(
+        name="[FL33T] Home Fortizar",
+        defaults={
+            "ship_id": 35833,
+            "description": "Staging citadel",
+            "eft_format": "\n".join(
+                [
+                    "[Fortizar, [FL33T] Home Fortizar]",
+                    "[Empty Low slot]",
+                    "",
+                    "[Empty Med slot]",
+                    "",
+                    "Standup Anticapital Missile Launcher I",
+                    "",
+                    "Standup L-Set Ammunition Manufacturing Efficiency I",
+                    "",
+                    "Standup Market Hub I",
+                    "Standup Cloning Center I",
+                    "[Empty Service slot]",
+                    "",
+                    "",
+                    "Standup Einherji I x6",
+                    "Nitrogen Fuel Block x500",
+                ]
+            ),
+        },
     )
 
 

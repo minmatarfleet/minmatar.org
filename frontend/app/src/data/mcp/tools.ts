@@ -1,0 +1,31 @@
+// What the /mcp/ page lists: the capability groups, their tools, and which
+// groups each role gets. The names are the pilot MCP's tools
+// (backend/agent_access/pilot.py). testing/pages/mcp_page.test.ts checks them,
+// and each role's access, against testing/contracts/agent_pilot_tools.json,
+// which a backend test writes from the real tools.
+
+export const GROUP_TOOLS = {
+    account: ['whoami'],
+    industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate'],
+    corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
+    alliance: ['list_corporations', 'list_corporation_members'],
+    readiness: ['list_doctrines', 'get_doctrine', 'get_fitting', 'list_change_requests', 'review_change_request'],
+    discord: ['read_messages', 'list_active_threads', 'send_message', 'close_help_ticket', 'find_corporation_ceo'],
+    esi: ['list_characters', 'esi_get', 'esi_post'],
+    reddit: ['list_new', 'search', 'get_post'],
+    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule'],
+} as const
+
+export type McpGroup = keyof typeof GROUP_TOOLS
+
+export const ADMIN_GROUPS: readonly McpGroup[] = ['discord', 'esi', 'reddit', 'media']
+
+export type McpPersona = 'member' | 'director' | 'executor' | 'readiness' | 'superuser'
+
+export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
+    member: ['account', 'industry'],
+    director: ['account', 'industry', 'corporation'],
+    executor: ['account', 'industry', 'alliance'],
+    readiness: ['account', 'industry', 'readiness'],
+    superuser: ['account', 'industry', 'corporation', 'alliance', 'readiness', 'discord', 'esi', 'reddit', 'media'],
+}

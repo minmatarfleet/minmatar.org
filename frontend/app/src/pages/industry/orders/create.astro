@@ -21,6 +21,7 @@ import {
 import { get_characters_summary } from '@helpers/api.minmatar.org/characters'
 import { fetch_campaign_options } from '@helpers/fetching/campaigns'
 import { order_idempotency_key } from '@helpers/order_idempotency'
+import { ship_type_ids } from '@helpers/sde/ships'
 import {
     MAX_ORDER_LINE_QUANTITY,
     clamp_order_quantity,
@@ -145,11 +146,19 @@ if (Astro.request.method === 'POST') {
 
         const raw_items = String(form.get('items_json') ?? '[]')
         const parsed = JSON.parse(raw_items) as CreateOrderItemInput[]
+        // "Fitting included": the EFT the builder fits each hull with, by type
+        // id. It has its own field so the totals partial's GET leaves it out.
+        const raw_fits = JSON.parse(String(form.get('fits_json') ?? '{}'))
+        const fits: Record<string, unknown> = raw_fits && typeof raw_fits === 'object' ? raw_fits : {}
         submitted_items = (Array.isArray(parsed) ? parsed : [])
-            .map((row) => ({
-                eve_type_id: Number(row.eve_type_id),
-                quantity: clamp_order_quantity(row.quantity),
-            }))
+            .map((row) => {
+                const fit_eft = fits[String(row.eve_type_id)]
+                return {
+                    eve_type_id: Number(row.eve_type_id),
+                    quantity: clamp_order_quantity(row.quantity),
+                    ...(typeof fit_eft === 'string' && fit_eft.trim() ? { fit_eft } : {}),
+                }
+            })
             .filter((row) => row.eve_type_id > 0)
             .map((row) => {
                 // The line's pricing partial posts its own basis and margin.
@@ -205,10 +214,20 @@ if (Astro.request.method === 'POST') {
     }
 }
 
+// "Fitting included" is for ships. Without the SDE the box is offered on
+// every line, and the API refuses a fit that isn't for the line's hull.
+let ship_ids: Set<number> | null = null
+try {
+    ship_ids = await ship_type_ids(products.map((product) => product.type_id))
+} catch (error) {
+    console.log(`Ship lookup failed: ${(error as Error).message}`)
+}
+const is_ship = (type_id: number) => ship_ids === null || ship_ids.has(type_id)
 const products_json = JSON.stringify(
     products.map((product) => ({
         type_id: product.type_id,
         name: product.name,
+        is_ship: is_ship(product.type_id),
     }))
 )
 const product_by_type_id = Object.fromEntries(
@@ -220,6 +239,9 @@ const items_seed = submitted_items
         eve_type_id: row.eve_type_id,
         name: product_by_type_id[row.eve_type_id] || String(row.eve_type_id),
         quantity: row.quantity,
+        is_ship: is_ship(row.eve_type_id),
+        fitting_included: is_ship(row.eve_type_id) && Boolean(row.fit_eft),
+        fit_eft: row.fit_eft ?? '',
     }))
 const items_seed_json = JSON.stringify(items_seed)
 const product_label = t('industry.orders.create.product')
@@ -230,6 +252,10 @@ const no_match_label = t('industry.orders.create.no_matching_products')
 const pricing_loading_label = t('industry.orders.create.pricing_loading')
 const pricing_partial = translatePath('/partials/order_line_pricing_component')
 const totals_partial = translatePath('/partials/order_pricing_totals_component')
+const fitting_included_label = t('industry.orders.create.fitting_included')
+const fitting_help = t('industry.orders.create.fitting_help')
+const fitting_label = t('industry.orders.create.fitting_label')
+const fitting_placeholder = t('industry.orders.create.fitting_placeholder')
 
 import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'
@@ -243,6 +269,8 @@ import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import ShowAlert from '@components/blocks/ShowAlert.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import Textarea from '@components/blocks/Textarea.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
 
 const page_title = t('industry.orders.create.page_title')
@@ -322,6 +350,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             no_match_label: ${JSON.stringify(no_match_label)},
                             pricing_loading_label: ${JSON.stringify(pricing_loading_label)},
                             pricing_partial: ${JSON.stringify(pricing_partial)},
+                            fitting_help: ${JSON.stringify(fitting_help)},
+                            fitting_label: ${JSON.stringify(fitting_label)},
+                            fitting_placeholder: ${JSON.stringify(fitting_placeholder)},
                             get filtered() {
                                 const q = this.search.trim().toLowerCase()
                                 if (!q) return []
@@ -345,6 +376,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         eve_type_id: product.type_id,
                                         name: product.name,
                                         quantity: 1,
+                                        is_ship: product.is_ship,
+                                        fitting_included: false,
+                                        fit_eft: '',
                                     })
                                 }
                                 this.search = ''
@@ -360,10 +394,15 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 line.quantity = Math.min(Math.max(1, parseInt(value, 10) || 1), this.max_quantity)
                             },
                             items_json() {
-                                return JSON.stringify(this.lines.map(line => ({
-                                    eve_type_id: line.eve_type_id,
-                                    quantity: line.quantity,
-                                })))
+                                return JSON.stringify(this.lines.map(line => ({ eve_type_id: line.eve_type_id, quantity: line.quantity })))
+                            },
+                            fits_json() {
+                                const fits = {}
+                                for (const line of this.lines)
+                                    // A hidden box (not a ship) sends nothing, even if a fit is left in it.
+                                    if (line.is_ship && line.fitting_included && line.fit_eft.trim())
+                                        fits[line.eve_type_id] = line.fit_eft
+                                return JSON.stringify(fits)
                             },
                         }`}
                     >
@@ -608,6 +647,39 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     x-text="remove_label"
                                                 ></StylessButton>
                                             </div>
+                                            <!-- The fit doesn't change the hull's price: keep its changes from re-pricing the line. -->
+                                            <Flexblock gap="var(--space-2xs)" class="[ create-order-form__fitting ]" x-show="line.is_ship" x-on:change.stop>
+                                                <RadioCheckInput
+                                                    type="checkbox"
+                                                    x-model="line.fitting_included"
+                                                    x-bind:aria-describedby="`fitting_help_${line.eve_type_id}`"
+                                                    label={fitting_included_label}
+                                                    data-fitting-included
+                                                />
+                                                <template x-if="line.fitting_included">
+                                                    <Flexblock gap="var(--space-2xs)">
+                                                        <small
+                                                            class="[ create-order-form__fitting-help ]"
+                                                            x-bind:id="`fitting_help_${line.eve_type_id}`"
+                                                            x-text="fitting_help.replace('{hull}', line.name)"
+                                                        ></small>
+                                                        <label
+                                                            class="[ visually-hidden ]"
+                                                            x-bind:for="`fit_eft_${line.eve_type_id}`"
+                                                            x-text="fitting_label"
+                                                        ></label>
+                                                        <Textarea
+                                                            rows="8"
+                                                            required
+                                                            spellcheck="false"
+                                                            x-bind:id="`fit_eft_${line.eve_type_id}`"
+                                                            x-bind:placeholder="fitting_placeholder.replace('{hull}', line.name)"
+                                                            x-model="line.fit_eft"
+                                                            data-fit-eft
+                                                        />
+                                                    </Flexblock>
+                                                </template>
+                                            </Flexblock>
                                             <div
                                                 class="[ create-order-form__pricing ]"
                                                 x-bind:hx-get="`${pricing_partial}?type_id=${line.eve_type_id}`"
@@ -625,12 +697,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </Flexblock>
 
                             <input type="hidden" name="items_json" x-bind:value="items_json()" />
+                            <input type="hidden" name="fits_json" x-bind:value="fits_json()" />
 
                             <div
                                 class="[ create-order-form__totals ]"
                                 hx-get={totals_partial}
                                 hx-trigger="load delay:500ms, change from:closest form delay:400ms, order-lines-changed from:closest form delay:400ms"
                                 hx-include="closest form"
+                                hx-params="not fits_json"
                                 hx-target="this"
                                 hx-swap="innerHTML"
                                 x-show="lines.length > 0"
@@ -718,7 +792,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         width: 100%;
     }
 
-    .create-order-form__pricing small {
+    .create-order-form__pricing small,
+    .create-order-form__fitting-help {
         color: var(--faded);
     }
 

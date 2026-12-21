@@ -23,6 +23,10 @@ from tribes.helpers import (
     OFF_TRIAL_REQUIRED_DETAIL,
     user_can_manage_group,
 )
+from tribes.helpers.membership_decisions import (
+    reapply_blocked_until,
+    short_date,
+)
 from tribes.models import (
     TribeGroup,
     TribeGroupMembership,
@@ -125,6 +129,12 @@ def post_membership(
                 "detail": f"Existing membership in status '{existing.status}' already exists."
             }
 
+        wait = reapply_blocked_until(existing)
+        if wait:
+            return 400, {
+                "detail": "A chief declined your last application. You can "
+                f"apply again from {short_date(wait)}."
+            }
         # status == inactive — reset to pending (re-application). Chiefs are
         # told of each one, so leaving and applying again waits a while.
         if (

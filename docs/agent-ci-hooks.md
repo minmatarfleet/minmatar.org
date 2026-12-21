@@ -28,9 +28,33 @@ python3 scripts/ci_local.py
 python3 scripts/ci_local.py --list
 ```
 
-`--all` runs every check, `--only backend-lint,frontend-types` picks some, and `--no-cache` ignores earlier passes. Checks run side by side, so each test runner (Django's `--parallel auto`, vitest) is capped at `CI_LOCAL_WORKERS` processes, by default a quarter of the cores and at most 4: one worker per core in both at once ran a 24-core WSL machine out of memory. Set `DJANGO_TEST_PROCESSES` or `VITEST_MAX_WORKERS` to override one runner. A passing check is remembered for that exact tree, so running it again on the same files is instant. The pass record and each check's full log are kept in the git directory, under ci_local/ (the worktree's own git directory in a worktree). A missing virtualenv (`pipenv sync --dev`) or `node_modules` (`npm ci`) is installed on first use. Hooks run without your login shell, so when the `node` on PATH is older than CI's Node 22, the checks use one from nvm (`~/.nvm/versions/node/`) instead. A fresh cloud container may have no pipenv and no Python 3.10 (the backend's `Pipfile` pins it), and `mysqlclient` needs the MySQL headers to build. Set the backend up once with `apt-get install -y default-libmysqlclient-dev pkg-config build-essential`, `pip install uv && uv python install 3.10`, then from `backend/` run `$(uv python find 3.10) -m pip install --break-system-packages pipenv` and `$(uv python find 3.10) -m pipenv sync --dev`. Running the system pipenv against a 3.10 interpreter fails with `No module named 'tomllib'`.
+`--all` runs every check, `--only backend-lint,frontend-types` picks some, and `--no-cache` ignores earlier passes. Checks run side by side, so each test runner (Django's `--parallel auto`, vitest) is capped at `CI_LOCAL_WORKERS` processes, by default a quarter of the cores and at most 4: one worker per core in both at once ran a 24-core WSL machine out of memory. Set `DJANGO_TEST_PROCESSES` or `VITEST_MAX_WORKERS` to override one runner. A passing check is remembered for that exact tree, so running it again on the same files is instant. The pass record and each check's full log are kept in the git directory, under ci_local/ (the worktree's own git directory in a worktree). A missing `node_modules` (`npm ci`) is installed on first use, and so is a missing virtualenv: `pipenv sync --dev` first, and when pipenv can't build one (most worktrees and fresh containers have no Python 3.12, the version the `Pipfile` pins), a venv built with `uv` from `Pipfile.lock`, checking the lock's hashes as `pipenv sync` does. That venv lives outside every checkout, under `~/.cache/minmatar-venvs/` (`CI_LOCAL_VENVS` moves it), is named after the lock file's hash so every worktree with the same lock shares one, and is linked as `backend/.venv` (or `bot/.venv`) so `pipenv run` uses it too. A checkout that already has an environment, as CI does, never builds one. When neither works the check prints the reason in one line. The test database's `backend/.test-db/` folder is created on first use. Hooks run without your login shell, so when the `node` on PATH is older than CI's Node 22, the checks use one from nvm (`~/.nvm/versions/node/`) instead. A fresh cloud container also needs the MySQL headers, since `mysqlclient` builds from source: `apt-get install -y default-libmysqlclient-dev pkg-config build-essential`, and `pip install uv` if it has no uv.
 
 Backend tests never run on the cached database itself. `backend/ci_test_db.py migrate` keeps `backend/.test-db/template.sqlite3` migrated and nothing else, and each run empties `.test-db/run/` (the parallel workers' clones included) and copies it there first, so rows a run leaves behind (a `TransactionTestCase` flush, a crashed worker, the migration tests) can't fail the next one. A warm run takes seconds to under a minute (the whole suite is about 40 seconds); the first run in a new worktree builds the template and takes about three.
+
+## How CI is split
+
+GitHub CI runs every test on every pull request that can be affected; it is split so the slowest job is short, not so fewer tests run. Each speedup has a repository variable that turns it off (Settings → Secrets and variables → Actions → Variables); unset means on.
+
+| What | How | Off switch |
+| --- | --- | --- |
+| Skip suites a pull request can't affect | `scripts/ci_changes.py` maps the changed files to the bot and voice suites: they run only when `bot/`, `voice/` or `backend/voice/` changed. The backend suite runs on every pull request: its tests read website pages and data, docs, rules and scripts, and `test_docs` fails when a doc names a path a change renamed. A change to a workflow, to the map, or to a file outside the known areas runs everything; so does every push to `main`. | `CI_SKIP_BY_PATH=false` |
+| Backend shards | `testrunner.py --shard I/N`: every shard discovers the whole suite and keeps its own test modules, balanced by `backend/ci_test_timings.json`. `backend-coverage` checks every discovered test ran in exactly one shard (`ci_parity.py shards`), combines coverage and checks the changed lines. | `CI_BACKEND_SHARDS=[1]` |
+| Faster coverage | `COVERAGE_CORE=sysmon` (Python 3.12's `sys.monitoring`): the same executed lines as the C tracer, about 40% less time on this suite. | `CI_COVERAGE_CORE=ctrace` |
+| e2e smoke pages in parallel | `run.mjs --concurrency`: only tests marked `read_only` overlap (`docs/testing/e2e.md`). | `CI_E2E_CONCURRENCY=1` |
+| Test plan | Both sides at once; an edit that keeps the plan reuses its pass (`docs/testing/verification.md`). | `CI_TEST_PLAN_REUSE=false` |
+
+A new push to a pull request cancels the runs for its old commit. Failing backend tests show as annotations on the run, each with the command that runs it locally.
+
+`scripts/ci_parity.py` compares two runs of one commit: the tests that ran and their results (`tests`, across shards), the executed lines (`coverage`, coverage.py or istanbul JSON) and e2e results (`e2e`). Run it on a reference run (every switch off) and a normal run when changing how CI is split.
+
+Refresh the shard timings now and then (a module without a time is weighed by its test count, so a stale file only unbalances the shards):
+
+```bash
+cd backend && CI_TEST_TIMINGS_OUT=ci_test_timings.json pipenv run python manage.py test --settings=app.settings_test --parallel 4 --exclude-tag migration
+```
+
+Outside CI the test settings cap `--parallel auto` at 4 processes (`DJANGO_TEST_PROCESSES` overrides it), and with `--keepdb` the workers' database clones are made again from the migrated database on each run, so a clone with an older schema is never reused.
 
 ## The hooks
 
@@ -38,7 +62,7 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
 
 - **Before a shell command** (Claude `PreToolUse` on Bash, Cursor `beforeShellExecution`). Claude starts the hook only for the commands it checks: each handler has an `if` filter (`Bash(gh pr *)`, `Bash(gh issue create*)`) and passes its kind (`pr`, `issue`), so a compound `gh pr create && gh issue create` is checked once per part. Cursor has no `if`, so `sync_agent_config.py` turns these into one unfiltered hook that checks every kind:
   - `git push` is not checked. CI on the pull request runs the checks and the test plan (`.github/workflows/verification.yml`).
-  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description. Drafts skip it, as CI does.
+  - `gh pr create` and `gh pr ready` run `scripts/check_pull_request.py` on the description. Drafts skip it, as CI does. Among its checks: a change to the pilot MCP (a file in `backend/agent_access/` other than tests, migrations and management commands, or its tool contract) needs the `/mcp/` page changed too, or a reason naming `/mcp/` under "Docs updated, or why none needed:".
   - `gh pr edit --body ...` checks the description, and not on a draft.
   - `gh issue create` runs `scripts/check_issue.py` on its `--label`s and body: at least one type label from `.github/labels.json`, and for a significant feature a design link or a person's sign-off (`.claude/rules/issues.md`). `--web` isn't checked; the browser form sets the labels.
   - A failure blocks the command and tells the agent what failed.

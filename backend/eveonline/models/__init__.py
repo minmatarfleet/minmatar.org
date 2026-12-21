@@ -6,6 +6,7 @@ from eveonline.models.characters import (
     EveCharacterBlueprint,
     EveCharacterClone,
     EveCharacterContract,
+    EveCharacterContractItem,
     EveCharacterCorporationHistory,
     EveCharacterIndustryJob,
     EveCharacterKillmail,
@@ -41,6 +42,12 @@ from eveonline.models.corporations import (
     EveCorporationWalletJournalEntry,
 )
 from eveonline.models.universe import EveUniverseSchematic
+from eveonline.models.wallet import (
+    EveCharacterMarketOrder,
+    EveCharacterWallet,
+    EveCharacterWalletJournalEntry,
+    EveCharacterWalletTransaction,
+)
 
 __all__ = [
     "EveCharacterFwLpPayout",
@@ -51,11 +58,13 @@ __all__ = [
     "EveCharacterBlueprint",
     "EveCharacterClone",
     "EveCharacterContract",
+    "EveCharacterContractItem",
     "EveCharacterCorporationHistory",
     "EveCharacterIndustryJob",
     "EveCharacterKillmail",
     "EveCharacterKillmailAttacker",
     "EveCharacterLog",
+    "EveCharacterMarketOrder",
     "EveCharacterNotification",
     "EveCharacterSyncState",
     "EveCharacterMiningDelta",
@@ -65,6 +74,9 @@ __all__ = [
     "EveCharacterSkill",
     "EveCharacterSkillset",
     "EveCharacterTag",
+    "EveCharacterWallet",
+    "EveCharacterWalletJournalEntry",
+    "EveCharacterWalletTransaction",
     "EveCorporation",
     "EveCorporationAllianceHistory",
     "EveCorporationAllianceHistorySync",

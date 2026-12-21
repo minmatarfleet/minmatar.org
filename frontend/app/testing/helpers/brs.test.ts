@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleReportSide } from '@dtypes/api.minmatar.org'
-import { activity_bars, hull_classes, report_title, side_color, SIDE_COLORS, sides_from_form, top_group } from '@helpers/brs'
+import { battle_place, hull_classes, is_fighter_group, ship_summary, team_composition, report_title, side_color, SIDE_COLORS, sides_from_form } from '@helpers/brs'
 
 const totals = { pilots: 2, damage: 0, ships_lost: 1, pods_lost: 0, isk_lost: 10, isk_destroyed: 0, efficiency: null }
 
@@ -36,11 +36,6 @@ function side(overrides: Partial<BattleReportSide> = {}): BattleReportSide {
 const GROUPS: Record<number, string> = { 587: 'Frigate', 670: 'Capsule', 11971: 'Logistics' }
 
 describe('brs helpers', () => {
-    it('picks the group with the most pilots for the side logo', () => {
-        expect(top_group(side())?.name).toBe('Big')
-        expect(top_group(side({ groups: [] }))).toBeNull()
-    })
-
     it('wraps side colours past the palette', () => {
         expect(side_color(0)).toBe(SIDE_COLORS[0])
         expect(side_color(SIDE_COLORS.length)).toBe(SIDE_COLORS[0])
@@ -52,6 +47,39 @@ describe('brs helpers', () => {
         expect(classes[1].hulls[0]).toMatchObject({ name: 'Rifter', flown: 2, lost: 1 })
     })
 
+    it('sums the ISK each type lost and ranks types and classes both ways', () => {
+        const mails = [
+            { team: 0, ship_type_id: 587, isk: 5_000_000 },
+            { team: 1, ship_type_id: 587, isk: 9_000_000 },
+        ] as Parameters<typeof ship_summary>[1]
+        const summary = ship_summary(side(), mails, type_id => GROUPS[type_id ?? 0] ?? 'Other')
+        expect(summary.types.map(row => [row.name, row.group, row.flown, row.lost, row.isk])).toEqual([
+            ['Rifter', 'Frigate', 2, 1, 5_000_000],
+            ['Scythe', 'Logistics', 1, 0, 0],
+        ])
+        expect(summary.types[0]).toMatchObject({ bar: 100, isk_order: 0, flown_order: 0 })
+        expect(summary.classes.map(row => [row.name, row.group, row.isk])).toEqual([['Frigate', '', 5_000_000], ['Logistics', '', 0]])
+    })
+
+    it('orders by flown apart from ISK when they disagree', () => {
+        const mails = [{ team: 0, ship_type_id: 11971, isk: 80_000_000 }] as Parameters<typeof ship_summary>[1]
+        const lost_scythe = side()
+        lost_scythe.pilots[1].ships[1] = { ...lost_scythe.pilots[1].ships[1], lost: true, killmail_id: 2 }
+        const summary = ship_summary(lost_scythe, mails, type_id => GROUPS[type_id ?? 0] ?? 'Other')
+        const by = (key: 'isk_order' | 'flown_order') => [...summary.types].sort((a, b) => a[key] - b[key]).map(row => row.name)
+        expect(by('isk_order')).toEqual(['Scythe', 'Rifter'])
+        expect(by('flown_order')).toEqual(['Rifter', 'Scythe'])
+    })
+
+    it('leaves out what is_hull drops, and knows a fighter class', () => {
+        const summary = ship_summary(side(), [], type_id => GROUPS[type_id ?? 0] ?? 'Other', type_id => type_id !== 11971)
+        expect(summary.types.map(row => row.name)).toEqual(['Rifter'])
+        expect(summary.classes.map(row => row.name)).toEqual(['Frigate'])
+        expect(is_fighter_group('Light Fighter')).toBe(true)
+        expect(is_fighter_group('Interdictor')).toBe(false)
+        expect(is_fighter_group(undefined)).toBe(false)
+    })
+
     it('names an untitled report after its systems', () => {
         expect(report_title({ title: '', systems: [{ name: 'Dal' }, { name: 'Lantorn' }] }, 'Battle in {systems}', 'BR')).toBe('Battle in Dal, Lantorn')
         expect(report_title({ title: 'Dal brawl', systems: [] }, 'x', 'BR')).toBe('Dal brawl')
@@ -59,19 +87,27 @@ describe('brs helpers', () => {
         expect(report_title({ title: '', systems: [] }, 'x', 'BR')).toBe('BR')
     })
 
-    it('scales the activity strip to the busiest minute', () => {
-        const bars = activity_bars({
-            start: '2026-12-01T10:00:00Z',
-            end: '2026-12-01T10:09:00Z',
-            activity: [
-                { minute: '2026-12-01T10:00:00Z', isk: [100, 0] },
-                { minute: '2026-12-01T10:09:00Z', isk: [0, 25] },
+    it('lists the alliances of a team with their corporations, biggest first', () => {
+        const groups = team_composition(side({
+            pilots: [
+                { character_id: 1, name: 'A', corporation_id: 5, corporation_name: 'Corp five', alliance_id: 2, alliance_name: 'Big', group_id: 2, ships: [], kills: 0, damage: 0 },
+                { character_id: 2, name: 'B', corporation_id: 6, corporation_name: 'Corp six', alliance_id: 2, alliance_name: 'Big', group_id: 2, ships: [], kills: 0, damage: 0 },
+                { character_id: 3, name: 'C', corporation_id: 6, corporation_name: 'Corp six', alliance_id: 2, alliance_name: 'Big', group_id: 2, ships: [], kills: 0, damage: 0 },
             ],
-        })
-        expect(bars[0]).toMatchObject({ left: 0, height: 100 })
-        expect(bars[1].left).toBe(90)
-        expect(bars[1].height).toBe(50)
-        expect(activity_bars({ start: null, end: null, activity: [] })).toEqual([])
+        }))
+        expect(groups.map(group => group.name)).toEqual(['Big', 'Small'])
+        expect(groups[0].corporations).toEqual([
+            { id: 6, name: 'Corp six', pilots: 2 },
+            { id: 5, name: 'Corp five', pilots: 1 },
+        ])
+    })
+
+    it('titles a report after its system, its region, or several places', () => {
+        const dal = { name: 'Dal' }, lantorn = { name: 'Lantorn' }
+        expect(report_title({ title: '', systems: [dal], region: 'Placid' }, 'Battle in {systems}', 'BR', 'Multiple Locations')).toBe('Battle in Dal')
+        expect(report_title({ title: '', systems: [dal, lantorn], region: 'Placid' }, 'Battle in {systems}', 'BR', 'Multiple Locations')).toBe('Battle in Placid')
+        expect(report_title({ title: '', systems: [dal, lantorn], region: '' }, 'Battle in {systems}', 'BR', 'Multiple Locations')).toBe('Battle in Multiple Locations')
+        expect(battle_place({ systems: [dal, lantorn], region: '' }, 'Multiple Locations')).toBe('Multiple Locations')
     })
 
     it('reads named sides and group moves from the edit form', () => {

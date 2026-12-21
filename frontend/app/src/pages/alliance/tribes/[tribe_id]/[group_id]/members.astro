@@ -3,9 +3,14 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, HTTP_403_Forbidden, login_redirect } from '@helpers/http_responses'
-
 import { get_request_user } from '@helpers/request_user'
 
+/**
+ * The chief's membership page (docs/tribes/membership-review.md): Requests,
+ * Members, Invitations and the Audit log. Requests and Members are a queue on
+ * the left and one pilot's review on the right. What is open lives in the
+ * query string (?tab=, m=, filter=, section=), so the server renders it as is.
+ */
 const { auth_token, user } = get_request_user(Astro)
 
 if (!auth_token || !user)
@@ -17,84 +22,40 @@ const group_id = parseInt(Astro?.params?.group_id ?? '')
 if (isNaN(tribe_id) || isNaN(group_id))
     return HTTP_400_Bad_Request()
 
-import type { TribeGroup, SummaryCharacter, TribeMembership } from '@dtypes/api.minmatar.org'
-import { get_tribe_group, get_memberships } from '@helpers/api.minmatar.org/tribes'
+import type { SummaryCharacter, TribeGroup } from '@dtypes/api.minmatar.org'
+import { get_tribe_group } from '@helpers/api.minmatar.org/tribes'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
+import { load_membership_workspace, type MembershipWorkspaceData } from '@helpers/fetching/membership_workspace'
+import { MEMBERSHIP_TABS, read_membership_state } from '@helpers/membership_page'
 import { tribe_group_can_manage, tribe_group_is_leader } from '@helpers/tribe_group_viewer'
 import { seated_chiefs } from '@helpers/tribe_chiefs'
 
-let tribe_group:TribeGroup | null = null
-let approved:TribeMembership[] = []
-let pending:TribeMembership[] = []
-let chief_membership:TribeMembership | null = null
-let fetch_membership_error: Error | false = false
-let user_characters: SummaryCharacter[] = []
+let tribe_group: TribeGroup | null = null
+let workspace: MembershipWorkspaceData | null = null
+let fetch_error: Error | false = false
 
 try {
     tribe_group = await get_tribe_group(tribe_id, group_id, auth_token)
-    
-    const summary = await get_characters_summary_sorted(auth_token)
-    user_characters = summary.characters ?? []
 
-    const is_chief = tribe_group_is_leader({
-        group: tribe_group,
-        membership: null,
-        user_characters,
-    })
-    const can_manage = tribe_group_can_manage({
-        group: tribe_group,
-        is_leader: is_chief,
-    })
-    
-    if (!can_manage)
+    const summary = await get_characters_summary_sorted(auth_token)
+    const user_characters: SummaryCharacter[] = summary.characters ?? []
+    const is_chief = tribe_group_is_leader({ group: tribe_group, membership: null, user_characters })
+    if (!tribe_group_can_manage({ group: tribe_group, is_leader: is_chief }))
         return HTTP_403_Forbidden()
 
-    approved = await get_memberships(auth_token as string, tribe_id, tribe_group.id, {
-        status: 'active',
-        include_requirements: true,
-    })
-    pending = await get_memberships(auth_token as string, tribe_id, tribe_group.id, {
-        status: 'pending',
-        include_requirements: true,
-    })
-
-    if (is_chief)
-        chief_membership = [ ...approved, ...pending ].find(m => m.user_id === user.user_id) ?? null
-    else
-        user_characters = []
+    workspace = await load_membership_workspace(auth_token, tribe_id, group_id, read_membership_state(Astro.url.searchParams), tribe_group)
 } catch (error) {
-    fetch_membership_error = error
+    fetch_error = error as Error
 }
 
-let count_text = ''
-
-if (pending.length > 0)
-    count_text = t(pending.length !== 1 ? 'pending_applications_plural' : 'pending_applications_singular').replace('{count}', String(pending.length))
-else
-    count_text = t(approved.length !== 1 ? 'memebrship_plural' : 'memebrship_singular').replace('{count}', String(approved.length))
-
-const TRIBE_GROUP_MEMBERSHIPS_PARTIAL_URL = translatePath(`/partials/tribe_group_memberships_component?tribe_id=${tribe_id}&group_id=${group_id}`)
-const TRIBE_GROUP_INVITATIONS_PARTIAL_URL = translatePath(`/partials/tribe_group_invitations_component?tribe_id=${tribe_id}&group_id=${group_id}`)
-
-import Viewport from '@layouts/Viewport.astro';
-
-import PageWide from '@components/page/PageWide.astro';
-import PageHeading from '@components/page/PageHeading.astro';
-
-import Flexblock from '@components/compositions/Flexblock.astro';
-
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
-import Input from '@components/blocks/Input.astro';
-import MembershipRequests from '@components/blocks/MembershipRequests.astro'
-import MembershipTable from '@components/blocks/MembershipTable.astro'
-import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
-import LazyPartial from '@components/blocks/LazyPartial.astro'
-import GroupLeadership from '@components/blocks/GroupLeadership.astro';
-import DebugTag from '@components/blocks/DebugTag.astro';
-
-import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
+const SETTINGS_URL = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/#chiefs`)
 
 const page_title = t('tribes.groups.membership.page_title').replace('{group}', tribe_group?.name ?? '')
+const chiefs = seated_chiefs(tribe_group).map((seat) => seat.chief.character_name)
+const chief_names = chiefs.length > 0 ? chiefs.join(', ') : tribe_group?.acting_chief?.character_name ?? ''
+const subtitle = !tribe_group ? '' : chief_names
+    ? t('tribes.membership.subtitle').replace('{tribe}', tribe_group.tribe_name).replace('{chief}', chief_names)
+    : tribe_group.tribe_name
 
 const breadcrumbs = [
     { page_title: t('alliance.page_title'), accumulated_path: translatePath('/alliance/') },
@@ -102,11 +63,19 @@ const breadcrumbs = [
     ...(tribe_group
         ? [
             { page_title: tribe_group.tribe_name, accumulated_path: translatePath(`/alliance/tribes/${tribe_id}/`) },
-            { page_title: tribe_group.name, accumulated_path: `/alliance/tribes/${tribe_id}/${group_id}/` },
+            { page_title: tribe_group.name, accumulated_path: translatePath(`/alliance/tribes/${tribe_id}/${group_id}/`) },
         ]
         : []),
     { page_title: page_title, accumulated_path: Astro.url.pathname },
 ]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import DebugTag from '@components/blocks/DebugTag.astro'
+import MembershipWorkspace from '@components/blocks/MembershipWorkspace.astro'
 ---
 
 <Viewport
@@ -127,76 +96,31 @@ const breadcrumbs = [
         sticky={true}
         wide={true}
         breadcrumbs={breadcrumbs}
-        x-data={`{
-            count_text: '${count_text}',
-            item_name_filter: '',
-            show_item(el) {
-                const name_filter_element = el.querySelectorAll('.membership-characters')
-
-                return ( this.item_name_filter === '' || name_filter_element[0].textContent.toLowerCase().includes(this.item_name_filter.toLowerCase()) )
-            },
-        }`}
     >
-        <PageHeading
-            slot="header"
-            id="header-oob"
-            title={page_title}
-        >
-            <span slot="count" x-text="count_text">{count_text}</span>
+        <PageHeading slot="header" id="header-oob" title={page_title}>
+            {subtitle && <span slot="count">{subtitle}</span>}
             {tribe_group &&
-                <ButtonInvitePilots
-                    slot="primary"
-                    variant="primary"
-                    tribe_id={tribe_id}
-                    group_id={tribe_group.id}
-                    group_name={tribe_group.name}
-                />
+                <Button slot="primary" variant="tertiary" href={SETTINGS_URL}>{t('tribes.membership.group_settings')}</Button>
             }
-            <Input type="text"
-                slot="toolbar"
-                placeholder={t('search')}
-                x-model="item_name_filter"
-                x-init="$el.focus()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
         </PageHeading>
-        
-        {fetch_membership_error ?
-            <ErrorRefetch
-                args={{
-                    partial: TRIBE_GROUP_MEMBERSHIPS_PARTIAL_URL,
-                    error: fetch_membership_error,
-                    delay: 0,
-                }}
-            />
-            :
-            tribe_group ?
-                <Flexblock id="members" gap='var(--space-2xl)'>
-                    {pending.length > 0 || approved.length > 0 ?
-                        <GroupLeadership
-                            chief={tribe_group?.acting_chief}
-                            seats={seated_chiefs(tribe_group)}
-                            chief_is_interim={tribe_group?.chief_is_interim}
-                            elders={[]}
-                            user_characters={user_characters}
-                            tribe_group={tribe_group}
-                            chief_membership={chief_membership}
-                        />
-                        <MembershipRequests requests={pending} />
-                        <LazyPartial url={TRIBE_GROUP_INVITATIONS_PARTIAL_URL} swap="outerHTML" />
-                        <MembershipTable memberships={approved} />
-                        :
-                        <>
-                            <p>{t('no_request_no_members')}</p>
-                            <LazyPartial url={TRIBE_GROUP_INVITATIONS_PARTIAL_URL} swap="outerHTML" />
-                        </>
-                    }
-                </Flexblock>
-                :
+
+        {fetch_error ?
+            <EmptyState title={fetch_error.message} hint={t('tribes.membership.reload_hint')} role="alert" />
+            : !workspace ?
                 <DebugTag set:html={t('no_tribe_group_unexpected_error')} />
+            :
+            <>
+            <MembershipWorkspace data={workspace} tribe_id={tribe_id} group_id={group_id} />
+            {/* Older links named the tab in the hash (#members): open that tab, which moves it into ?tab=. */}
+            <script is:inline define:vars={{ tabs: [...MEMBERSHIP_TABS], open: workspace.tab }}>
+                const hash = window.location.hash.slice(1)
+                if (tabs.includes(hash) && hash !== open && !new URLSearchParams(window.location.search).has('tab')) {
+                    const pick = () => document.getElementById(`membership-tab-${hash}`)?.click()
+                    if (window.Alpine) pick()
+                    else document.addEventListener('alpine:initialized', pick, { once: true })
+                }
+            </script>
+            </>
         }
     </PageWide>
 </Viewport>

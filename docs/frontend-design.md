@@ -217,7 +217,7 @@ A bare `PageActions` row is for pages not yet moved over; new pages use `PageHea
 ### Settings pages
 
 Settings follow one standard, the one GitHub, Discord and Linear use, so a corporation's settings, a campaign's and
-the mentor program look and save the same way. The corporation and campaign Settings tabs and the mentor pages are built
+the mentor program look and save the same way. The corporation, campaign, tribe group and fleet Settings tabs and the mentor pages are built
 on it; a new settings surface starts from it rather than a stack of collapsible sections.
 
 - **`SettingsLayout`**: the sections in groups on the left, one section on the right. Each item is a link
@@ -309,7 +309,7 @@ Conventions:
 - htmx attributes (`hx-*`) for anything that reads/writes server state.
 - Loading, empty and error states:
   - Loading: a `*Skeleton` component that keeps the real layout and takes its fill from `@include skeleton.shimmer` / `skeleton.pulse` (see §6 Motion).
-  - Empty: `<EmptyState title={t('x.empty')} />` renders one muted line (`--faded`, `--step--1`). For a panel whose whole body is empty, pass `hint` (or `prominent`) for a highlighted title with a hint, and an optional `action` slot. Its styles live in `src/styles/components/_empty-state.scss`, loaded on every page, because htmx drops a partial's own `<style>` blocks. Don't style new `__empty` classes (the `bespoke_empty_state` ratchet).
+  - Empty: `<EmptyState title={t('x.empty')} />` renders one muted line (`--faded`, `--step--1`). For a panel whose whole body is empty, pass `hint` (or `prominent`) for a highlighted title with a hint, and an optional `action` slot. A whole page or tab with nothing in it can add a `picture` slot (an `<img alt="">`, usually a Sneak pose from `/brand/`) for a bit of character: the picture sits beside the text, above it on phones, and the title takes the heading font. Its styles live in `src/styles/components/_empty-state.scss`, loaded on every page, because htmx drops a partial's own `<style>` blocks. Don't style new `__empty` classes (the `bespoke_empty_state` ratchet).
   - Error: a partial that fetches from the API catches the failure and renders `<ErrorRefetch args={{ partial: PARTIAL_URL, error, delay }} />` (retry with backoff). Form/mutation partials keep inline errors (`InputError`) and say so with a `no-error-refetch: <reason>` comment (the `partial_error_state` ratchet).
 - Access gates (pages, partials, nav, tiles, buttons) use `can(await get_gates(Astro), '<gate>')` from `@helpers/gates`; gates live in `src/json/feature_gates.json` and map to pilot features (see `docs/auth/frontend-feature-gating.md`). Never check Django permission strings or the JWT `is_superuser` claim for access. Per-object rights come from the resource API (`can_manage`, ...). A polled partial may start its data fetch before it awaits the gates (`start_early` from `@helpers/early_fetch`), as long as nothing is rendered until the gate passes; see "Partials that fetch data" in that doc.
 - Session: `const { auth_token, user } = get_request_user(Astro)` from `@helpers/request_user` (decoded once per request; never read the `auth_token` cookie or import `jose` yourself). Pages and partials that need a login `return login_redirect(Astro)`; login links use `login_url(Astro)` (both in `@helpers/http_responses`). `testing/helpers/request_user.test.ts` enforces this.

@@ -18,11 +18,13 @@ let get_fitting_error: Error | false = false
 let fetch_fleets_error: Error | false = false
 let saved_logs:FleetCombatLog[] = []
 let ship_type:string | undefined = ''
+let is_structure = false
 
 try {
     fitting = await get_fitting_by_id(parseInt(fitting_id ?? '0'))
     const ship_info = await get_ship_info(fitting.ship_id)
     ship_type = ship_info?.type
+    is_structure = ship_info?.is_structure ?? false
 } catch (error) {
     get_fitting_error = error
 }
@@ -341,6 +343,7 @@ import FlexInlineSiblings from '@components/compositions/FlexInlineSiblings.astr
         <FittingCustom
             ship_id={ship_id ?? 0}
             ship_type={ship_type}
+            is_structure={is_structure}
             fitting={fitting_parsed}
         />
     </PageLanding>

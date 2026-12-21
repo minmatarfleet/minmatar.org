@@ -19,14 +19,6 @@ export const side_color = (index: number): string => SIDE_COLORS[index % SIDE_CO
 
 export const side_letter = (index: number): string => String.fromCharCode(65 + (index % 26))
 
-/** The side's biggest group by pilots: its logo stands for the side. */
-export function top_group(side: BattleReportSide) {
-    let best: BattleReportSide['groups'][number] | null = null
-    for (const group of side.groups)
-        if (!best || group.pilots > best.pilots) best = group
-    return best
-}
-
 export interface BrsHull {
     type_id:    number | null;
     name:       string;
@@ -76,41 +68,142 @@ export function hull_classes(
         ship_group_rank(a.name) - ship_group_rank(b.name) || b.flown - a.flown)
 }
 
-export interface BrsBar {
-    left:   number;
-    width:  number;
-    height: number;
-}
-
-/** The activity strip: ISK lost a minute, every side together, as percentages of the strip. */
-export function activity_bars(report: Pick<BattleReport, 'activity' | 'start' | 'end'>): BrsBar[] {
-    if (!report.start || !report.end || report.activity.length === 0) return []
-    const start = new Date(report.start).getTime()
-    const span = Math.max(60_000, new Date(report.end).getTime() - start + 60_000)
-    const totals = report.activity.map(minute => minute.isk.reduce((sum, isk) => sum + isk, 0))
-    const peak = Math.max(1, ...totals)
-    const width = Math.max(0.6, 100 * 60_000 / span)
-    return report.activity.map((minute, index) => ({
-        left: 100 * (new Date(minute.minute).getTime() - start) / span,
-        width,
-        height: Math.max(4, 100 * Math.sqrt(totals[index] / peak)),
-    }))
+/** A row of a team's ship summary: a type (with its class) or a class. */
+export interface BrsShipRow {
+    /** The type's icon; a class shows its most-flown type. */
+    type_id:        number | null;
+    name:           string;
+    /** The type's class; empty on a class row. */
+    group:          string;
+    flown:          number;
+    lost:           number;
+    isk:            number;
+    /** ISK against the costliest row, 0–100. */
+    bar:            number;
+    /** Place when sorted by ISK lost, then by how many flew. */
+    isk_order:      number;
+    flown_order:    number;
 }
 
 /**
- * The report's title, or "Battle in Dal, Lantorn" when the creator gave
- * none: its systems, or while it builds the fights' systems, else
- * `fallback`.
+ * A team's ship summary as br.evetools' Summary lists it: every type it
+ * flew (its class under the name) and every class, each with how many
+ * flew, how many died and the ISK its losses cost (from the team's
+ * killmails), in both sort orders. `is_hull` leaves out what isn't a hull
+ * (fighters).
  */
-export function report_title(
-    report: { title: string, systems: { name: string }[], fights?: { systems: { name: string }[] }[] },
-    untitled: string,
-    fallback: string,
+export function ship_summary(
+    side: BattleReportSide,
+    killmails: BattleReport['killmails'],
+    group_of: (type_id: number | null | undefined) => string,
+    is_hull: (type_id: number) => boolean = () => true,
+): { types: BrsShipRow[], classes: BrsShipRow[] } {
+    const isk_by_type = new Map<number, number>()
+    for (const mail of killmails)
+        if (mail.team === side.index && mail.ship_type_id)
+            isk_by_type.set(mail.ship_type_id, (isk_by_type.get(mail.ship_type_id) ?? 0) + mail.isk)
+    const types: Omit<BrsShipRow, 'bar' | 'isk_order' | 'flown_order'>[] = []
+    const classes: typeof types = []
+    for (const entry of hull_classes(side, group_of)) {
+        const hulls = entry.hulls
+            .filter(hull => !hull.type_id || is_hull(hull.type_id))
+            .map(hull => ({ ...hull, group: entry.name, isk: hull.lost && hull.type_id ? isk_by_type.get(hull.type_id) ?? 0 : 0 }))
+        if (!hulls.length) continue
+        types.push(...hulls)
+        classes.push({
+            type_id: hulls[0].type_id,
+            name: entry.name,
+            group: '',
+            flown: hulls.reduce((sum, hull) => sum + hull.flown, 0),
+            lost: hulls.reduce((sum, hull) => sum + hull.lost, 0),
+            isk: hulls.reduce((sum, hull) => sum + hull.isk, 0),
+        })
+    }
+    const ranked = (rows: typeof types): BrsShipRow[] => {
+        const max = Math.max(0, ...rows.map(row => row.isk))
+        const by_isk = [...rows].sort((a, b) => b.isk - a.isk || b.flown - a.flown || a.name.localeCompare(b.name))
+        const by_flown = [...rows].sort((a, b) => b.flown - a.flown || b.isk - a.isk || a.name.localeCompare(b.name))
+        return by_isk.map(row => ({
+            ...row,
+            bar: max ? Math.round(1000 * row.isk / max) / 10 : 0,
+            isk_order: by_isk.indexOf(row),
+            flown_order: by_flown.indexOf(row),
+        }))
+    }
+    return { types: ranked(types), classes: ranked(classes) }
+}
+
+/** True for a fighter's class: fighters show up as ships but aren't hulls. */
+export const is_fighter_group = (group: string | undefined): boolean => !!group && /Fighters?$/.test(group)
+
+export interface BrsCompositionGroup {
+    id:             number;
+    kind:           string;
+    name:           string;
+    pilots:         number;
+    corporations:   { id: number, name: string, pilots: number }[];
+}
+
+/**
+ * A team's alliances (and corporations with no alliance), most pilots
+ * first, each alliance with the corporations its pilots flew for.
+ */
+export function team_composition(side: BattleReportSide): BrsCompositionGroup[] {
+    return [...side.groups]
+        .sort((a, b) => b.pilots - a.pilots || a.name.localeCompare(b.name))
+        .map(group => {
+            const corporations = new Map<number, { id: number, name: string, pilots: number }>()
+            if (group.kind === 'alliance') {
+                for (const pilot of side.pilots) {
+                    if (pilot.group_id !== group.id || !pilot.corporation_id) continue
+                    const entry = corporations.get(pilot.corporation_id) ??
+                        { id: pilot.corporation_id, name: pilot.corporation_name || `${pilot.corporation_id}`, pilots: 0 }
+                    entry.pilots += 1
+                    corporations.set(pilot.corporation_id, entry)
+                }
+            }
+            return {
+                id: group.id,
+                kind: group.kind,
+                name: group.name,
+                pilots: group.pilots,
+                corporations: [...corporations.values()].sort((a, b) => b.pilots - a.pilots || a.name.localeCompare(b.name)),
+            }
+        })
+}
+
+/**
+ * Where the fight was, for "Battle in {place}": its one system, else the
+ * region all its systems are in, else `multiple`. While it builds it reads
+ * the fights' systems. A report from the list carries no region, so
+ * there several systems are named, up to three.
+ */
+export function battle_place(
+    report: { systems: { name: string }[], region?: string, fights?: { systems: { name: string }[] }[] },
+    multiple: string,
 ): string {
-    if (report.title) return report.title
     const systems = report.systems.length ? report.systems : (report.fights ?? []).flatMap(fight => fight.systems)
     const names = [...new Set(systems.map(system => system.name))]
-    return names.length ? untitled.replace('{systems}', names.slice(0, 3).join(', ')) : fallback
+    if (names.length === 0) return ''
+    if (names.length === 1) return names[0]
+    if (report.region) return report.region
+    if (report.region === undefined) return names.slice(0, 3).join(', ')
+    return multiple
+}
+
+/**
+ * The report's title, or "Battle in {place}" when the creator gave none
+ * (see `battle_place`), else `fallback`.
+ */
+export function report_title(
+    report: { title: string, systems: { name: string }[], region?: string, fights?: { systems: { name: string }[] }[] },
+    untitled: string,
+    fallback: string,
+    multiple: string = '',
+): string {
+    if (report.title) return report.title
+    const place = battle_place(report, multiple)
+    return place ? untitled.replace('{systems}', place) : fallback
 }
 
 /** Sides from the edit form: names, and the side each group sits on. */

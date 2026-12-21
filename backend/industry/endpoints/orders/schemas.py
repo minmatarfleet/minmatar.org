@@ -30,6 +30,17 @@ class OrderItemQuantityResponse(BaseModel):
     quantity: int
     target_unit_price: Decimal | None = None
     estimated_profit_per_unit: int | None = None
+    # True when the builder also delivers each hull fitted (#3557).
+    fitting_included: bool = False
+
+
+class OrderFittingResponse(BaseModel):
+    """The fitting the builder delivers with each hull of a line."""
+
+    fit_name: str
+    eft: str
+    # Everything in the fitting, hull not counted, per hull.
+    volume_m3: float
 
 
 class OrderAssigneeResponse(BaseModel):
@@ -81,6 +92,8 @@ class OrderItemResponse(BaseModel):
     target_unit_price: Decimal | None = None
     estimated_profit_per_unit: int | None = None
     assignments: List[AssignmentResponse]
+    # Set when "Fitting included" is ticked on the line; None otherwise.
+    fitting: OrderFittingResponse | None = None
 
 
 class OrderLpStockpileContactResponse(BaseModel):
@@ -165,6 +178,9 @@ class OrderItemInput(BaseModel):
         Literal["jita_buy", "jita_split", "jita_sell", "margin"] | None
     ) = None
     margin_percent: float | None = None
+    # "Fitting included" (#3557): the EFT block the builder fits each hull
+    # with. Its hull must be eve_type_id. Leave out for a plain line.
+    fit_eft: str | None = Field(default=None, max_length=20_000)
 
 
 class CreateOrderRequest(BaseModel):

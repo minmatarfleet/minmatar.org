@@ -31,13 +31,16 @@ delete attributes.class
 
 const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=grants&tribe_id=${tribe_id}&group_id=${group_id}`)
 
-import Button from '@components/blocks/Button.astro'
 import Switch from '@components/blocks/Switch.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <form
+    id="tribe-group-grants"
     class:list={['[ tribe-settings-section ]', Astro.props.class]}
     hx-post={PARTIAL_URL}
     hx-target="this"
@@ -46,36 +49,29 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     aria-labelledby="tribe-settings-grants-title"
     {...attributes}
 >
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-settings-grants-title">{t('tribes.grants.title')}</h2>
-                <p>{t('tribes.grants.lead')}</p>
-                {!config.can_grant && <p>{t('tribes.grants.superuser_only')}</p>}
-            </div>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-grants-title">{t('tribes.grants.title')}</h2>
+        {!config.can_grant && <p class="[ text-[var(--faded)] ]">{t('tribes.grants.superuser_only')}</p>}
 
+        <SettingsGroup>
             {config.grants.map((grant) =>
-                <Switch shape="square"
-                    name="grant"
-                    value={grant.code}
-                    checked={grant.granted}
-                    disabled={!grant.available || !config.can_grant}
-                    label={grant.label}
+                <SettingRow
+                    title={grant.label}
                     description={grant.available ? grant.description : t('tribes.grants.unavailable')}
-                />
+                    for={`tribe-grant-${grant.code}`}
+                >
+                    <Switch
+                        id={`tribe-grant-${grant.code}`}
+                        name="grant"
+                        value={grant.code}
+                        checked={grant.granted}
+                        disabled={!grant.available || !config.can_grant}
+                    />
+                </SettingRow>
             )}
+        </SettingsGroup>
 
-            <div class="[ tribe-settings-section__foot ]">
-                {status &&
-                    <p
-                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
-                        role={status.kind === 'error' ? 'alert' : 'status'}
-                    >{status.message}</p>
-                }
-                {config.can_grant &&
-                    <Button variant="primary" type="submit" size="sm">{t('tribes.grants.save')}</Button>
-                }
-            </div>
-        </Flexblock>
-    </ComponentBlock>
+        <TribeSettingsStatus status={status} />
+        {config.can_grant && <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.grants.save')} />}
+    </Flexblock>
 </form>

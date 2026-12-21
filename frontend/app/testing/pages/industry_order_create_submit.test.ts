@@ -19,7 +19,12 @@ vi.mock("@helpers/api.minmatar.org/industry", async (original) => ({
   ]),
   get_products: vi.fn(async () => [
     { id: 1, type_id: 644, name: "Typhoon", strategy: "produced" },
+    { id: 2, type_id: 519, name: "Gyrostabilizer II", strategy: "produced" },
   ]),
+}));
+vi.mock("@helpers/sde/ships", async (original) => ({
+  ...(await original<typeof import("@helpers/sde/ships")>()),
+  ship_type_ids: vi.fn(async () => new Set([644])),
 }));
 vi.mock("@helpers/api.minmatar.org/characters", () => ({
   get_characters_summary: vi.fn(async () => ({
@@ -33,6 +38,15 @@ vi.mock("@helpers/fetching/campaigns", () => ({
 import Page from "../../src/pages/industry/orders/create.astro";
 import { MAX_ORDER_LINE_QUANTITY } from "@helpers/order_pricing";
 import { create_order } from "@helpers/api.minmatar.org/industry";
+import { ship_type_ids } from "@helpers/sde/ships";
+
+const render_create = async () => {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(Page, {
+    request: new Request("http://localhost/industry/orders/create"),
+  });
+  return html.replaceAll("&#34;", '"');
+};
 
 test("the create form locks its submit button after the first submit", async () => {
   const container = await AstroContainer.create();
@@ -76,4 +90,89 @@ test("Create order sends an idempotency key so a repeated submit makes one order
   expect(calls).toHaveLength(2);
   expect(calls[0][1].idempotency_key).toMatch(/^[0-9a-f]{64}$/);
   expect(calls[1][1].idempotency_key).toBe(calls[0][1].idempotency_key);
+});
+
+test("each order line has a Fitting included box with a place to paste the fit", async () => {
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(Page, {
+    request: new Request("http://localhost/industry/orders/create"),
+  });
+  expect(html).toContain("data-fitting-included");
+  expect(html).toContain('x-model="line.fitting_included"');
+  expect(html).toContain('x-model="line.fit_eft"');
+  expect(html).toContain("data-fit-eft");
+  // The fit has its own field, which the totals partial's GET leaves out of its URL.
+  expect(html).toContain('name="fits_json" x-bind:value="fits_json()"');
+  expect(html).toContain('hx-params="not fits_json"');
+});
+
+test("Fitting included sends the fit with the hull line, and a blank fit is left out", async () => {
+  const needed_by = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const eft = "[Typhoon, Brawler]\nLarge Shield Extender II";
+  const container = await AstroContainer.create();
+  vi.mocked(create_order).mockClear();
+  await container.renderToResponse(Page, {
+    request: new Request("http://localhost/industry/orders/create", {
+      method: "POST",
+      body: new URLSearchParams({
+        needed_by,
+        location_id: "1",
+        character_id: "9",
+        contract_to: "Builder",
+        items_json: JSON.stringify([
+          { eve_type_id: 644, quantity: 3 },
+          { eve_type_id: 645, quantity: 1 },
+        ]),
+        fits_json: JSON.stringify({ 644: eft, 645: "   " }),
+      }),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    }),
+  });
+  const items = vi.mocked(create_order).mock.calls[0][1].items;
+  expect(items[0]).toEqual({ eve_type_id: 644, quantity: 3, fit_eft: eft });
+  expect(items[1]).toEqual({ eve_type_id: 645, quantity: 1 });
+});
+
+test("only ship lines offer Fitting included", async () => {
+  const html = await render_create();
+
+  expect(html).toContain('x-show="line.is_ship"');
+  expect(html).toContain('"type_id":644,"name":"Typhoon","is_ship":true');
+  expect(html).toContain('"type_id":519,"name":"Gyrostabilizer II","is_ship":false');
+});
+
+test("without the SDE every line offers Fitting included", async () => {
+  vi.mocked(ship_type_ids).mockRejectedValueOnce(new Error("no SDE"));
+  const html = await render_create();
+
+  expect(html).toContain('"type_id":519,"name":"Gyrostabilizer II","is_ship":true');
+});
+
+test("a refused fit on a line that isn't a ship isn't kept as fitted, and only ship lines send a fit", async () => {
+  const needed_by = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  const eft = "[Typhoon, Brawler]\nLarge Shield Extender II";
+  vi.mocked(create_order).mockRejectedValueOnce(new Error("The fit is for a Typhoon"));
+  const container = await AstroContainer.create();
+  const response = await container.renderToResponse(Page, {
+    request: new Request("http://localhost/industry/orders/create", {
+      method: "POST",
+      body: new URLSearchParams({
+        needed_by,
+        location_id: "1",
+        character_id: "9",
+        contract_to: "Builder",
+        items_json: JSON.stringify([
+          { eve_type_id: 644, quantity: 1 },
+          { eve_type_id: 519, quantity: 1 },
+        ]),
+        fits_json: JSON.stringify({ 644: eft, 519: eft }),
+      }),
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+    }),
+  });
+  const html = (await response.text()).replaceAll("&#34;", '"').replaceAll("&#38;", "&");
+
+  expect(html).toMatch(/"eve_type_id":644,[^}]*"is_ship":true,"fitting_included":true/);
+  expect(html).toMatch(/"eve_type_id":519,[^}]*"is_ship":false,"fitting_included":false/);
+  expect(html).toContain("if (line.is_ship && line.fitting_included && line.fit_eft.trim())");
 });

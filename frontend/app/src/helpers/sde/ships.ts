@@ -2,6 +2,7 @@ import { sde_db } from '@helpers/sde_db';
 import { eq, and, or, sql, inArray } from 'drizzle-orm';
 import * as schema from '@/models/sde/schema.ts';
 
+import { SHIP_CATEGORY_ID, STRUCTURE_CATEGORY_ID } from '@helpers/sde/categories'
 import type { ShipFittingCapabilities, ShipInfo, ShipType, ShipMeta, ShipHull } from '@dtypes/layout_components'
 
 export async function get_ship_fitting_capabilities(ship_name:string) {
@@ -39,6 +40,7 @@ export async function get_ship_fitting_capabilities(ship_name:string) {
         'lowSlots': 'low_slots',
         'upgradeSlotsLeft': 'rig_slots',
         'Subsystem Slots': 'subsystem_slots',
+        'serviceSlots': 'service_slots',
         'powerOutput': 'pg_output',
         'cpuOutput': 'cpu_output',
         'launcherSlotsLeft': 'launchers',
@@ -63,6 +65,7 @@ export async function get_ship_info(ship_id:number) {
         typeName: schema.invTypes.typeName,
         raceName: schema.chrRaces.raceName,
         metaGroupName: schema.invMetaGroups.metaGroupName,
+        categoryId: schema.invGroups.categoryId,
     })
     .from(schema.invGroups)
     .innerJoin(
@@ -84,7 +87,7 @@ export async function get_ship_info(ship_id:number) {
     .where(
         and(
             eq(schema.invTypes.typeId, ship_id),
-            eq(schema.invGroups.categoryId, 6),
+            inArray(schema.invGroups.categoryId, [SHIP_CATEGORY_ID, STRUCTURE_CATEGORY_ID]),
         )
     )
     .limit(1)
@@ -95,6 +98,7 @@ export async function get_ship_info(ship_id:number) {
             type: q[0].groupName,
             race: q[0].raceName,
             meta: q[0].metaGroupName ?? 'Tech I',
+            is_structure: q[0].categoryId === STRUCTURE_CATEGORY_ID,
         } as ShipInfo
     } else {
         return null
@@ -221,4 +225,22 @@ export async function get_ship_hull_group_ids():Promise<Map<number, number>> {
     )
 
     return new Map(q.map(row => [row.typeId, row.groupId as number]))
+}
+
+/** The type ids among `type_ids` that are ships (SDE category 6). */
+export async function ship_type_ids(type_ids:number[]): Promise<Set<number>> {
+    if (type_ids.length === 0) return new Set()
+    const q = await sde_db.select({ typeId: schema.invTypes.typeId })
+    .from(schema.invTypes)
+    .innerJoin(
+        schema.invGroups,
+        eq(schema.invGroups.groupId, schema.invTypes.groupId),
+    )
+    .where(
+        and(
+            inArray(schema.invTypes.typeId, type_ids),
+            eq(schema.invGroups.categoryId, SHIP_CATEGORY_ID),
+        )
+    )
+    return new Set(q.map(row => row.typeId))
 }

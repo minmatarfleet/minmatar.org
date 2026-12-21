@@ -1,0 +1,321 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { MembershipReview } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { eve_day_short } from '@helpers/date'
+
+/**
+ * Why a pilot qualifies, as evidence rather than a verdict: every hull of
+ * the required types on the account with where it is and whether it counts,
+ * every required skill with each applied character's level, and the trial
+ * rule. Ship and skill rows open to show the detail.
+ */
+interface Props {
+    review:             MembershipReview;
+    [propName: string]: any;
+}
+
+const {
+    review,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const ROMAN = ['—', 'I', 'II', 'III', 'IV', 'V']
+
+const ships = (count: number) =>
+    count === 1 ? t('tribes.membership.ship') : t('tribes.membership.ships').replace('{count}', String(count))
+const characters = (count: number) =>
+    count === 1 ? t('tribes.membership.character_count') : t('tribes.membership.characters_count').replace('{count}', String(count))
+
+type Row =
+    | { kind: 'assets', key: string, requirement: MembershipReview['requirements'][number] }
+    | { kind: 'skills', key: string, requirement: MembershipReview['requirements'][number] }
+
+const rows: Row[] = review.requirements.flatMap((requirement) => [
+    ...(requirement.assets_met !== null && requirement.assets_met !== undefined
+        ? [{ kind: 'assets' as const, key: `assets-${requirement.requirement_id}`, requirement }]
+        : []),
+    ...(requirement.skills_met !== null && requirement.skills_met !== undefined
+        ? [{ kind: 'skills' as const, key: `skills-${requirement.requirement_id}`, requirement }]
+        : []),
+])
+
+const asset_title = (requirement: Row['requirement']) => requirement.assets_on_staging
+    ? t('tribes.membership.assets_title').replace('{hulls}', requirement.assets_title ?? '')
+    : requirement.assets_title ?? ''
+
+const asset_summary = (requirement: Row['requirement']) => requirement.assets.length === 0
+    ? t('tribes.membership.no_assets')
+    : t('tribes.membership.assets_summary')
+        .replace('{ships}', ships(requirement.assets.length))
+        .replace('{characters}', characters(requirement.asset_characters))
+        .replace('{counted}', String(requirement.assets_counted))
+
+const skill_summary = (requirement: Row['requirement']) => requirement.skill_characters
+    .map((name, index) => {
+        const done = requirement.skills_complete[index] ?? 0
+        const total = requirement.skills.length
+        return done === total
+            ? t('tribes.membership.skills_all').replace('{name}', name).replace('{total}', String(total))
+            : t('tribes.membership.skills_some').replace('{name}', name).replace('{count}', String(done)).replace('{total}', String(total))
+    })
+    .join(' · ')
+
+const level = (have: number, need: number) =>
+    have >= need ? ROMAN[have] : `${ROMAN[have]} · ${t('tribes.membership.short')}`
+
+const trial = review.trial_requirement
+const trial_line = trial?.met && trial.full_member_since
+    ? t('tribes.membership.full_member_since').replace('{date}', eve_day_short(lang, trial.full_member_since, { year: true }))
+    : t('tribes.membership.still_on_trial')
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import Tag from '@components/blocks/Tag.astro'
+---
+
+{rows.length === 0 && !trial ?
+    <EmptyState
+        title={t('tribes.membership.no_requirements')}
+        hint={t('tribes.membership.no_requirements_hint')}
+    />
+    :
+    <div class:list={['[ membership-requirements membership-panel ]', Astro.props.class]} {...attributes}>
+        {rows.map((row) =>
+            <div class="[ membership-requirement ]" x-data="{ open: true }">
+                <StylessButton
+                    type="button"
+                    class="[ membership-panel-row membership-requirement__head ]"
+                    x-on:click="open = !open"
+                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                    aria-expanded="true"
+                    aria-controls={`membership-requirement-${row.key}`}
+                >
+                    {row.kind === 'assets' && row.requirement.assets[0] ?
+                        <img
+                            class="[ membership-requirement__icon ]"
+                            src={get_item_icon(row.requirement.assets[0].type_id, 64)}
+                            alt=""
+                            width="48"
+                            height="48"
+                            loading="lazy"
+                        />
+                        :
+                        <span class="[ membership-requirement__icon membership-requirement__icon--glyph ]" aria-hidden="true">
+                            {row.kind === 'assets' ?
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15l9-10 9 10-9 4z" /></svg>
+                                :
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5h16v14z M8 9h8 M8 13h5" /></svg>
+                            }
+                        </span>
+                    }
+                    <span class="[ membership-requirement__text ]">
+                        <span class="[ membership-requirement__title ]">
+                            {row.kind === 'assets' ? asset_title(row.requirement) : t('tribes.membership.skills_title')}
+                        </span>
+                        <span class="[ membership-requirement__summary ]">
+                            {row.kind === 'assets' ? asset_summary(row.requirement) : skill_summary(row.requirement)}
+                        </span>
+                    </span>
+                    <Tag
+                        class="[ membership-requirement__verdict ]"
+                        text={(row.kind === 'assets' ? row.requirement.assets_met : row.requirement.skills_met) ? t('tribes.membership.met') : t('tribes.membership.not_met')}
+                        color={(row.kind === 'assets' ? row.requirement.assets_met : row.requirement.skills_met) ? 'green' : 'fleet-red'}
+                    />
+                    <span class="[ membership-requirement__toggle ]" aria-hidden="true" x-text="open ? '−' : '+'">−</span>
+                    <span class="visually-hidden">{t('tribes.membership.expand')}</span>
+                </StylessButton>
+
+                <div id={`membership-requirement-${row.key}`} class="[ membership-requirement__detail ]" x-show="open">
+                    {row.kind === 'assets' ?
+                        <DataGrid
+                            class="[ membership-requirement__grid membership-requirement__grid--assets ]"
+                            columns={['', t('tribes.membership.hull'), t('tribes.membership.pilot'), t('tribes.membership.location'), t('tribes.membership.counts')]}
+                            hidden_columns={[0]}
+                            numeric={[4]}
+                            template="var(--space-l) minmax(5rem, 7rem) minmax(6rem, 9rem) minmax(10rem, 1fr) auto"
+                            min_width="34rem"
+                            aria-label={t('tribes.membership.assets_table').replace('{title}', asset_title(row.requirement))}
+                        >
+                            {row.requirement.assets.map((asset) =>
+                                <div role="row" class="[ data-grid-row ]">
+                                    <span class="[ data-grid-cell ]" role="cell"><img src={get_item_icon(asset.type_id, 64)} alt="" width="32" height="32" loading="lazy" /></span>
+                                    <span role="cell">{asset.type_name}</span>
+                                    <span role="cell" class="[ data-grid-muted ]">{asset.character_name}</span>
+                                    <span role="cell" class="[ data-grid-muted ]">{asset.location_name}</span>
+                                    <span role="cell" class:list={['[ data-grid-numeric membership-requirement__counts ]', { 'is-muted': !asset.counts }]}>
+                                        {asset.counts ? t('tribes.membership.counts') : '—'}
+                                    </span>
+                                </div>
+                            )}
+                        </DataGrid>
+                        :
+                        <DataGrid
+                            class="[ membership-requirement__grid membership-requirement__grid--skills ]"
+                            columns={[t('tribes.membership.skill'), t('tribes.membership.needs'), ...row.requirement.skill_characters]}
+                            numeric={[1, ...row.requirement.skill_characters.map((_, index) => index + 2)]}
+                            template={`minmax(0, 1fr) 6rem repeat(${row.requirement.skill_characters.length}, 8rem)`}
+                            min_width="34rem"
+                            aria-label={t('tribes.membership.skills_table')}
+                        >
+                            {row.requirement.skills.map((skill) =>
+                                <div role="row" class="[ data-grid-row ]">
+                                    <span role="cell">{skill.skill_name}</span>
+                                    <span role="cell" class="[ data-grid-numeric data-grid-muted ]">{ROMAN[skill.minimum_level]}</span>
+                                    {skill.levels.map((have) =>
+                                        <span role="cell" class:list={['[ data-grid-numeric ]', { 'is-muted': have < skill.minimum_level }]}>
+                                            {level(have, skill.minimum_level)}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </DataGrid>
+                    }
+                </div>
+            </div>
+        )}
+
+        {trial &&
+            <div class="[ membership-panel-row membership-requirement__head ]">
+                <span class="[ membership-requirement__icon membership-requirement__icon--glyph ]" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z" /></svg>
+                </span>
+                <span class="[ membership-requirement__text ]">
+                    <span class="[ membership-requirement__title ]">{t('tribes.membership.off_trial')}</span>
+                    <span class="[ membership-requirement__summary ]">{trial_line}</span>
+                </span>
+                <Tag
+                    class="[ membership-requirement__verdict ]"
+                    text={trial.met ? t('tribes.membership.met') : t('tribes.membership.not_met')}
+                    color={trial.met ? 'green' : 'fleet-red'}
+                />
+                <span class="[ membership-requirement__toggle ]" aria-hidden="true"></span>
+            </div>
+        }
+    </div>
+}
+
+<style lang="scss" is:global>
+    .membership-requirement {
+        border-top: 1px solid var(--border-color);
+
+        &:first-child {
+            border-top: 0;
+        }
+    }
+
+    .membership-requirement + .membership-panel-row {
+        border-top: 1px solid var(--border-color);
+    }
+
+    .membership-requirement__head {
+        width: 100%;
+        background: none;
+        border: 0;
+        text-align: left;
+        font: inherit;
+        color: inherit;
+    }
+
+    button.membership-requirement__head {
+        cursor: pointer;
+    }
+
+    .membership-requirement__icon {
+        flex: none;
+        width: var(--space-xl);
+        height: var(--space-xl);
+        object-fit: cover;
+    }
+
+    .membership-requirement__icon--glyph {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--fleet-yellow);
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+    }
+
+    .membership-requirement__text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .membership-requirement__title {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .membership-requirement__summary {
+        font-size: var(--step--1);
+    }
+
+    .membership-requirement__verdict {
+        flex: none;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .membership-requirement__toggle {
+        flex: none;
+        width: 1.25em;
+        text-align: center;
+        color: var(--highlight);
+        font-size: var(--step-1);
+    }
+
+    .membership-requirement__detail {
+        background: var(--surface-sunken);
+        border-top: 1px solid var(--border-color);
+        font-size: var(--step--1);
+    }
+
+    /* The detail grids sit under the row's text, past the icon. */
+    .membership-requirement__grid .data-grid-row {
+        padding: var(--space-2xs) var(--space-m) var(--space-2xs) calc(var(--space-m) + var(--space-l));
+        gap: var(--space-s);
+
+        @media (max-width: 48rem) {
+            padding-inline-start: var(--space-s);
+        }
+    }
+
+    .membership-requirement__grid .data-grid-head {
+        font-family: inherit;
+        text-transform: none;
+        letter-spacing: 0;
+        color: var(--faded);
+    }
+
+    /* The ships read as rows, without a header line. */
+    .membership-requirement__grid--assets .data-grid-head {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .membership-requirement__grid img {
+        width: var(--space-l);
+        height: var(--space-l);
+    }
+
+    .membership-requirement__counts {
+        font-weight: 600;
+    }
+
+    .membership-requirement__grid .is-muted {
+        color: var(--faded);
+    }
+</style>

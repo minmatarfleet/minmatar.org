@@ -1,0 +1,200 @@
+{
+  "tools": {
+    "add_reaction": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "add_review": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "close_help_ticket": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "corp_application_tasks": {
+      "admin": false,
+      "gate": "corporation_leader"
+    },
+    "corp_leave_tasks": {
+      "admin": false,
+      "gate": "corporation_leader"
+    },
+    "corp_trial_tasks": {
+      "admin": false,
+      "gate": "corporation_leader"
+    },
+    "draft_post": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "draft_story": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "esi_get": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "esi_post": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "find_corporation_ceo": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_attachment": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_channel_info": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_dm_answer": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_doctrine": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
+    "get_fitting": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
+    "get_media": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_member": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_message": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_post": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_refine_rate": {
+      "admin": false,
+      "gate": "mcp_member"
+    },
+    "get_submission": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "get_system_industry": {
+      "admin": false,
+      "gate": "mcp_member"
+    },
+    "list_active_threads": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_archived_threads": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_change_requests": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
+    "list_channels": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_characters": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_corporation_members": {
+      "admin": false,
+      "gate": "leader_or_executor"
+    },
+    "list_corporations": {
+      "admin": false,
+      "gate": "alliance_executor"
+    },
+    "list_doctrines": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
+    "list_industry_facilities": {
+      "admin": false,
+      "gate": "mcp_member"
+    },
+    "list_new": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_pending": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_roles": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_schedule": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_servers": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_subreddits": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "list_user_posts": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "plan_industry_job": {
+      "admin": false,
+      "gate": "mcp_member"
+    },
+    "quote_invention": {
+      "admin": false,
+      "gate": "mcp_member"
+    },
+    "read_messages": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "review_change_request": {
+      "admin": false,
+      "gate": "readiness_chief"
+    },
+    "search": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "search_members": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "send_direct_message": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "send_message": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "start_upload": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "whoami": {
+      "admin": false,
+      "gate": "everyone"
+    }
+  }
+}

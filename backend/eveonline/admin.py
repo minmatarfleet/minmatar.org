@@ -22,6 +22,7 @@ from .models import (
     EveCharacterBlueprint,
     EveCharacterClone,
     EveCharacterContract,
+    EveCharacterContractItem,
     EveCharacterIndustryJob,
     EveCharacterPlanet,
     EveCharacterPlanetOutput,
@@ -33,6 +34,10 @@ from .models import (
     EveCorporationProject,
     EveCorporationProjectContributor,
     EveCorporationWalletJournalEntry,
+    EveCharacterMarketOrder,
+    EveCharacterWallet,
+    EveCharacterWalletJournalEntry,
+    EveCharacterWalletTransaction,
     EveSkillset,
     EveTag,
     EveCharacterTag,
@@ -366,8 +371,26 @@ class EveTagAdmin(admin.ModelAdmin):
     search_fields = ("title", "description")
 
 
+class EveCharacterContractItemInline(admin.TabularInline):
+    model = EveCharacterContractItem
+    fields = (
+        "record_id",
+        "type_id",
+        "quantity",
+        "is_included",
+        "is_singleton",
+    )
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(EveCharacterContract)
 class EveCharacterContractAdmin(admin.ModelAdmin):
+    inlines = [EveCharacterContractItemInline]
     list_display = (
         "contract_id",
         "character",
@@ -379,7 +402,7 @@ class EveCharacterContractAdmin(admin.ModelAdmin):
     )
     list_filter = ("type", "status")
     search_fields = ("contract_id", "character__character_name")
-    readonly_fields = ("updated_at",)
+    readonly_fields = ("updated_at", "items_fetched_at")
     autocomplete_fields = ("character",)
     date_hierarchy = "date_issued"
 
@@ -680,6 +703,66 @@ class EveCorporationWalletJournalEntryAdmin(admin.ModelAdmin):
     readonly_fields = ("updated_at",)
     autocomplete_fields = ("corporation",)
     date_hierarchy = "date"
+
+
+@admin.register(EveCharacterWallet)
+class EveCharacterWalletAdmin(admin.ModelAdmin):
+    list_display = ("character", "balance", "synced_at")
+    search_fields = ("character__character_name", "character__character_id")
+    autocomplete_fields = ("character",)
+
+
+@admin.register(EveCharacterWalletJournalEntry)
+class EveCharacterWalletJournalEntryAdmin(admin.ModelAdmin):
+    list_display = (
+        "ref_id",
+        "character",
+        "date",
+        "ref_type",
+        "amount",
+        "balance",
+        "first_party_id",
+        "second_party_id",
+    )
+    list_filter = ("ref_type",)
+    search_fields = ("ref_id", "character__character_name")
+    autocomplete_fields = ("character",)
+
+
+@admin.register(EveCharacterWalletTransaction)
+class EveCharacterWalletTransactionAdmin(admin.ModelAdmin):
+    list_display = (
+        "transaction_id",
+        "character",
+        "date",
+        "type_id",
+        "quantity",
+        "unit_price",
+        "is_buy",
+        "location_id",
+    )
+    list_filter = ("is_buy", "is_personal")
+    search_fields = ("transaction_id", "character__character_name")
+    autocomplete_fields = ("character",)
+
+
+@admin.register(EveCharacterMarketOrder)
+class EveCharacterMarketOrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "order_id",
+        "character",
+        "type_id",
+        "is_buy_order",
+        "price",
+        "volume_remain",
+        "volume_total",
+        "state",
+        "issued",
+    )
+    list_filter = ("state", "is_buy_order", "is_corporation")
+    search_fields = ("order_id", "character__character_name")
+    readonly_fields = ("updated_at",)
+    autocomplete_fields = ("character",)
 
 
 class EveCorporationProjectContributorInline(admin.TabularInline):
