@@ -4,6 +4,7 @@ from django.conf import settings
 from django.urls import reverse
 
 from app.test import TestCase
+from campaigns.services.forwarding_rules import sync_all
 from campaigns.tests.helpers import make_campaign
 from discord.forwarding.matching import Event, Owner
 from discord.models import (
@@ -75,30 +76,42 @@ class ForwardingRuleAdminTest(TestCase):
         )
         self.assertEqual(response.status_code, 302)
 
-    def test_a_campaign_rule_can_be_made_and_paused(self):
+    def test_a_campaign_rule_is_paused_here_and_made_in_its_settings(self):
         response = self._add(
             owner=Owner.CAMPAIGN_COORDINATION,
             campaign=self.campaign.pk,
             channel=self.theirs.pk,
         )
-        self.assertEqual(response.status_code, 302)
+        self.assertContains(response, "can only be paused here")
+
+        # As the campaign's settings make it.
+        self.campaign.coordination_guild_id = self.theirs.guild.guild_id
+        self.campaign.coordination_schedule_channel_id = self.theirs.channel_id
+        self.campaign.save()
         rule = DiscordChannelForwardingRule.objects.get()
-        self.assertEqual(rule.owner, Owner.CAMPAIGN_COORDINATION)
+        url = reverse(
+            "admin:discord_discordchannelforwardingrule_change",
+            args=[rule.pk],
+        )
+        fields = {
+            "channel": self.theirs.pk,
+            "event": Event.FLEET_SCHEDULE,
+            "owner": Owner.CAMPAIGN_COORDINATION,
+            "campaign": self.campaign.pk,
+        }
+        moved = self.client.post(url, {**fields, "channel": self.ours.pk})
+        self.assertContains(moved, "can only be paused here")
+
         response = self.client.post(
-            reverse(
-                "admin:discord_discordchannelforwardingrule_change",
-                args=[rule.pk],
-            ),
+            url,
             {
-                "channel": self.theirs.pk,
-                "event": Event.FLEET_SCHEDULE,
-                "owner": Owner.CAMPAIGN_COORDINATION,
-                "campaign": self.campaign.pk,
+                **fields,
                 "paused_at_0": "2026-12-21",
                 "paused_at_1": "10:00:00",
                 "paused_reason": "Testing",
             },
         )
         self.assertEqual(response.status_code, 302)
+        sync_all()
         rule.refresh_from_db()
         self.assertIsNotNone(rule.paused_at)

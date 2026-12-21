@@ -22,6 +22,10 @@ receive is worked out when something is sent, never stored.
 | `campaign_coordination` | the campaign's coordination settings | that campaign |
 | `campaign_ally` | the campaign's Discord tab | that campaign, within `coordinator_scopes` |
 
+Django admin also makes and changes corporation rules, and pauses any owner's
+rule. A campaign's rules follow the channels picked in its settings, so admin
+can only pause them; picking another channel there lifts the pause.
+
 The owner is the ceiling and the filters (campaign, audience, tribe group, own
 fleets only) only narrow it. The rules are pure functions in
 `backend/discord/forwarding/matching.py`; `rule_problem` there says which rules

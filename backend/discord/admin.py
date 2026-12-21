@@ -13,7 +13,7 @@ from .models import (
     DiscordRole,
     DiscordUser,
 )
-from .forwarding.matching import Event, Owner
+from .forwarding.matching import CAMPAIGN_OWNERS, Event, Owner
 
 
 @admin.register(DiscordUser)
@@ -158,12 +158,22 @@ class DiscordChannelAdmin(admin.ModelAdmin):
 
 
 class ForwardingRuleForm(forms.ModelForm):
-    """Any owner's rules can be made, changed and paused here; corporations
-    and campaigns also set their own on their screens. The model says which
-    rules can exist."""
+    """Alliance and corporation rules are made and changed here, and any
+    owner's rules paused. A campaign's rules follow the channels picked in
+    its settings (``campaigns.services.forwarding_rules``), which would undo
+    a change made here. The model says which rules can exist."""
 
     def clean(self):
         data = super().clean()
+        key = {"channel", "event", "owner", "campaign", "campaign_link"}
+        was = self.initial.get("owner")
+        if (
+            data.get("owner") in CAMPAIGN_OWNERS or was in CAMPAIGN_OWNERS
+        ) and (self.instance.pk is None or key & set(self.changed_data)):
+            raise forms.ValidationError(
+                "Pick a campaign's channels in its settings; "
+                "its rules can only be paused here."
+            )
         channel = data.get("channel")
         if (
             channel
@@ -200,7 +210,8 @@ class ForwardingRuleForm(forms.ModelForm):
 
 @admin.register(DiscordChannelForwardingRule)
 class DiscordChannelForwardingRuleAdmin(admin.ModelAdmin):
-    """Rules of every owner are made and paused here (#3556)."""
+    """Alliance and corporation rules are made here, any rule paused
+    (#3556)."""
 
     form = ForwardingRuleForm
     list_display = (
