@@ -46,3 +46,23 @@ test('a member who leads nothing gets no Settings tab', async ({ visit }) => {
     const { page } = await visit('member', `${GROUP}#chiefs`, { expect_status: 200 })
     assert.equal(await page.getByRole('navigation', { name: 'Group settings' }).count(), 0)
 })
+
+const CHIEFS_PARTIAL = '/partials/tribe_group_settings_component/?section=chiefs&tribe_id=901&group_id=902'
+
+test('the Chiefs section refuses a member who leads nothing', async ({ visit }) => {
+    const { page } = await visit('member', GROUP, { expect_status: 200 })
+    const response = await page.request.get(CHIEFS_PARTIAL, { headers: { 'HX-Request': 'true' } })
+    assert.equal(response.status(), 403)
+})
+
+test('the Chiefs section is read only: a save is refused', async ({ visit }) => {
+    const { page } = await visit('admin', GROUP, { expect_status: 200 })
+    const response = await page.request.post(CHIEFS_PARTIAL, {
+        headers: { 'HX-Request': 'true', Origin: new URL(page.url()).origin },
+        form: { region: 'eu' },
+    })
+    assert.equal(response.status(), 400)
+    const shown = await page.request.get(CHIEFS_PARTIAL, { headers: { 'HX-Request': 'true' } })
+    assert.equal(shown.status(), 200)
+    assert.match(await shown.text(), /tribe-chief-settings-title/)
+})

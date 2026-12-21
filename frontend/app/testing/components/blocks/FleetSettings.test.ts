@@ -9,6 +9,8 @@ const upcoming: FleetUI = { ...invited_fleet, my_invite_answer: null, can_manage
 const finished_tracking = { id: 1, start_time: days_ago(2), end_time: days_ago(1), is_registered: true } as Tracking
 const finished_private: FleetUI = { ...private_fleet_manager, tracking: finished_tracking, status: 'complete', can_copy: true }
 
+const cancelled_private: FleetUI = { ...private_fleet_manager, status: 'cancelled' }
+
 const render = async (fleet: FleetUI, section: string) => {
     const container = await AstroContainer.create()
     return await container.renderToString(FleetSettings, { props: { fleet, section } })
@@ -43,5 +45,11 @@ describe('FleetSettings', () => {
         expect(html).toMatch(/<h2[^>]*>Still private<\/h2>/)
         expect(danger_group(html)).toContain('Declassify fleet')
         expect(html).not.toContain('Copy this fleet')
+    })
+
+    test('Privacy: a cancelled private fleet can still be declassified', async () => {
+        const html = await render(cancelled_private, 'privacy')
+        expect(danger_group(html)).toContain('Declassify fleet')
+        expect(html).toContain('show_destructive_confirm')
     })
 })

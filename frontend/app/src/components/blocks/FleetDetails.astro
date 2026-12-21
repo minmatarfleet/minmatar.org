@@ -241,7 +241,9 @@ const fleet_settings_groups: SettingsNavGroup[] = [
         ...(!history && show_command ? [{ id: 'general', label: t('fleets.settings.nav.general'), href: settings_href('general') }] : []),
         ...(!history && show_command && fleet.uses_mumble ? [{ id: 'voice', label: t('fleets.settings.nav.voice'), href: settings_href('voice'), url: VOICE_SETTINGS_URL }] : []),
         ...(history && fleet.can_copy ? [{ id: 'run_again', label: t('fleets.settings.nav.run_again'), href: settings_href('run_again') }] : []),
-        ...(history && show_history_privacy ? [{
+        // A private fleet is declassified once it's over: cancelled, started
+        // or finished (docs/fleets/private-fleets.md).
+        ...(show_history_privacy && (history || show_command) ? [{
             id: 'privacy',
             label: t('fleets.settings.nav.privacy'),
             href: settings_href('privacy'),

@@ -93,9 +93,12 @@ const STATUS_COLOR: Record<string, string> = {
                     follows.map((follow) =>
                         <SettingRow
                             title={follow.corporation_name}
-                            description={follow.status === 'approved' && follow.last_delivery_ok === false
-                                ? t('tribes.settings.follows.last_failed')
-                                : t('tribes.settings.follows.channel').replace('{channel}', follow.channel_name || '?')}
+                            description={[
+                                t('tribes.settings.follows.channel').replace('{channel}', follow.channel_name || '?'),
+                                follow.decided_by_name && t('tribes.settings.follows.decided_by')
+                                    .replace('{status}', t(fleet_follow_status_key(follow.status)))
+                                    .replace('{name}', follow.decided_by_name),
+                            ].filter(Boolean).join(' · ')}
                         >
                             <form
                                 hx-post={PARTIAL_URL}
@@ -105,16 +108,11 @@ const STATUS_COLOR: Record<string, string> = {
                             >
                                 <input type="hidden" name="follow_id" value={follow.follow_id} />
                                 <FlexInline gap="var(--space-2xs)">
-                                    <Tag
-                                        text={t(fleet_follow_status_key(follow.status))}
-                                        color={STATUS_COLOR[follow.status] ?? 'fleet-yellow'}
-                                        narrow={true}
-                                        title={follow.decided_by_name
-                                            ? t('tribes.settings.follows.decided_by')
-                                                .replace('{status}', t(fleet_follow_status_key(follow.status)))
-                                                .replace('{name}', follow.decided_by_name)
-                                            : undefined}
-                                    />
+                                    {follow.status === 'approved' && follow.last_delivery_ok === false ?
+                                        <Tag text={t('tribes.settings.follows.last_failed')} color="fleet-red" narrow={true} />
+                                        :
+                                        <Tag text={t(fleet_follow_status_key(follow.status))} color={STATUS_COLOR[follow.status] ?? 'fleet-yellow'} narrow={true} />
+                                    }
                                     {follow.status !== 'approved' &&
                                         <Button type="submit" name="decision" value="approve" size="sm">{t('tribes.settings.follows.approve')}</Button>
                                     }

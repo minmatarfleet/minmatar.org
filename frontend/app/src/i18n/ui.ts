@@ -4662,7 +4662,7 @@ export const ui = {
         'tribes.settings.follows.decided_by': '{status} by {name}',
         'tribes.settings.follows.approve': 'Approve',
         'tribes.settings.follows.revoke': 'Revoke',
-        'tribes.settings.follows.last_failed': 'The last post didn\'t arrive.',
+        'tribes.settings.follows.last_failed': 'Last post failed',
         'tribes.settings.follows.error': 'Couldn\'t save: {error}',
         'tribes.settings.discord.save': 'Save Discord',
         'tribes.settings.discord.freight_contract_alerts': 'New contract alerts',
