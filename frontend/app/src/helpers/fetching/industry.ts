@@ -122,7 +122,14 @@ export async function fetch_order_by_id(order_id: number) {
         fulfilled_at: order.fulfilled_at,
         location: order.location,
         needed_by: order.needed_by,
-        items: order.items,
+        items: order.items.map(item => ({
+            eve_type_id: item.eve_type_id,
+            eve_type_name: item.eve_type_name,
+            quantity: item.quantity,
+            target_unit_price: item.target_unit_price,
+            estimated_profit_per_unit: item.estimated_profit_per_unit,
+            fitting_included: Boolean(item.fitting),
+        })),
         assigned_to: assigned_to,
     } as IndustryOrderUI
 }

@@ -2,7 +2,8 @@
 
 A manager mints a token for one of the campaign's allies or third parties
 and hands it over. Their tool sends timers with it
-(``POST /api/campaigns/{slug}/timers``); each timer remembers the token, so
+(``POST /api/campaigns/{slug}/timers``) and may read the whole board
+(``GET``); each timer remembers the token, so
 the board shows which party sent it. A token stops working when it is
 revoked, when its party is removed from the campaign, or when the campaign
 stops taking timers. See ``docs/campaigns/timer-api.md``.
@@ -24,6 +25,7 @@ from campaigns.models import (
     CampaignTimerToken,
     PartySide,
 )
+from campaigns.services.discord_reports import REPORTING_STATUSES
 
 # Tokens start with this, so they are easy to recognise in a leaked paste.
 TOKEN_PREFIX = "mtt_"
@@ -37,6 +39,9 @@ TOKEN_SIDES = (PartySide.ALLY, PartySide.THIRD_PARTY)
 # or not, so a broken client can't flood the board or the intel channels.
 RATE_LIMIT = 30
 RATE_WINDOW_SECONDS = 60 * 60
+# Reading the board (GET .../timers) has its own, larger bucket, so a tool
+# polling the board never uses up the allowance for sending timers.
+READ_RATE_LIMIT = 120
 
 
 class TokenError(ValueError):
@@ -94,16 +99,44 @@ def find(token: str) -> CampaignTimerToken | None:
     )
 
 
-def rate_limited(row: CampaignTimerToken) -> bool:
+def rate_limited(row: CampaignTimerToken, read: bool = False) -> bool:
     """Take this request from the token's bucket (``RATE_LIMIT`` an hour,
-    bursting to all of them); True once it is empty. The shared token bucket
-    is Redis-safe: it refuses when Redis can't answer."""
+    or ``READ_RATE_LIMIT`` for reads, bursting to all of them); True once it
+    is empty. The shared token bucket is Redis-safe: it refuses when Redis
+    can't answer."""
+    limit = READ_RATE_LIMIT if read else RATE_LIMIT
+    bucket = "timer-token-read" if read else "timer-token"
     allowed = acquire(
-        f"campaigns:timer-token:{row.id}",
-        rate_per_second=RATE_LIMIT / RATE_WINDOW_SECONDS,
-        capacity=RATE_LIMIT,
+        f"campaigns:{bucket}:{row.id}",
+        rate_per_second=limit / RATE_WINDOW_SECONDS,
+        capacity=limit,
     )[0]
     return not allowed
+
+
+def refusal(
+    row: CampaignTimerToken, slug: str, read: bool = False
+) -> tuple[int, str] | None:
+    """Why this request with ``row`` is refused, as (status, detail), or
+    None. Sending and reading share these rules: the token's own campaign
+    only, within its hourly allowance, while the campaign takes timers. A
+    request that gets as far as the allowance marks the token as used."""
+    campaign = row.campaign
+    if campaign.slug != slug:
+        return 403, "This token is for a different campaign."
+    if rate_limited(row, read=read):
+        limit = READ_RATE_LIMIT if read else RATE_LIMIT
+        what = "reads" if read else "requests"
+        return 429, (
+            f"Too many requests: {limit} {what} an hour per token. "
+            "Try again later."
+        )
+    touch(row)
+    if campaign.status not in REPORTING_STATUSES or not campaign.features.get(
+        "timers"
+    ):
+        return 403, "This campaign isn't taking timers right now."
+    return None
 
 
 def touch(row: CampaignTimerToken) -> None:

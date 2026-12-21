@@ -27,7 +27,7 @@ from industry.helpers.order_submit import (
     validate_owned_delivery_entity,
     validate_produced_catalog_items,
 )
-from industry.helpers import order_pricing
+from industry.helpers import order_fits, order_pricing
 from industry.helpers.public_short_code import (
     pick_unique_public_short_code_among_actives,
 )
@@ -188,6 +188,28 @@ def _create_order(
     return order, None
 
 
+def _validate_fittings(payload: CreateOrderRequest):
+    """
+    ``{type_id: EFT}`` for each line with "Fitting included" ticked. The
+    fit's hull must be the line's item; what is fitted is not checked
+    against the produced-only list, because the builder buys it.
+    """
+    fittings = {}
+    for item in payload.items:
+        if not (item.fit_eft or "").strip():
+            continue
+        fitting = order_fits.check_fitting(item.fit_eft, item.eve_type_id)
+        if not fitting.ok:
+            return None, (
+                400,
+                ErrorResponse(
+                    detail=f"Fitting for type_id {item.eve_type_id}: {fitting.error}"
+                ),
+            )
+        fittings[item.eve_type_id] = fitting.eft
+    return fittings, None
+
+
 def _validate_produced_only_items(user, eve_types: dict):
     if not user_must_submit_produced_only(user):
         return None
@@ -223,6 +245,9 @@ def _resolve_create_context(request, payload: CreateOrderRequest):
     produced_err = _validate_produced_only_items(request.user, eve_types)
     if produced_err:
         return None, produced_err
+    fittings, err = _validate_fittings(payload)
+    if err:
+        return None, err
     contract_to = (payload.contract_to or "").strip()
     delivery_err = validate_owned_delivery_entity(request.user, contract_to)
     if delivery_err:
@@ -231,6 +256,7 @@ def _resolve_create_context(request, payload: CreateOrderRequest):
         "character": character,
         "location": location,
         "eve_types": eve_types,
+        "fittings": fittings,
         "contract_to": contract_to,
     }, None
 
@@ -281,6 +307,7 @@ def post_order(request, payload: CreateOrderRequest):
     if isinstance(campaign, tuple):
         return campaign
     eve_types = context["eve_types"]
+    fittings = context["fittings"]
     # Price the lines before opening the transaction: pricing can be slow.
     target_prices = {
         item.eve_type_id: _line_target_unit_price(item)
@@ -309,6 +336,7 @@ def post_order(request, payload: CreateOrderRequest):
                     quantity=item.quantity,
                     self_assign_maximum=item.self_assign_maximum,
                     target_unit_price=target_prices[item.eve_type_id],
+                    fit_eft=fittings.get(item.eve_type_id, ""),
                 )
             user_id = request.user.id
             transaction.on_commit(

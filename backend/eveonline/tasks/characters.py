@@ -38,8 +38,12 @@ FANOUT_RECENT = timedelta(hours=3, minutes=30)
 
 
 @app.task(expires=FANOUT_WINDOW.total_seconds())
-def update_character(eve_character_id):
+def update_character(eve_character_id, all_sections: bool = False):
     """Update a character's public data and every ESI section.
+
+    ``all_sections`` names every section, so the daily ones
+    (``keep_interval_when_forced``) run too; a plain forced run skips them
+    until they are due.
 
     Used by the fanout mode, new characters, and the tech router. Pacing
     comes from the caller (the fan-out spreads its countdowns); there is no
@@ -75,13 +79,21 @@ def update_character(eve_character_id):
             eve_character_id,
         )
         return
-    character_sync.run_character_sync(character, force=True)
+    character_sync.run_character_sync(
+        character,
+        sections=(
+            list(character_sync.SECTIONS_BY_NAME) if all_sections else None
+        ),
+        force=True,
+    )
 
 
 @app.task()
 def update_character_urgent(eve_character_id):
-    """A new character's first fetch: every section, right away."""
-    update_character(eve_character_id)
+    """A new character's first fetch, or a re-added token's: every section,
+    right away. A copy still queued is dropped (AppTask dedupe), and the
+    per-character sync lock keeps two runs from overlapping."""
+    update_character(eve_character_id, all_sections=True)
 
 
 @app.task

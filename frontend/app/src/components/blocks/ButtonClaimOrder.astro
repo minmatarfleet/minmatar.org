@@ -84,6 +84,7 @@ import DialogButton from "@components/blocks/DialogButton.astro";
 import Button from '@components/blocks/Button.astro';
 import Input from '@components/blocks/Input.astro';
 import ItemBadge from '@components/blocks/ItemBadge.astro';
+import OrderFitting from '@components/blocks/OrderFitting.astro';
 import Markdown from './Markdown.astro';
 import TextGroup from './TextGroup.astro';
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro';
@@ -183,6 +184,15 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro';
                                 <input type="hidden" name="character_id" value={character_id} />
                             }
                         </FluidFixed>
+
+                        {item.fitting &&
+                            <OrderFitting
+                                id={`order-fitting-eft-claim-${order_id}-${item.id}`}
+                                hull_name={item.eve_type_name}
+                                fitting={item.fitting}
+                                jita_order={false}
+                            />
+                        }
 
                         {clip_maximum &&
                             <small>{t(hours_left !== 1 ? 'maximum_amount_limited_plural' : 'maximum_amount_limited_singular').replace('{count}', String(hours_left))}</small>

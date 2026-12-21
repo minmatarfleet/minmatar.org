@@ -6,7 +6,8 @@
 // new test fails there. Both servers listen on 127.0.0.1 only.
 
 import { spawn, spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const BACKEND_READY = '/api/fleets/v3'
@@ -136,11 +137,69 @@ async function wait_for(url, seconds, label, log) {
     throw new Error(`${label} did not start on ${url} in ${seconds}s (${last}). Log ${log}:\n${tail}`)
 }
 
+/** Where a kept website (`keep_site`) records itself, one file per port. */
+export function site_state_path(frontend_port) {
+    return join(tmpdir(), `minmatar-e2e-site-${frontend_port}.json`)
+}
+
+function alive(pid) {
+    try {
+        process.kill(pid, 0)
+        return true
+    } catch {
+        return false
+    }
+}
+
+/**
+ * The website kept by an earlier run on this port, when it is still running
+ * from the same checkout and answering: { pid, log }. Else null.
+ */
+export async function kept_site(root, frontend_port) {
+    const path = site_state_path(frontend_port)
+    if (!existsSync(path)) return null
+    let state
+    try {
+        state = JSON.parse(readFileSync(path, 'utf8'))
+    } catch {
+        return null
+    }
+    if (state.root !== root || !alive(state.pid)) {
+        rmSync(path, { force: true })
+        return null
+    }
+    try {
+        await fetch(`http://127.0.0.1:${frontend_port}/`, { redirect: 'manual', signal: AbortSignal.timeout(30_000) })
+    } catch {
+        return null
+    }
+    return state
+}
+
+/** Stop the website an earlier `keep_site` run left running on this port. */
+export function stop_kept_site(frontend_port) {
+    const path = site_state_path(frontend_port)
+    if (!existsSync(path)) return false
+    try {
+        const { pid } = JSON.parse(readFileSync(path, 'utf8'))
+        if (alive(pid)) process.kill(pid, 'SIGTERM')
+    } catch {
+        // A broken state file: nothing to stop.
+    }
+    rmSync(path, { force: true })
+    return true
+}
+
 /**
  * Start both servers. Resolves to { base_url, api_url, personas, stop }.
  * personas: { admin, member, outsider, coordinator } -> { user_id, token }.
+ *
+ * `keep_site`: leave the website (astro dev, the slow part to start and
+ * warm) running after the run, and reuse it on the next run from the same
+ * checkout. The backend and its database are always new, so every run still
+ * starts from the same seeded data.
  */
-export async function start_stack({ root, work_dir, backend_port = 8090, frontend_port = 4390 }) {
+export async function start_stack({ root, work_dir, backend_port = 8090, frontend_port = 4390, keep_site = false }) {
     mkdirSync(work_dir, { recursive: true })
     const python = backend_python(root)
     const backend = join(root, 'backend')
@@ -169,7 +228,8 @@ export async function start_stack({ root, work_dir, backend_port = 8090, fronten
         }),
     )
 
-    const frontend_log = join(work_dir, 'frontend.log')
+    const kept = keep_site ? await kept_site(root, frontend_port) : null
+    const frontend_log = kept ? kept.log : join(work_dir, 'frontend.log')
     const sde = sde_path(root)
     const env = {
         ...process.env,
@@ -183,13 +243,20 @@ export async function start_stack({ root, work_dir, backend_port = 8090, fronten
         ...(sde ? { SDE_PATH: sde } : {}),
     }
     // Astro reads .env too; the explicit values above win over it.
-    children.push(
-        spawn(join(frontend, 'node_modules/.bin/astro'), ['dev', '--host', '127.0.0.1', '--port', String(frontend_port)], {
+    if (!kept) {
+        const site = spawn(join(frontend, 'node_modules/.bin/astro'), ['dev', '--host', '127.0.0.1', '--port', String(frontend_port)], {
             cwd: frontend,
             env,
             stdio: ['ignore', openSync(frontend_log, 'w'), openSync(frontend_log, 'a')],
-        }),
-    )
+            detached: keep_site,
+        })
+        if (keep_site) {
+            site.unref()
+            writeFileSync(site_state_path(frontend_port), JSON.stringify({ root, pid: site.pid, log: frontend_log }))
+        } else {
+            children.push(site)
+        }
+    }
 
     try {
         await wait_for(api_url + BACKEND_READY, 90, 'The backend', backend_log)
@@ -198,5 +265,13 @@ export async function start_stack({ root, work_dir, backend_port = 8090, fronten
         stop()
         throw error
     }
-    return { base_url, api_url, personas, stop, has_sde: Boolean(sde), logs: { backend: backend_log, frontend: frontend_log } }
+    return {
+        base_url,
+        api_url,
+        personas,
+        stop,
+        has_sde: Boolean(sde),
+        reused_site: Boolean(kept),
+        logs: { backend: backend_log, frontend: frontend_log },
+    }
 }

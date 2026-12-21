@@ -356,6 +356,114 @@ class SubmitTimerTestCase(TimerTokenTestCase):
         )
 
 
+class ReadTimersTestCase(TimerTokenTestCase):
+    """A token also reads every timer on its campaign's board."""
+
+    def setUp(self):
+        super().setUp()
+        self.token = self.mint()
+
+    def read(self, token: str, slug: str | None = None):
+        return Client().get(
+            f"/api/campaigns/{slug or self.campaign.slug}/timers",
+            **bearer(token),
+        )
+
+    def test_token_reads_every_timer_on_the_board(self):
+        self.submit(self.token)
+        EveStructureTimer.objects.create(
+            name="Our Box",
+            type="astrahus",
+            state="hull",
+            timer=timezone.now() + timedelta(hours=2),
+            system_name="Kamela",
+            campaign=self.campaign,
+        )
+        EveStructureTimer.objects.create(
+            name="Old Box",
+            type="raitaru",
+            state="hull",
+            timer=timezone.now() - timedelta(hours=2),
+            system_name="Kamela",
+            campaign=self.campaign,
+        )
+        response = self.read(self.token)
+        self.assertEqual(response.status_code, 200, response.content)
+        board = response.json()
+        self.assertEqual(
+            [row["name"] for row in board],
+            ["Our Box", "Kamela - Big Box", "Old Box"],
+        )
+        self.assertEqual(board[1]["submitted_by"], "Friendly Alliance")
+        self.assertTrue(board[2]["done"])
+        self.assertIsNotNone(CampaignTimerToken.objects.get().last_used_at)
+
+    def test_bad_or_revoked_token_is_401(self):
+        self.assertEqual(self.read("mtt_not-a-token").status_code, 401)
+        row = CampaignTimerToken.objects.get()
+        timer_tokens.revoke(row, self.manager)
+        self.assertEqual(self.read(self.token).status_code, 401)
+
+    def test_token_only_reads_its_own_campaign(self):
+        make_campaign(slug="other-push", short_code="OTH")
+        self.assertEqual(self.read(self.token, "other-push").status_code, 403)
+
+    def test_no_reads_once_the_campaign_stops_taking_timers(self):
+        self.campaign.status = CampaignStatus.COMPLETED
+        self.campaign.save(update_fields=["status"])
+        self.assertEqual(self.read(self.token).status_code, 403)
+
+    def test_no_reads_once_the_timers_tab_is_off(self):
+        self.campaign.timers_enabled = False
+        self.campaign.save(update_fields=["timers_enabled"])
+        response = self.read(self.token)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(
+            response.json()["detail"],
+            "This campaign isn't taking timers right now.",
+        )
+
+    def test_an_ally_turned_enemy_reads_nothing(self):
+        self.ally.side = PartySide.ENEMY
+        self.ally.save(update_fields=["side"])
+        self.assertEqual(self.read(self.token).status_code, 401)
+
+    def test_removing_the_party_stops_its_reads(self):
+        Client().delete(
+            f"{self.url}/parties/{self.ally.id}", **auth_headers(self.manager)
+        )
+        self.assertEqual(self.read(self.token).status_code, 401)
+
+    def test_reads_have_their_own_rate_limit(self):
+        for _ in range(timer_tokens.READ_RATE_LIMIT):
+            self.assertEqual(self.read(self.token).status_code, 200)
+        self.assertEqual(self.read(self.token).status_code, 429)
+        # Polling the board leaves the allowance for sending timers alone.
+        self.assertEqual(self.submit(self.token).status_code, 200)
+
+    def test_undisclosed_campaign_follows_what_managers_share(self):
+        self.campaign.undisclosed = True
+        self.campaign.coordinator_scopes = ["sides", "timers"]
+        self.campaign.save(update_fields=["undisclosed", "coordinator_scopes"])
+        self.assertEqual(self.read(self.token).status_code, 200)
+
+        self.campaign.coordinator_scopes = ["sides"]
+        self.campaign.save(update_fields=["coordinator_scopes"])
+        self.assertEqual(self.read(self.token).status_code, 403)
+
+    def test_pilots_and_visitors_read_as_before(self):
+        self.submit(self.token)
+        board = Client().get(
+            f"{self.url}/timers", **auth_headers(self.manager)
+        )
+        self.assertEqual(board.status_code, 200)
+        self.assertEqual(board.json(), self.read(self.token).json())
+        # make_campaign is not public: a visitor needs the campaigns feature.
+        self.assertEqual(Client().get(f"{self.url}/timers").status_code, 403)
+        # A malformed bearer is neither a token nor a login.
+        self.assertEqual(self.read("not-a-jwt").status_code, 401)
+
+
 class QueryCountTestCase(TimerTokenTestCase):
     """Lists cost the same with one row or many."""
 

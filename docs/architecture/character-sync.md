@@ -21,6 +21,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | --- | --- | --- | --- |
 | Assets | 4 h | — | Buyback reads M-EXC's corp hangar, not character assets (below) |
 | Contracts | 4 h | **1 h** if the character owns an open industry order | Reconcile is queued only for owners of an open order. Runs for tokens with `esi-contracts.read_character_contracts.v1`: Market only until 2026-12-18 (859 of 4,601 working tokens), then Basic, so as pilots log in again it reaches every member, the same audience and interval as Assets (about 2,800 × 6 = 16,800 calls a day) |
+| Contract items | 4 h | **20 min** in scheduled mode while contracts still wait for their items | Items of each contract the contracts section stored (`EveCharacterContractItem`), read once per contract (`EveCharacterContract.items_fetched_at`), newest first, at most 200 a run, pausing when the app-wide ESI error budget is low (`backend/eveonline/helpers/characters/contract_items.py`). Only headers the contracts list returned in the last two days (`updated_at`) are asked for: ESI drops contracts after 30 days, and an expired contract's stored header stays `outstanding`. A 404 marks the contract read with no items. Any other 4xx except 420/429 counts against that contract (`items_failures`), which moves it to the back and gives it up after three; a second such refusal in a row, and any 420, 429, 5xx or client error, stops the run. Those 4xx are handled codes, so they don't fail the section. No ESI call once every contract is read. Kept for auditing and never pruned: an estimated ~10 item rows per contract, a few million rows (some hundreds of MB) a year, unverified |
 | Industry jobs | 4 h | **1 h** for characters with an undelivered assignment on an open order, and their user's other characters | Replaces `sync_industry_jobs_for_order_assignees` in scheduled mode |
 | Killmails | 24 h | **15 min** while on an active fleet, plus 30 min after it ends | Fleet fights use the zKill feed, not this |
 | Mining ledger | 24 h | Tiered by how likely new rows are (below) | Fixed per-pilot slot instead of jitter |
@@ -28,6 +29,8 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | Clones and implants | 24 h | — | Fleets poll implants live separately |
 | Blueprints | 24 h | — | |
 | Standings | 24 h | — | Stores the Minmatar Republic standing for Corporation Health; skipped for tokens without `esi-characters.read_standings.v1` |
+| Wallet | 24 h | — | Balance (`EveCharacterWallet`), new journal rows (`EveCharacterWalletJournalEntry`) and new market transactions (`EveCharacterWalletTransaction`), for tokens with `esi-wallet.read_character_wallet.v1` (Basic since 2026-12). ESI keeps 30 days of journal, so a daily pull loses no rows; transactions return the latest 2,500. Journal and transaction rows never change, so only new ones are inserted, and they are kept after ESI drops them |
+| Orders | 24 h | — | Open orders and the last 90 days of history (`EveCharacterMarketOrder`), for tokens with `esi-markets.read_character_orders.v1` (Basic since 2026-12). An order that leaves the open list before it shows in history is stored as `closed` until history gives its state. Separate from the market tools' `EveMarketAttributedOrder` snapshot. Both sections keep their 24 h interval in a run that forces every section (fanout's `update_character`) |
 | Planets | weekly | **72 h** for active members of the PI tribe group (`supply.planetary-interaction`) | |
 
 - **Mining ledger tiers** (first match wins):
@@ -46,13 +49,13 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 - **On leave:** characters of users whose `UserCommunityStatus` is On Leave or Alumni use 72 h for every section. A section that is already longer (planets, weekly) keeps its own interval.
 - **Priority:** active fleet, then industry, then on leave, then the default.
 - **Industry characters outside the members:** the 1 h audiences are kept fresh even when the character isn't a member, but only for that one section.
-- **Applicants and other non-members:** every section is fetched once when the character is added (`update_character_urgent`), and not again until the affiliation sync puts them in a tracked alliance.
+- **Applicants and other non-members:** every section is fetched once when the character is added (`update_character_urgent`), and again whenever a token is re-added to it, and not otherwise until the affiliation sync puts them in a tracked alliance.
 - **Unchanged jobs:** public data (`update_all_character_public_data`, every 8 h) and corporation history (`queue_stale_character_corporation_history`, 24 h TTL, every character) keep their own jobs, because both cover every character, applicants included.
 
 ## How it works
 
 ### Sections and outcomes
-`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets and blueprints weigh 3, planets and killmails weigh 2, and the rest weigh 1.
+`SECTIONS` lists each section's name, required token scopes, refresh function and follow-ups, default interval and cost weight. Assets, blueprints and wallet weigh 3, planets, killmails, orders and contract items weigh 2, and the rest weigh 1. Contract items' weight fits its steady state (a few calls); a first backlog run makes up to 200 calls, which the budget undercounts until the backlog drains.
 
 A section's outcome comes from the ESI responses it saw. `eveonline.client.record_esi_outcomes()` collects the `response_code` of every `EsiResponse` built while the section runs, so the existing helpers didn't need to change.
 
@@ -78,7 +81,7 @@ A section's outcome comes from the ESI responses it saw. `eveonline.client.recor
 2. Skips during ESI downtime.
 3. Runs the due sections in order, and stamps each one as it returns.
 
-A character with no attempted rows is always forced. `update_character`, which is used by fanout mode, new characters and the tech router, runs every section with `force=True`. The tribes refresh button runs assets and skills inline with `lock=False`, because its response is built from the fresh data. `refresh_character_skills_now` forces the skills section from Celery for one character (used by the corp Apply tab, at most once per pilot per hour).
+A character with no attempted rows is always forced. A run that forces every section still skips a section marked `keep_interval_when_forced` (wallet, orders) until it is due; naming the section forces it. `update_character`, which is used by fanout mode, new characters and the tech router, runs every section with `force=True`. The tribes refresh button runs assets and skills inline with `lock=False`, because its response is built from the fresh data. `refresh_character_skills_now` forces the skills section from Celery for one character (used by the corp Apply tab, at most once per pilot per hour).
 
 ### The scheduler
 `queue_due_character_syncs` runs every minute, in shadow and scheduled modes. (It ran every 5 minutes until November 2026; in production every queued sync then started in the first seconds of the tick, so ESI calls came in bursts.) Each tick:
@@ -96,6 +99,7 @@ Each trigger only moves `next_due_at` earlier:
 - **A new industry order:** the owner's contracts.
 - **A pilot joining a fleet:** killmails and mining, 15 minutes later.
 - **A user coming back from leave:** every section.
+- **A token re-added to a character that already exists** (new scopes, an applicant coming back, or a plain re-login, since every SSO makes a new token; `apply_token_to_existing_character`): `update_character_urgent` is queued, the same first fetch a new character gets (`character_sync.queue_full_sync`). It names every section, so the daily ones (wallet, orders) run too, and it marks nothing due, so the scheduler doesn't race it with a second run. A copy still queued is dropped (AppTask dedupe) and the sync lock stops overlapping runs; a re-login after the first fetch finished runs every section again, which in fanout mostly moves work earlier rather than adding it. A narrower token that is discarded queues nothing.
 
 ### Freight and buyback
 Both read corporation data, so they have their own tasks (freight every 5 minutes, buyback every 10):
@@ -122,7 +126,7 @@ Fanout mode already fixes the backlog, because the rate limit is gone and the ru
 
 Rollout:
 1. **Deploy (fanout).** Check that `eveonline` drains between runs. Watch ESI error-budget dips, and the freight (5-minute) and buyback (10-minute) syncs. After a day, `manage.py character_sync_status` shows the fanout baseline.
-2. **`shadow` for 2 days.** Read the "Character sync shadow tick" logs: due counts per section, cost against the budget, and oldest due age. Tune `CHARACTER_SYNC_COST_PER_TICK` if needed.
+2. **`shadow` for 2 days.** Read the "Character sync shadow tick" logs: due counts per section, cost against the budget, and oldest due age. Tune `CHARACTER_SYNC_COST_PER_TICK` if needed. Wallet and orders (2026-12) raised a character's full weight from 16 to 21 and the daily demand by about 5 per character; an estimate in #3695 puts daily demand above the default budget of 300 per 5 minutes, so check the shadow logs before switching.
 3. **Run `manage.py spread_character_sync`**, then set `scheduled`. Spreading moves every in-scope row's `next_due_at` evenly across its interval, so day one isn't one spike.
 4. **Rollback:** set `fanout` and restart. Already-queued scheduler messages still run once, which is harmless.
 

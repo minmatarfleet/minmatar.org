@@ -1,0 +1,37 @@
+---
+/**
+ * The saved / error line a tribe group settings section shows after a save,
+ * above its SaveBar. Renders nothing without a status.
+ */
+interface Props {
+    status?:    { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+---
+
+{status &&
+    <p
+        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }, Astro.props.class]}
+        role={status.kind === 'error' ? 'alert' : 'status'}
+        {...attributes}
+    >{status.message}</p>
+}
+
+<style lang="scss">
+    .tribe-settings-section__status {
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--green);
+
+        &.is-error {
+            color: var(--fleet-red);
+        }
+    }
+</style>

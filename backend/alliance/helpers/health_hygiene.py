@@ -347,6 +347,10 @@ def compute_hygiene_payload(  # noqa: C901
         fleets_30d=fleets_30d,
         kills_30d=kills_30d,
         voice_hours_30d=voice_hours_30d,
+        fleets_90d=fleets_90d,
+        kills_90d=kills_90d,
+        voice_hours_90d=voice_hours_90d,
+        primary_corp=primary_corp,
     )
     hygiene["trial_lengths"] = build_trial_lengths(
         now=now, primary_corp=primary_corp

@@ -1,32 +1,11 @@
 import type { StructureTimerUI } from '@dtypes/layout_components'
+import type { StructureTimer } from '@dtypes/api.minmatar.org'
 import { get_structure_timers } from '@helpers/api.minmatar.org/structures'
 import { get_structure_id } from '@helpers/eve'
 
-export async function fetch_structure_timers(access_token:string, active:boolean = true) {
-    const api_structure_timers = await get_structure_timers(access_token, active)
-
-    return api_structure_timers.map((api_structure_timer) => {
-        return {
-            id: api_structure_timer.id,
-            name: api_structure_timer.name,
-            state: api_structure_timer.state,
-            timer: api_structure_timer.timer,
-            system_name: api_structure_timer.system_name,
-            alliance_id: 1,
-            alliance_name: api_structure_timer.alliance_name,
-            corporation_name: api_structure_timer.corporation_name,
-            structure_id: api_structure_timer.structure_id,
-            structure_type: api_structure_timer.type,
-            structure_type_id: get_structure_id(api_structure_timer.type),
-            verified: api_structure_timer.updated_at !== null,
-        } as StructureTimerUI
-    })
-}
-
-export async function fetch_structure_timer_by_id(access_token:string, timer_id:number, active:boolean = true) {
-    const api_structure_timer = (await get_structure_timers(access_token, active)).find((timer) => timer.id === timer_id)
-
-    return api_structure_timer !== undefined ? {
+/** The UI shape of one timer from the API. Both fetchers use it, so the board and a swapped-in card agree. */
+export function to_structure_timer_ui(api_structure_timer:StructureTimer):StructureTimerUI {
+    return {
         id: api_structure_timer.id,
         name: api_structure_timer.name,
         state: api_structure_timer.state,
@@ -39,5 +18,19 @@ export async function fetch_structure_timer_by_id(access_token:string, timer_id:
         structure_type: api_structure_timer.type,
         structure_type_id: get_structure_id(api_structure_timer.type),
         verified: api_structure_timer.updated_at !== null,
-    } as StructureTimerUI : null
+        // Absent from a backend older than the repair window.
+        repair_ends: api_structure_timer.repair_ends ?? null,
+    }
+}
+
+export async function fetch_structure_timers(access_token:string, active:boolean = true) {
+    const api_structure_timers = await get_structure_timers(access_token, active)
+
+    return api_structure_timers.map(to_structure_timer_ui)
+}
+
+export async function fetch_structure_timer_by_id(access_token:string, timer_id:number, active:boolean = true) {
+    const api_structure_timer = (await get_structure_timers(access_token, active)).find((timer) => timer.id === timer_id)
+
+    return api_structure_timer !== undefined ? to_structure_timer_ui(api_structure_timer) : null
 }

@@ -49,6 +49,7 @@ def get_orders(request):
                     estimated_profit_per_unit=order_line_profit_per_unit(
                         item, profit_by_type
                     ),
+                    fitting_included=item.fitting_included,
                 )
             )
         seen = set()

@@ -235,9 +235,47 @@ class EveCharacterContract(EsiContractFields):
     """Character contract from ESI (esi-contracts.read_character_contracts.v1)."""
 
     character = models.ForeignKey("EveCharacter", on_delete=models.CASCADE)
+    # When the items were read (EveCharacterContractItem). Items can't change
+    # once a contract is issued, so they are read once; null means not yet.
+    items_fetched_at = models.DateTimeField(null=True, blank=True)
+    # Item reads ESI refused for this contract (4xx other than 404, 420,
+    # 429). After three it is marked read with no items. db_default so the
+    # previous release's inserts work during the deploy.
+    items_failures = models.PositiveSmallIntegerField(default=0, db_default=0)
 
     class Meta:
         indexes = [models.Index(fields=["character", "status"])]
+
+
+class EveCharacterContractItem(models.Model):
+    """One item line of a character contract
+    (esi-contracts.read_character_contracts.v1). ``is_included`` is true for
+    what the issuer gives and false for what they ask for in return."""
+
+    contract = models.ForeignKey(
+        EveCharacterContract,
+        on_delete=models.CASCADE,
+        related_name="items",
+        # The unique (contract, record_id) index leads with it.
+        db_index=False,
+    )
+    record_id = models.BigIntegerField()
+    type_id = models.IntegerField()
+    quantity = models.IntegerField()
+    raw_quantity = models.IntegerField(null=True, blank=True)
+    is_included = models.BooleanField()
+    is_singleton = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["contract", "record_id"],
+                name="eveonline_charcontractitem_record",
+            )
+        ]
+
+    def __str__(self):
+        return f"Contract {self.contract_id} item {self.record_id}"
 
 
 class EveCharacterIndustryJob(models.Model):

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from urllib.parse import urlparse
 
 from app.cache import cache_get, cache_set
 
@@ -15,6 +16,7 @@ from battlereports.services.report import pilot_count, report_sides
 from fleets.helpers.fights.rounds import parse_time
 
 ZKILL_RELATED = "https://zkillboard.com/related/{system}/{hour}/"
+BRTOOLS_RELATED = "https://br.evetools.org/related/{system}/{hour}"
 
 
 def creator_name(report: BattleReport, mains: dict | None = None) -> str:
@@ -74,15 +76,59 @@ def list_item(
     }
 
 
-def _zkill_url(rows: list[dict]) -> str:
+def _busiest_hour(rows: list[dict]):
+    """(system, YYYYMMDDHH00) with the most mails, or None."""
     if not rows:
-        return ""
+        return None
     hours = Counter(
         (row["system"], parse_time(row["t"]).strftime("%Y%m%d%H00"))
         for row in rows
     )
-    (system, hour), _ = hours.most_common(1)[0]
-    return ZKILL_RELATED.format(system=system, hour=hour)
+    return hours.most_common(1)[0][0]
+
+
+def _zkill_url(rows: list[dict]) -> str:
+    busiest = _busiest_hour(rows)
+    if not busiest:
+        return ""
+    return ZKILL_RELATED.format(system=busiest[0], hour=busiest[1])
+
+
+def _source_url(url: str, host: str) -> str:
+    try:
+        netloc = urlparse(url).netloc.lower()
+    except ValueError:
+        return ""
+    return url if netloc == host or netloc.endswith("." + host) else ""
+
+
+def _brtools_url(rows: list[dict], url: str) -> str:
+    """The br.evetools report the creator linked, else its related page."""
+    linked = _source_url(url, "br.evetools.org")
+    if linked:
+        return linked
+    busiest = _busiest_hour(rows)
+    if not busiest:
+        return ""
+    return BRTOOLS_RELATED.format(system=busiest[0], hour=busiest[1])
+
+
+def _region(report: BattleReport, system_ids) -> str:
+    """The region every system is in, or "" when they span regions;
+    cached per saved version of the report, like its sides."""
+    stamp = report.updated_at.timestamp() if report.updated_at else 0
+    key = f"battlereports:region:v1:{report.id}:{stamp}"
+    cached = cache_get(key)
+    if cached is not None:
+        return cached
+    regions = set(
+        EveSolarSystem.objects.filter(id__in=list(system_ids)).values_list(
+            "eve_constellation__eve_region__name", flat=True
+        )
+    )
+    region = (regions.pop() or "") if len(regions) == 1 else ""
+    cache_set(key, region, SIDES_CACHE_SECONDS)
+    return region
 
 
 STALLED = "The build stopped. Try a rebuild."
@@ -148,4 +194,6 @@ def full(report: BattleReport, user) -> dict:
         "killmails": killmails,
         "activity": activity,
         "zkill_url": _zkill_url(rows),
+        "brtools_url": _brtools_url(rows, sources.get("url") or ""),
+        "region": _region(report, [system["id"] for system in systems]),
     }

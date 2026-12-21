@@ -35,7 +35,14 @@ from eveonline.models import EveCharacter
 
 from groups.helpers.feature_access import can_use_feature
 
-from . import corp_tools, industry_tools, mcp, media_tools, oauth
+from . import (
+    corp_tools,
+    fitting_tools,
+    industry_tools,
+    mcp,
+    media_tools,
+    oauth,
+)
 from .esi_tools import ESI
 from .mcp import Server
 from .models import (
@@ -132,6 +139,12 @@ def leader_or_executor(principal: Principal) -> bool:
     return corporation_leader(principal) or alliance_executor(principal)
 
 
+def readiness_chief(principal: Principal) -> bool:
+    """Reviews doctrine and fitting changes: the Readiness tribe's chief by
+    default (the `fittings.doctrine.approve` feature), or a superuser."""
+    return fitting_tools.is_readiness_chief(principal.user)
+
+
 # Pilot tools ------------------------------------------------------------
 
 
@@ -150,7 +163,9 @@ def _whoami(principal: Principal, args: dict, meta: dict):
     }, ""
 
 
-def _local_tool(name, description, properties, required, gate, handler):
+def _local_tool(
+    name, description, properties, required, gate, handler, read_only=True
+):
     definition = {
         "name": name,
         "description": description,
@@ -161,8 +176,10 @@ def _local_tool(name, description, properties, required, gate, handler):
             "additionalProperties": False,
         },
         "annotations": {
-            "readOnlyHint": True,
-            "destructiveHint": False,
+            "readOnlyHint": read_only,
+            # A writing tool here can delete or retire (approving a removal):
+            # let clients ask the pilot before they call it.
+            "destructiveHint": not read_only,
             "openWorldHint": False,
         },
     }
@@ -286,6 +303,22 @@ PILOT_TOOLS = [
         )
         for name, description, properties, required, handler in (
             industry_tools.TOOL_SPECS
+        )
+    ),
+    *(
+        _local_tool(
+            name,
+            description,
+            properties,
+            required,
+            readiness_chief,
+            lambda principal, args, meta, _run=handler: _run(
+                principal.user, args
+            ),
+            read_only=read_only,
+        )
+        for name, description, properties, required, handler, read_only in (
+            fitting_tools.TOOL_SPECS
         )
     ),
 ]

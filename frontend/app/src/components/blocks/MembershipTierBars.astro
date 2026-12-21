@@ -1,0 +1,84 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/**
+ * Activity tiers as five segments, one lit: Well below, Below average,
+ * Average, Above average, Well above. A tier, never the numbers behind it.
+ */
+export type MembershipTier = 'well_below' | 'below' | 'average' | 'above' | 'well_above'
+
+interface Props {
+    rows:               { label: string, tier: string | null | undefined }[];
+    [propName: string]: any;
+}
+
+const {
+    rows,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const TIERS: MembershipTier[] = ['well_below', 'below', 'average', 'above', 'well_above']
+
+const lit = (tier: string | null | undefined) => TIERS.indexOf(tier as MembershipTier)
+const word = (tier: string | null | undefined) =>
+    lit(tier) >= 0 ? t(t_key('tribes.membership.tier.', tier)) : t('tribes.membership.tier.none')
+---
+
+<ul class:list={['[ membership-tier-bars ]', Astro.props.class]} role="list" {...attributes}>
+    {rows.map((row) =>
+        <li class="[ membership-panel-row ]">
+            <span class="[ membership-tier-bars__label ]">{row.label}</span>
+            <span class="[ membership-tier-bars__bar ]" role="img" aria-label={`${row.label}: ${word(row.tier)}`}>
+                {TIERS.map((_, index) =>
+                    <span class:list={['[ membership-tier-bars__seg ]', { 'is-lit': index === lit(row.tier) }]}></span>
+                )}
+            </span>
+            <span class="[ membership-tier-bars__word ]" aria-hidden="true">{word(row.tier)}</span>
+        </li>
+    )}
+</ul>
+
+<style lang="scss" is:global>
+    .membership-tier-bars {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        .membership-panel-row {
+            gap: var(--space-l);
+        }
+    }
+
+    .membership-tier-bars__label {
+        flex: none;
+        width: 8ch;
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    .membership-tier-bars__bar {
+        flex: 1;
+        display: flex;
+        gap: var(--space-3xs);
+    }
+
+    .membership-tier-bars__seg {
+        flex: 1;
+        height: var(--space-2xs);
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+
+        &.is-lit {
+            background: var(--fleet-yellow);
+        }
+    }
+
+    .membership-tier-bars__word {
+        flex: none;
+        width: 13ch;
+        text-align: right;
+        color: var(--highlight);
+    }
+</style>

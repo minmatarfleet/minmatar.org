@@ -4,6 +4,8 @@
 // plus one phone-width (390px) load per page.
 //
 // Test names: `GET /fleets/ as member` and `GET /fleets/ as member @390px`.
+// Every test only loads a page, so they are `read_only`: with --concurrency
+// the runner loads several at once (pool.mjs).
 
 import { readFileSync } from 'node:fs'
 
@@ -18,7 +20,7 @@ for (const route of routes) {
             async ({ visit }) => {
                 await visit(persona, route.path, { expect_status: status })
             },
-            { needs_sde: Boolean(route.needs_sde) },
+            { needs_sde: Boolean(route.needs_sde), read_only: true },
         )
     }
     const phone = route.phone ?? (route.expect.member === 200 ? 'member' : Object.keys(route.expect)[0])
@@ -27,6 +29,6 @@ for (const route of routes) {
         async ({ visit }) => {
             await visit(phone, route.path, { width: 'phone', expect_status: route.expect[phone] })
         },
-        { needs_sde: Boolean(route.needs_sde) },
+        { needs_sde: Boolean(route.needs_sde), read_only: true },
     )
 }

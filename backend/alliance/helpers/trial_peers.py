@@ -34,8 +34,15 @@ def build_peers(
     fleets_30d: dict[int, int],
     kills_30d: dict[int, int],
     voice_hours_30d: dict[int, float],
+    fleets_90d: Optional[dict[int, int]] = None,
+    kills_90d: Optional[dict[int, int]] = None,
+    voice_hours_90d: Optional[dict[int, float]] = None,
+    primary_corp: Optional[dict[int, int]] = None,
 ) -> dict[str, Any]:
     """Sorted 30-day values of active pilots, plus each member's own.
+
+    Also each member's 90-day values, corp and whether they are a full
+    member, for comparing a pilot with their own corp (compare_in_corp).
 
     JSON keys are strings, so users are keyed by str(user_id).
     """
@@ -55,6 +62,25 @@ def build_peers(
             for i, signal in enumerate(SIGNALS)
         },
         "users": {str(uid): row for uid, row in rows.items()},
+        # For compare_in_corp: 90-day values, each member's corp, and who
+        # is a full member.
+        "corp_90d": {
+            "users": {
+                str(uid): [
+                    int((fleets_90d or {}).get(uid, 0)),
+                    int((kills_90d or {}).get(uid, 0)),
+                    float((voice_hours_90d or {}).get(uid, 0.0)),
+                ]
+                for uid in member_user_ids
+            },
+            "corp": {
+                str(uid): (primary_corp or {}).get(uid)
+                for uid in member_user_ids
+            },
+            "active": {
+                str(uid): True for uid in active_user_ids if uid in rows
+            },
+        },
     }
 
 
@@ -157,6 +183,53 @@ def compare_user(payload: dict | None, user_id: int) -> list[dict] | None:
             }
         )
     return result
+
+
+# Fewer full members than this in the corp compares with the alliance.
+MIN_CORP_PEERS = 5
+
+
+def compare_in_corp(
+    payload: dict | None, user_id: int
+) -> Optional[dict[str, Any]]:
+    """Fleets, kills and voice tiers over 90 days against the full members
+    of the pilot's own corp, or of the alliance when the corp has too few.
+
+    {"scope": "corporation" | "alliance", "corporation_id", "signals":
+    [{"signal", "tier", "percentile"}]}, or None without data.
+    """
+    peers = ((payload or {}).get("hygiene") or {}).get("peers") or {}
+    peers = peers.get("corp_90d") or {}
+    rows = peers.get("users") or {}
+    row = rows.get(str(user_id))
+    if row is None:
+        return None
+    corps = peers.get("corp") or {}
+    corp_id = corps.get(str(user_id))
+    active = list(peers.get("active") or {})
+    same_corp = [
+        rows[uid]
+        for uid in active
+        if uid in rows and corp_id and corps.get(uid) == corp_id
+    ]
+    scope = "corporation"
+    pool = same_corp
+    if len(same_corp) < MIN_CORP_PEERS:
+        scope = "alliance"
+        pool = [rows[uid] for uid in active if uid in rows]
+    if not pool:
+        return None
+    signals = []
+    for index, signal in enumerate(SIGNALS):
+        pct = percentile(row[index], sorted(r[index] for r in pool))
+        signals.append(
+            {
+                "signal": signal,
+                "tier": None if pct is None else TIER_KEYS[tier_index(pct)],
+                "percentile": pct,
+            }
+        )
+    return {"scope": scope, "corporation_id": corp_id, "signals": signals}
 
 
 def corp_trial_length(

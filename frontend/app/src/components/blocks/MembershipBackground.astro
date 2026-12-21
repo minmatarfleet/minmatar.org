@@ -1,0 +1,304 @@
+---
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import type { MembershipReview } from '@dtypes/api.minmatar.org'
+import { get_player_icon } from '@helpers/eve_image'
+import { eve_day_short } from '@helpers/date'
+
+/**
+ * A request's Background tab: every character on the account, how active
+ * the pilot is against full members of their own corporation over 90 days,
+ * and their trial week by week. A member's Activity tab: their activity in
+ * the group against its members, then in the alliance.
+ */
+interface Props {
+    review:             MembershipReview;
+    [propName: string]: any;
+}
+
+const {
+    review,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const is_request = review.status === 'pending'
+const day = (iso: string) => eve_day_short(lang, iso)
+
+const signal = (name: string) => review.compare?.signals.find((row) => row.signal === name)?.tier ?? null
+const alliance_rows = ['fleets', 'kills', 'voice'].map((name) => ({
+    label: t(t_key('tribes.membership.signal.', name)),
+    tier: signal(name),
+}))
+const compare_caption = review.compare?.scope === 'corporation' && review.compare.corporation_name
+    ? t('tribes.membership.vs_corp').replace('{corp}', review.compare.corporation_name)
+    : t('tribes.membership.vs_alliance')
+
+const group = review.group_activity
+const group_rows = group ? [
+    { label: t('tribes.membership.signal.fleets'), tier: group.fleets_tier },
+    { label: t('tribes.membership.signal.kills'), tier: group.kills_tier },
+] : []
+const last_fleet = group?.last_fleet_at
+    ? [day(group.last_fleet_at), group.last_fleet_ship].filter(Boolean).join(' · ')
+    : t('tribes.membership.none_yet')
+
+const trial = review.trial
+const trial_total = trial ? trial.weekly_fleets.reduce((sum, count) => sum + count, 0) : 0
+const trial_peak = trial ? Math.max(1, ...trial.weekly_fleets) : 1
+const trial_caption = !trial ? '' :
+    trial.average_days === null || trial.average_days === undefined
+        ? t('tribes.membership.trial_days_only').replace('{days}', String(trial.days))
+        : t(trial.average_scope === 'alliance' ? 'tribes.membership.trial_days_alliance' : 'tribes.membership.trial_days')
+            .replace('{days}', String(trial.days))
+            .replace('{average}', String(trial.average_days))
+const trial_end = !trial ? '' :
+    !trial.ended_at ? t('tribes.membership.trial_ongoing') :
+    trial.promoted_by
+        ? t('tribes.membership.trial_promoted_by').replace('{date}', day(trial.ended_at)).replace('{name}', trial.promoted_by)
+        : t('tribes.membership.trial_promoted').replace('{date}', day(trial.ended_at))
+
+const role = (character: MembershipReview['characters'][number]) =>
+    character.is_main && character.applied ? t('tribes.membership.main_applied') :
+    character.is_main ? t('tribes.membership.main') :
+    character.applied ? t('tribes.membership.applied') :
+    t('tribes.membership.not_applied')
+
+const sp = (points: number | null | undefined) =>
+    points ? t('tribes.membership.skill_points').replace('{sp}', (points / 1_000_000).toFixed(1)) : ''
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import RowList from '@components/blocks/RowList.astro'
+import MembershipTierBars from '@components/blocks/MembershipTierBars.astro'
+---
+
+<div class:list={['[ membership-background ]', Astro.props.class]} {...attributes}>
+    {group &&
+        <section class="[ membership-background__section ]">
+            <header class="[ membership-background__head ]">
+                <h3>{t('tribes.membership.in_group').replace('{group}', review.group_name)}</h3>
+                <span>{t('tribes.membership.vs_group').replace('{group}', review.group_name)}</span>
+            </header>
+            <div class="[ membership-panel ]">
+                <MembershipTierBars rows={group_rows} />
+                <div class="[ membership-panel-row membership-background__line ]">
+                    <span>{t('tribes.membership.last_group_fleet').replace('{group}', review.group_name)}</span>
+                    <span>{last_fleet}</span>
+                </div>
+            </div>
+        </section>
+    }
+
+    {is_request &&
+        <section class="[ membership-background__section ]">
+            <header class="[ membership-background__head ]">
+                <h3>{t('tribes.membership.characters')}</h3>
+            </header>
+            <div class="[ membership-panel ]">
+                <RowList responsive={false} width="100%" gap="0" aria-label={t('tribes.membership.characters')}>
+                    {review.characters.map((character) =>
+                        <div role="listitem" class="[ membership-background__character ]">
+                            <img src={get_player_icon(character.character_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                            <span class="[ membership-background__name ]">{character.character_name}</span>
+                            <span>{character.corporation_name ?? ''}</span>
+                            <span class:list={[{ 'is-muted': !character.applied }]}>{role(character)}</span>
+                            <span class="[ membership-background__sp ]">{sp(character.skill_points)}</span>
+                        </div>
+                    )}
+                </RowList>
+            </div>
+        </section>
+    }
+
+    <section class="[ membership-background__section ]">
+        <header class="[ membership-background__head ]">
+            <h3>{is_request ? t('tribes.membership.activity_summary') : t('tribes.membership.in_alliance')}</h3>
+            {review.compare && <span>{compare_caption}</span>}
+        </header>
+        {review.compare ?
+            <div class="[ membership-panel ]">
+                <MembershipTierBars rows={alliance_rows} />
+            </div>
+            :
+            <EmptyState
+                title={t('tribes.membership.no_activity')}
+                hint={t('tribes.membership.no_activity_hint')}
+            />
+        }
+    </section>
+
+    {is_request &&
+        <section class="[ membership-background__section ]">
+            <header class="[ membership-background__head ]">
+                <h3>{t('tribes.membership.trial_summary')}</h3>
+                {trial && <span>{trial_caption}</span>}
+            </header>
+            {trial ?
+                <>
+                    <div class="[ membership-panel membership-background__trial ]">
+                        <ol class="[ membership-background__weeks ]" role="list">
+                            {trial.weekly_fleets.map((count, index) =>
+                                <li
+                                    title={t('tribes.membership.week_fleets').replace('{week}', String(index + 1)).replace('{count}', String(count))}
+                                >
+                                    <span>{count}</span>
+                                    <span
+                                        class="[ membership-background__week-bar ]"
+                                        style={`--week-height: ${Math.round((count / trial_peak) * 100)}%`}
+                                    ></span>
+                                </li>
+                            )}
+                        </ol>
+                        <div class="[ membership-background__axis ]">
+                            <span>{t('tribes.membership.trial_started').replace('{date}', day(trial.started_at))}</span>
+                            <span>{t('tribes.membership.fleets_per_week')}</span>
+                            <span>{trial_end}</span>
+                        </div>
+                    </div>
+                    <div class="[ membership-panel ]">
+                        <div class="[ membership-panel-row membership-background__line ]">
+                            <span>{t('tribes.membership.doctrine_fleets')}</span>
+                            <span>{t('tribes.membership.of').replace('{count}', String(trial.helpful_fleets)).replace('{total}', String(trial_total))}</span>
+                        </div>
+                        <div class="[ membership-panel-row membership-background__line ]">
+                            <span>{t('tribes.membership.trial_kills')}</span>
+                            <span>{trial.kills}</span>
+                        </div>
+                    </div>
+                </>
+                :
+                <EmptyState title={t('tribes.membership.no_trial')} />
+            }
+        </section>
+    }
+</div>
+
+<style lang="scss" is:global>
+    .membership-background {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xl);
+    }
+
+    .membership-background__section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .membership-background__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--space-2xs) var(--space-s);
+
+        h3 {
+            margin: 0;
+            font-size: var(--step-1);
+            color: var(--highlight);
+        }
+
+        span {
+            font-size: var(--step--1);
+        }
+    }
+
+    .membership-background__line {
+        justify-content: space-between;
+        color: var(--highlight);
+    }
+
+    .membership-background__character {
+        display: grid;
+        grid-template-columns: var(--space-l) minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) 6rem;
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-2xs) var(--space-m);
+        border-top: 1px solid var(--border-color);
+        font-size: var(--step--1);
+
+        &:first-child {
+            border-top: 0;
+        }
+
+        img {
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        > :nth-child(4) {
+            color: var(--highlight);
+        }
+
+        > .is-muted {
+            color: var(--faded);
+        }
+
+        @media (max-width: 48rem) {
+            grid-template-columns: var(--space-l) minmax(0, 1fr) auto;
+
+            > :nth-child(3) {
+                display: none;
+            }
+        }
+    }
+
+    .membership-background__name {
+        font-size: var(--step-0);
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .membership-background__sp {
+        text-align: right;
+        color: var(--highlight);
+    }
+
+    .membership-background__trial {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+    }
+
+    .membership-background__weeks {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-xs);
+        height: var(--space-3xl);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: var(--space-3xs);
+            font-size: var(--step--1);
+            color: var(--highlight);
+        }
+    }
+
+    .membership-background__week-bar {
+        width: 100%;
+        height: calc(var(--week-height) * 0.75);
+        min-height: 2px;
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-bold), transparent);
+    }
+
+    .membership-background__axis {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-top: var(--space-2xs);
+        border-top: 1px solid var(--border-color-hover);
+        font-size: var(--step--1);
+    }
+</style>

@@ -1,10 +1,10 @@
-// The Chiefs tab's Ranks section (#3001), on the seeded Capitals /
+// The Settings tab's Ranks section (#3001), on the seeded Capitals /
 // Dreadnoughts group, as the admin (a superuser, so also structure manager).
 // No Discord role is given: the e2e backend has no network.
 
 import { assert, test } from '../harness.mjs'
 
-const PATH = '/alliance/tribes/901/902#chiefs'
+const PATH = '/alliance/tribes/901/902?section=ranks#chiefs'
 
 for (const width of ['desktop', 'phone']) {
     test(`a chief adds a rank and sees the role fields @${width}`, async ({ visit }) => {

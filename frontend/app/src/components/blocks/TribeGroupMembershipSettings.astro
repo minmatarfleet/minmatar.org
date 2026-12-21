@@ -1,0 +1,69 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { TribeGroupPublishing } from '@dtypes/api.minmatar.org'
+
+/**
+ * Settings tab, Welcome note: the welcome note every approval starts from. It
+ * goes in the pilot's Discord message; the chief can change it for one pilot
+ * in the Approve dialog (docs/tribes/membership-review.md).
+ */
+interface Props {
+    settings:       TribeGroupPublishing;
+    tribe_id:       number;
+    group_id:       number;
+    group_name:     string;
+    status?:        { kind: 'success' | 'error', message: string } | null;
+    [propName: string]: any;
+}
+
+const {
+    settings,
+    tribe_id,
+    group_id,
+    group_name,
+    status = null,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=membership&tribe_id=${tribe_id}&group_id=${group_id}`)
+
+import Textarea from '@components/blocks/Textarea.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+---
+
+<form
+    id="tribe-settings-membership"
+    class:list={['[ tribe-settings-section ]', Astro.props.class]}
+    hx-post={PARTIAL_URL}
+    hx-target="this"
+    hx-swap="outerHTML"
+    hx-indicator=".loader"
+    aria-labelledby="tribe-settings-membership-title"
+    {...attributes}
+>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-membership-title">{t('tribes.settings.membership.title')}</h2>
+
+        <SettingsGroup>
+            <SettingRow
+                title={t('tribes.membership.welcome_note')}
+                description={t('tribes.settings.membership.welcome_note_help')}
+                for="tribe-settings-welcome-note"
+                wide={true}
+            >
+                <Textarea id="tribe-settings-welcome-note" name="welcome_note" rows="6" maxlength="1000">{settings.welcome_note}</Textarea>
+            </SettingRow>
+        </SettingsGroup>
+
+        <TribeSettingsStatus status={status} />
+        <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.settings.membership.save')} />
+    </Flexblock>
+</form>

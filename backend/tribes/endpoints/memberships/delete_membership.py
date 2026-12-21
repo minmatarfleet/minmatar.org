@@ -23,7 +23,11 @@ router = Router(tags=["Tribes - Memberships"])
 
 
 def delete_membership(
-    request, tribe_id: int, group_id: int, membership_id: int
+    request,
+    tribe_id: int,
+    group_id: int,
+    membership_id: int,
+    inactive: bool = False,
 ):
     tg = TribeGroup.objects.filter(pk=group_id, tribe_id=tribe_id).first()
     if not tg:
@@ -45,7 +49,8 @@ def delete_membership(
     is_forced_removal = is_manager and not is_own
 
     if is_forced_removal:
-        inactive_reason = "removed"
+        # "Mark inactive" ends the membership without calling it a removal.
+        inactive_reason = "inactive" if inactive else "removed"
         leave_reason = (
             TribeGroupMembershipCharacterHistory.LEAVE_REASON_REMOVED
         )

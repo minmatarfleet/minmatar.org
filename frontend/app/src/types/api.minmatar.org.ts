@@ -1,4 +1,4 @@
-import type { components } from './generated/api'
+import type { components, operations } from './generated/api'
 
 /**
  * Backend schemas, generated from the API's OpenAPI document (npm run gen:api).
@@ -17,6 +17,10 @@ export type ApiResponse<Name extends keyof Schemas> = Complete<Schemas[Name]>
 
 /** A request body: fields with a default may be left out. */
 export type ApiRequest<Name extends keyof Schemas> = Schemas[Name]
+
+/** The JSON body of an operation whose body is optional (declared in openapi_extra, so it has no named schema). */
+export type ApiOperationBody<Name extends keyof operations> =
+    NonNullable<operations[Name]['requestBody']> extends { content: { 'application/json': infer Body } } ? Body : never
 
 export interface Skill {
     active_skill_level:   number;
@@ -113,6 +117,15 @@ export type PublishingKind = ApiResponse<'PublishingKind'>
 export type PublishingPolicy = ApiResponse<'PublishingPolicy'>
 export type TribeGroupPublisher = ApiResponse<'PublisherSchema'>
 export type TribeGroupPublishing = ApiResponse<'TribeGroupPublishingSchema'>
+/** The chief's membership page (docs/tribes/membership-review.md). */
+export type MembershipQueue = ApiResponse<'MembershipQueueSchema'>
+export type MembershipQueueRow = ApiResponse<'MembershipQueueRowSchema'>
+export type MembershipReview = ApiResponse<'MembershipReviewSchema'>
+export type MembershipReviewRequirement = ApiResponse<'ReviewRequirementSchema'>
+export type MembershipEvent = ApiResponse<'MembershipEventSchema'>
+export type MembershipAuditEvent = ApiResponse<'AuditEventSchema'>
+export type ApproveMembership = ApiOperationBody<'tribes_endpoints_memberships_post_membership_approve_post_membership_approve'>
+export type DenyMembership = ApiOperationBody<'tribes_endpoints_memberships_post_membership_deny_post_membership_deny'>
 export type TribeGroupPublishingPatch = ApiRequest<'TribeGroupPublishingPatch'>
 export type PublishableGroup = ApiResponse<'PublishableGroupSchema'>
 /** A corporation that follows a group's fleet posts in its own Discord. */
@@ -391,6 +404,13 @@ export interface TribeMembership {
     primary_character_name: string;
     /** Committed characters (alts); only populated when viewer is a tribe chief/manager. */
     characters:             TribeMembershipCharacter[];
+    /** A declined application: when the pilot may apply again (null when they may now). */
+    reapply_after?:         string | null;
+    decision_reason?:       string | null;
+    decision_reason_label?: string | null;
+    decision_message?:      string | null;
+    decided_at?:            string | null;
+    decided_by_name?:       string | null;
 }
 
 /** Per-requirement qualification result for one character (memberships/characters-available). */
@@ -1502,13 +1522,7 @@ export interface ColonyEntry {
     actual_character:   PlanetaryCharacterRef;
 }
 
-export interface RootItem {
-    eve_type_id:                number;
-    eve_type_name:              string;
-    quantity:                   number;
-    target_unit_price?:         string | null;
-    estimated_profit_per_unit?: number | null;
-}
+export type RootItem = ApiResponse<'OrderItemQuantityResponse'>
 
 export type IndustryOrder = ApiResponse<'OrderListItemResponse'>
 
@@ -1922,6 +1936,7 @@ export interface InferredSalesMonthlyVolumePage {
 export type OrderAssignment = ApiResponse<'AssignmentResponse'>
 
 export type RootSingleItem = ApiResponse<'OrderItemResponse'>
+export type OrderFitting = ApiResponse<'OrderFittingResponse'>
 
 export interface BuildPack {
     title:          string;

@@ -33,7 +33,7 @@ class SeedE2eTest(TestCase):
         personas = _seed()
         self.assertEqual(
             set(personas),
-            {"admin", "member", "outsider", "coordinator", "fc"},
+            {"admin", "member", "outsider", "coordinator", "fc", "applicant"},
         )
         for persona in personas.values():
             claims = decode_user_jwt(persona["token"])
@@ -94,6 +94,23 @@ class SeedE2eTest(TestCase):
             ),
             ["AC Rifter"],
         )
+
+    def test_fleet_commanders_group_has_a_ranked_and_an_unranked_fc(self):
+        # pylint: disable=import-outside-toplevel
+        from tribes.models import TribeGroup
+
+        personas = _seed()
+        group = TribeGroup.objects.get(code="pulse.fleet-commanders")
+        self.assertEqual((group.tribe_id, group.id), (960, 961))
+        ranks = {
+            membership.user.username: (
+                membership.rank.name if membership.rank else None
+            )
+            for membership in group.memberships.filter(status="active")
+        }
+        admin = User.objects.get(id=personas["admin"]["user_id"]).username
+        fc = User.objects.get(id=personas["fc"]["user_id"]).username
+        self.assertEqual(ranks, {admin: "Strategic FC", fc: None})
 
     def test_refuses_a_database_with_users(self):
         User.objects.create(username="someone")

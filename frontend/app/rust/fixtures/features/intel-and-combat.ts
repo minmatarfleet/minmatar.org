@@ -237,11 +237,14 @@ const timer = (id: number, over: Partial<StructureTimerUI>): StructureTimerUI =>
     structure_type: 'Fortizar',
     structure_type_id: 35833,
     verified: true,
+    repair_ends: null,
     ...over,
 })
 export const timer_verified = timer(501, {})
 export const timer_unverified = timer(502, { name: 'Forward Docking', structure_type: 'Astrahus', structure_type_id: 35832, system_name: 'Auga', state: 'hull', timer: hours_from_now(27), verified: false })
 export const timer_expired = timer(503, { name: 'Old Anchor', structure_type: 'Athanor', structure_type_id: 35835, system_name: 'Rens', state: 'anchoring', timer: hours_ago(3), verified: false })
+// Came out 10 minutes ago; an Upwell armor timer repairs 15 minutes after it ends.
+export const timer_repairing = timer(506, { name: 'Gate Camp Keep', system_name: 'Amamake', state: 'armor', timer: minutes_ago(10), repair_ends: new Date(Date.now() + 5 * MINUTE).toISOString(), verified: true })
 export const timer_unknown_owner = timer(504, { name: 'Unscanned Citadel', structure_type: 'Raitaru', structure_type_id: 35825, system_name: 'Old Man Star', alliance_name: null, corporation_name: null, structure_id: null, verified: false, timer: hours_from_now(52) })
 export const timer_long_name = timer(505, { name: 'The Imperial Fedo Navy Reserve Auxiliary Logistics Staging Citadel Alpha', system_name: 'Egbinger', timer: hours_from_now(13) })
 export const timers_typical: StructureTimerUI[] = [timer_verified, timer_unverified, timer_expired]

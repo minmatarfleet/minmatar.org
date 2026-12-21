@@ -1,35 +1,68 @@
 ---
-import type { BattleReport } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BattleReport, BattleReportSide } from '@dtypes/api.minmatar.org'
 import { format_isk } from '@helpers/numbers'
 import { get_item_icon } from '@helpers/eve_image'
 import { eve_clock } from '@helpers/fleet_fights'
-import { side_color } from '@helpers/brs'
+import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Grid from '@components/compositions/Grid.astro'
 
-/** Every killmail in order, coloured by the side that lost it. */
+/**
+ * Each picked team's losses in the order they died, as br.evetools'
+ * Timeline: hull, victim and ship linking to the killmail on zKillboard,
+ * system and EVE time, and the ISK lost.
+ */
 interface Props {
-    report:             Pick<BattleReport, 'killmails' | 'systems'>;
+    sides:              BattleReportSide[];
+    killmails:          BattleReport['killmails'];
+    move_url?:          string | null;
+    target?:            string;
     [propName: string]: any;
 }
 
-const { report, ...attributes } = Astro.props
+const { sides, killmails, move_url = null, target = 'brs-report', ...attributes } = Astro.props
 delete attributes.class
 
-const many_systems = report.systems.length > 1
+const losses_of = (side: BattleReportSide) => killmails
+    .filter(mail => mail.team === side.index)
+    .sort((a, b) => a.time.localeCompare(b.time))
 ---
 
-<ol class:list={['[ brs-timeline ]', Astro.props.class]} {...attributes}>
-    {report.killmails.map(mail => (
-        <li class="[ brs-timeline__row ]" style={`--side: ${side_color(mail.team)}`}>
-            <time datetime={mail.time}>{eve_clock(mail.time)}</time>
-            {mail.ship_type_id ? <img src={get_item_icon(mail.ship_type_id, 32)} alt="" width="24" height="24" loading="lazy" /> : <span />}
-            <a class="[ brs-timeline__victim ]" href={`https://zkillboard.com/kill/${mail.id}/`} target="_blank" rel="noopener">
-                <span>{mail.victim_name}</span>
-                <span class="[ brs-timeline__ship ]">{mail.ship_name}{many_systems && ` · ${mail.system_name}`}</span>
-            </a>
-            <span class="[ brs-timeline__isk ]">{format_isk(mail.isk)}</span>
-        </li>
-    ))}
-</ol>
+<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" {...attributes}>
+    {sides.map(side => {
+        const losses = losses_of(side)
+        return (
+            <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+                {losses.length ?
+                    <div>
+                    <div class="[ brs-timeline__row brs-timeline__head ]" aria-hidden="true">
+                        <span /><span>{t('fleets.report.col_pilot_ship')}</span>
+                        <span>{t('brs.timeline.when')}</span>
+                        <span>{t('fleets.report.isk_lost')}</span>
+                    </div>
+                    <ol class="[ brs-timeline ]">
+                        {losses.map(mail => (
+                            <li class="[ brs-timeline__row ]">
+                                {mail.ship_type_id ? <img src={get_item_icon(mail.ship_type_id, 64)} alt="" width="36" height="36" loading="lazy" /> : <span />}
+                                <a class="[ brs-timeline__victim ]" href={`https://zkillboard.com/kill/${mail.id}/`} target="_blank" rel="noopener noreferrer">
+                                    <strong>{mail.victim_name}</strong>
+                                    <span>{mail.ship_name}</span>
+                                </a>
+                                <span class="[ brs-timeline__when ]">{mail.system_name} <time datetime={mail.time}>{eve_clock(mail.time)}</time></span>
+                                <span class="[ brs-timeline__isk ]">{format_isk(mail.isk)}</span>
+                            </li>
+                        ))}
+                    </ol>
+                    </div> :
+                    <EmptyState title={t('brs.timeline.none')} />
+                }
+            </BrsSideColumn>
+        )
+    })}
+</Grid>
 
 <style lang="scss">
     .brs-timeline {
@@ -40,51 +73,83 @@ const many_systems = report.systems.length > 1
 
     .brs-timeline__row {
         display: grid;
-        grid-template-columns: 3.5em var(--space-m) minmax(0, 1fr) auto;
+        grid-template-columns: 2.25rem minmax(0, 1fr) auto 4.5rem;
         align-items: center;
-        gap: var(--space-xs);
-        padding-block: var(--space-3xs);
-        padding-inline-start: var(--space-xs);
-        border-inline-start: var(--space-3xs) solid var(--side);
+        column-gap: var(--space-2xs);
+        min-height: 3rem;
+        padding: var(--space-3xs) var(--space-2xs);
         border-block-end: 1px solid var(--border-color);
-
-        time {
-            color: var(--faded);
-            font-variant-numeric: tabular-nums;
-        }
+        background-color: color-mix(in srgb, var(--fleet-red) 22%, var(--component-background));
 
         img {
-            width: var(--space-m);
-            height: var(--space-m);
+            display: block;
+            width: 2.25rem;
+            height: 2.25rem;
+        }
+    }
+
+    .brs-timeline__head {
+        min-height: 0;
+        padding-block-start: 0;
+        background: none;
+        border-block-end-color: var(--border-color-hover);
+        font-size: var(--step--2);
+        color: var(--faded);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+
+        > span:nth-child(n + 3) {
+            text-align: end;
         }
     }
 
     .brs-timeline__victim {
         display: flex;
-        gap: var(--space-xs);
+        flex-direction: column;
         min-width: 0;
         color: inherit;
         text-decoration: none;
 
+        strong,
         span {
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
         }
 
+        strong {
+            color: var(--foreground);
+        }
+
+        span {
+            font-size: var(--step--1);
+            color: var(--faded);
+        }
+
         @media (hover: hover) {
-            &:hover {
-                color: var(--highlight);
+            &:hover strong {
+                text-decoration: underline;
             }
         }
     }
 
-    .brs-timeline__ship {
+    .brs-timeline__when {
+        font-size: var(--step--1);
         color: var(--faded);
+        white-space: nowrap;
+
+        time {
+            color: var(--highlight);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
     }
 
     .brs-timeline__isk {
-        font-variant-numeric: tabular-nums;
+        color: var(--fleet-red-300);
+        font-weight: 700;
+        text-align: end;
         white-space: nowrap;
+        font-variant-numeric: tabular-nums;
     }
 </style>

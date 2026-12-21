@@ -317,6 +317,26 @@ class InvitationTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
 
+    def test_accepting_an_invite_clears_a_decline_wait(self):
+        membership = TribeGroupMembership.objects.create(
+            user=self.pilot,
+            tribe_group=self.group,
+            status=TribeGroupMembership.STATUS_INACTIVE,
+            reapply_after=timezone.now() + timedelta(days=90),
+        )
+        self._invite([self.pilot.pk])
+        invitation = TribeGroupInvitation.objects.get()
+        response = self.client.post(
+            f"{BASE_URL}/invitations/{invitation.pk}/accept",
+            data={"character_ids": [self.pilot_char.character_id]},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.pilot_token}",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        membership.refresh_from_db()
+        self.assertEqual(membership.status, "active")
+        self.assertIsNone(membership.reapply_after)
+
     def test_someone_else_cannot_accept(self):
         self._invite([self.pilot.pk])
         invitation = TribeGroupInvitation.objects.get()

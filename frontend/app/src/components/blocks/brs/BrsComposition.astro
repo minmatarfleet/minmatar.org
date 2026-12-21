@@ -1,0 +1,100 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { BattleReportSide } from '@dtypes/api.minmatar.org'
+import { get_group_logo } from '@helpers/eve_image'
+import { team_composition } from '@helpers/brs'
+import BrsSideColumn from '@components/blocks/brs/BrsSideColumn.astro'
+import Grid from '@components/compositions/Grid.astro'
+
+/**
+ * Who each picked team brought, as br.evetools' Composition view: its
+ * alliances (or corporations with no alliance), biggest first, each with
+ * its corporations and how many pilots each brought.
+ */
+interface Props {
+    sides:              BattleReportSide[];
+    move_url?:          string | null;
+    target?:            string;
+    [propName: string]: any;
+}
+
+const { sides, move_url = null, target = 'brs-report', ...attributes } = Astro.props
+delete attributes.class
+---
+
+<Grid class:list={['[ brs-columns ]', Astro.props.class]} min_item_width="18rem" column_gap="var(--space-xl)" row_gap="var(--space-xl)" {...attributes}>
+    {sides.map(side => (
+        <BrsSideColumn side={side} team_count={sides.length} move_url={move_url} target={target}>
+            <ul class="[ brs-composition ]">
+                {team_composition(side).map(group => (
+                    <li>
+                        <div class="[ brs-composition__row ]">
+                            <img src={get_group_logo(group.id, 32, group.kind)} alt="" width="24" height="24" loading="lazy" />
+                            <span class="[ brs-composition__name ]">{group.name}</span>
+                            <span class="[ brs-composition__count ]">{group.pilots}</span>
+                        </div>
+                        {group.corporations.length > 0 &&
+                            <ul class="[ brs-composition__corps ]" aria-label={t('brs.corporations_of').replace('{name}', group.name)}>
+                                {group.corporations.map(corporation => (
+                                    <li class="[ brs-composition__row brs-composition__row--corp ]">
+                                        <img src={get_group_logo(corporation.id, 32, 'corporation')} alt="" width="20" height="20" loading="lazy" />
+                                        <span class="[ brs-composition__name ]">{corporation.name}</span>
+                                        <span class="[ brs-composition__count ]">{corporation.pilots}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        }
+                    </li>
+                ))}
+            </ul>
+        </BrsSideColumn>
+    ))}
+</Grid>
+
+<style lang="scss">
+    .brs-composition,
+    .brs-composition__corps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .brs-composition__row {
+        display: grid;
+        grid-template-columns: var(--space-m) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-xs);
+        min-height: var(--space-l);
+        border-block-end: 1px solid var(--border-color);
+
+        img {
+            width: var(--space-m);
+            height: var(--space-m);
+        }
+    }
+
+    .brs-composition__row--corp {
+        padding-inline-start: var(--space-l);
+        min-height: var(--space-m);
+        font-size: var(--step--1);
+        color: var(--faded);
+
+        img {
+            width: var(--space-s);
+            height: var(--space-s);
+        }
+    }
+
+    .brs-composition__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .brs-composition__count {
+        color: var(--faded);
+        font-variant-numeric: tabular-nums;
+    }
+</style>

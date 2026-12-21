@@ -1,5 +1,6 @@
 """Character sync: registry, audiences, stamping, scheduler, triggers."""
 
+import dataclasses
 from datetime import timedelta
 from io import StringIO
 from unittest.mock import patch
@@ -94,13 +95,7 @@ class SyncTestCase(TestCase):
             sync,
             "SECTIONS",
             tuple(
-                sync.Section(
-                    s.name,
-                    s.scopes,
-                    self._recorder(s.name),
-                    s.interval,
-                    s.weight,
-                )
+                dataclasses.replace(s, run=self._recorder(s.name))
                 for s in sync.SECTIONS
             ),
         )
@@ -530,6 +525,18 @@ class RunCharacterSyncTests(SyncTestCase):
         )
         self.assertFalse(EveCharacterSyncState.objects.exists())
 
+    def test_blocked_forced_run_leaves_daily_sections_on_their_interval(
+        self,
+    ):
+        sync.run_character_sync(self.main)
+        cache.add(f"character-sync:{self.main.pk}", "other", 60)
+        result = sync.run_character_sync(self.main, force=True)
+        self.assertEqual(result, {"skipped": "running"})
+        now = timezone.now()
+        self.assertLessEqual(state(self.main, "assets").next_due_at, now)
+        self.assertGreater(state(self.main, sync.WALLET).next_due_at, now)
+        self.assertGreater(state(self.main, sync.ORDERS).next_due_at, now)
+
     def test_running_sync_blocks_a_second_and_marks_forced_sections_due(self):
         sync.run_character_sync(self.main)
         later = timezone.now() + timedelta(hours=1)
@@ -544,6 +551,9 @@ class RunCharacterSyncTests(SyncTestCase):
         )
 
 
+# Room for every test character's full cost in one tick; the budget tests
+# set their own.
+@override_settings(CHARACTER_SYNC_COST_PER_TICK=1000)
 class SchedulerTests(SyncTestCase):
     def setUp(self):
         super().setUp()

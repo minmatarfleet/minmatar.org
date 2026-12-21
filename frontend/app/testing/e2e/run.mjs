@@ -7,6 +7,10 @@
 //     node testing/e2e/run.mjs --grep 'GET /fleets/ as member'
 //     node testing/e2e/run.mjs --shots ../../e2e-shots --json results.json
 //     node testing/e2e/run.mjs --root /path/to/other/checkout
+//     node testing/e2e/run.mjs --concurrency 4        # smoke pages 4 at a time
+//     node testing/e2e/run.mjs --related specs/x.e2e.mjs   # x and the specs it could clash with
+//     node testing/e2e/run.mjs --keep-site            # leave the website running for the next run
+//     node testing/e2e/run.mjs --stop-site            # stop a kept website
 //
 // A test is named `frontend/app/testing/e2e/specs/<file> > <title>`, which
 // is how a pull request's test plan cites it (docs/testing/verification.md).
@@ -16,14 +20,21 @@
 //
 // Prints `ok - <name>` or `not ok - <name>` per test and exits 1 on any
 // failure. Needs Chromium: `npx playwright install chromium`.
+//
+// --concurrency N (or E2E_CONCURRENCY) runs a run of consecutive read-only
+// tests (the smoke matrix) N at a time; every other test still runs alone in
+// its place (pool.mjs). --keep-site keeps astro dev running between local
+// runs; the backend and its seeded database are new on every run.
 
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { _load_into, _registered, make_fixture, warm_up } from './harness.mjs'
+import { native_module_problems } from './preflight.mjs'
+import { plan_steps, related_tests, run_limited } from './pool.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../../../..')
@@ -38,6 +49,10 @@ const { values: args } = parseArgs({
         shots: { type: 'string' },
         work: { type: 'string' },
         list: { type: 'boolean', default: false },
+        related: { type: 'string', multiple: true, default: [] },
+        concurrency: { type: 'string', default: process.env.E2E_CONCURRENCY ?? '1' },
+        'keep-site': { type: 'boolean', default: false },
+        'stop-site': { type: 'boolean', default: false },
         'backend-port': { type: 'string', default: process.env.E2E_BACKEND_PORT ?? '8090' },
         'frontend-port': { type: 'string', default: process.env.E2E_FRONTEND_PORT ?? '4390' },
     },
@@ -68,8 +83,20 @@ async function load_specs() {
     return _registered().filter(wanted)
 }
 
+function read_spec(file) {
+    return existsSync(file) ? readFileSync(file, 'utf8') : null
+}
+
 async function main() {
-    const tests = await load_specs()
+    if (args['stop-site']) {
+        const { stop_kept_site } = await import('./stack.mjs')
+        console.log(stop_kept_site(Number(args['frontend-port'])) ? 'e2e: stopped the kept website' : 'e2e: no kept website')
+        return 0
+    }
+    let tests = await load_specs()
+    if (args.related.length) {
+        tests = related_tests(tests, args.related.map((file) => resolve(file)), read_spec)
+    }
     if (args.list) {
         for (const test of tests) console.log(test_name(test))
         return 0
@@ -79,6 +106,12 @@ async function main() {
         return 1
     }
 
+    const problems = native_module_problems(resolve(HERE, '../..'))
+    if (problems.length) {
+        console.error(`e2e: ${problems.join('\n')}`)
+        return 1
+    }
+    const concurrency = Math.max(1, Number.parseInt(args.concurrency, 10) || 1)
     const work_dir = resolve(args.work ?? join(tmpdir(), `e2e-${process.pid}`))
     if (args.shots) mkdirSync(args.shots, { recursive: true })
     const { start_stack } = await import('./stack.mjs')
@@ -90,33 +123,42 @@ async function main() {
         work_dir,
         backend_port: Number(args['backend-port']),
         frontend_port: Number(args['frontend-port']),
+        keep_site: args['keep-site'],
     })
+    if (stack.reused_site) console.log('e2e: reusing the kept website')
     const browser = await chromium.launch()
     await warm_up(browser, stack)
     const results = []
+    async function run_one(test) {
+        const name = test_name(test)
+        if (test.needs_sde && !stack.has_sde) {
+            return { name, status: 'skipped', problems: ['no SDE snapshot (SDE_PATH)'] }
+        }
+        const started = Date.now()
+        const { fixture, remaining, close } = make_fixture({ browser, stack, shots_dir: args.shots, shoot: Boolean(args.shots) })
+        let problems = []
+        try {
+            await test.body(fixture)
+            problems = remaining()
+        } catch (error) {
+            problems = [...remaining(), `${error.name}: ${error.message}`]
+        } finally {
+            await close()
+        }
+        return { name, status: problems.length ? 'failed' : 'passed', problems, seconds: (Date.now() - started) / 1000 }
+    }
+    function report(result) {
+        results.push(result)
+        if (result.status === 'skipped') {
+            console.log(`ok - ${result.name} # SKIP no SDE snapshot`)
+            return
+        }
+        console.log(`${result.status === 'passed' ? 'ok' : 'not ok'} - ${result.name}`)
+        for (const problem of result.problems) console.log(`    # ${problem}`)
+    }
     try {
-        for (const test of tests) {
-            const name = test_name(test)
-            if (test.needs_sde && !stack.has_sde) {
-                results.push({ name, status: 'skipped', problems: ['no SDE snapshot (SDE_PATH)'] })
-                console.log(`ok - ${name} # SKIP no SDE snapshot`)
-                continue
-            }
-            const started = Date.now()
-            const { fixture, remaining, close } = make_fixture({ browser, stack, shots_dir: args.shots, shoot: Boolean(args.shots) })
-            let problems = []
-            try {
-                await test.body(fixture)
-                problems = remaining()
-            } catch (error) {
-                problems = [...remaining(), `${error.name}: ${error.message}`]
-            } finally {
-                await close()
-            }
-            const status = problems.length ? 'failed' : 'passed'
-            results.push({ name, status, problems, seconds: (Date.now() - started) / 1000 })
-            console.log(`${status === 'passed' ? 'ok' : 'not ok'} - ${name}`)
-            for (const problem of problems) console.log(`    # ${problem}`)
+        for (const step of plan_steps(tests, concurrency)) {
+            for (const result of await run_limited(step, concurrency, run_one)) report(result)
         }
     } finally {
         await browser.close()

@@ -218,6 +218,47 @@ class FittingAdminTests(ReadinessBase):
             ).exists()
         )
 
+    def test_a_structure_fit_can_be_created_and_proposed(self):
+        category, _ = EveCategory.objects.get_or_create(
+            id=65, defaults={"name": "Structure", "published": True}
+        )
+        group, _ = EveGroup.objects.get_or_create(
+            id=1657,
+            defaults={
+                "name": "Citadel",
+                "published": True,
+                "eve_category": category,
+            },
+        )
+        EveType.objects.create(
+            id=35833, name="Fortizar", published=True, eve_group=group
+        )
+
+        created = self.post(
+            "fittings/admin",
+            self.body(eft_format="[Fortizar, Home]\nDamage Control II"),
+            user=self.admin,
+        )
+        proposed = self.post(
+            "fittings/proposals",
+            {"eft_format": "[Fortizar, Staging]\nDamage Control II"},
+            user=self.proposer,
+        )
+
+        self.assertEqual(200, created.status_code, created.content)
+        self.assertEqual(35833, created.json()["ship_id"])
+        self.assertEqual(200, proposed.status_code, proposed.content)
+
+    def test_a_module_is_not_a_hull(self):
+        response = self.post(
+            "fittings/admin",
+            self.body(eft_format="[Damage Control II, X]"),
+            user=self.admin,
+        )
+
+        self.assertEqual(400, response.status_code, response.content)
+        self.assertIn("Unknown ship or structure", response.json()["detail"])
+
     def test_superuser_may_create(self):
         response = self.post(
             "fittings/admin", self.body(), user=self.superuser
@@ -230,7 +271,7 @@ class FittingAdminTests(ReadinessBase):
             (self.body(eft_format="[Rifter]"), "must include a fitting name"),
             (
                 self.body(eft_format="[Nope Ship, X]\nDamage Control II"),
-                "Unknown ship hull",
+                "Unknown ship or structure",
             ),
             (
                 self.body(eft_format="[Rifter, X]\nMade Up Module"),

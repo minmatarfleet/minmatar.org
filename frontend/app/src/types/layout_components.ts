@@ -47,6 +47,7 @@ export interface FittingItem {
     id:             number;
     eft_format:     string;
     ship_meta?:     string;
+    is_structure?:  boolean;
 }
 
 export interface ShipFittings {
@@ -61,6 +62,7 @@ export interface ShipFittings {
 
 export interface ShipTypeFittingGroups {
     ship_type:      string;
+    is_structure:   boolean;
     ship_groups:    ShipFittings[];
 }
 
@@ -457,7 +459,7 @@ export interface Permissions {
 export type MetaGroupType = 'Tech I' | 'Tech II' | 'Storyline' | 'Faction' | 'Officer' | 'Deadspace' | 'Tech III'
                             | 'Abyssal' | 'Premium' | 'Limited Time' | 'Structure Faction' | 'Structure Tech II' | 'Structure Tech I'
 
-export type ShipsSlots = 'High Slots' | 'Medium Slots' | 'Low Slots' | 'Rig Slots' | 'Subsystem Slots'
+export type ShipsSlots = 'High Slots' | 'Medium Slots' | 'Low Slots' | 'Rig Slots' | 'Subsystem Slots' | 'Service Slots'
 export interface Module {
     id:             number;
     name:           string;
@@ -472,6 +474,7 @@ export interface ShipFittingCapabilities {
     low_slots?:         number;
     rig_slots?:         number;
     subsystem_slots?:   number;
+    service_slots?:     number;
     pg_output?:         number;
     cpu_output?:        number;
     launchers?:         number;
@@ -493,6 +496,7 @@ export interface ShipFitting {
     high_slots?:        Module[];
     rig_slots?:         Module[];
     subsystem_slots?:   Module[];
+    service_slots?:     Module[];
     drones?:            CargoItem[];
     cargohold?:         CargoItem[];
 }
@@ -510,6 +514,8 @@ export interface ShipInfo {
     type:    string;
     race:    string;
     meta:    ShipsMetaType;
+    /** An Upwell structure: it takes a fit, but no pilot flies it. */
+    is_structure?: boolean;
 }
 
 export interface ShipType {
@@ -694,6 +700,8 @@ export interface StructureTimerUI {
     structure_type:     string;
     structure_type_id:  number;
     verified:           boolean;
+    /** When the structure has repaired after its timer ends (null from an older backend). */
+    repair_ends:        string | null;
 }
 
 export type MemberStatus = 'registered' | 'unregistered'
@@ -1130,7 +1138,17 @@ export interface BattlePilotRow {
     alliance_id:        number | null;
     alliance_name:      string;
     /** The other hulls they flew, shown as icons after the ship name. */
-    extras:             { type_id: number, title: string, lost: boolean, killmail_id: number | null }[];
+    extras:             BattlePilotHull[];
+    /** Every hull they flew, in the order they first flew it (FleetBattlePilotRow `reships`). */
+    chain:              BattlePilotHull[];
+}
+
+/** A hull a pilot flew: its name (and ISK, when lost) is the title. */
+export interface BattlePilotHull {
+    type_id:            number;
+    title:              string;
+    lost:               boolean;
+    killmail_id:        number | null;
 }
 
 // Manage screens kit (components/blocks/manage)

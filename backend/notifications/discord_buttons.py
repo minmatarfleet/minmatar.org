@@ -50,6 +50,24 @@ def link_button_components(label: str, url: str) -> list[dict]:
     ]
 
 
+def with_link_button(components: list[dict], label: str, url: str) -> list:
+    """The components with a link button (e.g. "Open Dreads") first in the
+    first row of buttons, so the pilot can open what the DM is about and
+    still mark it as read. Unchanged when that row is full."""
+    rows = [
+        dict(row, components=list(row.get("components") or []))
+        for row in components
+    ]
+    link = {"type": BUTTON, "style": 5, "label": label, "url": url}
+    for row in rows:
+        items = row["components"]
+        if all(item.get("type") == BUTTON for item in items):
+            if len(items) < MAX_BUTTONS_PER_ROW:
+                items.insert(0, link)
+            return rows
+    return rows
+
+
 def helpful_custom_id(delivery_id: int) -> str:
     return f"{NOTIF_HELPFUL_CUSTOM_ID_PREFIX}{int(delivery_id)}"
 
