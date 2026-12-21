@@ -54,6 +54,8 @@ class EveStructureTimerRequest(BaseModel):
     corporation_name: str
     state: EveStructureState
     type: EveStructureType
+    # The member who ran /timer: the API checks their rights, not the bot's.
+    discord_user_id: int | None = None
 
 
 def get_timers():
@@ -73,6 +75,10 @@ class TimerAlreadyReported(Exception):
     """The API found the timer already on the board (409) and added none."""
 
 
+class TimerRefused(Exception):
+    """The API refused the member (403); the message says why."""
+
+
 def submit_timer(timer: EveStructureTimerRequest):
     """
     Create a timer. Raises TimerAlreadyReported when it is a duplicate.
@@ -82,6 +88,7 @@ def submit_timer(timer: EveStructureTimerRequest):
         "type": timer.type.value,
         "selected_item_window": timer.selected_item_window,
         "corporation_name": timer.corporation_name,
+        "discord_user_id": timer.discord_user_id,
     }
     response = requests.post(
         TIMERS_URL,
@@ -91,5 +98,11 @@ def submit_timer(timer: EveStructureTimerRequest):
     )
     if response.status_code == 409:
         raise TimerAlreadyReported()
+    if response.status_code == 403:
+        try:
+            detail = response.json().get("detail")
+        except ValueError:
+            detail = None
+        raise TimerRefused(detail or "You can't add timers.")
     response.raise_for_status()
     return response.json()
