@@ -22,7 +22,7 @@ import logging
 from datetime import date, datetime, time, timedelta
 from datetime import timezone as dt_timezone
 
-from django.db.models import F, OuterRef, Q, Subquery
+from django.db.models import Case, F, OuterRef, Q, Subquery, When
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -77,7 +77,8 @@ def _permission_code(code: int) -> bool:
 
 
 def _due(posts, now: datetime):
-    """`posts` have `out_at`; the ones waiting longest come first."""
+    """`posts` have `out_at`. The ones whose last read failed come last, else
+    the ones waiting longest first."""
     return posts.filter(
         Q(stats_checked_at__isnull=True)
         | Q(out_at__gt=now - NEW_FOR, stats_checked_at__lte=now - NEW_EVERY)
@@ -86,13 +87,21 @@ def _due(posts, now: datetime):
             stats_checked_at__lte=now - DAILY_EVERY,
         )
         | Q(stats_checked_at__lte=now - WEEKLY_EVERY)
-    ).order_by(F("stats_checked_at").asc(nulls_first=True), "pk")[
+    ).order_by(
+        Case(When(stats_error="", then=0), default=1),
+        F("stats_checked_at").asc(nulls_first=True),
+        "pk",
+    )[
         :MAX_POSTS_A_RUN
     ]
 
 
 def _number(value) -> int | None:
-    return None if value is None else int(value)
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 0 else None
 
 
 def _keep(post, numbers: dict) -> None:
@@ -190,8 +199,11 @@ def read_instagram(now: datetime) -> int:
         )
     )
     read = 0
-    failed_in_a_row = 0
     granted = None  # asked once a run, with the first post
+    # Posts that failed since the last one read, for a reason that may not be
+    # theirs. One read after them shows it was; none shows an outage.
+    doubtful: list[tuple[InstagramPost, str]] = []
+    problem = ""
     for index, post in enumerate(posts):
         numbers: dict = {}
         try:
@@ -204,30 +216,35 @@ def read_instagram(now: datetime) -> int:
                 insights, granted = _insights(post)
                 numbers.update(insights)
         except (NotLinked, EncryptionNotConfigured) as e:
-            _platform_failed(Platform.INSTAGRAM, posts[index:], str(e))
+            problem = str(e)
+            _platform_failed(Platform.INSTAGRAM, posts[index:], problem)
             break
         except instagram.InstagramError as e:
             _keep(post, numbers)
             if e.code in STOP_CODES:
-                _platform_failed(Platform.INSTAGRAM, posts[index:], str(e))
+                problem = str(e)
+                _platform_failed(Platform.INSTAGRAM, posts[index:], problem)
                 break
-            # Marked read, so one post that always fails can't block the rest.
-            _checked(post, str(e))
-            shared = e.retry or _permission_code(e.code)
-            failed_in_a_row = failed_in_a_row + 1 if shared else 0
-            if failed_in_a_row >= GIVE_UP_AFTER:
-                _platform_failed(
-                    Platform.INSTAGRAM, posts[index + 1 :], str(e)
-                )
+            if not (e.retry or _permission_code(e.code)):
+                _checked(post, str(e))
+                continue
+            doubtful.append((post, str(e)))
+            if len(doubtful) >= GIVE_UP_AFTER:
                 break
             continue
-        failed_in_a_row = 0
         _keep(post, numbers)
         _checked(post)
         read += 1
-    else:
-        if posts:
-            credentials.mark_stats_read(Platform.INSTAGRAM)
+        for failed, error in doubtful:
+            _checked(failed, error)
+        doubtful = []
+    if doubtful and not problem:
+        # Only the ones tried: the rest come before them next time, so posts
+        # that always fail can't keep the others from being read.
+        problem = doubtful[-1][1]
+        _platform_failed(Platform.INSTAGRAM, [p for p, _ in doubtful], problem)
+    if posts and not problem:
+        credentials.mark_stats_read(Platform.INSTAGRAM)
     if granted is not None:
         credentials.mark_insights(Platform.INSTAGRAM, granted)
     return read
@@ -268,7 +285,10 @@ def _bound(value, *, end: bool) -> datetime | None:
             raise SubmissionError(
                 "Days are ISO 8601, e.g. 2026-12-19"
             ) from None
-        return parse_when(value)
+        try:
+            return parse_when(value).astimezone(dt_timezone.utc)
+        except OverflowError as e:
+            raise SubmissionError("That time is out of range") from e
     return datetime.combine(
         day, time.max if end else time.min, tzinfo=dt_timezone.utc
     )

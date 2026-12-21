@@ -80,8 +80,8 @@ class StatsTestCase(PublishingTestMixin, TestCase):
         )
 
     def youtube_gives(self, videos):
-        def answer(_method, _url, kwargs):
-            ids = kwargs["params"]["id"].split(",")
+        def answer(*call):
+            ids = call[2]["params"]["id"].split(",")
             return FakeResponse(
                 body={
                     "items": [
@@ -227,9 +227,12 @@ class DueTests(StatsTestCase):
         return bool(tasks.read_post_stats()["youtube"])
 
     def test_new_posts_every_run_then_daily_then_weekly(self):
-        days, hours = (lambda n: timedelta(days=n)), (
-            lambda n: timedelta(hours=n)
-        )
+        def days(n):
+            return timedelta(days=n)
+
+        def hours(n):
+            return timedelta(hours=n)
+
         for age, since, due in (
             (days(6), hours(4), True),
             (days(6), hours(1), False),
@@ -309,8 +312,8 @@ class InstagramStatsTests(StatsTestCase):
         for media in ("bad1", "bad2", "bad3", "good"):
             self.photo(media)
 
-        def counts(_method, url, _kwargs):
-            if "bad" in url:
+        def counts(*call):
+            if "bad" in call[1]:
                 return graph_error(100, "does not exist")
             return FakeResponse(body={"like_count": 1, "comments_count": 0})
 
@@ -347,10 +350,49 @@ class InstagramStatsTests(StatsTestCase):
         tasks.read_post_stats()
         self.assertEqual(len(fake.calls), 3)
         self.assertIn("HTTP 500", self.credential("instagram").stats_error)
-        # The ones not reached come first next time.
+        # Nothing was read, so all stay due; the untried come first, and
+        # three posts that always fail can't keep them from being read.
         self.assertEqual(
-            InstagramPost.objects.filter(stats_checked_at=None).count(), 2
+            InstagramPost.objects.filter(stats_checked_at=None).count(), 5
         )
+
+        def counts(*call):
+            if call[1].endswith(("/m0", "/m1", "/m2")):
+                return FakeResponse(500)
+            return FakeResponse(body={"like_count": 1})
+
+        self.instagram_gives(counts=counts)
+        self.assertEqual(tasks.read_post_stats()["instagram"], 2)
+
+    def test_a_short_outage_with_one_post_due_is_not_a_read(self):
+        post = self.photo(age=timedelta(days=100))
+        self.instagram_gives(counts=FakeResponse(500))
+        tasks.read_post_stats()
+        credential = self.credential("instagram")
+        self.assertIn("HTTP 500", credential.stats_error)
+        self.assertIsNone(credential.stats_read_at)
+        # Due at the next run, not in a week.
+        self.now += timedelta(hours=4)
+        self.instagram_gives()
+        self.assertEqual(tasks.read_post_stats()["instagram"], 1)
+        post.refresh_from_db()
+        self.assertEqual(post.stats_error, "")
+
+    def test_a_post_that_fails_alone_waits_its_turn(self):
+        self.photo("bad")
+        self.photo("good")
+
+        def counts(*call):
+            if call[1].endswith("/bad"):
+                return FakeResponse(500)
+            return FakeResponse(body={"like_count": 1})
+
+        self.instagram_gives(counts=counts)
+        self.assertEqual(tasks.read_post_stats()["instagram"], 1)
+        bad = InstagramPost.objects.get(media_id="bad")
+        self.assertEqual(bad.stats_checked_at, self.now)
+        self.assertIn("HTTP 500", bad.stats_error)
+        self.assertEqual(self.credential("instagram").stats_error, "")
 
     def test_an_expired_sign_in_is_saved_on_the_post(self):
         self.photo()

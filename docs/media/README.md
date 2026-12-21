@@ -146,7 +146,8 @@ The checklist they follow is the `media-review` skill (`.claude/skills/media-rev
   notices when it is granted.
 - **Failures** are never retried at once. One about a single post is saved on it (`stats_error`). An expired sign-in, a
   rate limit or an outage ends that platform's run, is shown on the setup page, and the posts stay due for the next run.
-  It never marks the sign-in step undone, because posting may still work.
+  That alone doesn't mark the platform's setup step undone, because posting may still work; a sign-in Google refuses
+  does.
 - **Reading them:** the `post_stats` agent tool ([agent-media-access.md](../auth/agent-media-access.md)), or Post stats in
   the Django admin.
 

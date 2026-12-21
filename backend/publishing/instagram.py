@@ -116,7 +116,12 @@ def _call(method: str, url: str, **kwargs) -> dict:
             retry=reply.status_code >= 500 or reply.status_code == 429,
             code=_code(reply),
         )
-    return reply.json()
+    try:
+        return reply.json()
+    except ValueError as e:
+        raise InstagramError(
+            "Instagram sent an answer that isn't JSON", retry=True
+        ) from e
 
 
 def _expiry(body: dict):

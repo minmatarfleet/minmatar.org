@@ -193,7 +193,12 @@ def _api(method: str, path: str, access: str, **kwargs) -> dict:
             f"YouTube refused ({_reason(reply)})",
             retry=reply.status_code >= 500 or reply.status_code == 429,
         )
-    return reply.json()
+    try:
+        return reply.json()
+    except ValueError as e:
+        raise YouTubeError(
+            "YouTube sent an answer that isn't JSON", retry=True
+        ) from e
 
 
 def test_connection() -> str:
