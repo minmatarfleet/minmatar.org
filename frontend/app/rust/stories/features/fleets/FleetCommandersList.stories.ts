@@ -1,6 +1,6 @@
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FleetCommandersList from '@components/blocks/FleetCommandersList.astro'
-import { commanders, FCS } from '../../../fixtures/features/fleets'
+import { commanders, commanders_by_timezone, FCS } from '../../../fixtures/features/fleets'
 
 export default {
     title: 'Features/Fleets/FleetCommandersList',
@@ -9,8 +9,9 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The Commanders tab (`/fleets/commanders`): the Fleet Commanders tribe group in tiers, one per rank (Strategic FC, Skirmish FC, ...), highest first. Pilots without a rank form the plain "FC" tier at the bottom. Inside a tier the FC who has led the most fleets comes first, and pilots who have never led are dimmed.',
-                    'The scenarios show the full roster, a single commander, an all-unranked roster, a busy roster of 24 and the empty state.',
+                    'The Fleet Commanders tribe group in tiers, one per rank (Strategic FC, Skirmish FC, ...), highest first: on Fleets › Commanders (`/fleets/commanders`) and on the group\'s own Members tab (#3702). Pilots without a rank form the plain "FC" tier at the bottom. Inside a tier the FC who has led the most fleets comes first, and pilots who have never led are dimmed. With more than one tier, the top tier has wide cards and the rest portrait cards.',
+                    'Timezone chips (All, then each timezone someone plays in, and No TZ yet) filter the cards in place; tiers with nobody left hide. The `actions` slot sits at the end of the chip row (the group page puts Edit ranks there).',
+                    'The scenarios show the full roster, timezone filtering, a single commander, an all-unranked roster, a busy roster of 24 and the empty state.',
                 ].join('\n\n'),
             },
         },
@@ -34,6 +35,38 @@ export const Typical = {
         await expect(canvas.getByText(/112 fleets/)).toBeVisible()
         await expect(canvas.getByText(/1 fleet(?!s)/)).toBeVisible()
         await expect(canvas.getByText(/last fleet today/)).toBeVisible()
+    },
+}
+
+export const FilterByTimezone = {
+    args: { commanders: commanders_by_timezone },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        const chips = within(canvas.getByRole('group', { name: 'Timezone' })).getAllByRole('button')
+        await expect(chips.map((chip) => chip.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['All6', 'USTZ3', 'EUTZ3', 'AUTZ1', 'No TZ yet1'])
+        await expect(chips[0]).toHaveAttribute('aria-pressed', 'true')
+        // The top tier is wide; the rest are portrait cards.
+        const grids = canvasElement.querySelectorAll('.fleet-commanders__grid')
+        await expect(grids[0]).toHaveClass('fleet-commanders__grid--featured')
+        await expect(grids[1]).not.toHaveClass('fleet-commanders__grid--featured')
+
+        // aria-pressed follows the click in a browser; vitest's DOM doesn't apply Alpine's bindings.
+        await userEvent.click(canvas.getByRole('button', { name: /^AUTZ/ }))
+        const visible = () => [...canvasElement.querySelectorAll<HTMLElement>('article')].filter((a) => a.style.display !== 'none')
+        await waitFor(() => expect(visible().map((a) => a.querySelector('strong')?.textContent)).toEqual([FCS.tarsus.name]))
+        // Only Skirmish FC has an AUTZ commander: the other tiers hide, and its count follows the filter.
+        const sections = [...canvasElement.querySelectorAll<HTMLElement>('section')]
+        await expect(sections.filter((s) => s.style.display !== 'none').map((s) => s.querySelector('h2')?.textContent?.trim())).toEqual(['Skirmish FC1'])
+
+        await userEvent.click(canvas.getByRole('button', { name: /^All/ }))
+        await waitFor(() => expect(visible()).toHaveLength(6))
+    },
+}
+
+export const ActionsSlot = {
+    args: { commanders: commanders_by_timezone, slots: { actions: '<button type="button">Edit ranks</button>' } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(within(canvasElement).getByRole('button', { name: 'Edit ranks' })).toBeVisible()
     },
 }
 

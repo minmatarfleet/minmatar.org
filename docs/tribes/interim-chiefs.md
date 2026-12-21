@@ -147,6 +147,9 @@ meaning: the real chief, or null.
   managers **Appoint** (a member search), a newer member sees the date they
   can volunteer from, and a volunteer sees their offer waiting and
   **Withdraw**. Non-members and signed-out visitors see only the chiefs.
+  The Fleet Commanders group (`pulse.fleet-commanders`) shows the seats only
+  while one is open to the viewer: its Members tab is the commanders in rank
+  tiers instead (see [group-settings.md](group-settings.md)).
 - Members also see a one-line notice above the group tabs ("Looking for
   chiefs in EUTZ", linking to the Members tab) and the open-seat
   count on the Members tab. Nobody else does, and the group page has no
