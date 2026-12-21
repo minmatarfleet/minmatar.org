@@ -38,8 +38,6 @@ def _edits(EveFleetFightEdit, timeline) -> list[dict]:
 
 def recut_recent(apps, schema_editor):
     # pylint: disable=import-outside-toplevel,invalid-name
-    from fleets.helpers.fights.rounds import build_payload, parse_time
-
     EveFleetFightTimeline = apps.get_model("fleets", "EveFleetFightTimeline")
     EveFleetFightEdit = apps.get_model("fleets", "EveFleetFightEdit")
     EveType = apps.get_model("eveuniverse", "EveType")
@@ -51,6 +49,9 @@ def recut_recent(apps, schema_editor):
     )
     now = timezone.now()
     for timeline in timelines:
+        # Imported per row: a fresh database has none, so it never needs it.
+        from fleets.helpers.fights.rounds import build_payload, parse_time
+
         payload = timeline.payload
         if not payload.get("start"):
             continue
