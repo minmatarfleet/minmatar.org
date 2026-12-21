@@ -1546,7 +1546,7 @@ export const ui = {
         'fleets.host.filter_alliance': 'Alliance',
         'fleets.host.filter_tribe': 'Tribe fleets',
         'fleets.host.filter_mine': 'My groups',
-        'fleets.host.mine_empty': 'None of your groups has a fleet scheduled.',
+        'fleets.host.mine_empty': 'No fleets from your groups.',
         'fleets.host.gate_breadcrumb': 'Members-only fleet',
         'fleets.host.gate_back': 'Fleets you can join',
         'fleets.host.apply_on_group_page': 'Apply on the {group} page',
