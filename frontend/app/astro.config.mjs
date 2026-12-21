@@ -81,7 +81,9 @@ export default defineConfig({
         },
         server: {
             hmr: false,
-            watch: {
+            // The e2e stack in CI sets E2E_NO_WATCH: nothing edits files
+            // during a run, and polling the tree takes CPU from the tests.
+            watch: process.env.E2E_NO_WATCH ? null : {
                 usePolling: true,
             }
         },

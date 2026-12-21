@@ -34,7 +34,7 @@ pipenv run python -m unittest discover -s tests -t .
 flake8 .
 ```
 
-CI runs both in the `bot-check` job of `.github/workflows/pr-check.yml`.
+CI runs both in the `bot-check` job of `.github/workflows/pr-check.yml`, on pull requests that change `bot/` (and on every push to `main`).
 
 ## Production
 
