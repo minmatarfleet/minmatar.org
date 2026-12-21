@@ -1,4 +1,4 @@
-"""The alliance's forwarding rules are made in Django admin (#3556)."""
+"""Forwarding rules of every owner are made in Django admin (#3556)."""
 
 from django.conf import settings
 from django.urls import reverse
@@ -56,13 +56,6 @@ class ForwardingRuleAdminTest(TestCase):
         for fields, message in (
             ({}, "This rule already exists."),
             ({"channel": self.theirs.pk}, "on the alliance server"),
-            (
-                {
-                    "owner": Owner.CAMPAIGN_COORDINATION,
-                    "campaign": self.campaign.pk,
-                },
-                "Only alliance rules are edited here.",
-            ),
             ({"event": Event.FLEET_PING}, "needs an audience or a campaign"),
             (
                 {"event": Event.FLEET_PING, "audience": audience.pk},
@@ -81,3 +74,31 @@ class ForwardingRuleAdminTest(TestCase):
             audience=audience.pk,
         )
         self.assertEqual(response.status_code, 302)
+
+    def test_a_campaign_rule_can_be_made_and_paused(self):
+        response = self._add(
+            owner=Owner.CAMPAIGN_COORDINATION,
+            campaign=self.campaign.pk,
+            channel=self.theirs.pk,
+        )
+        self.assertEqual(response.status_code, 302)
+        rule = DiscordChannelForwardingRule.objects.get()
+        self.assertEqual(rule.owner, Owner.CAMPAIGN_COORDINATION)
+        response = self.client.post(
+            reverse(
+                "admin:discord_discordchannelforwardingrule_change",
+                args=[rule.pk],
+            ),
+            {
+                "channel": self.theirs.pk,
+                "event": Event.FLEET_SCHEDULE,
+                "owner": Owner.CAMPAIGN_COORDINATION,
+                "campaign": self.campaign.pk,
+                "paused_at_0": "2026-12-21",
+                "paused_at_1": "10:00:00",
+                "paused_reason": "Testing",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        rule.refresh_from_db()
+        self.assertIsNotNone(rule.paused_at)

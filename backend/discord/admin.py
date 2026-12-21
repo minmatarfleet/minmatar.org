@@ -157,16 +157,19 @@ class DiscordChannelAdmin(admin.ModelAdmin):
             )
 
 
-class AllianceRuleForm(forms.ModelForm):
-    """Only the alliance's rules are made here; corporations and campaigns
-    set their own on their screens. The model says which rules can exist."""
+class ForwardingRuleForm(forms.ModelForm):
+    """Any owner's rules can be made, changed and paused here; corporations
+    and campaigns also set their own on their screens. The model says which
+    rules can exist."""
 
     def clean(self):
         data = super().clean()
-        if data.get("owner") != Owner.ALLIANCE:
-            raise forms.ValidationError("Only alliance rules are edited here.")
         channel = data.get("channel")
-        if channel and channel.guild.guild_id != settings.DISCORD_GUILD_ID:
+        if (
+            channel
+            and data.get("owner") == Owner.ALLIANCE
+            and channel.guild.guild_id != settings.DISCORD_GUILD_ID
+        ):
             raise forms.ValidationError(
                 "The channel must be on the alliance server."
             )
@@ -197,9 +200,9 @@ class AllianceRuleForm(forms.ModelForm):
 
 @admin.register(DiscordChannelForwardingRule)
 class DiscordChannelForwardingRuleAdmin(admin.ModelAdmin):
-    """Alliance rules are made here (#3556)."""
+    """Rules of every owner are made and paused here (#3556)."""
 
-    form = AllianceRuleForm
+    form = ForwardingRuleForm
     list_display = (
         "channel",
         "event",
