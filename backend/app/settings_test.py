@@ -46,7 +46,8 @@ TEST_RUNNER = "testrunner.SafeRunner"
 # machine out of memory. Outside CI it starts at most 4 (as ci_local.py
 # does); DJANGO_TEST_PROCESSES still overrides it.
 if not os.environ.get("CI"):
-    os.environ.setdefault("DJANGO_TEST_PROCESSES", "4")
+    # Never runs in CI, by design.
+    os.environ.setdefault("DJANGO_TEST_PROCESSES", "4")  # pragma: no cover
 
 # Developer switches are always off in tests, whatever .env says. A truthy
 # SETUP_TEST_DATA would seed rows at URLconf import and collide with fixtures.
