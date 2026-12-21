@@ -42,15 +42,17 @@ test('?section= opens that section, with a save bar instead of a Save button', a
     await form.getByRole('button', { name: 'Save' }).first().waitFor()
 })
 
+// The coordinator leads no group (the member is seated as chief by the
+// chief-seats spec, so it can't stand in for a pilot who leads nothing).
 test('a member who leads nothing gets no Settings tab', async ({ visit }) => {
-    const { page } = await visit('member', `${GROUP}#chiefs`, { expect_status: 200 })
+    const { page } = await visit('coordinator', `${GROUP}#chiefs`, { expect_status: 200 })
     assert.equal(await page.getByRole('navigation', { name: 'Group settings' }).count(), 0)
 })
 
 const CHIEFS_PARTIAL = '/partials/tribe_group_settings_component/?section=chiefs&tribe_id=901&group_id=902'
 
 test('the Chiefs section refuses a member who leads nothing', async ({ visit }) => {
-    const { page } = await visit('member', GROUP, { expect_status: 200 })
+    const { page } = await visit('coordinator', GROUP, { expect_status: 200 })
     const response = await page.request.get(CHIEFS_PARTIAL, { headers: { 'HX-Request': 'true' } })
     assert.equal(response.status(), 403)
 })
