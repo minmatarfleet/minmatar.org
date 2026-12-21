@@ -76,7 +76,8 @@ jobs:
       - name: Run the e2e tests
         working-directory: frontend/app
         env:
-          E2E_CONCURRENCY: ${{ vars.CI_E2E_CONCURRENCY || '1' }}
+          E2E_CONCURRENCY: ${{ vars.CI_E2E_CONCURRENCY || '4' }}
+          E2E_NO_WATCH: "1"
         run: node testing/e2e/run.mjs --shots ../../e2e/shots --json ../../e2e/results.json --work ../../e2e/work
       - name: Keep screenshots, results and server logs
         if: always()
