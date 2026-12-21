@@ -8,6 +8,7 @@ import {
     policy_of,
     publishers_of,
     publishing_settings_patch,
+    tribe_group_settings_nav,
 } from '@helpers/tribe_group_settings'
 import { CONFIG_SECTIONS } from '@helpers/fetching/tribe_group_config_section'
 
@@ -26,6 +27,7 @@ describe('tribe group settings sections', () => {
         expect(parse_settings_section('external_guild')).toBe('external_guild')
         expect(parse_settings_section('about')).toBe('about')
         expect(parse_settings_section('log')).toBe('log')
+        expect(parse_settings_section('chiefs')).toBe('chiefs')
         expect(parse_settings_section('members')).toBeNull()
         expect(parse_settings_section(null)).toBeNull()
     })
@@ -160,5 +162,39 @@ describe('membership settings', () => {
         expect(membership_settings_patch(form([['welcome_note', '  Glad to have you.  ']]))).toEqual({ welcome_note: 'Glad to have you.' })
         expect(membership_settings_patch(form([['welcome_note', 'x'.repeat(1200)]])).welcome_note).toHaveLength(1000)
         expect(membership_settings_patch(form([]))).toEqual({ welcome_note: '' })
+    })
+})
+
+describe('Settings tab section list', () => {
+    const none = { can_manage: false, can_manage_structure: false, can_configure: false, can_seat_chiefs: false }
+    const ids = (access: Partial<typeof none>) => tribe_group_settings_nav({ ...none, ...access })
+        .map((group) => `${group.id}: ${group.sections.join(' ')}`)
+
+    it('gives a chief the profile, Discord and members sections, in the design\'s order', () => {
+        expect(ids({ can_manage: true })).toEqual([
+            'profile: about chiefs requirements ranks',
+            'discord: discord external_guild fleet_pings',
+            'members: membership publishing',
+        ])
+    })
+
+    it('adds the Superuser sections only for tribes.configure', () => {
+        expect(ids({ can_manage: true, can_configure: true }).at(-1)).toBe('superuser: rules grants locks log')
+        expect(ids({ can_manage: true }).some((group) => group.startsWith('superuser'))).toBe(false)
+    })
+
+    it('gives the People Team chiefs, ranks and the second server without leading', () => {
+        expect(ids({ can_manage_structure: true })).toEqual([
+            'profile: chiefs ranks',
+            'discord: external_guild',
+        ])
+    })
+
+    it('gives whoever only seats chiefs just the Chiefs section', () => {
+        expect(ids({ can_seat_chiefs: true })).toEqual(['profile: chiefs'])
+    })
+
+    it('leaves out every group with nothing in it', () => {
+        expect(ids({})).toEqual([])
     })
 })

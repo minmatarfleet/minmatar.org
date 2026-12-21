@@ -10,7 +10,8 @@ import { ranks_section, type RanksSection } from '@helpers/fetching/tribe_group_
 import { external_guild_section, type ExternalGuildSection } from '@helpers/fetching/tribe_group_external_guild_section'
 import { config_section, CONFIG_SECTIONS, type ConfigSection } from '@helpers/fetching/tribe_group_config_section'
 import { get_gates, can } from '@helpers/gates'
-import type { Tribe, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
+import { get_characters_summary_sorted } from '@helpers/fetching/characters'
+import type { Tribe, TribeGroup, TribeGroupPublishing } from '@dtypes/api.minmatar.org'
 import type { DiscordChannelUI } from '@dtypes/layout_components'
 import {
     get_discord_channels,
@@ -29,8 +30,9 @@ import {
 } from '@helpers/tribe_group_settings'
 
 // no-error-refetch: a section save; a failed save or load shows in the form it swaps back.
-// One section of the group page's Chiefs tab (Discord, Publishing, Membership or
-// Requirements, Ranks, External guild). POST saves that section only, then renders it again with a
+// One section of the group page's Settings tab (SettingsLayout loads one at a
+// time: Chiefs, About, Discord, Publishing, Membership, Requirements, Ranks,
+// External guild, and the superusers' Rules, Grants, Locks and Log). POST saves that section only, then renders it again with a
 // saved / error line. Requirements and Ranks: helpers/fetching/tribe_group_*_section.ts.
 const { auth_token } = get_request_user(Astro)
 if (!auth_token) return HTTP_403_Forbidden()
@@ -50,11 +52,15 @@ let saved: TribeGroupPublishing | null = null
 
 // Superusers (tribes.configure) may change what a superuser locked, and see
 // the join rules, grants, locks and log sections. The API checks it again.
-const can_configure = can(await get_gates(Astro), 'tribes.configure')
+const gates = await get_gates(Astro)
+const can_configure = can(gates, 'tribes.configure')
 let configuration: ConfigSection | null = null
 let requirements: RequirementsSection | null = null
 let ranks: RanksSection | null = null
 let external: ExternalGuildSection | null = null
+let chief_group: TribeGroup | null = null
+let chief_error: Error | null = null
+let step_down_regions: string[] = []
 const SECTION_URL = translatePath(`/partials/tribe_group_settings_component/?${query_string({
     section: section,
     tribe_id: String(tribe_id),
@@ -72,6 +78,25 @@ if (CONFIG_SECTIONS.includes(section as ConfigSection['name'])) {
 } else if (section === 'external_guild') {
     external = await external_guild_section(auth_token, group_id, Astro.request, params, t)
     if (external.bad_request) return HTTP_400_Bad_Request()
+} else if (section === 'chiefs') {
+    // Read only here: appointing and stepping down post to their own partials.
+    if (Astro.request.method === 'POST') return HTTP_400_Bad_Request()
+    try {
+        const [loaded_group, summary] = await Promise.all([
+            get_tribe_group(tribe_id, group_id, auth_token),
+            get_characters_summary_sorted(auth_token).catch(() => ({ characters: [] })),
+        ])
+        const can_manage_structure = can(gates, 'tribes.structure.manage') || can_configure
+        if (!loaded_group.can_manage && !loaded_group.can_set_chief && !loaded_group.can_appoint_chief && !can_manage_structure)
+            return HTTP_403_Forbidden()
+        chief_group = loaded_group
+        const mine = new Set((summary.characters ?? []).map((character) => character.character_id))
+        step_down_regions = (loaded_group.chiefs ?? [])
+            .filter((seat) => seat.chief && mine.has(seat.chief.character_id))
+            .map((seat) => seat.region)
+    } catch (error) {
+        chief_error = error as Error
+    }
 } else if (Astro.request.method === 'POST') {
     const form = await Astro.request.formData()
     try {
@@ -91,7 +116,7 @@ let group_name = ''
 let channels: DiscordChannelUI[] | null = null
 let roster: { character_id: number, character_name: string }[] = []
 
-if (!configuration && section !== 'requirements' && section !== 'ranks' && section !== 'external_guild') try {
+if (!configuration && section !== 'requirements' && section !== 'ranks' && section !== 'external_guild' && section !== 'chiefs') try {
     const [group, loaded_tribe, loaded_settings] = await Promise.all([
         get_tribe_group(tribe_id, group_id, auth_token),
         get_tribe(tribe_id),
@@ -129,9 +154,16 @@ import TribeGroupLocksSettings from '@components/blocks/TribeGroupLocksSettings.
 import TribeConfigLog from '@components/blocks/TribeConfigLog.astro'
 import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
 import TribeGroupMembershipSettings from '@components/blocks/TribeGroupMembershipSettings.astro'
+import TribeGroupChiefSettings from '@components/blocks/TribeGroupChiefSettings.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 ---
 
-{configuration ? (
+{section === 'chiefs' ? (
+    chief_group ?
+        <TribeGroupChiefSettings group={chief_group} step_down_regions={step_down_regions} />
+        :
+        <ErrorRefetch args={{ partial: SECTION_URL, error: chief_error ?? new Error(t('tribes.settings.load_error')), delay: 0 }} />
+) : configuration ? (
     configuration.error ?
         <ErrorRefetch args={{ partial: SECTION_URL, error: configuration.error, delay: 0 }} />
     : section === 'about' && configuration.group ?
@@ -170,7 +202,7 @@ import TribeGroupMembershipSettings from '@components/blocks/TribeGroupMembershi
             can_configure={can_configure}
         />
 ) : !settings || !tribe ?
-    <p class="[ tribe-settings-section__status is-error ]" role="alert">{status?.message ?? t('tribes.settings.load_error')}</p>
+    <TribeSettingsStatus status={{ kind: 'error', message: status?.message ?? t('tribes.settings.load_error') }} />
     : section === 'discord' ?
         <TribeGroupDiscordSettings
             settings={settings}

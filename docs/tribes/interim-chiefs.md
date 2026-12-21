@@ -151,7 +151,7 @@ meaning: the real chief, or null.
   chiefs in EUTZ", linking to the Members tab) and the open-seat
   count on the Members tab. Nobody else does, and the group page has no
   Help wanted banner.
-- The executor reviews offers on the group's Chiefs tab
+- The executor reviews offers on the group's Settings tab, Chiefs section
   (`#chief-volunteers`), with Appoint (confirm) and Not now.
 - Group catalog tiles show the interim chief, with no Help wanted tag.
 - The Manage membership Leadership block shows the interim chief and the tag.

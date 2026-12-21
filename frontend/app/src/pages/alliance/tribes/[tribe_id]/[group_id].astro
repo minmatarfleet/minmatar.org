@@ -9,6 +9,7 @@ const is_auth = Boolean(user)
 
 import { get_user_profile } from '@helpers/permissions'
 import { chief_notice_labels, open_chief_seats } from '@helpers/tribe_chiefs'
+import { tribe_group_settings_nav, type TribeGroupSettingsNavId } from '@helpers/tribe_group_settings'
 import { semantic_list } from '@helpers/array'
 import { get_gates, can } from '@helpers/gates'
 import { HTTP_400_Bad_Request, HTTP_404_Not_Found } from '@helpers/http_responses'
@@ -101,7 +102,6 @@ let fleet_doctrines: Record<number, FleetScheduleDoctrine> = {}
 let events: TribeEvent[] = []
 let voice_channels: DiscordChannelUI[] = []
 let publishing: TribeGroupPublishing | null = null
-let text_channels: DiscordChannelUI[] | null = null
 let fetch_group_error: Error | false = false
 let my_invitations: TribeInvitation[] = []
 
@@ -117,7 +117,7 @@ try {
     const post_href = (post_id: number) => translatePath(`/alliance/propaganda/${post_id}`)
     const can_view_fleets = Boolean(auth_token) && can(gates, 'fleets.view')
     const manages = Boolean(auth_token && tribe_group.can_manage)
-    const [posts_page, group_fleets, group_events, voice_list, loaded_publishing, text_list, loaded_about] = await Promise.all([
+    const [posts_page, group_fleets, group_events, voice_list, loaded_publishing, loaded_about] = await Promise.all([
         // With a token the API adds members-only posts the viewer may read.
         get_posts({ tribe_group_id: group_id, status: 'published', page_num: 1, page_size: 12 }, auth_token)
             .catch(() => ({ total_posts: 0, posts: [] })),
@@ -131,7 +131,6 @@ try {
             ? get_discord_channels(auth_token, 'voice').catch(() => [])
             : Promise.resolve([]),
         manages ? get_group_publishing(auth_token as string, group_id).catch(() => null) : Promise.resolve(null),
-        manages ? get_discord_channels(auth_token as string, 'text').catch(() => null) : Promise.resolve(null),
         // Cached by Celery; until it exists the About tab shows the write-up and headcount.
         get_tribe_group_about(tribe_id, group_id, auth_token).catch(() => null),
     ])
@@ -145,7 +144,6 @@ try {
     events = group_events
     voice_channels = voice_list.map(discord_channel_ui)
     publishing = loaded_publishing
-    text_channels = text_list ? text_list.map(discord_channel_ui) : null
 
     if (auth_token && user) {
         const [summary, memberships, available, invitations] = await Promise.all([
@@ -295,10 +293,48 @@ const show_chiefs = show_publishing_settings
     || Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief)
     || can_manage_structure
     || can_configure
-// The timezone seats the viewer holds, to step down from.
-const my_seat_regions = (tribe_group?.chiefs ?? [])
-    .filter((seat) => seat.chief && user_characters.some((character) => character.character_id === seat.chief?.character_id))
-    .map((seat) => seat.region)
+// The Settings tab: one section at a time (SettingsLayout), as on a
+// corporation's. Each section loads its own partial; ?section= opens one.
+const settings_partial = (section: string) => section === 'fleet_pings'
+    ? CORPORATION_FOLLOWS_PARTIAL_URL
+    : translatePath(`/partials/tribe_group_settings_component/?section=${section}&tribe_id=${tribe_id}&group_id=${group_id}`)
+const settings_nav_label: Record<TribeGroupSettingsNavId, string> = {
+    about: t('tribes.settings.nav.about'),
+    chiefs: t('tribes.settings.nav.chiefs'),
+    requirements: t('tribes.settings.nav.requirements'),
+    ranks: t('tribes.settings.nav.ranks'),
+    discord: t('tribes.settings.nav.discord_channel'),
+    external_guild: t('tribes.settings.nav.external_guild'),
+    fleet_pings: t('tribes.settings.nav.fleet_pings'),
+    membership: t('tribes.settings.nav.membership'),
+    publishing: t('tribes.settings.nav.publishing'),
+    rules: t('tribes.settings.nav.rules'),
+    grants: t('tribes.settings.nav.grants'),
+    locks: t('tribes.settings.nav.locks'),
+    log: t('tribes.settings.nav.log'),
+}
+const settings_groups: SettingsNavGroup[] = tribe_group_settings_nav({
+    // Discord, publishing and the welcome note need the publishing settings.
+    can_manage: show_publishing_settings,
+    can_manage_structure,
+    can_configure,
+    can_seat_chiefs: Boolean(tribe_group?.can_set_chief || tribe_group?.can_appoint_chief),
+}).map((group) => ({
+    label: t(`tribes.settings.nav.${group.id}`),
+    items: group.sections.map((section) => ({
+        id: section,
+        label: settings_nav_label[section],
+        href: `?section=${section}#chiefs`,
+        url: settings_partial(section),
+        flag: section === 'chiefs' && tribe_group && open_chief_seats(tribe_group).length > 0
+            ? t('tribes.settings.nav.open_seat')
+            : undefined,
+    })),
+}))
+const settings_items = settings_groups.flatMap((group) => group.items)
+const settings_section = Astro.url.searchParams.get('section') ?? ''
+const settings_active_url = (settings_items.find((item) => item.id === settings_section) ?? settings_items[0])?.url
+
 const tribe_tab_ids = tribe_group_tab_ids({
     // The year's numbers always have something to say, even with no write-up.
     has_about: true,
@@ -357,9 +393,6 @@ const chief_links = tribe_group ? tribe_group_chief_links({
 const members_href = translatePath(`/alliance/tribes/${tribe_id}/${group_id}/members`)
 // Non-members never see members-only fleets, so tell them they exist.
 const show_members_only_fleet_note = Boolean(tribe_group && !tribe_group.is_member && !can_manage)
-const publishing_roster = (roster ?? [])
-    .filter((entry) => entry.primary_character_id)
-    .map((entry) => ({ character_id: entry.primary_character_id as number, character_name: entry.primary_character_name }))
 
 import Viewport from '@layouts/Viewport.astro'
 import ExternalGuildResultAlert from '@components/blocks/ExternalGuildResultAlert.astro'
@@ -390,9 +423,6 @@ import TribeGroupNewMenu from '@components/blocks/TribeGroupNewMenu.astro'
 import TribeGroupFleets from '@components/blocks/TribeGroupFleets.astro'
 import TribeGroupEvents from '@components/blocks/TribeGroupEvents.astro'
 import TribeGroupPosts from '@components/blocks/TribeGroupPosts.astro'
-import TribeGroupDiscordSettings from '@components/blocks/TribeGroupDiscordSettings.astro'
-import TribeGroupPublishingSettings from '@components/blocks/TribeGroupPublishingSettings.astro'
-import TribeGroupMembershipSettings from '@components/blocks/TribeGroupMembershipSettings.astro'
 import TribeGroupDeclined from '@components/blocks/TribeGroupDeclined.astro'
 import LandingSwiper from '@components/blocks/LandingSwiper.astro'
 import TribeStructureButton from '@components/blocks/TribeStructureButton.astro'
@@ -400,7 +430,8 @@ import Tag from '@components/blocks/Tag.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import TribeGroupInvitationBanner from '@components/blocks/TribeGroupInvitationBanner.astro'
 import TribeGroupChiefSeats from '@components/blocks/TribeGroupChiefSeats.astro'
-import TribeGroupChiefSettings from '@components/blocks/TribeGroupChiefSettings.astro'
+import SettingsLayout from '@components/blocks/SettingsLayout.astro'
+import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 ---
 
@@ -708,82 +739,19 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
                             {show_chiefs &&
                                 <SectionTabPanel id="chiefs" id_prefix="tribe-group" is_default={default_tribe_tab === 'chiefs'}>
-                                    <Flexblock gap="var(--space-l)">
-                                        <TribeGroupChiefSettings group={tribe_group} step_down_regions={my_seat_regions} />
-                                        {tribe_group.can_manage &&
-                                            <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_settings_component/?section=about&tribe_id=${tribe_id}&group_id=${group_id}`)}
-                                                trigger="reveal"
-                                            >
+                                    <SettingsLayout
+                                        id="tribe-group-settings"
+                                        aria_label={t('tribes.settings.nav_label')}
+                                        active={settings_section}
+                                        groups={settings_groups}
+                                    >
+                                        {/* Loads when the tab opens, not with every page view. */}
+                                        {settings_active_url &&
+                                            <LazyPartial url={settings_active_url} trigger="reveal">
                                                 <small>{t('loading')}</small>
                                             </LazyPartial>
                                         }
-                                        {(tribe_group.can_manage || can_manage_structure) &&
-                                            <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_settings_component/?section=external_guild&tribe_id=${tribe_id}&group_id=${group_id}`)}
-                                                trigger="reveal"
-                                            >
-                                                <small>{t('loading')}</small>
-                                            </LazyPartial>
-                                        }
-                                        {(tribe_group.can_manage || can_manage_structure) &&
-                                            <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_settings_component/?section=ranks&tribe_id=${tribe_id}&group_id=${group_id}`)}
-                                                trigger="reveal"
-                                            >
-                                                <small>{t('loading')}</small>
-                                            </LazyPartial>
-                                        }
-                                        {tribe_group.can_manage &&
-                                            <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_settings_component/?section=requirements&tribe_id=${tribe_id}&group_id=${group_id}`)}
-                                                trigger="reveal"
-                                            >
-                                                <small>{t('loading')}</small>
-                                            </LazyPartial>
-                                        }
-                                        {show_publishing_settings && publishing &&
-                                            <TribeGroupDiscordSettings
-                                                settings={publishing}
-                                                channels={text_channels}
-                                                tribe_id={tribe_id}
-                                                group_id={group_id}
-                                                tribe_name={tribe?.name ?? tribe_group.tribe_name}
-                                                group_name={tribe_group.name}
-                                            />
-                                        }
-                                        {show_publishing_settings && publishing &&
-                                            <LazyPartial url={CORPORATION_FOLLOWS_PARTIAL_URL} trigger="reveal">
-                                                <p>{t('loading')}</p>
-                                            </LazyPartial>
-                                        }
-                                        {can_configure && ['rules', 'grants', 'locks', 'log'].map((config_section) =>
-                                            <LazyPartial
-                                                url={translatePath(`/partials/tribe_group_settings_component/?section=${config_section}&tribe_id=${tribe_id}&group_id=${group_id}`)}
-                                                trigger="reveal"
-                                            >
-                                                <small>{t('loading')}</small>
-                                            </LazyPartial>
-                                        )}
-                                        {show_publishing_settings && publishing &&
-                                            <TribeGroupMembershipSettings
-                                                settings={publishing}
-                                                tribe_id={tribe_id}
-                                                group_id={group_id}
-                                                group_name={tribe_group.name}
-                                            />
-                                        }
-                                        {show_publishing_settings && publishing &&
-                                            <TribeGroupPublishingSettings
-                                                settings={publishing}
-                                                roster={publishing_roster}
-                                                tribe_id={tribe_id}
-                                                group_id={group_id}
-                                                tribe_name={tribe?.name ?? tribe_group.tribe_name}
-                                                group_name={tribe_group.name}
-                                            />
-                                        }
-                                    </Flexblock>
+                                    </SettingsLayout>
                                 </SectionTabPanel>
                             }
                         </SectionTabs>
