@@ -190,7 +190,7 @@ class Runner:
         backend = self.root / "backend"
         bin_dir = ci_local.pipenv_bin("backend")
         if bin_dir is None:
-            raise RuntimeError("no backend virtualenv: run `pipenv sync --dev` in backend/")
+            raise RuntimeError("no backend virtualenv: see ci_local's reason above and docs/agent-ci-hooks.md")
         py = str(bin_dir / "python")
         template = self._template()
         db = self.log_dir / f"{self.label}-test_db.sqlite3"
@@ -317,7 +317,8 @@ class Runner:
             try:
                 statuses.update(getattr(self, kind)(group))
             except (RuntimeError, OSError, subprocess.TimeoutExpired) as error:
-                self._log(kind, str(error))
+                # Keep what the step printed: the cause is in it, not the message.
+                self._log(kind, "".join([self.logs.get(kind, ""), f"\n{error}\n"]))
                 statuses.update({r.cited: MISSING for r in group})
         return statuses
 

@@ -194,24 +194,165 @@ def _matches(path: str, patterns: tuple[str, ...]) -> bool:
 
 
 def pipenv_bin(project: str, sync: bool = True) -> Path | None:
-    """The bin/ of a pipenv project's venv, synced on first use."""
+    """The bin/ of a pipenv project's venv, synced on first use.
+
+    When pipenv can't build one (no Python of the Pipfile's version here, as
+    in most worktrees), a shared uv venv takes its place: see uv_venv.
+    """
     cwd = ROOT / project
     env = {**os.environ, "PIPENV_VERBOSITY": "-1"}
-    if not shutil.which("pipenv"):
+    if shutil.which("pipenv"):
+        for attempt in (1, 2):
+            found = subprocess.run(
+                ["pipenv", "--venv"], cwd=cwd, env=env, capture_output=True
+            )
+            if found.returncode == 0:
+                return Path(found.stdout.decode().strip()) / "bin"
+            if not sync or attempt == 2:
+                break
+            print(f"ci_local: creating the {project} virtualenv (pipenv sync)")
+            synced = subprocess.run(
+                ["pipenv", "sync", "--dev"],
+                cwd=cwd,
+                env=env,
+                capture_output=True,
+                text=True,
+                errors="replace",
+            )
+            if synced.returncode != 0:
+                print(
+                    f"ci_local: pipenv sync failed in {project}/: "
+                    + _failure_line(synced.stderr or synced.stdout)
+                )
+                break
+    if not sync:
         return None
-    for attempt in (1, 2):
-        found = subprocess.run(
-            ["pipenv", "--venv"], cwd=cwd, env=env, capture_output=True
-        )
-        if found.returncode == 0:
-            return Path(found.stdout.decode().strip()) / "bin"
-        if not sync or attempt == 2 or not shutil.which("pipenv"):
+    venv = uv_venv(project)
+    return venv / "bin" if venv else None
+
+
+def _failure_line(text: str) -> str:
+    """The line of a tool's output that says what went wrong."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for line in lines:
+        if re.match(r"(error|warning)\b", line, re.I):
+            return line
+    return lines[-1] if lines else "no output"
+
+
+def pipfile_python(project: str) -> str:
+    """The python_version a project's Pipfile requires, e.g. "3.12"."""
+    text = (ROOT / project / "Pipfile").read_text(encoding="utf-8")
+    match = re.search(r'^python_version\s*=\s*"([^"]+)"', text, re.M)
+    return match.group(1) if match else "3"
+
+
+def lock_requirements(lock: dict) -> list[str]:
+    """Pipfile.lock's default and develop packages as pip requirement lines."""
+    lines = []
+    for section in ("default", "develop"):
+        for name, spec in sorted(lock.get(section, {}).items()):
+            extras = spec.get("extras") or []
+            head = name + (f"[{','.join(extras)}]" if extras else "")
+            if "git" in spec:
+                ref = f"@{spec['ref']}" if spec.get("ref") else ""
+                line = f"{head} @ git+{spec['git']}{ref}"
+            elif "version" in spec:
+                line = head + spec["version"]
+            else:
+                line = head
+            if spec.get("markers"):
+                line += f" ; {spec['markers']}"
+            lines.append(line)
+    return lines
+
+
+def venv_home() -> Path:
+    """Where shared venvs live: outside every checkout, so the backend's
+    source scans never walk into one."""
+    return Path(
+        os.environ.get("CI_LOCAL_VENVS")
+        or Path.home() / ".cache" / "minmatar-venvs"
+    )
+
+
+def uv_venv(project: str) -> Path | None:
+    """A venv for the project's Pipfile.lock, built with uv and shared by
+    every checkout with the same lock, linked as <project>/.venv so pipenv
+    (and `pipenv run`) use it too. None when uv isn't installed or the
+    build fails."""
+    lock_path = ROOT / project / "Pipfile.lock"
+    if not lock_path.exists():
+        return None
+    digest = hashlib.sha256(lock_path.read_bytes()).hexdigest()[:12]
+    python = pipfile_python(project)
+    target = venv_home() / f"{project}-py{python}-{digest}"
+    if not (target / "bin" / "python").exists():
+        if not shutil.which("uv"):
+            print(
+                f"ci_local: no Python {python} venv for {project}/ and uv "
+                "isn't installed to build one"
+            )
             return None
-        print(f"ci_local: creating the {project} virtualenv (pipenv sync)")
-        subprocess.run(
-            ["pipenv", "sync", "--dev"], cwd=cwd, env=env, capture_output=True
-        )
-    return None
+        print(f"ci_local: building a Python {python} venv for {project}/ with uv")
+        if not _build_uv_venv(lock_path, python, target):
+            return None
+    _link_venv(ROOT / project / ".venv", target)
+    return target
+
+
+def _build_uv_venv(lock_path: Path, python: str, target: Path) -> bool:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Built beside the target and renamed into place, so two checkouts
+    # building at once never share a half-installed venv.
+    work = target.with_name(f".{target.name}.{os.getpid()}")
+    shutil.rmtree(work, ignore_errors=True)
+    requirements = work.with_suffix(".txt")
+    requirements.write_text(
+        "\n".join(lock_requirements(json.loads(lock_path.read_text()))) + "\n",
+        encoding="utf-8",
+    )
+    try:
+        for cmd in (
+            # Relocatable: its scripts survive the rename below.
+            ["uv", "venv", "--quiet", "--relocatable", "--python", python, str(work)],
+            [
+                "uv", "pip", "install", "--quiet", "--no-deps",
+                "--python", str(work / "bin" / "python"),
+                "-r", str(requirements),
+            ],
+        ):
+            done = subprocess.run(
+                cmd, capture_output=True, text=True, errors="replace"
+            )
+            if done.returncode != 0:
+                print(
+                    f"ci_local: {' '.join(cmd[:2])} failed: "
+                    + _failure_line(done.stderr or done.stdout)
+                )
+                return False
+        try:
+            work.rename(target)
+        except OSError:
+            # Another checkout finished first; use its venv.
+            if not (target / "bin" / "python").exists():
+                raise
+        return True
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+        requirements.unlink(missing_ok=True)
+
+
+def _link_venv(link: Path, target: Path) -> None:
+    """Point <project>/.venv at the shared venv, unless something real is
+    there already."""
+    if link.is_symlink():
+        if link.resolve() == target.resolve():
+            return
+        link.unlink()
+    elif link.exists():
+        return
+    link.symlink_to(target, target_is_directory=True)
 
 
 NODE_MAJOR = 22  # .github/workflows/frontend.yml and desktop.yml
@@ -941,12 +1082,8 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 "ci_local: no virtualenv for "
                 + ", ".join(missing)
-                + (
-                    ". Run `pipenv sync --dev` there."
-                    if shutil.which("pipenv")
-                    else ". pipenv isn't installed: `pip install pipenv`, "
-                    "then `pipenv sync --dev` there."
-                )
+                + ". The reason is printed above; docs/agent-ci-hooks.md says "
+                "how to set one up by hand."
             )
             return 1
     checks = plan(
