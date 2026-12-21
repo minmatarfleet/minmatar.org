@@ -6029,7 +6029,7 @@ export const ui = {
         'corporations.channel_posts.checked': 'Viewers last checked',
         'corporations.channel_posts.check_failed': 'Couldn\'t check who can see these channels.',
         'corporations.channel_posts.exposed_more': 'and ~COUNT more',
-        'corporations.channel_posts.bot_missing': 'The Discord bot isn\'t connected, so nothing is posted to these channels. Connect it again under Discord.',
+        'corporations.channel_posts.bot_missing': 'The Discord bot isn\'t connected, so nothing is posted to these channels. Ask an alliance admin.',
         'corporations.fleet_pings.lead': 'Get a tribe group\'s alliance fleet posts in your Discord once a chief approves.',
         'corporations.fleet_pings.not_connected': 'Add the bot to your Discord server first (Discord section).',
         'corporations.fleet_pings.empty': 'Not following any group',
