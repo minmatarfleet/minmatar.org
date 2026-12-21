@@ -7,9 +7,14 @@ The website's server mints a code for the signed-in pilot
 ``connect_nonce`` cookie on the browser, then sends the browser to the
 connect URL with ``?code=``. The API accepts the code once, within
 ``CODE_SECONDS``, and only from the browser holding that nonce. A link with
-someone else's code therefore starts nothing: the nonce cookie is set by
-our website only, the same way the Discord sign-in state is bound to the
-browser (docs/auth/authentication.md, "Sign-in state").
+someone else's code therefore starts nothing.
+
+The cookie is on the parent domain so the API host can read it. In
+production its name has the ``__Secure-`` prefix, so browsers accept it
+only when it is set over HTTPS with the Secure flag: a plain-HTTP page on
+some other minmatar.org host can't plant one. Our own HTTPS hosts still
+could, which is why no third-party content is served from a minmatar.org
+subdomain.
 """
 
 import hashlib
@@ -17,13 +22,21 @@ import hmac
 import logging
 import secrets
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
 CODE_SECONDS = 120
-NONCE_COOKIE = "connect_nonce"
+
+
+def nonce_cookie() -> str:
+    """The nonce cookie's name: Secure-prefixed outside local development,
+    matching frontend/app/src/helpers/connect_code.ts."""
+    return "connect_nonce" if settings.DEBUG else "__Secure-connect_nonce"
+
+
 KEY_PREFIX = "connect-code:"
 
 
@@ -56,6 +69,9 @@ def consume(request, code: str) -> User | None:
     if not code:
         return None
     key = KEY_PREFIX + code
+    # Raw cache calls, not app/cache.py's helpers: cache_delete can't say
+    # whether it removed the key, and that answer is what makes a code
+    # single use.
     try:
         entry = cache.get(key)
         # Only the request whose delete removed the key may use it, so two
@@ -65,7 +81,7 @@ def consume(request, code: str) -> User | None:
         # The cache is Redis: an outage fails the connect, nothing else.
         logger.warning("connect code lookup failed", exc_info=True)
         return None
-    nonce = request.COOKIES.get(NONCE_COOKIE, "")
+    nonce = request.COOKIES.get(nonce_cookie(), "")
     if not claimed or not nonce:
         return None
     if not hmac.compare_digest(entry["nonce"], _digest(nonce)):

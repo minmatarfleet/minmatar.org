@@ -128,8 +128,8 @@ def _allowed_return_url(url: str) -> bool:
     summary="Start linking a Reddit account (browser redirect)",
 )
 def connect(request, redirect_url: str, code: str = ""):
-    # A browser navigation carries no Authorization header, so the frontend
-    # passes the JWT as a query param (same as the creators connect flow).
+    # A browser navigation carries no Authorization header, so the website
+    # passes a one-time connect code (users/connect_codes.py).
     user = connect_codes.consume(request, code)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")

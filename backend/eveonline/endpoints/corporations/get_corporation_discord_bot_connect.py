@@ -1,7 +1,7 @@
 """GET /corporations/{corporation_id}/discord/bot/connect - add the bot.
 
-A browser navigation from the Settings tab (so the JWT comes as a query
-param, as in the Reddit connect flow). Sends the CEO or director to
+A browser navigation from the Settings tab (so it carries a one-time
+connect code, users/connect_codes.py). Sends the CEO or director to
 Discord's page for adding the bot to a server they manage.
 """
 

@@ -11,8 +11,11 @@
  */
 import type { AstroCookies } from 'astro'
 import { api_request } from '@helpers/api.minmatar.org/client'
+import { get_app_url } from '@helpers/env'
 
-export const CONNECT_NONCE_COOKIE = 'connect_nonce'
+// Secure-prefixed in production, so a plain-HTTP page on another
+// minmatar.org host can't plant one (backend/users/connect_codes.py).
+export const CONNECT_NONCE_COOKIE = import.meta.env.PROD ? '__Secure-connect_nonce' : 'connect_nonce'
 const CONNECT_NONCE_SECONDS = 5 * 60
 
 const IP_ADDRESS = /^\d+\.\d+\.\d+\.\d+$|^\[?[0-9a-f:]+\]?$/i
@@ -36,7 +39,7 @@ export function new_connect_nonce(): string {
 
 /** Mint a connect code for the pilot and bind it to this browser. */
 export async function start_connect(
-    astro: { cookies: AstroCookies, url: URL },
+    astro: { cookies: AstroCookies },
     auth_token: string,
     public_api_url: string,
 ): Promise<string> {
@@ -47,7 +50,7 @@ export async function start_connect(
         secure: import.meta.env.PROD,
         sameSite: 'lax',
         maxAge: CONNECT_NONCE_SECONDS,
-        domain: connect_cookie_domain(astro.url.hostname, new URL(public_api_url).hostname),
+        domain: connect_cookie_domain(new URL(get_app_url()).hostname, new URL(public_api_url).hostname),
     })
     const response = await api_request<{ code: string }>(`${import.meta.env.API_URL}/api/users/connect-codes`, {
         method: 'POST',

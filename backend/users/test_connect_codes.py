@@ -35,7 +35,7 @@ class ConnectCodeTests(TestCase):
 
     def consume(self, code, nonce=NONCE):
         request = self.client.get("/").wsgi_request
-        request.COOKIES[connect_codes.NONCE_COOKIE] = nonce
+        request.COOKIES[connect_codes.nonce_cookie()] = nonce
         return connect_codes.consume(request, code)
 
     def test_a_code_names_its_pilot_once(self):
@@ -113,3 +113,16 @@ class ConnectCodeTests(TestCase):
                 **auth_headers(self.user),
             )
         self.assertEqual(response.status_code, 503)
+
+    def test_production_reads_only_the_secure_prefixed_cookie(self):
+        """A plain-HTTP page can't set a __Secure- cookie, so an unprefixed
+        connect_nonce planted on minmatar.org doesn't count."""
+        code = self.mint()
+        request = self.client.get("/").wsgi_request
+        request.COOKIES["connect_nonce"] = NONCE
+        with self.settings(DEBUG=False):
+            self.assertIsNone(connect_codes.consume(request, code))
+
+    def test_local_development_uses_the_plain_cookie(self):
+        with self.settings(DEBUG=True):
+            self.assertEqual(connect_codes.nonce_cookie(), "connect_nonce")

@@ -23,7 +23,7 @@ def connect_code(client, user) -> str:
     from users import connect_codes
 
     nonce = secrets.token_urlsafe(32)
-    client.cookies[connect_codes.NONCE_COOKIE] = nonce
+    client.cookies[connect_codes.nonce_cookie()] = nonce
     return connect_codes.issue(user, nonce)
 
 

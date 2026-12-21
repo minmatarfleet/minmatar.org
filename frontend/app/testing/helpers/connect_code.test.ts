@@ -49,12 +49,13 @@ describe('start_connect', () => {
                 return { code: 'one-time-code', expires_in: 120 }
             },
         }))
+        vi.doMock('@helpers/env', () => ({ get_app_url: () => 'https://my.minmatar.org' }))
         const { start_connect, CONNECT_NONCE_COOKIE } = await import('@helpers/connect_code')
         const set: Record<string, { value: string, options: any }> = {}
         const cookies = { set: (name: string, value: string, options: any) => { set[name] = { value, options } } }
 
         const code = await start_connect(
-            { cookies: cookies as any, url: new URL('https://my.minmatar.org/redirects/reddit_connect_init/') },
+            { cookies: cookies as any },
             'session-jwt',
             'https://api.minmatar.org',
         )
@@ -65,5 +66,6 @@ describe('start_connect', () => {
         expect(calls[0].url).toMatch(/\/api\/users\/connect-codes$/)
         expect(calls[0].options).toMatchObject({ method: 'POST', token: 'session-jwt', body: { nonce: cookie.value } })
         vi.doUnmock('@helpers/api.minmatar.org/client')
+        vi.doUnmock('@helpers/env')
     })
 })
