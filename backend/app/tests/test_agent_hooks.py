@@ -283,6 +283,104 @@ class ClientOutputTest(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
+class SessionStartTest(unittest.TestCase):
+    """The session-start preflight: Node, native modules, backend venv."""
+
+    def setUp(self):
+        self.hooks = _load("agent_hooks")
+
+    def preflight(self, on_path, better, stale=(), venv_missing=False):
+        hooks = self.hooks
+        # The module agent_hooks imports (it puts scripts/ on sys.path).
+        ci_local = importlib.import_module("ci_local")
+
+        with mock.patch.dict(
+            "os.environ", {"PATH": "/usr/bin"}
+        ), mock.patch.object(
+            ci_local, "_node_major", return_value=on_path
+        ), mock.patch.object(
+            ci_local, "node_path", return_value=better
+        ), mock.patch.object(
+            hooks, "_stale_native", return_value=list(stale)
+        ), mock.patch.object(
+            hooks, "_backend_venv_missing", return_value=venv_missing
+        ):
+            return hooks.preflight(REPO)
+
+    def test_an_old_node_puts_nvms_node_22_first(self):
+        notes, env = self.preflight(12, "/nvm/v22/bin:/usr/bin")
+        self.assertEqual(env, {"PATH": "/nvm/v22/bin"})
+        self.assertIn("v12", notes[0])
+        self.assertIn("/nvm/v22/bin is now first on PATH", notes[0])
+
+    def test_an_old_node_with_no_node_22_says_how_to_install_it(self):
+        # No addon check under the old Node: every addon would look stale.
+        notes, env = self.preflight(12, "/usr/bin", stale=["better-sqlite3"])
+        self.assertEqual(env, {})
+        self.assertEqual(len(notes), 1)
+        self.assertIn("nvm install 22", notes[0])
+
+    def test_silent_when_the_environment_is_ready(self):
+        self.assertEqual(self.preflight(22, "/usr/bin"), ([], {}))
+
+    def test_reports_stale_native_modules_and_a_missing_venv(self):
+        notes, _ = self.preflight(
+            22, "/usr/bin", stale=["better-sqlite3"], venv_missing=True
+        )
+        self.assertIn("npm rebuild better-sqlite3", notes[0])
+        self.assertIn("pipenv sync --dev", notes[1])
+
+    def test_claude_writes_path_to_the_env_file(self):
+        hooks = self.hooks
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / "env.sh"
+            with mock.patch.object(
+                hooks,
+                "preflight",
+                return_value=(["node was v12"], {"PATH": "/nvm/v22/bin"}),
+            ), mock.patch.dict(
+                "os.environ", {"CLAUDE_ENV_FILE": str(env_file)}
+            ):
+                reply = json.loads(hooks.session_start("claude", REPO))
+            self.assertEqual(
+                env_file.read_text(), 'export PATH=/nvm/v22/bin:"$PATH"\n'
+            )
+        context = reply["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("node was v12", context)
+
+    def test_cursor_returns_the_path_and_nothing_when_ready(self):
+        hooks = self.hooks
+        with mock.patch.object(
+            hooks,
+            "preflight",
+            return_value=(["node was v12"], {"PATH": "/nvm/v22/bin"}),
+        ), mock.patch.dict("os.environ", {"PATH": "/usr/bin"}):
+            reply = json.loads(hooks.session_start("cursor", REPO))
+        self.assertEqual(reply["env"]["PATH"], "/nvm/v22/bin:/usr/bin")
+        with mock.patch.object(hooks, "preflight", return_value=([], {})):
+            self.assertIsNone(hooks.session_start("claude", REPO))
+
+    def test_native_addons_are_found_by_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            modules = Path(tmp)
+            for rel in (
+                "better-sqlite3/build/Release/better_sqlite3.node",
+                "@scope/pkg/build/Release/addon.node",
+                "plain/index.js",
+            ):
+                (modules / rel).parent.mkdir(parents=True, exist_ok=True)
+                (modules / rel).write_text("")
+            found = (
+                self.hooks._native_addons(  # pylint: disable=protected-access
+                    modules
+                )
+            )
+        self.assertEqual(
+            sorted(found.values()), ["@scope/pkg", "better-sqlite3"]
+        )
+
+
+@unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
 class CiLocalPlanTest(unittest.TestCase):
     def setUp(self):
         self.ci = _load("ci_local")
@@ -322,6 +420,19 @@ class CiLocalPlanTest(unittest.TestCase):
         )
         self.assertIn("migration", tests.steps[-1])
         self.assertIn("--tag", tests.steps[-1])
+
+    def test_story_and_component_changes_play_the_stories(self):
+        self.assertIn(
+            "rust-browser",
+            self.names(["frontend/app/rust/stories/eve/fit.stories.ts"]),
+        )
+        self.assertIn(
+            "rust-browser",
+            self.names(["frontend/app/src/components/blocks/Card.astro"]),
+        )
+        self.assertNotIn(
+            "rust-browser", self.names(["frontend/app/src/pages/index.astro"])
+        )
 
     def test_unrelated_changes_run_nothing(self):
         self.assertEqual(self.names(["mobile/App.tsx"]), [])
@@ -393,7 +504,12 @@ class CursorHooksTest(unittest.TestCase):
         cursor = json.loads(sync.render_hooks(settings))
         self.assertEqual(
             set(cursor["hooks"]),
-            {"beforeShellExecution", "postToolUse", "beforeSubmitPrompt"},
+            {
+                "beforeShellExecution",
+                "postToolUse",
+                "beforeSubmitPrompt",
+                "sessionStart",
+            },
         )
         for entries in cursor["hooks"].values():
             for entry in entries:

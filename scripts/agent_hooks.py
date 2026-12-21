@@ -22,10 +22,16 @@ Two hooks, registered in `.claude/settings.json` (and generated into
   flake8 errors; a backend file is formatted with black first, silently.
   After it edits a website source file, report the frontend convention
   rules (design tokens, Rust components, usability copy) it breaks.
+- session-start: check the environment once, before the first test run.
+  When the `node` on PATH is older than CI's, put nvm's Node 22 first for
+  the whole session; report native modules built for another Node and a
+  missing backend virtualenv, with the command that fixes each. Silent
+  when all is well.
 
     python3 scripts/agent_hooks.py claude pre-shell [pr|issue]  # JSON on stdin
     python3 scripts/agent_hooks.py cursor post-edit
     python3 scripts/agent_hooks.py claude prompt
+    python3 scripts/agent_hooks.py claude session-start
 
 Standard library only.
 """
@@ -552,6 +558,156 @@ def post_edit(path_text: str) -> tuple[str | None, bool]:
     return ("\n".join(notes) or None), act
 
 
+# Loads each compiled addon itself: packages such as better-sqlite3 only
+# load theirs on first use, so require(package) would pass.
+NATIVE_CHECK = """
+const failed = []
+for (const addon of process.argv.slice(1)) {
+    try { require(addon) } catch (error) {
+        if (/NODE_MODULE_VERSION|compiled against|ELF/.test(String(error))) failed.push(addon)
+    }
+}
+console.log(JSON.stringify(failed))
+"""
+
+
+def _native_addons(node_modules: Path) -> dict[str, str]:
+    """{compiled addon path: its package name} (build/Release/*.node)."""
+    found = {}
+    for addon in node_modules.glob("*/build/Release/*.node"):
+        found[str(addon.resolve())] = addon.parents[2].name
+    for addon in node_modules.glob("@*/*/build/Release/*.node"):
+        package = addon.parents[2]
+        found[str(addon.resolve())] = f"{package.parent.name}/{package.name}"
+    return found
+
+
+def _stale_native(app: Path, path: str) -> list[str]:
+    """Packages in app's node_modules whose addon this Node can't load."""
+    addons = _native_addons(app / "node_modules")
+    if not addons:
+        return []
+    try:
+        done = subprocess.run(
+            ["node", "-e", NATIVE_CHECK, *addons],
+            cwd=app,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            env={**os.environ, "PATH": path},
+        )
+        failed = json.loads(done.stdout.strip() or "[]")
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return []
+    return sorted({addons[addon] for addon in failed if addon in addons})
+
+
+def _backend_venv_missing(repo: Path) -> bool:
+    """No backend virtualenv: neither the cached bin dir nor `pipenv --venv`."""
+    if not (repo / "backend" / "Pipfile").exists():
+        return False
+    try:
+        cached = Path(
+            (repo / "backend" / ".test-db" / ".venv-bin").read_text().strip()
+        )
+        if (cached / "python").exists():
+            return False
+    except OSError:
+        pass
+    if not shutil.which("pipenv"):
+        return True
+    found = subprocess.run(
+        ["pipenv", "--venv"],
+        cwd=repo / "backend",
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PIPENV_VERBOSITY": "-1"},
+    )
+    return found.returncode != 0
+
+
+def preflight(repo: Path) -> tuple[list[str], dict[str, str]]:
+    """(notes for the agent, environment changes for the session)."""
+    from ci_local import NODE_MAJOR, _node_major, node_path  # noqa: E402
+
+    notes: list[str] = []
+    env: dict[str, str] = {}
+    path = os.environ.get("PATH", "")
+    on_path = _node_major(shutil.which("node") or "node")
+    if on_path < NODE_MAJOR:
+        better = node_path()
+        if better != path:
+            env["PATH"] = better.split(os.pathsep, 1)[0]
+            path = better
+            notes.append(
+                f"`node` on PATH was v{on_path or '?'}; CI uses "
+                f"{NODE_MAJOR}. {env['PATH']} is now first on PATH for this "
+                "session, so npm, npx and node use it."
+            )
+        else:
+            notes.append(
+                f"`node` on PATH is v{on_path or '?'} and no Node "
+                f"{NODE_MAJOR} was found: `nvm install {NODE_MAJOR}`. Tests "
+                "and e2e runs fail on older Node."
+            )
+    app = repo / "frontend" / "app"
+    # Checked with Node 22 only: under an older Node every addon looks stale,
+    # and rebuilding for it would break CI's Node.
+    has_node_22 = on_path >= NODE_MAJOR or "PATH" in env
+    stale = (
+        _stale_native(app, path)
+        if has_node_22 and (app / "node_modules").exists()
+        else []
+    )
+    if stale:
+        notes.append(
+            "frontend/app/node_modules has native modules built for another "
+            f"Node ({', '.join(stale)}): "
+            f"`cd {app} && npm rebuild {' '.join(stale)}` before running tests."
+        )
+    if _backend_venv_missing(repo):
+        notes.append(
+            "No backend virtualenv: `cd backend && pipenv sync --dev` before "
+            "running backend tests (a fresh container: docs/agent-ci-hooks.md)."
+        )
+    return notes, env
+
+
+def session_start(client: str, cwd: Path) -> str | None:
+    """The hook's reply; writes PATH to CLAUDE_ENV_FILE for Claude."""
+    repo = _repo(cwd)
+    if not repo:
+        return None
+    notes, env = preflight(repo)
+    message = (
+        "Environment check (scripts/agent_hooks.py session-start):\n"
+        + "\n".join(f"- {note}" for note in notes)
+        if notes
+        else None
+    )
+    if client == "claude":
+        env_file = os.environ.get("CLAUDE_ENV_FILE")
+        if env.get("PATH") and env_file:
+            with open(env_file, "a", encoding="utf-8") as out:
+                out.write(f'export PATH={shlex.quote(env["PATH"])}:"$PATH"\n')
+        if not message:
+            return None
+        return json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "SessionStart",
+                    "additionalContext": message,
+                }
+            }
+        )
+    out: dict = {}
+    if env.get("PATH"):
+        out["env"] = {"PATH": env["PATH"] + os.pathsep + os.environ["PATH"]}
+    if message:
+        out["additional_context"] = message
+    return json.dumps(out) if out else None
+
+
 def _edited_path(data: dict) -> str | None:
     tool_input = data.get("tool_input") or {}
     if isinstance(tool_input, str):
@@ -675,6 +831,12 @@ def main(argv: list[str]) -> int:
                 )
             return 0
         print(json.dumps({"additional_context": message}))
+        return 0
+
+    if event == "session-start":
+        reply = session_start(client, cwd.resolve())
+        if reply:
+            print(reply)
         return 0
 
     print(f"unknown event {event}", file=sys.stderr)

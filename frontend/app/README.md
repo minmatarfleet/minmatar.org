@@ -27,6 +27,7 @@ Run from `frontend/app/`:
 | `npm run check` | Type-check ratchet (`scripts/check_ratchet.mjs`): runs `astro check` and fails only when a file has more errors than its entry in `testing/conventions/type_check_baseline.json` (new files: zero). Must pass before a frontend change merges |
 | `npm run check:baseline` | Rewrite that baseline after fixing errors, to lock the gain in (the baseline only shrinks) |
 | `npm run test` | vitest (tests live in `testing/`) |
+| `npm run test:agent` | the whole suite once, dots and failures only, four workers |
 | `npm run build` | Type check, then production build |
 | `npm run warzone:extract` / `npm run amamake:extract` | Data extraction for the monthly Warzone and Amamake reports |
 

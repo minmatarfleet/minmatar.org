@@ -16,7 +16,7 @@ It compares the working tree (committed, uncommitted and untracked files) with `
 | `voice` | `voice/` changed | flake8 and the voice service's unittest suite (the real-Murmur lab runs in CI only) |
 | `frontend-tests`, `frontend-types` | `frontend/app/` changed | `npm run test -- --run` with v8 coverage, then `scripts/check_diff_coverage.py`, and `npm run check`; the type check is skipped when the changes are only Markdown, `public/` files or translation edits that remove no key |
 | `desktop` | `desktop/` changed | `npm test` and the version check |
-| `rust-browser` | only with `--rust` | builds Rust and plays every story in Chromium |
+| `rust-browser` | `frontend/app/rust/`, `.storybook/` or `src/components/` changed, or `--rust` | builds Rust and plays every story in Chromium |
 | `e2e` | only with `--e2e` | the end-to-end tests (`docs/testing/e2e.md`) against a seeded backend |
 | `test-plan` | the branch has a pull request description (`--pr-body <file>`, or the open pull request's from `gh pr view`) and changes code | `scripts/verify_test_plan.py`: every test the plan names passes, and one of the new ones fails on the base branch (`docs/testing/verification.md`); runs after `backend-tests` |
 
@@ -50,6 +50,8 @@ Backend tests never run on the cached database itself. `backend/ci_test_db.py mi
   - When `gh` is missing, signed out or offline, the claim checks say nothing and block nothing.
 - **After a file edit** (Claude `PostToolUse` on Edit/Write, Cursor `postToolUse` on Write): a backend `.py` file is formatted with black, silently, and a backend or bot `.py` file is checked with flake8 (`bot/` isn't black-formatted). Only flake8 errors go back to the agent. The hook doesn't tell it to re-read a reformatted file: Claude Code notices the change and asks for a re-read only when the next edit needs one.
 - **After a website file edit** (a `.astro`, `.ts`, `.js`, `.mjs`, `.scss` or `.css` file under `frontend/app/src/`): `frontend/app/testing/conventions/check_files.ts` checks that file against the convention rules of `testing/conventions/rules.ts` (design tokens, Rust components, layout, accessibility and usability copy) and their `baseline.json`, the same ratchet `npm run test` runs. A rule the file breaks goes back to the agent with its reason and lines, so it is fixed while the file is open instead of at push time. It takes well under a second, says nothing when the file passes, and skips rules that need the whole tree (`unused_i18n_key`). Without `node_modules` it is skipped.
+
+- **When a session starts** (Claude `SessionStart`, Cursor `sessionStart`): one environment check, so a test run doesn't crash on setup first. When the `node` on PATH is older than CI's Node 22 and nvm has one, it is put first on PATH for the whole session (Claude: `CLAUDE_ENV_FILE`; Cursor: the hook's `env`). Native modules in `frontend/app/node_modules` built for another Node, and a missing backend virtualenv, are reported with the command that fixes them. Nothing is said when all is well.
 
 Hook output goes into the agent's context, so it is kept short: nothing on success, and only the failing lines otherwise.
 

@@ -21,6 +21,7 @@
     "sde:check": "node scripts/sde_check.mjs",
     "astro": "astro",
     "test": "export $(cat .env.BUILDONLY) && vitest",
+    "test:agent": "vitest run --reporter=dot --maxWorkers=4",
     "coverage": "export $(cat .env.BUILDONLY) && vitest run --coverage",
     "test-ui": "export $(cat .env.BUILDONLY) && vitest --ui --coverage.enabled=true",
     "test-ci": "export $(cat .env.BUILDONLY) && vitest run --coverage --coverage.reporter=json --coverage.reportsDirectory=/artifacts/coverage --reporter=json --reporter=default --outputFile=/artifacts/front-end-unit",
@@ -96,5 +97,8 @@
   "overrides": {
     "@redocly/openapi-core": "1.34.20",
     "vite": "^6.4.1"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

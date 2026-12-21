@@ -11,6 +11,8 @@ open pull request's test plan (`--e2e` adds the e2e tests). No hook runs it: Git
 (`docs/agent-ci-hooks.md`). Before pushing, run the tests for what you changed (the commands below, or `ci_local.py` when the
 change is wide); after opening a pull request, watch it (`subscribe_pr_activity` in Claude Code on the web) and fix what CI reports.
 
+Keep test output short: it all goes into the context. `npm run test:agent` (in `frontend/app/`) prints dots and the failures; `ci_local.py --only <check>` prints a line per check and keeps the full log in the git directory: read it only when a check fails. Plain `npx vitest` loads `.env.BUILDONLY` itself (`vitest.config.ts`).
+
 Use Django's test runner with the test settings (SQLite, no external DB):
 
 ```bash

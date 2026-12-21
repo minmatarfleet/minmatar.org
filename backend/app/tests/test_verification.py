@@ -167,6 +167,32 @@ class TestPlanParseTest(unittest.TestCase):
         self.assertIsNone(plan.exists(e2e, _read, None))
         self.assertTrue(plan.exists(e2e, _read, {e2e.cited}))
 
+    def test_titles_with_apostrophes_match(self):
+        plan = self.plan
+        escaped = "it('doesn\\'t list a pilot who leads nothing', () => {})"
+        self.assertTrue(
+            plan.js_test_exists(
+                escaped, "doesn't list a pilot who leads nothing"
+            )
+        )
+        double = 'it("doesn\'t list a pilot", () => {})'
+        self.assertTrue(
+            plan.js_test_exists(double, "doesn\u2019t list a pilot")
+        )
+        self.assertFalse(plan.js_test_exists(double, "lists a pilot"))
+        e2e = self.parse(
+            "frontend/app/testing/e2e/specs/tribes.e2e.mjs > chief\u2019s roster"
+        )
+        self.assertTrue(
+            plan.exists(
+                e2e,
+                _read,
+                {
+                    "frontend/app/testing/e2e/specs/tribes.e2e.mjs > chief's roster"
+                },
+            )
+        )
+
     def test_e2e_names_lists_the_real_specs(self):
         names = self.plan.e2e_names(REPO)
         if names is None:
@@ -304,6 +330,27 @@ class VerifyTestPlanTest(unittest.TestCase):
         self.assertEqual(found["intel > parses local"], "passed")
         self.assertEqual(found["intel > parses dscan"], "failed")
         self.assertEqual(found["flat test"], "failed")
+
+    def test_vitest_results_match_a_typographic_apostrophe(self):
+        report = {
+            "testResults": [
+                {
+                    "name": str(REPO / "frontend/app/testing/x.test.ts"),
+                    "assertionResults": [
+                        {
+                            "ancestorTitles": ["roster"],
+                            "title": "doesn't list",
+                            "status": "passed",
+                        }
+                    ],
+                }
+            ]
+        }
+        found = self.verify.vitest_results(report, REPO)
+        cited = self.plan.straight("roster > doesn\u2019t list")
+        self.assertEqual(
+            found[("frontend/app/testing/x.test.ts", cited)], "passed"
+        )
 
     def test_vitest_results_match_title_or_full_path(self):
         report = {
