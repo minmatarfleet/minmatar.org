@@ -38,8 +38,17 @@ test('approving opens the next change', async ({ visit }) => {
     assert.match(await page.locator('[aria-current="true"]').innerText(), /Home Fortizar/)
 })
 
+/** The seeded change to AC Rifter, approved: an earlier test may have done it. */
+async function approve_rifter(visit) {
+    const { page } = await visit('admin', PAGE, { expect_status: 200 })
+    if (await queue_rows(page).filter({ hasText: 'AC Rifter' }).count() === 0) return
+    await page.getByRole('button', { name: 'Approve' }).click()
+    await page.getByRole('status').filter({ hasText: 'Approved: AC Rifter is updated.' }).waitFor()
+}
+
 for (const width of ['desktop', 'phone']) {
     test(`the fitting's history says who approved the change and what it was @${width}`, async ({ visit }) => {
+        await approve_rifter(visit)
         // The seed's first fitting. The lists that link to it need the SDE.
         const { page } = await visit('admin', '/ships/fittings/edit/1/', { width, expect_status: 200 })
         assert.match(await page.locator('h1').first().innerText(), /AC Rifter/i)
