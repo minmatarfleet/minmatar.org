@@ -10160,6 +10160,7 @@ export const ui = {
         'fleets.commanders.today': 'today',
         'fleets.commanders.yesterday': 'yesterday',
         'fleets.commanders.days_ago': '{count} days ago',
+        'fleets.commanders.timezone_filter': 'Timezone',
         'fleets.missing.summary': '<b>{count} signed up but not in fleet</b>',
         'fleets.missing.summary_cynos': '<b>{count} signed up but not in fleet</b>, {cynos} of them cynos',
         'fleets.missing.nudge': 'DM them the fleet link',

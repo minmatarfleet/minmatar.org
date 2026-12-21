@@ -20,6 +20,8 @@ export interface MemberRankEditor {
     partial_url: string
     /** Open the rank controls (after a change). */
     editing?: boolean
+    /** The Fleet Commanders Members tab (#3702): the controls stay open and Done reloads the page, so the tiers show the new ranks. */
+    reload_on_done?: boolean
     status?: { kind: 'success' | 'error', message: string } | null
 }
 
@@ -120,7 +122,17 @@ import Select from '@components/blocks/Select.astro'
                     }
                 </small>
             </Flexblock>
-            {can_edit_ranks &&
+            {can_edit_ranks && rank_editor?.reload_on_done &&
+                <Button
+                    size="sm"
+                    type="button"
+                    data-rank-done
+                    x-on:click="window.location.reload()"
+                >
+                    {t('tribes.member_rank.done')}
+                </Button>
+            }
+            {can_edit_ranks && !rank_editor?.reload_on_done &&
                 <Button
                     size="sm"
                     type="button"

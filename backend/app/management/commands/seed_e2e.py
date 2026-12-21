@@ -70,6 +70,9 @@ OUTSIDER_ID = 3
 # A tribe group with one skill requirement, for the Chiefs tab specs.
 TRIBE_ID = 901
 TRIBE_GROUP_ID = 902
+# Pulse / Fleet Commanders, whose Members tab shows the commanders (#3702).
+PULSE_TRIBE_ID = 960
+FLEET_COMMANDERS_GROUP_ID = 961
 COORDINATOR_ID = 4
 MEMBER_CHARACTER_ID = 123458
 # A pilot from another alliance, invited to help run the campaign.
@@ -253,7 +256,7 @@ class Command(BaseCommand):
         seed_affiliations(EveAlliance.objects.get(alliance_id=ALLIANCE_ID))
         for user in (admin, member, outsider, coordinator, fc):
             update_affiliation(user.id)
-        join_fleet_commanders(fc)
+        join_fleet_commanders(fc, admin)
         review_personas = seed_membership_review(admin)
 
         clear_feature_cache()
@@ -286,23 +289,42 @@ def seed_fleet_commander(corp: EveCorporation) -> User:
     return user
 
 
-def join_fleet_commanders(user: User):
+def join_fleet_commanders(user: User, strategic: User):
     """After the affiliation pass, which removes tribe memberships from a
-    user who has no affiliation yet."""
+    user who has no affiliation yet. `strategic` (the admin, FC of the seeded
+    fleets) holds the Strategic FC rank, so the Members tab shows two tiers."""
     # pylint: disable=import-outside-toplevel
-    from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+    from tribes.models import (
+        Tribe,
+        TribeGroup,
+        TribeGroupMembership,
+        TribeGroupRank,
+    )
 
     tribe, _ = Tribe.objects.get_or_create(
-        slug="pulse", defaults={"name": "Pulse"}
+        slug="pulse", defaults={"id": PULSE_TRIBE_ID, "name": "Pulse"}
     )
     group, _ = TribeGroup.objects.get_or_create(
         code="pulse.fleet-commanders",
-        defaults={"tribe": tribe, "name": "Fleet Commanders"},
+        defaults={
+            "id": FLEET_COMMANDERS_GROUP_ID,
+            "tribe": tribe,
+            "name": "Fleet Commanders",
+        },
+    )
+    rank = TribeGroupRank.objects.create(
+        tribe_group=group, name="Strategic FC", code="strategic", sort_order=1
     )
     TribeGroupMembership.objects.create(
         user=user,
         tribe_group=group,
         status=TribeGroupMembership.STATUS_ACTIVE,
+    )
+    TribeGroupMembership.objects.create(
+        user=strategic,
+        tribe_group=group,
+        status=TribeGroupMembership.STATUS_ACTIVE,
+        rank=rank,
     )
 
 
