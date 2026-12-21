@@ -236,7 +236,9 @@ For any other private channels that the bot may interact with follow these steps
 ## Step 8: Bot App Setup (local Bot Application)
 
 this application constantly listens to the discord server for live interaction.
-Its commands include /timer to post a timer, and /campaign-timer and
+Its commands include /timer to post a timer (sent as the member who ran it:
+the API checks that member's timer rights, and a Discord account that isn't
+linked to a site account is told to link it first), and /campaign-timer and
 /campaign-structure to report to a campaign from its Discord servers, with
 pop-up forms that match the website's Add a timer and Report a structure. The
 campaign commands are global: Discord can take up to an hour to show them

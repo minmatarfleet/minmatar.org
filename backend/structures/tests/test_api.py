@@ -572,3 +572,79 @@ class ActiveTimersRepairWindowTest(StructureTimertests):
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
         self.assertEqual(["long gone"], [t["name"] for t in response.json()])
+
+
+class TimerFromDiscordBotTests(TestCase):
+    """/timer in Discord: the bot submits for the member who ran it, and the
+    API checks that member's rights, not the bot's."""
+
+    def setUp(self):
+        super().setUp()
+        FeedMonitoredSystem.objects.update_or_create(
+            solar_system_id=30003070,
+            defaults={"name": "Sosala", "is_active": True},
+        )
+        # pylint: disable=import-outside-toplevel
+        from django.contrib.auth.models import User
+
+        from app.testing import make_token
+        from discord.models import DiscordUser
+        from users.test_service_account import grant_service_account
+
+        self.bot = User.objects.create_user(username="bot", password="x")
+        grant_service_account(self.bot)
+        # The bot itself may add timers: the member's rights must decide.
+        self.bot.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        self.bot_token = make_token(self.bot)
+        self.member = User.objects.create_user(username="member", password="x")
+        DiscordUser.objects.create(
+            id=111, discord_tag="member", user=self.member
+        )
+
+    def _post(self, token, **extra):
+        payload = {
+            "selected_item_window": (
+                f"Sosala - WATERMELLON 0 m Reinforced until {_eve_time()}"
+            ),
+            "corporation_name": "Test",
+            "state": "armor",
+            "type": "fortizar",
+            **extra,
+        }
+        return self.client.post(
+            "/api/structures/timers",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+            content_type="application/json",
+            data=json.dumps(payload),
+        )
+
+    def test_member_with_timer_rights_creates_through_the_bot(self):
+        self.member.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        response = self._post(self.bot_token, discord_user_id=111)
+        self.assertEqual(response.status_code, 200, response.content)
+        timer = EveStructureTimer.objects.get()
+        self.assertEqual(timer.created_by, self.member)
+
+    def test_member_without_timer_rights_is_refused(self):
+        response = self._post(self.bot_token, discord_user_id=111)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_unlinked_discord_user_is_told_to_link(self):
+        response = self._post(self.bot_token, discord_user_id=999)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertIn("Link your Discord account", response.json()["detail"])
+        self.assertFalse(EveStructureTimer.objects.exists())
+
+    def test_a_member_naming_someone_else_is_still_themselves(self):
+        """discord_user_id from anyone but the bot is ignored."""
+        self.member.user_permissions.add(
+            Permission.objects.get(codename="add_evestructuretimer")
+        )
+        response = self._post(self.token, discord_user_id=111)
+        self.assertEqual(response.status_code, 403, response.content)
+        self.assertFalse(EveStructureTimer.objects.exists())
