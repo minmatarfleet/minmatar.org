@@ -32,6 +32,30 @@ python3 scripts/ci_local.py --list
 
 Backend tests never run on the cached database itself. `backend/ci_test_db.py migrate` keeps `backend/.test-db/template.sqlite3` migrated and nothing else, and each run empties `.test-db/run/` (the parallel workers' clones included) and copies it there first, so rows a run leaves behind (a `TransactionTestCase` flush, a crashed worker, the migration tests) can't fail the next one. A warm run takes seconds to under a minute (the whole suite is about 40 seconds); the first run in a new worktree builds the template and takes about three.
 
+## How CI is split
+
+GitHub CI runs every test on every pull request that can be affected; it is split so the slowest job is short, not so fewer tests run. Each speedup has a repository variable that turns it off (Settings → Secrets and variables → Actions → Variables); unset means on.
+
+| What | How | Off switch |
+| --- | --- | --- |
+| Skip suites a pull request can't affect | `scripts/ci_changes.py` maps the changed files to the bot and voice suites: they run only when `bot/`, `voice/` or `backend/voice/` changed. The backend suite runs on every pull request: its tests read website pages and data, docs, rules and scripts, and `test_docs` fails when a doc names a path a change renamed. A change to a workflow, to the map, or to a file outside the known areas runs everything; so does every push to `main`. | `CI_SKIP_BY_PATH=false` |
+| Backend shards | `testrunner.py --shard I/N`: every shard discovers the whole suite and keeps its own test modules, balanced by `backend/ci_test_timings.json`. `backend-coverage` checks every discovered test ran in exactly one shard (`ci_parity.py shards`), combines coverage and checks the changed lines. | `CI_BACKEND_SHARDS=[1]` |
+| Faster coverage | `COVERAGE_CORE=sysmon` (Python 3.12's `sys.monitoring`): the same executed lines as the C tracer, about 40% less time on this suite. | `CI_COVERAGE_CORE=ctrace` |
+| e2e smoke pages in parallel | `run.mjs --concurrency`: only tests marked `read_only` overlap (`docs/testing/e2e.md`). | `CI_E2E_CONCURRENCY=1` |
+| Test plan | Both sides at once; an edit that keeps the plan reuses its pass (`docs/testing/verification.md`). | `CI_TEST_PLAN_REUSE=false` |
+
+A new push to a pull request cancels the runs for its old commit. Failing backend tests show as annotations on the run, each with the command that runs it locally.
+
+`scripts/ci_parity.py` compares two runs of one commit: the tests that ran and their results (`tests`, across shards), the executed lines (`coverage`, coverage.py or istanbul JSON) and e2e results (`e2e`). Run it on a reference run (every switch off) and a normal run when changing how CI is split.
+
+Refresh the shard timings now and then (a module without a time is weighed by its test count, so a stale file only unbalances the shards):
+
+```bash
+cd backend && CI_TEST_TIMINGS_OUT=ci_test_timings.json pipenv run python manage.py test --settings=app.settings_test --parallel 4 --exclude-tag migration
+```
+
+Outside CI the test settings cap `--parallel auto` at 4 processes (`DJANGO_TEST_PROCESSES` overrides it), and with `--keepdb` the workers' database clones are made again from the migrated database on each run, so a clone with an older schema is never reused.
+
 ## The hooks
 
 `scripts/agent_hooks.py` holds both hooks, for both clients. They are registered in `.claude/settings.json`, and `scripts/sync_agent_config.py` generates `.cursor/hooks.json` from it (edit the Claude file, then run the sync).

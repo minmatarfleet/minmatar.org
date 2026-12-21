@@ -66,6 +66,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci_changes  # noqa: E402  pylint: disable=wrong-import-position
+
 ROOT = Path(__file__).resolve().parent.parent
 # Migrated by ci_test_db.py and never tested on; each run gets a copy.
 TEMPLATE_DB = ".test-db/template.sqlite3"
@@ -77,20 +80,9 @@ FRONTEND_COVERAGE = "coverage-diff"
 FRONTEND_COVERAGE_INCLUDE = ("src/**/*.ts", "src/**/*.mjs", "src/**/*.js")
 EXCERPT_LINES = 40
 
-# Changes outside backend/ that backend tests read: docs (test_docs), the PR
-# template and its checker, agent config, contract and schema files.
-BACKEND_READS = (
-    "docs/*",
-    "*.md",
-    ".claude/*",
-    ".cursor/*",
-    ".github/*",
-    "scripts/*",
-    "desktop/src/main/*",
-    "desktop/test/contracts/*",
-    "frontend/app/src/types/generated/openapi.json",
-    "frontend/app/src/json/feature_gates.json",
-)
+# Changes outside backend/ that backend tests read: one list for CI and
+# this script (scripts/ci_changes.py).
+BACKEND_READS = ci_changes.BACKEND_READS
 
 
 # Backend paths that aren't one app's: a change here runs the whole suite.
@@ -188,7 +180,7 @@ def pr_body_file(given: str | None) -> str | None:
 
 
 def _matches(path: str, patterns: tuple[str, ...]) -> bool:
-    return any(fnmatch.fnmatch(path, p) for p in patterns)
+    return ci_changes.matches(path, patterns)
 
 
 # --- Tool environments -------------------------------------------------------
