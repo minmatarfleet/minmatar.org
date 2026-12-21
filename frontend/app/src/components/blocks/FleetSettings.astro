@@ -157,7 +157,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                             x-on:click={`show_destructive_confirm(${JSON.stringify({
                                 action_label: t('fleets.private.declassify'),
                                 target: t('fleet_target').replace('~ID', String(fleet.id)),
-                                consequence: `${t('fleets.private.declassify_confirm_text')} ${t('fleets.private.declassify_stays')}`,
+                                consequence: t('fleets.private.declassify_confirm_text'),
                                 cancel_label: t('fleets.private.keep_private'),
                                 hx: { method: 'post', url: DECLASSIFY_URL, target: '#fleet-settings-sink', swap: 'innerHTML' },
                             })})`}
