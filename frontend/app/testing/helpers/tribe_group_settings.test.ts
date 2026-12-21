@@ -170,7 +170,7 @@ describe('Settings tab section list', () => {
     const ids = (access: Partial<typeof none>) => tribe_group_settings_nav({ ...none, ...access })
         .map((group) => `${group.id}: ${group.sections.join(' ')}`)
 
-    it('gives a chief the profile, Discord and members sections, in the design\'s order', () => {
+    it('gives a chief the profile, Discord and members sections, in order', () => {
         expect(ids({ can_manage: true })).toEqual([
             'profile: about chiefs requirements ranks',
             'discord: discord external_guild fleet_pings',
