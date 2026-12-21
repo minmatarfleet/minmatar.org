@@ -25,7 +25,7 @@
     "test-ui": "export $(cat .env.BUILDONLY) && vitest --ui --coverage.enabled=true",
     "test-ci": "export $(cat .env.BUILDONLY) && vitest run --coverage --coverage.reporter=json --coverage.reportsDirectory=/artifacts/coverage --reporter=json --reporter=default --outputFile=/artifacts/front-end-unit",
     "rust": "export $(cat .env.BUILDONLY) && storybook dev -p 6006",
-    "rust:build": "export $(cat .env.BUILDONLY) && RUST_STATIC_PUBLIC=0 storybook build -o storybook-static && node rust/link_snapshot.mjs",
+    "rust:build": "export $(cat .env.BUILDONLY) && RUST_STATIC_PUBLIC=0 storybook build -o storybook-static",
     "rust:serve": "export $(cat .env.BUILDONLY) && node rust/server.mjs",
     "rust:test": "export $(cat .env.BUILDONLY) && vitest run testing/rust",
     "rust:test-browser": "node rust/browser_test.mjs",
@@ -33,8 +33,8 @@
     "rust:sde-fixtures": "node rust/scripts/sde_fixtures.mjs"
   },
   "dependencies": {
-    "@astrojs/check": "0.5.7",
-    "@astrojs/node": "^9.5.5",
+    "@astrojs/check": "0.9.12",
+    "@astrojs/node": "^11.2.2",
     "@fontsource-variable/montserrat": "^5.0.17",
     "@fontsource/lora": "^5.3.0",
     "@fontsource/orbitron": "^5.3.0",
@@ -42,11 +42,11 @@
     "@fontsource/source-sans-3": "^5.3.1",
     "@justinribeiro/lite-youtube": "^1.5.0",
     "@sentry/astro": "^7.110.0",
-    "@tailwindcss/vite": "^4.1.18",
+    "@tailwindcss/vite": "^4.3.5",
     "@toast-ui/editor": "^3.1.0",
     "@types/alpinejs": "^3.13.5",
     "@types/marked": "^6.0.0",
-    "astro": "^5.18.2",
+    "astro": "^7.5.3",
     "better-sqlite3": "^11.10.0",
     "cheerio": "^1.0.0-rc.12",
     "countdown": "^2.6.0",
@@ -61,7 +61,7 @@
     "sanitize-html": "2.18.2",
     "slugify": "^1.6.6",
     "tailwind-animations": "^1.0.1",
-    "tailwindcss": "^4.1.18",
+    "tailwindcss": "^4.3.5",
     "tippy.js": "^6.3.7",
     "typescript": "^5.9.3",
     "web-push": "^3.6.7"
@@ -74,7 +74,7 @@
     "@alpinejs/mask": "^3.16.0",
     "@alpinejs/persist": "^3.16.0",
     "@hono/node-server": "^2.1.11",
-    "@storybook-astro/framework": "^1.18.0",
+    "@storybook-astro/framework": "^2.1.0",
     "@storybook/addon-a11y": "^10.6.8",
     "@storybook/addon-docs": "^10.6.8",
     "@storybook/builder-vite": "^10.6.8",
@@ -95,6 +95,20 @@
   },
   "overrides": {
     "@redocly/openapi-core": "1.34.20",
-    "vite": "^6.4.1"
+    "@sentry/bundler-plugin-core": {
+      "glob": "^15.0.9"
+    },
+    "@tailwindcss/typography": {
+      "postcss-selector-parser": "^6.1.5"
+    },
+    "@toast-ui/editor": {
+      "dompurify": "^3.5.2"
+    },
+    "css-what": "^8.1.0",
+    "esbuild@0.18": "^0.25.4",
+    "immutable": "^4.3.9",
+    "parse5": "^8.1.1",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.5"
   }
 }

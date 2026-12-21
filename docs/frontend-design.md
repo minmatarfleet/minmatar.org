@@ -6,7 +6,7 @@ Source of truth for building and editing the web frontend (`frontend/app/`). AI 
 
 | Concern | Choice |
 | --- | --- |
-| Framework | [Astro 5](https://astro.build/) (SSR, `@astrojs/node` standalone) |
+| Framework | [Astro 7](https://astro.build/) (SSR, `@astrojs/node` standalone) |
 | Styling | Scoped SCSS per component (`<style lang="scss">`) + Tailwind v4 utilities (`@tailwindcss/vite`) |
 | Design tokens | CSS custom properties under `src/styles/properties/` |
 | Layout | Every-Layout-style composition components in `src/components/compositions/` |

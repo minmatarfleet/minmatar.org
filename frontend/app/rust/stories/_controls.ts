@@ -62,3 +62,22 @@ export const EVE = {
     stabber_type_id:    622,
     stabber_name:       'Stabber',
 } as const
+
+// A built story carries its components' small stylesheets as <style> tags
+// before the markup; the dev server and vitest put them elsewhere. These read
+// what the component itself rendered, in both.
+
+/** The first element the component rendered. */
+export const story_root = (canvas: HTMLElement) =>
+    [...canvas.children].find((el) => !['STYLE', 'LINK', 'SCRIPT'].includes(el.tagName)) as HTMLElement
+
+/** The text a pilot sees, without any stylesheet. */
+export const story_text = (canvas: HTMLElement) => {
+    const copy = canvas.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('style, script').forEach((el) => el.remove())
+    return copy.textContent?.trim() ?? ''
+}
+
+/** The <style> tags whose rules contain `text`. */
+export const styles_with = (canvas: HTMLElement, text: string) =>
+    [...canvas.querySelectorAll('style')].filter((el) => el.textContent?.includes(text))

@@ -7,7 +7,7 @@ const render = async () => {
     const html = await container.renderToString(AddPilotDialog, {
         request: new Request("http://localhost/partials/add_pilot_dialog?is_main=false"),
     });
-    return html.replaceAll("&#34;", '"');
+    return html.replaceAll("&quot;", '"');
 };
 
 test("add character dialog requires Basic and Faction Warfare and defaults the rest", async () => {

@@ -170,16 +170,17 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
 
                 <Flexblock>
                 {
-                    phase === 'cancelled' ?
+                    phase === 'cancelled' ? <>
                         <TextGroup
                             title={t('eve_time')}
                             class="[ sentence-cap ]"
                         >
                             {eve_time_text}
                         </TextGroup>
-                        <FleetPhaseLabel phase={phase} /> :
-                    phase === 'active' ?
-                        <>{fleet?.tracking?.start_time ?
+                        <FleetPhaseLabel phase={phase} />
+                    </> :
+                    phase === 'active' ? <>
+                        {fleet?.tracking?.start_time ?
                             <TextGroup
                                 title={t('fleet_started')}
                                 class="[ sentence-cap ]"
@@ -193,11 +194,12 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                             >
                                 {eve_time_text}
                             </TextGroup>
-                        }</>
-                        <FleetPhaseLabel phase={phase} /> :
+                        }
+                        <FleetPhaseLabel phase={phase} />
+                    </> :
                     phase === 'completed' ?
                         <FleetPhaseLabel phase={phase} completed_detail={fleet_tracking_texts} /> :
-                    !history ?
+                    !history ? <>
                         <TextGroup
                             title={t('eve_time')}
                             class="[ sentence-cap ]"
@@ -216,11 +218,12 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                                     tag='countdown-fleet'
                                 />
                             </div>
-                        </TimeAlternator> :
+                        </TimeAlternator>
+                    </> :
                         <p>{t('no_tracking_data')}</p>
                 }
                 </Flexblock>
-            </CompletedStatus>
+            </Flexblock>
 
             {!history &&
                 <FlexInline>

@@ -109,7 +109,7 @@ describe('FleetBattleReport', () => {
         expect(html).toContain('Team A')
         expect(html).toContain('Team B')
         for (const view of ['Involved', 'Summary', 'Timeline', 'Damage', 'Composition'])
-            expect(html).toContain(`>${view}</button>`)
+            expect(html).toMatch(new RegExp(`>\\s*${view}\\s*</button>`))
         // Team A moves right; Team B moves left or opens Team C.
         expect(html.match(/class="\[ br__move \]/g)).toHaveLength(3)
         expect(html).toContain('fleet_battle_report_component')

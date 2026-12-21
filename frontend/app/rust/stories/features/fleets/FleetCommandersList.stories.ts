@@ -57,7 +57,7 @@ export const FilterByTimezone = {
         // Only Skirmish FC has an AUTZ commander: the other tiers hide, and its count follows the filter.
         // A browser hides the emptied tiers a frame after their cards.
         const sections = [...canvasElement.querySelectorAll<HTMLElement>('section')]
-        await waitFor(() => expect(sections.filter((s) => s.style.display !== 'none').map((s) => s.querySelector('h2')?.textContent?.trim())).toEqual(['Skirmish FC1']))
+        await waitFor(() => expect(sections.filter((s) => s.style.display !== 'none').map((s) => s.querySelector('h2')?.textContent?.trim())).toEqual(['Skirmish FC 1']))
 
         await userEvent.click(canvas.getByRole('button', { name: /^All/ }))
         await waitFor(() => expect(visible()).toHaveLength(6))
@@ -127,7 +127,7 @@ export const SingleCommander = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvasElement.querySelectorAll('article')).toHaveLength(1)
-        await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent('Strategic FC1')
+        await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent('Strategic FC 1')
         await expect(canvas.getByText(FCS.keldar.name)).toBeVisible()
         await expect(canvas.getByText(FCS.keldar.corporation_name)).toBeVisible()
     },
@@ -138,7 +138,7 @@ export const AllUnranked = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const headings = within(canvasElement).getAllByRole('heading', { level: 2 })
         await expect(headings).toHaveLength(1)
-        await expect(headings[0]).toHaveTextContent('FC6')
+        await expect(headings[0]).toHaveTextContent('FC 6')
     },
 }
 

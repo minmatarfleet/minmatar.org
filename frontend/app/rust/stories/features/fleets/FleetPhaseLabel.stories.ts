@@ -1,6 +1,7 @@
 import { expect, within } from 'storybook/test'
 import FleetPhaseLabel from '@components/blocks/FleetPhaseLabel.astro'
 import { completed_tracking_texts } from '../../../fixtures/features/fleets'
+import { story_text } from '../../_controls'
 
 const phases = ['upcoming', 'active', 'completed', 'cancelled'] as const
 
@@ -38,7 +39,7 @@ export const Upcoming = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         // Nothing to say before the fleet starts: the countdown sits where the label would.
         await expect(canvasElement.querySelector('.status-text')).toBeNull()
-        await expect(canvasElement.textContent?.trim()).toBe('')
+        await expect(story_text(canvasElement)).toBe('')
     },
 }
 
@@ -72,6 +73,6 @@ export const CompletedWithoutTracking = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         // `false` means "tracking texts unavailable": the word only, no empty parentheses.
         await expect(within(canvasElement).getByText('Completed')).toBeVisible()
-        await expect(canvasElement.textContent).not.toContain('(')
+        await expect(story_text(canvasElement)).not.toContain('(')
     },
 }

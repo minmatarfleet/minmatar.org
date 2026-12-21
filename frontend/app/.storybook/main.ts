@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url'
+import node from '@astrojs/node'
 import remark_gfm from 'remark-gfm'
 import { load_display_env } from '../rust/display_env.mjs'
 
@@ -67,8 +68,9 @@ const config: StorybookConfig = {
                 },
             },
             server: {
-                // Same origin as the UI; edge routes /rust to the rust service.
-                serverUrl: process.env.RUST_RENDER_URL ?? '/rust/render-api',
+                // Builds the render server rust/server.mjs runs. A story's args
+                // are a few kilobytes; the default limit is 1 GB.
+                adapter: node({ mode: 'standalone', bodySizeLimit: 512 * 1024 }),
             },
         },
     },

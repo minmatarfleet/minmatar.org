@@ -269,7 +269,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     }}
                 />
                 :
-                <>{product &&
+                <>{product && <>
                     <aside class="[ planner-beta ]" role="note">
                         <p class="[ planner-beta__title ]">{t('industry.orders.planner.beta_title')}</p>
                         <Markdown
@@ -1789,7 +1789,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </div>
                         </Flexblock>
                     </ComponentBlock>
-                }
+                }</>
             }
         </BlockList>
     </PageDefault>

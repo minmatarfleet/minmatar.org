@@ -44,6 +44,9 @@ if (SENTRY_AUTH_TOKEN) {
 export default defineConfig({
     site: 'https://my.minmatar.org',
     output: 'server',
+    // Astro 7 drops the whitespace between inline elements by default ('jsx').
+    // The pages are written for the HTML rules, so keep those.
+    compressHTML: true,
     adapter: node({
         mode: 'standalone'
     }),

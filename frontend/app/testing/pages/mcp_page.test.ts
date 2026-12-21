@@ -50,7 +50,7 @@ describe('/mcp/ page', () => {
         expect(status).toBe(200)
         expect(html).toContain('https://api.minmatar.org/api/agent/mcp')
         for (const client of ['Claude', 'Claude Code', 'ChatGPT', 'Gemini CLI']) {
-            expect(html).toContain(`>${client}<`)
+            expect(html).toMatch(new RegExp(`>\\s*${client}\\s*<`))
         }
         for (const persona of ['Members', 'Directors', 'Executors', 'Readiness chief', 'Superusers']) {
             expect(html).toMatch(new RegExp(`>\\s*${persona}\\s*<`))
