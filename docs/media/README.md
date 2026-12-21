@@ -131,6 +131,25 @@ the sign-in warnings stay with superusers. The **Media Submitters** group is mad
 Agents review, draft and propose times; they can never approve or publish. Tools and keys: [agent-media-access.md](../auth/agent-media-access.md).
 The checklist they follow is the `media-review` skill (`.claude/skills/media-review/SKILL.md`).
 
+## Post stats
+
+`read_post_stats` keeps the numbers of every YouTube and Instagram post the site published (#3677,
+`publishing/stats.py`). TikTok, Reddit, Discord and posts made by hand aren't read.
+
+- **What:** views, likes and comments; on Instagram also reach and saves. Each is a `PostStats` row per post per EVE day,
+  the day's last read, so growth is kept. An empty number wasn't given (likes hidden, comments off, insights not
+  granted); it isn't 0. Instagram's own numbers can lag by up to 48 hours.
+- **When:** the task runs every four hours and reads the posts that are due: every run for a post's first 7 days, daily
+  until 90 days, then weekly.
+- **Instagram insights:** views, reach and saves need `instagram_manage_insights`. Until the configuration has it and the
+  account is linked again, only likes and comments are stored; the setup page says so, and one refused call a run
+  notices when it is granted.
+- **Failures** are never retried at once. One about a single post is saved on it (`stats_error`). An expired sign-in, a
+  rate limit or an outage ends that platform's run, is shown on the setup page, and the posts stay due for the next run.
+  It never marks the sign-in step undone, because posting may still work.
+- **Reading them:** the `post_stats` agent tool ([agent-media-access.md](../auth/agent-media-access.md)), or Post stats in
+  the Django admin.
+
 ## Setting it up
 
 Open `/media/setup/` as a superuser. Each step says what is missing. The person-only parts:
@@ -154,7 +173,8 @@ Open `/media/setup/` as a superuser. Each step says what is missing. The person-
    use case: new apps only offer **API setup with Unified login** (Facebook Login for Business with a configuration;
    "API setup with Instagram login" is gone, and its app IDs get "Invalid platform app"). Add the redirect URL the page
    shows to the configuration (its token type must be "System-user access token"; a user token ends within hours
-   and is refused), and the account under "Generate access tokens". The maintainer sets `INSTAGRAM_APP_ID`
+   and is refused; its permissions are `instagram_basic`, `instagram_content_publish` and, for post stats,
+   `instagram_manage_insights`), and the account under "Generate access tokens". The maintainer sets `INSTAGRAM_APP_ID`
    and `INSTAGRAM_APP_SECRET` (App settings, Basic) and `INSTAGRAM_CONFIG_ID` (the configuration's ID). Press
    **Connect**, sign in and choose only the alliance account. The token belongs to the business portfolio and has no
    refresh; `refresh_instagram_token` checks it weekly and tells superusers when it needs linking again.
@@ -194,6 +214,7 @@ The redirect URLs default to `{AGENT_MCP_BASE_URL}/api/publishing/{youtube|insta
 | `check_tiktok_status` | every 10 min | Moves an uploaded clip to In TikTok drafts, or fails it with TikTok's reason |
 | `refresh_tiktok_token` | daily 05:35 | New TikTok tokens; warns 14 days before the sign-in ends (cron monitored) |
 | `flag_stale_tiktok_drafts` | daily 16:10 | Tells superusers once about a draft left 14 days |
+| `read_post_stats` | every 4 hours, at :20 | Reads views, likes and comments of the posts that are due |
 | `publish_due` | every 5 min | Starts scheduled posts and sends due Discord #news posts (cron monitored) |
 
 A stuck upload: Try again on the approvals page, or check `Submission.publishing_error` in the admin. A video

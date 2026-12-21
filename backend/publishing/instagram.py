@@ -36,6 +36,7 @@ DIALOG = "https://www.facebook.com"
 GRAPH = "https://graph.facebook.com"
 # What a configuration made for publishing grants (recorded, not sent).
 SCOPES = ("instagram_basic", "instagram_content_publish")
+INSIGHT_METRICS = ("views", "reach", "saved")
 TIMEOUT = 30
 CONTAINER_LIFETIME = timedelta(hours=23)
 # The weekly check warns this long before a sign-in with an end date ends.
@@ -43,9 +44,10 @@ EXPIRY_WARNING = timedelta(days=14)
 
 
 class InstagramError(Exception):
-    def __init__(self, message: str, *, retry: bool = False):
+    def __init__(self, message: str, *, retry: bool = False, code: int = 0):
         super().__init__(message)
         self.retry = retry
+        self.code = code  # the Graph API's error code, 0 when it gave none
 
 
 def http(method: str, url: str, **kwargs) -> requests.Response:
@@ -95,6 +97,14 @@ def _reason(reply: requests.Response) -> str:
     return body.get("error_message") or error or f"HTTP {reply.status_code}"
 
 
+def _code(reply: requests.Response) -> int:
+    try:
+        error = reply.json().get("error")
+    except ValueError:
+        return 0
+    return int(error.get("code") or 0) if isinstance(error, dict) else 0
+
+
 def _call(method: str, url: str, **kwargs) -> dict:
     try:
         reply = http(method, url, **kwargs)
@@ -104,6 +114,7 @@ def _call(method: str, url: str, **kwargs) -> dict:
         raise InstagramError(
             f"Instagram refused ({_reason(reply)})",
             retry=reply.status_code >= 500 or reply.status_code == 429,
+            code=_code(reply),
         )
     return reply.json()
 
@@ -384,3 +395,35 @@ def _record_published(post: InstagramPost, media_id: str) -> None:
     post.save(
         update_fields=["media_id", "published_at", "permalink", "updated_at"]
     )
+
+
+# Stats --------------------------------------------------------------------
+
+
+def read_counts(media_id: str) -> dict:
+    """like_count and comments_count, which instagram_basic allows."""
+    _, token = _token()
+    return _call(
+        "GET",
+        _versioned(f"/{media_id}"),
+        params={"fields": "like_count,comments_count"},
+        headers=_auth(token),
+    )
+
+
+def read_insights(media_id: str) -> dict[str, int]:
+    """views, reach and saved, whichever Instagram has. Needs
+    instagram_manage_insights in the Unified login configuration."""
+    _, token = _token()
+    body = _call(
+        "GET",
+        _versioned(f"/{media_id}/insights"),
+        params={"metric": ",".join(INSIGHT_METRICS)},
+        headers=_auth(token),
+    )
+    out = {}
+    for metric in body.get("data") or []:
+        values = metric.get("values") or []
+        if values and values[0].get("value") is not None:
+            out[metric["name"]] = values[0]["value"]
+    return out

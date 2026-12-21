@@ -38,6 +38,8 @@ CHUNK_BYTES = 32 * 1024 * 1024
 TIMEOUT = 30
 CHUNK_TIMEOUT = 300
 GAMING_CATEGORY = "20"
+# videos.list takes at most this many ids.
+STATS_BATCH = 50
 
 
 class YouTubeError(Exception):
@@ -85,7 +87,10 @@ def _token_request(data: dict) -> dict:
     except requests.RequestException as e:
         raise YouTubeError("Google is unreachable", retry=True) from e
     if reply.status_code != 200:
-        raise YouTubeError(f"Google refused the sign-in ({_reason(reply)})")
+        raise YouTubeError(
+            f"Google refused the sign-in ({_reason(reply)})",
+            retry=reply.status_code >= 500 or reply.status_code == 429,
+        )
     return reply.json()
 
 
@@ -161,7 +166,9 @@ def access_token() -> str:
             }
         )
     except YouTubeError as e:
-        credentials.mark_error(credential, str(e))
+        # Google being down says nothing about the sign-in itself.
+        if not e.retry:
+            credentials.mark_error(credential, str(e))
         raise
     credentials.store_access(
         credential, tokens["access_token"], _expiry(tokens)
@@ -370,3 +377,22 @@ def delete_video(video_id: str) -> None:
     except YouTubeError as e:
         if "not found" not in str(e).lower():
             raise
+
+
+def read_stats(video_ids: list[str]) -> dict[str, dict]:
+    """{video id: its statistics}, at most STATS_BATCH ids, 1 quota unit. A
+    video YouTube no longer has is left out."""
+    reply = _api(
+        "GET",
+        "/videos",
+        access_token(),
+        params={
+            "part": "statistics",
+            "id": ",".join(video_ids),
+            "maxResults": STATS_BATCH,
+        },
+    )
+    return {
+        item["id"]: item.get("statistics") or {}
+        for item in reply.get("items") or []
+    }

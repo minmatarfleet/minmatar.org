@@ -12268,6 +12268,7 @@ export const ui = {
         'mcp.tool.media.draft_post': 'Queue a video, clip or post for an approver.',
         'mcp.tool.media.draft_story': 'Start a story package with a version per channel.',
         'mcp.tool.media.list_schedule': 'This week and next: approved stories and the Reddit rotation.',
+        'mcp.tool.media.post_stats': 'Views, likes and comments of our YouTube and Instagram posts.',
         'mcp.safety.title': 'What it can and can’t do',
         'mcp.safety.1.title': 'Only what you see',
         'mcp.safety.1.text': 'It signs in as you. If the website hides something from you, so does your assistant.',
