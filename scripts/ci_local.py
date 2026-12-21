@@ -247,24 +247,24 @@ def pipfile_python(project: str) -> str:
     return match.group(1) if match else "3"
 
 
-def lock_requirements(lock: dict) -> list[str]:
-    """Pipfile.lock's default and develop packages as pip requirement lines."""
-    lines = []
+def lock_requirements(lock: dict) -> tuple[list[str], list[str]]:
+    """Pipfile.lock's default and develop packages as pip requirement lines:
+    (pinned, with the lock's hashes; direct references such as git, which
+    have no hash to check)."""
+    pinned, direct = [], []
     for section in ("default", "develop"):
         for name, spec in sorted(lock.get(section, {}).items()):
             extras = spec.get("extras") or []
             head = name + (f"[{','.join(extras)}]" if extras else "")
+            markers = f" ; {spec['markers']}" if spec.get("markers") else ""
             if "git" in spec:
                 ref = f"@{spec['ref']}" if spec.get("ref") else ""
-                line = f"{head} @ git+{spec['git']}{ref}"
-            elif "version" in spec:
-                line = head + spec["version"]
-            else:
-                line = head
-            if spec.get("markers"):
-                line += f" ; {spec['markers']}"
-            lines.append(line)
-    return lines
+                direct.append(f"{head} @ git+{spec['git']}{ref}{markers}")
+                continue
+            line = head + spec.get("version", "") + markers
+            hashes = "".join(f" --hash={h}" for h in spec.get("hashes") or [])
+            pinned.append(line + hashes)
+    return pinned, direct
 
 
 def venv_home() -> Path:
@@ -295,7 +295,11 @@ def uv_venv(project: str) -> Path | None:
             )
             return None
         print(f"ci_local: building a Python {python} venv for {project}/ with uv")
-        if not _build_uv_venv(lock_path, python, target):
+        try:
+            if not _build_uv_venv(lock_path, python, target):
+                return None
+        except OSError as error:
+            print(f"ci_local: couldn't build the {project}/ venv: {error}")
             return None
     _link_venv(ROOT / project / ".venv", target)
     return target
@@ -303,25 +307,39 @@ def uv_venv(project: str) -> Path | None:
 
 def _build_uv_venv(lock_path: Path, python: str, target: Path) -> bool:
     target.parent.mkdir(parents=True, exist_ok=True)
+    # A target without bin/python is a leftover (a half-deleted cache):
+    # finished venvs only ever appear by the rename below.
+    shutil.rmtree(target, ignore_errors=True)
     # Built beside the target and renamed into place, so two checkouts
     # building at once never share a half-installed venv.
     work = target.with_name(f".{target.name}.{os.getpid()}")
     shutil.rmtree(work, ignore_errors=True)
-    requirements = work.with_suffix(".txt")
-    requirements.write_text(
-        "\n".join(lock_requirements(json.loads(lock_path.read_text()))) + "\n",
-        encoding="utf-8",
-    )
-    try:
-        for cmd in (
-            # Relocatable: its scripts survive the rename below.
-            ["uv", "venv", "--quiet", "--relocatable", "--python", python, str(work)],
+    pinned, direct = lock_requirements(json.loads(lock_path.read_text()))
+    files = []
+    steps = [
+        # Relocatable: its scripts survive the rename below.
+        ["uv", "venv", "--quiet", "--relocatable", "--python", python, str(work)]
+    ]
+    # Hashes checked as `pipenv sync` checks them; direct references (git)
+    # have none, so they go in a second, unhashed step.
+    for kind, lines, flags in (
+        ("pinned", pinned, ["--require-hashes"]),
+        ("direct", direct, []),
+    ):
+        if not lines:
+            continue
+        requirements = work.with_name(f"{work.name}.{kind}.txt")
+        requirements.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        files.append(requirements)
+        steps.append(
             [
-                "uv", "pip", "install", "--quiet", "--no-deps",
+                "uv", "pip", "install", "--quiet", "--no-deps", *flags,
                 "--python", str(work / "bin" / "python"),
                 "-r", str(requirements),
-            ],
-        ):
+            ]
+        )
+    try:
+        for cmd in steps:
             done = subprocess.run(
                 cmd, capture_output=True, text=True, errors="replace"
             )
@@ -340,7 +358,8 @@ def _build_uv_venv(lock_path: Path, python: str, target: Path) -> bool:
         return True
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        requirements.unlink(missing_ok=True)
+        for requirements in files:
+            requirements.unlink(missing_ok=True)
 
 
 def _link_venv(link: Path, target: Path) -> None:

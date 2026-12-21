@@ -8,10 +8,12 @@ They read the repo checkout, so they skip when only `backend/` is present
 """
 
 import contextlib
+import hashlib
 import importlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -664,6 +666,7 @@ class FreshCheckoutTest(unittest.TestCase):
                         "django": {
                             "version": "==5.2.1",
                             "markers": "python_version >= '3.10'",
+                            "hashes": ["sha256:aa", "sha256:bb"],
                         },
                         "celery": {"version": "==5.4.0", "extras": ["redis"]},
                         "django-admin-tabs": {
@@ -684,8 +687,9 @@ class FreshCheckoutTest(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def fake_uv(self, fail_install=False):
-        """subprocess.run for pipenv (no Python 3.12) and uv."""
+    def fake_uv(self, fail_install=False, on_venv=None):
+        """subprocess.run for pipenv (no Python 3.12) and uv. ``on_venv``
+        runs after `uv venv`, to stage another checkout's state."""
         calls = []
 
         def run(cmd, **kwargs):
@@ -705,11 +709,12 @@ class FreshCheckoutTest(unittest.TestCase):
                 work = Path(cmd[-1])
                 (work / "bin").mkdir(parents=True)
                 (work / "bin" / "python").write_text("")
+                if on_venv:
+                    on_venv(work)
                 return mock.Mock(returncode=0, stdout="", stderr="")
-            requirements = Path(cmd[cmd.index("-r") + 1]).read_text(
-                encoding="utf-8"
-            )
-            calls.append(requirements)
+            requirements = Path(cmd[cmd.index("-r") + 1])
+            calls.append(requirements.name)
+            calls.append(requirements.read_text(encoding="utf-8"))
             if fail_install:
                 return mock.Mock(
                     returncode=2,
@@ -737,12 +742,18 @@ class FreshCheckoutTest(unittest.TestCase):
 
         self.assertEqual(
             self.ci.lock_requirements(lock),
-            [
-                "celery[redis]==5.4.0",
-                "django==5.2.1 ; python_version >= '3.10'",
-                "django-admin-tabs @ git+https://github.com/x/tabs.git@441780aa",
-                "black==24.1.0",
-            ],
+            (
+                [
+                    "celery[redis]==5.4.0",
+                    "django==5.2.1 ; python_version >= '3.10'"
+                    " --hash=sha256:aa --hash=sha256:bb",
+                    "black==24.1.0",
+                ],
+                [
+                    "django-admin-tabs @ "
+                    "git+https://github.com/x/tabs.git@441780aa"
+                ],
+            ),
         )
 
     def test_no_python_for_pipenv_builds_a_shared_uv_venv(self):
@@ -764,9 +775,15 @@ class FreshCheckoutTest(unittest.TestCase):
             ["uv", "venv", "--quiet", "--relocatable", "--python", "3.12"],
             [c[:6] for c in calls if isinstance(c, list)],
         )
-        self.assertIn(
-            "django==5.2.1", next(c for c in calls if isinstance(c, str))
-        )
+        installs = [c for c in calls if isinstance(c, list) and c[1] == "pip"]
+        # Pinned packages with the lock's hashes, then git without any.
+        self.assertIn("--require-hashes", installs[0])
+        self.assertNotIn("--require-hashes", installs[1])
+        texts = [c for c in calls if isinstance(c, str)]
+        self.assertIn("--hash=sha256:aa", texts[1])
+        self.assertIn("git+https://github.com/x/tabs.git", texts[3])
+        # Each build's files carry its process id: no two builds share one.
+        self.assertTrue(all(f".{os.getpid()}." in n for n in texts[0::2]))
         self.assertEqual([], list(self.venvs.glob(".backend-*")))
 
     def test_a_second_checkout_reuses_the_venv(self):
@@ -790,6 +807,46 @@ class FreshCheckoutTest(unittest.TestCase):
         self.assertIn("uv pip failed: error: mysql_config not found", out)
         self.assertEqual([], list(self.venvs.iterdir()))
         self.assertFalse((self.tmp / "backend" / ".venv").exists())
+
+    def target(self):
+        lock = (self.tmp / "backend" / "Pipfile.lock").read_bytes()
+        digest = hashlib.sha256(lock).hexdigest()[:12]
+        return self.venvs / f"backend-py3.12-{digest}"
+
+    def test_a_half_deleted_venv_is_rebuilt(self):
+        (self.target() / "lib").mkdir(parents=True)
+        _, run = self.fake_uv()
+
+        found, _ = self.pipenv_bin(run)
+
+        self.assertEqual(found, self.target() / "bin")
+        self.assertTrue((self.target() / "bin" / "python").exists())
+
+    def test_another_checkout_finishing_first_wins(self):
+        def finish_first(work):  # pylint: disable=unused-argument
+            (self.target() / "bin").mkdir(parents=True)
+            (self.target() / "bin" / "python").write_text("theirs")
+
+        _, run = self.fake_uv(on_venv=finish_first)
+
+        found, _ = self.pipenv_bin(run)
+
+        self.assertEqual(found, self.target() / "bin")
+        self.assertEqual(
+            "theirs", (self.target() / "bin" / "python").read_text()
+        )
+        self.assertEqual([], list(self.venvs.glob(".backend-*")))
+
+    def test_a_build_that_cant_land_says_why_in_one_line(self):
+        def block(work):  # pylint: disable=unused-argument
+            (self.target() / "junk").mkdir(parents=True)
+
+        _, run = self.fake_uv(on_venv=block)
+
+        found, out = self.pipenv_bin(run)
+
+        self.assertIsNone(found)
+        self.assertIn("ci_local: couldn't build the backend/ venv:", out)
 
     def test_a_real_venv_folder_is_left_alone(self):
         real = self.tmp / "backend" / ".venv"
