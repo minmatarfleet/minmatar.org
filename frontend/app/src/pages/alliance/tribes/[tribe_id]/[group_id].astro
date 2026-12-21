@@ -201,8 +201,13 @@ const can_see_roster = roster_hidden
 // Chiefs and the People Team change members' ranks on the Members tab (#3317).
 const can_rank_members = Boolean(tribe_group?.can_manage || can_manage_structure)
 let member_ranks: TribeGroupRanks | null = null
+// The Fleet Commanders group's Members tab shows the commanders in rank tiers
+// (#3702), as Fleets › Commanders does. Any other group, a viewer who can't
+// see the roster or fleets, or a failed or empty fetch keeps the plain roster.
+let commanders: FleetCommander[] | null = null
 if (!fetch_group_error && auth_token && tribe_group && can_see_roster) {
-    ;[roster, member_ranks] = await Promise.all([
+    const shows_commanders = is_fleet_commanders_group(tribe_group.code) && can(gates, 'fleets.view')
+    ;[roster, member_ranks, commanders] = await Promise.all([
         get_tribe_group_roster(
             auth_token as string,
             tribe_id,
@@ -211,6 +216,9 @@ if (!fetch_group_error && auth_token && tribe_group && can_see_roster) {
         can_rank_members
             ? get_group_ranks(auth_token as string, group_id).catch(() => null)
             : Promise.resolve(null),
+        shows_commanders
+            ? get_fleet_commanders(auth_token as string).then((list) => list.length > 0 ? list : null, () => null)
+            : Promise.resolve(null),
     ])
 }
 const MEMBERS_PARTIAL_URL = translatePath(`/partials/tribe_group_members_component/?${new URLSearchParams({
@@ -218,12 +226,6 @@ const MEMBERS_PARTIAL_URL = translatePath(`/partials/tribe_group_members_compone
     group_id: String(group_id),
 })}`)
 
-// The Fleet Commanders group's Members tab shows the commanders in rank tiers
-// (#3702), as Fleets › Commanders does. Any other group, a viewer who can't
-// see the roster or fleets, or a failed fetch keeps the plain roster.
-let commanders: FleetCommander[] | null = null
-if (!fetch_group_error && auth_token && can_see_roster && can(gates, 'fleets.view') && is_fleet_commanders_group(tribe_group?.code))
-    commanders = await get_fleet_commanders(auth_token as string).catch(() => null)
 const COMMANDERS_RANKS_PARTIAL_URL = `${MEMBERS_PARTIAL_URL}&${new URLSearchParams({ view: COMMANDERS_VIEW })}`
 
 const activity = tribe_group?.code
