@@ -17,9 +17,24 @@ export function native_packages(app_dir) {
     return readdirSync(modules).filter((name) => existsSync(join(modules, name, 'build', 'Release')) && existsSync(join(modules, name, 'package.json')))
 }
 
-/** The error loading `name` in this Node, or '' when it loads. */
+/**
+ * The error loading `name`'s compiled binaries in this Node, or '' when they
+ * load. Requiring the package isn't enough: better-sqlite3 opens its binary
+ * only when a database is first opened.
+ */
 export function load_error(app_dir, name, node = process.execPath) {
-    const done = spawnSync(node, ['-e', `require(${JSON.stringify(name)})`], { cwd: app_dir, encoding: 'utf8' })
+    const release = join(app_dir, 'node_modules', name, 'build', 'Release')
+    const binaries = readdirSync(release)
+        .filter((file) => file.endsWith('.node'))
+        .map((file) => join(release, file))
+    // Each binary on its own: some (a SQLite extension) aren't Node modules
+    // and never load, which says nothing about the Node version.
+    const script = `const errors = []
+for (const file of ${JSON.stringify(binaries)}) {
+    try { require(file) } catch (error) { errors.push(error.message) }
+}
+if (errors.length) { console.error(errors.join('\\n')); process.exit(1) }`
+    const done = spawnSync(node, ['-e', script], { cwd: app_dir, encoding: 'utf8' })
     return done.status === 0 ? '' : (done.stderr || done.stdout || 'failed to load').trim()
 }
 

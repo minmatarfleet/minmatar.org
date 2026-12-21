@@ -264,6 +264,48 @@ class RunnerTests(SimpleTestCase):
         self.assertEqual(len(lines), testrunner.MAX_ANNOTATIONS + 1)
         self.assertIn("2 more failing tests", lines[-1])
 
+    def test_every_outcome_is_recorded_once(self):
+        class Outcomes(unittest.TestCase):
+            def test_pass(self):
+                pass
+
+            def test_subtests_fail(self):
+                for i in range(3):
+                    with self.subTest(i=i):
+                        self.assertEqual(i, 99)
+
+            @unittest.expectedFailure
+            def test_expected(self):
+                self.fail("known")
+
+            @unittest.expectedFailure
+            def test_unexpected(self):
+                pass
+
+            @unittest.skip("not here")
+            def test_skipped(self):
+                pass
+
+        with mock.patch.object(testrunner, "results", []):
+            testrunner.InnerRunner(stream=io.StringIO(), verbosity=0).run(
+                unittest.defaultTestLoader.loadTestsFromTestCase(Outcomes)
+            )
+            got = {
+                r.test_id.rsplit(".", 1)[-1]: r.status
+                for r in testrunner.results
+            }
+            self.assertEqual(len(testrunner.results), 5)
+        self.assertEqual(
+            got,
+            {
+                "test_pass": "Success",
+                "test_subtests_fail": "Failure",
+                "test_expected": "Success",
+                "test_unexpected": "Failure",
+                "test_skipped": "Skipped",
+            },
+        )
+
     def test_write_executed_lists_full_ids_and_results(self):
         class Fake:
             def __init__(self, test_id, status):

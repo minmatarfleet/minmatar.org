@@ -303,6 +303,27 @@ class CustomTestResult(TextTestResult):
         super().addSkip(test, reason)
         results.append(IndividualResult(test, "Skipped"))
 
+    def addSubTest(self, test, subtest, err):
+        # A failing subtest fails its test without calling addFailure, and
+        # the test then gets no addSuccess: record it once, as a failure.
+        super().addSubTest(test, subtest, err)
+        if err is not None and not any(
+            r.test_id == test.id() for r in results
+        ):
+            results.append(
+                IndividualResult(
+                    test, "Failure", self._exc_info_to_string(err, test)
+                )
+            )
+
+    def addExpectedFailure(self, test, err):
+        super().addExpectedFailure(test, err)
+        results.append(IndividualResult(test, "Success"))
+
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        results.append(IndividualResult(test, "Failure"))
+
 
 class InnerRunner(TextTestRunner):
     """Inner runner called by main TestRunner"""

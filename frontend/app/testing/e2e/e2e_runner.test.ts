@@ -1,7 +1,11 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { plan_steps, related_tests, run_limited } from './pool.mjs'
-import { is_abi_mismatch, native_module_problems } from './preflight.mjs'
+import { is_abi_mismatch, load_error, native_module_problems, native_packages } from './preflight.mjs'
 
 const t = (file: string, title: string, read_only = false) => ({ file, title, read_only, body: async () => {} })
 
@@ -69,7 +73,19 @@ describe('preflight', () => {
         expect(is_abi_mismatch('Cannot find module better-sqlite3')).toBe(false)
     })
 
-    it('finds no problems when the native modules load', () => {
-        expect(native_module_problems(new URL('../..', import.meta.url).pathname, { rebuild: false })).toEqual([])
+    it('reports only modules built for another Node, from their compiled binaries', () => {
+        const app = mkdtempSync(join(tmpdir(), 'preflight-'))
+        try {
+            expect(native_module_problems(app, { rebuild: false })).toEqual([])
+            // A binary that isn't a Node module fails to load for another reason: not reported.
+            mkdirSync(join(app, 'node_modules/fake-native/build/Release'), { recursive: true })
+            writeFileSync(join(app, 'node_modules/fake-native/package.json'), '{"name":"fake-native"}')
+            writeFileSync(join(app, 'node_modules/fake-native/build/Release/fake.node'), 'not a binary')
+            expect(native_packages(app)).toEqual(['fake-native'])
+            expect(load_error(app, 'fake-native')).not.toBe('')
+            expect(native_module_problems(app, { rebuild: false })).toEqual([])
+        } finally {
+            rmSync(app, { recursive: true, force: true })
+        }
     })
 })
