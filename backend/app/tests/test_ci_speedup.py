@@ -111,7 +111,25 @@ class ChangeMapTests(SimpleTestCase):
             )
 
 
-class ShardTests(SimpleTestCase):
+# CI sets these for the whole run: a runner built inside a test must not
+# write over the real run's lists.
+CI_ENV = (
+    "CI_SHARD",
+    "CI_DISCOVERED_TESTS",
+    "CI_EXECUTED_TESTS",
+    "CI_TEST_TIMINGS_OUT",
+)
+
+
+class WithoutCiEnv(SimpleTestCase):
+    def setUp(self):
+        clean = {k: v for k, v in os.environ.items() if k not in CI_ENV}
+        patcher = mock.patch.dict("os.environ", clean, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class ShardTests(WithoutCiEnv):
     """Shards are disjoint, cover the whole suite and are balanced."""
 
     def test_module_of_strips_the_backend_prefix(self):
@@ -188,6 +206,21 @@ class ShardTests(SimpleTestCase):
         )
         self.assertEqual(type(suite).__name__, "ParallelTestSuite")
 
+    def test_a_runner_built_in_a_test_leaves_the_real_lists_alone(self):
+        # CI sets CI_DISCOVERED_TESTS for the whole run. A sharded runner
+        # built here once wrote its 20 tests over the real run's list.
+        with tempfile.TemporaryDirectory() as tmp:
+            real = Path(tmp) / "discovered-tests.txt"
+            real.write_text("the real list\n")
+            with mock.patch.dict(
+                "os.environ", {"CI_DISCOVERED_TESTS": str(real)}
+            ):
+                WithoutCiEnv.setUp(self)
+                testrunner.SafeRunner(verbosity=0, shard="1/1").build_suite(
+                    ["app.tests.test_eve_time"]
+                )
+            self.assertEqual(real.read_text(), "the real list\n")
+
     def test_shard_option_and_environment(self):
         with mock.patch.dict("os.environ", {"CI_SHARD": "2/4"}):
             self.assertEqual(testrunner.SafeRunner(verbosity=0).shard, (2, 4))
@@ -204,7 +237,7 @@ class ShardTests(SimpleTestCase):
         )
 
 
-class RunnerTests(SimpleTestCase):
+class RunnerTests(WithoutCiEnv):
     def test_remove_worker_clones_keeps_the_migrated_database(self):
         with tempfile.TemporaryDirectory() as tmp:
             for name in (
