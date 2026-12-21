@@ -69,16 +69,17 @@ describe('corporation Reddit settings', () => {
         expect(reddit_save_error_key('something_new')).toBe('corporations.settings.error_save')
     })
 
-    it('passes the return URL and token to the connect endpoint', () => {
+    it('passes the return URL and a one-time code, never the session token', () => {
         const url = new URL(reddit_connect_url(
             'https://api.minmatar.org',
             'https://my.minmatar.org/alliance/corporations/rattini-tribe/#settings',
-            'jwt.token',
+            'one-time-code',
         ))
         expect(url.pathname).toBe('/api/reddit/connect')
         expect(url.searchParams.get('redirect_url'))
             .toBe('https://my.minmatar.org/alliance/corporations/rattini-tribe/#settings')
-        expect(url.searchParams.get('token')).toBe('jwt.token')
+        expect(url.searchParams.get('code')).toBe('one-time-code')
+        expect(url.searchParams.has('token')).toBe(false)
     })
 
     it('has a message for every Markdown problem the API reports', () => {

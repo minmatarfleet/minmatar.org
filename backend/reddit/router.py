@@ -35,6 +35,7 @@ from reddit.schemas import (
     CorporationRedditPostUpdate,
     PostSettingsErrorResponse,
 )
+from users import connect_codes
 from users.redirects import oauth_redirect
 
 logger = logging.getLogger(__name__)
@@ -126,10 +127,10 @@ def _allowed_return_url(url: str) -> bool:
     response={400: ErrorResponse, 401: ErrorResponse},
     summary="Start linking a Reddit account (browser redirect)",
 )
-def connect(request, redirect_url: str, token: str = ""):
+def connect(request, redirect_url: str, code: str = ""):
     # A browser navigation carries no Authorization header, so the frontend
     # passes the JWT as a query param (same as the creators connect flow).
-    user = AuthBearer().authenticate(request, token) if token else None
+    user = connect_codes.consume(request, code)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")
     if not _allowed_return_url(redirect_url):

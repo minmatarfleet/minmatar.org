@@ -4,6 +4,7 @@ Import these instead of re-implementing them per test module, so a change
 to how the site signs its tokens is made once.
 """
 
+import secrets
 import signal
 from contextlib import contextmanager
 
@@ -13,6 +14,17 @@ from users.jwt_auth import encode_jwt
 def make_token(user) -> str:
     """A bearer JWT for user, signed the way the site signs its own."""
     return encode_jwt({"user_id": user.pk})
+
+
+def connect_code(client, user) -> str:
+    """A one-time connect code for user, with its nonce cookie set on client
+    the way the website sets it (users/connect_codes.py)."""
+    # pylint: disable=import-outside-toplevel
+    from users import connect_codes
+
+    nonce = secrets.token_urlsafe(32)
+    client.cookies[connect_codes.NONCE_COOKIE] = nonce
+    return connect_codes.issue(user, nonce)
 
 
 def auth_headers(user) -> dict:
