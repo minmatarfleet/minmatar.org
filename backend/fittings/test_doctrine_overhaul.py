@@ -17,6 +17,8 @@ from fittings.models import (
     EveFittingRefit,
     EveFittingTag,
 )
+from fleets.helpers.refits import default_refit_label
+from market.helpers import contracts
 
 migration = importlib.import_module(
     "fittings.migrations.0046_doctrine_overhaul"
@@ -258,6 +260,28 @@ class DoctrineOverhaulTests(TestCase):
         # Again: the fit that now has the name is the one we keep.
         self.run_overhaul()
         self.assertTrue(EveFitting.objects.filter(pk=kept.pk).exists())
+
+    def test_contracts_match_the_live_fit_with_a_reused_name(self):
+        self.fitting("[FL33T] 50mn Oneiros", "Oneiros")
+        kept = self.fitting("[FL33T] Provi Oneiros", "Oneiros")
+        self.run_overhaul()
+        self.addCleanup(contracts.fitting_cache.clear)
+        for title in ("[FL33T] 50mn Oneiros", "[FL33T] Provi Oneiros"):
+            contracts.fitting_cache.clear()
+            self.assertEqual(
+                contracts.get_fitting_for_contract(title).pk, kept.pk
+            )
+
+    def test_refit_label_drops_the_renamed_fits_old_name(self):
+        fit = self.fitting(
+            "[FL33T] Tempest Fleet Issue", "Tempest Fleet Issue"
+        )
+        self.run_overhaul()
+        fit.refresh_from_db()
+        refit = SimpleNamespace(
+            name="[FL33T] Tempest Fleet Issue 500mn Anti-Laser"
+        )
+        self.assertEqual(default_refit_label(fit, refit), "500mn Anti-Laser")
 
     def test_a_fit_still_in_a_doctrine_is_not_deleted(self):
         unused = self.fitting("[FL33T] 50mn Oneiros", "Oneiros")

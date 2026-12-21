@@ -4,7 +4,7 @@ from statistics import median
 from typing import Iterable, List
 
 import pytz
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.utils import timezone
 
 from eveonline.models import EveCharacter, EveCorporation, EveLocation
@@ -327,16 +327,18 @@ def get_fitting_for_contract(contract_summary: str) -> EveFitting | None:
     contract_summary = contract_summary.replace("[FLEET]", "[FL33T]")
     normalized_title = contract_summary.lower().strip()
 
-    fitting = EveFitting.all_objects.filter(
-        name__iexact=contract_summary
-    ).first()
+    # A live fit wins over a deleted one that had the same name.
+    live_first = EveFitting.all_objects.order_by(
+        F("deleted").asc(nulls_first=True), "pk"
+    )
+    fitting = live_first.filter(name__iexact=contract_summary).first()
     if fitting:
         fitting_cache[contract_summary] = fitting
         return fitting
 
-    for candidate in EveFitting.all_objects.exclude(
-        aliases__isnull=True
-    ).exclude(aliases=""):
+    for candidate in live_first.exclude(aliases__isnull=True).exclude(
+        aliases=""
+    ):
         aliases = normalize_fitting_aliases(candidate.aliases)
         if not aliases:
             continue

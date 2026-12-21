@@ -7,7 +7,7 @@ Targets are found by name, never by id. A change whose target or expected
 text isn't there exactly is skipped and logged, so this does nothing on a
 database without these fits and is safe to run twice. What each fit and
 doctrine looked like before is kept in its history, and the site can restore
-it from there.
+it from there; deleted fits are soft-deleted.
 """
 
 import json
@@ -196,7 +196,8 @@ class Overhaul:
         for role, fitting_id in self.doctrine_fittings.filter(
             doctrine_id=doctrine.pk
         ).values_list("role", "fitting_id"):
-            composition[role].append(fitting_id)
+            if role in composition:
+                composition[role].append(fitting_id)
         self.doctrine_history.create(
             doctrine_id=doctrine.pk,
             superseded_version_id=doctrine.latest_version,
