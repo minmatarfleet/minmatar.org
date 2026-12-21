@@ -54,14 +54,16 @@ def default_refit_label(fitting, refit) -> str:
     """
     Short label for a curated refit. Refit names derive from their EFT
     header (e.g. ``Hurricane [FL33T] Cap-stable``); drop the base fitting
-    name prefix so the MOTD reads ``Hurricane [FL33T] → Cap-stable``.
+    name prefix so the MOTD reads ``Hurricane [FL33T] → Cap-stable``. A
+    renamed fitting's refits may still carry its old name, now an alias.
     """
     name = (refit.name or "").strip()
-    base = (fitting.name or "").strip()
-    if base and name.lower().startswith(base.lower()):
-        stripped = name[len(base) :].strip(" -–—:")
-        if stripped:
-            return stripped
+    for base in [fitting.name or "", *(fitting.aliases or "").split(",")]:
+        base = base.strip()
+        if base and name.lower().startswith(base.lower()):
+            stripped = name[len(base) :].strip(" -–—:")
+            if stripped:
+                return stripped
     return name
 
 

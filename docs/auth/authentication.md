@@ -133,6 +133,7 @@ The bot calls the API with a long-lived user token from its `MINMATAR_API_TOKEN`
 - Discord guild sync and activity records (`discord/router.py`)
 - Help-ticket bot endpoints (`help_tickets/router.py`)
 - Acting for another Discord user on buyback and LP order acks and NPSI event buttons (`buyback/endpoints/purchase/post_order_discord_ack.py`, `industry/endpoints/loyalty/post_order_discord_ack.py`, `fleets/helpers/npsi_actions.py`)
+- Creating a structure timer for the member who ran `/timer` (`structures/router.py`, `discord_user_id`). This one needs the `users.service_account` permission itself: the superuser and staff fallbacks below don't let a caller act for a member.
 
 **Who counts as the bot.** The bot is the user holding the **`users.service_account`** permission, granted to that user directly. It is deliberately not an `auth.Group`, because groups sync to Discord roles. Manage it with:
 

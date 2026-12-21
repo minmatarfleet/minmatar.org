@@ -24490,6 +24490,17 @@
             "title": "Corporation Name",
             "type": "string"
           },
+          "discord_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord User Id"
+          },
           "fitting": {
             "anyOf": [
               {
