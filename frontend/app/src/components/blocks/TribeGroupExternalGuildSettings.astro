@@ -15,6 +15,7 @@ import type { TribeGroupExternalGuild, TribeGroupExternalGuildOptions } from '@d
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
@@ -62,17 +63,13 @@ const guild_choices = [
 ---
 
 <div id={ROOT_ID} class:list={['[ tribe-external-guild ]', Astro.props.class]} {...attributes}>
-    <Flexblock gap="var(--space-m)">
+    <Flexblock gap="var(--space-l)">
         <Flexblock gap="var(--space-3xs)">
             <h2>{t('tribes.external_guild_edit.title')}</h2>
             <small>{t(data.can_edit ? 'tribes.external_guild_edit.lead_people' : 'tribes.external_guild_edit.lead')}</small>
         </Flexblock>
 
-        {status && (
-            <p class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]} role={status.kind === 'error' ? 'alert' : 'status'}>
-                {status.message}
-            </p>
-        )}
+        <TribeSettingsStatus status={status} />
 
         {!data.can_edit && (
             <SettingsGroup>

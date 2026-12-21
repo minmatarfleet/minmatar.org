@@ -32,14 +32,17 @@ const requirement_rows = requirements?.requirements ?? []
 const rank_rows = ranks?.ranks ?? []
 const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=locks&tribe_id=${tribe_id}&group_id=${group_id}`)
 
-import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Switch from '@components/blocks/Switch.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <form
+    id="tribe-group-locks"
     class:list={['[ tribe-settings-section ]', Astro.props.class]}
     hx-post={PARTIAL_URL}
     hx-target="this"
@@ -48,55 +51,35 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     aria-labelledby="tribe-settings-locks-title"
     {...attributes}
 >
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-settings-locks-title">{t('tribes.locks.title')}</h2>
-                <p>{t('tribes.locks.lead')}</p>
-            </div>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-locks-title">{t('tribes.locks.title')}</h2>
 
-            {requirement_rows.length === 0 && rank_rows.length === 0 ?
-                <EmptyState title={t('tribes.locks.empty')} />
-                :
-                <>
-                    {requirement_rows.length > 0 &&
-                        <Flexblock gap="var(--space-xs)">
-                            <h3>{t('tribes.locks.requirements')}</h3>
-                            {requirement_rows.map((requirement, index) =>
-                                <Switch shape="square"
-                                    name="lock_requirements"
-                                    value={requirement.id}
-                                    checked={requirement.locked}
-                                    label={t('tribes.locks.requirement').replace('{n}', String(index + 1))}
-                                />
-                            )}
-                        </Flexblock>
-                    }
-                    {rank_rows.length > 0 &&
-                        <Flexblock gap="var(--space-xs)">
-                            <h3>{t('tribes.locks.ranks')}</h3>
-                            {rank_rows.map((rank) =>
-                                <Switch shape="square"
-                                    name="lock_ranks"
-                                    value={rank.id}
-                                    checked={rank.locked}
-                                    label={rank.name}
-                                />
-                            )}
-                        </Flexblock>
-                    }
-                </>
-            }
-
-            <div class="[ tribe-settings-section__foot ]">
-                {status &&
-                    <p
-                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
-                        role={status.kind === 'error' ? 'alert' : 'status'}
-                    >{status.message}</p>
+        {requirement_rows.length === 0 && rank_rows.length === 0 ?
+            <EmptyState title={t('tribes.locks.empty')} />
+            :
+            <>
+                {requirement_rows.length > 0 &&
+                    <SettingsGroup title={t('tribes.locks.requirements')}>
+                        {requirement_rows.map((requirement, index) =>
+                            <SettingRow title={t('tribes.locks.requirement').replace('{n}', String(index + 1))} for={`tribe-lock-requirement-${requirement.id}`}>
+                                <Switch id={`tribe-lock-requirement-${requirement.id}`} name="lock_requirements" value={requirement.id} checked={requirement.locked} />
+                            </SettingRow>
+                        )}
+                    </SettingsGroup>
                 }
-                <Button variant="primary" type="submit" size="sm">{t('tribes.locks.save')}</Button>
-            </div>
-        </Flexblock>
-    </ComponentBlock>
+                {rank_rows.length > 0 &&
+                    <SettingsGroup title={t('tribes.locks.ranks')}>
+                        {rank_rows.map((rank) =>
+                            <SettingRow title={rank.name} for={`tribe-lock-rank-${rank.id}`}>
+                                <Switch id={`tribe-lock-rank-${rank.id}`} name="lock_ranks" value={rank.id} checked={rank.locked} />
+                            </SettingRow>
+                        )}
+                    </SettingsGroup>
+                }
+            </>
+        }
+
+        <TribeSettingsStatus status={status} />
+        <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.locks.save')} />
+    </Flexblock>
 </form>

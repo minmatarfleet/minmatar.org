@@ -13,6 +13,7 @@ import type { TribeGroupRanks } from '@dtypes/api.minmatar.org'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
@@ -54,17 +55,13 @@ const htmx = (params: Record<string, string>) => ({
 ---
 
 <div id={ROOT_ID} class:list={['[ tribe-ranks ]', Astro.props.class]} {...attributes}>
-    <Flexblock gap="var(--space-m)">
+    <Flexblock gap="var(--space-l)">
         <Flexblock gap="var(--space-3xs)">
             <h2>{t('tribes.ranks_edit.title')}</h2>
             <small>{t(data.can_link_roles ? 'tribes.ranks_edit.lead_people' : 'tribes.ranks_edit.lead')}</small>
         </Flexblock>
 
-        {status && (
-            <p class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]} role={status.kind === 'error' ? 'alert' : 'status'}>
-                {status.message}
-            </p>
-        )}
+        <TribeSettingsStatus status={status} />
 
         {data.ranks.length === 0 ? (
             <EmptyState title={t('tribes.ranks_edit.empty')} />

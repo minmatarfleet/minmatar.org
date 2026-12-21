@@ -5,7 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import type { TribeGroupPublishing } from '@dtypes/api.minmatar.org'
 
 /**
- * Chiefs tab, Membership: the welcome note every approval starts from. It
+ * Settings tab, Welcome note: the welcome note every approval starts from. It
  * goes in the pilot's Discord message; the chief can change it for one pilot
  * in the Approve dialog (docs/tribes/membership-review.md).
  */
@@ -31,15 +31,17 @@ delete attributes.class
 
 const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=membership&tribe_id=${tribe_id}&group_id=${group_id}`)
 
-import Button from '@components/blocks/Button.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Textarea from '@components/blocks/Textarea.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 ---
 
 <form
     id="tribe-settings-membership"
-    class:list={['[ tribe-settings-section tribe-membership-settings ]', Astro.props.class]}
+    class:list={['[ tribe-settings-section ]', Astro.props.class]}
     hx-post={PARTIAL_URL}
     hx-target="this"
     hx-swap="outerHTML"
@@ -47,43 +49,21 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     aria-labelledby="tribe-settings-membership-title"
     {...attributes}
 >
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-settings-membership-title">{t('tribes.settings.membership.title')}</h2>
-                <p>{t('tribes.settings.membership.lead').replace('{group}', group_name)}</p>
-            </div>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-membership-title">{t('tribes.settings.membership.title')}</h2>
 
-            <Flexblock gap="var(--space-2xs)">
-                <label for="tribe-settings-welcome-note" class="[ tribe-membership-settings__label ]">
-                    {t('tribes.membership.welcome_note')}
-                </label>
-                <Textarea
-                    id="tribe-settings-welcome-note"
-                    name="welcome_note"
-                    rows="4"
-                    maxlength="1000"
-                    aria-describedby="tribe-settings-welcome-note-help"
-                >{settings.welcome_note}</Textarea>
-                <small id="tribe-settings-welcome-note-help">{t('tribes.settings.membership.welcome_note_help')}</small>
-            </Flexblock>
+        <SettingsGroup>
+            <SettingRow
+                title={t('tribes.membership.welcome_note')}
+                description={t('tribes.settings.membership.welcome_note_help')}
+                for="tribe-settings-welcome-note"
+                wide={true}
+            >
+                <Textarea id="tribe-settings-welcome-note" name="welcome_note" rows="6" maxlength="1000">{settings.welcome_note}</Textarea>
+            </SettingRow>
+        </SettingsGroup>
 
-            <div class="[ tribe-settings-section__foot ]">
-                {status &&
-                    <p
-                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
-                        role={status.kind === 'error' ? 'alert' : 'status'}
-                    >{status.message}</p>
-                }
-                <Button variant="primary" type="submit" size="sm">{t('tribes.settings.membership.save')}</Button>
-            </div>
-        </Flexblock>
-    </ComponentBlock>
+        <TribeSettingsStatus status={status} />
+        <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.settings.membership.save')} />
+    </Flexblock>
 </form>
-
-<style lang="scss" is:global>
-    .tribe-membership-settings__label {
-        font-weight: 600;
-        color: var(--highlight);
-    }
-</style>

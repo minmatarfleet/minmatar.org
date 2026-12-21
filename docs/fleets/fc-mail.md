@@ -2,13 +2,13 @@
 
 An FC mails the pilots of their fleet in game, from one of their own characters. The site builds the recipient list and sends in the background; it never sends from the alliance's mail character.
 
-Code: `backend/fleets/helpers/fleet_mail.py` (rules and sending), `backend/fleets/endpoints/fleet/get_fleet_mails.py`, `post_fleet_mail.py`, `post_fleet_mail_retry.py`, the task `fleets.tasks.send_fleet_mail_batch`, and the Mail tab (`frontend/app/src/components/blocks/FleetMail.astro`, partial `fleet_mail_component`).
+Code: `backend/fleets/helpers/fleet_mail.py` (rules and sending), `backend/fleets/endpoints/fleet/get_fleet_mails.py`, `post_fleet_mail.py`, `post_fleet_mail_retry.py`, the task `fleets.tasks.send_fleet_mail_batch`, and the Mail section of the fleet's Settings tab (the gear; `?section=mail#settings`, old `#mail` links open the gear) (`frontend/app/src/components/blocks/FleetMail.astro`, partial `fleet_mail_component`).
 
 ## Who can mail
 
-The pilot feature `fleets.mail` (gate `fleets.mail`, default for the Alliance affiliation) opens the tab and the endpoints. On top of it the user must be the fleet's FC (`created_by`), a superuser, or for a tribe group fleet a manager of its group. Strategic FCs and `fleets.delete` holders are **not** enough: a mail goes out under the sender's own name. Everything else is a 403.
+The pilot feature `fleets.mail` (gate `fleets.mail`, default for the Alliance affiliation) opens the Mail section and the endpoints. On top of it the user must be the fleet's FC (`created_by`), a superuser, or for a tribe group fleet a manager of its group. Strategic FCs and `fleets.delete` holders are **not** enough: a mail goes out under the sender's own name. Everything else is a 403.
 
-The sender must be one of the user's own characters with `esi-mail.send_mail.v1`. The FC role's scopes did not change. When a character lacks the scope, the tab lists it with an "Add mail permission" button that opens the existing add-character flow (`/api/eveonline/characters/add?token_type=Executor&character_id=...`) and returns to the tab. The Executor set also carries Director, Market and the executor mail read scopes (`EXECUTOR_SCOPES` in `backend/eveonline/scopes.py`), which is what the character is asked for.
+The sender must be one of the user's own characters with `esi-mail.send_mail.v1`. The FC role's scopes did not change. When a character lacks the scope, the Mail section lists it with an "Add mail permission" button that opens the existing add-character flow (`/api/eveonline/characters/add?token_type=Executor&character_id=...`) and returns to the Mail section. The Executor set also carries Director, Market and the executor mail read scopes (`EXECUTOR_SCOPES` in `backend/eveonline/scopes.py`), which is what the character is asked for.
 
 ## Rules
 
@@ -28,7 +28,7 @@ The sender must be one of the user's own characters with `esi-mail.send_mail.v1`
 
 A batch that fails with a rate limit (420, 429), a 5xx, a transport error or ESI's mail spam refusal (520, `MailStopSpamming`) goes to `retrying` and is tried again after 60, 300 and 900 seconds (300, 900 and 1,800 for the spam refusal): at most 3 retries, then `failed`. Any other refusal fails at once. Statuses: `queued`, `sent`, `retrying`, `failed`.
 
-ESI refuses a whole mail when any recipient charges for mail (CSPA) and `approved_cost` is 0. The batch is then halved (the other half becomes a new batch) until the refused pilot stands alone; that batch fails with `refused_ids` set and the Mail tab lists the pilot by name. A charge refusal is never retried; "Retry failed" requeues the other failed batches with a fresh set of attempts.
+ESI refuses a whole mail when any recipient charges for mail (CSPA) and `approved_cost` is 0. The batch is then halved (the other half becomes a new batch) until the refused pilot stands alone; that batch fails with `refused_ids` set and the Mail section lists the pilot by name. A charge refusal is never retried; "Retry failed" requeues the other failed batches with a fresh set of attempts.
 
 ## What is kept and logged
 

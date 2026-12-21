@@ -62,7 +62,7 @@ const wings_text = Object.entries(voice?.wing_channels ?? {})
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
@@ -74,12 +74,13 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 {fetching_error || !voice
     ? <ErrorRefetch args={{ partial: PARTIAL_URL, error: fetching_error || new Error('No fleet voice'), delay: 0 }} />
     : <div id="fleet-voice-settings">
-        <ComponentBlock>
-            <Flexblock gap="var(--space-s)">
-                <h3>{t('fleets.voice.settings_title')}</h3>
-                <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-l)">
+                <h2>{t('fleets.voice.settings_title')}</h2>
+                {(notice || !voice.uses_mumble) && <Flexblock gap="var(--space-2xs)">
                     {notice && <p role="status">{notice}</p>}
                     {!voice.uses_mumble && <p>{t('fleets.voice.not_mumble')}</p>}
+                </Flexblock>}
+                <SettingsGroup>
 
                     <SettingRow title={t('fleets.voice.branch')}>
                         <p>{voice.branch_name ?? t('fleets.voice.branch_waiting')}</p>
@@ -147,8 +148,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                             </form>
                         </SettingRow>
                     }
-                </Flexblock>
-            </Flexblock>
-        </ComponentBlock>
+                </SettingsGroup>
+        </Flexblock>
     </div>
 }

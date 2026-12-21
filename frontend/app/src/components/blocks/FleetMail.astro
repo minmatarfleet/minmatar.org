@@ -77,7 +77,8 @@ const confirm_state = JSON.stringify({
 
 import { HTMX_CONFIRM_HANDLER } from '@helpers/confirm_dialog'
 import Button from '@components/blocks/Button.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
@@ -94,14 +95,14 @@ import Wrapper from '@components/compositions/Wrapper.astro'
     {...(waiting ? { 'hx-get': partial_url, 'hx-trigger': 'every 15s', 'hx-swap': 'outerHTML' } : {})}
 >
     <Wrapper padding_block='0' padding_inline='0' max_width='var(--max-col-width)'>
-        <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-l)">
             {!overview ?
                 <EmptyState title={t('fleets.mail.forbidden')} />
                 :
                 <>
                     <FlexInline justification="space-between">
-                        <h3>{t('fleets.mail.title')}</h3>
-                        <small class="[ text-muted ]">
+                        <h2>{t('fleets.mail.title')}</h2>
+                        <small class="[ text-[var(--faded)] ]">
                             {t('fleets.mail.left').replace('{left}', overview.mails_left.toString()).replace('{max}', overview.max_mails.toString())}
                         </small>
                     </FlexInline>
@@ -146,10 +147,9 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                             x-bind:data-confirm="confirm"
                             {...{ 'x-on:htmx:confirm': HTMX_CONFIRM_HANDLER }}
                         >
-                            <ComponentBlock>
-                                <Flexblock gap="var(--space-s)">
-                                    <Flexblock gap="var(--space-3xs)">
-                                        <label for="fleet-mail-sender"><b>{t('fleets.mail.sender')}</b></label>
+                            <Flexblock gap="var(--space-s)">
+                                <SettingsGroup>
+                                    <SettingRow title={t('fleets.mail.sender')} for="fleet-mail-sender" wide={true}>
                                         <Select id="fleet-mail-sender" name="sender_character_id" x-model="sender" required>
                                             {ready_senders.map(sender =>
                                                 <option value={sender.character_id} selected={sender.character_id === draft.sender_character_id}>
@@ -157,20 +157,16 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                                                 </option>
                                             )}
                                         </Select>
-                                    </Flexblock>
-
-                                    <Flexblock gap="var(--space-3xs)">
-                                        <label for="fleet-mail-to"><b>{t('fleets.mail.to')}</b></label>
+                                    </SettingRow>
+                                    <SettingRow title={t('fleets.mail.to')} for="fleet-mail-to" wide={true}>
                                         <Select id="fleet-mail-to" name="recipients" x-model="recipients">
                                             <option value="all">{t('fleets.mail.to_all').replace('{count}', (overview.recipient_counts.all ?? 0).toString())}</option>
                                             <option value="signed_up">{t('fleets.mail.to_signed_up').replace('{count}', (overview.recipient_counts.signed_up ?? 0).toString())}</option>
                                             <option value="missed">{t('fleets.mail.to_missed').replace('{count}', (overview.recipient_counts.missed ?? 0).toString())}</option>
                                             <option value="role">{t('fleets.mail.to_role')}</option>
                                         </Select>
-                                    </Flexblock>
-
-                                    <Flexblock gap="var(--space-3xs)" x-show="recipients === 'role'" x-cloak>
-                                        <label for="fleet-mail-role"><b>{t('fleets.mail.role')}</b></label>
+                                    </SettingRow>
+                                    <SettingRow title={t('fleets.mail.role')} for="fleet-mail-role" wide={true} x-show="recipients === 'role'" x-cloak>
                                         <Select id="fleet-mail-role" name="role" x-model="role" x-bind:disabled="recipients !== 'role'">
                                             {Object.entries(overview.role_counts).map(([role, count]) =>
                                                 <option value={role} selected={role === draft.role}>
@@ -178,10 +174,8 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                                                 </option>
                                             )}
                                         </Select>
-                                    </Flexblock>
-
-                                    <Flexblock gap="var(--space-3xs)">
-                                        <label for="fleet-mail-subject"><b>{t('fleets.mail.subject')}</b></label>
+                                    </SettingRow>
+                                    <SettingRow title={t('fleets.mail.subject')} for="fleet-mail-subject" wide={true}>
                                         <Input
                                             id="fleet-mail-subject"
                                             name="subject"
@@ -189,10 +183,8 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                                             maxlength={overview.max_subject_length}
                                             value={draft.subject ?? ''}
                                         />
-                                    </Flexblock>
-
-                                    <Flexblock gap="var(--space-3xs)">
-                                        <label for="fleet-mail-body"><b>{t('fleets.mail.body')}</b></label>
+                                    </SettingRow>
+                                    <SettingRow title={t('fleets.mail.body')} for="fleet-mail-body" wide={true}>
                                         <Textarea
                                             id="fleet-mail-body"
                                             name="body"
@@ -200,54 +192,50 @@ import Wrapper from '@components/compositions/Wrapper.astro'
                                             required
                                             maxlength={overview.max_body_length}
                                         >{draft.body ?? ''}</Textarea>
-                                    </Flexblock>
+                                    </SettingRow>
+                                    <SettingRow title={t('fleets.mail.details')} for="fleet-mail-details">
+                                        <Switch id="fleet-mail-details" name="include_details" value="1" checked={Boolean(draft.include_details)} />
+                                    </SettingRow>
+                                </SettingsGroup>
 
-                                    <Switch name="include_details" value="1" checked={Boolean(draft.include_details)} label={t('fleets.mail.details')} />
-
-                                    <FlexInline justification="flex-end">
-                                        <Button type="submit" variant="primary" x-bind:disabled="count === 0">{t('fleets.mail.send')}</Button>
-                                    </FlexInline>
-                                </Flexblock>
-                            </ComponentBlock>
+                                <FlexInline justification="flex-end">
+                                    <Button type="submit" variant="primary" x-bind:disabled="count === 0">{t('fleets.mail.send')}</Button>
+                                </FlexInline>
+                            </Flexblock>
                         </form>
                     }
 
-                    <Flexblock gap="var(--space-xs)">
-                        <h4>{t('fleets.mail.sent_title')}</h4>
+                    <SettingsGroup title={t('fleets.mail.sent_title')}>
                         {mails.length === 0 ?
                             <EmptyState title={t('fleets.mail.empty')} />
                             :
                             mails.map(mail =>
-                                <ComponentBlock>
-                                    <Flexblock gap="var(--space-2xs)">
-                                        <FlexInline justification="space-between">
-                                            <b>{mail.subject}</b>
+                                <SettingRow title={mail.subject} description={`${mail.sender_character_name} · ${eve_time(mail.created_at)}`}>
+                                    <Flexblock gap="var(--space-2xs)" class="[ fleet-mail__sent ]">
+                                        <FlexInline gap="var(--space-2xs)">
                                             <Tag
                                                 text={progress(mail)}
                                                 color={count_of(mail, 'failed') > 0 ? 'fleet-red' : count_of(mail, 'queued') + count_of(mail, 'retrying') > 0 ? 'fleet-yellow' : 'green'}
                                             />
+                                            {mail.can_retry &&
+                                                <form hx-post={partial_url} hx-target="#fleet-mail" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+                                                    <input type="hidden" name="action" value="retry" />
+                                                    <input type="hidden" name="mail_id" value={mail.id} />
+                                                    <Button type="submit" size="sm">{t('fleets.mail.retry')}</Button>
+                                                </form>
+                                            }
                                         </FlexInline>
-                                        <small class="[ text-muted ]">{mail.sender_character_name} · {eve_time(mail.created_at)}</small>
-
                                         {mail.refused.length > 0 &&
                                             <details>
                                                 <summary>{t('fleets.mail.refused').replace('{count}', mail.refused.length.toString())}</summary>
                                                 <small>{mail.refused.map(pilot => pilot.character_name).join(', ')}</small>
                                             </details>
                                         }
-
-                                        {mail.can_retry &&
-                                            <form hx-post={partial_url} hx-target="#fleet-mail" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
-                                                <input type="hidden" name="action" value="retry" />
-                                                <input type="hidden" name="mail_id" value={mail.id} />
-                                                <Button type="submit" size="sm" color="transparent">{t('fleets.mail.retry')}</Button>
-                                            </form>
-                                        }
                                     </Flexblock>
-                                </ComponentBlock>
+                                </SettingRow>
                             )
                         }
-                    </Flexblock>
+                    </SettingsGroup>
                 </>
             }
         </Flexblock>
@@ -255,6 +243,10 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 </div>
 
 <style lang="scss">
+    .fleet-mail__sent {
+        align-items: flex-end;
+    }
+
     .fleet-mail__error {
         color: var(--fleet-red);
     }

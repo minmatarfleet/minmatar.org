@@ -32,14 +32,25 @@ const rules = config.rules
 const allowed = new Set(rules.allowed_affiliation_ids)
 const PARTIAL_URL = translatePath(`/partials/tribe_group_settings_component?section=rules&tribe_id=${tribe_id}&group_id=${group_id}`)
 
-import Button from '@components/blocks/Button.astro'
 import Select from '@components/blocks/Select.astro'
 import Switch from '@components/blocks/Switch.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
+import SettingRow from '@components/blocks/SettingRow.astro'
+import SaveBar from '@components/blocks/SaveBar.astro'
+import TribeSettingsStatus from '@components/blocks/TribeSettingsStatus.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+
+const switches = [
+    { name: 'fleets_enabled', checked: rules.fleets_enabled, title: t('tribes.settings.fleets_enabled'), help: t('tribes.settings.fleets_enabled_help') },
+    { name: 'events_enabled', checked: rules.events_enabled, title: t('tribes.settings.events_enabled'), help: t('tribes.settings.events_enabled_help') },
+    { name: 'allow_alliance_posts', checked: rules.allow_alliance_posts, title: t('tribes.settings.allow_posts'), help: t('tribes.settings.allow_posts_help').replaceAll('{group}', '') },
+    { name: 'allow_open_fleets', checked: rules.allow_open_fleets, title: t('tribes.settings.allow_fleets'), help: t('tribes.settings.allow_fleets_help') },
+    { name: 'roster_hidden', checked: rules.roster_hidden, title: t('tribes.rules.roster_hidden'), help: t('tribes.rules.roster_hidden_help') },
+]
 ---
 
 <form
+    id="tribe-group-rules"
     class:list={['[ tribe-settings-section ]', Astro.props.class]}
     hx-post={PARTIAL_URL}
     hx-target="this"
@@ -48,104 +59,50 @@ import Flexblock from '@components/compositions/Flexblock.astro'
     aria-labelledby="tribe-settings-rules-title"
     {...attributes}
 >
-    <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
-        <Flexblock gap="var(--space-s)">
-            <div class="[ tribe-settings-section__head ]">
-                <h2 id="tribe-settings-rules-title">{t('tribes.rules.title')}</h2>
-                <p>{t('tribes.rules.lead')}</p>
-            </div>
+    <Flexblock gap="var(--space-l)">
+        <h2 id="tribe-settings-rules-title">{t('tribes.rules.title')}</h2>
 
-            <div class="[ tribe-settings-section__row ]">
-                <label class="[ tribe-settings-section__label ]" for="tribe-rules-token">
-                    <b>{t('tribes.rules.token')}</b>
-                    <small>{t('tribes.rules.token_help')}</small>
-                </label>
-                <div class="[ tribe-settings-section__control ]">
-                    <Select id="tribe-rules-token" name="required_token_type" size="sm">
-                        <option value="" selected={!rules.required_token_type}>{t('tribes.rules.token_none')}</option>
-                        {config.token_types.map((token) =>
-                            <option value={token} selected={token === rules.required_token_type}>{token}</option>
-                        )}
-                    </Select>
-                </div>
-            </div>
+        <SettingsGroup title={t('tribes.rules.who')}>
+            <SettingRow title={t('tribes.rules.token')} description={t('tribes.rules.token_help')} for="tribe-rules-token">
+                <Select id="tribe-rules-token" name="required_token_type" size="sm">
+                    <option value="" selected={!rules.required_token_type}>{t('tribes.rules.token_none')}</option>
+                    {config.token_types.map((token) =>
+                        <option value={token} selected={token === rules.required_token_type}>{token}</option>
+                    )}
+                </Select>
+            </SettingRow>
+            <SettingRow title={t('tribes.rules.off_trial')} description={t('tribes.rules.off_trial_help')} for="tribe-rules-off-trial">
+                <Switch id="tribe-rules-off-trial" name="require_off_trial" checked={rules.require_off_trial} />
+            </SettingRow>
+        </SettingsGroup>
 
-            <Switch shape="square"
-                name="require_off_trial"
-                checked={rules.require_off_trial}
-                label={t('tribes.rules.off_trial')}
-                description={t('tribes.rules.off_trial_help')}
-            />
-
-            <fieldset class="[ tribe-rules__affiliations ]">
-                <legend><b>{t('tribes.rules.affiliations')}</b></legend>
-                <small>{t('tribes.rules.affiliations_help')}</small>
+        {config.affiliations.length > 0 &&
+            <Flexblock gap="var(--space-2xs)">
+            <SettingsGroup title={t('tribes.rules.affiliations')}>
                 {config.affiliations.map((affiliation) =>
-                    <Switch shape="square"
-                        name="allowed_affiliation_ids"
-                        value={affiliation.id}
-                        checked={allowed.has(affiliation.id)}
-                        label={affiliation.name}
-                    />
+                    <SettingRow title={affiliation.name} for={`tribe-rules-affiliation-${affiliation.id}`}>
+                        <Switch
+                            id={`tribe-rules-affiliation-${affiliation.id}`}
+                            name="allowed_affiliation_ids"
+                            value={affiliation.id}
+                            checked={allowed.has(affiliation.id)}
+                        />
+                    </SettingRow>
                 )}
-            </fieldset>
-
-            <Switch shape="square"
-                name="fleets_enabled"
-                checked={rules.fleets_enabled}
-                label={t('tribes.settings.fleets_enabled')}
-                description={t('tribes.settings.fleets_enabled_help')}
-            />
-            <Switch shape="square"
-                name="events_enabled"
-                checked={rules.events_enabled}
-                label={t('tribes.settings.events_enabled')}
-                description={t('tribes.settings.events_enabled_help')}
-            />
-            <Switch shape="square"
-                name="allow_alliance_posts"
-                checked={rules.allow_alliance_posts}
-                label={t('tribes.settings.allow_posts')}
-                description={t('tribes.settings.allow_posts_help').replaceAll('{group}', '')}
-            />
-            <Switch shape="square"
-                name="allow_open_fleets"
-                checked={rules.allow_open_fleets}
-                label={t('tribes.settings.allow_fleets')}
-                description={t('tribes.settings.allow_fleets_help')}
-            />
-            <Switch shape="square"
-                name="roster_hidden"
-                checked={rules.roster_hidden}
-                label={t('tribes.rules.roster_hidden')}
-                description={t('tribes.rules.roster_hidden_help')}
-            />
-
-            <div class="[ tribe-settings-section__foot ]">
-                {status &&
-                    <p
-                        class:list={['[ tribe-settings-section__status ]', { 'is-error': status.kind === 'error' }]}
-                        role={status.kind === 'error' ? 'alert' : 'status'}
-                    >{status.message}</p>
-                }
-                <Button variant="primary" type="submit" size="sm">{t('tribes.rules.save')}</Button>
-            </div>
-        </Flexblock>
-    </ComponentBlock>
-</form>
-
-<style lang="scss" is:global>
-    .tribe-rules__affiliations {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-        margin: 0;
-        padding: var(--space-xs) 0 0;
-        border: 0;
-        border-top: 1px solid var(--border-color);
-
-        small {
-            color: var(--faded);
+            </SettingsGroup>
+            <small class="[ text-[var(--faded)] ]">{t('tribes.rules.affiliations_help')}</small>
+            </Flexblock>
         }
-    }
-</style>
+
+        <SettingsGroup title={t('tribes.rules.switches')}>
+            {switches.map((item) =>
+                <SettingRow title={item.title} description={item.help} for={`tribe-rules-${item.name}`}>
+                    <Switch id={`tribe-rules-${item.name}`} name={item.name} checked={item.checked} />
+                </SettingRow>
+            )}
+        </SettingsGroup>
+
+        <TribeSettingsStatus status={status} />
+        <SaveBar shown={status?.kind === 'error'} save_label={t('tribes.rules.save')} />
+    </Flexblock>
+</form>

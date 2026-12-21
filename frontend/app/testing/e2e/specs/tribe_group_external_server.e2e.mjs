@@ -1,10 +1,10 @@
-// The Chiefs tab's second Discord server section (#3001), on the seeded
+// The Settings tab's second Discord server section (#3001), on the seeded
 // Capitals / Dreadnoughts group, as the admin. The e2e data has no other
 // server the bot is in, so this checks the empty state.
 
 import { assert, test } from '../harness.mjs'
 
-const PATH = '/alliance/tribes/901/902#chiefs'
+const PATH = '/alliance/tribes/901/902?section=external_guild#chiefs'
 
 for (const width of ['desktop', 'phone']) {
     test(`the second server section says to add the bot first @${width}`, async ({ visit }) => {
