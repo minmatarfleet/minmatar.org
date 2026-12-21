@@ -654,11 +654,8 @@ def preflight(repo: Path) -> tuple[list[str], dict[str, str]]:
     # Checked with Node 22 only: under an older Node every addon looks stale,
     # and rebuilding for it would break CI's Node.
     has_node_22 = on_path >= NODE_MAJOR or "PATH" in env
-    stale = (
-        _stale_native(app, path)
-        if has_node_22 and (app / "node_modules").exists()
-        else []
-    )
+    # No node_modules: no addons, nothing to report.
+    stale = _stale_native(app, path) if has_node_22 else []
     if stale:
         notes.append(
             "frontend/app/node_modules has native modules built for another "
