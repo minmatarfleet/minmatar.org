@@ -37,6 +37,7 @@ from fleets.tests import (
     setup_fleet_reference_data,
 )
 from eveuniverse.models import EveCategory, EveGroup, EveType
+from groups.helpers.feature_access import clear_feature_cache
 from srp.models import (
     EveFleetShipReimbursement,
     ShipReimbursementProgram,
@@ -115,6 +116,7 @@ def loss_row(killmail_id, character_id, minutes_ago=2, outcome="loss"):
 class FleetWindowTestCase(TestCase):
     def setUp(self):
         cache.clear()
+        clear_feature_cache()
         self.client = Client()
         disconnect_fleet_signals()
         setup_fleet_reference_data()

@@ -3,7 +3,7 @@
     python manage.py seed_e2e --settings=app.settings_e2e
 
 Builds on tech/testdata.py (the alliance, a member corporation, a doctrine
-fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a Fortizar (structure) fit, a live disclosed campaign
+fitting, a live and a finished fleet; the live one runs the AC Rifter), adds a Fortizar (structure) fit, two pending fitting changes, a live disclosed campaign
 (``e2e-push``) and the personas the e2e harness (frontend/app/testing/e2e/)
 signs in as:
 
@@ -43,7 +43,15 @@ from discord.models import DiscordRole, DiscordUser
 from eveonline.helpers.characters import set_primary_character
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
-from fittings.models import EveFitting
+from fittings.helpers.fitting_changes import (
+    build_fitting_payload_from_instance,
+)
+from fittings.models import (
+    PROTECTION_TIER_NON_STRATEGIC,
+    ChangeRequestSource,
+    EveFitting,
+    EveFittingChangeRequest,
+)
 from fleets.models import EveFleet, EveFleetFitting
 from intel.models import (
     CapitalPilot,
@@ -201,6 +209,7 @@ class Command(BaseCommand):
         testdata.setup_fleets(main)
         seed_fleet_ships(EveFleet.objects.get(id=123))
         seed_structure_fit()
+        seed_change_requests(User.objects.get(id=MEMBER_ID))
         campaign = seed_campaign()
         # The Battles tab's cases: mixed sides, a pre-start report, unknown sides, a third party next to ours.
         call_command(
@@ -594,6 +603,27 @@ def seed_structure_fit():
             ),
         },
     )
+
+
+def seed_change_requests(submitter):
+    """Two fitting edits in the doctrine review stream: the Fortizar's from
+    the site, then the Rifter's from an AI assistant (so it opens first)."""
+    for name, source in (
+        ("[FL33T] Home Fortizar", ChangeRequestSource.SITE),
+        ("AC Rifter", ChangeRequestSource.ASSISTANT),
+    ):
+        fitting = EveFitting.objects.get(name=name)
+        payload = build_fitting_payload_from_instance(fitting)
+        payload["description"] = f"New guide text for {name}"
+        EveFittingChangeRequest.objects.create(
+            fitting=fitting,
+            tier=PROTECTION_TIER_NON_STRATEGIC,
+            change_kind="fitting_versioned",
+            payload=payload,
+            submitted_by=submitter,
+            submit_note="The guide was out of date.",
+            submitted_via=source,
+        )
 
 
 def seed_tribe_group():

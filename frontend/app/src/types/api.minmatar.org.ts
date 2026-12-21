@@ -2170,6 +2170,8 @@ export type SRPRecalculationPreview = ApiResponse<'RecalculationPreviewResponse'
 export type SRPRecalculationResult = ApiResponse<'RecalculationResultResponse'>
 
 export type DoctrineChangeRequestRow = ApiResponse<'ChangeRequestResponse'>
+export type DoctrineChangeRequestDetail = ApiResponse<'ChangeRequestDetailResponse'>
+export type ProposedFitCheck = ApiResponse<'FitCheckResponse'>
 export type DoctrineChangePreview = ApiResponse<'ChangePreviewResponse'>
 export type NewFittingProposalBody = ApiRequest<'FittingProposalBody'>
 export type DoctrineChangeDiff = ApiResponse<'FieldDiffResponse'>

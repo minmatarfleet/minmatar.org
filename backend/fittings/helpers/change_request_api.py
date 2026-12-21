@@ -286,6 +286,7 @@ def serialize_request(user, kind: str, change_request) -> dict:
         ),
         "review_note": change_request.review_note,
         "submit_note": getattr(change_request, "submit_note", ""),
+        "submitted_via": change_request.submitted_via,
         "can_review": pending and reviewer,
         "can_cancel": pending
         and (change_request.submitted_by_id == user.id or reviewer),
