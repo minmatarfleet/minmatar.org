@@ -10,7 +10,7 @@ node testing/e2e/run.mjs --grep 'GET /fleets/ as member'
 node testing/e2e/run.mjs --file testing/e2e/specs/fleets.e2e.mjs --shots ../../e2e-shots
 ```
 
-It needs the backend virtualenv (`pipenv sync --dev` in `backend/`, or `E2E_PYTHON`), `node_modules`, and Chromium (`npx playwright install chromium`). `python3 scripts/ci_local.py --e2e` runs it with the other checks.
+It needs the backend virtualenv (`pipenv sync --dev` in `backend/`, the venv `scripts/ci_local.py` builds with `uv` and links as `backend/.venv` when pipenv can't, or `E2E_PYTHON`), `node_modules`, and Chromium (`npx playwright install chromium`). `python3 scripts/ci_local.py --e2e` runs it with the other checks.
 
 ## The stack
 
