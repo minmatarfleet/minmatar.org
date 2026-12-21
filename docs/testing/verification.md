@@ -36,6 +36,8 @@ How a test is named (`scripts/test_plan.py`):
 | e2e (`frontend/app/testing/e2e/specs/`) | `<path> > <title>`; `node testing/e2e/run.mjs --list` prints them |
 | none can show it | `manual: <what was checked, where>` |
 
+A title is cited as it reads: an apostrophe may be straight (`'`) or typographic (`’`), and an escaped one in the source (`'doesn\'t'`) still matches. A vitest file under `testing/e2e/` is read as an e2e spec, so unit tests of the e2e tooling live in `testing/tooling/`.
+
 Edge cases to look for: the refused case (signed out, no access, another corporation's data), empty lists, `None`/`null`, a deleted or missing row, alts of one person counted once, EVE time and week or month boundaries, a double click or a retried task, 390px. The `backend-review` and `frontend-review` skills list more.
 
 **No behaviour changed** is for refactors the existing tests cover, docs and tooling. It needs a reason, and the check refuses it when the pull request adds a page, partial or endpoint.
