@@ -1086,6 +1086,15 @@ CELERYBEAT_PUBLISHING = [
         },
     ),
     (
+        "[Publishing] Read post stats",
+        {
+            # Each run reads only the posts that are due: every run for a
+            # post's first week, then daily, then weekly (publishing/stats.py).
+            "task": "publishing.tasks.read_post_stats",
+            "schedule": crontab(minute=20, hour="*/4"),
+        },
+    ),
+    (
         "[Publishing] Check TikTok uploads",
         {
             "task": "publishing.tasks.check_tiktok_status",

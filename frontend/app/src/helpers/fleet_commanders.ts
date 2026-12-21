@@ -12,6 +12,24 @@ export function is_fleet_commanders_group(code: string | null | undefined): bool
     return code === FLEET_COMMANDERS_GROUP_CODE
 }
 
+/**
+ * The group's Members tab, wherever the group lives now: ids differ per
+ * database and a group can move tribe, so it is found by code. The tribes
+ * page when it can't be found. The fetchers are passed in so the rule is unit tested.
+ */
+export async function fleet_commanders_members_path(
+    list_tribes: () => Promise<{ id: number }[]>,
+    list_groups: (tribe_id: number) => Promise<{ id: number, code?: string | null }[]>,
+): Promise<string> {
+    const tribes = await list_tribes().catch(() => [])
+    const paths = await Promise.all(tribes.map(async (tribe) => {
+        const groups = await list_groups(tribe.id).catch(() => [])
+        const group = groups.find(({ code }) => is_fleet_commanders_group(code))
+        return group ? `/alliance/tribes/${tribe.id}/${group.id}/#members` : null
+    }))
+    return paths.find((path) => path !== null) ?? '/alliance/tribes/'
+}
+
 /** The members partial's rank editor for this group: its Done reloads the tiers. */
 export const COMMANDERS_VIEW = 'commanders'
 

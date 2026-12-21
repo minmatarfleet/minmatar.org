@@ -194,7 +194,7 @@ const can_see_roster = roster_hidden
 const can_rank_members = Boolean(tribe_group?.can_manage || can_manage_structure)
 let member_ranks: TribeGroupRanks | null = null
 // The Fleet Commanders group's Members tab shows the commanders in rank tiers
-// (#3702), as Fleets › Commanders does. Any other group, a viewer who can't
+// (#3702). Any other group, a viewer who can't
 // see the roster or fleets, or a failed or empty fetch keeps the plain roster.
 let commanders: FleetCommander[] | null = null
 if (!fetch_group_error && auth_token && tribe_group && can_see_roster) {

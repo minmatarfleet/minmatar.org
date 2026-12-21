@@ -13,7 +13,7 @@ export const GROUP_TOOLS = {
     discord: ['read_messages', 'list_active_threads', 'send_message', 'close_help_ticket', 'find_corporation_ceo'],
     esi: ['list_characters', 'esi_get', 'esi_post'],
     reddit: ['list_new', 'search', 'get_post'],
-    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule'],
+    media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule', 'post_stats'],
 } as const
 
 export type McpGroup = keyof typeof GROUP_TOOLS

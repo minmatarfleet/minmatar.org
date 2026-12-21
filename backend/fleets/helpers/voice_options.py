@@ -93,7 +93,8 @@ def _options() -> dict:
 
 
 @receiver([post_save, post_delete], sender=FleetVoiceOption)
-def _forget_options(**kwargs):  # pylint: disable=unused-argument
+def clear_voice_options(**_kwargs) -> None:
+    """Forget the options, after a change (and between tests)."""
     global _snapshot  # pylint: disable=global-statement
     _snapshot = None
 
