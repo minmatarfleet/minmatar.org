@@ -677,6 +677,13 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Misc] Fitting and doctrine change history check",
+        {
+            "task": "fittings.tasks.check_change_history",
+            "schedule": crontab(minute=35),
+        },
+    ),
+    (
         "[Misc] Clean up agent sign-ins",
         {
             # Expired codes and tokens, clients that never signed anyone in.

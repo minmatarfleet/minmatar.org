@@ -1,0 +1,72 @@
+# Fittings and doctrines
+
+How the site keeps the fittings and doctrines pilots fly. The fitting engine and fit check are in
+[capabilities/capability-engine-design.md](capabilities/capability-engine-design.md).
+
+## Change history
+
+Every change to a fitting or doctrine is kept as a `ChangeRevision` (`backend/fittings/models.py`): the whole state
+after the change, which fields changed, when, who made it, who proposed it, how, and why. Proposers and fitting admins
+read it under "Change history" on the fitting and doctrine edit pages, and in the Django admin (read only).
+
+### What is recorded
+
+| Object | In each version |
+| --- | --- |
+| Fitting | name, ship, EFT, description, aliases, catalog key, fleet role guide, pods, fleet job, tags, refits, module swaps, skill corrections, and whether it is active, retired or deleted |
+| Doctrine | name, type, description, which fittings hold which role, staging locations, and its status |
+
+Left out on purpose: a refit's "needs review" flag, who added a skill correction, and a pod's priority, description
+and escape frigates (they are the pod's own). A staging location being retired isn't a change to its doctrines. A test
+fails when a fitting, a doctrine or one of their related rows gains a column that is neither recorded nor left out, or
+when a related model isn't watched. When a
+snapshot starts recording a new field, add it at the top level: the next check adds it to each history as a version of
+its own, which isn't counted as a change.
+
+### How a change gets in
+
+`backend/fittings/revisions.py` has three layers, so a change is recorded whichever way it is made:
+
+1. **Site actions** run inside `changing(user, source, change_request=, note=)` (or `@changes_directly`). One action is
+   one version, with the person and the reason. An approved request names its reviewer, its proposer and its note.
+2. **Any other code** that saves, deletes or changes tags, pods and placements is seen by
+   `backend/fittings/revision_signals.py` and recorded at once, as changed by the site.
+3. **What Django can't see** (raw SQL, `QuerySet.update`, a data migration) is recorded as "Changed outside the site"
+   before the next change to that object, or by the hourly check.
+
+The version is written in the same transaction as the change. If it can't be recorded, the change isn't made.
+
+### Why it can be trusted
+
+- Versions are only ever added. The model, its queryset and the admin refuse edits and deletes.
+- Versions have no foreign keys, so deleting a fitting, a doctrine or a user keeps the history.
+- Each version carries a hash of its content and of the version before it, so editing or removing one in the database
+  breaks the chain. `ChangeHead` keeps the end of each chain in a table of its own, so removing the newest versions, or
+  all of them, shows too. Later versions go on from the head, so the gap stays visible.
+- `fittings.tasks.check_change_history` runs every hour, with a Sentry cron monitor in case it stops. It recomputes
+  every chain, logs an error (Sentry) for a version that was altered or removed, and records changes the site didn't
+  see with a warning. It also logs the number of chains and one digest of all their ends to the worker's log, outside
+  the database.
+
+Someone with write access to the database who knows this design could still rewrite a chain and its head together. Only
+the logged digests and the database backups would show that.
+
+### The older history
+
+`EveFittingHistory` and `EveDoctrineHistory` stored a state only when an edit replaced it, without who or why. They are
+still written and never deleted. The first time an object is read or checked, its rows become its first versions
+("From the older history"), with the reviewer where an approved request matches the time. They hold only the fields
+the older history followed. The next version, "Version when this history began", holds everything as it was that day and
+names nobody, because who changed the other fields, or when, isn't known.
+
+### Restoring
+
+Restoring applies the old values as a new version, so nothing is overwritten. Fitting admins restore directly; other
+proposers file a change request. A fitting gets its name, EFT, ship, description, aliases, pods, fleet job and tags
+back; a doctrine its name, type, description and fittings. Refits, module swaps and skill corrections are edited on
+their own. The page shows what a restore would change before the button.
+
+### API
+
+`GET /api/fittings/{id}/history` and `GET /api/doctrines/{id}/history` return 50 versions, newest first;
+`?before=<number>` gives older ones. `POST .../history/{id}/restore` restores one.

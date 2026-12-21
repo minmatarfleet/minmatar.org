@@ -45,6 +45,7 @@ from fittings.models import (
     composition_snapshot_for_doctrine,
     location_ids_for_doctrine,
 )
+from fittings.revisions import changes_directly
 
 MINE_LIMIT = 100
 
@@ -53,6 +54,7 @@ class ProposalConflict(ValueError):
     """The proposal clashes with current state (a pending request, ...)."""
 
 
+@changes_directly
 def propose_new_fitting(user, body) -> tuple[dict, object]:
     """Returns (proposed payload, change request or None for a preview)."""
     values = validate_new_fitting(body.eft_format, body.name, body.description)
@@ -216,6 +218,7 @@ def submit_doctrine_request(
     )
 
 
+@changes_directly
 def propose_new_doctrine(user, body):
     """Returns (payload, change request or None for a preview)."""
     payload = validate_doctrine_values(body, retired=False, location_ids=[])

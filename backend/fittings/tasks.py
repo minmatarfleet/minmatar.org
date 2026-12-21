@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth import get_user_model
 
 from app.celery import app
@@ -14,6 +16,9 @@ from fittings.models import (
     EveDoctrineChangeRequest,
     EveFittingChangeRequest,
 )
+from fittings.revisions import record_missed, verify
+
+logger = logging.getLogger(__name__)
 
 user_model = get_user_model()
 
@@ -45,3 +50,22 @@ def send_pending_change_request_reminders():
                     user, doctrine_count, fitting_count
                 ),
             )
+
+
+@app.task
+def check_change_history():
+    """Record changes the site's code didn't see, and check that no stored
+    version of a fitting or doctrine was edited or removed."""
+    problems, latest = verify()
+    if problems:
+        logger.error(
+            "Fitting and doctrine history was altered: %s",
+            "; ".join(problems[:20]),
+        )
+    missed = record_missed(latest)
+    if missed:
+        logger.warning(
+            "%s fittings or doctrines were changed outside the site's code",
+            missed,
+        )
+    return {"problems": len(problems), "missed": missed}

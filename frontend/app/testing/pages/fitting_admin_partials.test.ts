@@ -82,4 +82,32 @@ describe('fitting admin partials', () => {
         await render(FittingTools, 'fitting_tools_component', 'fitting_id=3&intent=propose_retire', 'POST')
         expect(api.propose_retire).toHaveBeenCalledWith(AUTH_TOKEN, 'fittings', 3, '')
     })
+
+    test('history shows who, how, why and what, and restores only a version that differs', async () => {
+        api.admin.value = false
+        const diffs = [{ field: 'eft_format', label: 'EFT', lines: [{ kind: 'add', text: 'Stasis Webifier II' }] }]
+        const version = { version_id: 'abc', name: 'AC Rifter', created_at: '2026-12-21T22:05:00Z', actor: '', proposed_by: '', note: '', changes: [], diffs: [] }
+        api.history.mockResolvedValue([
+            { ...version, id: 12, number: 3, source: 'request', actor: 'Rena', proposed_by: 'Hek Roamer', note: 'More $& tackle', changes: diffs },
+            { ...version, id: 11, number: 2, source: 'outside', diffs },
+        ])
+        const { html } = await render(FittingTools, 'fitting_tools_component', 'fitting_id=3')
+        expect(html).toContain('Dec 21, 2026 22:05')
+        expect(html).toContain('Rena')
+        expect(html).toContain('Approved change request · Proposed by Hek Roamer')
+        expect(html).toMatch(/More \$&\S* tackle/)
+        expect(html).toContain('+ Stasis Webifier II')
+        expect(html).toContain('Changed outside the site')
+        expect(html.match(/name="history_id"/g)).toHaveLength(1)
+        expect(html).toContain('name="history_id" value="11"')
+        expect(html).toContain('before=2')
+        expect(html).not.toContain('Newest changes')
+    })
+
+    test('an older page of the history asks the API for it and links back', async () => {
+        api.admin.value = false
+        const { html } = await render(FittingTools, 'fitting_tools_component', 'fitting_id=3&before=51')
+        expect(api.history).toHaveBeenCalledWith(AUTH_TOKEN, 'fittings', 3, 51)
+        expect(html).toContain('Newest changes')
+    })
 })

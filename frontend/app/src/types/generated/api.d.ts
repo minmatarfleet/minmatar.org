@@ -3042,7 +3042,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Doctrine History */
+        /**
+         * Get Doctrine History
+         * @description Newest first, a page at a time; ``before`` is a version number.
+         */
         get: operations["fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history"];
         put?: never;
         post?: never;
@@ -4472,7 +4475,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Fitting History */
+        /**
+         * Get Fitting History
+         * @description Newest first, a page at a time; ``before`` is a version number.
+         */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history"];
         put?: never;
         post?: never;
@@ -29384,9 +29390,13 @@ export interface components {
         };
         /**
          * HistoryVersionResponse
-         * @description An earlier version, with the diff that restoring it would make.
+         * @description One version of a fitting or doctrine: who made it, how and why.
          */
         HistoryVersionResponse: {
+            /** Actor */
+            actor: string;
+            /** Changes */
+            changes: components["schemas"]["FieldDiffResponse"][];
             /** Created At */
             created_at: string;
             /** Diffs */
@@ -29395,6 +29405,14 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Proposed By */
+            proposed_by: string;
+            /** Source */
+            source: string;
             /** Version Id */
             version_id: string;
         };
@@ -51568,7 +51586,9 @@ export interface operations {
     };
     fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history: {
         parameters: {
-            query?: never;
+            query?: {
+                before?: number | null;
+            };
             header?: never;
             path: {
                 doctrine_id: number;
@@ -55581,7 +55601,9 @@ export interface operations {
     };
     fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history: {
         parameters: {
-            query?: never;
+            query?: {
+                before?: number | null;
+            };
             header?: never;
             path: {
                 fitting_id: number;

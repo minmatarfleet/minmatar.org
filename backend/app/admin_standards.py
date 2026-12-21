@@ -26,6 +26,7 @@ def _labels(*labels):
 LOG_MODELS = _labels(
     # Audit and history
     "audit.AuditEntry",
+    "fittings.ChangeRevision",
     "fittings.EveFittingHistory",
     "fittings.EveDoctrineHistory",
     "tribes.TribeGroupMembershipHistory",

@@ -1,0 +1,96 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t } = i18n(Astro.url)
+
+import type { HistoryVersion } from '@dtypes/api.minmatar.org'
+import type { ui } from '@i18n/ui'
+import { eve_date_time } from '@helpers/campaign_manage'
+
+/**
+ * A fitting's or doctrine's change history, newest first: who changed what,
+ * how and why. Opening "Restore this version" shows what a restore would
+ * change before the button. "Older changes" swaps in the page before the
+ * oldest version shown.
+ */
+interface Props {
+    versions:           HistoryVersion[];
+    /** The page starts at an older version, so offer the way back. */
+    older?:             boolean;
+    /** The tools partial that renders this panel and takes the restore. */
+    partial_url:        string;
+    /** What a restore's answer replaces. */
+    target:             string;
+    [propName: string]: any;
+}
+
+const {
+    versions,
+    older = false,
+    partial_url,
+    target,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const source_label = (source:string) => t(`doctrine_changes.source.${source}` as keyof typeof ui.en)
+const oldest = versions.at(-1)?.number ?? 1
+// Only the panel itself is swapped, whichever page the partial renders.
+const paging = { 'hx-target': '#change-history', 'hx-select': '#change-history', 'hx-swap': 'outerHTML show:top', 'hx-indicator': '.loader' }
+
+import ChangeDiff from '@components/blocks/ChangeDiff.astro'
+import CollapsibleBlock from '@components/blocks/CollapsibleBlock.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+---
+
+<ComponentBlock {...attributes} id="change-history" class={Astro.props.class}>
+    <Flexblock gap="var(--space-m)">
+        <h2>{t('doctrine_changes.history')}</h2>
+        {versions.length === 0 ?
+            <EmptyState title={t('doctrine_changes.history_empty')} />
+            :
+            versions.map((version) =>
+                <Flexblock gap="var(--space-2xs)" data-version={version.number}>
+                    <Flexblock gap="var(--space-3xs)">
+                        <strong>
+                            <time datetime={version.created_at}>{eve_date_time(lang, version.created_at, true)}</time>
+                            {version.actor && ` · ${version.actor}`}
+                        </strong>
+                        <small>
+                            {[
+                                source_label(version.source),
+                                version.proposed_by && version.proposed_by !== version.actor
+                                    && t('doctrine_changes.proposed_by').replace('{name}', () => version.proposed_by),
+                            ].filter(Boolean).join(' · ')}
+                        </small>
+                        {version.note && <p>{version.note}</p>}
+                    </Flexblock>
+                    {version.changes.length > 0 && <ChangeDiff diffs={version.changes} />}
+                    {version.diffs.length > 0 &&
+                        <CollapsibleBlock padding_inline="0">
+                            <Fragment slot="head">{t('doctrine_changes.restore_version')}</Fragment>
+                            <Flexblock gap="var(--space-s)">
+                                <p>{t('doctrine_changes.restore_effect')}</p>
+                                <ChangeDiff diffs={version.diffs} />
+                                <form hx-post={`${partial_url}&intent=restore`} hx-target={target} hx-swap="innerHTML" hx-indicator=".loader">
+                                    <input type="hidden" name="history_id" value={version.id} />
+                                    <Button type="submit" size="sm">{t('doctrine_changes.restore_now')}</Button>
+                                </form>
+                            </Flexblock>
+                        </CollapsibleBlock>
+                    }
+                </Flexblock>
+            )
+        }
+        {(older || oldest > 1) &&
+            <FlexInline>
+                {older && <Button size="sm" hx-get={partial_url} {...paging}>{t('doctrine_changes.history_newest')}</Button>}
+                {oldest > 1 && <Button size="sm" hx-get={`${partial_url}&before=${oldest}`} {...paging}>{t('doctrine_changes.history_older')}</Button>}
+            </FlexInline>
+        }
+    </Flexblock>
+</ComponentBlock>
