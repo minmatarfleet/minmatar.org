@@ -68,7 +68,7 @@ Doppler holds the production app secrets, one project per env file, each with a 
 1. Edit it in the `prd` config in the Doppler dashboard (or `doppler secrets set`).
 2. Deploy (a push to `main`, or re-run the latest deploy). `scripts/deploy.sh` runs `scripts/env_from_doppler.py` first, which writes `.env`, `bot/.env` and `frontend/.env` from Doppler with the server's read-only tokens and keeps the file it replaced as `<file>.prev`.
 
-`ALLOWED_HOSTS` in `minmatar-backend` `prd` lists every name the API is reached by (the public name, `edge`, `app` and loopback), comma-separated: a name missing from it gets 400, so add a new one there before pointing anything at it.
+`ALLOWED_HOSTS` in `minmatar-backend` `prd` lists every name the API is reached by (the public name, `edge`, `app` and loopback), comma-separated: a name missing from it gets 400, so add a new one there before pointing anything at it. Releases before this list was supported read the whole value as one name: set it back to `*` before rolling back that far.
 
 Each generated file starts with a header saying it comes from Doppler. If Doppler can't be reached, the deploy goes on with the files already on disk. Values with a double quote, `#` or a space are written in single quotes. Compose and the website build would read a value with a single quote, `$`, a backslash, a newline or leading or trailing spaces differently, so the deploy stops before building and names the secret. Fix it in Doppler and deploy again.
 

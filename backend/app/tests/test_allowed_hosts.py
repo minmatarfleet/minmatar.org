@@ -1,8 +1,37 @@
 """ALLOWED_HOSTS: a list from the environment, never every host by accident."""
 
+import importlib
+import os
+from unittest.mock import patch
+
 from django.test import SimpleTestCase, override_settings
 
+from app import settings_env
 from app.allowed_hosts import parse_allowed_hosts
+
+PRODUCTION = "api.minmatar.org,edge,app,localhost,127.0.0.1"
+
+
+def _allowed_hosts(environ):
+    """ALLOWED_HOSTS as app/settings_env.py resolves it under environ."""
+    with patch.dict(os.environ, environ, clear=True):
+        hosts = importlib.reload(settings_env).ALLOWED_HOSTS
+    importlib.reload(settings_env)
+    return hosts
+
+
+class SettingsEnvAllowedHostsTests(SimpleTestCase):
+    def test_production_list_names_every_caller(self):
+        hosts = _allowed_hosts({"ALLOWED_HOSTS": PRODUCTION, "DEBUG": "False"})
+        # nginx, voice-auth, the website's internal calls, the healthcheck.
+        for host in ("api.minmatar.org", "edge", "app", "127.0.0.1"):
+            self.assertIn(host, hosts)
+        self.assertNotIn("*", hosts)
+
+    def test_unset_in_production_is_loopback_only(self):
+        self.assertEqual(
+            _allowed_hosts({"DEBUG": "False"}), ["localhost", "127.0.0.1"]
+        )
 
 
 class ParseAllowedHostsTests(SimpleTestCase):
