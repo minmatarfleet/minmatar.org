@@ -86,7 +86,7 @@ python3 scripts/verify_test_plan.py --body-file body.md
 
 `scripts/check_diff_coverage.py` reads the coverage reports and the diff, and fails when fewer than 80% (`--threshold`, or `DIFF_COVERAGE_THRESHOLD`) of the changed executable lines ran:
 
-- backend: coverage.py's report from the Django tests (`backend/.coveragerc` decides what is measured; a changed module no test imports counts as not run);
+- backend: coverage.py's report from the Django tests (`backend/.coveragerc` decides what is measured; a changed module no test imports counts as not run; the installed copy of a package in `backend/vendor/` counts as its source);
 - website: vitest's v8 coverage of `frontend/app/src/**/*.{ts,mjs,js}`. `.astro` files are covered by the e2e tests, not this check.
 
 A line no test can reach is marked in the source: `# pragma: no cover` (Python) or `/* v8 ignore next */` (TypeScript). Use it for the line, not to skip a test.
