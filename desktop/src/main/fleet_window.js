@@ -400,12 +400,22 @@ class FleetWindow extends EventEmitter {
     }
 
     // The killmail link goes on the clipboard and the SRP page opens: paste it into the request.
-    file_srp(killmail_id) {
+    async file_srp(killmail_id) {
         if (!Number.isInteger(killmail_id) || !this.known_loss(killmail_id)) return
-        this.clipboard.writeText(`https://zkillboard.com/kill/${killmail_id}/`)
+        const copied = this.copy_text(`https://zkillboard.com/kill/${killmail_id}/`)
         this.open_external(web_routes.srp_killmails(this.web_url))
         this.mine_at = -Infinity
-        this.flash('Killmail link copied')
+        this.flash(await copied ? 'Killmail link copied' : 'Could not copy the killmail link')
+    }
+
+    // True once the text is on the clipboard, false when Windows refused it (another app holds it).
+    async copy_text(text) {
+        try {
+            await this.clipboard.writeText(text)
+            return true
+        } catch {
+            return false
+        }
     }
 
     async copy_fit(fleet_id, key) {
@@ -414,8 +424,7 @@ class FleetWindow extends EventEmitter {
         try {
             const entry = (await this.composition(fleet_id)).find(e => e.key === key)
             if (!entry || !entry.eft_format) return this.flash('Fit not found')
-            this.clipboard.writeText(entry.eft_format)
-            this.flash('Fit copied')
+            this.flash(await this.copy_text(entry.eft_format) ? 'Fit copied' : 'Could not copy the fit')
         } catch (err) {
             this.flash('Could not load the fit')
         }

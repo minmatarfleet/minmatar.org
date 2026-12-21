@@ -160,6 +160,10 @@
       "admin": false,
       "gate": "mcp_member"
     },
+    "post_stats": {
+      "admin": true,
+      "gate": "admin_only"
+    },
     "propose_doctrine": {
       "admin": false,
       "gate": "doctrine_proposer"

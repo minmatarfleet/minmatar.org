@@ -18,9 +18,11 @@ from app.cache import cache_get
 from groups.models import PilotFeature
 from publishing import crypto, instagram, storage, tiktok, youtube
 from publishing.models import (
+    InstagramPost,
     Platform,
     PublishingCredential,
     PublishingSettings,
+    YouTubePost,
 )
 from publishing.tasks import HEARTBEAT_KEY
 
@@ -69,8 +71,39 @@ def _credential_step(platform: str, title: str, prerequisites: list[str]):
         )
     if credential.last_error:
         detail += f" Last error: {credential.last_error}"
+    detail += _stats_note(credential)
     done = not credential.last_error
     return _step(platform, title, done, detail, prerequisites, testable=True)
+
+
+def _stats_note(credential: PublishingCredential) -> str:
+    """How reading the posts' numbers goes. It never makes the step undone:
+    posting works without it."""
+    posts = {
+        Platform.YOUTUBE: YouTubePost,
+        Platform.INSTAGRAM: InstagramPost,
+    }.get(credential.platform)
+    if posts is None:
+        return ""
+    note = ""
+    if credential.stats_read_at:
+        note += f" Post stats last read {credential.stats_read_at:%d %b %H:%M}"
+        note += " EVE time."
+    if credential.stats_error:
+        return f"{note} Post stats couldn't be read: {credential.stats_error}."
+    failing = posts.objects.exclude(stats_error="").count()
+    if failing:
+        note += (
+            f" Stats of {failing} post{'' if failing == 1 else 's'} couldn't "
+            "be read; the reason is on the post in the admin."
+        )
+    if credential.insights_granted is False:
+        note += (
+            " Views, reach and saves aren't granted: add "
+            "instagram_manage_insights to the configuration, then connect "
+            "again."
+        )
+    return note
 
 
 def _submitters_step():
@@ -146,6 +179,9 @@ def steps() -> list[dict]:
         "Meta: an app in a business portfolio with the Instagram API use "
         "case, API setup with Unified login, a configuration whose token is "
         "a System-user access token; add the account in step 2.",
+        "The configuration's permissions: instagram_basic, "
+        "instagram_content_publish and, for posts' views, reach and saves, "
+        "instagram_manage_insights.",
         f"Add {instagram.redirect_url()} as the configuration's redirect URL.",
         "Production: set INSTAGRAM_APP_ID and INSTAGRAM_APP_SECRET (App "
         "settings, Basic) and INSTAGRAM_CONFIG_ID"
