@@ -108,6 +108,13 @@ import Flexblock from '@components/compositions/Flexblock.astro';
             backdrop-filter: none;
         }
 
+        /* Phones: the breadcrumb bar already sits above the title; don't add a second gap. */
+        @media (max-width: 48rem) {
+            .post-header {
+                padding-top: var(--space-2xs);
+            }
+        }
+
         @container sticky-heading scroll-state(stuck: top) {
             .post-header {
                 background-color: var(--dark-transparency-background-mobile);

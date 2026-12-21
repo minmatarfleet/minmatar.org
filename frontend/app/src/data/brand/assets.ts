@@ -107,6 +107,11 @@ export const mascotAssets: BrandAssetRow[] = [
         description: 'Sneak — teaching (L3ARN whiteboard)',
         png512: '/images/sneak-teaching.png',
     },
+    {
+        name: 'Sneak touching grass',
+        description: 'Sneak — touching grass',
+        png512: '/images/sneak-grass.png',
+    },
 ]
 
 // The soundboard on /brand: the clips the fleet pages used to play.

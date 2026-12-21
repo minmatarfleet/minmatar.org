@@ -10,6 +10,7 @@ export default {
             description: {
                 component: [
                     'The "nothing here" message for a list, table or panel with no rows. Plain, it is one muted line; with a `hint`, `prominent`, or an `action` slot it becomes a highlighted title with room for guidance and a button.',
+                    'A `picture` slot (an `<img alt="">`, usually a Sneak pose) puts a picture beside the prominent layout and sets the title in the heading font. Use it for a whole page or tab with nothing in it, not for a list inside a panel.',
                     'Styles are global (`_empty-state.scss`), so it works inside htmx partials. Use `ErrorRefetch` for failed fetches, never EmptyState, and do not add new `__empty` styles.',
                 ].join('\n\n'),
             },
@@ -73,6 +74,36 @@ export const WithAction = {
         const link = canvas.getByRole('link', { name: 'See upcoming fleets' })
         await expect(link).toHaveAttribute('href', '/fleets/upcoming/')
         await expect(link.closest('.empty-state--prominent')).not.toBeNull()
+    },
+}
+
+export const Pictured = {
+    args: {
+        title: 'No fleets scheduled.',
+        hint: 'Sneak is touching grass. Check back soon.',
+        slots: {
+            picture: '<img src="/images/sneak-grass.png" alt="" width="224" height="224" />',
+            action: { component: Button, props: { href: '/fleets/history/', size: 'sm' }, slots: { default: 'See past fleets' } },
+        },
+    },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        const canvas = within(canvasElement)
+        const title = canvas.getByText('No fleets scheduled.')
+        await expect(title).toHaveClass('empty-state__title')
+        const pictured = title.closest('.empty-state-pictured')
+        await expect(pictured).not.toBeNull()
+        const picture = pictured!.querySelector('.empty-state__picture img')
+        await expect(picture).toHaveAttribute('alt', '')
+        await expect(canvas.getByRole('link', { name: 'See past fleets' })).toHaveAttribute('href', '/fleets/history/')
+    },
+}
+
+export const PicturedOnlyWhenSlotted = {
+    name: 'No picture slot keeps the plain markup',
+    args: { title: 'No doctrines yet', prominent: true },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(canvasElement.querySelector('.empty-state-pictured')).toBeNull()
+        await expect(canvasElement.querySelector('.empty-state__picture')).toBeNull()
     },
 }
 

@@ -231,8 +231,8 @@ The "nothing here" message for a list, table or panel with no rows.
 
 - Import: `import EmptyState from '@components/blocks/EmptyState.astro'`
 - Props: `title?: string = {t('x.empty')} />`, `hint?: string = {t('x.empty_hint')} />`, `prominent?: boolean = false`
-- Slots: `default`, `action`
-- Stories (6): `frontend/app/rust/stories/components/feedback/EmptyState.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-emptystate--docs: Default, Prominent, With Hint, With Action, Custom class and attributes, Text through the default slot
+- Slots: `picture`, `default`, `action`
+- Stories (8): `frontend/app/rust/stories/components/feedback/EmptyState.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-feedback-emptystate--docs: Default, Prominent, With Hint, With Action, Pictured, No picture slot keeps the plain markup, Custom class and attributes, Text through the default slot
 
 ### ErrorRefetch
 
