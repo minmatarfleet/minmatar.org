@@ -3,12 +3,12 @@
 
 The repository is public: a secret committed once stays in its history for
 anyone who cloned it, so the fix is rotation, not a revert. This check runs
-on the lines a pull request adds (`--base origin/main`) and, for an audit,
-on every commit (`--history`). It looks for the kinds of secret this project
+on the lines each commit of a pull request adds (`--base origin/main`) and,
+for an audit, on every commit (`--history`). It looks for the kinds of secret this project
 holds and GitHub's own secret scanning may not know:
 
 - Discord webhook URLs (anyone with one can post to the channel)
-- private keys in PEM form (VAPID, SSH, TLS)
+- private keys in PEM form (SSH, TLS, PEM-encoded VAPID keys)
 - signed JWTs (a site session token works until the signing key changes)
 - Discord bot tokens
 
@@ -48,6 +48,9 @@ RULES: dict[str, re.Pattern[str]] = {
 }
 
 
+HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
 @dataclass(frozen=True)
 class Finding:
     where: str
@@ -61,25 +64,43 @@ def scan_line(line: str) -> list[str]:
     return [name for name, pattern in RULES.items() if pattern.search(line)]
 
 
+def _path(header: str) -> str:
+    """The new path from a `+++ ` header line."""
+    path = header[4:].split("\t", 1)[0].strip('"')
+    return path[2:] if path.startswith("b/") else path
+
+
 def scan_patch(patch: str, label: str = "") -> list[Finding]:
-    """Findings in the added lines of a unified diff."""
+    """Findings in the added lines of a unified diff.
+
+    Hunk headers say how many lines follow, so a content line that starts
+    with `+++ ` is still content, not a new file.
+    """
     findings = []
-    path, line_no = "?", 0
+    path, line_no, old_left, new_left = "?", 0, 0, 0
     for raw in patch.splitlines():
-        if raw.startswith("+++ "):
-            path = raw[6:] if raw.startswith("+++ b/") else raw[4:]
+        if old_left <= 0 and new_left <= 0:
+            if raw.startswith("+++ "):
+                path = _path(raw)
+            hunk = HUNK.match(raw)
+            if hunk:
+                old_left = int(hunk.group(1) or 1)
+                line_no = int(hunk.group(2))
+                new_left = int(hunk.group(3) or 1)
             continue
-        if raw.startswith("@@"):
-            match = re.search(r"\+(\d+)", raw)
-            line_no = int(match.group(1)) - 1 if match else 0
+        if raw.startswith("\\"):
             continue
         if raw.startswith("+"):
-            line_no += 1
             for rule in scan_line(raw[1:]):
-                where = f"{label}{path}:{line_no}"
-                findings.append(Finding(where, rule))
-        elif not raw.startswith("-"):
+                findings.append(Finding(f"{label}{path}:{line_no}", rule))
             line_no += 1
+            new_left -= 1
+        elif raw.startswith("-"):
+            old_left -= 1
+        else:
+            line_no += 1
+            old_left -= 1
+            new_left -= 1
     return findings
 
 
@@ -89,16 +110,22 @@ def git(*args: str) -> str:
     ).stdout
 
 
-def scan_base(base: str) -> list[Finding]:
-    return scan_patch(git("diff", "--no-color", "-U0", f"{base}...HEAD"))
-
-
-def scan_history() -> list[Finding]:
+def scan_commits(revisions: list[str]) -> list[Finding]:
+    """Each commit on its own: a secret added and then removed inside a pull
+    request is still public in its commits."""
     findings = []
-    for commit in git("rev-list", "--all").split():
+    for commit in git("rev-list", *revisions).split():
         patch = git("show", "--no-color", "-U0", "--format=", commit)
         findings.extend(scan_patch(patch, label=f"{commit[:12]} "))
     return findings
+
+
+def scan_base(base: str) -> list[Finding]:
+    return scan_commits([f"{base}..HEAD"])
+
+
+def scan_history() -> list[Finding]:
+    return scan_commits(["--all"])
 
 
 def main(argv: list[str] | None = None) -> int:

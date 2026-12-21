@@ -2,13 +2,18 @@
 repository. It reads the repo checkout, so it skips inside the backend
 image."""
 
+import contextlib
 import importlib.util
+import io
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 SCRIPT = REPO / "scripts" / "check_secrets.py"
+# A full checkout (not the backend image): there the script must exist.
+HAS_REPO = (REPO / "scripts" / "check_pull_request.py").exists()
 
 # Lookalikes built at run time, so this file holds no secret-shaped line.
 WEBHOOK = "https://discord.com/api/webhooks/" + "1" * 18 + "/" + "aB3_" * 17
@@ -34,7 +39,7 @@ def _patch(*added: str) -> str:
     )
 
 
-@unittest.skipUnless(SCRIPT.exists(), "scripts/ is outside the image")
+@unittest.skipUnless(HAS_REPO, "scripts/ is outside the image")
 class CheckSecretsTests(unittest.TestCase):
     def setUp(self):
         self.check = _load()
@@ -82,8 +87,42 @@ class CheckSecretsTests(unittest.TestCase):
         )
 
     def test_removed_lines_are_not_findings(self):
-        patch = (
+        removed = (
             "--- a/app.py\n+++ b/app.py\n@@ -1 +0,0 @@\n"
             f"-URL = '{WEBHOOK}'\n"
         )
-        self.assertEqual(self.check.scan_patch(patch), [])
+        self.assertEqual(self.check.scan_patch(removed), [])
+
+    def test_main_names_the_place_but_never_prints_the_value(self):
+        found = self.check.scan_patch(_patch(f"token = '{JWT}'"))
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(self.check, "scan_base", return_value=found):
+            with contextlib.redirect_stdout(out):
+                with contextlib.redirect_stderr(err):
+                    status = self.check.main(["--base", "origin/main"])
+        self.assertEqual(status, 1)
+        self.assertIn("app.py:1: looks like a signed JWT", out.getvalue())
+        printed = out.getvalue() + err.getvalue()
+        self.assertNotIn(JWT[:20], printed)
+        self.assertNotIn(JWT[-20:], printed)
+
+    def test_line_numbers_follow_each_hunk_and_file(self):
+        patch_text = (
+            "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n"
+            "@@ -3,0 +4,2 @@\n+x = 1\n+y = 2\n"
+            "@@ -10 +12 @@\n-old\n\\ No newline at end of file\n"
+            f"+URL = '{WEBHOOK}'\n"
+            "diff --git a/b.py b/b.py\n--- a/b.py\n+++ b/b.py\n"
+            f"@@ -0,0 +1 @@\n+{BOT_TOKEN}\n"
+        )
+        found = self.check.scan_patch(patch_text)
+        self.assertEqual([f.where for f in found], ["a.py:12", "b.py:1"])
+
+    def test_an_added_line_starting_with_plus_signs_is_scanned(self):
+        patch_text = (
+            "--- a/a.py\n+++ b/a.py\n@@ -0,0 +1,2 @@\n"
+            "+++ looks like a header\n"
+            f"+{BOT_TOKEN}\n"
+        )
+        found = self.check.scan_patch(patch_text)
+        self.assertEqual([f.where for f in found], ["a.py:2"])

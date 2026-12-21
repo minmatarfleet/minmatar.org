@@ -30,19 +30,3 @@ jobs:
           PR_DRAFT: ${{ github.event.pull_request.draft }}
           BASE_REF: ${{ github.base_ref }}
         run: python3 scripts/check_pull_request.py --base "origin/$BASE_REF"
-
-  # Lines this pull request adds must hold no secret
-  # (scripts/check_secrets.py): the repository is public, so one that lands
-  # has to be rotated.
-  secret-scan:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Scan the added lines for secrets
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: python3 scripts/check_secrets.py --base "origin/$BASE_REF"
