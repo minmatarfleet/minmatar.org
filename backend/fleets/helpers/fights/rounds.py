@@ -17,6 +17,8 @@ The rules, in order:
 4. A segment with fewer than ``SKIRMISH_MIN_SHIPS`` real ships killed and
    lost (pods, shuttles and corvettes don't count) is not a fight at all: it
    is left out of the rounds, though its mails still count in the totals.
+   A live fleet's latest segment stays while it is fighting, since it may
+   still grow into one.
 5. A segment with fewer than ``ROUND_MIN_SHIPS`` ships killed and lost (pods
    don't count) is a skirmish, not a numbered round.
 
@@ -460,8 +462,15 @@ def build_payload(
     segments = cut_segments(rows, events, edits)
     summaries = []
     number = 0
-    for segment in segments:
-        if not is_fight(segment, names):
+    live = end is None
+    for index, segment in enumerate(segments):
+        # A live fleet's latest segment may still grow into a fight.
+        ongoing = (
+            live
+            and index == len(segments) - 1
+            and now - parse_time(segment[-1]["t"]) <= FIGHTING_WITHIN
+        )
+        if not ongoing and not is_fight(segment, names):
             continue
         if is_round(segment):
             number += 1
@@ -476,7 +485,6 @@ def build_payload(
                     segment, names, number=None, edits=edits, battles=battles
                 )
             )
-    live = end is None
     if live and summaries:
         last = parse_time(summaries[-1]["end"])
         summaries[-1]["fighting"] = now - last <= FIGHTING_WITHIN

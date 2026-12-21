@@ -47,11 +47,13 @@ def recut_recent(apps, schema_editor):
         .exclude(payload__isnull=True)
         .order_by("-eve_fleet__start_time")[:RECENT_FLEETS]
     )
+    if not timelines:
+        return
+    # After the early return, so a fresh database never imports app code.
+    from fleets.helpers.fights.rounds import build_payload, parse_time
+
     now = timezone.now()
     for timeline in timelines:
-        # Imported per row: a fresh database has none, so it never needs it.
-        from fleets.helpers.fights.rounds import build_payload, parse_time
-
         payload = timeline.payload
         if not payload.get("start"):
             continue

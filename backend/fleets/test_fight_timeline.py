@@ -280,6 +280,33 @@ class RoundCuttingTests(SimpleTestCase):
         self.assertTrue(payload["live"])
         self.assertTrue(payload["rounds"][-1]["fighting"])
 
+    def test_live_first_kill_of_a_new_fight_shows_while_fighting(self):
+        rows = [*fleet_2405_rows(), pickings(9001, "19:10:00", ship=RIFTER)]
+        moment = datetime(2026, 10, 18, 19, 10, tzinfo=UTC)
+
+        def live_at(now):
+            return build_payload(
+                rows,
+                events=[],
+                names={},
+                edits=[],
+                battles={},
+                start=START,
+                end=None,
+                now=now,
+            )
+
+        fighting = live_at(moment + timedelta(minutes=1))["rounds"][-1]
+        self.assertEqual(
+            ("skirmish", "19:10", True),
+            (fighting["kind"], fighting["start"][11:16], fighting["fighting"]),
+        )
+        # Once it goes quiet with one ship, it's dropped like any other.
+        quiet = live_at(moment + timedelta(minutes=10))["rounds"][-1]
+        self.assertEqual(
+            ("18:54", False), (quiet["start"][11:16], quiet["fighting"])
+        )
+
     def test_zkill_link_widens_for_a_long_round(self):
         url = zkill_related_url(
             [LANTORN],
