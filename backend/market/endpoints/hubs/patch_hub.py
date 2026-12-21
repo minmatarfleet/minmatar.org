@@ -36,7 +36,9 @@ def patch_hub(request, location_id: int, payload: HubPatchRequest):
             setattr(location, field, value)
             changes.append(f"{field}={value}")
     if changes:
-        location.save()
+        location.save(
+            update_fields=["market_active", "prices_active", "updated_at"]
+        )
         record_change(
             request.user,
             f"Market hub {location.location_name} "

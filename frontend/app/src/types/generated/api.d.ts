@@ -11677,6 +11677,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/structures/locations/tax-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Approve Tax Request */
+        post: operations["structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/structures/locations/tax-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Decline Tax Request */
+        post: operations["structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/structures/locations/{location_id}": {
         parameters: {
             query?: never;
@@ -11749,6 +11783,26 @@ export interface paths {
          * @description Retire a location: it leaves the site, but fleets, orders and history keep it. Approving the same structure again adds it back.
          */
         post: operations["structures_location_router_retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/structures/locations/{location_id}/tax-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Tax Request
+         * @description Suggest a structure's taxes or its system's faction warfare bonus. Any signed-in pilot who can see the structure may; a manager approves or declines it.
+         */
+        post: operations["structures_endpoints_tax_requests_post_tax_request_post_tax_request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -30737,6 +30791,8 @@ export interface components {
             reaction_index: number | null;
             /** Reinforce Hour */
             reinforce_hour: number | null;
+            /** Reprocessing Tax */
+            reprocessing_tax: number | null;
             /** Rigs */
             rigs: components["schemas"]["LocationModule"][];
             /** Route Count */
@@ -30757,6 +30813,10 @@ export interface components {
             solar_system_name: string;
             /** Staging */
             staging: boolean;
+            /** Takes Tax Requests */
+            takes_tax_requests: boolean;
+            /** Tax Request Pending */
+            tax_request_pending: boolean;
             /** Type Id */
             type_id: number | null;
             /** Type Name */
@@ -30840,6 +30900,8 @@ export interface components {
             locations: components["schemas"]["LocationManageRow"][];
             /** Submissions */
             submissions: components["schemas"]["LocationSubmissionRow"][];
+            /** Tax Requests */
+            tax_requests: components["schemas"]["LocationTaxRequestRow"][];
         };
         /** LocationManageRow */
         LocationManageRow: {
@@ -31150,6 +31212,59 @@ export interface components {
             type_id: number | null;
             /** Type Name */
             type_name: string;
+        };
+        /** LocationTaxChange */
+        LocationTaxChange: {
+            /** Current */
+            current: number | null;
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "facility_tax" | "reprocessing_tax" | "system_cost_bonus";
+            /** Proposed */
+            proposed: number;
+        };
+        /**
+         * LocationTaxRequestBody
+         * @description Fractions; leave out what isn't changing.
+         */
+        LocationTaxRequestBody: {
+            /** Facility Tax */
+            facility_tax?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Reprocessing Tax */
+            reprocessing_tax?: number | null;
+            /** System Cost Bonus */
+            system_cost_bonus?: number | null;
+        };
+        /** LocationTaxRequestRow */
+        LocationTaxRequestRow: {
+            /** Changes */
+            changes: components["schemas"]["LocationTaxChange"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Note */
+            note: string;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Status */
+            status: string;
+            /** Submitted By */
+            submitted_by: string;
         };
         /** LocationUserCorporation */
         LocationUserCorporation: {
@@ -35218,6 +35333,11 @@ export interface components {
              * @default 0
              */
             freight_isk?: number;
+            /**
+             * Freight Mode
+             * @default alliance_route
+             */
+            freight_mode?: string;
             /** Freight Route Id */
             freight_route_id?: number | null;
             /** Freight Route Label */
@@ -35503,6 +35623,25 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /**
+         * PlanProfitSchema
+         * @description Selling the whole output in Jita at one side of the order book,
+         *     against the plan's total cost. Before sales tax and broker fees.
+         */
+        PlanProfitSchema: {
+            /** Jita Price Isk */
+            jita_price_isk?: number | null;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Revenue Isk */
+            revenue_isk?: number | null;
+            /** Side */
+            side: string;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+        };
         /** PlanProgress */
         PlanProgress: {
             /** Characters */
@@ -35551,6 +35690,13 @@ export interface components {
              * @default amamake
              */
             facility_key?: string;
+            /** Freight Isk */
+            freight_isk?: number | null;
+            /**
+             * Include Freight
+             * @default true
+             */
+            include_freight?: boolean;
             invention_skills?: components["schemas"]["PlanInventionSkillsSchema"] | null;
             /** Invention Source Type Id */
             invention_source_type_id?: number | null;
@@ -35558,6 +35704,11 @@ export interface components {
             isk_per_lp?: number | null;
             /** Max Runs Per Job */
             max_runs_per_job?: number | null;
+            /**
+             * Price Adjust Percent
+             * @default 0
+             */
+            price_adjust_percent?: number;
             /** Product Type Id */
             product_type_id: number;
             /**
@@ -35625,6 +35776,11 @@ export interface components {
             materials_tsv?: string;
             navy_bpc?: components["schemas"]["PlanNavyBpcSchema"] | null;
             product: components["schemas"]["PlanProductSchema"];
+            /**
+             * Profit
+             * @default []
+             */
+            profit?: components["schemas"]["PlanProfitSchema"][];
             /** Reaction Index */
             reaction_index: number;
             /** Root Blueprint Me */
@@ -73502,6 +73658,104 @@ export interface operations {
             };
         };
     };
+    structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationTaxRequestRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationTaxRequestRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     structures_location_router_get_location: {
         parameters: {
             query?: never;
@@ -73723,6 +73977,50 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    structures_endpoints_tax_requests_post_tax_request_post_tax_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationTaxRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationTaxRequestRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
