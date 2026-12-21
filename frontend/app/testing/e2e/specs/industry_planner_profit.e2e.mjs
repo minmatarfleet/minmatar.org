@@ -14,7 +14,7 @@ function plan(asked) {
     const row = (side, price) => {
         const unit = price * (1 + (asked.price_adjust_percent ?? 0) / 100)
         const profit = unit * 10 - total
-        return { side, jita_price_isk: price, unit_price_isk: unit, revenue_isk: unit * 10, profit_isk: profit, margin_percent: profit / total * 100 }
+        return { side, jita_price_isk: price, unit_price_isk: unit, revenue_isk: unit * 10, profit_isk: profit, margin_percent: profit / (unit * 10) * 100 }
     }
     return {
         jobs: [],
@@ -47,24 +47,24 @@ for (const width of ['desktop', 'phone']) {
 
         // 12M of Rifters against 8M of costs and 2M of alliance freight.
         await page.locator('#planner-price-adjust').fill('0')
-        await shows('sell', '20.0%')
+        await shows('sell', '16.7%')
         assert.match(await profit('sell').getAttribute('class'), /planner-saving--gain/)
         await shows('split', '0.0%')
         await shows('buy', 'No Jita price')
 
         await page.locator('#planner-own-freight').fill('5000000')
-        await shows('split', '−23.1%')
+        await shows('split', '−30.0%')
         assert.equal(asked.at(-1).freight_isk, 5_000_000)
         assert.match(await profit('split').getAttribute('class'), /planner-saving--loss/)
 
         await page.getByText('Include freight', { exact: true }).click()
-        await shows('sell', '50.0%')
+        await shows('sell', '33.3%')
         assert.equal(asked.at(-1).include_freight, false)
         assert.equal(await page.locator('#planner-own-freight').isVisible(), false)
         await page.getByText('Left out', { exact: true }).waitFor()
 
         await page.locator('#planner-price-adjust').fill('-5')
-        await shows('sell', '42.5%')
+        await shows('sell', '29.8%')
         assert.equal(asked.at(-1).price_adjust_percent, -5)
 
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)

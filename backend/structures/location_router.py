@@ -1134,6 +1134,8 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     if error:
         return 400, {"detail": error}
     with transaction.atomic():
+        if sent.get("deployment_active"):
+            svc.lock_all_locations()
         # Read again under a lock: the save below writes every column, and
         # would put back a tax approved since the first read.
         location = (

@@ -402,6 +402,39 @@ class TaxRequestTestCase(TestCase):
         self.assertEqual(self.refinery.description, "Public refinery")
         self.assertEqual(self.refinery.industry_facility_tax, 0.02)
 
+    def test_deployment_locks_every_row_before_reading_its_own(self):
+        """The other order would let two managers' requests deadlock."""
+        row = tax_requests.submit(
+            self.pilot, self.refinery, {"facility_tax": 0.02}
+        )
+
+        def approve_once():
+            if tax_requests.has_pending(self.pilot, self.refinery):
+                tax_requests.approve(row.id, self.manager)
+
+        with patch.object(
+            svc, "lock_all_locations", side_effect=approve_once
+        ) as lock:
+            response = self.client.patch(
+                f"{BASE}/{self.refinery.location_id}",
+                data={"deployment_active": True},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {make_token(self.manager)}",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        lock.assert_called()
+        self.refinery.refresh_from_db()
+        self.assertTrue(self.refinery.deployment_active)
+        # Its own row was read after the lock, so it has the new tax.
+        self.assertEqual(self.refinery.industry_facility_tax, 0.02)
+
+    def test_retiring_during_an_approval_keeps_the_new_tax(self):
+        stale = EveLocation.objects.get(pk=self.refinery.pk)
+        self._approving_midway(lambda: None)()
+        svc.retire_location(stale, self.manager)
+        row = EveLocation.all_objects.get(pk=self.refinery.pk)
+        self.assertEqual(row.industry_facility_tax, 0.02)
+
     def test_history_names_no_discord_account_without_a_character(self):
         request_id = self._submit(facility_tax=0.02).json()["id"]
         self._decide(request_id, "approve")

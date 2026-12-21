@@ -3702,7 +3702,7 @@ export const ui = {
         'industry.orders.planner.profit_no_price': 'No Jita price',
         'industry.orders.planner.profit_unit': 'Price per unit',
         'industry.orders.planner.profit_revenue': 'Sells for',
-        'industry.orders.planner.profit_before_fees': 'Before sales tax and broker fees.',
+        'industry.orders.planner.profit_before_fees': 'Percent of the sale, before sales tax and broker fees.',
         'industry.orders.planner.profit_stock': 'On-hand stock counts as free.',
         'industry.orders.planner.freight_volume': 'Shopping list volume',
         'industry.orders.planner.freight_none': 'No alliance freight route for this location.',
