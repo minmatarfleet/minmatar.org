@@ -33,6 +33,7 @@ from industry.helpers.plan_costing import (
 )
 from industry.helpers.plan_profit import plan_profit
 from industry.helpers.facility_profiles import (
+    get_facility_profile,
     facility_exists,
     get_facility_reprocessing_tax,
 )
@@ -638,6 +639,11 @@ def _step_savings_cache_key(payload, key, me, te) -> str:
             else ""
         ),
         int(payload.include_freight),
+        # So an approved tax or faction warfare bonus counts straight away.
+        *(
+            f"{job_class.value}={bonuses.facility_tax}/{bonuses.system_cost_bonus}"
+            for job_class, bonuses in get_facility_profile(key).items()
+        ),
     ]
     return "industry_plan_step_savings:v3:" + ":".join(str(p) for p in parts)
 

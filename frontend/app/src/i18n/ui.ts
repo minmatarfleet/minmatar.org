@@ -521,7 +521,7 @@ export const ui = {
         'structures.tax.log_in': "Log in to suggest",
         'structures.tax.pending': "Your tax change is waiting for approval.",
         'structures.tax.bad_number': "~FIELD is a percentage from 0 to 100.",
-        'structures.tax.nothing': "Fill in at least one number.",
+        'structures.tax.nothing': "Change at least one number first.",
         'structures.tax.queue': "Tax changes",
         'structures.tax.change': "~FIELD: ~FROM → ~TO",
         'structures.tax.change_system': "~FIELD in all of ~SYSTEM: ~FROM → ~TO",

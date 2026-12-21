@@ -18,6 +18,8 @@ from eveuniverse.models import (
 
 from eveonline.models import EveCharacter, EveCharacterSkill, EveLocation
 from freight.models import EveFreightRoute
+from industry.endpoints.planner.post_plan import _step_savings_cache_key
+from industry.endpoints.planner.schemas import PlanRequestSchema
 from industry.helpers.facility_api import normalize_me_te
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
@@ -1328,6 +1330,31 @@ class PlannerFreightAndProfitTestCase(PlanProbeMixin, TestCase):
         self.assertEqual(response.status_code, status, response.content)
         return response.json()
 
+    def test_step_savings_are_costed_again_after_a_tax_change(
+        self, resolve_indices
+    ):
+        payload = PlanRequestSchema(product_type_id=self.hull.id)
+        EveLocation.objects.create(
+            location_id=1_050_000_003_531,
+            location_name="Amamake - Tax test",
+            short_name="Tax test",
+            solar_system_id=30002537,
+            solar_system_name="Amamake",
+            is_structure=True,
+            type_id=35827,  # Sotiyo
+            industry_facility_tax=0.01,
+        )
+        before = _step_savings_cache_key(payload, "amamake", 10, 20)
+        self.assertEqual(
+            before, _step_savings_cache_key(payload, "amamake", 10, 20)
+        )
+        location = EveLocation.objects.get(location_id=1_050_000_003_531)
+        location.industry_facility_tax = 0.05
+        location.save()
+        self.assertNotEqual(
+            before, _step_savings_cache_key(payload, "amamake", 10, 20)
+        )
+
     def test_freight_defaults_to_the_alliance_route(self, resolve_indices):
         cost = self._plan()["cost_breakdown"]
         self.assertEqual(cost["freight_mode"], "alliance_route")
@@ -1426,6 +1453,49 @@ class PlannerFreightAndProfitTestCase(PlanProbeMixin, TestCase):
         self.assertIsNotNone(sell["profit_isk"])
         self.assertIsNone(split["profit_isk"])
         self.assertIsNone(buy["profit_isk"])
+
+    def test_own_freight_amount_is_for_the_whole_list(self, resolve_indices):
+        self._price(sell=20_000, buy=10_000, split=15_000)
+        for quantity in (1, 50):
+            with self.subTest(quantity=quantity):
+                plan = self._plan(quantity=quantity, freight_isk=7_000)
+                cost = plan["cost_breakdown"]
+                self.assertEqual(cost["freight_isk"], 7_000)
+                sell = plan["profit"][0]
+                self.assertEqual(sell["revenue_isk"], 20_000 * quantity)
+                self.assertEqual(
+                    sell["profit_isk"],
+                    20_000 * quantity - cost["grand_total_isk"],
+                )
+
+    def test_adjustment_does_not_invent_a_missing_price(self, resolve_indices):
+        rows = self._plan(price_adjust_percent=10)["profit"]
+        for field in (
+            "jita_price_isk",
+            "unit_price_isk",
+            "revenue_isk",
+            "profit_isk",
+            "margin_percent",
+        ):
+            with self.subTest(field=field):
+                self.assertEqual([r[field] for r in rows], [None] * 3)
+
+    def test_price_outside_jita_is_not_used_for_profit(self, resolve_indices):
+        EveMarketItemLocationPrice.objects.create(
+            location=EveLocation.objects.get(short_name="Amamake"),
+            item=self.hull,
+            sell_price=99_000,
+            buy_price=98_000,
+            split_price=98_500,
+        )
+        rows = self._plan()["profit"]
+        self.assertEqual({r["revenue_isk"] for r in rows}, {None})
+
+    def test_adjustment_upper_limit(self, resolve_indices):
+        self._price(sell=20_000, buy=10_000, split=15_000)
+        sell = self._plan(price_adjust_percent=1000)["profit"][0]
+        self.assertEqual(sell["revenue_isk"], 440_000)
+        self._plan(status=422, price_adjust_percent=1000.1)
 
 
 class PlannerCorsTestCase(TestCase):

@@ -1,5 +1,7 @@
 """Tax changes pilots suggest for a structure, and managers decide (#3531)."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import Permission, User
 from django.db import connection
 from django.test import Client
@@ -11,7 +13,8 @@ from eveonline.models import EveLocation
 from groups.helpers.feature_access import clear_feature_cache
 from industry.helpers.reported_facilities import get_facility
 from industry.models import IndustrySystemCostBonus
-from structures import tax_requests
+from structures import location_router, tax_requests
+from structures import locations as svc
 from structures.models import LocationChange, LocationTaxRequest
 
 BASE = "/api/structures/locations"
@@ -260,3 +263,155 @@ class TaxRequestTestCase(TestCase):
         self.assertFalse(detail["tax_request_pending"])
         signed_out = self.client.get(f"{BASE}/{self.refinery.location_id}")
         self.assertFalse(signed_out.json()["tax_request_pending"])
+
+    def test_soft_deleted_structure_takes_no_suggestions(self):
+        self.refinery.delete()
+        response = self._submit(reprocessing_tax=0.01)
+        self.assertEqual(response.status_code, 404, response.content)
+        self.assertFalse(LocationTaxRequest.objects.exists())
+
+    def test_signed_out_cannot_decide(self):
+        request_id = self._submit(reprocessing_tax=0.01).json()["id"]
+        for action in ("approve", "decline"):
+            with self.subTest(action=action):
+                response = self._post(
+                    None, f"tax-requests/{request_id}/{action}"
+                )
+                self.assertEqual(response.status_code, 401)
+        row = LocationTaxRequest.objects.get(pk=request_id)
+        self.assertEqual(row.status, LocationTaxRequest.STATUS_PENDING)
+
+    def test_approved_suggestion_cannot_be_applied_again(self):
+        request_id = self._submit(reprocessing_tax=0.01).json()["id"]
+        self.assertEqual(self._decide(request_id, "approve").status_code, 200)
+        self.refinery.refresh_from_db()
+        self.refinery.reprocessing_tax = 0.05
+        self.refinery.save()
+        history = LocationChange.objects.filter(location=self.refinery).count()
+        for action in ("approve", "decline"):
+            with self.subTest(action=action):
+                response = self._decide(request_id, action)
+                self.assertEqual(response.status_code, 400)
+        self.refinery.refresh_from_db()
+        self.assertEqual(self.refinery.reprocessing_tax, 0.05)
+        self.assertEqual(
+            LocationChange.objects.filter(location=self.refinery).count(),
+            history,
+        )
+
+    def test_unchanged_value_is_dropped_and_not_written_back_later(self):
+        self.refinery.industry_facility_tax = 0.02
+        self.refinery.save()
+        response = self._submit(facility_tax=0.02, reprocessing_tax=0.01)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            [c["field"] for c in response.json()["changes"]],
+            ["reprocessing_tax"],
+        )
+        # A manager changes the other tax while the suggestion waits.
+        self.refinery.industry_facility_tax = 0.04
+        self.refinery.save()
+        self._decide(response.json()["id"], "approve")
+        self.refinery.refresh_from_db()
+        self.assertEqual(self.refinery.industry_facility_tax, 0.04)
+        self.assertEqual(self.refinery.reprocessing_tax, 0.01)
+
+    def test_two_pilots_suggestions_are_decided_separately(self):
+        first = self._submit(facility_tax=0.01).json()["id"]
+        other = User.objects.create_user(username="otherpilot")
+        second = self._submit(other, reprocessing_tax=0.02).json()["id"]
+        self.assertEqual(self._decide(first, "approve").status_code, 200)
+        self.assertEqual(
+            LocationTaxRequest.objects.get(pk=second).status,
+            LocationTaxRequest.STATUS_PENDING,
+        )
+        self.assertEqual(self._decide(second, "approve").status_code, 200)
+        self.refinery.refresh_from_db()
+        self.assertEqual(self.refinery.industry_facility_tax, 0.01)
+        self.assertEqual(self.refinery.reprocessing_tax, 0.02)
+
+    def test_zero_bonus_removes_the_system_discount(self):
+        response = self._submit(system_cost_bonus=0)
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            response.json()["changes"],
+            [{"field": "system_cost_bonus", "current": -0.5, "proposed": 0}],
+        )
+        self._decide(response.json()["id"], "approve")
+        self.assertEqual(get_facility("huola").system_cost_bonus, 0)
+
+    def test_limits_of_the_ranges_are_accepted_and_long_note_is_not(self):
+        response = self._submit(note="x" * 256, facility_tax=0.01)
+        self.assertEqual(response.status_code, 422)
+        response = self._submit(
+            facility_tax=1,
+            reprocessing_tax=0,
+            system_cost_bonus=-1,
+            note="x" * 255,
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(len(response.json()["changes"]), 3)
+
+    def _approving_midway(self, real):
+        """The wrapped call, with a tax approved while it runs."""
+        row = tax_requests.submit(
+            self.pilot, self.refinery, {"facility_tax": 0.02}
+        )
+
+        def run(*args, **kwargs):
+            tax_requests.approve(row.id, self.manager)
+            return real(*args, **kwargs)
+
+        return run
+
+    def test_scan_pasted_during_an_approval_keeps_the_new_tax(self):
+        with (
+            patch.object(svc, "can_view_alliance", return_value=True),
+            patch.object(
+                svc,
+                "parse_paste",
+                side_effect=self._approving_midway(svc.parse_paste),
+            ),
+        ):
+            response = self._post(
+                self.manager,
+                f"{self.refinery.location_id}/fitting",
+                {"text": "Standup Reprocessing Facility I"},
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.refinery.refresh_from_db()
+        self.assertTrue(self.refinery.fitting)
+        self.assertEqual(self.refinery.industry_facility_tax, 0.02)
+
+    def test_settings_saved_during_an_approval_keep_the_new_tax(self):
+        # pylint: disable=protected-access
+        real = location_router._patch_error
+        with patch.object(
+            location_router,
+            "_patch_error",
+            side_effect=self._approving_midway(real),
+        ):
+            response = self.client.patch(
+                f"{BASE}/{self.refinery.location_id}",
+                data={"description": "Public refinery"},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {make_token(self.manager)}",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.refinery.refresh_from_db()
+        self.assertEqual(self.refinery.description, "Public refinery")
+        self.assertEqual(self.refinery.industry_facility_tax, 0.02)
+
+    def test_history_names_no_discord_account_without_a_character(self):
+        request_id = self._submit(facility_tax=0.02).json()["id"]
+        self._decide(request_id, "approve")
+        detail = self.client.get(f"{BASE}/{self.refinery.location_id}").json()
+        names = {row["kind"]: row["user_name"] for row in detail["changes"]}
+        self.assertEqual(names["taxes"], "A pilot")
+
+    def test_structure_retired_while_submitting_is_refused(self):
+        self.refinery.delete()
+        with self.assertRaises(tax_requests.TaxRequestError):
+            tax_requests.submit(
+                self.pilot, self.refinery, {"facility_tax": 0.02}
+            )

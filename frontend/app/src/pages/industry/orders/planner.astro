@@ -597,7 +597,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     return ''
                                 const lines = [
                                     this.copy.profit_unit + ': '
-                                        + this.formatIsk(Math.round(row.unit_price_isk)) + ' ISK',
+                                        + row.unit_price_isk.toLocaleString(undefined, { maximumFractionDigits: row.unit_price_isk < 1000 ? 2 : 0 }) + ' ISK',
                                     this.copy.profit_revenue + ': '
                                         + this.formatIsk(row.revenue_isk) + ' ISK',
                                     this.copy.total_cost + ': '
@@ -1823,7 +1823,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             </TextGroup>
                                             <div
                                                 class="[ planner-cost-summary__cell ]"
-                                                x-show="cost_breakdown?.freight_volume_m3 > 0 || freightOff()"
+                                                x-show="cost_breakdown?.freight_volume_m3 > 0 || ['fixed', 'off'].includes(cost_breakdown?.freight_mode)"
                                                 x-cloak
                                             >
                                                 <TextGroup title={t('industry.orders.planner.freight')}>

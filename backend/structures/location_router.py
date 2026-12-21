@@ -592,6 +592,10 @@ def _changes(location, shows_campaign: bool) -> List[dict]:
             if primary:
                 user_name = primary.character_name
                 character_id = primary.character_id
+            elif change.kind == "taxes":
+                # Anyone signed in can suggest taxes, and a public structure
+                # shows its history to everyone: no Discord names there.
+                user_name = "A pilot"
         summary = change.summary
         if not shows_campaign and summary.startswith(CAMPAIGN_LINKED):
             summary = f"{CAMPAIGN_LINKED}a campaign"
@@ -1130,6 +1134,15 @@ def patch_location(request, location_id: int, payload: LocationPatch):
     if error:
         return 400, {"detail": error}
     with transaction.atomic():
+        # Read again under a lock: the save below writes every column, and
+        # would put back a tax approved since the first read.
+        location = (
+            EveLocation.objects.select_for_update()
+            .filter(location_id=location_id)
+            .first()
+        )
+        if location is None:
+            return 404, {"detail": "Location not found."}
         if sent.get("deployment_active") and not location.deployment_active:
             active = svc.other_active_deployment(location)
             if active is not None:
@@ -1247,7 +1260,15 @@ def post_fitting(request, location_id: int, payload: LocationFittingPaste):
     location.fitting_text = payload.text
 
     location.fitting_scanned_at = timezone.now()
-    location.save()
+    # Only the scan: a full save would put back a tax approved meanwhile.
+    location.save(
+        update_fields=[
+            "fitting",
+            "fitting_text",
+            "fitting_scanned_at",
+            "updated_at",
+        ]
+    )
     svc.record_change(
         location, request.user, "fitting", "pasted a new ship scan", diff
     )

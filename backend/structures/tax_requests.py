@@ -67,7 +67,11 @@ def submit(
 ) -> LocationTaxRequest:
     """Queue the values that differ from the current ones for a manager."""
     # The lock makes a double click wait, so the second one sees the first.
-    location = EveLocation.objects.select_for_update().get(pk=location.pk)
+    location = (
+        EveLocation.objects.select_for_update().filter(pk=location.pk).first()
+    )
+    if location is None:
+        raise TaxRequestError("This structure was retired.")
     if not takes_requests(location):
         raise TaxRequestError("This location has no industry taxes.")
     if has_pending(user, location):
@@ -129,7 +133,13 @@ def approve(request_id: int, user) -> LocationTaxRequest:
         location.industry_facility_tax = after["facility_tax"]
     if "reprocessing_tax" in after:
         location.reprocessing_tax = after["reprocessing_tax"]
-    location.save()
+    location.save(
+        update_fields=[
+            "industry_facility_tax",
+            "reprocessing_tax",
+            "updated_at",
+        ]
+    )
     if "system_cost_bonus" in after:
         IndustrySystemCostBonus.objects.update_or_create(
             solar_system_id=location.solar_system_id,

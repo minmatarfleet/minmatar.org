@@ -59,6 +59,7 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
                                 placeholder={t('structures.tax.not_set')}
                                 disabled={!auth_token}
                             />
+                            <input type="hidden" name={`was_${field}`} value={tax_input_value(detail, field)} />
                         </ManageField>
                     ))}
                     {auth_token &&

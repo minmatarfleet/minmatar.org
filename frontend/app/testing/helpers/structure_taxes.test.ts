@@ -27,6 +27,13 @@ describe('parse_tax_form', () => {
         expect(parse_tax_form(form({ note: 'nothing else' })).empty).toBe(true)
     })
 
+    it('leaves out boxes the pilot did not touch, which may be out of date', () => {
+        const untouched = { facility_tax: '0.75', was_facility_tax: '0.75' }
+        expect(parse_tax_form(form({ ...untouched, reprocessing_tax: '1', was_reprocessing_tax: '' })).body)
+            .toEqual({ reprocessing_tax: 0.01, note: '' })
+        expect(parse_tax_form(form(untouched)).empty).toBe(true)
+    })
+
     it('takes zero as a value, for the discount too', () => {
         const { body, empty } = parse_tax_form(form({ facility_tax: '0', system_cost_bonus: '0' }))
         expect(empty).toBe(false)
@@ -54,10 +61,27 @@ describe('tax_input_value', () => {
     })
 })
 
+describe('an untouched form', () => {
+    it('sends back exactly the stored values, so none of them reads as a change', () => {
+        const drifted: number[] = []
+        for (let hundredths = 0; hundredths <= 10_000; hundredths++) {
+            const stored = hundredths / 10_000
+            const shown = tax_input_value({ facility_tax: stored, reprocessing_tax: null, index_discount: 0 }, 'facility_tax')
+            if (parse_tax_form(form({ facility_tax: shown })).body.facility_tax !== stored) drifted.push(stored)
+        }
+        expect(drifted).toEqual([])
+    })
+})
+
 describe('tax_change_text', () => {
     it('names the tax and both values', () => {
         const change: StructureTaxChange = { field: 'reprocessing_tax', current: null, proposed: 0.0125 }
         expect(tax_change_text(t, change, 'Huola')).toBe('Reprocessing tax: Not set → 1.25%')
+    })
+
+    it('shows small taxes as they are saved', () => {
+        const change: StructureTaxChange = { field: 'facility_tax', current: 0.0075, proposed: 0.00125 }
+        expect(tax_change_text(t, change, 'Huola')).toBe('Facility tax: 0.75% → 0.125%')
     })
 
     it('says that the discount covers the whole system', () => {
