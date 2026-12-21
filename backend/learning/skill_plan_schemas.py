@@ -89,5 +89,7 @@ class FittingFlyStatus(Schema):
 class DoctrineSkillPlans(Schema):
     doctrine_id: int
     name: str
+    # The pilot's main is in the academy: they fly the Academy fits.
+    academy: bool
     plans: list[PlanProgress]
     fittings: list[FittingFlyStatus]

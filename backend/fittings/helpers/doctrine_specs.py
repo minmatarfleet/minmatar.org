@@ -5,6 +5,7 @@ from fittings.helpers.fitting_specs import (
     MAX_NAME_LENGTH,
     SpecError,
 )
+from fittings.fleet_role import FleetRole
 from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     ChangeRequestStatus,
@@ -20,6 +21,21 @@ def clean_composition(composition) -> dict:
         for role in DOCTRINE_FITTING_ROLES
     }
     check_fittings_exist(result)
+    return result
+
+
+def clean_fleet_roles(fleet_roles: dict, composition: dict) -> dict:
+    """``{fitting id: role}`` for the fits still in the composition. A blank
+    role is no choice: the fit's modules decide."""
+    listed = {i for role_ids in composition.values() for i in role_ids}
+    result = {}
+    for fitting_id, role in sorted(
+        (int(key), value) for key, value in fleet_roles.items()
+    ):
+        if role and role not in FleetRole.values:
+            raise SpecError("Unknown fleet role.")
+        if role and fitting_id in listed:
+            result[str(fitting_id)] = str(role)
     return result
 
 
@@ -53,14 +69,21 @@ def validate_doctrine_values(
     """The full doctrine payload for a create or edit body."""
     name = body.name.strip()
     check_name_and_type(name, body.type, body.description, exclude_pk)
-    return {
+    composition = clean_composition(body.composition)
+    payload = {
         "name": name,
         "type": body.type,
         "description": body.description,
         "retired": retired,
-        "composition": clean_composition(body.composition),
+        "composition": composition,
         "location_ids": sorted(location_ids),
     }
+    # None: the caller doesn't know about roles, so they stay as they are.
+    if body.fleet_roles is not None:
+        payload["fleet_roles"] = clean_fleet_roles(
+            body.fleet_roles, composition
+        )
+    return payload
 
 
 def never_approved(doctrine: EveDoctrine) -> bool:

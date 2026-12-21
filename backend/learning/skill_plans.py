@@ -17,6 +17,7 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from eveuniverse.models import EveType, EveTypeDogmaAttribute
 
+from applications.l3arn import is_academy
 from capabilities.models import CapabilitySkill, CharacterFittingReadiness
 from eveonline.models import EveCharacter, EveCharacterSkill, EveSkillset
 from fittings.models import EveDoctrineFitting, EveFitting
@@ -347,6 +348,7 @@ def doctrine_view(doctrine, user) -> dict:
     return {
         "doctrine_id": doctrine.pk,
         "name": doctrine.name,
+        "academy": is_academy(user),
         "plans": plans,
         "fittings": [
             {

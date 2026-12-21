@@ -11,9 +11,11 @@ from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import parse_eft_header
 from fittings.helpers.change_request_api import (
+    FLEET_ROLES_LABEL,
     doctrine_diffs,
     field_diff,
     fitting_diffs,
+    fleet_roles_text,
 )
 from fittings.helpers.doctrine_changes import (
     apply_doctrine_payload,
@@ -57,7 +59,7 @@ PAGE_SIZE = 50
 # skill corrections, catalog keys) is edited on its own.
 RESTORED_FIELDS = {
     FITTING: ("name", *EVE_FITTING_VERSIONED_FIELDS),
-    DOCTRINE: ("name", "type", "description", "composition"),
+    DOCTRINE: ("name", "type", "description", "composition", "fleet_roles"),
 }
 
 LABELS = {
@@ -69,6 +71,7 @@ LABELS = {
     "substitutions": "module swaps",
     "skill_overrides": "skill corrections",
     "location_ids": "staging locations",
+    "fleet_roles": FLEET_ROLES_LABEL,
 }
 
 STATUS_LABELS = {"live": "Active", "retired": "Retired", "deleted": "Deleted"}
@@ -108,6 +111,13 @@ def doctrine_payload_from_revision(
             },
         }
     )
+    # A version from before the roles says nothing about them.
+    if "fleet_roles" in old:
+        payload["fleet_roles"] = {
+            str(row["fitting_id"]): row["fleet_role"]
+            for row in old["fleet_roles"]
+            if row["fitting_id"] in live
+        }
     return payload
 
 
@@ -122,6 +132,9 @@ class _Names:
         for snapshot in snapshots:
             for ids in snapshot.get("composition", {}).values():
                 fittings.update(ids)
+            fittings.update(
+                row["fitting_id"] for row in snapshot.get("fleet_roles", ())
+            )
             locations.update(snapshot.get("location_ids", ()))
             types.update(
                 row["skill_id"] for row in snapshot.get("skill_overrides", ())
@@ -171,6 +184,9 @@ def _text(field: str, value, names: _Names) -> str:
         return "\n".join(_override_text(row, names) for row in value)
     if field == "substitutions":
         return "\n".join(_swap_text(row, names) for row in value)
+    if field == "fleet_roles":
+        roles = {row["fitting_id"]: row["fleet_role"] for row in value}
+        return fleet_roles_text(roles, names.fittings)
     if isinstance(value, list):
         return "\n".join(value)
     return str(value or "")
