@@ -1,0 +1,88 @@
+---
+/**
+ * A structure's taxes, which a ship scan can't show, with a form to suggest
+ * other ones. A structure manager approves them on Manage structures, then
+ * the industry planner costs with them. Saves through
+ * structure_tax_component.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { StructureLocationDetail } from '@dtypes/api.minmatar.org'
+import { get_request_user } from '@helpers/request_user'
+import { TAX_FIELDS, tax_input_value } from '@helpers/structure_taxes'
+
+interface Props {
+    detail:     StructureLocationDetail;
+}
+
+const { detail } = Astro.props
+const { auth_token } = get_request_user(Astro)
+
+import Button from '@components/blocks/Button.astro'
+import ButtonAuth from '@components/blocks/ButtonAuth.astro'
+import Input from '@components/blocks/Input.astro'
+import ManageField from '@components/blocks/manage/ManageField.astro'
+---
+
+<section class="[ structure-tax ]" id="structure-taxes" aria-labelledby="structure-taxes-title">
+    <h2 id="structure-taxes-title">{t('structures.tax.title')}</h2>
+    {detail.tax_request_pending
+        ? <p>{t('structures.tax.pending')}</p>
+        : (
+            <form
+                id="structure-tax-form"
+                class="[ manage-form ]"
+                hx-post={translatePath(`/partials/structure_tax_component/?id=${detail.location_id}`)}
+                hx-target="#structure-tax-result"
+                hx-swap="innerHTML"
+                hx-disabled-elt="find button"
+            >
+                <p>{t('structures.tax.hint')}</p>
+                <div class="[ manage-fields ]">
+                    {TAX_FIELDS.map((field) => (
+                        <ManageField
+                            label={t('structures.tax.percent_label').replace('~FIELD', t(t_key('structures.tax.', field)))}
+                            for={`structure-tax-${field}`}
+                            hint={field === 'system_cost_bonus' ? t('structures.tax.system_hint').replace('~SYSTEM', detail.solar_system_name) : undefined}
+                        >
+                            <Input
+                                id={`structure-tax-${field}`}
+                                name={field}
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="any"
+                                inputmode="decimal"
+                                size="sm"
+                                value={tax_input_value(detail, field)}
+                                placeholder={t('structures.tax.not_set')}
+                                disabled={!auth_token}
+                            />
+                        </ManageField>
+                    ))}
+                    {auth_token &&
+                        <ManageField label={t('structures.tax.note')} for="structure-tax-note">
+                            <Input id="structure-tax-note" name="note" maxlength="255" size="sm" />
+                        </ManageField>
+                    }
+                </div>
+                <div class="[ manage-actions ]">
+                    {auth_token
+                        ? <Button type="submit" size="sm" color="fleet-red">{t('structures.tax.send')}</Button>
+                        : <ButtonAuth size="sm">{t('structures.tax.log_in')}</ButtonAuth>
+                    }
+                    <span id="structure-tax-result" aria-live="polite"></span>
+                </div>
+            </form>
+        )
+    }
+</section>
+
+<style lang="scss">
+    .structure-tax {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+</style>

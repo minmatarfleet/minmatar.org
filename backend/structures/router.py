@@ -655,6 +655,13 @@ from .endpoints.get_stagings import (  # noqa: E402 pylint: disable=wrong-import
 
 router.add_router("locations", stagings_router)
 
+# Before the browser's own routes, for the same reason.
+from .endpoints.tax_requests import (  # noqa: E402 pylint: disable=wrong-import-position
+    router as tax_requests_router,
+)
+
+router.add_router("locations", tax_requests_router)
+
 # Structure browser: alliance locations, submissions and their history.
 from .location_router import (  # noqa: E402 pylint: disable=wrong-import-position
     router as location_router,

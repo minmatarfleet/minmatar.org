@@ -40,7 +40,10 @@ from campaigns.models import (
 )
 
 from discord.models import DiscordRole, DiscordUser
-from eveonline.helpers.characters import set_primary_character
+from eveonline.helpers.characters import (
+    set_primary_character,
+    user_primary_character,
+)
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
 from fittings.models import EveFitting
@@ -74,6 +77,8 @@ TRIBE_GROUP_ID = 902
 PULSE_TRIBE_ID = 960
 FLEET_COMMANDERS_GROUP_ID = 961
 COORDINATOR_ID = 4
+# The planner specs' order and its one item (#3531).
+ORDER_ID = 3531
 MEMBER_CHARACTER_ID = 123458
 # A pilot from another alliance, invited to help run the campaign.
 COORDINATOR_CHARACTER_ID = 123459
@@ -250,6 +255,8 @@ class Command(BaseCommand):
         seed_tribe_group()
         seed_industry_product()
         seed_freight_route()
+        seed_industry_structure()
+        seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
         seed_media()
 
@@ -552,6 +559,38 @@ def seed_industry_product():
     )
     IndustryProduct.objects.bulk_create(
         [IndustryProduct(eve_type=rifter, strategy=Strategy.PRODUCED)]
+    )
+
+
+def seed_industry_structure():
+    """A refinery nobody has set taxes for, so pilots can suggest them."""
+    # pylint: disable=import-outside-toplevel
+    from eveonline.models import EveLocation
+
+    EveLocation.objects.create(
+        location_id=1035000000003,
+        location_name="Amamake - E2E Refinery",
+        short_name="E2E Refinery",
+        solar_system_id=30002537,
+        solar_system_name="Amamake",
+        is_structure=True,
+        type_id=35836,  # Tatara
+    )
+
+
+def seed_industry_order(character):
+    """An order for ten Rifters: the planner opens on an order's item without
+    the SDE snapshot. After seed_industry_product, which makes the Rifter."""
+    # pylint: disable=import-outside-toplevel
+    from industry.models import IndustryOrder, IndustryOrderItem
+
+    order = IndustryOrder.objects.create(
+        id=ORDER_ID,
+        character=character,
+        needed_by=timezone.now().date() + timedelta(days=30),
+    )
+    IndustryOrderItem.objects.create(
+        id=ORDER_ID, order=order, eve_type_id=587, quantity=10
     )
 
 

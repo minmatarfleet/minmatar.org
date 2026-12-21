@@ -21,6 +21,8 @@ from industry.helpers import reported_facilities as planner
 from . import capabilities as caps
 from . import dock_access as dock
 from . import locations as svc
+from . import tax_requests
+from .endpoints.tax_requests.schemas import LocationTaxRequestRow
 from .models import LocationAudienceGroup, LocationChange, LocationSubmission
 
 logger = logging.getLogger(__name__)
@@ -149,6 +151,12 @@ class LocationDetail(LocationCard):
     can_manage_market: bool
     can_link_campaign: bool
     can_view_assets: bool
+    # Empty when nobody has set it, like facility_tax.
+    reprocessing_tax: Optional[float]
+    # An industry structure: signed-in pilots may suggest its taxes.
+    takes_tax_requests: bool
+    # The viewer already has a tax change here waiting for approval.
+    tax_request_pending: bool
 
 
 class LocationPatch(Schema):
@@ -327,6 +335,7 @@ class LocationManageRow(Schema):
 
 class LocationManage(Schema):
     submissions: List[LocationSubmissionRow]
+    tax_requests: List[LocationTaxRequestRow]
     attention: List[LocationAttention]
     locations: List[LocationManageRow]
     # Retiring a market hub needs it.
@@ -759,6 +768,7 @@ def get_manage(request):
     return {
         "can_manage_market": svc.can_manage_market(request.user),
         "submissions": [_submission_row(row) for row in pending],
+        "tax_requests": tax_requests.pending(),
         "attention": svc.attention_items(locations),
         "locations": [
             {
@@ -871,6 +881,10 @@ def get_location(request, location_id: int):
             "can_manage_market": manages and svc.can_manage_market(user),
             "can_link_campaign": links_campaign,
             "can_view_assets": bool(user) and user.is_superuser,
+            "reprocessing_tax": location.reprocessing_tax,
+            "takes_tax_requests": tax_requests.takes_requests(location),
+            "tax_request_pending": bool(user)
+            and tax_requests.has_pending(user, location),
         }
     )
     return card

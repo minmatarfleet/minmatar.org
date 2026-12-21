@@ -16,7 +16,8 @@ from eveuniverse.models import (
     EveType,
 )
 
-from eveonline.models import EveCharacter, EveCharacterSkill
+from eveonline.models import EveCharacter, EveCharacterSkill, EveLocation
+from freight.models import EveFreightRoute
 from industry.helpers.facility_api import normalize_me_te
 from industry.helpers.facility_profiles import (
     AMAMAKE_SYSTEM_ID,
@@ -35,6 +36,7 @@ from industry.helpers.reprocessing_skills import (
 )
 from industry.models import IndustryLoyaltyPoint, IndustryLpStoreOffer
 from industry.tests.facility_fixtures import ReportedFreeportsMixin
+from market.models import EveMarketItemLocationPrice
 from app.testing import make_token
 
 BASE = "/api/industry/planner"
@@ -270,8 +272,11 @@ class PlannerSystemEndpointTestCase(TestCase):
         self.assertAlmostEqual(data["cost_indices"]["manufacturing"], 0.05)
 
 
-class PlannerPlanEndpointTestCase(TestCase):
+class PlanProbeMixin:
+    """A hull built from 1,000 Tritanium."""
+
     def setUp(self):
+        super().setUp()
         self.client = Client()
         self.user = User.objects.create_user(username="planuser", password="x")
         self.auth = {"HTTP_AUTHORIZATION": f"Bearer {make_token(self.user)}"}
@@ -332,6 +337,8 @@ class PlannerPlanEndpointTestCase(TestCase):
             eve_type=self.trit, adjusted_price=5.0, average_price=6.0
         )
 
+
+class PlannerPlanEndpointTestCase(PlanProbeMixin, TestCase):
     def test_plan_public_without_auth_uses_max_skills(self):
         with patch(
             "industry.helpers.build_planner.resolve_cost_indices"
@@ -1258,6 +1265,167 @@ class PlannerPlanEndpointTestCase(TestCase):
         applied = {row["name"] for row in data["stock_applied"]}
         self.assertIn("Compressed Veldspar II-Grade", applied)
         self.assertEqual(data["stock_unresolved"], [])
+
+
+@patch(
+    "industry.helpers.build_planner.resolve_cost_indices",
+    return_value=(0.05, 0.04, AMAMAKE_SYSTEM_ID),
+)
+class PlannerFreightAndProfitTestCase(PlanProbeMixin, TestCase):
+    """The freight switch and amount, and the Jita profit line (#3531)."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        EveType.objects.filter(id=self.trit.id).update(
+            volume=0.01, packaged_volume=0.01
+        )
+        self.jita = EveLocation.objects.create(
+            location_id=60003760,
+            location_name="Jita IV - Moon 4 - Caldari Navy Assembly Plant",
+            short_name="Jita",
+            solar_system_id=30000142,
+            solar_system_name="Jita",
+            price_baseline=True,
+            freight_active=True,
+        )
+        amamake = EveLocation.objects.create(
+            location_id=1022167642188,
+            location_name="Amamake freeport",
+            short_name="Amamake",
+            solar_system_id=AMAMAKE_SYSTEM_ID,
+            solar_system_name="Amamake",
+            freight_active=True,
+        )
+        EveFreightRoute.objects.create(
+            origin_location=self.jita,
+            destination_location=amamake,
+            isk_per_m3=600,
+            collateral_modifier=0.015,
+            active=True,
+        )
+
+    def _price(self, sell, buy, split):
+        EveMarketItemLocationPrice.objects.create(
+            location=self.jita,
+            item=self.hull,
+            sell_price=sell,
+            buy_price=buy,
+            split_price=split,
+        )
+
+    def _plan(self, status=200, **fields):
+        response = self.client.post(
+            f"{BASE}/plans",
+            data={
+                "product_type_id": self.hull.id,
+                "quantity": 2,
+                "facility_key": "amamake",
+                **fields,
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, status, response.content)
+        return response.json()
+
+    def test_freight_defaults_to_the_alliance_route(self, resolve_indices):
+        cost = self._plan()["cost_breakdown"]
+        self.assertEqual(cost["freight_mode"], "alliance_route")
+        self.assertGreater(cost["freight_isk"], 0)
+
+    def test_freight_off_comes_off_the_total(self, resolve_indices):
+        with_freight = self._plan()["cost_breakdown"]
+        without = self._plan(include_freight=False)["cost_breakdown"]
+        self.assertEqual(without["freight_mode"], "off")
+        self.assertEqual(without["freight_isk"], 0)
+        self.assertEqual(
+            without["grand_total_isk"],
+            with_freight["grand_total_isk"] - with_freight["freight_isk"],
+        )
+        self.assertNotIn("freight", [r["key"] for r in without["line_items"]])
+
+    def test_own_freight_amount_replaces_the_route_rate(self, resolve_indices):
+        route = self._plan()["cost_breakdown"]
+        own = self._plan(freight_isk=1_234_567)["cost_breakdown"]
+        self.assertEqual(own["freight_mode"], "fixed")
+        self.assertEqual(own["freight_isk"], 1_234_567)
+        self.assertEqual(own["freight_volume_m3"], route["freight_volume_m3"])
+        self.assertEqual(
+            own["grand_total_isk"],
+            route["grand_total_isk"] - route["freight_isk"] + 1_234_567,
+        )
+        lines = {r["key"]: r["amount_isk"] for r in own["line_items"]}
+        self.assertEqual(lines["freight"], 1_234_567)
+
+    def test_own_freight_amount_works_without_a_route(self, resolve_indices):
+        EveFreightRoute.objects.all().delete()
+        cost = self._plan(freight_isk=5_000)["cost_breakdown"]
+        self.assertEqual(cost["freight_isk"], 5_000)
+
+    def test_zero_freight_amount_is_free_not_the_route_rate(
+        self, resolve_indices
+    ):
+        cost = self._plan(freight_isk=0)["cost_breakdown"]
+        self.assertEqual(cost["freight_isk"], 0)
+
+    def test_freight_off_wins_over_an_amount(self, resolve_indices):
+        cost = self._plan(include_freight=False, freight_isk=9)
+        self.assertEqual(cost["cost_breakdown"]["freight_isk"], 0)
+
+    def test_bad_freight_and_adjustment_are_refused(self, resolve_indices):
+        self._plan(status=422, freight_isk=-1)
+        self._plan(status=422, price_adjust_percent=-101)
+
+    def test_profit_against_sell_split_and_buy(self, resolve_indices):
+        self._price(sell=20_000, buy=10_000, split=15_000)
+        plan = self._plan()
+        total = plan["cost_breakdown"]["grand_total_isk"]
+        self.assertEqual(
+            [
+                (row["side"], row["revenue_isk"], row["profit_isk"])
+                for row in plan["profit"]
+            ],
+            [
+                ("sell", 40_000, 40_000 - total),
+                ("split", 30_000, 30_000 - total),
+                ("buy", 20_000, 20_000 - total),
+            ],
+        )
+        sell = plan["profit"][0]
+        self.assertAlmostEqual(
+            sell["margin_percent"], (40_000 - total) / 400, places=2
+        )
+
+    def test_percent_moves_the_price_not_the_cost(self, resolve_indices):
+        self._price(sell=20_000, buy=10_000, split=15_000)
+        plain = self._plan()
+        less = self._plan(price_adjust_percent=-10)
+        self.assertEqual(less["profit"][0]["jita_price_isk"], 20_000)
+        self.assertAlmostEqual(less["profit"][0]["unit_price_isk"], 18_000)
+        self.assertEqual(less["profit"][0]["revenue_isk"], 36_000)
+        self.assertEqual(
+            less["cost_breakdown"]["grand_total_isk"],
+            plain["cost_breakdown"]["grand_total_isk"],
+        )
+
+    def test_minus_hundred_percent_has_no_margin(self, resolve_indices):
+        self._price(sell=20_000, buy=10_000, split=15_000)
+        sell = self._plan(price_adjust_percent=-100)["profit"][0]
+        self.assertEqual(sell["revenue_isk"], 0)
+        self.assertLess(sell["profit_isk"], 0)
+        self.assertIsNone(sell["margin_percent"])
+
+    def test_product_jita_does_not_price_has_no_profit(self, resolve_indices):
+        rows = self._plan()["profit"]
+        self.assertEqual([r["side"] for r in rows], ["sell", "split", "buy"])
+        self.assertEqual({r["profit_isk"] for r in rows}, {None})
+
+    def test_no_buy_orders_leaves_only_sell(self, resolve_indices):
+        self._price(sell=20_000, buy=None, split=None)
+        sell, split, buy = self._plan()["profit"]
+        self.assertIsNotNone(sell["profit_isk"])
+        self.assertIsNone(split["profit_isk"])
+        self.assertIsNone(buy["profit_isk"])
 
 
 class PlannerCorsTestCase(TestCase):

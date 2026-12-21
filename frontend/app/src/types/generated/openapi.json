@@ -38617,6 +38617,17 @@
             ],
             "title": "Reinforce Hour"
           },
+          "reprocessing_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprocessing Tax"
+          },
           "rigs": {
             "items": {
               "$ref": "#/components/schemas/LocationModule"
@@ -38674,6 +38685,14 @@
           },
           "staging": {
             "title": "Staging",
+            "type": "boolean"
+          },
+          "takes_tax_requests": {
+            "title": "Takes Tax Requests",
+            "type": "boolean"
+          },
+          "tax_request_pending": {
+            "title": "Tax Request Pending",
             "type": "boolean"
           },
           "type_id": {
@@ -38740,7 +38759,10 @@
           "can_manage",
           "can_manage_market",
           "can_link_campaign",
-          "can_view_assets"
+          "can_view_assets",
+          "reprocessing_tax",
+          "takes_tax_requests",
+          "tax_request_pending"
         ],
         "title": "LocationDetail",
         "type": "object"
@@ -38955,10 +38977,18 @@
             },
             "title": "Submissions",
             "type": "array"
+          },
+          "tax_requests": {
+            "items": {
+              "$ref": "#/components/schemas/LocationTaxRequestRow"
+            },
+            "title": "Tax Requests",
+            "type": "array"
           }
         },
         "required": [
           "submissions",
+          "tax_requests",
           "attention",
           "locations",
           "can_manage_market"
@@ -39812,6 +39842,150 @@
           "created_at"
         ],
         "title": "LocationSubmissionRow",
+        "type": "object"
+      },
+      "LocationTaxChange": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "field": {
+            "enum": [
+              "facility_tax",
+              "reprocessing_tax",
+              "system_cost_bonus"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "field",
+          "current",
+          "proposed"
+        ],
+        "title": "LocationTaxChange",
+        "type": "object"
+      },
+      "LocationTaxRequestBody": {
+        "description": "Fractions; leave out what isn't changing.",
+        "properties": {
+          "facility_tax": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Tax"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Note",
+            "type": "string"
+          },
+          "reprocessing_tax": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprocessing Tax"
+          },
+          "system_cost_bonus": {
+            "anyOf": [
+              {
+                "maximum": 0,
+                "minimum": -1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Cost Bonus"
+          }
+        },
+        "title": "LocationTaxRequestBody",
+        "type": "object"
+      },
+      "LocationTaxRequestRow": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/LocationTaxChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "location_id",
+          "location_name",
+          "solar_system_name",
+          "changes",
+          "note",
+          "status",
+          "submitted_by",
+          "created_at"
+        ],
+        "title": "LocationTaxRequestRow",
         "type": "object"
       },
       "LocationUserCorporation": {
@@ -50591,6 +50765,11 @@
             "title": "Freight Isk",
             "type": "integer"
           },
+          "freight_mode": {
+            "default": "alliance_route",
+            "title": "Freight Mode",
+            "type": "string"
+          },
           "freight_route_id": {
             "anyOf": [
               {
@@ -51250,6 +51429,75 @@
         "title": "PlanProductSchema",
         "type": "object"
       },
+      "PlanProfitSchema": {
+        "description": "Selling the whole output in Jita at one side of the order book,\nagainst the plan's total cost. Before sales tax and broker fees.",
+        "properties": {
+          "jita_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Price Isk"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "revenue_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Isk"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "title": "PlanProfitSchema",
+        "type": "object"
+      },
       "PlanProgress": {
         "properties": {
           "characters": {
@@ -51399,6 +51647,24 @@
             "title": "Facility Key",
             "type": "string"
           },
+          "freight_isk": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Isk"
+          },
+          "include_freight": {
+            "default": true,
+            "title": "Include Freight",
+            "type": "boolean"
+          },
           "invention_skills": {
             "anyOf": [
               {
@@ -51441,6 +51707,13 @@
               }
             ],
             "title": "Max Runs Per Job"
+          },
+          "price_adjust_percent": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": -100,
+            "title": "Price Adjust Percent",
+            "type": "number"
           },
           "product_type_id": {
             "title": "Product Type Id",
@@ -51596,6 +51869,14 @@
           },
           "product": {
             "$ref": "#/components/schemas/PlanProductSchema"
+          },
+          "profit": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanProfitSchema"
+            },
+            "title": "Profit",
+            "type": "array"
           },
           "reaction_index": {
             "title": "Reaction Index",
@@ -116338,6 +116619,142 @@
         ]
       }
     },
+    "/api/structures/locations/tax-requests/{request_id}/approve": {
+      "post": {
+        "operationId": "structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Approve Tax Request",
+        "tags": [
+          "Structure browser",
+          "Structure browser"
+        ]
+      }
+    },
+    "/api/structures/locations/tax-requests/{request_id}/decline": {
+      "post": {
+        "operationId": "structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Decline Tax Request",
+        "tags": [
+          "Structure browser",
+          "Structure browser"
+        ]
+      }
+    },
     "/api/structures/locations/{location_id}": {
       "get": {
         "operationId": "structures_location_router_get_location",
@@ -116685,6 +117102,75 @@
         "summary": "Retire",
         "tags": [
           "Structures",
+          "Structure browser"
+        ]
+      }
+    },
+    "/api/structures/locations/{location_id}/tax-requests": {
+      "post": {
+        "description": "Suggest a structure's taxes or its system's faction warfare bonus. Any signed-in pilot who can see the structure may; a manager approves or declines it.",
+        "operationId": "structures_endpoints_tax_requests_post_tax_request_post_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationTaxRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Tax Request",
+        "tags": [
+          "Structure browser",
           "Structure browser"
         ]
       }

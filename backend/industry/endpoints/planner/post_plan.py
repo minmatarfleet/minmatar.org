@@ -31,6 +31,7 @@ from industry.helpers.plan_costing import (
     FreightOptions,
     cost_build_plan,
 )
+from industry.helpers.plan_profit import plan_profit
 from industry.helpers.facility_profiles import (
     facility_exists,
     get_facility_reprocessing_tax,
@@ -320,13 +321,15 @@ def _plan_response_body(
     stock_unresolved=None,
     step_savings=None,
     blueprint=None,
+    freight=None,
+    price_adjust_percent=0.0,
 ):
     navy_bpc_isk = navy_bpc.total_isk if navy_bpc is not None else 0
     cost_breakdown = cost_build_plan(
         plan,
         compressed_ore=ore_plan,
         navy_bpc_isk=navy_bpc_isk,
-        input_freight=FreightOptions.alliance_default(),
+        input_freight=freight or FreightOptions.alliance_default(),
         include_line_items=True,
     )
     return {
@@ -402,7 +405,24 @@ def _plan_response_body(
             }
             for row in (step_savings or [])
         ],
+        "profit": [
+            asdict(row)
+            for row in plan_profit(
+                plan.product_type_id,
+                quantity=cost_breakdown.output_quantity,
+                total_cost_isk=cost_breakdown.grand_total_isk,
+                adjust_percent=price_adjust_percent,
+            )
+        ],
     }
+
+
+def _freight_options(payload) -> FreightOptions:
+    if not payload.include_freight:
+        return FreightOptions.off()
+    if payload.freight_isk is not None:
+        return FreightOptions.fixed_cost(payload.freight_isk)
+    return FreightOptions.alliance_default()
 
 
 def _blueprint_payload(plan, blueprint) -> dict:
@@ -617,8 +637,9 @@ def _step_savings_cache_key(payload, key, me, te) -> str:
             if payload.invention_skills is not None
             else ""
         ),
+        int(payload.include_freight),
     ]
-    return "industry_plan_step_savings:v2:" + ":".join(str(p) for p in parts)
+    return "industry_plan_step_savings:v3:" + ":".join(str(p) for p in parts)
 
 
 def _step_savings(
@@ -644,7 +665,9 @@ def _step_savings(
             return []
     else:
         full_plan = plan
-    savings = plan_step_savings.plan_step_savings(full_plan)
+    savings = plan_step_savings.plan_step_savings(
+        full_plan, include_freight=payload.include_freight
+    )
     cache_set(
         cache_key,
         [asdict(row) for row in savings],
@@ -708,4 +731,6 @@ def post_plan(request, payload: PlanRequestSchema):
         stock_unresolved=stock_unresolved,
         step_savings=step_savings,
         blueprint=(root[0], *default_blueprint_me_te_percent(eve_type)),
+        freight=_freight_options(payload),
+        price_adjust_percent=payload.price_adjust_percent,
     )
