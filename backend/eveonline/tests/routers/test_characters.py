@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 import factory
 
+from django.conf import settings
 from django.db.models import signals
 from django.http import HttpRequest
 from django.test import Client
@@ -10,6 +11,7 @@ from django.contrib.auth.models import User
 from esi.models import Token, Scope, CallbackRedirect
 from app.links import site_url
 from app.test import TestCase
+from audit.models import AuditEntry
 from discord.models import DiscordUser
 from eveonline.models import (
     EveAlliance,
@@ -24,6 +26,7 @@ from eveonline.models import (
 )
 from eveonline.scopes import TokenType, token_type_str, add_scopes
 from eveonline.helpers.characters import (
+    orphan_character,
     user_primary_character,
     user_characters,
     set_primary_character,
@@ -656,6 +659,93 @@ class CharacterRouterTestCase(TestCase):
         self.assertNotIn(
             token_type_str(TokenType.DIRECTOR), moved.esi_scope_groups or []
         )
+
+    def move_character(self, old_owner, char_id=4569):
+        """Add a character that belongs to old_owner as self.user; returns
+        it, its audit entries and the queued channel messages."""
+        self.make_character(old_owner, char_id, "Moving Char")
+        with patch(
+            "eveonline.helpers.characters.ownership.queue_channel_message"
+        ) as post:
+            handle_add_character_esi_callback(
+                self.make_request(), self.make_token(char_id), TokenType.BASIC
+            )
+        return (
+            EveCharacter.objects.get(character_id=char_id),
+            list(AuditEntry.objects.filter(category="character_moved")),
+            post.call_args_list,
+        )
+
+    def test_a_move_between_accounts_is_logged_and_posted(self):
+        old_owner = User.objects.create_user(username="old-discord-account")
+
+        moved, entries, posts = self.move_character(old_owner)
+
+        self.assertEqual(self.user, moved.user)
+        self.assertEqual(1, len(entries))
+        self.assertEqual(
+            (self.user, moved), (entries[0].user, entries[0].character)
+        )
+        for part in ("Moving Char", old_owner.username, self.user.username):
+            self.assertIn(part, entries[0].summary)
+        self.assertEqual(1, len(posts))
+        self.assertEqual(
+            settings.DISCORD_PEOPLE_TEAM_CHANNEL_ID, posts[0].args[0]
+        )
+        message = posts[0].kwargs["message"]
+        self.assertIn(f"(account {old_owner.pk})", message)
+        self.assertIn(f"/audit/auditentry/{entries[0].pk}/change/", message)
+
+    def test_a_moved_main_stops_being_the_old_accounts_main(self):
+        """Even when the new account already has a main of its own."""
+        self.make_character(self.user, 4570, "New Main", is_primary=True)
+        old_owner = User.objects.create_user(username="old-discord-account")
+        char = self.make_character(
+            old_owner, 4569, "Moving Char", is_primary=True
+        )
+
+        handle_add_character_esi_callback(
+            self.make_request(), self.make_token(4569), TokenType.BASIC
+        )
+
+        char.refresh_from_db()
+        self.assertEqual(self.user, char.user)
+        self.assertIsNone(user_primary_character(old_owner))
+        self.assertEqual(4570, user_primary_character(self.user).character_id)
+
+    def test_refreshing_your_own_character_is_not_a_move(self):
+        _, entries, posts = self.move_character(self.user)
+        self.assertEqual(([], []), (entries, posts))
+
+    def test_claiming_a_removed_character_is_logged_but_not_posted(self):
+        old_owner = User.objects.create_user(username="old-discord-account")
+        char = self.make_character(old_owner, 4571, "Removed Char")
+        orphan_character(char)
+        with patch(
+            "eveonline.helpers.characters.ownership.queue_channel_message"
+        ) as post:
+            handle_add_character_esi_callback(
+                self.make_request(), self.make_token(4571), TokenType.BASIC
+            )
+        entry = AuditEntry.objects.get(category="character_moved")
+        self.assertIn("from no account", entry.summary)
+        post.assert_not_called()
+
+    def test_a_character_linked_only_by_its_token_names_that_account(self):
+        old_owner = User.objects.create_user(username="old-discord-account")
+        char = self.make_character(old_owner, 4572, "Legacy Char")
+        EveCharacter.objects.filter(pk=char.pk).update(user=None)
+        with patch(
+            "eveonline.helpers.characters.ownership.queue_channel_message"
+        ) as post:
+            handle_add_character_esi_callback(
+                self.make_request(), self.make_token(4572), TokenType.BASIC
+            )
+        self.assertIn(
+            old_owner.username,
+            AuditEntry.objects.get(category="character_moved").summary,
+        )
+        post.assert_called_once()
 
     def test_add_industry_token_replaces_director_with_upgraded_token(self):
         char_id = 99001

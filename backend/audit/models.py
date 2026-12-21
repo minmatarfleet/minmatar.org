@@ -13,6 +13,7 @@ class AuditEntry(models.Model):
         ("primary_char", "Primary character set"),
         ("character_added", "Character added"),
         ("character_deleted", "Character deleted"),
+        ("character_moved", "Character moved to another account"),
         ("team_change", "Team changed"),
         ("other", "Other"),
     )

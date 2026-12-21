@@ -6,6 +6,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.contrib.auth import logout
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.shortcuts import redirect
 from esi.models import CallbackRedirect, Token
 
@@ -17,6 +18,7 @@ from eveonline.client import live_esi_allowed
 from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.endpoints.characters.schemas import UserCharacter
 from eveonline.helpers.characters import (
+    character_changed_owner,
     merge_scope_groups,
     scope_groups_granted,
     set_primary_character,
@@ -298,6 +300,8 @@ def apply_token_to_existing_character(
     # ownership, so it wins even when the old account's token held more
     # scopes (that token may be long dead).
     moves_owner = owner is not None and character.user_id != owner.pk
+    # A legacy character can belong to an account through its token alone.
+    old_owner = character.user or (old_token.user if old_token else None)
     # A transfer starts from what the new owner granted: the old account's
     # scope groups would show as missing ("Needs refresh") on the new one.
     merged_groups = merge_scope_groups(
@@ -330,7 +334,16 @@ def apply_token_to_existing_character(
         logger.info("Replacing token for %s", token.character_id)
         character.token = token
         character.user = owner
-    character.save()
+    with transaction.atomic():
+        character.save()
+        if moves_owner:
+            character_changed_owner(
+                character,
+                old_owner,
+                owner,
+                actor=owner,
+                how="added with an EVE login",
+            )
     _delete_other_character_tokens(character.character_id, token)
     if replaced and live_esi_allowed():
         # Same first fetch as a new character: whatever the new token
