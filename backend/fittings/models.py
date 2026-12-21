@@ -877,6 +877,14 @@ class ChangeRequestStatus(models.TextChoices):
     CANCELLED = "cancelled", "Cancelled"
 
 
+class ChangeRequestSource(models.TextChoices):
+    """Where a change request came from. A request an AI assistant
+    submitted is only ever reviewed by a person on the site."""
+
+    SITE = "site", "Site"
+    ASSISTANT = "assistant", "AI assistant"
+
+
 class EveDoctrineChangeRequest(models.Model):
     doctrine = models.ForeignKey(
         EveDoctrine,
@@ -909,6 +917,12 @@ class EveDoctrineChangeRequest(models.Model):
     review_note = models.TextField(blank=True)
     # Why the submitter proposed the change, shown to reviewers.
     submit_note = models.TextField(blank=True, default="")
+    submitted_via = models.CharField(
+        max_length=16,
+        choices=ChangeRequestSource.choices,
+        default=ChangeRequestSource.SITE,
+        db_default=ChangeRequestSource.SITE,
+    )
 
     class Meta:
         ordering = ["-submitted_at"]
@@ -958,6 +972,12 @@ class EveFittingChangeRequest(models.Model):
     review_note = models.TextField(blank=True)
     # Why the submitter proposed the change, shown to reviewers.
     submit_note = models.TextField(blank=True, default="")
+    submitted_via = models.CharField(
+        max_length=16,
+        choices=ChangeRequestSource.choices,
+        default=ChangeRequestSource.SITE,
+        db_default=ChangeRequestSource.SITE,
+    )
 
     class Meta:
         ordering = ["-submitted_at"]

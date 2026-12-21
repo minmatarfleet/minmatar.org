@@ -2484,6 +2484,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-requests/{kind}/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Change Request */
+        get: operations["fittings_endpoints_change_requests_get_change_request_get_change_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/change-requests/{kind}/{request_id}/review": {
         parameters: {
             query?: never;
@@ -19727,6 +19744,53 @@ export interface components {
             request?: components["schemas"]["ChangeRequestResponse"] | null;
         };
         /**
+         * ChangeRequestDetailResponse
+         * @description One request, with the engine's check of the fit it proposes.
+         */
+        ChangeRequestDetailResponse: {
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Review */
+            can_review: boolean;
+            /** Change Kind */
+            change_kind: string;
+            /** Diffs */
+            diffs: components["schemas"]["FieldDiffResponse"][];
+            fit_check?: components["schemas"]["FitCheckResponse"] | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Review Note */
+            review_note: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Submit Note
+             * @default
+             */
+            submit_note?: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string | null;
+            /**
+             * Submitted Via
+             * @default site
+             */
+            submitted_via?: string;
+            /** Target Id */
+            target_id: number;
+            /** Target Name */
+            target_name: string;
+            /** Tier */
+            tier: string;
+        };
+        /**
          * ChangeRequestResponse
          * @description A doctrine or fitting change request with its diff against live data.
          */
@@ -19760,6 +19824,11 @@ export interface components {
             submitted_at: string;
             /** Submitted By */
             submitted_by: string | null;
+            /**
+             * Submitted Via
+             * @default site
+             */
+            submitted_via?: string;
             /** Target Id */
             target_id: number;
             /** Target Name */
@@ -25577,6 +25646,28 @@ export interface components {
             /** Size */
             size: number;
         };
+        /**
+         * FitCheckResponse
+         * @description Whether a proposed fit goes together at all skills V.
+         */
+        FitCheckResponse: {
+            /** Calibration Output */
+            calibration_output: number;
+            /** Calibration Used */
+            calibration_used: number;
+            /** Cpu Output */
+            cpu_output: number;
+            /** Cpu Used */
+            cpu_used: number;
+            /** Fits */
+            fits: boolean;
+            /** Power Output */
+            power_output: number;
+            /** Power Used */
+            power_used: number;
+            /** Problems */
+            problems: string[];
+        };
         /** FittingAddRequest */
         FittingAddRequest: {
             /** Fitting Id */
@@ -26182,6 +26273,11 @@ export interface components {
             description: string;
             /** Eft Format */
             eft_format: string;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
             /**
              * Preview
              * @default false
@@ -50014,6 +50110,56 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_change_requests_get_change_request_get_change_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestDetailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

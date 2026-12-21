@@ -10785,6 +10785,134 @@
         "title": "ChangePreviewResponse",
         "type": "object"
       },
+      "ChangeRequestDetailResponse": {
+        "description": "One request, with the engine's check of the fit it proposes.",
+        "properties": {
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_review": {
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "change_kind": {
+            "title": "Change Kind",
+            "type": "string"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FitCheckResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "review_note": {
+            "title": "Review Note",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submit_note": {
+            "default": "",
+            "title": "Submit Note",
+            "type": "string"
+          },
+          "submitted_at": {
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          },
+          "submitted_via": {
+            "default": "site",
+            "title": "Submitted Via",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "integer"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "target_id",
+          "target_name",
+          "status",
+          "tier",
+          "change_kind",
+          "submitted_by",
+          "submitted_at",
+          "reviewed_by",
+          "reviewed_at",
+          "review_note",
+          "can_review",
+          "can_cancel",
+          "diffs"
+        ],
+        "title": "ChangeRequestDetailResponse",
+        "type": "object"
+      },
       "ChangeRequestResponse": {
         "description": "A doctrine or fitting change request with its diff against live data.",
         "properties": {
@@ -10864,6 +10992,11 @@
               }
             ],
             "title": "Submitted By"
+          },
+          "submitted_via": {
+            "default": "site",
+            "title": "Submitted Via",
+            "type": "string"
           },
           "target_id": {
             "title": "Target Id",
@@ -25636,6 +25769,58 @@
         "title": "FileIn",
         "type": "object"
       },
+      "FitCheckResponse": {
+        "description": "Whether a proposed fit goes together at all skills V.",
+        "properties": {
+          "calibration_output": {
+            "title": "Calibration Output",
+            "type": "number"
+          },
+          "calibration_used": {
+            "title": "Calibration Used",
+            "type": "number"
+          },
+          "cpu_output": {
+            "title": "Cpu Output",
+            "type": "number"
+          },
+          "cpu_used": {
+            "title": "Cpu Used",
+            "type": "number"
+          },
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "power_output": {
+            "title": "Power Output",
+            "type": "number"
+          },
+          "power_used": {
+            "title": "Power Used",
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fits",
+          "problems",
+          "cpu_used",
+          "cpu_output",
+          "power_used",
+          "power_output",
+          "calibration_used",
+          "calibration_output"
+        ],
+        "title": "FitCheckResponse",
+        "type": "object"
+      },
       "FittingAddRequest": {
         "properties": {
           "fitting_id": {
@@ -27095,6 +27280,12 @@
           "eft_format": {
             "maxLength": 20000,
             "title": "Eft Format",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Note",
             "type": "string"
           },
           "preview": {
@@ -81795,6 +81986,82 @@
           }
         ],
         "summary": "Get My Proposals",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
+    "/api/change-requests/{kind}/{request_id}": {
+      "get": {
+        "operationId": "fittings_endpoints_change_requests_get_change_request_get_change_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Change Request",
         "tags": [
           "Ships"
         ]
