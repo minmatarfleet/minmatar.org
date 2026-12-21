@@ -1,5 +1,5 @@
 // Output helpers for run.mjs and harness.mjs, kept apart so vitest can test
-// them without a stack (report.test.ts).
+// them without a stack (testing/tooling/e2e_report.test.ts).
 
 /**
  * Problems with repeats folded: lines that differ only in their numbers

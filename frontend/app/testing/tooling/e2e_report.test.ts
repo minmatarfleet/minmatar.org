@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { closest_names, collapse, refused_hint } from './report.mjs'
+import { closest_names, collapse, refused_hint } from '../e2e/report.mjs'
 
 describe('collapse', () => {
 	it('prints lines that differ only in numbers once, with a count', () => {
