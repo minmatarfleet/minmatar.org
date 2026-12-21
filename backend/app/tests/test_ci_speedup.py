@@ -486,6 +486,55 @@ class ParityTests(SimpleTestCase):
         self.assertEqual(code, 1)
         self.assertIn("passed -> failed", out)
 
+    def e2e_files(self, tmp, *shards, discovered=("x > a", "x > b")):
+        return [
+            self.write(
+                tmp,
+                f"{number}.json",
+                json.dumps(
+                    {
+                        "discovered": list(discovered),
+                        "results": [
+                            {"name": name, "status": "passed"}
+                            for name in names
+                        ],
+                    }
+                ),
+            )
+            for number, names in enumerate(shards)
+        ]
+
+    def test_e2e_shards_compare_as_one_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            whole, one, two = self.e2e_files(
+                tmp, ["x > a", "x > b"], ["x > a"], ["x > b"]
+            )
+            args = ["e2e", "--left", whole, "--right"]
+            self.assertEqual(self.run_main([*args, one, two])[0], 0)
+            code, out = self.run_main([*args, one])
+            self.assertEqual(code, 1)
+            self.assertIn("x > b", out)
+            code, out = self.run_main([*args, whole, two])
+            self.assertEqual(code, 1)
+            self.assertIn("test in more than one file: x > b", out)
+
+    def test_e2e_shards_ran_every_test_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            whole, one, two = self.e2e_files(
+                tmp, ["x > a", "x > b"], ["x > a"], ["x > b"]
+            )
+            args = ["e2e-shards", "--executed"]
+            self.assertEqual(self.run_main([*args, one, two])[0], 0)
+            code, out = self.run_main([*args, two])
+            self.assertEqual(code, 1)
+            self.assertIn("ran in no shard", out)
+            code, out = self.run_main([*args, whole, one])
+            self.assertEqual(code, 1)
+            self.assertIn("ran in more than one shard: x > a", out)
+            # Results from a run that listed nothing show nothing.
+            (blank,) = self.e2e_files(tmp, [], discovered=())
+            self.assertEqual(self.run_main([*args, blank])[0], 1)
+
 
 PLAN = """## Test plan
 
@@ -614,6 +663,12 @@ class WorkflowTests(SimpleTestCase):
         self.assertIn('--shard "$SHARD"', pr_check)
         self.assertIn("ci_parity.py shards", pr_check)
         self.assertIn("check_diff_coverage.py", pr_check)
+
+    def test_e2e_shards_are_checked(self):
+        e2e = self.read("e2e.yml")
+        self.assertIn("vars.CI_E2E_SHARDS", e2e)
+        self.assertIn('--shard "$SHARD"', e2e)
+        self.assertIn("ci_parity.py e2e-shards", e2e)
 
     def test_test_db_cache_keys_match(self):
         # Every workflow restores the database pr-check.yml saves.
