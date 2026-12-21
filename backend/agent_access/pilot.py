@@ -139,6 +139,17 @@ def leader_or_executor(principal: Principal) -> bool:
     return corporation_leader(principal) or alliance_executor(principal)
 
 
+def doctrine_proposer(principal: Principal) -> bool:
+    """Proposes doctrine and fitting changes on the site: Readiness members
+    by default (`fittings.doctrine.propose`), or a superuser."""
+    return fitting_tools.can_propose(principal.user)
+
+
+def doctrine_reader(principal: Principal) -> bool:
+    """Proposes or reviews doctrine and fitting changes."""
+    return fitting_tools.may_read(principal.user)
+
+
 def readiness_chief(principal: Principal) -> bool:
     """Reviews doctrine and fitting changes: the Readiness tribe's chief by
     default (the `fittings.doctrine.approve` feature), or a superuser."""
@@ -311,15 +322,18 @@ PILOT_TOOLS = [
             description,
             properties,
             required,
-            readiness_chief,
+            gate,
             lambda principal, args, meta, _run=handler: _run(
                 principal.user, args
             ),
-            read_only=read_only,
+            read_only=gate is doctrine_reader,
         )
-        for name, description, properties, required, handler, read_only in (
-            fitting_tools.TOOL_SPECS
+        for gate, specs in (
+            (doctrine_reader, fitting_tools.READ_SPECS),
+            (doctrine_proposer, fitting_tools.PROPOSE_SPECS),
+            (readiness_chief, fitting_tools.REVIEW_SPECS),
         )
+        for name, description, properties, required, handler in specs
     ),
 ]
 

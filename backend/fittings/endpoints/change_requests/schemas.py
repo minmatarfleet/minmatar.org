@@ -36,9 +36,32 @@ class ChangeRequestResponse(BaseModel):
     reviewed_at: str | None
     review_note: str
     submit_note: str = ""
+    # "assistant" when an AI assistant proposed it for `submitted_by`.
+    submitted_via: str = "site"
     can_review: bool
     can_cancel: bool
     diffs: List[FieldDiffResponse]
+
+
+class FitCheckResponse(BaseModel):
+    """Whether a proposed fit goes together at all skills V."""
+
+    fits: bool
+    # Of cpu, power, calibration and drones: what runs short.
+    problems: List[str]
+    cpu_used: float
+    cpu_output: float
+    power_used: float
+    power_output: float
+    calibration_used: float
+    calibration_output: float
+
+
+class ChangeRequestDetailResponse(ChangeRequestResponse):
+    """One request, with the engine's check of the fit it proposes."""
+
+    # None when there is no fit to check, or it can't be checked.
+    fit_check: FitCheckResponse | None = None
 
 
 class ChangePreviewResponse(BaseModel):
@@ -53,6 +76,7 @@ class FittingChangeRequest(BaseModel):
     eft_format: str = Field(max_length=MAX_FITTING_CHARS)
     description: str = Field(max_length=MAX_DESCRIPTION_CHARS)
     tags: List[str] = Field(max_length=50)
+    note: str = Field(default="", max_length=MAX_NOTE_CHARS)
     preview: bool = False
 
 

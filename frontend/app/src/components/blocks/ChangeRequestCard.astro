@@ -2,10 +2,11 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import type { DoctrineChangeRequestRow } from '@dtypes/api.minmatar.org'
+import type { DoctrineChangeRequestRow, ProposedFitCheck } from '@dtypes/api.minmatar.org'
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import ChangeDiff from '@components/blocks/ChangeDiff.astro'
+import FitCheck from '@components/blocks/FitCheck.astro'
 import Button from '@components/blocks/Button.astro'
 import Input from '@components/blocks/Input.astro'
 import Tag from '@components/blocks/Tag.astro'
@@ -14,10 +15,12 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
 interface Props {
     change_request:     DoctrineChangeRequestRow;
+    /** The fitting engine's check of the proposed fit, when there is one. */
+    fit_check?:         ProposedFitCheck | null;
     [propName: string]: any;
 }
 
-const { change_request } = Astro.props
+const { change_request, fit_check = null } = Astro.props
 
 const QUEUE_PARTIAL_URL = translatePath('/partials/doctrine_change_queue_component/')
 const review_url = `${QUEUE_PARTIAL_URL}?kind=${change_request.kind}&id=${change_request.id}`
@@ -46,12 +49,14 @@ const target_path = change_request.kind === 'doctrine'
                 </small>
             </Flexblock>
             <FlexInline gap="var(--space-2xs)">
+                {change_request.submitted_via === 'assistant' && <Tag variant="outline" text={t('doctrine_changes.by_assistant')} />}
                 <Tag color="alliance-blue" text={t(change_request.kind === 'doctrine' ? 'doctrine_changes.doctrine' : 'doctrine_changes.fitting')} />
                 <Tag variant="outline" text={change_request.status} />
             </FlexInline>
         </FlexInline>
 
         {change_request.submit_note && <blockquote class="[ change-request-note ]">{change_request.submit_note}</blockquote>}
+        {fit_check && <FitCheck fit_check={fit_check} />}
         <ChangeDiff diffs={change_request.diffs} />
 
         {change_request.review_note && <p><em>{change_request.review_note}</em></p>}
@@ -96,7 +101,7 @@ const target_path = change_request.kind === 'doctrine'
 
 <style lang="scss">
     .change-request-note {
-        margin: 0;
+        margin-inline: 0;
         padding-inline-start: var(--space-xs);
         border-inline-start: 2px solid var(--border-color-hover);
         font-size: var(--step--1);

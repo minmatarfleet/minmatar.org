@@ -42,7 +42,8 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 | Any member with `agent.mcp.use` (Alliance and Associate by default; never On Leave or Alumni, except superusers, who pass every pilot feature) | the feature | `whoami`, and the read-only industry tools (below) |
 | CEOs and directors of a FL33T or BUILD corporation | `corp_tools.leads_a_corporation`: the pilot owns the corporation's CEO or a director character (the site's ownership rule) | `list_corporation_members`, `corp_trial_tasks`, `corp_leave_tasks`, `corp_application_tasks`, for their own corporations only |
 | Alliance executors: the CEO of FL33T's or BUILD's executor corporation | `corp_tools.is_executor`. The executor corporation comes from ESI (`EveAlliance.executor_corporation_id`, refreshed daily by `refresh_alliance_executors`); until it is known, nobody is the executor | `list_corporations`, and `list_corporation_members` for any member corporation |
-| The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | `list_doctrines`, `get_doctrine`, `get_fitting` and `list_change_requests` (read-only), and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply |
+| Readiness members: whoever may propose doctrine or fitting changes on the site (`fittings.doctrine.propose`, or a `fittings.change_doctrine*` permission) | `fitting_tools.can_propose` | `list_doctrines`, `get_doctrine`, `get_fitting` and `list_change_requests` (read-only), and `propose_fitting`, `propose_fitting_change`, `propose_refit`, `propose_module_substitution`, `propose_doctrine`, `propose_doctrine_change` and `withdraw_proposal` ([below](#doctrine-and-fitting-proposals)) |
+| The Readiness chief: whoever has `fittings.doctrine.approve` (by default the Readiness group's chiefs, including its timezone seats, and the Pulse tribe's chief; the executor while Pulse has no chief) | `fitting_tools.is_readiness_chief` | the same four read-only tools, and `review_change_request`, which approves or rejects a pending doctrine or fitting change through the website's own review endpoint, so its per-tier rules and the pending-only check apply. It refuses every change an assistant proposed |
 | Superusers | pass every gate above, as on the site | all of the above |
 | Superusers who tick **Also give it admin tools** on the consent page (claude.ai, Claude Code or the Gemini CLI; never ChatGPT) | `is_superuser`, checked in code (`oauth.is_admin_user`), and the admin kill switch. Superusers pass every pilot feature, so `agent.mcp.admin` adds nothing for them; it exists so wiring it to a group never gives a non-superuser admin tools | Every tool of the Discord, ESI, Reddit and media endpoints, as the production key has them: post targets (except that any target in a server opens all its channels to `send_message` and `add_reaction`), read blocks, limits, DMs, and ESI for every character with a stored token |
 
@@ -54,6 +55,20 @@ Nothing is copied or pasted: Claude finds the sign-in from the endpoint's `401` 
 writes, no site writes, no orders. A `character_id` (skills for the refine rate and plan) must be one of the signed-in
 pilot's own characters; any other is refused like a tool the pilot isn't offered (audited, counted toward revoking).
 Types, enums and ranges of every argument are checked server-side before the tool runs.
+
+### Doctrine and fitting proposals
+
+The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpoints
+(`fittings/endpoints/`), as the signed-in pilot. An assistant can get a change wrong, so:
+
+- **Nothing goes live.** Every proposal is a pending change request, also for an experimental doctrine, whose edits
+  skip review on the site.
+- **The fit is checked first.** Unknown items, or a fit that runs out of CPU, power grid or calibration with every
+  skill at V (`fittings/helpers/fit_check.py`, the capabilities engine), are refused with the reason. So is a fit the
+  engine can't check (an Upwell structure): propose those on the site.
+- **A person decides.** The request is marked `submitted_via = "assistant"` in the transaction that files it.
+  `review_change_request` refuses those, whoever asks; a reviewer decides on the review stream,
+  `/ships/doctrines/review/`, which shows the diff, the fit check and that an assistant proposed it.
 
 ### Tool schemas work in every app
 

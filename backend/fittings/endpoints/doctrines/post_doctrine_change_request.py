@@ -17,6 +17,7 @@ from fittings.helpers.doctrine_changes import (
     pending_doctrine_request_exists,
     submit_doctrine_change_request,
 )
+from fittings.helpers.proposals import submit_doctrine_request
 from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     EveDoctrine,
@@ -74,6 +75,18 @@ def _validation_problem(doctrine: EveDoctrine, proposed: dict) -> str | None:
 def post_doctrine_change_request(
     request, doctrine_id: int, payload: DoctrineChangeRequestBody
 ):
+    return doctrine_change_request(request, doctrine_id, payload)
+
+
+def doctrine_change_request(
+    request,
+    doctrine_id: int,
+    payload: DoctrineChangeRequestBody,
+    *,
+    always_review: bool = False,
+):
+    """The answer to an edit. ``always_review`` files a request even for an
+    experimental doctrine, whose edits otherwise apply directly."""
     if not can_edit_doctrines(request.user):
         return 403, {"detail": "You cannot propose doctrine changes"}
     # all_objects so a removed doctrine can be brought back by id.
@@ -89,14 +102,20 @@ def post_doctrine_change_request(
     diffs = doctrine_diffs(doctrine, proposed)
     if payload.preview:
         return {"diffs": diffs}
-    if change_tier_for(
-        doctrine, proposed
-    ) is not None and pending_doctrine_request_exists(doctrine):
+    needs_review = (
+        always_review or change_tier_for(doctrine, proposed) is not None
+    )
+    if needs_review and pending_doctrine_request_exists(doctrine):
         return 409, {"detail": "A pending change request already exists."}
     try:
-        change_request = submit_doctrine_change_request(
-            doctrine, proposed, request.user, note=payload.note
-        )
+        if always_review:
+            change_request = submit_doctrine_request(
+                request.user, doctrine, proposed, "full", payload.note
+            )
+        else:
+            change_request = submit_doctrine_change_request(
+                doctrine, proposed, request.user, note=payload.note
+            )
     except PermissionError as exc:
         return 403, {"detail": str(exc)}
     except ValueError as exc:

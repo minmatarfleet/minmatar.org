@@ -1,0 +1,142 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { DoctrineChangeRequestDetail, DoctrineChangeRequestRow } from '@dtypes/api.minmatar.org'
+import { change_kind_label, change_review_query } from '@helpers/doctrine_change_review'
+
+/**
+ * The doctrine review stream: pending requests on the left, the open one on
+ * the right with its diff, the fit check and the decision. A row or a
+ * decision re-renders the whole stream (doctrine_change_queue_component), and
+ * the page's URL follows the open request.
+ */
+interface Props {
+    rows:               DoctrineChangeRequestRow[];
+    /** The request on the right; null when the queue is empty. */
+    open:               DoctrineChangeRequestDetail | null;
+    [propName: string]: any;
+}
+
+const { rows, open, ...attributes } = Astro.props
+
+delete attributes.class
+
+const PAGE_URL = translatePath('/ships/doctrines/review/')
+const PARTIAL_URL = translatePath('/partials/doctrine_change_queue_component/')
+
+const is_open = (row: DoctrineChangeRequestRow) => row.kind === open?.kind && row.id === open?.id
+
+const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+import ChangeRequestCard from '@components/blocks/ChangeRequestCard.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+---
+
+{rows.length === 0 ?
+    <EmptyState title={t('doctrine_changes.queue_empty')} />
+    :
+    <div class:list={['[ change-stream ]', Astro.props.class]} {...attributes}>
+        <nav class="[ change-stream__queue ]" aria-label={t('doctrine_changes.queue_label')}>
+            <ul class="[ change-stream__list ]" role="list">
+                {rows.map((row) =>
+                    <li>
+                        <a
+                            id={`change-row-${row.kind}-${row.id}`}
+                            class:list={['[ change-stream__row ]', { 'is-open': is_open(row) }]}
+                            href={`${PAGE_URL}${change_review_query(row)}`}
+                            hx-get={`${PARTIAL_URL}${change_review_query(row)}`}
+                            hx-target="#doctrine-change-queue"
+                            hx-swap="innerHTML"
+                            hx-indicator=".loader"
+                            hx-replace-url={`${PAGE_URL}${change_review_query(row)}`}
+                            aria-current={is_open(row) ? 'true' : undefined}
+                        >
+                            <span class="[ change-stream__name ]">{row.target_name}</span>
+                            <span class="[ change-stream__sub ]">
+                                {[change_kind_label(t, row.change_kind), row.submitted_by ?? '?', date(row.submitted_at)].join(' · ')}
+                            </span>
+                        </a>
+                    </li>
+                )}
+            </ul>
+        </nav>
+        <div class="[ change-stream__open ]">
+            {open && <ChangeRequestCard change_request={open} fit_check={open.fit_check} />}
+        </div>
+    </div>
+}
+
+<style lang="scss">
+    .change-stream {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: var(--space-l);
+    }
+
+    .change-stream__queue {
+        flex: 0 1 25rem;
+        min-width: min(20rem, 100%);
+
+        @media (min-width: 64rem) {
+            position: sticky;
+            top: var(--space-m);
+        }
+
+        /* Stacked on a phone, a long queue must not push the open request away. */
+        @media (max-width: 64rem) {
+            flex-basis: 100%;
+            max-height: 40svh;
+            overflow-y: auto;
+        }
+    }
+
+    .change-stream__open {
+        flex: 1 1 32rem;
+        min-width: 0;
+    }
+
+    .change-stream__list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-color);
+    }
+
+    .change-stream__row {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-xs) var(--space-s);
+        border-top: 1px solid var(--border-color);
+        color: var(--foreground);
+        text-decoration: none;
+        transition: background-color var(--fast-transition);
+
+        li:first-child > & {
+            border-top: 0;
+        }
+
+        &.is-open {
+            background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+            box-shadow: inset 3px 0 0 var(--fleet-red);
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+            }
+        }
+    }
+
+    .change-stream__name {
+        color: var(--highlight);
+        overflow-wrap: anywhere;
+    }
+
+    .change-stream__sub {
+        font-size: var(--step--1);
+    }
+</style>

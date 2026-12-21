@@ -9,7 +9,9 @@ export const GROUP_TOOLS = {
     industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
     alliance: ['list_corporations', 'list_corporation_members'],
-    readiness: ['list_doctrines', 'get_doctrine', 'get_fitting', 'list_change_requests', 'review_change_request'],
+    doctrines: ['list_doctrines', 'get_doctrine', 'get_fitting', 'list_change_requests'],
+    proposals: ['propose_fitting', 'propose_fitting_change', 'propose_refit', 'propose_module_substitution', 'propose_doctrine', 'propose_doctrine_change', 'withdraw_proposal'],
+    readiness: ['review_change_request'],
     discord: ['read_messages', 'list_active_threads', 'send_message', 'close_help_ticket', 'find_corporation_ceo'],
     esi: ['list_characters', 'esi_get', 'esi_post'],
     reddit: ['list_new', 'search', 'get_post'],
@@ -20,12 +22,13 @@ export type McpGroup = keyof typeof GROUP_TOOLS
 
 export const ADMIN_GROUPS: readonly McpGroup[] = ['discord', 'esi', 'reddit', 'media']
 
-export type McpPersona = 'member' | 'director' | 'executor' | 'readiness' | 'superuser'
+export type McpPersona = 'member' | 'director' | 'executor' | 'proposer' | 'readiness' | 'superuser'
 
 export const PERSONA_GROUPS: Record<McpPersona, readonly McpGroup[]> = {
     member: ['account', 'industry'],
     director: ['account', 'industry', 'corporation'],
     executor: ['account', 'industry', 'alliance'],
-    readiness: ['account', 'industry', 'readiness'],
-    superuser: ['account', 'industry', 'corporation', 'alliance', 'readiness', 'discord', 'esi', 'reddit', 'media'],
+    proposer: ['account', 'industry', 'doctrines', 'proposals'],
+    readiness: ['account', 'industry', 'doctrines', 'readiness'],
+    superuser: ['account', 'industry', 'corporation', 'alliance', 'doctrines', 'proposals', 'readiness', 'discord', 'esi', 'reddit', 'media'],
 }
