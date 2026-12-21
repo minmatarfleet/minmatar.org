@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import node from '@astrojs/node';
 import sentry from "@sentry/astro";
 import { loadEnv } from "vite";
+import { runtime_env } from "./runtime_env.mjs";
 
 const env = loadEnv(import.meta.env?.MODE ?? process.env.NODE_ENV ?? "production", process.cwd(), "")
 
@@ -51,7 +52,10 @@ export default defineConfig({
         mode: 'standalone'
     }),
     security: {
-        checkOrigin: false
+        checkOrigin: false,
+        // The address pages see (Astro.url) comes from the proxy's headers only for this
+        // host. Without it every absolute link a page builds says localhost.
+        allowedDomains: [{ hostname: 'my.minmatar.org', protocol: 'https' }],
     },
     devToolbar: { enabled: false },
     prefetch: false,
@@ -90,6 +94,6 @@ export default defineConfig({
                 usePolling: true,
             }
         },
-        plugins: [tailwindcss()],
+        plugins: [tailwindcss(), runtime_env()],
     }
 });
