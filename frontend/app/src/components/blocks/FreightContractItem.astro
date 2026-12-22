@@ -121,8 +121,7 @@ import VerticalCenter from '@components/blocks/VerticalCenter.astro'
                     class="[ freight-contract__arrow ]"
                     aria-label={toggle_label}
                     aria-controls={details_id}
-                    aria-expanded="false"
-                    x-bind:aria-expanded="open ? 'true' : 'false'"
+                    x-bind:aria-expanded="open.toString()"
                     x-on:click="open = !open"
                 >
                     <CaretIcon aria-hidden="true" />

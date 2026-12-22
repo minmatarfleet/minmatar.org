@@ -90,9 +90,10 @@ test('history opens to the details for a hauler, and search narrows it', async (
         await page.getByPlaceholder('Search').fill('member')
         await page.waitForFunction(() => [...document.querySelectorAll('.freight-contract')].filter((row) => row.offsetParent).length === 1)
         await page.getByPlaceholder('Search').fill('nobody')
-        await page.getByText('No contracts match').waitFor()
-        await page.getByPlaceholder('Search').fill('')
+        await page.getByText('No contracts match “nobody”.').waitFor()
+        await page.getByRole('button', { name: 'Clear search' }).click()
         await page.getByText('No contracts match').waitFor({ state: 'hidden' })
+        assert.equal(await page.getByPlaceholder('Search').inputValue(), '')
         assert.equal(await rows(page).count(), 3)
         await no_sideways_scroll(page)
     }

@@ -25,6 +25,8 @@ const TARGET = 'tasks-mine'
 const needs_you = board.now.length + board.this_week.length + board.later.length
 const nothing = needs_you === 0 && board.minute.length === 0 && board.up_for_grabs.length === 0
 
+import { sneak_picture } from '@helpers/sneak'
+import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import TaskGroup from '@components/blocks/tasks/TaskGroup.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -60,12 +62,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     }
 
     {nothing &&
-        <EmptyState
-            title={t('tasks.empty_title')}
-            hint={board.closed_this_week.length > 0
-                ? t('tasks.closed_count').replace('~COUNT', String(board.closed_this_week.length))
-                : t('tasks.empty_hint')}
-        />
+        <EmptyState title={t('tasks.empty_title')} hint={t('tasks.empty_hint')}>
+            <img slot="picture" {...sneak_picture('coffee')} />
+            <Button slot="action" size="sm" href={translatePath('/fleets/upcoming/')}>
+                {t('tasks.empty_action')}
+            </Button>
+        </EmptyState>
     }
 
     <TaskGroup id="tasks-now" title={t('tasks.group.now')} tasks={board.now} action_url={MINE_URL} target={TARGET} urgent={true} />

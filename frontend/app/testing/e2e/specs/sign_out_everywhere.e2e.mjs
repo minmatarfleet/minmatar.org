@@ -1,4 +1,4 @@
-// The account page's "Logout everywhere" button (Account tab) asks first. Cancelling sends
+// The account page's "Logout everywhere" button (Settings tab) asks first. Cancelling sends
 // nothing; accepting posts through htmx and follows the HX-Redirect. The post
 // itself is answered here, so the seeded member's sign-in keeps working for
 // the other specs (the endpoint is covered by its unit tests).
@@ -7,7 +7,7 @@ import { assert, test } from '../harness.mjs'
 
 for (const width of ['desktop', 'phone']) {
     test(`logout everywhere asks before it acts @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/account/#account', { width, expect_status: 200 })
+        const { page } = await visit('member', '/account/?section=access#settings', { width, expect_status: 200 })
         const posts = []
         await page.route('**/auth/sign_out_everywhere', (route) => {
             posts.push(route.request())

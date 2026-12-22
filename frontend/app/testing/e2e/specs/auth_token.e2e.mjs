@@ -5,7 +5,7 @@ import { assert, test } from '../harness.mjs'
 
 for (const width of ['desktop', 'phone']) {
     test(`the auth token loads only when asked for @${width}`, async ({ visit }) => {
-        const { page } = await visit('member', '/account/#account', { width, expect_status: 200 })
+        const { page } = await visit('member', '/account/?section=access#settings', { width, expect_status: 200 })
         assert.equal(await page.locator('#copy-auth-token').count(), 0, 'the token is in the page before Get token')
 
         await page.getByRole('button', { name: 'Get token', exact: true }).click()

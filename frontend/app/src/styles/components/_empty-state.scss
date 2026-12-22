@@ -33,18 +33,23 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs) var(--space-m);
-    padding-block: var(--space-l);
+}
+
+.empty-state-pictured .empty-state--prominent {
+    flex: 1 1 20rem;
+    min-width: 0;
+    max-width: 40rem;
+    padding-block: 0;
 }
 
 .empty-state-pictured .empty-state__picture {
     flex: none;
-    width: clamp(9rem, 28vw, 14rem);
 }
 
 .empty-state-pictured .empty-state__picture img {
     display: block;
-    width: 100%;
-    height: auto;
+    width: auto;
+    height: clamp(9rem, 28vw, 14rem);
 }
 
 .empty-state-pictured .empty-state__title {
@@ -52,6 +57,7 @@
     font-size: var(--step-2);
     line-height: 1.1;
     text-transform: uppercase;
+    overflow-wrap: anywhere;
 }
 
 .empty-state-pictured .empty-state--prominent > :is(a, button) {

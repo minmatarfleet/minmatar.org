@@ -10,7 +10,7 @@ export default {
             description: {
                 component: [
                     'The "nothing here" message for a list, table or panel with no rows. Plain, it is one muted line; with a `hint`, `prominent`, or an `action` slot it becomes a highlighted title with room for guidance and a button.',
-                    'A `picture` slot (an `<img alt="">`, usually a Sneak pose) puts a picture beside the prominent layout and sets the title in the heading font. Use it for a whole page or tab with nothing in it, not for a list inside a panel.',
+                    'A `picture` slot (an `<img alt="">`, usually a Sneak pose) puts a picture beside the prominent layout and sets the title in the heading font. Use it for a whole page or tab with nothing in it, not for a list inside a panel. Get the attributes from `sneak_picture(pose)` (`@helpers/sneak`): the poses are cropped, so Sneak lines up with the page margin.',
                     'Styles are global (`_empty-state.scss`), so it works inside htmx partials. Use `ErrorRefetch` for failed fetches, never EmptyState, and do not add new `__empty` styles.',
                 ].join('\n\n'),
             },
@@ -82,7 +82,7 @@ export const Pictured = {
         title: 'No fleets scheduled.',
         hint: 'Sneak’s touching grass.',
         slots: {
-            picture: '<img src="/images/sneak-grass.png" alt="" width="224" height="224" />',
+            picture: '<img src="/images/sneak/grass.webp" alt="" width="193" height="224" />',
             action: { component: Button, props: { href: '/fleets/history/', size: 'sm' }, slots: { default: 'See past fleets' } },
         },
     },

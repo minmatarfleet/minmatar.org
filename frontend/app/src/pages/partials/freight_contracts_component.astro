@@ -82,10 +82,12 @@ import FreightContractsMetrics from '@components/blocks/FreightContractsMetrics.
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { space_truckers_reel } from '@helpers/ranking_reels'
 import Button from '@components/blocks/Button.astro'
+import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { login_return_url, login_url } from '@helpers/http_responses'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
 ---
 
 {fetching_error !== false ?
@@ -105,19 +107,30 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                 </Button>
             </div>
         }
-        {!history && contracts_stats &&
+        {!history && contracts_stats && (contracts.length > 0 || !auth_token) &&
             <FreightContractsMetrics stats={contracts_stats} all_pilots_hint={!can_view_all} last_updated={last_updated} />
         }
-        {(history || auth_token) &&
+        {contracts.length > 0 ?
             <Flexblock gap="var(--space-s)">
                 {!history && <h2>{t(can_view_all ? 'freight_contracts.current_queue' : 'freight_contracts.your_contracts')}</h2>}
-                {contracts.length > 0 ?
-                    <FreightContractsTable contracts={contracts} is_history={history} /> :
-                    <EmptyState title={history
-                        ? t('freight_contracts.no_history')
-                        : (can_view_all ? t('no_freighter_contracts') : t('freight_contracts.no_own_contracts'))} />
-                }
+                <FreightContractsTable contracts={contracts} is_history={history} />
             </Flexblock>
+            :
+            history ?
+                <EmptyState title={t('freight_contracts.no_history')} />
+            :
+            auth_token &&
+                <EmptyState title={t('freight_contracts.empty')} hint={t('freight_contracts.empty_hint')}>
+                    <img slot="picture" {...sneak_picture('duck')} />
+                    <FlexInline slot="action" gap='var(--space-s)' class="[ items-center! ]">
+                        <Button href={translatePath('/market/freight/calculator/')} size='sm'>
+                            {t('freight_contracts.empty_action')}
+                        </Button>
+                        <a href={translatePath('/market/freight/contracts/history/')}>
+                            {t('freight_contracts.past')}
+                        </a>
+                    </FlexInline>
+                </EmptyState>
         }
         <RankingReel {...space_truckers_reel(space_truckers, t, translatePath)} />
     </Flexblock>
