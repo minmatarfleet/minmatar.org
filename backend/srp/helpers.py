@@ -79,7 +79,7 @@ BAD_KILLMAIL_CODES = (400, 404, 422)
 
 
 KILLMAIL_REGEX = re.compile(
-    r"https:\/\/esi.evetech.net\/(?:v\d+\/)?killmails\/(?P<id>\d+)\/(?P<hash>[a-f0-9]+)"
+    r"https:\/\/esi.evetech.net\/(?:(?:v\d+|latest)\/)?killmails\/(?P<id>\d+)\/(?P<hash>[a-f0-9]+)"
 )
 
 

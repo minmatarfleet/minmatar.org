@@ -12,12 +12,14 @@ from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
+from app.testing import make_token
 from eveonline.client import EsiResponse
 from eveonline.helpers.characters import set_primary_character
 from eveonline.models import EveCharacter, EveCharacterKillmail
 from feed.models import FeedKillmail
 from fittings.models import EveFitting, EveFittingRefit
 from fleets.models import (
+    EveFleet,
     EveFleetFitting,
     EveFleetInstance,
     EveFleetInstanceMember,
@@ -363,6 +365,13 @@ class KillmailLinkTestCase(ClaimTestCase):
         self.assertEqual(404, response.status_code)
         self.assertIn("ESI link", response.json()["detail"])
 
+    def test_esi_links_of_every_age_are_read(self):
+        self.lose()
+        for version in ("", "latest/", "v1/"):
+            link = f"https://esi.evetech.net/{version}killmails/1/{HASH}/"
+            with self.subTest(link=link):
+                self.assertEqual(200, self.resolve(link).status_code)
+
     def test_other_links_are_refused(self):
         for link in ("https://example.com/kill/1/", "", "zkillboard"):
             with self.subTest(link=link):
@@ -568,3 +577,196 @@ class LossesTestCase(ClaimTestCase):
         self.user.user_permissions.clear()
         clear_feature_cache()
         self.assertEqual(403, self.request("get", "srp/losses").status_code)
+
+
+class BreakTheClaimTestCase(ClaimTestCase):
+    def esi_by_id(self, *killmails):
+        """Answer ESI with the killmail asked for, not the last one lost."""
+        by_id = {
+            killmail.killmail_id: EsiResponse(
+                response_code=200,
+                data={
+                    "victim": killmail.raw_killmail["victim"],
+                    "killmail_time": killmail.killmail_time.isoformat(),
+                    "solar_system_id": AMAMAKE,
+                },
+            )
+            for killmail in killmails
+        }
+        self.esi.get_character_killmail.side_effect = (
+            lambda killmail_id, _hash: by_id[killmail_id]
+        )
+
+    def sign_in_as_another(self):
+        """A second pilot with SRP access, outside the loss."""
+        other = User.objects.create(username="other")
+        program = OnboardingProgram.objects.get(pk=OnboardingProgramType.SRP)
+        UserOnboardingAcknowledgment.objects.create(
+            user=other,
+            program=program,
+            acknowledged_version=program.version,
+        )
+        other.groups.add(Group.objects.get(name="Alliance"))
+        add_user_permission(other, "add_evefleetshipreimbursement")
+        clear_feature_cache()
+        self.token = make_token(other)
+        return other
+
+    def test_another_pilot_cannot_see_or_claim_my_loss(self):
+        self.lose()
+        other = self.sign_in_as_another()
+        for character in (False, True):
+            with self.subTest(has_character=character):
+                if character:
+                    set_primary_character(
+                        other,
+                        EveCharacter.objects.create(
+                            character_id=555,
+                            character_name="Other",
+                            user=other,
+                        ),
+                    )
+                self.assertEqual([], self.request("get", "srp/losses").json())
+                response = self.request(
+                    "get", f"fleets/{self.fleet.id}/my-srp"
+                )
+                if response.status_code == 200:
+                    self.assertEqual([], response.json())
+                else:
+                    self.assertIn(response.status_code, (403, 404))
+                self.assertIn(self.submit().status_code, (400, 403, 404))
+        self.assertFalse(EveFleetShipReimbursement.objects.exists())
+
+    def test_a_private_fleet_stays_hidden_from_the_uninvited(self):
+        self.lose()
+        EveFleet.objects.filter(pk=self.fleet.pk).update(invite_only=True)
+        self.sign_in_as_another()
+        self.assertIn(
+            self.request("get", f"fleets/{self.fleet.id}/my-srp").status_code,
+            (403, 404),
+        )
+        response = self.resolve(fleet_id=self.fleet.id)
+        self.assertNotIn(self.fleet.description, response.content.decode())
+
+    def test_an_allied_fleet_without_srp_offers_nothing(self):
+        self.lose()
+        EveFleet.objects.filter(pk=self.fleet.pk).update(ally_fleet=True)
+        self.assertEqual([], self.request("get", "srp/losses").json())
+        self.assertNotIn(
+            "available", [loss["status"] for loss in self.my_srp()]
+        )
+        self.assertEqual(403, self.submit().status_code)
+        body = self.resolve(fleet_id=self.fleet.id).json()
+        self.assertTrue(body["fleet_check"]["problem"])
+
+    def test_alts_and_repeat_hulls_are_each_claimable(self):
+        alt = EveCharacter.objects.create(
+            character_id=PILOT + 1, character_name="Alt", user=self.user
+        )
+        EveFleetInstanceMember.objects.create(
+            eve_fleet_instance=self.instance,
+            character_id=alt.character_id,
+            character_name="Alt",
+            role="squad_member",
+            role_name="Squad Member",
+            ship_type_id=GUARDIAN,
+            ship_name="Guardian",
+            solar_system_id=AMAMAKE,
+            solar_system_name="Amamake",
+            squad_id=1,
+            wing_id=1,
+        )
+        EveFleetInstanceMember.objects.filter(character_id=PILOT + 1).update(
+            join_time=self.lost_at - timedelta(hours=1),
+            created_at=self.lost_at - timedelta(hours=1),
+            updated_at=self.lost_at + timedelta(hours=1),
+        )
+        first = self.lose()
+        second = self.lose(
+            killmail_id=2, at=self.lost_at + timedelta(minutes=10)
+        )
+        third = self.lose(killmail_id=3)
+        third.victim_character_id = alt.character_id
+        third.raw_killmail["victim"]["character_id"] = alt.character_id
+        third.save()
+        self.esi_by_id(first, second, third)
+
+        losses = self.request("get", "srp/losses").json()
+        self.assertEqual({1, 2, 3}, {loss["killmail_id"] for loss in losses})
+        for killmail_id in (1, 2, 3):
+            with self.subTest(killmail_id=killmail_id):
+                response = self.submit(killmail_id)
+                self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual([], self.request("get", "srp/losses").json())
+
+    def test_the_same_loss_is_filed_once(self):
+        self.lose()
+        self.assertEqual(200, self.submit().status_code)
+        for link in (
+            "https://zkillboard.com/kill/1/",
+            f"https://esi.evetech.net/killmails/1/{HASH}",
+        ):
+            with self.subTest(link=link):
+                response = self.submit(external_killmail_link=link)
+                self.assertNotEqual(200, response.status_code)
+        self.assertEqual(1, EveFleetShipReimbursement.objects.count())
+
+    def test_a_withdrawn_or_rejected_claim_can_be_filed_again(self):
+        self.lose()
+        self.submit()
+        for status in ("withdrawn", "rejected"):
+            with self.subTest(status=status):
+                EveFleetShipReimbursement.objects.update(status=status)
+                response = self.submit(comments="Second try.")
+                self.assertEqual(200, response.status_code, response.content)
+                (loss,) = self.my_srp()
+                self.assertEqual("pending", loss["status"])
+
+    def test_a_killmail_without_items_can_be_claimed(self):
+        self.ask_for()
+        killmail = self.lose(items=[])
+        del killmail.raw_killmail["victim"]["items"]
+        killmail.save()
+        self.esi_killmail(self.lost_at, killmail.raw_killmail["victim"])
+        self.assertEqual(200, self.resolve(fleet_id=self.fleet.id).status_code)
+        response = self.submit()
+        self.assertEqual(200, response.status_code, response.content)
+
+    def test_the_seven_day_edge_reads_the_same_everywhere(self):
+        self.lose()
+        edge = self.lost_at + timedelta(days=7)
+        for now, open_ in (
+            (edge + timedelta(seconds=1), False),
+            (edge - timedelta(seconds=1), True),
+        ):
+            with self.subTest(open=open_), patch(
+                "django.utils.timezone.now", return_value=now
+            ):
+                (loss,) = self.my_srp()
+                self.assertEqual(
+                    "available" if open_ else "expired", loss["status"]
+                )
+                self.assertEqual(
+                    open_, bool(self.request("get", "srp/losses").json())
+                )
+                self.assertEqual(not open_, self.resolve().json()["expired"])
+                self.assertEqual(
+                    200 if open_ else 403, self.submit().status_code
+                )
+
+    def test_a_loss_on_a_fleet_still_running_can_be_claimed(self):
+        EveFleet.objects.filter(pk=self.fleet.pk).update(status="active")
+        EveFleetInstance.objects.filter(pk=self.instance.pk).update(
+            end_time=None
+        )
+        self.lose()
+        (loss,) = self.my_srp()
+        self.assertEqual("available", loss["status"])
+        self.assertEqual(200, self.submit().status_code)
+
+    def test_without_srp_onboarding_nothing_is_filed(self):
+        self.lose()
+        UserOnboardingAcknowledgment.objects.all().delete()
+        clear_feature_cache()
+        self.assertEqual(403, self.submit().status_code)
+        self.assertFalse(EveFleetShipReimbursement.objects.exists())

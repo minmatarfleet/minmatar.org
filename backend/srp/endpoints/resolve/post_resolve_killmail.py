@@ -48,13 +48,18 @@ def _check_fleet(fleet, details) -> FleetCheckResponse:
     valid, reason = is_valid_for_reimbursement(details, fleet)
     problem = None
     if denied:
-        problem = denied[1]["detail"]
+        problem = denied[1].detail
     elif not valid:
         problem = reason
     return FleetCheckResponse(
         problem=problem,
         in_fleet=valid and reason != UNTRACKED_IN_FLEET,
-        fit_check=check_fit(fleet, details.ship.id, details.items),
+        # The fleet's fits are only for pilots who were in it.
+        fit_check=(
+            None
+            if problem
+            else check_fit(fleet, details.ship.id, details.items)
+        ),
     )
 
 
