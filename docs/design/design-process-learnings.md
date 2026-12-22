@@ -34,9 +34,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles.
 11. **What it replaces:** name the live pages, and where each of their actions goes.
 12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
-    has just read.
+    has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
+    Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
 14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Measure with a script, and again after moving or
@@ -48,6 +49,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
+- **Write out the categories in order, and check them.** When a page is sorted into areas, list every one in the order pilots
+  think of them, small to large, including any that is empty today. Then check that the site has the data to sort by.
+  *Why:* the order of the fittings tabs and a missing one (structures) took three comments, and the site turned out to
+  have no tag for the most asked-for area.
 - **Agree which flows to draw.** When asked to find what needs work, show the ranked list with the evidence and ask
   which ones to draw. While you wait, finish the first one only, on desktop and phone. Don't draw the rest until the
   person has picked.
@@ -79,7 +84,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
   the fleet pages use.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
-  didn't help either: it was still "ugly" until it used the site's own status style.
+  didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
+  with a key above the list, when the site already had an outline with its label set into the border.
 - **Say which part of the board you think a comment means.** A pin on a flat screenshot names the board, not the spot. Write
   your reading in the reply, and look at the live page's boards too, since a comment there is about the new design.
   *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
@@ -104,6 +110,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   canvas is on a sheet. Give the files short names.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
+- **Check each picture as someone outside the alliance before it goes on GitHub.** The repository is public. Replace pilot
+  names, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
+  same things.
+  *Why:* a fitting page showed the deployment station in every state, signed out too. It was found while exporting the
+  screens, after the design was approved.
 - **A number nobody has decided is a question.** A price, a fee or a deadline we made up for the boards goes under "To settle"
   in the issue, and the person is asked for it when the board is shared. Look in the database first, since it may already be
   a setting. If it is one, or should be, say in the issue where it is changed.
@@ -119,6 +130,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Show the result before asking for a commitment.** The pilot sees the profit first. Making a plan is an optional next
   step.
   *Why:* the first planner boards only showed a profit once a plan existed. Checking an item is a job of its own.
+- **Give the verdict, then only what is wrong.** The title is the answer ("It doesn't fit"), and the one number shown is the
+  shortfall ("16.5 over"). When it all fits, the bars are enough. Put the ways to fix it right under the problem.
+  *Why:* used, total and left were on every line, and only the overage was wanted. The skills that would fix it were at the
+  bottom of the card.
+- **Ask a setup question once.** A screen that asks what the pilot does is for the first visit. After that the page opens on
+  their last pick, with tabs to change it.
 - **Show the options side by side with what each one costs.** When a pilot has to choose, such as where to build, list
   every option with the final result and the cost that differs (freight), best first.
 - **Suggest the better choice beside the number it changes.** One button with what they gain: "25 wastes less, +1.0M each".
@@ -171,6 +188,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the same layout for the same job.** Members uses the same queue-and-review layout as Requests, with
   different filters, header buttons and tab names.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
+- **One action on each item in a list.** It opens the item, and copy, share and the rest live there. When someone asks for
+  another button on a card, draw the page it opens as well, and ask whether the button belongs there instead.
+  *Why:* fitting cards went from Copy, to Copy and Share, to a single View.
+- **Open an item over its list.** Use the site's viewers (`FittingView`, `ContentViewer`), so Back returns the pilot to the same
+  place. A shared link opens the full page. Draw both.
+  *Why:* the page for one fitting was drawn on its own first, and the way back to the list had to be asked for.
+- **Label a group once.** When neighbours share a highlight, put one outline and one label around all of them. The highlight is
+  for telling items apart, so it goes away on the item's own page.
+- **Fold what only some pilots need.** Cargo, refits and missing skills are closed rows with a count, not blocks of text.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
 - **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
 
@@ -189,6 +215,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* it was moved from under the title to above the table before it landed there.
 - **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
   *Why:* a grid of labels and values, one per column, was "rough" to read.
+- **On a phone, side panels become tabs.** Stacked under the main content, they make a page that never ends. One strip of tabs
+  at a time: a second strip becomes a dropdown, and search becomes an icon.
+  *Why:* the phone screens repeated the desktop cards and panels and came back as "excessively busy".
+- **Cut the chrome before the pictures.** Item and ship icons are how pilots read a list, so they stay, smaller, when borders,
+  boxes and second buttons go.
+  *Why:* the calmer phone screens dropped the module icons, and they had to come back.
 - **Resize a control when you move it.** Arrows drawn for the middle of a slide were far too big beside a row of logos.
 - **Leave out what doesn't apply.** Don't grey it out.
   *Why:* a greyed-out timezone didn't read as "they don't fly then".
