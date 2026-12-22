@@ -5,6 +5,11 @@ from fittings.helpers.fitting_specs import (
     MAX_NAME_LENGTH,
     SpecError,
 )
+from fittings.capital_order import (
+    CapitalClass,
+    CapitalOrder,
+    capital_classes,
+)
 from fittings.fleet_role import FleetRole
 from fittings.models import (
     DOCTRINE_FITTING_ROLES,
@@ -24,18 +29,44 @@ def clean_composition(composition) -> dict:
     return result
 
 
+def _clean_choices(chosen: dict, known, listed: set, unknown: str) -> dict:
+    result = {}
+    for fitting_id, choice in sorted(
+        (int(key), value) for key, value in chosen.items()
+    ):
+        if choice and choice not in known.values:
+            raise SpecError(unknown)
+        if choice and fitting_id in listed:
+            result[str(fitting_id)] = str(choice)
+    return result
+
+
 def clean_fleet_roles(fleet_roles: dict, composition: dict) -> dict:
     """``{fitting id: role}`` for the fits still in the composition. A blank
     role is no choice: the fit's modules decide."""
     listed = {i for role_ids in composition.values() for i in role_ids}
-    result = {}
-    for fitting_id, role in sorted(
-        (int(key), value) for key, value in fleet_roles.items()
-    ):
-        if role and role not in FleetRole.values:
-            raise SpecError("Unknown fleet role.")
-        if role and fitting_id in listed:
-            result[str(fitting_id)] = str(role)
+    return _clean_choices(
+        fleet_roles, FleetRole, listed, "Unknown fleet role."
+    )
+
+
+def clean_capital_order(capital_order: dict, composition: dict) -> dict:
+    """``{fitting id: place}`` for the fits still among the capitals. Each
+    class has one primary at most."""
+    result = _clean_choices(
+        capital_order,
+        CapitalOrder,
+        set(composition["capitals"]),
+        "Unknown capital order.",
+    )
+    primaries = EveFitting.objects.filter(
+        pk__in=[i for i, place in result.items() if place == "primary"]
+    ).values_list("ship_id", flat=True)
+    classes = capital_classes(primaries)
+    taken = [classes[ship_id] for ship_id in primaries if ship_id in classes]
+    for capital_class in CapitalClass:
+        if taken.count(capital_class) > 1:
+            raise SpecError(f"{capital_class.label}: only one can be primary.")
     return result
 
 
@@ -82,6 +113,10 @@ def validate_doctrine_values(
     if body.fleet_roles is not None:
         payload["fleet_roles"] = clean_fleet_roles(
             body.fleet_roles, composition
+        )
+    if body.capital_order is not None:
+        payload["capital_order"] = clean_capital_order(
+            body.capital_order, composition
         )
     return payload
 

@@ -2,6 +2,7 @@ from typing import List
 
 from pydantic import BaseModel, Field
 
+from fittings.capital_order import CapitalOrder
 from fittings.fleet_role import FleetRole
 from app.limits import (
     MAX_DESCRIPTION_CHARS,
@@ -88,6 +89,10 @@ class FittingChangeRequest(BaseModel):
 # to its modules' role. None keeps the roles as they are.
 FleetRoleChoices = dict[int, FleetRole] | None
 
+# Fitting id to its place in the order, for the capitals that have one.
+# The same rules: the whole set, and None keeps it as it is.
+CapitalOrderChoices = dict[int, CapitalOrder] | None
+
 
 class DoctrineCompositionRequest(BaseModel):
     primary: List[int] = []
@@ -104,6 +109,7 @@ class DoctrineChangeRequestBody(BaseModel):
     description: str = Field(max_length=MAX_DESCRIPTION_CHARS)
     composition: DoctrineCompositionRequest
     fleet_roles: FleetRoleChoices = None
+    capital_order: CapitalOrderChoices = None
     # None keeps the doctrine's current state (older clients send nothing).
     retired: bool | None = None
     note: str = Field(default="", max_length=MAX_NOTE_CHARS)

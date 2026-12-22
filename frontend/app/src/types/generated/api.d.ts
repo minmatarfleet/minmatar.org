@@ -19673,6 +19673,17 @@ export interface components {
             type: string;
         };
         /**
+         * CapitalClass
+         * @description The capital classes with a guide of their own.
+         * @enum {string}
+         */
+        CapitalClass: "dread" | "carrier" | "fax";
+        /**
+         * CapitalOrder
+         * @enum {string}
+         */
+        CapitalOrder: "primary" | "secondary";
+        /**
          * CappedPilot
          * @description A pilot skipped because they had their fleet invite this week.
          */
@@ -23610,6 +23621,10 @@ export interface components {
         };
         /** DoctrineAdminBody */
         DoctrineAdminBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -23652,6 +23667,10 @@ export interface components {
         };
         /** DoctrineChangeRequestBody */
         DoctrineChangeRequestBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             composition: components["schemas"]["DoctrineCompositionRequest"];
             /** Description */
             description: string;
@@ -23730,6 +23749,10 @@ export interface components {
         };
         /** DoctrineProposalBody */
         DoctrineProposalBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -24080,6 +24103,8 @@ export interface components {
          * @description One ship in the fleet's effective composition.
          */
         EveFleetCompositionEntryResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
             doctrine_role?: components["schemas"]["FleetRole"] | null;
             /** Eft Format */
             eft_format: string;
@@ -24132,6 +24157,11 @@ export interface components {
             ship_name: string;
             /** Source */
             source: string;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * EveFleetCopyResponse
@@ -26341,6 +26371,11 @@ export interface components {
             plan?: components["schemas"]["PlanProgress"] | null;
             /** Ship Id */
             ship_id: number;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * FittingProposalBody
@@ -35236,6 +35271,8 @@ export interface components {
          *     the standard fit of.
          */
         PlacedFittingResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
             /**
              * Created At
              * Format: date-time

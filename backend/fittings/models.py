@@ -9,6 +9,7 @@ from app.models import MinmatarSoftDeleteModel
 from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import parse_eft_header
+from fittings.capital_order import CapitalOrder
 from fittings.fleet_role import FleetRole
 from fittings.known_fitting import KnownFitting
 
@@ -94,6 +95,7 @@ DOCTRINE_FITTING_ROLES = (
 # fly these fits. The stored key stays "secondary" (API field names and
 # released desktop apps read it).
 ACADEMY_ROLE = "secondary"
+CAPITALS_ROLE = "capitals"
 DOCTRINE_FITTING_ROLE_LABELS = {
     "primary": "Primary",
     ACADEMY_ROLE: "Academy",
@@ -118,18 +120,26 @@ def composition_snapshot_for_doctrine(doctrine) -> dict:
     return composition
 
 
-def fleet_roles_for_doctrine(doctrine) -> dict:
-    """The roles reviewers set, by fitting id: ``{"439": "damage"}``. The
-    ids are text because change requests store this as JSON."""
+def _choices_by_fitting(doctrine, column: str) -> dict:
+    """What reviewers set in one column, by fitting id: ``{"439": "damage"}``.
+    The ids are text because change requests store this as JSON."""
     return {
-        str(fitting_id): fleet_role
-        for fitting_id, fleet_role in EveDoctrineFitting.objects.filter(
+        str(fitting_id): choice
+        for fitting_id, choice in EveDoctrineFitting.objects.filter(
             doctrine=doctrine
         )
-        .exclude(fleet_role="")
+        .exclude(**{column: ""})
         .order_by("fitting_id", "role")
-        .values_list("fitting_id", "fleet_role")
+        .values_list("fitting_id", column)
     }
+
+
+def fleet_roles_for_doctrine(doctrine) -> dict:
+    return _choices_by_fitting(doctrine, "fleet_role")
+
+
+def capital_order_for_doctrine(doctrine) -> dict:
+    return _choices_by_fitting(doctrine, "capital_order")
 
 
 def location_ids_for_doctrine(doctrine) -> list:
@@ -898,6 +908,14 @@ class EveDoctrineFitting(RecordedSaveMixin, models.Model):
     fleet_role = models.CharField(
         max_length=32,
         choices=FleetRole.choices,
+        blank=True,
+        default="",
+        db_default="",
+    )
+    # Which capital of its class to bring first. Blank: no order.
+    capital_order = models.CharField(
+        max_length=16,
+        choices=CapitalOrder.choices,
         blank=True,
         default="",
         db_default="",

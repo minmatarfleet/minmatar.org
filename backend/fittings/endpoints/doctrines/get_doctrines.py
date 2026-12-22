@@ -4,7 +4,7 @@ from typing import List
 
 from fittings.endpoints.doctrines.get_doctrine import (
     PREFETCH,
-    make_doctrine_response,
+    make_doctrine_responses,
 )
 from fittings.endpoints.doctrines.schemas import DoctrineResponse
 from fittings.models import EveDoctrine
@@ -18,7 +18,6 @@ ROUTE_SPEC = {
 
 def get_doctrines(request):
     # The default manager hides soft-deleted doctrines.
-    return [
-        make_doctrine_response(doctrine)
-        for doctrine in EveDoctrine.objects.prefetch_related(*PREFETCH)
-    ]
+    return make_doctrine_responses(
+        EveDoctrine.objects.prefetch_related(*PREFETCH)
+    )

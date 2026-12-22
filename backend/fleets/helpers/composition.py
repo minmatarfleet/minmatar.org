@@ -6,6 +6,7 @@ doctrine (if any) and the fleet's own fittings (catalog picks or manual EFT).
 from dataclasses import dataclass, field
 
 from eveuniverse.models import EveType
+from fittings.capital_order import CLASS_OF_GROUP
 from fittings.eft import eft_item_names
 from fittings.fleet_role import FleetRole
 from fittings.helpers.fleet_roles import (
@@ -49,6 +50,12 @@ class CompositionEntry:
     roles: FitRoles = field(default_factory=FitRoles)
     # The Fleet Roles guide it is listed under; None for Capitals and Alts.
     doctrine_role: FleetRole | None = None
+    # The one of its class to bring first, or next.
+    capital_order: str | None = None
+
+    @property
+    def capital_class(self) -> str | None:
+        return CLASS_OF_GROUP.get(self.ship_group)
 
     @property
     def main_ship(self) -> bool:
@@ -102,6 +109,7 @@ def fleet_composition(eve_fleet) -> list[CompositionEntry]:
                     fitting_id=fitting.id,
                     refits=[(r.id, r.name) for r in fitting.refits.all()],
                     doctrine_role=doctrine_role(doctrine_fitting),
+                    capital_order=doctrine_fitting.capital_order or None,
                 )
             )
 

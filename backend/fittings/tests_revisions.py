@@ -254,7 +254,7 @@ class CaptureTests(RevisionBase):
             ),
             (
                 EveDoctrineFitting,
-                {"fitting", "role", "fleet_role"},
+                {"fitting", "role", "fleet_role", "capital_order"},
                 {"doctrine"},
             ),
         ):
