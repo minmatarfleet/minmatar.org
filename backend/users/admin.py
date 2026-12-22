@@ -11,7 +11,7 @@ from audit.models import AuditEntry
 from discord.client import DiscordClient
 
 from .helpers import offboard_group
-from .models import UserDesktopSettings
+from .models import UserDesktopSettings, UserSignOut
 
 discord = DiscordClient()
 
@@ -78,4 +78,14 @@ class UserDesktopSettingsAdmin(admin.ModelAdmin):
     list_display = ("user", "updated_at")
     search_fields = ("user__username",)
     readonly_fields = ("updated_at",)
+    raw_id_fields = ("user",)
+
+
+@admin.register(UserSignOut)
+class UserSignOutAdmin(admin.ModelAdmin):
+    """Sign a pilot out everywhere: their tokens issued before
+    tokens_valid_after stop working."""
+
+    list_display = ("user", "tokens_valid_after")
+    search_fields = ("user__username",)
     raw_id_fields = ("user",)

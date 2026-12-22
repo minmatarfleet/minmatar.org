@@ -49,6 +49,7 @@ pre-commit = "*"
 django-dotenv = "*"
 factory-boy = "*"
 pytest-django = "*"
+tblib = "*"
 
 [requires]
 python_version = "3.12"

@@ -220,10 +220,16 @@ const more_menu_init = "$watch('expanded', (open) => open && $nextTick(() => req
             },
             select(next) {
                 if (!this.tabs.includes(next)) return
+                const focused = document.activeElement
                 this.tab = next
                 this.more_fit()
                 if (this.sync) history.replaceState(null, '', '#' + next)
-                this.$nextTick(() => this.$refs['tab-' + next]?.focus())
+                this.$nextTick(() => {
+                    // $nextTick can run late: if focus has already moved on (into the opened panel), leave it there.
+                    const now = document.activeElement
+                    if (now && now !== focused && now !== document.body && !this.$refs.tab_bar.contains(now)) return
+                    this.$refs['tab-' + next]?.focus()
+                })
             },
             step(offset) {
                 const index = this.tabs.indexOf(this.tab)

@@ -12,6 +12,7 @@ from industry.endpoints.loyalty.serialization import (
 from industry.helpers.lp_store_offers_query import (
     DEFAULT_API_ORDERING,
     query_lp_store_offers,
+    required_items_by_offer,
 )
 from industry.models import IndustryLpStoreOfferEconomics
 
@@ -56,7 +57,11 @@ def get_offers(
         limit=limit,
         offset=offset,
     )
-    items = [offer_economics_row_response(row) for row in page.rows]
+    required_items = required_items_by_offer(row.pk for row in page.rows)
+    items = [
+        offer_economics_row_response(row, required_items.get(row.pk, ()))
+        for row in page.rows
+    ]
     rebuilt_at = (
         page.rows[0].rebuilt_at
         if page.rows

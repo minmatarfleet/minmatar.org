@@ -22,6 +22,7 @@ Host-specific values (addresses, accounts, keys, firewall rules, bucket names) a
 Notes:
 
 - **MariaDB is not in Compose.** The app, the workers and Metabase all connect to the host's MariaDB. Metabase keeps its own application database there too (`MB_DB_TYPE=mysql` in `.env`), reached through the `api.minmatar.org` hostname.
+- **The backend and bot containers don't run as root.** `app`, the Celery workers, `beat` and `bot` run as the image's own user (`minmatar`, `bot`), who owns the code folder (`backend/Dockerfile`, `bot/Dockerfile`). Production commands (`docker compose exec app ...`) run as that user too; a one-off that really needs root adds `-u root`.
 - **TLS ends at nginx.** Certificates come from Let's Encrypt and are renewed by the host's certbot timer. `voice-auth` reads the `voice.minmatar.org` certificate from `/etc/letsencrypt` (mounted read-only).
 - **Only nginx and Mumble face the internet.** A host firewall allows SSH, HTTP, HTTPS and Mumble (64738 TCP and UDP) from outside and drops the rest, including Docker-published ports. Services that publish ports for nginx bind them to `127.0.0.1`.
 

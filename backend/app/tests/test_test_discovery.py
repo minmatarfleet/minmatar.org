@@ -6,6 +6,7 @@ collects it.
 """
 
 import ast
+import importlib.util
 from pathlib import Path
 
 from django.test import SimpleTestCase
@@ -102,3 +103,8 @@ class TestModuleHygieneTestCase(SimpleTestCase):
                 if "migration" not in tags:
                     untagged.append(f"{rel}: {node.name}")
         self.assertEqual([], sorted(untagged))
+
+    def test_parallel_runs_can_report_a_failure(self):
+        """Without tblib a parallel worker can't pickle a traceback, so one
+        failure crashes the run instead of naming the test."""
+        self.assertIsNotNone(importlib.util.find_spec("tblib"))

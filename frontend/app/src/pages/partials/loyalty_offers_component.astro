@@ -2,235 +2,117 @@
 import { i18n } from '@helpers/i18n'
 const { lang, t, translatePath } = i18n(Astro.url)
 
-import type { LoyaltyCurrency, LoyaltyOffersList } from '@dtypes/api.minmatar.org'
-import {
-    get_loyalty_currencies,
-    get_loyalty_offers,
-} from '@helpers/api.minmatar.org/loyalty'
+import type { LoyaltyOffer } from '@dtypes/api.minmatar.org'
+import { get_loyalty_currencies, get_loyalty_offers } from '@helpers/api.minmatar.org/loyalty'
 import { from_now_diff } from '@helpers/date'
+import { militia_from_param, parse_lp } from '@helpers/loyalty_convert'
 import {
-    DEFAULT_INCLUDE_FREIGHT,
-    DEFAULT_INCLUDE_SALES_TAX,
-    DEFAULT_LOYALTY_OFFERS_PARAMS,
     DEFAULT_LOYALTY_OFFERS_SIDE,
-    TLIB_CORP_ID,
-    compute_loyalty_offers_metrics,
     conversion_ordering_key,
-    expand_useless_offer_excludes,
     sort_loyalty_offers,
     type LoyaltyOffersSide,
 } from '@helpers/loyalty_offers_metrics'
-import {
-    api_offer_ordering,
-    offer_row_figures,
-    sort_offers_by_local_key,
-    summarize_deep_offers,
-} from '@helpers/loyalty_offers_rows'
-import { tlf_currency } from '@helpers/loyalty_order_stats'
+import { WEEKLY_LP_ORDERING, api_offer_ordering, sort_offers_by_weekly_lp } from '@helpers/loyalty_offers_rows'
 import { query_string } from '@helpers/string'
 
+const PAGE_SIZE = 50
+
 const params = Astro.url.searchParams
+const militia = militia_from_param(params.get('currency'))
+const lp = parse_lp(params.get('lp'))
+const q = (params.get('q') || '').trim()
 
-function binary_param(name: string): string | undefined {
-    const value = params.get(name)
-    if (value === '0' || value === '1')
-        return value
-    return undefined
+// An unticked box sends nothing, so only a sent filter form (`filters`) can turn a default off.
+const has_filters = params.has('filters')
+const ticked = (name: string, by_default: boolean) => has_filters ? params.has(name) : by_default
+const flag = (name: string, by_default: boolean) => ticked(name, by_default) ? '1' : undefined
+
+const side_param = params.get('side')
+const side: LoyaltyOffersSide = side_param === 'sell' || side_param === 'avg_7d' ? side_param : DEFAULT_LOYALTY_OFFERS_SIDE
+const costs = {
+    include_freight: ticked('include_freight', true),
+    include_sales_tax: ticked('include_sales_tax', true),
 }
+const useless = flag('exclude_useless_offers', true)
 
-// Only Tribal Liberation Force LP is traded; other militia stores are hidden.
-const currency = TLIB_CORP_ID
-const exclude_tags = binary_param('exclude_tags')
-const exclude_blueprints = binary_param('exclude_blueprints')
-const exclude_useless_offers = binary_param('exclude_useless_offers')
-const exclude_below_set_lp_price = binary_param('exclude_below_set_lp_price')
-const useless_excludes = expand_useless_offer_excludes(exclude_useless_offers)
-const exclude_supply_packages = useless_excludes.exclude_supply_packages
-const exclude_chips = useless_excludes.exclude_chips
-const exclude_skins = useless_excludes.exclude_skins
-const include_freight_raw = binary_param('include_freight')
-const include_freight = include_freight_raw === '0'
-    ? '0'
-    : (include_freight_raw ?? (DEFAULT_INCLUDE_FREIGHT ? '1' : '0'))
-const include_freight_enabled = include_freight !== '0'
-const include_sales_tax_raw = binary_param('include_sales_tax')
-const include_sales_tax = include_sales_tax_raw === '0'
-    ? '0'
-    : (include_sales_tax_raw ?? (DEFAULT_INCLUDE_SALES_TAX ? '1' : '0'))
-const include_sales_tax_enabled = include_sales_tax !== '0'
-const side_raw = params.get('side')
-const side: LoyaltyOffersSide = side_raw === 'sell'
-    ? 'sell'
-    : side_raw === 'avg_7d'
-        ? 'avg_7d'
-        : DEFAULT_LOYALTY_OFFERS_SIDE
-const q = (params.get('q') || '').trim() || undefined
-const ordering_raw = params.get('ordering')
-    || DEFAULT_LOYALTY_OFFERS_PARAMS.ordering
-const ordering = ordering_raw.replace(
-    /conversion_(?:sell|buy|avg_7d)/g,
-    conversion_ordering_key(side),
-)
+// The price side can change under a sort by ISK per LP, so only its direction is kept.
+const ordering_param = params.get('ordering') ?? ''
+const ordering = `${ordering_param && !ordering_param.startsWith('-') ? '' : '-'}${
+    ordering_param.endsWith(WEEKLY_LP_ORDERING) ? WEEKLY_LP_ORDERING : conversion_ordering_key(side)}`
+const limit = Math.max(PAGE_SIZE, parseInt(params.get('limit') ?? '') || 0)
 
-const filter_state = {
-    currency: String(currency),
-    ...(exclude_tags ? { exclude_tags } : {}),
-    ...(exclude_blueprints ? { exclude_blueprints } : {}),
-    ...useless_excludes,
-    ...(exclude_below_set_lp_price ? { exclude_below_set_lp_price } : {}),
-    include_freight,
-    include_sales_tax,
-    side,
-    ...(q ? { q } : {}),
-    ordering,
-}
+const own_params = new URLSearchParams(params)
+own_params.delete('delay')
+const delay = parseInt(params.get('delay') ?? '0')
 
-const partial_url = translatePath(
-    `/partials/loyalty_offers_component?${query_string(filter_state)}`,
-)
-
-let offers_list: LoyaltyOffersList = {
-    items: [],
-    total: 0,
-    limit: 0,
-    offset: 0,
-}
-let currencies: LoyaltyCurrency[] = []
+let offers: LoyaltyOffer[] = []
+let set_rate = 0
+let prices_from = ''
 let fetching_error: Error | false = false
 
 try {
-    ;[offers_list, currencies] = await Promise.all([
+    const [list, currencies] = await Promise.all([
         get_loyalty_offers({
-            currency,
-            exclude_tags,
-            exclude_supply_packages,
-            exclude_chips,
-            exclude_skins,
-            exclude_blueprints,
-            exclude_useless_offers,
-            exclude_below_set_lp_price,
+            currency: militia.corporation_id,
+            exclude_tags: flag('exclude_tags', true),
+            exclude_blueprints: flag('exclude_blueprints', true),
+            exclude_useless_offers: useless,
+            exclude_supply_packages: useless,
+            exclude_chips: useless,
+            exclude_skins: useless,
+            exclude_below_set_lp_price: flag('exclude_below_set_lp_price', false),
             side,
-            q,
+            q: q || undefined,
             ordering: api_offer_ordering(ordering, side),
         }),
-        get_loyalty_currencies().then((rows) => rows.filter(
-            (row) => row.corporation_id === TLIB_CORP_ID,
-        )),
+        get_loyalty_currencies(),
     ])
+    offers = sort_offers_by_weekly_lp(
+        sort_loyalty_offers(list.items, ordering, side, costs.include_freight, costs.include_sales_tax),
+        ordering,
+    )
+    set_rate = currencies.find((row) => row.corporation_id === militia.corporation_id)?.default_isk_per_lp ?? 0
+    if (list.rebuilt_at)
+        prices_from = t('industry.loyalty.offers.help.prices').replace('{time}', from_now_diff(lang, new Date(list.rebuilt_at)))
 } catch (error) {
     fetching_error = error as Error
 }
 
-const delay = parseInt(params.get('delay') ?? '0')
-const last_updated_text = offers_list.rebuilt_at
-    ? t('last_updated_relative').replace(
-        '{time}',
-        from_now_diff(lang, new Date(offers_list.rebuilt_at)),
-    )
-    : ''
-const offers = sort_offers_by_local_key(
-    sort_loyalty_offers(
-        offers_list.items,
-        ordering,
-        side,
-        include_freight_enabled,
-        include_sales_tax_enabled,
-    ),
-    ordering,
-)
-const metrics = compute_loyalty_offers_metrics(
-    offers,
-    side,
-    include_freight_enabled,
-    include_sales_tax_enabled,
-)
-const deep_offers = summarize_deep_offers(offers.map((offer) => offer_row_figures(
-    offer,
-    side,
-    include_freight_enabled,
-    include_sales_tax_enabled,
-)))
-const buyback_isk_per_lp = tlf_currency(currencies)?.default_isk_per_lp ?? null
-
-import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astro'
-import LoyaltyOffersFilters from '@components/blocks/LoyaltyOffersFilters.astro'
-import LoyaltyOffersMetrics from '@components/blocks/LoyaltyOffersMetrics.astro'
-import LoyaltyOffersTable from '@components/blocks/LoyaltyOffersTable.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FixedFluid from '@components/compositions/FixedFluid.astro'
+import Button from '@components/blocks/Button.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltyOffersTable from '@components/blocks/LoyaltyOffersTable.astro'
+import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astro'
 ---
 
 {fetching_error !== false ? (
     <ErrorRefetch
         args={{
-            partial: partial_url,
+            partial: translatePath(`/partials/loyalty_offers_component?${own_params}`),
             error: fetching_error,
             delay: delay,
         }}
     />
 ) : (
-    <Flexblock gap="var(--space-l)" class="[ loyalty-offers-panel compensate-bottom-bar ]">
-        <UpdateAlpineVariables
-            variables={{
-                offers_count: offers_list.total,
-                last_updated_text: last_updated_text,
-            }}
-        />
-        <LoyaltyOffersMetrics
-            metrics={metrics}
-            deep={deep_offers}
-            buyback_isk_per_lp={buyback_isk_per_lp}
-        />
-        <ComponentBlock
-            class="[ loyalty-offers-panel__body ]"
-            padding_block="var(--space-s)"
-            padding_inline="var(--space-s)"
-        >
-            <FixedFluid
-                class="[ loyalty-offers-panel__layout ]"
-                width="16rem"
-                breakpoint="65%"
-                gap="var(--space-m)"
-            >
-                <LoyaltyOffersFilters
-                    currencies={currencies}
-                    currency={currency}
-                    exclude_tags={exclude_tags}
-                    exclude_blueprints={exclude_blueprints}
-                    exclude_useless_offers={exclude_useless_offers}
-                    exclude_below_set_lp_price={exclude_below_set_lp_price}
-                    include_freight={include_freight}
-                    include_sales_tax={include_sales_tax}
-                    side={side}
-                    q={q || ''}
-                    ordering={ordering}
-                />
-                <div class="[ loyalty-offers-panel__main ]">
-                    {offers.length > 0 ? (
-                        <LoyaltyOffersTable
-                            offers={offers}
-                            filter_state={filter_state}
-                            ordering={ordering}
-                            side={side}
-                            include_freight={include_freight_enabled}
-                            include_sales_tax={include_sales_tax_enabled}
-                            buyback_isk_per_lp={buyback_isk_per_lp}
-                        />
-                    ) : (
-                        <EmptyState title={t('industry.loyalty.offers.empty')} />
-                    )}
-                </div>
-            </FixedFluid>
-        </ComponentBlock>
-    </Flexblock>
+    <>
+        <UpdateAlpineVariables variables={{ prices_from, set_rate }} />
+        {/* Sent along with the next change, so the sort stays. */}
+        <input type="hidden" id="loyalty-ordering" name="ordering" value={ordering} />
+        {offers.length > 0 ?
+            <LoyaltyOffersTable offers={offers.slice(0, limit)} ordering={ordering} side={side} costs={costs} lp={lp} /> :
+            <EmptyState title={t('industry.loyalty.offers.empty')} />
+        }
+        {offers.length > limit &&
+            <Button
+                id="loyalty-offers-more"
+                size="sm"
+                variant="tertiary"
+                narrow
+                hx-get={translatePath(`/partials/loyalty_offers_component?${query_string({ limit: String(limit + PAGE_SIZE) })}`)}
+                hx-target="#loyalty-offers-slot"
+                hx-swap="innerHTML"
+                hx-indicator=".loader"
+            >{t('industry.loyalty.offers.show_more')}</Button>
+        }
+    </>
 )}
-
-<style lang="scss">
-    :global(.loyalty-offers-panel__layout) {
-        align-items: flex-start;
-    }
-
-</style>
