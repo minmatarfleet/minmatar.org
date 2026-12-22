@@ -75,18 +75,18 @@ describe('the viewer', () => {
     })
 
     test('signed out, or when the check failed, is a member nothing is known about', () => {
-        expect(doctrine_viewer(null)).toEqual({ academy: false, states: new Map(), srp: new Map() })
+        expect(doctrine_viewer(null)).toEqual({ academy: false, states: {}, srp: {} })
     })
 
     test('members leave Academy ships, and never lose one of their own to its skills', () => {
-        const viewer = { academy: false, states: new Map([[1, 'not_yet' as const]]), srp: new Map() }
+        const viewer = { academy: false, states: { 1: 'not_yet' as const }, srp: {} }
         expect(viewer_fit(fit(1), viewer)).toBe('open')
         expect(viewer_fit(fit(2, { academy: true, academy_only: true }), viewer)).toBe('academy_only')
         expect(viewer_fit(fit(2, { academy: true }), viewer)).toBe('open')
     })
 
     test("academy pilots leave what they can't fly yet, never their own ships or unchecked ones", () => {
-        const viewer = { academy: true, states: new Map([[1, 'not_yet' as const], [2, 'not_yet' as const], [3, 'can_fly' as const]]), srp: new Map() }
+        const viewer = { academy: true, states: { 1: 'not_yet' as const, 2: 'not_yet' as const, 3: 'can_fly' as const }, srp: {} }
         expect(viewer_fit(fit(1), viewer)).toBe('cant_fly_yet')
         expect(viewer_fit(fit(2, { academy: true }), viewer)).toBe('open')
         expect(viewer_fit(fit(3), viewer)).toBe('open')

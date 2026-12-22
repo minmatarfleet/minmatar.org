@@ -23,7 +23,7 @@ export default {
 const cards = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole('listitem')
 const titles = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole('heading', { level: 3 }).map(h => h.textContent)
 const viewer = (academy: boolean, states: [number, string][] = [], srp: [number, number][] = []) =>
-    ({ academy, states: new Map(states), srp: new Map(srp) })
+    ({ academy, states: Object.fromEntries(states), srp: Object.fromEntries(srp) })
 
 export const SignedOut = {
     args: { fittings: [hurricane_fitting, stabber_fitting, rifter_fitting] },

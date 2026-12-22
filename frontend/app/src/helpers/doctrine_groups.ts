@@ -125,18 +125,18 @@ export interface DoctrineViewer {
     /** Their main flies with the Academy. */
     academy:    boolean
     /** Their closest pilot, by fitting id. */
-    states:     Map<number, FlyState>
+    states:     Record<number, FlyState>
     /** The hulls' SRP, by fitting id; only for viewers who may see SRP. */
-    srp:        Map<number, number>
+    srp:        Record<number, number>
 }
 
 export function doctrine_viewer(view:DoctrineSkillPlans | null):DoctrineViewer {
-    const states = new Map<number, FlyState>()
-    const srp = new Map<number, number>()
+    const states:Record<number, FlyState> = {}
+    const srp:Record<number, number> = {}
     for (const fitting of view?.fittings ?? []) {
         const state = best_state(fitting.characters)
-        if (state) states.set(fitting.fitting_id, state)
-        if (fitting.srp_amount) srp.set(fitting.fitting_id, fitting.srp_amount)
+        if (state) states[fitting.fitting_id] = state
+        if (fitting.srp_amount) srp[fitting.fitting_id] = fitting.srp_amount
     }
     return { academy: view?.academy ?? false, states, srp }
 }
@@ -146,7 +146,7 @@ export type ViewerFit = 'open' | 'cant_fly_yet' | 'academy_only'
 
 export function viewer_fit(fitting:FittingItem, { academy, states }:DoctrineViewer):ViewerFit {
     if (!academy) return fitting.academy_only ? 'academy_only' : 'open'
-    return !fitting.academy && states.get(fitting.id) === 'not_yet' ? 'cant_fly_yet' : 'open'
+    return !fitting.academy && states[fitting.id] === 'not_yet' ? 'cant_fly_yet' : 'open'
 }
 
 /** A ship's outline and the words set into it. Color is only for what the FC wants first and for the viewer's own Academy ships. */

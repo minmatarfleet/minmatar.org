@@ -42,8 +42,8 @@ import Textarea from '@components/blocks/Textarea.astro'
         <span class="[ doctrine-ship__text ]">
             <h3>{title}</h3>
             <span class="[ doctrine-ship__line ]">
-                <ShipState state={viewer.states.get(fitting.id) ?? null} fit={fit} />
-                {viewer.srp.has(fitting.id) && <Tag class="[ doctrine-ship__srp ]" text={t('doctrine.srp')} title={t('doctrine.srp_title')} variant="outline" narrow={true} />}
+                <ShipState state={viewer.states[fitting.id] ?? null} fit={fit} />
+                {viewer.srp[fitting.id] && <Tag class="[ doctrine-ship__srp ]" text={t('doctrine.srp')} title={t('doctrine.srp_title')} variant="outline" narrow={true} />}
             </span>
         </span>
         <span class="[ doctrine-ship__chevron ]" aria-hidden="true"><CaretIcon /></span>
