@@ -76,7 +76,7 @@ test("M-EXC keeps its member count, so the list can place it by size", async () 
   vi.mocked(get_corporation_info).mockResolvedValue({
     ...extraction_corp,
     member_count: 188,
-  } as Awaited<ReturnType<typeof get_corporation_info>>);
+  } as unknown as Awaited<ReturnType<typeof get_corporation_info>>);
 
   const [extraction] = await get_alliance_corporations_with_extraction();
 
