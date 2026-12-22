@@ -55,8 +55,9 @@ export default defineConfig({
     }),
     security: {
         checkOrigin: false,
-        // The address pages see (Astro.url) comes from the proxy's headers only for this
-        // host. Without it every absolute link a page builds says localhost.
+        // The address pages see (Astro.url) comes from the proxy's headers only for this host
+        // over https. Production's proxy sends no X-Forwarded-Proto, so there Astro.url says
+        // localhost: build links with get_site_origin() or public_url() (src/helpers/seo.ts).
         allowedDomains: [{ hostname: 'my.minmatar.org', protocol: 'https' }],
     },
     devToolbar: { enabled: false },
