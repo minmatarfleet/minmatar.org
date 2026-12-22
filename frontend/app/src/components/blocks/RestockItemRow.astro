@@ -49,8 +49,7 @@ const toggle = `open_item = ${is_open} ? 0 : ${item.type_id}`
                     type="button"
                     class="[ restock-item__name ]"
                     aria-controls={detail_id}
-                    aria-expanded="false"
-                    x-bind:aria-expanded={is_open}
+                    x-bind:aria-expanded={`(${is_open}).toString()`}
                     x-on:click.stop={toggle}
                 >{item.item_name}<CaretIcon aria-hidden="true" class="[ restock-item__caret ]" /></StylessButton>
                 <small class="[ restock-item__line ]">
