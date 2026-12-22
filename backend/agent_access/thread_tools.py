@@ -38,9 +38,11 @@ MAX_THREAD_NAME = 100  # Discord's limit
 MAX_THREAD_MEMBERS = 10
 # A week, the longest Discord allows: an introduction can wait on a reply.
 AUTO_ARCHIVE_MINUTES = 10080
-# Start no more adds after this: the web worker is killed at 30 seconds, and
-# the thread's id would be lost with it.
-ADD_SECONDS = 8
+# Seconds into the call after which no more adds, and no message, are started.
+# A request takes up to 8 (discord_api.TIMEOUT_SECONDS) and the web worker is
+# killed at 30, which would lose the thread's id.
+LAST_ADD_SECONDS = 12
+LAST_MESSAGE_SECONDS = 20
 
 
 def _thread_type(channel: dict, private: bool) -> int:
@@ -85,13 +87,14 @@ def _thread_text(args: dict, name: str, limit: int) -> str:
     return value
 
 
-def _add_members(thread_id: str, user_ids: list[str]) -> tuple[list, list]:
+def _add_members(
+    thread_id: str, user_ids: list[str], started: float
+) -> tuple[list, list]:
     """Who was added, and who wasn't with the reason."""
     added, not_added = [], []
     stopped = ""
-    deadline = time.monotonic() + ADD_SECONDS
     for user_id in user_ids:
-        if not stopped and time.monotonic() > deadline:
+        if not stopped and time.monotonic() - started > LAST_ADD_SECONDS:
             stopped = "Discord is slow; add them with add_thread_members"
         if not stopped:
             try:
@@ -146,6 +149,7 @@ def _open_thread(channel: dict, payload: dict, private: bool) -> dict:
 
 
 def create_thread(ctx: Context, args: dict) -> dict:
+    started = time.monotonic()
     channel = check_channel(ctx, args.get("channel_id"))
     name = _thread_text(args, "name", MAX_THREAD_NAME)
     if not name:
@@ -174,7 +178,7 @@ def create_thread(ctx: Context, args: dict) -> dict:
         payload["invitable"] = False
     thread = _open_thread(channel, payload, private)
     thread_id = thread["id"]
-    added, not_added = _add_members(thread_id, member_ids)
+    added, not_added = _add_members(thread_id, member_ids, started)
     result = {
         "thread_id": thread_id,
         "name": thread.get("name") or name,
@@ -184,7 +188,9 @@ def create_thread(ctx: Context, args: dict) -> dict:
         "not_added": not_added,
         "message_id": None,
     }
-    if content:
+    if content and time.monotonic() - started > LAST_MESSAGE_SECONDS:
+        result["message_error"] = "Discord is slow; post it with send_message"
+    elif content:
         try:
             message = discord_api.post_message(
                 thread_id,
@@ -201,6 +207,7 @@ def create_thread(ctx: Context, args: dict) -> dict:
 
 
 def add_thread_members(ctx: Context, args: dict) -> dict:
+    started = time.monotonic()
     thread = check_channel(ctx, args.get("channel_id"))
     if thread.get("type") not in THREAD_TYPES:
         raise ToolRefused("channel_id must be a thread")
@@ -208,7 +215,7 @@ def add_thread_members(ctx: Context, args: dict) -> dict:
     if not member_ids:
         raise ToolRefused("member_user_ids is required")
     check_write(ctx, thread)
-    added, not_added = _add_members(thread["id"], member_ids)
+    added, not_added = _add_members(thread["id"], member_ids, started)
     return {
         "thread_id": thread["id"],
         "added_user_ids": added,

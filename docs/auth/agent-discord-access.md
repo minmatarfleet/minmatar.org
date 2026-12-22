@@ -50,7 +50,10 @@ channel of a server with a post target), and read blocks, `writes_enabled` and t
   look for it with `list_active_threads` first.
 - The opening message pings only people who were added, and only where it contains their `<@id>`.
 - A thread archives after a week without messages; a new message reopens it.
-- Adding stops after 8 seconds, so a slow Discord can't outlast the web worker's 30.
+- When Discord is slow, no one more is added after 12 seconds and no message is started after 20, so the call answers
+  before the web worker's 30-second limit.
+- `add_thread_members` works wherever `send_message` does, #help ticket threads included; whoever is added can read
+  the whole thread. On Discord, a `send_message` that pings someone in a private thread can also add them to it.
 - Like DMs, `create_thread` and `add_thread_members` are not in `.claude/settings.json`'s allow list, so each call needs
   a person's approval in the session.
 

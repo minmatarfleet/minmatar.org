@@ -174,11 +174,21 @@ class CreateThreadTests(McpTestCase):
 
     def test_slow_adds_stop_in_time_to_answer(self):
         with mock.patch.object(thread_tools, "time") as clock:
-            clock.monotonic.side_effect = [0, 1, 9]
+            # The start, before each add, before the message.
+            clock.monotonic.side_effect = [0, 1, 13, 19]
             result = self.created(content="Hello")
         self.assertEqual(result["added_user_ids"], [USER])
         self.assertIn("slow", result["not_added"][0]["reason"])
         self.assertIsNotNone(result["message_id"])
+
+    def test_very_slow_create_skips_the_message_too(self):
+        with mock.patch.object(thread_tools, "time") as clock:
+            clock.monotonic.side_effect = [0, 24, 24]
+            result = self.created(content="Hello")
+        self.assertEqual(result["thread_id"], NEW_THREAD)
+        self.assertEqual(len(result["not_added"]), 2)
+        self.assertIn("send_message", result["message_error"])
+        self.post.assert_not_called()
 
     def test_unconfirmed_thread_says_to_look_before_retrying(self):
         for status in (None, 502):
