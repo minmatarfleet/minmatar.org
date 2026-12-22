@@ -158,7 +158,7 @@ const progress = pageProgressFromSections({
 ## Anonymous progress and merge on login
 
 1. **Anonymous:** dwell and ack write to `localStorage` key `minmatar.page_progress.v1`. The progress bar still mounts.
-2. **Login:** on the next authenticated page load with a tracker, the client POSTs all stashed pages to `POST /api/page-progress/import`, clears localStorage on success, then loads server status.
+2. **Login:** on the next authenticated page load with a tracker, the client POSTs all stashed pages to `POST /api/page-progress/import` (through the same-origin `/api/session/page-progress/import` route, which adds the session token server-side), clears localStorage on success, then loads server status.
 3. **Merge:** union of section ids; `section_total` = max(existing, incoming); ack if either side acknowledged. Never deletes existing server sections.
 4. **Version:** if local `version` ≠ current page version, that local entry is discarded.
 

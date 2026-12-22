@@ -1,5 +1,4 @@
 ---
-import { get_public_api_url } from '@helpers/env'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -40,7 +39,8 @@ interface Props {
     completed_slugs: string[]
     persona: LearningPersona | null
     recommendation: LearningPersonaRecommendation | null
-    auth_token: string
+    /** Whether the visitor has a session; progress is kept in localStorage when not. */
+    signed_in: boolean
     needs_persona: boolean
     persona_confirmed_on_server?: boolean
     readiness_character_id?: number
@@ -61,7 +61,7 @@ const {
     completed_slugs,
     persona,
     recommendation,
-    auth_token,
+    signed_in,
     needs_persona,
     persona_confirmed_on_server = false,
     readiness_character_id = 0,
@@ -104,7 +104,7 @@ if (recommendation?.reason_key === 'learning.persona.reason.alliance') {
 
 // Avoid empty string literals / awkward concat in frontmatter (esbuild bug in this repo).
 const config_json = JSON.stringify({
-    authToken: auth_token,
+    signedIn: signed_in,
     catalogPath: translatePath(catalog_path),
     initialPersona: persona,
     needsPersona: needs_persona,
@@ -119,7 +119,6 @@ const progress_label = t('learning_center.certificate.progress')
 <div
     class="[ learning-center-hub ]"
     data-config={config_json}
-    data-api-url={get_public_api_url()}
     x-data={`learningCenterHub(${needs_persona ? 'true' : 'false'})`}
 >
     <Flexblock gap="var(--space-2xl)">

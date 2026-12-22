@@ -30,7 +30,7 @@ test('Open is a button without href/target so tip modal is not raced by native n
         props: {
             certificate,
             completed_slugs: [],
-            auth_token: '',
+            signed_in: false,
             percent: 0,
         },
     })

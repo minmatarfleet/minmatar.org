@@ -1,5 +1,4 @@
 ---
-import { get_public_api_url } from '@helpers/env'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -14,21 +13,22 @@ import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 interface Props {
     certificate: LearningCertificate
     completed_slugs: string[]
-    auth_token: string
+    /** Whether the visitor has a session; progress is kept in localStorage when not. */
+    signed_in: boolean
     percent: number
 }
 
 const {
     certificate,
     completed_slugs,
-    auth_token,
+    signed_in,
     percent,
 } = Astro.props
 
 const progress_label = t('learning_center.certificate.progress')
 
 const config_json = JSON.stringify({
-    authToken: auth_token,
+    signedIn: signed_in,
     completedSlugs: completed_slugs,
     learningSlugs: certificate.learnings.map((l) => l.slug),
     percent: percent,
@@ -46,7 +46,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 <div
     class="[ learning-certificate-detail ]"
     data-config={config_json}
-    data-api-url={get_public_api_url()}
     x-data="learningCertificateDetail()"
 >
     <Flexblock gap="var(--space-l)">
