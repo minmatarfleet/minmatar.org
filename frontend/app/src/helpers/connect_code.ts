@@ -11,7 +11,7 @@
  */
 import type { AstroCookies } from 'astro'
 import { api_request } from '@helpers/api.minmatar.org/client'
-import { get_app_url } from '@helpers/env'
+import { get_app_url, get_internal_api_url } from '@helpers/env'
 
 // Secure-prefixed in production, so a plain-HTTP page on another
 // minmatar.org host can't plant one (backend/users/connect_codes.py).
@@ -52,7 +52,7 @@ export async function start_connect(
         maxAge: CONNECT_NONCE_SECONDS,
         domain: connect_cookie_domain(new URL(get_app_url()).hostname, new URL(public_api_url).hostname),
     })
-    const response = await api_request<{ code: string }>(`${import.meta.env.API_URL}/api/users/connect-codes`, {
+    const response = await api_request<{ code: string }>(`${get_internal_api_url()}/api/users/connect-codes`, {
         method: 'POST',
         token: auth_token,
         body: { nonce },

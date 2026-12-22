@@ -49,7 +49,7 @@ describe('start_connect', () => {
                 return { code: 'one-time-code', expires_in: 120 }
             },
         }))
-        vi.doMock('@helpers/env', () => ({ get_app_url: () => 'https://my.minmatar.org' }))
+        vi.doMock('@helpers/env', () => ({ get_app_url: () => 'https://my.minmatar.org', get_internal_api_url: () => 'http://app:8000' }))
         const { start_connect, CONNECT_NONCE_COOKIE } = await import('@helpers/connect_code')
         const set: Record<string, { value: string, options: any }> = {}
         const cookies = { set: (name: string, value: string, options: any) => { set[name] = { value, options } } }
