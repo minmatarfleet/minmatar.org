@@ -434,6 +434,17 @@ const page_title = t('account.page_title');
                                         {t('logout')}
                                     </Button>
                                 </SettingRow>
+                                <SettingRow
+                                    title={t('account.sign_out_everywhere')}
+                                    description={t('account.sign_out_everywhere_description')}
+                                >
+                                    <form method="post" action={translatePath('/auth/sign_out_everywhere')}>
+                                        <Button size='sm' type="submit">
+                                            <LogoutIcon slot="icon" />
+                                            {t('account.sign_out_everywhere')}
+                                        </Button>
+                                    </form>
+                                </SettingRow>
                             </Flexblock>
                         </ComponentBlock>
 

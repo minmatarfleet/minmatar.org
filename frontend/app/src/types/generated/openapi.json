@@ -130251,6 +130251,28 @@
         ]
       }
     },
+    "/api/users/sign-out-everywhere": {
+      "post": {
+        "description": "Every sign-in token issued until now stops working, including the one that made this call. Signing in again issues a new one.",
+        "operationId": "users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sign out of every browser, app and device",
+        "tags": [
+          "Authentication",
+          "Authentication"
+        ]
+      }
+    },
     "/api/users/{user_id}/profile": {
       "get": {
         "description": "This will return the user's information based on the ID of the user.",
