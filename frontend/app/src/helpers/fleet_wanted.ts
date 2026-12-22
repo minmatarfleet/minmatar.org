@@ -6,7 +6,8 @@ export interface WantedShip {
     /** The form field: `line_<id>` for a line over several hulls, `ship_<type id>` for one hull. */
     field:      string
     name:       string
-    ship_id:    number
+    /** The hull to picture; null for a ship class. */
+    ship_id:    number | null
     count:      number
 }
 
@@ -32,10 +33,10 @@ export const doctrine_hulls = (doctrine:Doctrine, name_of:(ship_id:number) => st
 
 const is_shared = (line:ShipTargetProgress) => line.group_ids.length > 0 || line.ship_type_ids.length !== 1
 
-/** The lines another doctrine keeps: the ones a ship of it can fill. */
+/** The lines another doctrine keeps: the ones a ship of it can fill, and every ship class, which names no hulls. */
 export const lines_kept = (hulls:Hull[], targets:ShipTargetProgress[]):ShipTargetProgress[] => {
     const listed = new Set(hulls.map(({ ship_id }) => ship_id))
-    return targets.filter(({ ship_type_ids }) => ship_type_ids.some((id) => listed.has(id)))
+    return targets.filter(({ ship_type_ids, group_ids }) => group_ids.length > 0 || ship_type_ids.some((id) => listed.has(id)))
 }
 
 /** A row per hull. A line over several hulls or a ship class stays one row, with its own name. */
@@ -45,7 +46,7 @@ export function wanted_ships(hulls:Hull[], targets:ShipTargetProgress[]):WantedS
     const single = new Map(targets.filter((line) => !is_shared(line)).map((line) => [line.ship_type_ids[0], line]))
     const listed = new Set(hulls.map(({ ship_id }) => ship_id))
     return [
-        ...shared.map((line) => ({ field: `line_${line.id}`, name: line.name, ship_id: line.ship_type_ids[0] ?? 0, count: line.target })),
+        ...shared.map((line) => ({ field: `line_${line.id}`, name: line.name, ship_id: line.ship_type_ids[0] ?? null, count: line.target })),
         ...hulls.filter(({ ship_id }) => !in_shared.has(ship_id)).map(({ ship_id, name }) => ({
             field: `ship_${ship_id}`,
             name,
@@ -72,7 +73,7 @@ export function wanted_lines(form:FormData, hulls:Hull[], targets:ShipTargetProg
             return {
                 name: line?.name ?? name.slice(0, 64),
                 target: count_of(field),
-                ship_type_ids: line?.ship_type_ids ?? [ship_id],
+                ship_type_ids: line?.ship_type_ids ?? (ship_id ? [ship_id] : []),
                 group_ids: line?.group_ids ?? [],
             }
         })

@@ -18,14 +18,14 @@ const { view, ...attributes } = Astro.props
 
 delete attributes.class
 
-const { coming } = view
+const { coming, composition } = view
 const open = can_sign_up(view)
 const ships = my_ships(view).length
 const planned = coming?.plan.length ?? 0
 const state =
     !open || !coming ? null :
     !coming.coming ? (is_own_fleet(view) ? null : 'ask') :
-    ships > 0 ? 'change' : 'waiting'
+    ships > 0 || composition.length > 0 ? 'change' : 'waiting'
 
 import Button from '@components/blocks/Button.astro'
 ---
@@ -44,7 +44,7 @@ import Button from '@components/blocks/Button.astro'
     }
     {state === 'change' &&
         <Button type="button" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
-            {t(ships > 1 ? 'fleets.coming.change' : 'fleets.coming.change_ship')}
+            {t(ships > 1 ? 'fleets.coming.change' : ships === 1 ? 'fleets.coming.change_ship' : 'fleets.coming.pick_button')}
         </Button>
     }
     {state === 'waiting' &&

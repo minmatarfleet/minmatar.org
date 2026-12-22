@@ -99,3 +99,13 @@ test("what to bring: a row per hull, a shared line kept as one, counts read back
 test("a new doctrine keeps only the lines its ships can fill", () => {
   expect(lines_kept([{ ship_id: 11978, name: "Scimitar" }], fleet_ships_view.targets).map(({ name }) => name)).toEqual(["Scimitar"]);
 });
+
+test("a line for a ship class survives another doctrine, with no hull to picture", () => {
+  const logistics = { ...fleet_ships_view.targets[0], id: 9, name: "Logistics", target: 10, ship_type_ids: [], group_ids: [832] };
+  const hulls = [{ ship_id: 587, name: "Rifter" }];
+  const kept = lines_kept(hulls, [...fleet_ships_view.targets, logistics]);
+  expect(wanted_ships(hulls, kept)[0]).toEqual({ field: "line_9", name: "Logistics", ship_id: null, count: 10 });
+  const form = new FormData();
+  form.set("line_9", "10");
+  expect(wanted_lines(form, hulls, kept)).toEqual([{ name: "Logistics", target: 10, ship_type_ids: [], group_ids: [832] }]);
+});

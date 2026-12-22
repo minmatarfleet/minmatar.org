@@ -792,16 +792,17 @@ class FleetWindowTestCase(TestCase):
         self._live_fleet()
         self._window()
 
-        response = self.client.put(
-            f"{BASE_URL}/{self.fleet.id}/my-ship-volunteers",
-            {
-                "selections": [
-                    {"character_id": 1001, "fitting_id": self.devoter.id}
-                ]
-            },
-            "application/json",
-            **self.auth,
-        )
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.put(
+                f"{BASE_URL}/{self.fleet.id}/my-ship-volunteers",
+                {
+                    "selections": [
+                        {"character_id": 1001, "fitting_id": self.devoter.id}
+                    ]
+                },
+                "application/json",
+                **self.auth,
+            )
         self.assertEqual(200, response.status_code, response.content)
 
         ships = {

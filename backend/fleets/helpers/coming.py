@@ -118,15 +118,21 @@ def _last_picked_fits(fleet, character_ids) -> dict[int, list[int]]:
 
 def _first_ship(user, composition):
     """What a pilot with no history brings: an Academy pilot an Academy
-    ship, anyone else the doctrine's main ship. Never a capital or an alt's
-    ship."""
+    ship, anyone else the doctrine's main ship, then a ship the FC added.
+    Never a capital or an alt's ship."""
     fits = viewer_fits(user, composition)
     academy = is_academy(user)
-    ships = [entry for entry in composition if entry.doctrine_role]
+    ships = [
+        entry
+        for entry in composition
+        if entry.doctrine_role
+        or (entry.source != "doctrine" and not entry.capital_class)
+    ]
     return min(
         ships,
         key=lambda entry: (
             fits.get(entry.key, "open") != "open",
+            not entry.doctrine_role,
             entry.is_academy != academy,
             not entry.main_ship,
             entry.doctrine_role != FleetRole.DAMAGE,

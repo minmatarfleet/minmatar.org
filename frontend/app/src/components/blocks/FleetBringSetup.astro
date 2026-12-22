@@ -63,7 +63,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <ul role="list">
         {wanted.map((ship) =>
             <li x-data={`{ count: ${ship.count} }`}>
-                <img src={get_item_icon(ship.ship_id, 64)} alt="" width="40" height="40" loading="lazy" />
+                {ship.ship_id ? <img src={get_item_icon(ship.ship_id, 64)} alt="" width="40" height="40" loading="lazy" /> : <span></span>}
                 <span class="[ fleet-wanted__name ]">{ship.name}</span>
                 <span class="[ fleet-wanted__stepper ]">
                     <StylessButton type="button" aria-label={t('fleets.bring.setup_fewer').replace('{ship}', ship.name)} x-on:click="count = Math.max(0, (Number(count) || 0) - 1)">−</StylessButton>

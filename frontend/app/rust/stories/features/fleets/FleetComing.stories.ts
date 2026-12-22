@@ -7,7 +7,7 @@ type PlayArgs = { canvasElement: HTMLElement }
 export default {
     title: 'Features/Fleets/FleetComing',
     component: FleetComing,
-    parameters: { docs: { description: { component: 'What the viewer brings, under the fleet\'s facts once they pressed I\'m coming: the ship with its art for one character, a tile each for several, or a promise of a message while the FC hasn\'t picked ships. Change opens FleetFlying or FleetFlyingGrid. The scenarios show each of those and a pilot who hasn\'t answered (nothing).' } } },
+    parameters: { docs: { description: { component: 'What the viewer brings, under the fleet\'s facts once they pressed I\'m coming: the ship with its art for one character, a tile each for several, or a promise of a message while the FC hasn\'t picked ships, then a button to pick one. Change opens FleetFlying or FleetFlyingGrid. The scenarios show each of those and a pilot who hasn\'t answered (nothing).' } } },
     argTypes: {
         view: { control: 'object', description: 'The fleet\'s ships, who is coming in them and what the viewer brings (`FleetShipsView`).' },
     },
@@ -41,6 +41,16 @@ export const NoShipsYet = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText(/hasn't picked ships yet/)).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Change ship' })).toBeNull()
+    },
+}
+
+export const ShipsJustPicked = {
+    args: { view: { ...coming_before_ships, composition: fleet_ships_view.composition } },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('Now pick your ship.')).toBeVisible()
+        await expect(canvas.getByRole('button', { name: 'Pick your ship' })).toBeVisible()
+        await expect(canvas.queryByText(/hasn't picked ships yet/)).toBeNull()
     },
 }
 

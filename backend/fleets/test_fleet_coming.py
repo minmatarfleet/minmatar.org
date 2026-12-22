@@ -38,7 +38,7 @@ HURRICANE, SCYTHE, RIFTER, CAPSULE = 24702, 631, 587, 670
 GUNS = "720mm Howitzer Artillery II\n" * 3
 
 
-class FleetComingTestCase(TestCase):
+class FleetComingFixtures(TestCase):
     def setUp(self):
         self.client = Client()
         disconnect_fleet_signals()
@@ -147,6 +147,12 @@ class FleetComingTestCase(TestCase):
 
     # --- what one press signs up -----------------------------------------
 
+    def _no_ships(self):
+        self.fleet.doctrine = None
+        self.fleet.save()
+
+
+class FleetComingTestCase(FleetComingFixtures):
     def test_a_new_pilot_comes_on_their_main_in_the_main_ship(self):
         body = self._press()
 
@@ -289,10 +295,6 @@ class FleetComingTestCase(TestCase):
         self.assertEqual({7: self.scythe.id}, self._ships())
 
     # --- before the FC picks ships ---------------------------------------
-
-    def _no_ships(self):
-        self.fleet.doctrine = None
-        self.fleet.save()
 
     def test_coming_before_there_are_ships(self):
         self._no_ships()

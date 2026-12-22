@@ -10245,6 +10245,8 @@ export const ui = {
         'fleets.coming.title_many': 'You\'re coming with {count} characters',
         'fleets.coming.same_as_last': 'Same as your last {doctrine} fleet',
         'fleets.coming.no_ships_yet': '{fc} hasn\'t picked ships yet. We\'ll message you on Discord when they do.',
+        'fleets.coming.pick_ship': 'Now pick your ship.',
+        'fleets.coming.pick_button': 'Pick your ship',
         'fleets.coming.reimbursed': 'Valid for reimbursement',
         'fleets.coming.reimbursed_amount': '{amount} ISK',
         'fleets.coming.in_hangar': 'In your hangar',

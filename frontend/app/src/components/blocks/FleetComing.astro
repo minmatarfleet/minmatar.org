@@ -18,8 +18,8 @@ import {
 /**
  * You're coming: what the viewer brings, with Change and I can't make it.
  * One character gets its ship's picture; several get a tile each; with no
- * ships picked yet it says the FC will and that a message follows. Nothing
- * shows until they sign up.
+ * ships picked yet it says the FC will and that a message follows, then to pick
+ * one. Nothing shows until they sign up.
  */
 interface Props {
     view:               FleetShipsView;
@@ -46,7 +46,7 @@ const details = [
 
 const title = ships.length > 1 ? t('fleets.coming.title_many').replace('{count}', String(ships.length)) : t('fleets.coming.title')
 const lead =
-    ships.length === 0 ? t('fleets.coming.no_ships_yet').replace('{fc}', fleet.fleet_commander_name) :
+    ships.length === 0 ? composition.length > 0 ? t('fleets.coming.pick_ship') : t('fleets.coming.no_ships_yet').replace('{fc}', fleet.fleet_commander_name) :
     ships.length > 1 && same_as_last(view) && fleet.doctrine ? t('fleets.coming.same_as_last').replace('{doctrine}', fleet.doctrine.name) :
     null
 
@@ -89,14 +89,14 @@ import FleetShipTile from '@components/blocks/FleetShipTile.astro'
                 </ul>
             }
             <div class="[ fleet-coming__actions ]">
-                {ships.length > 0 &&
+                {composition.length > 0 &&
                     <Button type="button" class="[ fleet-coming__change ]" size="sm" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
-                        {t(ships.length > 1 ? 'fleets.coming.change' : 'fleets.coming.change_ship')}
+                        {t(ships.length > 1 ? 'fleets.coming.change' : only ? 'fleets.coming.change_ship' : 'fleets.coming.pick_button')}
                     </Button>
                 }
                 <StylessButton
                     type="button"
-                    class:list={['[ fleet-coming__cancel ]', { 'fleet-coming__cancel--in-bar': ships.length === 0 }]}
+                    class:list={['[ fleet-coming__cancel ]', { 'fleet-coming__cancel--in-bar': composition.length === 0 }]}
                     {...ships_action(translatePath, view, { action: 'cant_make_it' })}
                 >
                     {t('fleets.coming.cant_make_it')}

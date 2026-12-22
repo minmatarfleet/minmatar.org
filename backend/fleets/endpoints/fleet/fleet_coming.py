@@ -149,6 +149,8 @@ def post_fleet_coming(request, fleet_id: int):
         return refused
     if fleet.status in CLOSED:
         return 400, ErrorResponse(detail="This fleet is over")
+    if not user_characters(request.user):
+        return 400, ErrorResponse(detail="Add a character first")
     with transaction.atomic():
         # A double press waits here, then finds the ships of the first.
         User.objects.select_for_update().get(id=request.user.id)
