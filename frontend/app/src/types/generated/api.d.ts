@@ -37905,6 +37905,11 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** RedditApproveRequest */
+        RedditApproveRequest: {
+            /** Version */
+            version: string;
+        };
         /** RedditRejectRequest */
         RedditRejectRequest: {
             /**
@@ -37946,6 +37951,8 @@ export interface components {
             submitted_by?: string | null;
             /** Template Id */
             template_id: number;
+            /** Version */
+            version: string;
         };
         /** RedditReviewQueue */
         RedditReviewQueue: {
@@ -72657,7 +72664,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedditApproveRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -72679,6 +72690,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -72888,7 +72908,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedditApproveRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -72910,6 +72934,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

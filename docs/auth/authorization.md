@@ -111,7 +111,7 @@ Industry orders are public, but where one delivers follows that location's audie
 
 ### Corporation roles
 
-A corporation role (CEO, director, recruiter) opens corporation admin only while the corporation is in FL33T or BUILD (`is_member_corporation` in `eveonline/helpers/corporations/permissions.py`, inside `user_is_ceo`, `user_is_director` and `user_is_recruiter`): ESI says who leads a corporation, and anyone can found one. Superusers and the People and Tech teams reach every corporation. A corporation's roster (`GET /api/eveonline/corporations/{id}`) is for community members; which of its characters are signed up on the site is for those who see its Members tab or the alliance-wide member lists.
+A corporation role (CEO, director, recruiter) opens corporation admin only while the corporation is in FL33T or BUILD (`is_member_corporation` in `eveonline/helpers/corporations/permissions.py`, inside `user_is_ceo`, `user_is_director` and `user_is_recruiter`): ESI says who leads a corporation, and anyone can found one. Superusers and the People and Tech teams reach every corporation. A corporation's roster (`GET /api/eveonline/corporations/{id}`) is for community members; which of its characters are signed up on the site is for those who see its Members tab or the alliance-wide member lists. Nobody accepts, rejects or transfers their own application, whatever their role; a superuser can, to fix one.
 
 ### Evaluator details
 
