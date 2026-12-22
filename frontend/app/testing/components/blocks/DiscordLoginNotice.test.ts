@@ -71,3 +71,12 @@ test("accepting the notice stores the terms version, and only that version skips
     expect(skip_script).toContain(`const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = "${LOGIN_NOTICE_ACCEPTED_VALUE}"`);
     expect(skip_script).toContain("=== DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE");
 });
+
+test("discord login notice does not promise that leaving deletes all data", async () => {
+    const container = await AstroContainer.create();
+    const result = await container.renderToString(DiscordLoginNotice);
+
+    expect(result).toContain("we delete your Minmatar Fleet account. Some records stay");
+    expect(result).toContain("will delete my Minmatar Fleet account.");
+    expect(result).not.toMatch(/all data/i);
+});

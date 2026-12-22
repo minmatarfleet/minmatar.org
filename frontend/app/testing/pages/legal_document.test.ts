@@ -114,6 +114,29 @@ test('privacy policy gives the same minimum age as the terms', async () => {
     expect(section(html, '9. Children and under-18s')).toMatch(/you must be 18 or older to sign in/)
 })
 
+// Each of these is something the site does (docs/architecture/monitoring.md, backend/discord,
+// backend/users/deletion.py). The policy has to say so: an untrue policy is the risk.
+test('privacy policy says what the site records that a pilot would not expect', async () => {
+    const html = await render(Privacy, '/legal/privacy/')
+
+    expect(section(html, '4. Analytics and error reporting')).toMatch(/records a replay of some visits/)
+    expect(section(html, '4. Analytics and error reporting')).not.toMatch(/Session replay is not enabled/)
+    expect(section(html, '2. Information we collect')).toMatch(/how long people spend in the alliance’s voice channels/)
+    expect(section(html, '2. Information we collect')).toMatch(/pilots who never signed up/)
+    expect(section(html, '5. When we share information')).toMatch(/AI assistant providers/)
+})
+
+test('privacy policy says what stays after an account is deleted', async () => {
+    const html = await render(Privacy, '/legal/privacy/')
+    const retention = section(html, '6. Retention and deletion')
+
+    expect(retention).toMatch(/It does not remove everything/)
+    expect(retention).toMatch(/Game data already collected for your characters/)
+    expect(retention).toMatch(/fleet attendance, SRP, killmails, combat logs, intel reports, and Discord voice time/)
+    expect(retention).toMatch(/can take a week or more/)
+    expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(/deletes? your Site account and associated personal data/)
+})
+
 test('the sign-in notice asks for the terms as dated on the terms page', async () => {
     const html = await render(Terms, '/legal/terms/')
     const [year, month, day] = LOGIN_NOTICE_ACCEPTED_VALUE.split('-').map(Number)
