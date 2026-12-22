@@ -7,7 +7,9 @@ export const R_6KYM_2_LOCATION_ID = 1053229023468
 export const OPS_PATHS = {
     monitor: '/market/ops/',
     contracts: '/market/ops/contracts/',
-    sell_orders: '/market/ops/sell_orders/',
+    /** The first tab of the page, so the same address as `monitor`. */
+    sell_orders: '/market/ops/',
+    history: '/market/ops/history/',
 } as const
 
 export type OpsPathKey = keyof typeof OPS_PATHS
@@ -109,7 +111,7 @@ export function ops_redirect_path(
     return translatePath(OPS_PATHS[page])
 }
 
-/** Legacy /market deep links and /market/jobs → Market Ops monitor. */
+/** Legacy /market deep links and /market/jobs → Market ops. */
 export function ops_redirect_target(
     translatePath: (path: string) => string,
     _locations?: Location[],

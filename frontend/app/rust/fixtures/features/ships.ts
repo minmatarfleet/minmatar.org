@@ -806,31 +806,6 @@ export const damage_none: Damage = { ...damage_two_way, name: 'Scimitar', item_t
 export const damage_big: Damage = { ...damage_two_way, name: 'Vargur', item_type: 28665, total_to: 18_204_113, dps_to: 4_820, volleys_to: 3_776, total_from: 9_118_402, dps_from: 2_405, volleys_from: 3_791 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Useful-for ships
-// ---------------------------------------------------------------------------------------------------------------
-
-export const useful_for_few = [
-    { ship_id: 587, fitting_name: 'Rifter - Amamake Brawler' },
-    { ship_id: 622, fitting_name: 'Stabber - Kite' },
-]
-
-export const useful_for_many = [
-    { ship_id: 587, fitting_name: 'Rifter - Amamake Brawler' },
-    { ship_id: 622, fitting_name: 'Stabber - Kite' },
-    { ship_id: 24702, fitting_name: 'Hurricane - Autocannon Fleet' },
-    { ship_id: 11999, fitting_name: 'Vagabond - Fast Pursuit' },
-    { ship_id: 34562, fitting_name: 'Svipul - Tackle Destroyer' },
-    { ship_id: 17720, fitting_name: 'Cynabal - Raiding Party' },
-    { ship_id: 11978, fitting_name: 'Scimitar - Shield Logistics' },
-    { ship_id: 16231, fitting_name: 'Cyclone - Missile Brawler' },
-    { ship_id: 16242, fitting_name: 'Thrasher - Alpha' },
-    { ship_id: 598, fitting_name: 'Breacher - Missile Skirmish' },
-    { ship_id: 629, fitting_name: 'Rupture - Armor Brawler' },
-    { ship_id: 639, fitting_name: 'Tempest - Long Range' },
-    { ship_id: 644, fitting_name: 'Typhoon - Mid-range Battleship' },
-]
-
-// ---------------------------------------------------------------------------------------------------------------
 // A busy grid of Tech I fittings (sixteen cards, no meta-group corner icons)
 // ---------------------------------------------------------------------------------------------------------------
 

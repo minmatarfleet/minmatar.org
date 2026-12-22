@@ -111,12 +111,12 @@ describe('market_ops_redirect', () => {
         const translatePath = (path: string) => path
         const amamake = new URLSearchParams({ location_id: String(AMAMAKE_LOCATION_ID) })
 
-        // Old bookmarks kept the tool path; only the location query is stripped.
+        // Sell orders are the page's first tab, so /market/ops/sell_orders/ goes there.
         expect(ops_redirect_path(translatePath, 'monitor')).toBe('/market/ops/')
         expect(ops_redirect_path(translatePath, 'contracts')).toBe('/market/ops/contracts/')
-        expect(ops_redirect_path(translatePath, 'sell_orders')).toBe('/market/ops/sell_orders/')
+        expect(ops_redirect_path(translatePath, 'sell_orders')).toBe('/market/ops/')
 
-        // /market?location_id=… and /market/jobs → ops monitor
+        // /market?location_id=… and /market/jobs → Market ops
         expect(ops_redirect_target(translatePath, locations, amamake)).toBe('/market/ops/')
         expect(ops_redirect_target(translatePath)).toBe('/market/ops/')
     })

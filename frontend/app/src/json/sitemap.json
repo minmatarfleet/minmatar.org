@@ -966,15 +966,15 @@
         ]
     },
     {
-        "slug": "staging_supply.ops.sell_orders",
-        "path": "/market/ops/sell_orders/",
+        "slug": "market_ops.history",
+        "path": "/market/ops/history/",
         "publish": true,
-        "description": "page_finder.staging_supply.ops.sell_orders.description",
+        "description": "page_finder.market_ops.history.description",
         "keywords": [
             "market",
             "ops",
-            "sell orders",
-            "stock"
+            "stock",
+            "charts"
         ]
     },
     {

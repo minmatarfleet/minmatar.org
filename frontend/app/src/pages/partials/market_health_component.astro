@@ -1,5 +1,4 @@
 ---
-import { get_gates, can } from '@helpers/gates'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -55,20 +54,13 @@ const partial_url = translatePath(
     }`,
 )
 
-import PageActions from '@components/page/PageActions.astro';
-import PageTitle from '@components/page/PageTitle.astro';
 import PageCover from "@components/page/partials/PageCover.astro";
-
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import MarketHealthContent from '@components/blocks/MarketHealthContent.astro'
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { market_operators_reel } from '@helpers/ranking_reels'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import DebugTag from '@components/blocks/DebugTag.astro'
-import Button from '@components/blocks/Button.astro'
-
-import CogIcon from '@components/icons/buttons/CogIcon.astro';
 
 import {
     get_location_video_cover,
@@ -76,16 +68,6 @@ import {
     get_location_cover,
     get_location_cover_990,
 } from '@helpers/covers'
-
-const page_title = t('staging_supply.ops.page_title')
-
-let can_manage_hubs = false
-try {
-    can_manage_hubs = can(await get_gates(Astro), 'market.manage')
-} catch (error) {
-    console.log(error)
-}
-const hubs_url = translatePath(`/market/ops/hubs/${active_location_id != null ? `?${query_string({ location_id: active_location_id })}` : ''}`)
 ---
 
 {fetching_error !== false ?
@@ -97,24 +79,6 @@ const hubs_url = translatePath(`/market/ops/hubs/${active_location_id != null ? 
         }}
     /> :
     <> 
-        <FlexInline
-            id="header-oob"
-            gap="var(--space-3xs)"
-            hx-swap-oob="true"
-            justification="space-between"
-            class="[ w-full ]"
-        >
-            <PageTitle path={`/market/ops?location_id=${active_location_id}/`}>{page_title}</PageTitle>
-            <PageActions>
-                {can_manage_hubs &&
-                    <Button href={hubs_url}>
-                        <CogIcon slot="icon" />
-                        {locations[0]?.short_name ? t('edit_targets_template').replace('{market}', locations[0].short_name) : t('edit_targets')}
-                    </Button>
-                }
-            </PageActions>
-        </FlexInline>
-
         <PageCover
             video={get_location_video_cover(active_location_id ?? 0) ?? undefined}
             video_thumb={get_location_video_cover_thumb(active_location_id ?? 0) ?? undefined}

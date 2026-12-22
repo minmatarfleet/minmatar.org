@@ -1,0 +1,261 @@
+---
+/** One item in RestockItems, and what it opens to (the page's `open_item`). */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { RestockItem } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { LP_STORE_AMOUNT, format_compact, number_thousand_separator } from '@helpers/numbers'
+import { listed_at, runs_out_in, runs_out_line, used_on, weekly_range } from '@helpers/restock_rows'
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    item:   RestockItem
+}
+
+const { item } = Astro.props
+
+const range = weekly_range(t, item)
+const facts = [
+    { label: t('market_ops.items.sold_7d'), value: number_thousand_separator(item.sold_7d) },
+    { label: t('market_ops.items.listed_now'), value: number_thousand_separator(item.listed) },
+    ...(item.sells_for > 0 ? [{
+        label: t('market_ops.items.sells_for'),
+        value: t('market_ops.items.isk').replace('{isk}', format_compact(item.sells_for, LP_STORE_AMOUNT)),
+    }] : []),
+]
+const detail_id = `restock-item-${item.type_id}`
+const is_open = `open_item === ${item.type_id}`
+const toggle = `open_item = ${is_open} ? 0 : ${item.type_id}`
+---
+
+<div
+    class="[ restock-item ]"
+    role="presentation"
+    data-restock-row
+    data-name={item.item_name.toLowerCase()}
+    data-item={item.item_name}
+    data-type={item.item_type}
+    data-bring={item.bring}
+    x-bind:class={`{ 'is-open': ${is_open} }`}
+>
+    <div class="[ restock-item__row ]" role="row" x-on:click={toggle}>
+        <div class="[ restock-item__item ]" role="cell">
+            <img class="[ restock-list__icon ]" src={get_item_icon(item.type_id, 64)} width="64" height="64" alt="" loading="lazy" />
+            <div class="[ restock-item__words ]">
+                <StylessButton
+                    type="button"
+                    class="[ restock-item__name ]"
+                    aria-controls={detail_id}
+                    aria-expanded="false"
+                    x-bind:aria-expanded={is_open}
+                    x-on:click.stop={toggle}
+                >{item.item_name}<CaretIcon aria-hidden="true" class="[ restock-item__caret ]" /></StylessButton>
+                <small class="[ restock-item__line ]">
+                    {t('market_ops.items.phone_line').replace('{range}', range).replace('{runs_out}', runs_out_line(t, item))}
+                </small>
+            </div>
+        </div>
+        <div class="[ restock-item__bring ]" role="cell">
+            <small aria-hidden="true">{t('market_ops.items.col.bring')}</small>
+            {number_thousand_separator(item.bring)}
+        </div>
+        <div class="[ restock-item__figure ]" role="cell">{range}</div>
+        <div class="[ restock-item__figure ]" role="cell">{runs_out_in(t, item)}</div>
+        <div class="[ restock-item__figure ]" role="cell">{listed_at(t, item)}</div>
+    </div>
+
+    <div class="[ restock-item__detail ]" role="row" x-show={is_open} style="display: none">
+        <div id={detail_id} class="[ restock-item__facts ]" role="cell">
+            <dl>
+                {facts.map((fact) => (
+                    <div>
+                        <dt>{fact.label}</dt>
+                        <dd>{fact.value}</dd>
+                    </div>
+                ))}
+                {/* The phone row has no room for this column. */}
+                <div class="[ restock-item__phone-fact ]">
+                    <dt>{t('market_ops.items.col.listed')}</dt>
+                    <dd>{listed_at(t, item)}</dd>
+                </div>
+                <div class="[ restock-item__used-on ]">
+                    <dt>{t('market_ops.items.used_on')}</dt>
+                    <dd>{used_on(t, item.used_on)}</dd>
+                </div>
+            </dl>
+            <StylessButton
+                type="button"
+                class="[ restock-list__more restock-item__copy ]"
+                x-data="{ name_copied: false }"
+                x-on:click="navigator.clipboard.writeText($el.closest('[data-item]').dataset.item).then(() => { name_copied = true; setTimeout(() => name_copied = false, 2000) })"
+                x-text={`name_copied ? ${JSON.stringify(t('copied'))} : ${JSON.stringify(t('market_ops.items.copy_name'))}`}
+            >{t('market_ops.items.copy_name')}</StylessButton>
+        </div>
+    </div>
+</div>
+
+<style lang="scss">
+    .restock-item {
+        border-bottom: solid 1px var(--border-color);
+        color: var(--highlight);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+    }
+
+    .restock-item[hidden] {
+        display: none;
+    }
+
+    .restock-item__row {
+        display: grid;
+        grid-template-columns: var(--data_grid_template);
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-2xs) var(--space-s);
+        cursor: pointer;
+        transition: background-color var(--fast-transition);
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            }
+        }
+    }
+
+    // The icon and the words are cells of the grid themselves.
+    .restock-item__item {
+        display: contents;
+    }
+
+    .restock-item__words {
+        min-width: 0;
+    }
+
+    .restock-item__words :global(.restock-item__name) {
+        display: inline-flex;
+        align-items: center;
+        font-weight: 600;
+        text-align: start;
+        overflow-wrap: anywhere;
+        color: var(--highlight);
+
+        &:focus-visible {
+            outline: solid 1px var(--highlight);
+            outline-offset: 2px;
+        }
+    }
+
+    .restock-item__words :global(.restock-item__caret) {
+        flex: none;
+        margin-inline-start: var(--space-xs);
+        transition: transform var(--fast-transition);
+    }
+
+    .restock-item.is-open :global(.restock-item__caret) {
+        transform: rotate(180deg);
+    }
+
+    .restock-item__line,
+    .restock-item__bring small {
+        display: none;
+    }
+
+    .restock-item__bring,
+    .restock-item__figure {
+        text-align: end;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .restock-item__bring {
+        font-size: var(--step-0);
+        font-weight: 700;
+    }
+
+    .restock-item__detail {
+        // Under the name, past the icon.
+        padding-block: var(--space-s);
+        padding-inline: calc(var(--space-s) * 2 + var(--space-l)) var(--space-s);
+        background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+    }
+
+    .restock-item__facts {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+
+        dl {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-s) var(--space-m);
+            margin: 0;
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            font-weight: 600;
+        }
+
+        :global(.restock-item__copy) {
+            flex: none;
+        }
+    }
+
+    .restock-item__used-on {
+        max-width: 26rem;
+    }
+
+    .restock-item__phone-fact {
+        display: none;
+    }
+
+    @media (max-width: 48rem) {
+        .restock-item__row {
+            grid-template-columns: var(--space-l) minmax(0, 1fr) max-content;
+            gap: var(--space-xs);
+            padding-block: var(--space-xs);
+        }
+
+        .restock-item__words :global(.restock-item__caret),
+        .restock-item__figure {
+            display: none;
+        }
+
+        .restock-item__line,
+        .restock-item__bring small {
+            display: block;
+        }
+
+        .restock-item__line {
+            color: var(--foreground);
+        }
+
+        .restock-item__bring small {
+            font-weight: 400;
+            color: var(--faded);
+        }
+
+        .restock-item__phone-fact {
+            display: block;
+        }
+
+        .restock-item__detail {
+            padding-inline: calc(var(--space-s) + var(--space-l) + var(--space-xs)) var(--space-s);
+        }
+
+        .restock-item__facts {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
