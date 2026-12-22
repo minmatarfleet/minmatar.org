@@ -7,6 +7,7 @@ from typing import Optional
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
+from eveonline.helpers.characters import user_characters
 from fleets.endpoints.schemas import StartFleetRequest
 from fleets.helpers.fleet_boss import ESI_UNANSWERED, NO_BOSS
 from fleets.models import EveFleet
@@ -35,11 +36,18 @@ def start_fleet(
             "Not authorized to start this fleet",
             f"User {request.user.username} does not have permission to start tracking fleet {fleet_id}",
         )
+    fc_character_id = (payload.fc_character_id if payload else None) or None
+    if (
+        fc_character_id is not None
+        and not user_characters(request.user)
+        .filter(character_id=fc_character_id)
+        .exists()
+    ):
+        return 403, ErrorResponse(
+            detail="Character not found or not one of your characters"
+        )
     try:
-        if payload and payload.fc_character_id:
-            fleet.start(payload.fc_character_id)
-        else:
-            fleet.start(None)
+        fleet.start(fc_character_id)
     except Exception as e:
         if NO_BOSS in str(e) or ESI_UNANSWERED in str(e):
             return 400, ErrorResponse.warn(str(e), e)
