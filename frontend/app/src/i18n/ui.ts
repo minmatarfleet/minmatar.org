@@ -4363,6 +4363,7 @@ export const ui = {
         'account.open': 'Open',
         'account.auth_token': 'Auth token',
         'account.auth_token_description': 'For the API and scripts. Treat it like a password.',
+        'account.auth_token_show': 'Get token',
         'account.delete_account_description': 'Your profile and ESI tokens are removed from the site. SRP records stay.',
 
         'account.referral.page_title': 'Referral links',

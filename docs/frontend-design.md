@@ -73,8 +73,10 @@ Existing Alpine `fetch()` callers predate this rule and must be migrated to htmx
 Until then, a caller that acts as the signed-in pilot calls the same-origin route `/api/session/<path>`
 (`src/pages/api/session/[...path].ts`), never the API with a token. The route reads the httpOnly `auth_token` cookie
 and forwards only the calls it lists (`SESSION_CALLS`); add a call there before a script makes it. Components pass a
-`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component that
-renders `auth_token` into markup or client config.
+`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component, page or
+partial that renders `auth_token` into markup or client config. The one exception is the account page's Auth token row:
+its Get token button loads `frontend/app/src/pages/partials/auth_token_component.astro` with htmx, so the token is in the page only after the pilot
+asks for it.
 
 These render server records client-side from JSON embedded in `x-data` (`x-for` over assets/blueprints) and must move to server-rendered partials with htmx filtering:
 

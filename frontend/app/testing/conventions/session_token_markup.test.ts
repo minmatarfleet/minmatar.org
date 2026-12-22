@@ -7,6 +7,10 @@ import { describe, expect, it } from 'vitest'
 // which adds it; components pass a `signed_in` boolean instead of the token.
 
 const COMPONENTS = join(__dirname, '../../src/components')
+const PAGES = join(__dirname, '../../src/pages')
+// The one place the token is shown on purpose: the account page asks for it
+// with htmx only when the pilot presses Get token.
+const SHOWS_THE_TOKEN = ['partials/auth_token_component.astro']
 
 const PATTERNS: { name: string, pattern: RegExp, template_only?: boolean }[] = [
     { name: 'authToken/auth_token key in a client config object', pattern: /\b(?:authToken|auth_token)\s*:(?!\s*(?:string|boolean|number|false|true)\b)/ },
@@ -69,6 +73,15 @@ export function token_markup_offenders(files: { path: string, text: string }[]):
 }
 
 describe('session token stays out of page markup', () => {
+    it('no page or partial renders auth_token, except the one that shows it on request', () => {
+        const files = component_files(PAGES)
+            .map((path) => ({ path: relative(PAGES, path), text: readFileSync(path, 'utf8') }))
+            // Server-side routes (.ts) send the token to the API on purpose.
+            .filter(({ path }) => path.endsWith('.astro') && !SHOWS_THE_TOKEN.includes(path))
+        expect(files.length).toBeGreaterThan(0)
+        expect(token_markup_offenders(files)).toEqual([])
+    })
+
     it('no component renders auth_token into markup or client config', () => {
         const files = component_files(COMPONENTS).map((path) => ({
             path: relative(COMPONENTS, path),
