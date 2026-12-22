@@ -6,15 +6,24 @@ const corporation = (corporation_id: number, corporation_name: string, prime_tim
     ({ corporation_id, corporation_name, prime_timezones })
 
 describe('corporations showcase', () => {
-    it('puts corporations with art first, the rest by id, and the extraction company last', () => {
+    it('puts the largest first, whether or not it has art, and trials last whatever their size', () => {
         const names = showcase_corporations([
-            corporation(5, 'Minmatar Extraction Company'),
-            corporation(9, 'Newest'),
-            corporation(7, 'New'),
-            corporation(3, 'Soltech Armada'),
-            corporation(8, 'Rattini Tribe'),
+            { ...corporation(1, 'Large trial'), member_count: 500, trial: true },
+            { ...corporation(2, 'Rattini Tribe'), member_count: 30, trial: false },
+            { ...corporation(3, 'Small trial'), member_count: 5, trial: true },
+            { ...corporation(4, 'Minmatar Extraction Company'), member_count: 188 },
+            { ...corporation(5, 'Newest'), member_count: 338, trial: false },
         ]).map((item) => item.corporation_name)
-        expect(names).toEqual(['Rattini Tribe', 'Soltech Armada', 'New', 'Newest', 'Minmatar Extraction Company'])
+        expect(names).toEqual(['Newest', 'Minmatar Extraction Company', 'Rattini Tribe', 'Large trial', 'Small trial'])
+    })
+
+    it('puts an unknown size after the known ones, and equal sizes by id', () => {
+        const ids = showcase_corporations([
+            { ...corporation(1, 'Unknown'), member_count: null },
+            { ...corporation(3, 'Later'), member_count: 20 },
+            { ...corporation(2, 'Earlier'), member_count: 20 },
+        ]).map((item) => item.corporation_id)
+        expect(ids).toEqual([2, 3, 1])
     })
 
     it('leaves out the corporations that do not recruit', () => {

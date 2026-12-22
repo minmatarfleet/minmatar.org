@@ -71,6 +71,18 @@ test("get_alliance_corporations_with_extraction appends M-EXC", async () => {
   ]);
 });
 
+test("M-EXC keeps its member count, so the list can place it by size", async () => {
+  vi.mocked(get_all_corporations).mockResolvedValue([]);
+  vi.mocked(get_corporation_info).mockResolvedValue({
+    ...extraction_corp,
+    member_count: 188,
+  } as Awaited<ReturnType<typeof get_corporation_info>>);
+
+  const [extraction] = await get_alliance_corporations_with_extraction();
+
+  expect(extraction.member_count).toBe(188);
+});
+
 test("append_extraction_corporation adds nothing when the API doesn't know M-EXC", async () => {
   vi.mocked(get_corporation_info).mockResolvedValue(null);
   const corporations: Parameters<typeof append_extraction_corporation>[0] = [];
