@@ -1210,15 +1210,6 @@ export interface ContractSeller {
     quantity:           number;
 }
 
-export interface ContractMetrics {
-    fitting_id:             number;
-    volume_7d:              number;
-    volume_30d:             number;
-    volume_90d:             number;
-    volume_365d:            number;
-    unstocked_pct_30d:      number;
-}
-
 export interface Contract {
     expectation_id:             number | null;
     title:                      string;
@@ -1804,34 +1795,6 @@ export interface Blueprint {
     activity_id:            number | null;
 }
 
-export interface SellOrderHealthGap {
-    location_id:        number;
-    location_name:      string;
-    short_name:         string;
-    type_id:            number;
-    item_name:          string;
-    current_quantity:   number;
-    viable_quantity:    number;
-    expected_quantity:  number;
-    shortfall:          number;
-    coverage_gap:       boolean;
-    viability_gap:      boolean;
-    item_type:          string;
-    item_variant:       string;
-    units_1d:           number;
-    units_3d:           number;
-    weekly_units:       number;
-    units_30d:          number;
-    units_90d:          number;
-    avg_markup_pct:     number | null;
-    days_of_stock:      number | null;
-    flags:              string[];
-    ships: {
-        ship_id:        number;
-        fitting_name:   string;
-    }[];
-}
-
 export interface KindHealthLatest {
     id:                 number;
     captured_at:        string;
@@ -1880,20 +1843,6 @@ export interface MarketHealthChartPoint {
     contracts_viability_pct:        number | null;
     sell_orders_health_pct:         number | null;
     sell_orders_viability_pct:      number | null;
-}
-
-export interface LiveSellOrderSupply {
-    location_id:        number;
-    synced_at:          string | null;
-    history_days:       number;
-    health_pct:         number | null;
-    viability_pct:      number | null;
-    targets:            number;
-    listed_targets:     number;
-    fulfilled:          number;
-    viable_fulfilled:   number;
-    isk:                number;
-    rows:               SellOrderHealthGap[];
 }
 
 export interface InferredSalesMonthlyVolumeClass {
@@ -3238,3 +3187,6 @@ export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
 export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
 export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
 export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>
+export type RestockItems = ApiResponse<'RestockItemsResponse'>
+export type RestockItem = RestockItems['items'][number]
+export type RestockContracts = ApiResponse<'RestockContractsResponse'>

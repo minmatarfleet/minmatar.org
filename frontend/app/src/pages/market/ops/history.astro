@@ -1,0 +1,42 @@
+---
+/* How well the staging market has been stocked: percentages and charts, moved off /market/ops/ (#3759). */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Viewport from '@layouts/Viewport.astro'
+import PageWide from '@components/page/PageWide.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+import MarketHealthSkeleton from '@components/blocks/MarketHealthSkeleton.astro'
+
+const page_title = t('market_ops.history.page_title')
+const breadcrumbs = [
+    { page_title: t('market.page_title'), accumulated_path: '/market/' },
+    { page_title: t('staging_supply.ops.page_title'), accumulated_path: '/market/ops/' },
+    { page_title, accumulated_path: Astro.url.pathname },
+]
+---
+
+<Viewport
+    title={page_title}
+    meta_description={t('market_ops.history.meta_description')}
+    components={{
+        alert_dialog: true,
+    }}
+>
+    <PageWide
+        cover={{
+            image: '/images/market-cover.jpg',
+            image_990: '/images/market-cover.jpg',
+            overlay: true,
+            scrollable: true,
+        }}
+        breadcrumbs={breadcrumbs}
+    >
+        <PageHeading slot="header" title={page_title} />
+
+        <LazyPartial id="market-health-slot" url={translatePath('/partials/market_health_component')} swap="outerHTML">
+            <MarketHealthSkeleton />
+        </LazyPartial>
+    </PageWide>
+</Viewport>

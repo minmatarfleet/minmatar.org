@@ -284,6 +284,7 @@ class Command(BaseCommand):
         seed_industry_product()
         seed_freight_route()
         seed_lp_store()
+        seed_market_restock()
         seed_industry_structure()
         seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
@@ -641,6 +642,124 @@ def seed_lp_store():
             involves_tag=tags,
             offer_updated_at=timezone.now(),
         )
+
+
+def seed_market_restock():
+    """Market ops at Amamake Freeport, with production amounts of Dec 2026.
+
+    Eleven modules sell every week and run out within one: ten show, the last
+    is folded. A twelfth is well stocked. Of the fits wanted on contract, one
+    is up, two sold this month, and one didn't sell.
+    """
+    # pylint: disable=import-outside-toplevel
+    from eveonline.models import EveLocation
+    from market.models import (
+        EveMarketContract,
+        EveMarketContractExpectation,
+        EveMarketFittingExpectation,
+        EveMarketInferredSale,
+        EveMarketItemHistory,
+        EveMarketItemOrder,
+        EveMarketOrderBookSync,
+    )
+
+    now = timezone.now()
+    # As in production, one market: the site restocks that one.
+    EveLocation.objects.update(market_active=False)
+    location = EveLocation.objects.get(location_id=1035000000002)
+    location.market_active = True
+    location.save()
+    EveMarketOrderBookSync.objects.create(
+        location=location, last_synced_at=now.replace(hour=3, minute=0)
+    )
+    # type, name, sold in the slowest week, in the busiest and this week,
+    # listed, cheapest listing, Jita average
+    items = (
+        (2048, "Damage Control II", 742, 1714, 742, 670, 480_000, 365_000),
+        (519, "Gyrostabilizer II", 370, 829, 370, 268, 850_000, 700_000),
+        (41490, "Navy Cap Booster 3200", 961, 5302, 3159, 1625, 950_000, 801_000),
+        (9944, "Magnetic Field Stabilizer II", 265, 696, 265, 75, 875_000, 760_000),
+        (5973, "5MN Y-T8 Compact Microwarpdrive", 404, 742, 410, 13, 3_000_000, 434_000),
+        (2364, "Heat Sink II", 220, 568, 220, 146, 2_470_000, 805_000),
+        (13001, "Small Energy Nosferatu II", 91, 189, 92, 54, 3_500_000, 1_640_000),
+        (3138, "Heavy Ion Blaster II", 65, 344, 76, 2, 2_630_000, 2_110_000),
+        (3057, "Heavy Pulse Laser II", 88, 267, 107, 93, 3_600_000, 1_550_000),
+        (3033, "Small Focused Beam Laser II", 81, 365, 99, 35, 1_100_000, 691_000),
+        (2281, "Multispectrum Coating II", 5, 5, 5, 0, None, 230_000),
+        (1952, "Sensor Booster II", 85, 448, 85, 900, 1_000_000, 847_000),
+    )  # fmt: skip
+    for type_id, name, slow, busy, week, listed, cheapest, jita in items:
+        seed_eve_type(type_id, name)
+        EveMarketInferredSale.objects.bulk_create(
+            EveMarketInferredSale(
+                location=location,
+                item_id=type_id,
+                quantity=quantity,
+                price=jita,
+                inferred_at=now - timedelta(days=7 * number + 1),
+                reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
+            )
+            for number, quantity in enumerate([week, busy, *[slow] * 10])
+        )
+        if listed:
+            EveMarketItemOrder.objects.create(
+                location=location,
+                item_id=type_id,
+                quantity=listed,
+                price=cheapest,
+            )
+        EveMarketItemHistory.objects.create(
+            region_id=10000002,
+            item_id=type_id,
+            date=now.date() - timedelta(days=1),
+            average=jita,
+            highest=jita,
+            lowest=jita,
+            order_count=1,
+            volume=1000,
+        )
+
+    def fit(name, ship_id, modules=()):
+        return EveFitting.objects.create(
+            name=f"[FL33T] {name}",
+            ship_id=ship_id,
+            description="Market ops e2e fit",
+            eft_format="\n".join([f"[Rifter, {name}]", *modules]),
+        )
+
+    EveMarketFittingExpectation.objects.create(
+        location=location,
+        fitting=fit("Archon", 23757, [item[1] for item in items]),
+    )
+    number = 9_000_000
+    for name, ship_id, sold, listed in (
+        ("Pointrunner Vexor", 626, 22, 0),
+        ("AC Wolf", 11371, 12, 0),
+        ("Bhaalgorn", 17920, 0, 0),
+        ("Tackle Slasher", 585, 9, 1),
+    ):
+        wanted = fit(name, ship_id)
+        EveMarketContractExpectation.objects.create(
+            location=location, fitting=wanted, quantity=1
+        )
+        for status, count in (("finished", sold), ("outstanding", listed)):
+            for _ in range(count):
+                number += 1
+                EveMarketContract.objects.create(
+                    id=number,
+                    status=status,
+                    title=wanted.name,
+                    price=1,
+                    issuer_external_id=1,
+                    location=location,
+                    fitting=wanted,
+                    match_score=1,
+                    completed_at=(
+                        now - timedelta(days=2)
+                        if status == "finished"
+                        else None
+                    ),
+                )
 
 
 def seed_eve_type(type_id: int, name: str):

@@ -1,0 +1,149 @@
+---
+/** Contracts: the fits nobody has on contract. Those that didn't sell this month are folded. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { RestockContracts } from '@dtypes/api.minmatar.org'
+import { short_fit_name } from '@helpers/doctrine_groups'
+import { get_item_icon } from '@helpers/eve_image'
+import { counted } from '@helpers/restock_rows'
+import { fitting_path } from '@helpers/ship_paths'
+
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import RestockList from '@components/blocks/RestockList.astro'
+
+interface Props {
+    restock:    RestockContracts
+}
+
+const { restock } = Astro.props
+
+const market = restock.location_name
+const sold = restock.fits.filter((fit) => fit.sold_30d > 0).length
+// None sold: fold nothing, or the list would open empty.
+const visible = sold || restock.fits.length
+---
+
+<RestockList
+    label={t('market_ops.fits.table_label').replace('{market}', market)}
+    template="var(--restock_fits_columns)"
+    visible={visible}
+    more_text={counted(t, 'market_ops.fits.show_more', restock.fits.length - visible)}
+    empty_text={t('market_ops.fits.no_match')}
+>
+    <Fragment slot="lead">{t('market_ops.fits.lead').replace('{market}', market)}</Fragment>
+    <Fragment slot="header">
+        <div role="columnheader" class="[ restock-fits__fit ]">{t('market_ops.fits.col.fit')}</div>
+        <div role="columnheader" class="[ data-grid-numeric ]">{t('market_ops.fits.col.sold')}</div>
+        <div role="columnheader" class="[ data-grid-numeric ]">{t('market_ops.fits.col.on_contract')}</div>
+    </Fragment>
+    {restock.fits.map((fit) => {
+        const name = short_fit_name(fit.fitting_name)
+        return (
+            <div class="[ restock-fit ]" role="row" data-restock-row data-name={name.toLowerCase()}>
+                <div class="[ restock-fit__fit ]" role="cell">
+                    <img class="[ restock-list__icon ]" src={get_item_icon(fit.ship_id, 64)} width="64" height="64" alt="" loading="lazy" />
+                    <div>
+                        <a class="[ restock-fit__name ]" href={translatePath(fitting_path(fit.fitting_id, fit.fitting_name))}>{name}</a>
+                        <small class="[ restock-fit__line ]">{t('market_ops.fits.phone_line').replace('{count}', String(fit.sold_30d))}</small>
+                    </div>
+                </div>
+                <div class="[ restock-fit__figure ]" role="cell">{fit.sold_30d}</div>
+                <div class="[ restock-fit__figure ]" role="cell">{t('market_ops.fits.none')}</div>
+                <CaretIcon aria-hidden="true" class="[ restock-fit__arrow ]" />
+            </div>
+        )
+    })}
+</RestockList>
+
+<style lang="scss" is:global>
+    #restock-list {
+        // Icon, fit, sold, on contract, arrow.
+        --restock_fits_columns: var(--space-l) minmax(0, 1fr) 9rem 9rem var(--space-s);
+    }
+
+    .restock-fits__fit {
+        grid-column: 1 / 3;
+    }
+
+    .restock-fit {
+        position: relative; // The name's link covers the row.
+        display: grid;
+        grid-template-columns: var(--data_grid_template);
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-2xs) var(--space-s);
+        border-bottom: solid 1px var(--border-color);
+        color: var(--highlight);
+        transition: background-color var(--fast-transition);
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), transparent);
+            }
+        }
+    }
+
+    .restock-fit__fit {
+        display: contents;
+    }
+
+    .restock-fit .restock-fit__name {
+        font-weight: 600;
+        color: var(--highlight);
+
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+        }
+
+        &:focus-visible {
+            outline: none;
+
+            &::after {
+                outline: solid 1px var(--highlight);
+                outline-offset: -2px;
+            }
+        }
+    }
+
+    .restock-fit__line {
+        display: none;
+    }
+
+    .restock-fit__figure {
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .restock-fit__arrow {
+        justify-self: end;
+        transform: rotate(-90deg);
+    }
+
+    @media (max-width: 48rem) {
+        .restock-fit {
+            grid-template-columns: var(--space-l) minmax(0, 1fr) var(--space-s);
+            gap: var(--space-xs);
+            padding: var(--space-xs) var(--space-2xs);
+        }
+
+        .restock-fit__figure {
+            display: none;
+        }
+
+        .restock-fit__line {
+            display: block;
+            color: var(--foreground);
+        }
+    }
+</style>

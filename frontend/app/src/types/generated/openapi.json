@@ -58309,6 +58309,208 @@
         "title": "ResolvedPilot",
         "type": "object"
       },
+      "RestockContractsResponse": {
+        "properties": {
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/RestockFit"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "fits"
+        ],
+        "title": "RestockContractsResponse",
+        "type": "object"
+      },
+      "RestockCountResponse": {
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "items",
+          "ships"
+        ],
+        "title": "RestockCountResponse",
+        "type": "object"
+      },
+      "RestockFit": {
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "fitting_name": {
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "sold_30d": {
+            "title": "Sold 30D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "fitting_name",
+          "ship_id",
+          "sold_30d"
+        ],
+        "title": "RestockFit",
+        "type": "object"
+      },
+      "RestockItem": {
+        "properties": {
+          "bring": {
+            "title": "Bring",
+            "type": "integer"
+          },
+          "busy_week": {
+            "title": "Busy Week",
+            "type": "integer"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "sells_for": {
+            "title": "Sells For",
+            "type": "integer"
+          },
+          "slow_week": {
+            "title": "Slow Week",
+            "type": "integer"
+          },
+          "sold_7d": {
+            "title": "Sold 7D",
+            "type": "integer"
+          },
+          "times_jita": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Times Jita"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "used_on": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used On",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type_id",
+          "item_name",
+          "item_type",
+          "bring",
+          "slow_week",
+          "busy_week",
+          "sold_7d",
+          "listed",
+          "sells_for",
+          "used_on"
+        ],
+        "title": "RestockItem",
+        "type": "object"
+      },
+      "RestockItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RestockItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "items"
+        ],
+        "title": "RestockItemsResponse",
+        "type": "object"
+      },
       "RestoreBody": {
         "properties": {
           "note": {
@@ -112261,6 +112463,139 @@
           }
         },
         "summary": "Get Inferred Sales Volume",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/restock/contracts": {
+      "get": {
+        "description": "Fits we want on contract that have none up, with how many sold in 30 days. Without location_id: the first market-active location.",
+        "operationId": "market_endpoints_restock_get_restock_contracts_get_restock_contracts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockContractsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Restock Contracts",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/restock/count": {
+      "get": {
+        "description": "How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.",
+        "operationId": "market_endpoints_restock_get_restock_count_get_restock_count",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockCountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Restock Count",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/restock/items": {
+      "get": {
+        "description": "Items our fits use that are running out, and how many to bring. every_item=true adds the items that need no restock (bring 0). Without location_id: the first market-active location.",
+        "operationId": "market_endpoints_restock_get_restock_items_get_restock_items",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "every_item",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Every Item",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockItemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Restock Items",
         "tags": [
           "Market",
           "Market"

@@ -38,6 +38,7 @@ Users today:
 | Inferred monthly sales and volume | `market/helpers/inferred_sales_monthly.py`, `market/helpers/inferred_sales_monthly_volume.py` | compute | On request |
 | Corporation timezone pilots (logo row order) | `eveonline/helpers/corporations/prime_timezones.py` | compute | On request |
 | Market endpoint responses | `market/endpoints/cache.py` | compute | On request |
+| What to restock in Amamake (items and contracts) | `market/helpers/restock.py` | compute, 5 minutes | On request |
 
 ## Conventions
 
