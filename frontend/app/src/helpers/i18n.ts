@@ -57,6 +57,25 @@ export function query_error_html(t: (key: TranslationKey) => string | undefined,
     return typeof message === 'string' && message !== '' ? message : null
 }
 
+const plain_error_id = (id: string | null) => id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : null
+
+// Trying again is the whole answer: the pilot said no to Discord, or the sign-in was too old.
+const RETRY_ONLY_CODES = ['DENIED', 'LOGIN_STATE']
+
+/**
+ * What the sign-in screen says after a failed sign-in. A fault on our side or Discord's also gives the error ID,
+ * for support. Nothing else from the link is shown.
+ */
+export function sign_in_failed_message(
+    t: (key: TranslationKey) => string | undefined,
+    code: string,
+    id: string | null,
+): string {
+    const failed = String(t('sign_in.failed'))
+    const error_id = RETRY_ONLY_CODES.includes(code) ? null : plain_error_id(id)
+    return error_id ? `${failed} ${String(t('code_hint')).replace('CODE', error_id)}.` : failed
+}
+
 /**
  * The sentence shown after a failed sign-in (`/auth/login?error=CODE&id=ID`). Only a translated message or a
  * plain upper-case code is printed, and the id only when it is a plain token: the link is written by whoever
@@ -69,7 +88,7 @@ export function sign_in_error_message(
 ): string {
     const plain_code = /^[A-Z0-9_]{1,40}$/.test(error) ? error : null
     const message = query_error_html(t, error) ?? plain_code ?? t('exchange_token_failed')
-    const error_id = id && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : '---'
+    const error_id = plain_error_id(id) ?? '---'
     // Messages that end in a full stop already have one before the hint.
     return `${String(message).replace(/\.$/, '')}. ${String(t('code_hint')).replace('CODE', error_id)}`
 }
