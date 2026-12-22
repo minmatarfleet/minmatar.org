@@ -45,7 +45,13 @@ from eveonline.helpers.characters import (
     user_primary_character,
 )
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
-from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from eveonline.models import (
+    EveAlliance,
+    EveCharacter,
+    EveCharacterTag,
+    EveCorporation,
+    EveTag,
+)
 from fittings.helpers.fitting_changes import (
     build_fitting_payload_from_instance,
 )
@@ -73,6 +79,17 @@ from tech import testdata
 from ._membership_review import seed_membership_review
 from users.jwt_auth import encode_jwt
 
+# EveTag description -> title, as in production.
+CHARACTER_ROLES = (
+    ("dps", "Damage"),
+    ("logistics", "Logistics"),
+    ("dread", "Dreadnought"),
+    ("fax", "FAX"),
+    ("carrier", "Carrier"),
+    ("hauler", "Hauler"),
+    ("industry", "Industry"),
+    ("support", "Support"),
+)
 MEMBER_ID = 2
 CAPITAL_ALLIANCE_ID = 99000901
 FC_ID = 5
@@ -235,6 +252,8 @@ class Command(BaseCommand):
         testdata.setup_char(character, corp, member)
         character.save()
         set_primary_character(member, character)
+
+        seed_character_roles(admin)
 
         outsider = User.objects.create(id=OUTSIDER_ID, username="Outsider")
 
@@ -689,6 +708,25 @@ def seed_industry_structure():
         is_structure=True,
         type_id=35836,  # Tatara
     )
+
+
+def seed_character_roles(admin):
+    """The site's roles, and an alt whose roles were filled in from skills."""
+    tags = {
+        name: EveTag.objects.create(title=title, description=name)
+        for name, title in CHARACTER_ROLES
+    }
+    main = user_primary_character(admin)
+    alt = EveCharacter.objects.filter(user=admin).exclude(pk=main.pk).first()
+    for character, name in (
+        (main, "dps"),
+        (main, "support"),
+        (alt, "logistics"),
+        (alt, "dread"),
+    ):
+        EveCharacterTag.objects.create(character=character, tag=tags[name])
+    alt.roles_set_by = EveCharacter.RolesSetBy.SKILLS
+    alt.save()
 
 
 def seed_industry_order(character):

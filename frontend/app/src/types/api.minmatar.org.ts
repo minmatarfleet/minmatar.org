@@ -1323,6 +1323,7 @@ export type SummaryCharacter = ApiResponse<'UserCharacter'> & {
 export type CharacterESITokens = ApiResponse<'CharacterTokenInfo'>
 
 export type CharacterTag = ApiResponse<'CharacterTagResponse'>
+export type CharacterRoles = ApiResponse<'CharacterRolesResponse'>
 
 export const esi_token_roles = [ 'Director', 'Public', 'Basic', 'Industry', 'Market', 'Executor', 'FleetCommander' ] as const
 export type ESITokenRoles = typeof esi_token_roles[number]

@@ -3266,6 +3266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/characters/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's characters, main first, with each one's roles */
+        get: operations["eveonline_endpoints_characters_get_roles_get_roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/characters/summary": {
         parameters: {
             query?: never;
@@ -20094,6 +20111,19 @@ export interface components {
             primary_character_id?: number | null;
             /** Primary Character Name */
             primary_character_name?: string | null;
+        };
+        /** CharacterRolesResponse */
+        CharacterRolesResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Filled From Skills */
+            filled_from_skills: boolean;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Role Ids */
+            role_ids: number[];
         };
         /** CharacterSkillsetResponse */
         CharacterSkillsetResponse: {
@@ -52348,6 +52378,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    eveonline_endpoints_characters_get_roles_get_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterRolesResponse"][];
                 };
             };
         };

@@ -40,5 +40,12 @@ def update_character_with_affiliations(
         character.faction_id = faction_id
         updated = True
     if updated:
-        character.save()
+        character.save(
+            update_fields=[
+                "corporation_id",
+                "alliance_id",
+                "faction_id",
+                "updated_at",
+            ]
+        )
     return updated
