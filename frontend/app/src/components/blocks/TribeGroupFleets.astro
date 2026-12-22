@@ -45,7 +45,7 @@ const day_label = (day: string) => {
     return pretty
 }
 const days = group_by_eve_day(fleets)
-const fill = (text: string) => text.replaceAll('{group}', group_name)
+const fill = (text: string) => text.replaceAll('{group}', () => group_name)
 const history_href = translatePath(`/fleets/history/?group=${group_id}`)
 
 import Flexblock from '@components/compositions/Flexblock.astro'
