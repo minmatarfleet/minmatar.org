@@ -149,6 +149,9 @@ class CorporationFleetFollowTests(TestCase):
         fake_discord(client)
         self.corporation.alliance = None
         self.corporation.save()
+        # Its CEO has no corporation admin any more; a superuser still does.
+        self.user.is_superuser = True
+        self.user.save()
         response = self.request_follow()
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["detail"], "not_eligible")
