@@ -1,13 +1,18 @@
 """Sign out everywhere: every token issued until then stops working."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.db import IntegrityError
+from django.test import RequestFactory
 from django.utils import timezone
 
 from app.test import TestCase
+from subscriptions.models import UserSubscription
 from users.jwt_auth import encode_jwt
 from users.models import UserSignOut
+from voice.identity import VoiceAuth
 
 ME = "/api/users/me/gates"
 
@@ -75,3 +80,60 @@ class SignOutEverywhereTests(TestCase):
             self.client.post("/api/users/sign-out-everywhere").status_code,
             401,
         )
+
+    def test_voice_refuses_a_token_from_before(self):
+        old = token_issued(self.user, timezone.now() - timedelta(hours=1))
+        request = RequestFactory().get("/")
+        self.assertEqual(VoiceAuth().authenticate(request, old), self.user)
+        self.sign_out(old)
+        self.assertIsNone(
+            VoiceAuth().authenticate(RequestFactory().get("/"), old)
+        )
+
+    def test_push_notifications_stop_on_every_browser(self):
+        UserSubscription.objects.create(user=self.user, subscription="{}")
+        UserSubscription.objects.create(user=self.user, subscription="{}")
+        self.sign_out(self.token)
+        self.assertFalse(
+            UserSubscription.objects.filter(user=self.user).exists()
+        )
+
+    def test_connected_ai_apps_are_disconnected(self):
+        with patch(
+            "users.endpoints.post_sign_out_everywhere.revoke_all_for_user"
+        ) as revoke:
+            self.sign_out(self.token)
+        revoke.assert_called_once_with(self.user, "signed out everywhere")
+
+    def test_django_sessions_end_for_a_discord_pilot(self):
+        self.user.set_unusable_password()
+        self.user.save()
+        before = self.user.get_session_auth_hash()
+        self.sign_out(self.token)
+        self.user.refresh_from_db()
+        self.assertNotEqual(self.user.get_session_auth_hash(), before)
+        self.assertFalse(self.user.has_usable_password())
+
+    def test_a_real_password_is_left_alone(self):
+        self.user.set_password("not-a-real-one-123")
+        self.user.save()
+        with self.assertLogs(
+            "users.endpoints.post_sign_out_everywhere", "WARNING"
+        ):
+            self.sign_out(self.token)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("not-a-real-one-123"))
+
+    def test_a_double_submit_still_signs_out(self):
+        UserSignOut.objects.create(
+            user=self.user,
+            tokens_valid_after=timezone.now() - timedelta(days=1),
+        )
+        current = token_issued(self.user, timezone.now() - timedelta(hours=1))
+        with patch.object(
+            UserSignOut.objects,
+            "update_or_create",
+            side_effect=IntegrityError,
+        ):
+            self.assertEqual(self.sign_out(current).status_code, 204)
+        self.assertEqual(self.get(current).status_code, 401)
