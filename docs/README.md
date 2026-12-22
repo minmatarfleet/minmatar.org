@@ -49,6 +49,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [industry/planner-facilities.md](industry/planner-facilities.md) | current | Planner facilities from reported structures and their scanned fits: bonuses, taxes, FW bonus, which structure runs a job |
 | [industry/order-fits.md](industry/order-fits.md) | current | "Fitting included" on an order line: the hull plus a fit the builder delivers, m3, copy EFT, Jita fitting order |
 | [capabilities/capability-engine-design.md](capabilities/capability-engine-design.md) | current | Character capability engine: computed skill requirements per doctrine fitting, the fit check, readiness, accounts, SDE updates |
+| [fittings.md](fittings.md) | current | Change history of fittings and doctrines: what is recorded, who and why, the hash chain, the hourly check, restoring, its limits |
 | [fleet-ships-and-refits.md](fleet-ships-and-refits.md) | current | Fleet ship lists, refits and in-game fittings |
 | [fleets/battle-reports.md](fleets/battle-reports.md) | current | Battle reports at /brs: sources, limits, the build, named sides, API |
 | [fleets/fc-mail.md](fleets/fc-mail.md) | current | FC mail: an FC mails their fleet's pilots from their own character: who, recipients, batches of 50, ESI limits, retries, CSPA refusals |

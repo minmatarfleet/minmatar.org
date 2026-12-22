@@ -2484,6 +2484,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/change-requests/{kind}/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Change Request */
+        get: operations["fittings_endpoints_change_requests_get_change_request_get_change_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/change-requests/{kind}/{request_id}/review": {
         parameters: {
             query?: never;
@@ -3025,7 +3042,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Doctrine History */
+        /**
+         * Get Doctrine History
+         * @description Newest first, a page at a time; ``before`` is a version number.
+         */
         get: operations["fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history"];
         put?: never;
         post?: never;
@@ -4455,7 +4475,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Fitting History */
+        /**
+         * Get Fitting History
+         * @description Newest first, a page at a time; ``before`` is a version number.
+         */
         get: operations["fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history"];
         put?: never;
         post?: never;
@@ -5313,7 +5336,7 @@ export interface paths {
         };
         /**
          * Get Weapon Fitting
-         * @description The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.
+         * @description The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of /{fleet_id}/window/weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.
          */
         get: operations["fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting"];
         put?: never;
@@ -11660,6 +11683,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/structures/locations/tax-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Approve Tax Request */
+        post: operations["structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/structures/locations/tax-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Decline Tax Request */
+        post: operations["structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/structures/locations/{location_id}": {
         parameters: {
             query?: never;
@@ -11732,6 +11789,26 @@ export interface paths {
          * @description Retire a location: it leaves the site, but fleets, orders and history keep it. Approving the same structure again adds it back.
          */
         post: operations["structures_location_router_retire"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/structures/locations/{location_id}/tax-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Tax Request
+         * @description Suggest a structure's taxes or its system's faction warfare bonus. Any signed-in pilot who can see the structure may; a manager approves or declines it.
+         */
+        post: operations["structures_endpoints_tax_requests_post_tax_request_post_tax_request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19616,6 +19693,17 @@ export interface components {
             type: string;
         };
         /**
+         * CapitalClass
+         * @description The capital classes with a guide of their own.
+         * @enum {string}
+         */
+        CapitalClass: "dread" | "carrier" | "fax";
+        /**
+         * CapitalOrder
+         * @enum {string}
+         */
+        CapitalOrder: "primary" | "secondary";
+        /**
          * CappedPilot
          * @description A pilot skipped because they had their fleet invite this week.
          */
@@ -19693,6 +19781,53 @@ export interface components {
             request?: components["schemas"]["ChangeRequestResponse"] | null;
         };
         /**
+         * ChangeRequestDetailResponse
+         * @description One request, with the engine's check of the fit it proposes.
+         */
+        ChangeRequestDetailResponse: {
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Review */
+            can_review: boolean;
+            /** Change Kind */
+            change_kind: string;
+            /** Diffs */
+            diffs: components["schemas"]["FieldDiffResponse"][];
+            fit_check?: components["schemas"]["FitCheckResponse"] | null;
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Review Note */
+            review_note: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Submit Note
+             * @default
+             */
+            submit_note?: string;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string | null;
+            /**
+             * Submitted Via
+             * @default site
+             */
+            submitted_via?: string;
+            /** Target Id */
+            target_id: number;
+            /** Target Name */
+            target_name: string;
+            /** Tier */
+            tier: string;
+        };
+        /**
          * ChangeRequestResponse
          * @description A doctrine or fitting change request with its diff against live data.
          */
@@ -19726,6 +19861,11 @@ export interface components {
             submitted_at: string;
             /** Submitted By */
             submitted_by: string | null;
+            /**
+             * Submitted Via
+             * @default site
+             */
+            submitted_via?: string;
             /** Target Id */
             target_id: number;
             /** Target Name */
@@ -23513,6 +23653,10 @@ export interface components {
         };
         /** DoctrineAdminBody */
         DoctrineAdminBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -23529,6 +23673,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /** Type */
@@ -23551,9 +23699,17 @@ export interface components {
         };
         /** DoctrineChangeRequestBody */
         DoctrineChangeRequestBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             composition: components["schemas"]["DoctrineCompositionRequest"];
             /** Description */
             description: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /**
@@ -23625,6 +23781,10 @@ export interface components {
         };
         /** DoctrineProposalBody */
         DoctrineProposalBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -23641,6 +23801,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /**
@@ -23665,9 +23829,9 @@ export interface components {
              * Alts Fittings
              * @default []
              */
-            alts_fittings?: components["schemas"]["FittingResponse"][];
+            alts_fittings?: components["schemas"]["PlacedFittingResponse"][];
             /** Capitals Fittings */
-            capitals_fittings: components["schemas"]["FittingResponse"][];
+            capitals_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
              * Created At
              * Format: date-time
@@ -23682,18 +23846,18 @@ export interface components {
             /** Name */
             name: string;
             /** Primary Fittings */
-            primary_fittings: components["schemas"]["FittingResponse"][];
+            primary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
              * Retired
              * @default false
              */
             retired?: boolean;
             /** Secondary Fittings */
-            secondary_fittings: components["schemas"]["FittingResponse"][];
+            secondary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Sig Ids */
             sig_ids: number[];
             /** Support Fittings */
-            support_fittings: components["schemas"]["FittingResponse"][];
+            support_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Type */
             type: string;
             /**
@@ -23702,7 +23866,7 @@ export interface components {
              */
             updated_at: string;
             /** Utility Fittings */
-            utility_fittings: components["schemas"]["FittingResponse"][];
+            utility_fittings: components["schemas"]["PlacedFittingResponse"][];
         };
         /** DoctrineSeatResponse */
         DoctrineSeatResponse: {
@@ -23739,6 +23903,8 @@ export interface components {
         };
         /** DoctrineSkillPlans */
         DoctrineSkillPlans: {
+            /** Academy */
+            academy: boolean;
             /** Doctrine Id */
             doctrine_id: number;
             /** Fittings */
@@ -23969,6 +24135,9 @@ export interface components {
          * @description One ship in the fleet's effective composition.
          */
         EveFleetCompositionEntryResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
+            doctrine_role?: components["schemas"]["FleetRole"] | null;
             /** Eft Format */
             eft_format: string;
             /**
@@ -23991,6 +24160,11 @@ export interface components {
             fleet_fitting_id?: number | null;
             /** Key */
             key: string;
+            /**
+             * Main Ship
+             * @default false
+             */
+            main_ship?: boolean;
             /**
              * Module Slots
              * @default {}
@@ -24015,6 +24189,11 @@ export interface components {
             ship_name: string;
             /** Source */
             source: string;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * EveFleetCopyResponse
@@ -25555,6 +25734,28 @@ export interface components {
             /** Size */
             size: number;
         };
+        /**
+         * FitCheckResponse
+         * @description Whether a proposed fit goes together at all skills V.
+         */
+        FitCheckResponse: {
+            /** Calibration Output */
+            calibration_output: number;
+            /** Calibration Used */
+            calibration_used: number;
+            /** Cpu Output */
+            cpu_output: number;
+            /** Cpu Used */
+            cpu_used: number;
+            /** Fits */
+            fits: boolean;
+            /** Power Output */
+            power_output: number;
+            /** Power Used */
+            power_used: number;
+            /** Problems */
+            problems: string[];
+        };
         /** FittingAddRequest */
         FittingAddRequest: {
             /** Fitting Id */
@@ -26161,6 +26362,11 @@ export interface components {
             /** Eft Format */
             eft_format: string;
             /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
              * Preview
              * @default false
              */
@@ -26197,6 +26403,11 @@ export interface components {
             plan?: components["schemas"]["PlanProgress"] | null;
             /** Ship Id */
             ship_id: number;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * FittingProposalBody
@@ -28076,6 +28287,11 @@ export interface components {
          * @description One doctrine fit with live and signed-up counts.
          */
         FleetWindowShip: {
+            /**
+             * Fit Rev
+             * @default
+             */
+            fit_rev?: string;
             /** Flying */
             flying: number;
             /** Key */
@@ -29261,9 +29477,13 @@ export interface components {
         };
         /**
          * HistoryVersionResponse
-         * @description An earlier version, with the diff that restoring it would make.
+         * @description One version of a fitting or doctrine: who made it, how and why.
          */
         HistoryVersionResponse: {
+            /** Actor */
+            actor: string;
+            /** Changes */
+            changes: components["schemas"]["FieldDiffResponse"][];
             /** Created At */
             created_at: string;
             /** Diffs */
@@ -29272,6 +29492,14 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Proposed By */
+            proposed_by: string;
+            /** Source */
+            source: string;
             /** Version Id */
             version_id: string;
         };
@@ -30673,6 +30901,8 @@ export interface components {
             reaction_index: number | null;
             /** Reinforce Hour */
             reinforce_hour: number | null;
+            /** Reprocessing Tax */
+            reprocessing_tax: number | null;
             /** Rigs */
             rigs: components["schemas"]["LocationModule"][];
             /** Route Count */
@@ -30693,6 +30923,10 @@ export interface components {
             solar_system_name: string;
             /** Staging */
             staging: boolean;
+            /** Takes Tax Requests */
+            takes_tax_requests: boolean;
+            /** Tax Request Pending */
+            tax_request_pending: boolean;
             /** Type Id */
             type_id: number | null;
             /** Type Name */
@@ -30776,6 +31010,8 @@ export interface components {
             locations: components["schemas"]["LocationManageRow"][];
             /** Submissions */
             submissions: components["schemas"]["LocationSubmissionRow"][];
+            /** Tax Requests */
+            tax_requests: components["schemas"]["LocationTaxRequestRow"][];
         };
         /** LocationManageRow */
         LocationManageRow: {
@@ -31086,6 +31322,59 @@ export interface components {
             type_id: number | null;
             /** Type Name */
             type_name: string;
+        };
+        /** LocationTaxChange */
+        LocationTaxChange: {
+            /** Current */
+            current: number | null;
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "facility_tax" | "reprocessing_tax" | "system_cost_bonus";
+            /** Proposed */
+            proposed: number;
+        };
+        /**
+         * LocationTaxRequestBody
+         * @description Fractions; leave out what isn't changing.
+         */
+        LocationTaxRequestBody: {
+            /** Facility Tax */
+            facility_tax?: number | null;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /** Reprocessing Tax */
+            reprocessing_tax?: number | null;
+            /** System Cost Bonus */
+            system_cost_bonus?: number | null;
+        };
+        /** LocationTaxRequestRow */
+        LocationTaxRequestRow: {
+            /** Changes */
+            changes: components["schemas"]["LocationTaxChange"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Note */
+            note: string;
+            /** Solar System Name */
+            solar_system_name: string;
+            /** Status */
+            status: string;
+            /** Submitted By */
+            submitted_by: string;
         };
         /** LocationUserCorporation */
         LocationUserCorporation: {
@@ -35006,6 +35295,61 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /**
+         * PlacedFittingResponse
+         * @description A fitting in a doctrine, with what it does there.
+         *
+         *     ``fleet_role`` (inherited) is another thing: the guide card this fit is
+         *     the standard fit of.
+         */
+        PlacedFittingResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            doctrine_role?: components["schemas"]["FleetRole"] | null;
+            /**
+             * Doctrine Role Set
+             * @default false
+             */
+            doctrine_role_set?: boolean;
+            /** Eft Format */
+            eft_format: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
+            /** Id */
+            id: number;
+            /** Known Key */
+            known_key?: string | null;
+            /** Latest Version */
+            latest_version: string;
+            /**
+             * Main Ship
+             * @default false
+             */
+            main_ship?: boolean;
+            /** Minimum Pod */
+            minimum_pod: string;
+            /** Name */
+            name: string;
+            /** Recommended Pod */
+            recommended_pod: string;
+            /** Refits */
+            refits: components["schemas"]["RefitResponse"][];
+            /** Ship Id */
+            ship_id: number;
+            /** Tags */
+            tags: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** PlanCharacterProgress */
         PlanCharacterProgress: {
             /** Character Id */
@@ -35154,6 +35498,11 @@ export interface components {
              * @default 0
              */
             freight_isk?: number;
+            /**
+             * Freight Mode
+             * @default alliance_route
+             */
+            freight_mode?: string;
             /** Freight Route Id */
             freight_route_id?: number | null;
             /** Freight Route Label */
@@ -35439,6 +35788,25 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /**
+         * PlanProfitSchema
+         * @description Selling the whole output in Jita at one side of the order book,
+         *     against the plan's total cost. Before sales tax and broker fees.
+         */
+        PlanProfitSchema: {
+            /** Jita Price Isk */
+            jita_price_isk?: number | null;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Revenue Isk */
+            revenue_isk?: number | null;
+            /** Side */
+            side: string;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+        };
         /** PlanProgress */
         PlanProgress: {
             /** Characters */
@@ -35487,6 +35855,13 @@ export interface components {
              * @default amamake
              */
             facility_key?: string;
+            /** Freight Isk */
+            freight_isk?: number | null;
+            /**
+             * Include Freight
+             * @default true
+             */
+            include_freight?: boolean;
             invention_skills?: components["schemas"]["PlanInventionSkillsSchema"] | null;
             /** Invention Source Type Id */
             invention_source_type_id?: number | null;
@@ -35494,6 +35869,11 @@ export interface components {
             isk_per_lp?: number | null;
             /** Max Runs Per Job */
             max_runs_per_job?: number | null;
+            /**
+             * Price Adjust Percent
+             * @default 0
+             */
+            price_adjust_percent?: number;
             /** Product Type Id */
             product_type_id: number;
             /**
@@ -35561,6 +35941,11 @@ export interface components {
             materials_tsv?: string;
             navy_bpc?: components["schemas"]["PlanNavyBpcSchema"] | null;
             product: components["schemas"]["PlanProductSchema"];
+            /**
+             * Profit
+             * @default []
+             */
+            profit?: components["schemas"]["PlanProfitSchema"][];
             /** Reaction Index */
             reaction_index: number;
             /** Root Blueprint Me */
@@ -49899,6 +50284,56 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_change_requests_get_change_request_get_change_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeRequestDetailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_change_requests_post_review_change_request_post_review_change_request: {
         parameters: {
             query?: never;
@@ -51293,7 +51728,9 @@ export interface operations {
     };
     fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history: {
         parameters: {
-            query?: never;
+            query?: {
+                before?: number | null;
+            };
             header?: never;
             path: {
                 doctrine_id: number;
@@ -55306,7 +55743,9 @@ export interface operations {
     };
     fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history: {
         parameters: {
-            query?: never;
+            query?: {
+                before?: number | null;
+            };
             header?: never;
             path: {
                 fitting_id: number;
@@ -73388,6 +73827,104 @@ export interface operations {
             };
         };
     };
+    structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationTaxRequestRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationTaxRequestRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     structures_location_router_get_location: {
         parameters: {
             query?: never;
@@ -73609,6 +74146,50 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    structures_endpoints_tax_requests_post_tax_request_post_tax_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                location_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocationTaxRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocationTaxRequestRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

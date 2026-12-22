@@ -100,7 +100,7 @@ describe('/fleets/npsi-sources/', () => {
     })
 })
 
-describe('/fleets/commanders/', () => {
+describe('the commanders list', () => {
     test('the last fleet reads as a phrase, not "last Today"', async () => {
         const commander = {
             primary_character_id: 1,

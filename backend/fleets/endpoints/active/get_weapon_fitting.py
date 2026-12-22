@@ -13,8 +13,8 @@ ROUTE_SPEC = {
     "response": {200: FleetWindowWeaponResponse, 304: None, 404: None},
     "description": (
         "The weapon of one catalog fitting and the ammo it carries, with "
-        "every skill at V, in the same shape as an entry of the fleet "
-        "window's weapons. 404 when the fitting does not exist or has no "
+        "every skill at V, in the same shape as an entry of "
+        "/{fleet_id}/window/weapons. 404 when the fitting does not exist or has no "
         "weapon. Sends an ETag; a matching If-None-Match gets 304."
     ),
 }

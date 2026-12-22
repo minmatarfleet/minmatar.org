@@ -28,5 +28,5 @@ test('express links carry the audience and the picked voice', async () => {
     const html = await render()
 
     expect(html).toContain('href="/fleets/flash_form?audience=3"')
-    expect(html).toContain("'/fleets/flash_form?audience=3' + (voice ? '&#38;voice=' + voice : '')")
+    expect(html).toContain("'/fleets/flash_form?audience=3' + (voice ? '&amp;voice=' + voice : '')")
 })

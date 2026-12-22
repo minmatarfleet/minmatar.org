@@ -35,6 +35,38 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     <p>{corporation.introduction ? corporation.introduction : t('extraction_description_fallback') }</p>
 </CorporationSlide>
 
+<style lang="scss" is:global>
+    #extraction-slide .ceo {
+        left: -10%;
+    }
+
+    .swiper-slide-active {
+        .pioneer {
+            animation: pioneer cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
+            animation-delay: 1.3s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .porpoise {
+            animation: porpoise cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
+            animation-delay: 1.2s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .retriever {
+            animation: retriever cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
+            animation-delay: 1.4s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
+
 <style lang="scss">
     .pioneer {
         position: absolute;
@@ -123,38 +155,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
             transform: scale(1.03);
             top: 40%;
             left: 30%;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #extraction-slide .ceo {
-        left: -10%;
-    }
-
-    .swiper-slide-active {
-        .pioneer {
-            animation: pioneer cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
-            animation-delay: 1.3s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .porpoise {
-            animation: porpoise cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
-            animation-delay: 1.2s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .retriever {
-            animation: retriever cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
-            animation-delay: 1.4s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
         }
     }
 </style>

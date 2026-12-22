@@ -1,17 +1,24 @@
 """Tests for eveonline admin customizations."""
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.db.models import signals
 from django.test import RequestFactory
 
+from audit.models import AuditEntry
 from discord.models import DiscordUser
 from eveonline.admin import (
     EveCharacterAdmin,
     EveCharacterAllianceFilter,
     EveCharacterCorporationFilter,
 )
-from eveonline.helpers.characters import set_primary_character
+from eveonline.helpers.characters import (
+    set_primary_character,
+    user_primary_character,
+)
 from eveonline.models import (
     EveAlliance,
     EveCharacter,
@@ -113,6 +120,39 @@ class EveCharacterAdminTestCase(TestCase):
             corporation_id=self.other_corporation.corporation_id,
             alliance_id=self.other_alliance.alliance_id,
         )
+
+    def _save_with(self, changed, **fields):
+        for name, value in fields.items():
+            setattr(self.primary, name, value)
+        request = self.factory.post("/admin/eveonline/evecharacter/")
+        request.user = self.admin_user
+        form = SimpleNamespace(changed_data=changed)
+        with patch(
+            "eveonline.helpers.characters.ownership.queue_channel_message"
+        ) as post:
+            self.model_admin.save_model(request, self.primary, form, True)
+        entries = AuditEntry.objects.filter(category="character_moved")
+        return list(entries), post.call_args_list
+
+    def test_changing_the_account_in_the_admin_is_logged_and_posted(self):
+        other = User.objects.create_user(username="otheruser")
+        entries, posts = self._save_with(["user"], user=other)
+        self.assertEqual((1, 1), (len(entries), len(posts)))
+        self.assertEqual(self.admin_user, entries[0].user)
+        self.assertIn("pilotuser", entries[0].summary)
+        self.assertIn("otheruser", entries[0].summary)
+        self.assertIsNone(user_primary_character(self.user))
+
+    def test_clearing_the_account_in_the_admin_is_logged(self):
+        entries, posts = self._save_with(["user"], user=None)
+        self.assertEqual((1, 1), (len(entries), len(posts)))
+        self.assertIn("to no account", entries[0].summary)
+
+    def test_other_admin_edits_log_no_move(self):
+        entries, posts = self._save_with(
+            ["character_name"], character_name="Renamed Pilot"
+        )
+        self.assertEqual(([], []), (entries, posts))
 
     def _request(self, query_string=""):
         request = self.factory.get(

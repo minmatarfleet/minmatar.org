@@ -37,6 +37,7 @@ from fleets.tests import (
     setup_fleet_reference_data,
 )
 from eveuniverse.models import EveCategory, EveGroup, EveType
+from groups.helpers.feature_access import clear_feature_cache
 from srp.models import (
     EveFleetShipReimbursement,
     ShipReimbursementProgram,
@@ -48,7 +49,7 @@ RIFTER_ID = 587
 NAPOC_ID = 17726
 # A warm read of the FC Weapon Timer's weapons: the fleet, the FC check,
 # the static data build and the composition (to stamp the fits).
-WARM_WEAPONS_QUERIES = 14
+WARM_WEAPONS_QUERIES = 11
 BIFROST_ID = 37480
 PUNISHER_ID = 597
 CAPSULE_ID = 670
@@ -115,6 +116,7 @@ def loss_row(killmail_id, character_id, minutes_ago=2, outcome="loss"):
 class FleetWindowTestCase(TestCase):
     def setUp(self):
         cache.clear()
+        clear_feature_cache()
         self.client = Client()
         disconnect_fleet_signals()
         setup_fleet_reference_data()
@@ -563,6 +565,84 @@ class FleetWindowTestCase(TestCase):
         )
         # No static data yet: an empty list, not an error.
         self.assertEqual([], self._weapons(self.fc_auth))
+
+    def test_the_in_game_boss_reads_the_weapons_of_another_fcs_fleet(self):
+        self._live_fleet()
+        self.instance.boss_id = 1001
+        self.instance.save()
+
+        self.assertEqual([], self._weapons(self.auth))
+        self.assertEqual("fc", self._window()["mode"])
+
+    def test_the_weapons_fc_check_does_not_build_the_fleet_window(self):
+        self._live_fleet()
+        with patch.object(fleet_window, "_build_shared") as build:
+            self.assertEqual([], self._weapons(self.fc_auth))
+        self.assertEqual(0, build.call_count)
+
+    def test_nobody_reads_the_weapons_of_a_fleet_closed_to_them(self):
+        """In fleet and its boss, but the fleet isn't theirs to open."""
+        self._live_fleet()
+        self.instance.boss_id = 1001
+        self.instance.save()
+        url = f"{BASE_URL}/{self.fleet.id}/window/weapons"
+
+        with patch(
+            "fleets.endpoints.fleet.get_fleet_window_weapons"
+            "._fleet_authorized",
+            return_value=False,
+        ):
+            self.assertEqual(
+                403, self.client.get(url, **self.auth).status_code
+            )
+        self.assertEqual(401, self.client.get(url).status_code)
+
+    def test_the_weapons_answer_304_until_a_fit_is_edited(self):
+        store_fixture_snapshot()
+        napoc = self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+        url = f"{BASE_URL}/{self.fleet.id}/window/weapons"
+        etag = self.client.get(url, **self.fc_auth)["ETag"]
+
+        again = self.client.get(url, HTTP_IF_NONE_MATCH=etag, **self.fc_auth)
+        self.assertEqual((304, b""), (again.status_code, again.content))
+
+        napoc.eft_format = fixture_eft("mjfg_bifrost")
+        napoc.save()
+        edited = self.client.get(url, HTTP_IF_NONE_MATCH=etag, **self.fc_auth)
+        self.assertEqual(200, edited.status_code)
+        self.assertNotEqual(etag, edited["ETag"])
+
+    def test_editing_a_fit_changes_its_rev_on_the_next_poll(self):
+        """The Weapon Timer reads the weapons again when a ship's rev moves."""
+        napoc = self._fit_as(
+            "Navy Apocalypse", NAPOC_ID, fixture_eft("napoc"), "primary"
+        )
+        self._live_fleet()
+
+        def revs():
+            return {
+                ship["key"]: ship["fit_rev"]
+                for ship in self._window(self.fc_auth)["ships"]
+            }
+
+        before = revs()
+        self.assertEqual(16, len(before[f"f:{napoc.id}"]))
+        self.assertEqual(before, revs())
+
+        napoc.eft_format = fixture_eft("mjfg_bifrost")
+        napoc.save()
+        # The FC's client polls the fleet about every 30 seconds.
+        self.instance.last_updated = timezone.now()
+        self.instance.save()
+
+        after = revs()
+        self.assertNotEqual(
+            before.pop(f"f:{napoc.id}"), after.pop(f"f:{napoc.id}")
+        )
+        self.assertEqual(before, after)
 
     def test_a_member_sees_their_ship_but_never_the_roster(self):
         self._live_fleet()

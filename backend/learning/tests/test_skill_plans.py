@@ -12,16 +12,19 @@ from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
 from app.testing import auth_headers
+from applications.l3arn import L3ARN_CORPORATION_NAME
 from audit.models import AuditEntry
 from capabilities.models import (
     CapabilitySkill,
     CharacterFittingReadiness,
     FittingRequirementSet,
 )
+from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
     EveCharacter,
     EveCharacterSkill,
     EveCharacterSkillset,
+    EveCorporation,
     EveSkillset,
 )
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
@@ -36,7 +39,9 @@ from groups.management.commands.sync_pilot_features import (
 from groups.models import PilotFeature
 from learning.models import SkillPlanLink
 from learning.skill_plans import parse_plan_text
+from srp.models import ShipReimbursementProgram
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+from users.helpers import add_user_permission
 
 BASE = "/api/learning/manage"
 VIEW = "/api/learning/skill-plans"
@@ -531,6 +536,41 @@ class PilotViewTests(SkillPlanTestCase):
             flyer["missing"],
             [{"name": "Spaceship Command", "have": 1, "need": 3}],
         )
+
+    def test_the_doctrine_view_knows_academy_pilots(self):
+        url = f"{VIEW}/doctrines/{self.doctrine.pk}"
+        self.assertFalse(self._call("get", url).json()["academy"])
+        EveCorporation.objects.create(
+            corporation_id=98000001, name=L3ARN_CORPORATION_NAME
+        )
+        self.char.corporation_id = 98000001
+        self.char.save()
+        set_primary_character(self.user, self.char)
+        self.assertTrue(self._call("get", url).json()["academy"])
+
+    def test_srp_shows_to_those_who_may_see_it(self):
+        EveType.objects.create(
+            id=self.fitting.ship_id,
+            name="Rifter",
+            published=True,
+            eve_group=next(iter(self.skills.values())).eve_group,
+        )
+        ShipReimbursementProgram.objects.create(
+            eve_type_id=self.fitting.ship_id
+        ).amounts.create(srp_value=5_000_000)
+
+        def amounts():
+            doctrine = self._call(
+                "get", f"{VIEW}/doctrines/{self.doctrine.pk}"
+            ).json()
+            fitting = self._call(
+                "get", f"{VIEW}/fittings/{self.fitting.pk}"
+            ).json()
+            return doctrine["fittings"][0]["srp_amount"], fitting["srp_amount"]
+
+        self.assertEqual((0, 0), amounts())
+        add_user_permission(self.user, "view_evefleetshipreimbursement")
+        self.assertEqual((5_000_000, 5_000_000), amounts())
 
     def test_ready_character_has_nothing_missing(self):
         CharacterFittingReadiness.objects.update(doctrine_ready=True)

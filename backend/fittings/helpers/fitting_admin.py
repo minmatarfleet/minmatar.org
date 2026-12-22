@@ -33,6 +33,7 @@ from fittings.models import (
     EveFittingRefit,
     EveFittingSkillOverride,
 )
+from fittings.revisions import FITTING, before_change, changes_directly
 from eveuniverse.models import EveType
 
 
@@ -108,6 +109,7 @@ def _pod_text(spec, field: str, current: str = "") -> str:
     return validate_text(value, "Pod", MAX_POD_LENGTH)
 
 
+@changes_directly
 @transaction.atomic
 def admin_create_fitting(user, spec) -> EveFitting:
     values = validate_new_fitting(spec.eft_format, spec.name, spec.description)
@@ -125,6 +127,7 @@ def admin_create_fitting(user, spec) -> EveFitting:
     return fitting
 
 
+@changes_directly
 @transaction.atomic
 def admin_update_fitting(user, fitting: EveFitting, spec) -> EveFitting:
     fitting = EveFitting.objects.select_for_update().get(pk=fitting.pk)
@@ -153,12 +156,14 @@ def admin_update_fitting(user, fitting: EveFitting, spec) -> EveFitting:
     return fitting
 
 
+@changes_directly
 @transaction.atomic
 def admin_retire_fitting(user, fitting: EveFitting) -> None:
     fitting.delete()
     record_change(user, f"Retired fitting {fitting.name} (#{fitting.pk})")
 
 
+@changes_directly
 @transaction.atomic
 def admin_restore_fitting(user, fitting: EveFitting) -> EveFitting:
     """Bring a retired fitting back. Never a proposal that was not approved."""
@@ -171,12 +176,15 @@ def admin_restore_fitting(user, fitting: EveFitting) -> EveFitting:
     return fitting
 
 
+@changes_directly
 @transaction.atomic
 def admin_set_skill_overrides(
     user, fitting: EveFitting, overrides, capability: str | None
 ) -> EveFitting:
     """Replace the fitting's skill overrides (and fleet job when given)."""
     fitting = EveFitting.objects.select_for_update().get(pk=fitting.pk)
+    # bulk_create below sends no signal.
+    before_change(FITTING, fitting.pk)
     old_capability = fitting.capability
     old_overrides = fitting.skill_override_snapshot()
     skills = {

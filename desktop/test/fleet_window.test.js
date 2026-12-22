@@ -165,11 +165,12 @@ test('closing a loss card hides only the card; the fleet never goes away', async
 test('File SRP copies the killmail and opens the SRP page, only for losses on screen or in Recent', async () => {
     const t = setup({ current: payload({ loss: LOSS }) })
     await t.fw.poll()
-    t.fw.file_srp(77)
+    await t.fw.file_srp(77)
+    assert.equal(t.last().notice, 'Killmail link copied')
     assert.deepEqual(t.copied, ['https://zkillboard.com/kill/77/'])
     assert.deepEqual(t.opened_urls, ['https://web.example/ships/srp/killmails/'])
 
-    t.fw.file_srp(12345)
+    await t.fw.file_srp(12345)
     assert.equal(t.copied.length, 1)
 })
 
@@ -259,6 +260,17 @@ test('copy fit fetches the composition once and copies its EFT', async () => {
     assert.deepEqual(t.copied, ['[Scimitar, Logi]', '[Scimitar, Logi]'])
     assert.equal(t.calls.filter(c => c.startsWith('composition')).length, 1)
     assert.equal(t.last().notice, 'Fit copied')
+})
+
+test('a copy the clipboard refuses says so instead of claiming it worked, and the SRP page still opens', async () => {
+    const t = setup({ current: payload({ loss: LOSS }) })
+    await t.fw.poll()
+    t.fw.clipboard = { writeText: () => Promise.reject(new Error('busy')) }
+    await t.fw.copy_fit(7, 'f:2')
+    assert.equal(t.last().notice, 'Could not copy the fit')
+    await t.fw.file_srp(77)
+    assert.equal(t.last().notice, 'Could not copy the killmail link')
+    assert.deepEqual(t.opened_urls, ['https://web.example/ships/srp/killmails/'])
 })
 
 test('reminders are saved on the account and fire once, 15 minutes out', async () => {
@@ -370,7 +382,7 @@ test('Recent comes from /window/mine every two minutes, and its failure never fa
     await t.clock.advance(POLL_MS)
     assert.deepEqual(t.calls, ['current', 'mine', 'current'])
 
-    t.fw.file_srp(55)   // a loss from Recent
+    await t.fw.file_srp(55)   // a loss from Recent
     assert.deepEqual(t.copied, ['https://zkillboard.com/kill/55/'])
 
     t.api.mine_fail = new ApiError(502, 'down')

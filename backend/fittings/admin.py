@@ -68,8 +68,11 @@ from fittings.models import (
     EveFittingPod,
     EveFittingRefit,
     EveFittingSkillOverride,
+    ChangeRevision,
     FittingTag,
+    RevisionSource,
 )
+from fittings.revisions import changing
 from srp.models import PodReimbursementProgram
 
 from .forms import (
@@ -235,6 +238,30 @@ def _process_refit_inline_forms(
             return queued, needs_review_synced, True
         queued = queued or q
     return queued, needs_review_synced, False
+
+
+class RecordedAdminMixin:
+    """Changes made in the Django admin are recorded with who made them."""
+
+    def get_deleted_objects(self, objs, request):
+        """Deleting here retires or files a request, so rows that refer to
+        the object stay: their own delete permission doesn't matter."""
+        found = super().get_deleted_objects(objs, request)
+        deleted, counts, perms_needed, protected = found
+        own = {self.opts.verbose_name}
+        return deleted, counts, perms_needed & own, protected
+
+    def changeform_view(self, request, *args, **kwargs):
+        with changing(request.user, RevisionSource.ADMIN):
+            return super().changeform_view(request, *args, **kwargs)
+
+    def changelist_view(self, request, *args, **kwargs):
+        with changing(request.user, RevisionSource.ADMIN):
+            return super().changelist_view(request, *args, **kwargs)
+
+    def delete_view(self, request, *args, **kwargs):
+        with changing(request.user, RevisionSource.ADMIN):
+            return super().delete_view(request, *args, **kwargs)
 
 
 class ApprovalQueuedAdminMixin:  # pylint: disable=protected-access
@@ -580,7 +607,9 @@ def render_skill_requirements(fitting) -> str:
 
 
 @admin.register(EveFitting)
-class EveFittingAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
+class EveFittingAdmin(
+    RecordedAdminMixin, ApprovalQueuedAdminMixin, SafeDeleteAdmin
+):
     """Admin for EveFitting. Ship and display name are inferred from EFT."""
 
     form = EveFittingAdminForm
@@ -1088,6 +1117,9 @@ class EveFittingHistoryAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None):
         return False
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 class ChangeRequestAdminMixin:
     """Approve / reject / cancel actions for change request admins."""
@@ -1158,6 +1190,7 @@ class ChangeRequestAdminMixin:
         review_fields = [
             "review_action",
             "submitted_by",
+            "submitted_via",
             "submitted_at",
             "reviewed_by",
             "reviewed_at",
@@ -1380,10 +1413,11 @@ class EveDoctrineChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "tier",
         "status",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
         "reviewed_by",
     )
-    list_filter = ("status", "tier")
+    list_filter = ("status", "tier", "submitted_via")
     search_fields = ("doctrine__name", "submitted_by__username")
     readonly_fields = (
         "doctrine",
@@ -1392,6 +1426,7 @@ class EveDoctrineChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "change_kind",
         "payload_display",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
         "reviewed_by",
         "reviewed_at",
@@ -1420,9 +1455,10 @@ class EveFittingChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "tier",
         "status",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
     )
-    list_filter = ("status", "tier", "change_kind")
+    list_filter = ("status", "tier", "change_kind", "submitted_via")
     search_fields = ("fitting__name", "submitted_by__username")
     readonly_fields = (
         "fitting",
@@ -1432,6 +1468,7 @@ class EveFittingChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
         "change_kind",
         "payload_display",
         "submitted_by",
+        "submitted_via",
         "submitted_at",
         "reviewed_by",
         "reviewed_at",
@@ -1446,6 +1483,34 @@ class EveFittingChangeRequestAdmin(ChangeRequestAdminMixin, admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return request.user.is_staff
+
+
+@admin.register(ChangeRevision)
+class ChangeRevisionAdmin(admin.ModelAdmin):
+    """The change history of fittings and doctrines, to read only."""
+
+    list_display = (
+        "created_at",
+        "kind",
+        "name",
+        "number",
+        "source",
+        "actor_name",
+        "proposed_by_name",
+        "changes",
+    )
+    list_filter = ("kind", "source")
+    search_fields = ("name", "actor_name", "proposed_by_name", "note")
+    ordering = ("-created_at", "-id")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(EveDoctrineHistory)
@@ -1512,9 +1577,14 @@ class EveDoctrineHistoryAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None):
         return False
 
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(EveDoctrine)
-class EveDoctrineAdmin(ApprovalQueuedAdminMixin, SafeDeleteAdmin):
+class EveDoctrineAdmin(
+    RecordedAdminMixin, ApprovalQueuedAdminMixin, SafeDeleteAdmin
+):
     """
     Custom admin to make editing doctrines easier
     """
@@ -1631,7 +1701,7 @@ class HasEscapeFrigatesPodFilter(admin.SimpleListFilter):
 
 
 @admin.register(EveFittingPod)
-class EveFittingPodAdmin(SafeDeleteAdmin):
+class EveFittingPodAdmin(RecordedAdminMixin, SafeDeleteAdmin):
     list_display = (
         "highlight_deleted_field",
         "name",

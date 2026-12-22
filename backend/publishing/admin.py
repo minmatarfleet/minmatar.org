@@ -6,6 +6,7 @@ from django.contrib import admin
 from publishing.models import (
     AgentReview,
     InstagramPost,
+    PostStats,
     PublishingCredential,
     PublishingSettings,
     Submission,
@@ -103,6 +104,28 @@ class InstagramPostAdmin(admin.ModelAdmin):
         return False
 
 
+@admin.register(PostStats)
+class PostStatsAdmin(admin.ModelAdmin):
+    list_display = (
+        "submission",
+        "day",
+        "views",
+        "likes",
+        "comments",
+        "reach",
+        "saves",
+    )
+    list_filter = ("submission__kind",)
+    list_select_related = ("submission",)
+    date_hierarchy = "day"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(TikTokPost)
 class TikTokPostAdmin(admin.ModelAdmin):
     list_display = (
@@ -144,6 +167,9 @@ class PublishingCredentialAdmin(admin.ModelAdmin):
         "last_ok_at",
         "last_error",
         "last_error_at",
+        "stats_read_at",
+        "stats_error",
+        "insights_granted",
     )
 
     def has_add_permission(self, request):

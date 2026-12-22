@@ -17,6 +17,12 @@ from fittings.helpers.doctrine_changes import (
     pending_doctrine_request_exists,
     submit_doctrine_change_request,
 )
+from fittings.helpers.doctrine_specs import (
+    clean_capital_order,
+    clean_fleet_roles,
+)
+from fittings.helpers.proposals import submit_doctrine_request
+from fittings.helpers.fitting_specs import SpecError
 from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     EveDoctrine,
@@ -43,7 +49,7 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
         role: sorted(set(getattr(body.composition, role)))
         for role in DOCTRINE_FITTING_ROLES
     }
-    return {
+    proposed = {
         "name": body.name.strip(),
         "type": body.type,
         "description": body.description,
@@ -53,6 +59,15 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
         "composition": composition,
         "location_ids": location_ids_for_doctrine(doctrine),
     }
+    if body.fleet_roles is not None:
+        proposed["fleet_roles"] = clean_fleet_roles(
+            body.fleet_roles, composition
+        )
+    if body.capital_order is not None:
+        proposed["capital_order"] = clean_capital_order(
+            body.capital_order, composition
+        )
+    return proposed
 
 
 def _validation_problem(doctrine: EveDoctrine, proposed: dict) -> str | None:
@@ -74,6 +89,18 @@ def _validation_problem(doctrine: EveDoctrine, proposed: dict) -> str | None:
 def post_doctrine_change_request(
     request, doctrine_id: int, payload: DoctrineChangeRequestBody
 ):
+    return doctrine_change_request(request, doctrine_id, payload)
+
+
+def doctrine_change_request(
+    request,
+    doctrine_id: int,
+    payload: DoctrineChangeRequestBody,
+    *,
+    always_review: bool = False,
+):
+    """The answer to an edit. ``always_review`` files a request even for an
+    experimental doctrine, whose edits otherwise apply directly."""
     if not can_edit_doctrines(request.user):
         return 403, {"detail": "You cannot propose doctrine changes"}
     # all_objects so a removed doctrine can be brought back by id.
@@ -81,7 +108,10 @@ def post_doctrine_change_request(
     if not doctrine:
         return 404, {"detail": "Doctrine not found"}
 
-    proposed = _doctrine_payload(doctrine, payload)
+    try:
+        proposed = _doctrine_payload(doctrine, payload)
+    except SpecError as exc:
+        return 400, {"detail": str(exc)}
     problem = _validation_problem(doctrine, proposed)
     if problem:
         return 400, {"detail": problem}
@@ -89,14 +119,20 @@ def post_doctrine_change_request(
     diffs = doctrine_diffs(doctrine, proposed)
     if payload.preview:
         return {"diffs": diffs}
-    if change_tier_for(
-        doctrine, proposed
-    ) is not None and pending_doctrine_request_exists(doctrine):
+    needs_review = (
+        always_review or change_tier_for(doctrine, proposed) is not None
+    )
+    if needs_review and pending_doctrine_request_exists(doctrine):
         return 409, {"detail": "A pending change request already exists."}
     try:
-        change_request = submit_doctrine_change_request(
-            doctrine, proposed, request.user, note=payload.note
-        )
+        if always_review:
+            change_request = submit_doctrine_request(
+                request.user, doctrine, proposed, "full", payload.note
+            )
+        else:
+            change_request = submit_doctrine_change_request(
+                doctrine, proposed, request.user, note=payload.note
+            )
     except PermissionError as exc:
         return 403, {"detail": str(exc)}
     except ValueError as exc:

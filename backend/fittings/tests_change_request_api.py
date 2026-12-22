@@ -50,7 +50,9 @@ def seed_module_types(*names):
         )
 
 
-class ChangeRequestApiTestCase(TestCase):
+class ChangeRequestApiBase(TestCase):
+    """A strategic doctrine with one fit, and calls to propose changes."""
+
     def setUp(self):
         super().setUp()
         self.client = Client()
@@ -115,6 +117,8 @@ class ChangeRequestApiTestCase(TestCase):
         body.update(overrides)
         return body
 
+
+class ChangeRequestApiTestCase(ChangeRequestApiBase):
     def test_endpoints_require_a_login(self):
         self.assertEqual(
             401, self.client.get("/api/change-requests/").status_code

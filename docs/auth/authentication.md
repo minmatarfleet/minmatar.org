@@ -52,8 +52,20 @@ sequenceDiagram
 - **Guild membership.** `DiscordClient.complete_oauth_login` exchanges the code and calls Discord **Add Guild Member** before creating or linking a site account. "Already a member" (HTTP 204) counts as success. If the join fails, login stops and no account is created. Canceling Discord consent never reaches a successful callback.
 - **Join notice.** All website login links go through `/redirects/auth_init`, a one-time notice (remembered in `localStorage`) that login adds you to Discord and that leaving Discord deletes website data.
 - **Account matching is by Discord ID** (`users.helpers.make_user_objects`). An existing `DiscordUser` row with that ID picks the account, and the Django username follows the Discord username. Usernames never pick an account, because Discord releases changed usernames for others to claim. A Discord ID we haven't seen gets a new account.
+- **Lost Discord account.** See [Recovering from a lost Discord account](#recovering-from-a-lost-discord-account).
 - **Website.** `frontend/app/src/pages/auth/login.astro` reads `?token=`, checks it with one API call, and stores it in the `auth_token` cookie for 180 days.
 - **Desktop app.** `desktop/src/main/auth.js` uses the same endpoint with a one-shot loopback listener (`http://127.0.0.1:<port>/<nonce>`) as `redirect_url`, so the token lands in the app process. The app keeps it encrypted with Electron `safeStorage` when the OS supports it.
+
+### Recovering from a lost Discord account
+
+A pilot who can't get back into Discord can't get back into their site account either: nothing re-points an account at a new Discord ID, and staff don't move accounts by hand. The supported path (#3534) is:
+
+1. Join the Discord server with the new Discord account and log in to the site with it. This makes a new, empty account.
+2. Add every character again on the Account page (`/account`). The EVE login proves the pilot owns the character, so it moves to the new account at once, whatever scopes the old account had granted. The first one becomes the main.
+3. Corporation and alliance roles follow the characters on the next sync. No staff action is needed.
+4. Ask again for what was tied to the old account: tribes, community status (trial, active, on leave) and team roles. Corporation applications stay with the old account.
+
+Every move is on record. A character that changes accounts, through an EVE login or an edit in the admin, writes a **Character moved to another account** audit entry naming both accounts. When it left an account, the People Team Discord channel gets a post with a link to that entry, so an unexpected move is noticed. The old account also stops having the character as its main (`backend/eveonline/helpers/characters/ownership.py`).
 
 ### EVE SSO (mobile)
 

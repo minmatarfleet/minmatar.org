@@ -13,7 +13,9 @@ bought, so the saving of a reaction under a component is added on top of the
 component's saving: ticking both saves roughly the sum.
 
 Costs use the same price (industry Jita sell) and freight (alliance route)
-as the planner's cost breakdown. The whole build cost counts against the
+as the planner's cost breakdown. With freight left out of the plan it is left
+out here too; a builder's own freight amount covers the whole shopping list
+and can't be split by step, so steps keep the route's rate. The whole build cost counts against the
 units consumed, so a reaction that makes more than the parent needs is not
 credited for the surplus.
 """
@@ -50,7 +52,12 @@ class StepSaving:
 class _CargoPricer:
     """Jita sell + inbound freight for cargoes into one facility."""
 
-    def __init__(self, facility_key: str, type_ids: Iterable[int]):
+    def __init__(
+        self,
+        facility_key: str,
+        type_ids: Iterable[int],
+        include_freight: bool = True,
+    ):
         ids = sorted({int(tid) for tid in type_ids if tid})
         self.facility_key = facility_key
         self.prices: Dict[int, int] = jita_sell_prices_by_type_id(ids)
@@ -58,7 +65,12 @@ class _CargoPricer:
             int(tid): eve_type_volume_m3(eve_type)
             for tid, eve_type in EveType.objects.in_bulk(ids).items()
         }
-        self.route = find_inbound_freight_route(facility_key)
+        # No route costs no freight.
+        self.route = (
+            find_inbound_freight_route(facility_key)
+            if include_freight
+            else None
+        )
 
     def delivered_isk(self, type_qtys: Sequence[Tuple[int, int]]) -> int:
         materials_isk = 0
@@ -89,7 +101,9 @@ def _job_inputs(job: JobPlan) -> List[Tuple[int, int]]:
     return list(merged.items())
 
 
-def plan_step_savings(plan: BuildPlan) -> List[StepSaving]:
+def plan_step_savings(
+    plan: BuildPlan, *, include_freight: bool = True
+) -> List[StepSaving]:
     """Saving for each intermediate job in ``plan``, by product name."""
     root_id = int(plan.product_type_id)
     steps = [job for job in plan.jobs if int(job.product_type_id) != root_id]
@@ -104,7 +118,7 @@ def plan_step_savings(plan: BuildPlan) -> List[StepSaving]:
     type_ids = {int(job.product_type_id) for job in steps}
     for job in steps:
         type_ids.update(int(line.type_id) for line in job.materials)
-    pricer = _CargoPricer(plan.facility_key, type_ids)
+    pricer = _CargoPricer(plan.facility_key, type_ids, include_freight)
 
     savings: List[StepSaving] = []
     for job in sorted(steps, key=lambda row: row.product_name):

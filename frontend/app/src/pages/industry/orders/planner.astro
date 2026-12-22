@@ -1,5 +1,5 @@
 ---
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request } from '@helpers/http_responses'
@@ -202,6 +202,14 @@ const planner_copy = JSON.stringify({
     total_cost_tip: t('industry.orders.planner.total_cost_tip'),
     freight_volume: t('industry.orders.planner.freight_volume'),
     freight_none: t('industry.orders.planner.freight_none'),
+    freight_off: t('industry.orders.planner.freight_off'),
+    freight_own: t('industry.orders.planner.freight_own'),
+    freight_tip: t('industry.orders.planner.freight_tip'),
+    profit_no_price: t('industry.orders.planner.profit_no_price'),
+    profit_unit: t('industry.orders.planner.profit_unit'),
+    profit_revenue: t('industry.orders.planner.profit_revenue'),
+    profit_before_fees: t('industry.orders.planner.profit_before_fees'),
+    profit_stock: t('industry.orders.planner.profit_stock'),
     per_unit_cost: t('industry.orders.planner.per_unit_cost'),
     per_unit_equals_total: t('industry.orders.planner.per_unit_equals_total'),
     total_cost: t('industry.orders.planner.total_cost'),
@@ -221,6 +229,8 @@ const planner_copy = JSON.stringify({
     step_saving_total: t('industry.orders.planner.step_saving_total'),
     step_saving_total_loss: t('industry.orders.planner.step_saving_total_loss'),
     step_saving_total_tip: t('industry.orders.planner.step_saving_total_tip'),
+    step_saving_total_tip_no_freight: t('industry.orders.planner.step_saving_total_tip_no_freight'),
+    step_buy_no_freight: t('industry.orders.planner.step_buy_no_freight'),
     step_saves: t('industry.orders.planner.step_saves'),
     step_costs_more: t('industry.orders.planner.step_costs_more'),
     step_buy: t('industry.orders.planner.step_buy'),
@@ -269,7 +279,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     }}
                 />
                 :
-                <>{product &&
+                <>{product && <>
                     <aside class="[ planner-beta ]" role="note">
                         <p class="[ planner-beta__title ]">{t('industry.orders.planner.beta_title')}</p>
                         <Markdown
@@ -302,6 +312,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             bpc_me: 2,
                             bpc_te: 4,
                             isk_per_lp: '',
+                            include_freight: true,
+                            own_freight: '',
+                            price_adjust: '',
                             build_fuel_blocks: false,
                             loading: false,
                             facility_loading: false,
@@ -323,6 +336,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             build_toggles: {},
                             product_type_id: ${product.type_id},
                             cost_breakdown: null,
+                            profit: [],
                             step_savings: {},
                             _replan_timer: null,
                             _suspend_watch: false,
@@ -362,6 +376,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     this.compressed,
                                     this.use_reprocessing_implants,
                                     this.isk_per_lp,
+                                    this.include_freight,
+                                    this.own_freight,
+                                    this.price_adjust,
                                     this.blueprint_source,
                                     this.decryptor,
                                     this.invention_source_type_id,
@@ -529,13 +546,68 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     '<strong>'
                                         + this.escapeHtml(headline.replace('{n}', n).replace('{isk}', isk))
                                         + '</strong>',
-                                    this.escapeHtml(this.copy.step_buy) + ': '
+                                    this.escapeHtml(this.freightOff()
+                                        ? this.copy.step_buy_no_freight
+                                        : this.copy.step_buy) + ': '
                                         + this.formatIsk(row.buy_isk) + ' ISK',
                                     this.escapeHtml(this.copy.step_build) + ': '
                                         + this.formatIsk(row.build_isk) + ' ISK',
                                     '',
                                     this.escapeHtml(this.copy.step_inputs_note),
                                 ].join('<br>')
+                            },
+                            // What the shown numbers were costed with, not the switch,
+                            // which changes before the new plan arrives.
+                            freightOff() {
+                                return this.cost_breakdown?.freight_mode === 'off'
+                            },
+                            freightText() {
+                                const b = this.cost_breakdown
+                                if (!b)
+                                    return ''
+                                if (b.freight_mode === 'off')
+                                    return this.copy.freight_off
+                                if (b.freight_mode !== 'fixed' && !b.freight_route_id)
+                                    return '—'
+                                return this.formatIsk(b.freight_isk) + ' ISK · '
+                                    + Number(b.freight_volume_m3).toLocaleString(undefined, { maximumFractionDigits: 2 })
+                                    + ' m³'
+                            },
+                            freightTip() {
+                                return this.cost_breakdown?.freight_mode === 'fixed'
+                                    ? this.copy.freight_own
+                                    : this.copy.freight_tip
+                            },
+                            profitRow(side) {
+                                const row = this.profit.find(r => r.side === side)
+                                return row && row.profit_isk !== null ? row : null
+                            },
+                            profitText(side) {
+                                const row = this.profitRow(side)
+                                if (!row)
+                                    return this.copy.profit_no_price
+                                const margin = row.margin_percent === null
+                                    ? ''
+                                    : ' (' + row.margin_percent.toFixed(1).replace('-', '−') + '%)'
+                                return this.signedIskShort(row.profit_isk) + ' ISK' + margin
+                            },
+                            profitTipHtml(side) {
+                                const row = this.profitRow(side)
+                                if (!row)
+                                    return ''
+                                const lines = [
+                                    this.copy.profit_unit + ': '
+                                        + row.unit_price_isk.toLocaleString(undefined, { maximumFractionDigits: row.unit_price_isk < 1000 ? 2 : 0 }) + ' ISK',
+                                    this.copy.profit_revenue + ': '
+                                        + this.formatIsk(row.revenue_isk) + ' ISK',
+                                    this.copy.total_cost + ': '
+                                        + this.formatIsk(this.cost_breakdown?.grand_total_isk) + ' ISK',
+                                    '',
+                                    this.copy.profit_before_fees,
+                                ]
+                                if (this.stock_applied_count > 0)
+                                    lines.push(this.copy.profit_stock)
+                                return lines.map(line => this.escapeHtml(line)).join('<br>')
                             },
                             checkedStepSavings() {
                                 let total = 0
@@ -600,7 +672,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     )
                                 }
                                 if (
-                                    !breakdown.freight_route_id
+                                    breakdown.freight_mode === 'alliance_route'
+                                    && !breakdown.freight_route_id
                                     && Number(breakdown.freight_volume_m3) > 0
                                 ) {
                                     lines.push(
@@ -898,7 +971,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         build_fuel_blocks: this.build_fuel_blocks,
                                         use_reprocessing_implants: !!this.use_reprocessing_implants,
                                         exclude_type_ids: this.excludeTypeIds(),
+                                        include_freight: !!this.include_freight,
                                     }
+                                    const own_freight = parseFloat(this.own_freight)
+                                    if (own_freight >= 0)
+                                        body.freight_isk = Math.min(Math.round(own_freight), 1e15)
+                                    const price_adjust = parseFloat(this.price_adjust)
+                                    if (Number.isFinite(price_adjust))
+                                        body.price_adjust_percent = Math.min(Math.max(price_adjust, -100), 1000)
                                     if (this.character_id)
                                         body.character_id = parseInt(this.character_id)
                                     if (this.is_navy_hull) {
@@ -951,6 +1031,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         return
                                     }
                                     this.cost_breakdown = data.cost_breakdown || null
+                                    this.profit = data.profit || []
                                     this.step_savings = Object.fromEntries(
                                         (data.step_savings || []).map(row => [row.type_id, row])
                                     )
@@ -973,6 +1054,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                     this.error = e.message || this.copy.error
                                     this.materials_tsv = ''
                                     this.cost_breakdown = null
+                                    this.profit = []
                                     this.step_savings = {}
                                     this.stock_applied_count = 0
                                     this.stock_unresolved_count = 0
@@ -1316,6 +1398,48 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                 </Flexblock>
                                             }
                                         </Flexblock>
+
+                                        <Flexblock gap='var(--space-3xs)' class="[ planner-settings-field ]" x-show="include_freight">
+                                            <label for="planner-own-freight">
+                                                <span
+                                                    class="[ planner-tip ]"
+                                                    data-tippy-content={t('industry.orders.planner.own_freight_tip')}
+                                                >{t('industry.orders.planner.own_freight')}</span>
+                                            </label>
+                                            <div class="[ planner-settings-control ]">
+                                                <Input
+                                                    id="planner-own-freight"
+                                                    type="number"
+                                                    min="0"
+                                                    placeholder={t('industry.orders.planner.own_freight_placeholder')}
+                                                    size="sm"
+                                                    width="100%"
+                                                    x-model="own_freight"
+                                                />
+                                            </div>
+                                        </Flexblock>
+
+                                        <Flexblock gap='var(--space-3xs)' class="[ planner-settings-field ]">
+                                            <label for="planner-price-adjust">
+                                                <span
+                                                    class="[ planner-tip ]"
+                                                    data-tippy-content={t('industry.orders.planner.price_adjust_tip')}
+                                                >{t('industry.orders.planner.price_adjust')}</span>
+                                            </label>
+                                            <div class="[ planner-settings-control ]">
+                                                <Input
+                                                    id="planner-price-adjust"
+                                                    type="number"
+                                                    min="-100"
+                                                    max="1000"
+                                                    step="any"
+                                                    placeholder="0"
+                                                    size="sm"
+                                                    width="100%"
+                                                    x-model="price_adjust"
+                                                />
+                                            </div>
+                                        </Flexblock>
                                     </div>
 
                                     <FlexInline gap='var(--space-m)' class="[ w-full flex-wrap items-center planner-settings-toggles ]">
@@ -1333,6 +1457,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         >
                                             <Switch x-model="use_reprocessing_implants">
                                                 {t('industry.orders.planner.use_implants')}
+                                            </Switch>
+                                        </span>
+                                        <span
+                                            class="[ planner-tip ]"
+                                            data-tippy-content={t('industry.orders.planner.include_freight_tip')}
+                                        >
+                                            <Switch x-model="include_freight">
+                                                {t('industry.orders.planner.include_freight')}
                                             </Switch>
                                         </span>
                                         <span class="[ planner-settings-refine ]">
@@ -1446,6 +1578,9 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                                     x-bind:class="structure.fitting_scanned_at ? '' : 'planner-fitting-scan--missing'"
                                                                     x-text="structureScanText(structure)"
                                                                 ></small>
+                                                                <small x-show="structure.location_id">
+                                                                    <a x-bind:href="structureHref(structure) + '#structure-taxes'">{t('industry.orders.planner.structure_suggest_tax')}</a>
+                                                                </small>
                                                             </Flexblock>
                                                             <div class="[ planner-fitting-row ]">
                                                                 <StylessButton
@@ -1505,7 +1640,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             x-cloak
                                             x-text="checkedStepSavingsText()"
                                             x-bind:class="(checkedStepSavings() ?? 0) < 0 ? 'planner-saving--loss' : 'planner-saving--gain'"
-                                            x-bind:data-tippy-content="checkedStepSavingsText() ? copy.step_saving_total_tip : ''"
+                                            x-bind:data-tippy-content="checkedStepSavingsText() ? (freightOff() ? copy.step_saving_total_tip_no_freight : copy.step_saving_total_tip) : ''"
                                             data-tippy-allowHTML="true"
                                         ></span>
                                     </FlexInline>
@@ -1688,18 +1823,14 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             </TextGroup>
                                             <div
                                                 class="[ planner-cost-summary__cell ]"
-                                                x-show="cost_breakdown?.freight_volume_m3 > 0"
+                                                x-show="cost_breakdown?.freight_volume_m3 > 0 || ['fixed', 'off'].includes(cost_breakdown?.freight_mode)"
                                                 x-cloak
                                             >
                                                 <TextGroup title={t('industry.orders.planner.freight')}>
                                                     <span
                                                         class="[ planner-tip ]"
-                                                        data-tippy-content={t('industry.orders.planner.freight_tip')}
-                                                        x-text="cost_breakdown?.freight_route_id
-                                                            ? (formatIsk(cost_breakdown.freight_isk) + ' ISK · '
-                                                                + Number(cost_breakdown.freight_volume_m3).toLocaleString(undefined, { maximumFractionDigits: 2 })
-                                                                + ' m³')
-                                                            : '—'"
+                                                        x-bind:data-tippy-content="freightTip()"
+                                                        x-text="freightText()"
                                                     ></span>
                                                 </TextGroup>
                                             </div>
@@ -1729,6 +1860,23 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     ></span>
                                                 </TextGroup>
                                             </div>
+                                        </div>
+                                        <div class="[ planner-cost-summary planner-profit ]">
+                                            {(['sell', 'split', 'buy'] as const).map(side =>
+                                                <TextGroup title={t(t_key('industry.orders.planner.profit_', side))}>
+                                                    <span
+                                                        data-profit={side}
+                                                        x-bind:data-tippy-content={`profitTipHtml('${side}')`}
+                                                        data-tippy-allowHTML="true"
+                                                        x-text={`profitText('${side}')`}
+                                                        x-bind:class={`{
+                                                            'planner-tip': profitRow('${side}'),
+                                                            'planner-saving--gain': (profitRow('${side}')?.profit_isk ?? -1) >= 0,
+                                                            'planner-saving--loss': (profitRow('${side}')?.profit_isk ?? 0) < 0,
+                                                        }`}
+                                                    ></span>
+                                                </TextGroup>
+                                            )}
                                         </div>
                                     </Flexblock>
 
@@ -1789,35 +1937,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </div>
                         </Flexblock>
                     </ComponentBlock>
-                }
+                }</>
             }
         </BlockList>
     </PageDefault>
 </Viewport>
-
-<style lang="scss" is:global>
-    .planner-search-results {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        a {
-            display: block;
-            padding: var(--space-3xs) var(--space-2xs);
-            color: var(--foreground);
-            text-decoration: none;
-            border-radius: var(--space-3xs);
-        }
-
-        a:hover,
-        a:focus-visible {
-            background-color: var(--surface-sunken);
-        }
-    }
-</style>
 
 <style lang="scss">
     .planner-beta {
@@ -1904,6 +2028,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             margin: 0;
             font-variant-numeric: tabular-nums;
         }
+    }
+
+    /* The money line under the costs. */
+    .planner-profit {
+        margin-block-start: var(--space-s);
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color);
     }
 
     .planner-cost-summary__cell {
@@ -2261,4 +2392,28 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
+</style>
+
+<style lang="scss" is:global>
+    .planner-search-results {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: block;
+            padding: var(--space-3xs) var(--space-2xs);
+            color: var(--foreground);
+            text-decoration: none;
+            border-radius: var(--space-3xs);
+        }
+
+        a:hover,
+        a:focus-visible {
+            background-color: var(--surface-sunken);
+        }
+    }
 </style>

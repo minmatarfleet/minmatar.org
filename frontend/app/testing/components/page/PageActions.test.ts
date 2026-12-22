@@ -26,7 +26,7 @@ test("PageActions moves the live node after Alpine init instead of gating on vie
   });
 
   expect(result).toContain("place_actions");
-  expect(result).toContain('$nextTick(() => place_actions())');
+  expect(result).toContain('$nextTick(() =&gt; place_actions())');
   expect(result).toContain('x-ref="actions"');
   expect(result).toContain("appendChild");
   expect(result).toContain("page-actions-slot");

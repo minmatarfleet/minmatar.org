@@ -67,6 +67,7 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import StructureFlags from '@components/blocks/structures/StructureFlags.astro'
 import StructureRigChip from '@components/blocks/structures/StructureRigChip.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import StructureTaxForm from '@components/blocks/structures/StructureTaxForm.astro'
 import StructureSettingsForm from '@components/blocks/structures/StructureSettingsForm.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
@@ -111,7 +112,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             {detail.is_structure && detail.fitting_scanned_at === null && <p class="[ structure-hero__full ]">{t('structures.fit.not_scanned')}</p>}
         </header>
 
-        <SectionTabs aria_label={t('structures.tabs_label')} id_prefix="structure" tabs={tabs}>
+        <SectionTabs aria_label={t('structures.tabs_label')} id_prefix="structure" tabs={tabs} hash_aliases={{ 'structure-taxes': 'overview' }}>
             <SectionTabPanel id="overview" id_prefix="structure" is_default={true}>
                 <Flexblock gap="var(--space-l)">
                     <div class="[ structure-stats ]">
@@ -182,6 +183,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </a>
                         </div>
                     </section>
+
+                    {detail.takes_tax_requests && <StructureTaxForm detail={detail} />}
 
                     {auth_token &&
                         <section class="[ structure-section ]" aria-labelledby="structure-yours">

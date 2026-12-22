@@ -44,7 +44,7 @@ Rules:
 
 ## Discord
 
-- **Never call Discord in a web request.** `DiscordClient` retries rate limits with exponential backoff, so one call can hold a web worker for minutes. Queue it with `backend/discord/outbox.py` or `notify_user` (`backend/notifications/service.py`). `backend/discord/test_request_path_guard.py` enforces it. The one exception is a read the page needs to render (a server's roles and channels on a tribe group's Chiefs tab): `RequestDiscordClient` in `backend/discord/client.py` makes one attempt with a 5 second timeout and turns a rate limit into a 502 instead of backing off.
+- **Never call Discord in a web request.** `DiscordClient` retries rate limits with exponential backoff, so one call can hold a web worker for minutes. Queue it with `backend/discord/outbox.py` or `notify_user` (`backend/notifications/service.py`). `backend/discord/test_request_path_guard.py` enforces it. The one exception is a read the page needs to render (a server's roles and channels on a tribe group's Chiefs tab): `RequestDiscordClient` in `backend/discord/client.py` makes one attempt with a 5 second timeout and turns a rate limit into a 502 instead of backing off. The agent MCP's tools call Discord in the request too (`backend/agent_access/discord_api.py`: one attempt, 8 seconds); `create_thread` is the longest, up to 14 calls, and starts no call after 20 seconds.
 - **`DiscordClient` allows 5 calls a second per process.** With several worker processes the total is higher; Discord's own global limit applies to the bot as a whole.
 - **DMs are paced cluster-wide**: a Redis token bucket at `NOTIFICATIONS_DISCORD_DM_RATE_PER_SECOND` (2 tokens a second by default), and a DM costs 2 (open the channel, then send), so about one DM a second. A fan-out spaces its sends with `paced_spacing` in `backend/notifications/rate_limit.py`. 500 DMs take about 12 minutes; say so in the design.
 - **Post once; don't edit in a loop.** Editing a message on every poll spends a per-channel limit and gets the bot throttled. Intel and capital pings post once and are never edited. Intel task posts (`backend/intel/tasks.py`) are edited when one of their tasks changes status. A first post is retried by the 15-minute lapse run only after a failure that created no message (429, 503, connection never made), while the batch has an open task.
@@ -99,6 +99,11 @@ Rules:
   [verify]); the site reads both from each answer. A refresh issues a new refresh token and ends the old one, so it
   runs under a row lock. Scheduled clips start uploading at their slot, so several on one slot can meet the 5-drafts
   limit; they wait and the reconciler retries.
+- **Post stats** (`read_post_stats`, every 4 hours): YouTube `videos.list` with `part=statistics`, 1 unit per 50
+  videos, so 6 units a day until more than 50 are due at once. Instagram takes two calls a post (counts, insights; one
+  without `instagram_manage_insights`): a post costs 12 a day in its first week, 2 a day until 90 days, then 2 a week.
+  At 5 new posts a week that is about 235 calls a day after a year, spread over 6 runs, and a run reads at most 200
+  posts per platform. Meta allows 4,800 calls times the account's impressions in each 24 hours [verify]. A rate-limit or sign-in answer ends the platform's run until the next one.
 - **Scheduled posts** (`publish_due`, every 5 minutes): a few small indexed queries a run and one row lock per post
   that is due. A video with a slot uploads at approval and goes public at its time with one 50-unit update.
 - **Host bandwidth and disk**: a 5 GB video is streamed in ranges (never written whole to disk), so the media worker's

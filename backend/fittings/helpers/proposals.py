@@ -43,8 +43,11 @@ from fittings.models import (
     EveFittingModuleSubstitution,
     EveFittingRefit,
     composition_snapshot_for_doctrine,
+    capital_order_for_doctrine,
+    fleet_roles_for_doctrine,
     location_ids_for_doctrine,
 )
+from fittings.revisions import changes_directly
 
 MINE_LIMIT = 100
 
@@ -53,6 +56,7 @@ class ProposalConflict(ValueError):
     """The proposal clashes with current state (a pending request, ...)."""
 
 
+@changes_directly
 def propose_new_fitting(user, body) -> tuple[dict, object]:
     """Returns (proposed payload, change request or None for a preview)."""
     values = validate_new_fitting(body.eft_format, body.name, body.description)
@@ -183,6 +187,8 @@ def doctrine_payload_from_instance(doctrine: EveDoctrine) -> dict:
         "description": doctrine.description,
         "retired": doctrine.retired,
         "composition": composition_snapshot_for_doctrine(doctrine),
+        "fleet_roles": fleet_roles_for_doctrine(doctrine),
+        "capital_order": capital_order_for_doctrine(doctrine),
         "location_ids": location_ids_for_doctrine(doctrine),
     }
 
@@ -216,6 +222,7 @@ def submit_doctrine_request(
     )
 
 
+@changes_directly
 def propose_new_doctrine(user, body):
     """Returns (payload, change request or None for a preview)."""
     payload = validate_doctrine_values(body, retired=False, location_ids=[])

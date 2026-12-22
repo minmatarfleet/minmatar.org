@@ -6,7 +6,7 @@ Source of truth for building and editing the web frontend (`frontend/app/`). AI 
 
 | Concern | Choice |
 | --- | --- |
-| Framework | [Astro 5](https://astro.build/) (SSR, `@astrojs/node` standalone) |
+| Framework | [Astro 7](https://astro.build/) (SSR, `@astrojs/node` standalone) |
 | Styling | Scoped SCSS per component (`<style lang="scss">`) + Tailwind v4 utilities (`@tailwindcss/vite`) |
 | Design tokens | CSS custom properties under `src/styles/properties/` |
 | Layout | Every-Layout-style composition components in `src/components/compositions/` |
@@ -69,6 +69,12 @@ Existing Alpine `fetch()` callers predate this rule and must be migrated to htmx
 - `src/components/partials/NotificationPreferencesAlpine.astro`
 - `src/pages/account.astro`
 - `src/pages/industry/orders/planner.astro`
+
+Until then, a caller that acts as the signed-in pilot calls the same-origin route `/api/session/<path>`
+(`src/pages/api/session/[...path].ts`), never the API with a token. The route reads the httpOnly `auth_token` cookie
+and forwards only the calls it lists (`SESSION_CALLS`); add a call there before a script makes it. Components pass a
+`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component that
+renders `auth_token` into markup or client config.
 
 These render server records client-side from JSON embedded in `x-data` (`x-for` over assets/blueprints) and must move to server-rendered partials with htmx filtering:
 
@@ -302,6 +308,8 @@ Conventions:
 - `delete attributes.class` so the caller's `class` is re-applied via `class:list={[...]}`, never overwritten.
 - Bracket notation groups classes for readability: `class:list={['[ button ]', { narrow: narrow }, Astro.props.class]}`.
 - `define:vars` maps props to **scoped** CSS custom properties (`lang="scss"`). Global/shared classes use `lang="scss" is:global` — reserve it for truly shared patterns.
+- Which of two equally strong rules wins depends on the order a page loads them in: a component's CSS comes before the CSS of what uses it, and of two `<style>` blocks in one file the last one wins. `css_order.mjs` keeps the build in that order; don't rely on more than this, raise the specificity instead.
+- Whitespace between two inline elements is a visible gap, except in a component whose template starts with an expression (`{rows.length > 0 && <div>…</div>}`), where it is dropped (`template_spacing.mjs`). Space inline items with `gap` or a margin, or write `{' '}`, rather than count on it.
 - Tailwind is used for utility classes only; reference tokens via arbitrary values (e.g. `top-[var(--space-2xs)]`, `min-w-[100px]`, `text-highlight`). No `@apply` for whole components; no hand-rolled color/space literals.
 - i18n: `import { i18n } from '@helpers/i18n'; const { t, translatePath } = i18n(Astro.url)`. User-visible strings go through `t(...)`; internal URLs through `translatePath(...)`. Keys built from data use `t(t_key('burst_kind_', kind))` (the prefix/suffix is type-checked against `ui.ts`) or, for a whole key from an API enum, `t(dynamic_key(state))`; never `t(x as any)`. Add a vitest that every value of a dynamic family has a key (see `testing/helpers/i18n_t_key.test.ts`). Exemption: editorial long-form content (the monthly reports in `components/blocks/warzone/` and `components/blocks/amamake-market/`, the guides in `components/blocks/*-guide/` and the ship-guide content in `src/data/*-guide/guide.ts`, and campaign write-ups in `components/blocks/campaigns/<campaign>/`) may keep its prose inline; page chrome around it (titles, buttons, labels, meta) still goes through `t()`.
 - Shared UI types (colors, sizes, spaces) come from `@dtypes/layout_components` (`ButtonColors`, `ButtonSizes`, `TagColors`, `spaces`, `FlexInlineJustify`, `PageCoverOptions`, ...).
@@ -326,6 +334,10 @@ Conventions:
   - `@media (hover: none)`: tactile press states (`scale(0.95)` on active).
 - Dialogs/modals: focus-trap with `x-trap`, `aria-hidden` while closed, `inert` binding, Escape to close.
 - Motion: looping animations stop under `@media (prefers-reduced-motion: reduce)`. Loading skeletons keep their layout in the component and take fill and motion from `@include skeleton.shimmer` / `skeleton.pulse` (`@use '<relative path>/styles/mixins/skeleton'`), which already do this; don't add per-component skeleton keyframes (the `skeleton_keyframes` ratchet fails on them).
+
+### Content-Security-Policy
+
+The middleware adds `Content-Security-Policy-Report-Only` to every page (`src/helpers/csp.ts`). Browsers block nothing yet; they post what the policy would block to `/api/csp-report`, which logs one line per kind of violation an hour (`CSP report-only: <directive> would block <address> on <page>`). A new third-party script, frame or API host goes into the lists in `csp.ts` in the same pull request. Once the reports are quiet the header switches to enforcing; later steps are nonces for inline scripts and Alpine's CSP build, which drop `'unsafe-inline'` and `'unsafe-eval'`. The e2e test `csp.e2e.mjs` checks the header, and every e2e test fails when its page posts a report (`testing/e2e/harness.mjs`).
 
 ## 6.1 Usability
 

@@ -28,6 +28,7 @@ from publishing import (
     probe,
     service,
     specs,
+    stats,
     storage,
     tiktok,
     youtube,
@@ -1236,6 +1237,12 @@ def refresh_instagram_token():
         )
         raise
     return "ok"
+
+
+@app.task(exclusive=30 * 60, soft_time_limit=20 * 60, time_limit=25 * 60)
+def read_post_stats():
+    """Views, likes and comments of the published posts that are due."""
+    return stats.read_due()
 
 
 @app.task(expires=5 * 60)

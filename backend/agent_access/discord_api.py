@@ -90,6 +90,15 @@ def put_reaction(channel_id: str, message_id: str, emoji: str) -> None:
     )
 
 
+def create_thread(channel_id: str, payload: dict) -> dict:
+    """A thread with no starting message (type 10, 11 or 12)."""
+    return _request("POST", f"/channels/{channel_id}/threads", json=payload)
+
+
+def add_thread_member(thread_id: str, user_id: str) -> None:
+    _request("PUT", f"/channels/{thread_id}/thread-members/{user_id}")
+
+
 def close_thread(thread_id: str) -> dict:
     """Archive and lock a thread, as the bot's ticket Close button does."""
     return _request(

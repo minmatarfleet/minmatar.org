@@ -10,7 +10,7 @@ Who can reach what in production, where each kind of secret lives, how secrets a
 - **Machines get one job.** The deploy accounts' keys can only run their forced-command gate ([production-host.md](production-host.md)); nothing else.
 - **Agents act through people.** AI agents work from alliance-managed devices, and a person approves anything that changes production, access, DNS or data before it happens ([reversibility.md](reversibility.md)).
 - **Doppler is the source of truth for app secrets.** People change a production secret in Doppler, never in the env files on the server: the next deploy overwrites those ([Doppler](#doppler)).
-- **Nothing secret in the repository.** The repository is public. `.env` files are gitignored; examples (`.env.example`, `backend/.env.example`, `bot/.env.example`, `frontend/.env.example`) hold placeholder values only.
+- **Nothing secret in the repository.** The repository is public. `.env` files are gitignored; examples (`.env.example`, `backend/.env.example`, `bot/.env.example`, `frontend/.env.example`) hold placeholder values only. Every pull request runs `scripts/check_secrets.py` on the lines it adds (Discord webhook URLs, private keys, signed JWTs, Discord bot tokens), next to GitHub's secret scanning and push protection; a secret that lands anyway is rotated, because it stays in the history. A harmless lookalike in a test carries `secret-scan: allow`.
 - **Reviewed monthly.** Elevated access is reviewed on the 1st of each month, and access unused for 60 days is removed.
 
 ## Access by role
@@ -33,6 +33,7 @@ Who can reach what in production, where each kind of secret lives, how secrets a
 | --- | --- | --- |
 | Backend settings: Django `SECRET_KEY`, database password, Discord bot and OAuth secrets, EVE SSO client secret, Reddit, Twitch and YouTube app secrets, Sentry DSNs, the shared secret between frontend and API | Doppler project `minmatar-backend`, config `prd`; written to `.env` in the server's checkout on each deploy (shape in `backend/.env.example`) | `app`, the Celery workers, `beat` |
 | Metabase's database settings (`MB_DB_*`) | The same Doppler config and `.env` (shape in `.env.example`). Compose passes Metabase only these keys, never the rest of `.env` | `metabase` |
+| Redis's password (`REDIS_PASSWORD`) and the Redis URLs that carry it (`BROKER_URL`, `CACHE_URL`, `VOICE_REDIS_URL`, each `redis://default:<password>@redis:6379/<db>`) | The same Doppler config and `.env`. Compose starts Redis with `--requirepass` and passes `VOICE_REDIS_URL` to `voice-auth`; `redis-cli` in the `redis` container signs in through `REDISCLI_AUTH` | `redis`, `app`, `beat`, the Celery workers, `voice-auth` |
 | Fleet voice secrets (Ice, server and superuser passwords, internal callback secret) | The same Doppler config and `.env` (shape in `.env.example`) | `voice-murmur`, `voice-auth` |
 | Bot token and its API token | Doppler `minmatar-bot` `prd`, written to `bot/.env` (shape in `bot/.env.example`) | `bot` |
 | Website secrets: the shared secret, Sentry, Turso, web push (VAPID) keys | Doppler `minmatar-frontend` `prd`, written to `frontend/.env` (shape in `frontend/.env.example`) and passed to the build as a Compose secret | `frontend` |
@@ -57,6 +58,7 @@ Each Doppler project also has a `dev` config for local work; nothing in `dev` is
 | Backup credentials and keys | Periodically, and when a key holder changes | [backups.md](backups.md) |
 | Discord bot token, EVE SSO and OAuth app secrets | When someone with developer-app access leaves, or on suspicion | Regenerate in the provider's developer portal, update it in Doppler, redeploy |
 | The server's Doppler tokens | When someone with root on the server leaves, or on suspicion | Create a new read-only service token for the config in Doppler, replace the file in `/etc/doppler`, revoke the old token. Replace the admin token the same way, from the IT owner's Doppler account |
+| Redis's password | On suspicion | Use a long alphanumeric value (it sits in URLs, where `@ / : # %` break them). Clients sign in as `default` with the password in their URL, so first set the new password in the three URLs and `REDIS_PASSWORD` in Doppler, then run `CONFIG SET requirepass` with the new value in the `redis` container and recreate the clients; a deploy makes it permanent. Redis accepts `AUTH default <password>` while it has no password, so the URLs can carry one before Redis asks for it |
 | Django `SECRET_KEY` | Only on suspicion | Changing it signs every pilot out |
 
 After rotating, record what changed and when in the private operations log.

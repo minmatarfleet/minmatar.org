@@ -153,6 +153,7 @@
     ],
     "ships": [
       {
+        "fit_rev": "2af9ecfaf1f90c4f",
         "flying": 0,
         "key": "f:403",
         "name": "Devoter",
@@ -163,6 +164,7 @@
         "signed_up": 0
       },
       {
+        "fit_rev": "6a24a58b3c9c366b",
         "flying": 1,
         "key": "f:401",
         "name": "[FL33T] 3X/4X Damnation",
@@ -173,6 +175,7 @@
         "signed_up": 0
       },
       {
+        "fit_rev": "909fdac888483cec",
         "flying": 1,
         "key": "f:402",
         "name": "[FL33T] Guardian",
@@ -183,6 +186,7 @@
         "signed_up": 1
       },
       {
+        "fit_rev": "50b11a26ee465cf9",
         "flying": 0,
         "key": "f:404",
         "name": "[FL33T] Pulse Apocalypse Navy Issue",
@@ -193,6 +197,7 @@
         "signed_up": 0
       },
       {
+        "fit_rev": "fe4f0fa17d219a2e",
         "flying": 0,
         "key": "f:405",
         "name": "[FL33T] 0X Bifrost",

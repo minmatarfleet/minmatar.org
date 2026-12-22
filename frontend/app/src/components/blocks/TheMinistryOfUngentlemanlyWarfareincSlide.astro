@@ -62,6 +62,46 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('ministry_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
+<style lang="scss" is:global>
+    #ministry-slide .ceo {
+        left: -10%;
+    }
+
+    .swiper-slide-active {
+        .ikitursa {
+            animation: ikitursa cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
+            animation-delay: 1.2s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .hecate {
+            animation: hecate cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
+            animation-delay: 1.3s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .orthrus {
+            animation: orthrus cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
+            animation-delay: 1.4s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        #ministry-slide .co-ceo {
+            animation: coceo ease-out 3.2s;
+            animation-delay: 0.25s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
+
 <style lang="scss">
     .co-ceo {
         z-index: 11;
@@ -195,46 +235,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         100% {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #ministry-slide .ceo {
-        left: -10%;
-    }
-
-    .swiper-slide-active {
-        .ikitursa {
-            animation: ikitursa cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
-            animation-delay: 1.2s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .hecate {
-            animation: hecate cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
-            animation-delay: 1.3s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .orthrus {
-            animation: orthrus cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
-            animation-delay: 1.4s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-
-        #ministry-slide .co-ceo {
-            animation: coceo ease-out 3.2s;
-            animation-delay: 0.25s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

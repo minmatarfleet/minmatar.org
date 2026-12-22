@@ -336,7 +336,23 @@ class YouTubeStatus(models.TextChoices):
     FAILED = "failed", "Failed"
 
 
-class YouTubePost(models.Model):
+class PostStatsMixin(models.Model):
+    """When a published post's numbers were last read (publishing.stats)."""
+
+    stats_checked_at = models.DateTimeField(null=True, blank=True)
+    stats_error = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Why the last read of its views, likes and comments failed.",
+    )
+
+    class Meta:
+        abstract = True
+
+
+class YouTubePost(PostStatsMixin):
     submission = models.OneToOneField(
         Submission, on_delete=models.CASCADE, related_name="youtube_post"
     )
@@ -390,7 +406,7 @@ class InstagramStatus(models.TextChoices):
     FAILED = "failed", "Failed"
 
 
-class InstagramPost(models.Model):
+class InstagramPost(PostStatsMixin):
     submission = models.OneToOneField(
         Submission, on_delete=models.CASCADE, related_name="instagram_post"
     )
@@ -513,6 +529,40 @@ class TikTokPost(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
 
+class PostStats(models.Model):
+    """A published post's numbers on one EVE day: a later read the same day
+    replaces them. Empty means the platform didn't give that number, which
+    is not the same as 0."""
+
+    submission = models.ForeignKey(
+        Submission, on_delete=models.CASCADE, related_name="stats"
+    )
+    day = models.DateField()
+    views = models.PositiveBigIntegerField(null=True, blank=True)
+    likes = models.PositiveBigIntegerField(null=True, blank=True)
+    comments = models.PositiveBigIntegerField(null=True, blank=True)
+    reach = models.PositiveBigIntegerField(
+        null=True, blank=True, help_text="Instagram only."
+    )
+    saves = models.PositiveBigIntegerField(
+        null=True, blank=True, help_text="Instagram only."
+    )
+    read_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["submission", "-day"]
+        verbose_name_plural = "post stats"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["submission", "day"],
+                name="publishing_post_stats_day_unique",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.submission_id} on {self.day}"
+
+
 class Platform(models.TextChoices):
     YOUTUBE = "youtube", "YouTube"
     INSTAGRAM = "instagram", "Instagram"
@@ -544,6 +594,18 @@ class PublishingCredential(models.Model):
     last_ok_at = models.DateTimeField(null=True, blank=True)
     last_error = models.CharField(max_length=500, blank=True)
     last_error_at = models.DateTimeField(null=True, blank=True)
+    # Reading post stats is kept apart from last_error: posting still works
+    # when only the numbers can't be read.
+    stats_read_at = models.DateTimeField(null=True, blank=True)
+    stats_error = models.CharField(
+        max_length=500, blank=True, default="", db_default=""
+    )
+    insights_granted = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="Instagram: whether the sign-in may read views, reach and "
+        "saves. Empty until the first read.",
+    )
 
     def __str__(self):
         return f"{self.get_platform_display()}: {self.account_name}"
