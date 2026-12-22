@@ -1,6 +1,7 @@
 ---
 import { i18n } from '@helpers/i18n'
 import { get_discord_oauth_start_url } from '@helpers/env'
+import { LOGIN_NOTICE_ACCEPTED_VALUE, LOGIN_NOTICE_STORAGE_KEY } from '@helpers/login_notice'
 import { get_site_origin, page_seo_for_path, pathname_from_return_target } from '@helpers/seo'
 import Viewport from '@layouts/Viewport.astro'
 import PageCover from '@components/page/partials/PageCover.astro'
@@ -24,8 +25,9 @@ const canonical_url = page_seo && return_path
     : undefined
 
 const AUTH_URL = get_discord_oauth_start_url()
-const DISCORD_LOGIN_NOTICE_STORAGE_KEY = 'discord_login_notice_accepted'
-const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = '1'
+// A pilot who accepted an older version of the terms sees the notice again.
+const DISCORD_LOGIN_NOTICE_STORAGE_KEY = LOGIN_NOTICE_STORAGE_KEY
+const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = LOGIN_NOTICE_ACCEPTED_VALUE
 ---
 
 <Viewport

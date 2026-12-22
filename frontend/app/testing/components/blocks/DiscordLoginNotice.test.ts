@@ -1,6 +1,8 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { expect, test } from "vitest";
 import DiscordLoginNotice from "@components/blocks/DiscordLoginNotice.astro";
+import AuthInit from "../../../src/pages/redirects/auth_init.astro";
+import { LOGIN_NOTICE_ACCEPTED_VALUE } from "@helpers/login_notice";
 import { get_discord_oauth_login_action, get_discord_oauth_redirect_url, get_discord_oauth_start_url, get_friend_auth_url } from "@helpers/env";
 
 test("sign-in starts on this site, which adds the state before the backend login", () => {
@@ -45,4 +47,27 @@ test("discord login notice explains the checkbox without disabling Continue", as
     expect(onsubmit.indexOf("discord_login_notice_accepted")).toBeLessThan(onsubmit.indexOf("login_continued"));
     expect(onsubmit).toContain("sendBeacon");
     expect(cancel).toContain("login_cancelled");
+});
+
+test("discord login notice has the pilot confirm they are 18 and accept the terms", async () => {
+    const container = await AstroContainer.create();
+    const result = await container.renderToString(DiscordLoginNotice);
+
+    expect(result).toContain("By continuing you confirm you are 18 or older and agree to the");
+    expect(result).toMatch(/<a[^>]*href="\/legal\/terms\/"[^>]*>Terms of Service<\/a>/);
+    expect(result).toMatch(/<a[^>]*href="\/legal\/privacy\/"[^>]*>Privacy Policy<\/a>/);
+});
+
+test("accepting the notice stores the terms version, and only that version skips it", async () => {
+    const container = await AstroContainer.create();
+    const notice = await container.renderToString(DiscordLoginNotice);
+    const onsubmit = notice.match(/onsubmit="([^"]*)"/)?.[1] ?? "";
+    const page = await container.renderToString(AuthInit, { request: new Request("http://localhost/redirects/auth_init") });
+    const skip_script = page.match(/<script>[\s\S]*?window\.location\.replace[\s\S]*?<\/script>/)?.[0] ?? "";
+
+    // A browser that stored "1" under the earlier terms sees the notice again.
+    expect(LOGIN_NOTICE_ACCEPTED_VALUE).not.toBe("1");
+    expect(onsubmit).toContain(`&quot;${LOGIN_NOTICE_ACCEPTED_VALUE}&quot;`);
+    expect(skip_script).toContain(`const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = "${LOGIN_NOTICE_ACCEPTED_VALUE}"`);
+    expect(skip_script).toContain("=== DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE");
 });

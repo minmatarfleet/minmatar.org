@@ -4,7 +4,7 @@ excerpt: >
   How Minmatar Fleet Alliance collects, uses, and shares information on minmatar.org — including Discord login, EVE Online ESI data, cookies, and analytics.
 ---
 
-**Last updated: 6 December 2026**
+**Last updated: 22 December 2026**
 
 This Privacy Policy explains how Minmatar Fleet Alliance (“**FL33T**”, “**we**”, “**us**”) handles information when you use [minmatar.org](https://minmatar.org/) and related services (the “**Site**”).
 
@@ -112,9 +112,9 @@ We use access controls, encrypted transport (HTTPS), and restricted operator acc
 
 If you are in a region with data-protection rights (for example the EEA/UK), you may also have rights to access, rectification, erasure, restriction, objection, and portability, and to complain to a supervisory authority. We will respond to reasonable requests.
 
-## 9. Children
+## 9. Children and under-18s
 
-The Site is intended for players who may use Discord and EVE Online. We do not knowingly collect personal information from children below the minimum age required by Discord, CCP, or applicable law. If you believe we have done so, contact us and we will delete that information.
+Accounts are for adults: you must be 18 or older to sign in, as our [Terms of Service](/legal/terms/) say. We do not knowingly collect personal information from anyone under 18. If you believe we have done so, contact us and we will delete that information and the account.
 
 ## 10. International processing
 

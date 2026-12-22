@@ -1,22 +1,36 @@
 ---
 title: Terms of Service
 excerpt: >
-  Rules for using minmatar.org, alliance community tools, and EVE Online data — including CCP intellectual-property notices required for third-party developers.
+  Rules for using minmatar.org, a free volunteer-run hobby site for Minmatar Fleet Alliance — who runs it, what we do not promise, and the CCP notices required for third-party developers.
 ---
 
-**Last updated: 16 August 2026**
+**Last updated: 22 December 2026**
 
-These Terms of Service (“**Terms**”) govern your use of [minmatar.org](https://minmatar.org/) and related Minmatar Fleet Alliance services (the “**Site**”). By using the Site, you agree to these Terms and our [Privacy Policy](/legal/privacy/).
+These Terms of Service (“**Terms**”) govern your use of [minmatar.org](https://minmatar.org/) and the related Minmatar Fleet Alliance websites, desktop and mobile apps, voice server, API and AI-assistant connection (together, the “**Site**”). By signing in or otherwise using the Site, you agree to these Terms and our [Privacy Policy](/legal/privacy/).
 
 If you do not agree, do not use the Site.
 
+**The short version.** The Site is a free hobby project run by unpaid volunteers. It comes with no guarantees. You must be 18 or older. In-game currency and items are not money. CCP has nothing to do with it. Sections 15 to 18 limit what you can claim from us and say where and how a dispute is handled: please read them. This summary does not replace the Terms below.
+
 ## 1. Who operates the Site
 
-The Site is operated by **Minmatar Fleet Alliance** (“**FL33T**”, “**we**”, “**us**”), a player organization in EVE Online. It is a volunteer community service.
+The Site is run by volunteers from **Minmatar Fleet Alliance** (“**FL33T**”, “**we**”, “**us**”), a player organization in EVE Online. FL33T is a group of players. It is not a company or other registered legal entity, and it does not run the Site as a business or for profit.
+
+The volunteers who build, host and administer the Site do so unpaid, in their free time, each in a personal capacity. Nothing in these Terms makes any volunteer, officer, fleet commander or member an employee, agent or partner of anyone else, or creates such a relationship with you.
 
 **Contact:** [admin@minmatar.org](mailto:admin@minmatar.org) or [#help](https://discordapp.com/channels/1041384161505722368/1183401618943791186) on Discord.
 
-## 2. Not an official CCP service
+## 2. A free hobby project
+
+- **The Site is free.** We charge no fees, subscriptions or paid features, and using the Site never depends on paying anyone.
+- **No service is owed.** There is no paid staff, no support guarantee and no uptime commitment. We may change, limit, break or shut down any part of the Site at any time, without notice. Data may be lost. Keep your own copy of anything you need.
+- **Donations.** If we ever accept donations, they are voluntary gifts toward running costs. They buy nothing: no access, no perks, no in-game advantage.
+- **Sponsor and affiliate links.** Some links (for example to Markee Dragon) are sponsor or affiliate links, and the alliance may receive a benefit when you use them. Anything you buy from another seller is between you and that seller, under its terms.
+- **Nothing here is for sale.** We do not sell ISK, items, characters, accounts or services for real money, and we do not let anyone use the Site to do so.
+
+You get the Site for free. That is why the disclaimers and limits in sections 15 to 17 are as broad as they are, and we would not offer the Site without them.
+
+## 3. Not an official CCP service
 
 This website is **not** an official EVE Online website.
 
@@ -28,7 +42,7 @@ CCP hf. bears **no responsibility** for the content or operation of this website
 
 Your use of EVE Online remains subject to CCP’s [EULA / Terms of Service](https://community.eveonline.com/support/policies/terms-of-service-en/) and related policies. If these Terms conflict with CCP’s terms for Game Data or CCP tools, **CCP’s terms control** for that subject matter.
 
-## 3. CCP intellectual property
+## 4. CCP intellectual property
 
 EVE Online, its logo, and all affiliated logos, fonts, and designs are the intellectual property of CCP. All artwork, screenshots, characters, vehicles, storylines, and world facts associated with these trademarks are CCP’s intellectual property. EVE Online and its logo are registered trademarks of CCP.
 
@@ -36,94 +50,163 @@ EVE Online, its logo, and all affiliated logos, fonts, and designs are the intel
 
 You will not use CCP trademarks, game assets, or Game Data except as allowed by CCP (including the Developer License Agreement and [EVE Online Content Creation Terms of Use](https://support.eveonline.com/hc/en-us/articles/8563917741084-EVE-Online-Content-Creation-Terms-of-Use)).
 
-We grant you no licence to CCP’s intellectual property. We grant you a limited, revocable, non-exclusive right to use the Site for its intended community purpose.
+We grant you no licence to CCP’s intellectual property. We grant you a limited, revocable, non-exclusive, non-transferable right to use the Site for its intended community purpose.
 
-## 4. Eligibility
+## 5. Eligibility
 
-You must comply with Discord’s and CCP’s minimum-age and account rules. You must be able to form a binding contract. You may not use the Site if you are banned from EVE Online, Discord, or the Minmatar Fleet Discord in a way that makes Site use unauthorized.
+You must be **at least 18 years old**, and old enough to form a binding contract where you live, to sign in or hold an account. If we learn that an account belongs to someone under 18, we will delete it.
 
-## 5. Accounts
+You must also comply with Discord’s and CCP’s account rules. You may not use the Site if you are banned from EVE Online, Discord, or the Minmatar Fleet Discord in a way that makes Site use unauthorized, or if the law where you live does not allow you to use it.
+
+## 6. Accounts
 
 Site accounts are tied to **Discord**. Logging in adds you to the Minmatar Fleet Discord server. **Leaving that server deletes your Site account and associated data.** You are responsible for your Discord account security.
 
 Linking EVE characters uses CCP SSO. You must only link characters you are authorized to use. You must not share login credentials, ESI tokens, or session cookies.
 
-We may suspend or delete accounts that violate these Terms, alliance standards, or applicable law.
+You are responsible for everything done through your account, including by any app, script or AI assistant you connect to it. Tell us at once if you think someone else has access.
 
-## 6. Acceptable use
+We may suspend or delete accounts, and remove roles or access, at our discretion, including for a breach of these Terms, alliance standards, or applicable law. Nobody is entitled to an account, a role or alliance membership.
+
+## 7. Acceptable use
 
 You agree not to:
 
-- Break EVE Online, Discord, or other third-party terms
-- Abuse ESI, scrape the Site in a way that harms service, or attempt unauthorized access
+- Break the law, or break EVE Online, Discord, or other third-party terms
+- Abuse ESI, scrape the Site, or use bots or other automated access apart from the API and AI-assistant connection we provide
+- Attempt unauthorized access, get around access controls, or probe the Site for weaknesses without our written permission
 - Share another person’s ESI token, Discord session, or Site credentials
 - Upload malware or attempt to disrupt the Site
-- Harass, dox, or unlawfully collect personal data about other users
+- Harass, threaten, or dox anyone, or post another person’s real-life details
+- Post content that is unlawful, hateful, sexually explicit, or that infringes someone else’s rights
+- Collect personal data about other users, or use what the Site shows you about other pilots for anything except alliance play
 - Leak confidential alliance intel (timers, doctrines meant to stay internal, ping-restricted information, or similar operational data) except as authorized
 - Impersonate FL33T, CCP, or other users
-- Use the Site to conduct real-money trading of EVE assets in violation of CCP policy
+- Use the Site for real-money trading of EVE assets, or for any commercial purpose
 
 Alliance [values](/alliance/values/) and in-game/Discord rules also apply to members. Breach of those rules may result in loss of Site access, roles, or alliance membership.
 
-## 7. Community services (fleets, SRP, market, industry)
+**Found a security problem?** Email [admin@minmatar.org](mailto:admin@minmatar.org). Do not use it, and do not share it.
 
-Fleet tools, ship reimbursement, freight, buyback, manufacturing orders, and similar features are **community services**. They are not CCP services, not banks, and not investment products.
+## 8. Apps, API and AI assistants
 
-EVE Online ISK, items, and similar game assets have **no guaranteed real-world value**. We do not warrant that SRP, contracts, or market tools will pay, fill, or complete. Leadership may change or end any program at any time.
+The desktop app, mobile app, voice server, API and AI-assistant connection are part of the Site and are covered by these Terms. The source code we publish is offered under the open-source licence in its repository, which also disclaims all warranties.
+
+- **Your EVE account is your risk.** CCP does not approve third-party software and says players use it at their own risk. We design our tools to follow CCP’s rules, but we cannot promise CCP will agree, and we are not responsible for any warning, suspension or ban of your game account.
+- **AI assistants act as you.** An assistant you connect signs in as you. You choose the assistant and its provider, and you are responsible for what it does, what it reads and what it sends to that provider. Their terms and privacy policy apply to it, not ours.
+- **Output can be wrong.** Anything an assistant or automated tool produces may be inaccurate or incomplete. Check it before you rely on it.
+
+## 9. Community services (fleets, SRP, market, industry)
+
+Fleet tools, ship reimbursement, freight, buyback, manufacturing orders, and similar features are **community services** run by players inside the game. They are not CCP services, not banks, and not investment products.
+
+EVE Online ISK, items, and similar game assets belong to CCP, are not money, and have **no real-world value**. We do not warrant that SRP, contracts, or market tools will pay, fill, or complete, and a missed payout, lost contract or wrong price gives you no claim against us. Leadership may change or end any program at any time.
+
+Some features show their own short terms before you use them (for example SRP, manufacturing orders and media submissions). Those apply as well. If they differ from these Terms, they control for that feature only.
 
 You remain responsible for in-game actions, including contracts you accept in EVE Online.
 
-## 8. User content
+## 10. Guides, tools and data
 
-You retain rights in content you submit (posts, combat logs, applications, comments, and similar). You grant FL33T a worldwide, non-exclusive, royalty-free licence to host, display, moderate, and otherwise use that content to operate the Site and alliance community.
+Guides, fittings, doctrines, calculators, prices, timers, intel, reports and statistics on the Site are made by volunteers for a game. They are general information, they may be wrong, incomplete or out of date, and they are not professional advice of any kind. You use them at your own risk, including any ship, ISK or item you lose by following them.
 
-You represent that you have the right to submit the content and that it does not infringe others’ rights. We may remove content at our discretion.
+## 11. Other pilots and the game
+
+EVE Online is a game in which theft, scams, spying and betrayal are allowed by its maker. We do not vet members, and we do not control what other pilots do in the game, on Discord, on voice, or on the Site.
+
+Any deal, loan, contract, trade or dispute between you and another pilot or corporation is between you and them. We are not a party to it and we do not guarantee it. To the extent the law allows, you release FL33T and its volunteers from every claim arising out of a dispute with another user, including claims you do not yet know about.
+
+Moderation and leadership decisions (roles, access, bans, membership, reimbursements) are made by volunteers at their discretion and are final.
+
+## 12. User content
+
+You retain rights in content you submit (posts, combat logs, applications, comments, messages, and similar). You grant FL33T a worldwide, non-exclusive, royalty-free, sublicensable licence to host, copy, adapt, display, publish and moderate that content to operate the Site and the alliance community, including on the alliance’s Discord and social channels. The licence for content already published continues after you leave.
+
+Media you send through **Submit media** is covered by the submission terms you tick when you send it.
+
+You represent that you have the right to submit the content, that it does not infringe or break anyone else’s rights, and that it follows these Terms. You are solely responsible for it.
+
+We may review, remove or refuse content at our discretion, but we have no duty to monitor the Site and we do not endorse what users post. If you send us ideas or feedback, we may use them freely, without owing you anything.
 
 Public content may be indexed or shared. Do not submit secrets you cannot afford to leak.
 
-## 9. Third-party services
+## 13. Copyright complaints
 
-The Site links to or relies on Discord, CCP/ESI, Google Analytics, Sentry, zKillboard, Twitch, YouTube, Reddit, and other third parties. We are not responsible for those services. Their terms and privacy policies apply to your use of them.
+If you believe something on the Site infringes your copyright, email [admin@minmatar.org](mailto:admin@minmatar.org) with:
 
-## 10. Disclaimer of warranties
+- Your name and contact details, and your signature (typed is fine)
+- The work you say was copied
+- The exact page or link where it appears on the Site
+- A statement that you believe in good faith the use is not authorized by the owner, its agent, or the law
+- A statement, under penalty of perjury, that your notice is accurate and that you are the owner or authorized to act for the owner
 
-THE SITE IS PROVIDED **“AS IS”** AND **“AS AVAILABLE”**. TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE DISCLAIM ALL WARRANTIES, WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT.
+We will remove or disable what we reasonably can and, where we are able, tell the person who posted it. They may answer with a counter-notice to the same address. We close the accounts of people who infringe repeatedly.
 
-We do not warrant that ESI data is complete or current, that fleets or timers are accurate, or that the Site will be uninterrupted or error-free.
+## 14. Third-party services
 
-## 11. Limitation of liability
+The Site links to or relies on Discord, CCP/ESI, Google Analytics, PostHog, Sentry, zKillboard, Twitch, YouTube, Instagram, TikTok, Reddit, hosting providers, and other third parties. We do not control those services and are not responsible for them, for their outages, or for what they do with your data. Their terms and privacy policies apply to your use of them.
 
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, MINMATAR FLEET ALLIANCE, ITS MEMBER CORPORATIONS, AND THEIR VOLUNTEERS WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF ISK, ITEMS, ACCOUNTS, DATA, PROFITS, OR GOODWILL, ARISING FROM YOUR USE OF THE SITE.
+## 15. Disclaimer of warranties
 
-OUR TOTAL LIABILITY FOR ANY CLAIM ARISING OUT OF THE SITE WILL NOT EXCEED **ONE HUNDRED U.S. DOLLARS (USD $100)** OR THE MINIMUM AMOUNT REQUIRED BY LAW, WHICHEVER IS GREATER.
+THE SITE IS PROVIDED **“AS IS”** AND **“AS AVAILABLE”**, AT YOUR OWN RISK. TO THE MAXIMUM EXTENT PERMITTED BY LAW, WE DISCLAIM ALL WARRANTIES, WHETHER EXPRESS, IMPLIED, OR STATUTORY, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, ACCURACY, AND NON-INFRINGEMENT.
 
-SOME JURISDICTIONS DO NOT ALLOW CERTAIN LIMITATIONS. IN THOSE JURISDICTIONS, OUR LIABILITY IS LIMITED TO THE FULLEST EXTENT PERMITTED.
+We do not warrant that ESI data is complete or current, that fleets, timers, prices or calculations are accurate, that the Site is secure or free of harmful code, that data will be kept, or that the Site will be uninterrupted or error-free. Nothing a volunteer says or writes creates a warranty.
 
-CCP IS NOT LIABLE FOR THIS SITE. SEE SECTION 2.
+## 16. Limitation of liability
 
-## 12. Indemnity
+IN THIS SECTION AND SECTION 17, “**FL33T PARTIES**” MEANS MINMATAR FLEET ALLIANCE, ITS MEMBER CORPORATIONS, AND EVERY VOLUNTEER, OFFICER, DIRECTOR, FLEET COMMANDER, MODERATOR, DEVELOPER AND CONTRIBUTOR WHO HELPS RUN THE SITE OR THE ALLIANCE.
 
-You will defend and indemnify FL33T and its volunteers against claims, damages, and costs (including reasonable legal fees) arising from your content, your misuse of the Site, your ESI tokens, or your violation of these Terms or third-party rights — except to the extent caused by our wilful misconduct.
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE FL33T PARTIES WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF ISK, ITEMS, GAME ACCOUNTS, DATA, PROFITS, OR GOODWILL, ARISING FROM OR RELATED TO THE SITE OR THESE TERMS, WHATEVER THE LEGAL THEORY (CONTRACT, NEGLIGENCE OR OTHER TORT, STATUTE, OR OTHERWISE), AND EVEN IF WE WERE TOLD THE LOSS WAS POSSIBLE.
 
-## 13. Termination
+THE TOTAL LIABILITY OF ALL FL33T PARTIES TOGETHER, FOR ALL CLAIMS ARISING FROM OR RELATED TO THE SITE OR THESE TERMS, WILL NOT EXCEED **ONE HUNDRED U.S. DOLLARS (USD $100)** OR THE MINIMUM AMOUNT REQUIRED BY LAW, WHICHEVER IS GREATER.
 
-You may stop using the Site at any time. Leaving the Minmatar Fleet Discord server terminates your account. We may suspend or terminate access immediately if you breach these Terms or if we discontinue the Site.
+NOTHING IN THESE TERMS LIMITS LIABILITY THAT THE LAW DOES NOT ALLOW TO BE LIMITED, SUCH AS LIABILITY FOR FRAUD OR FOR INTENTIONAL HARM. SOME JURISDICTIONS DO NOT ALLOW CERTAIN LIMITATIONS. IN THOSE JURISDICTIONS, OUR LIABILITY IS LIMITED TO THE FULLEST EXTENT PERMITTED.
 
-Provisions that should survive (including CCP notices, disclaimers, liability limits, and indemnity) survive termination.
+Each FL33T Party may rely on sections 15 to 18 and enforce them directly.
 
-## 14. Changes
+CCP IS NOT LIABLE FOR THIS SITE. SEE SECTION 3.
 
-We may update these Terms. The “Last updated” date will change. Continued use after an update constitutes acceptance. If you do not agree, stop using the Site and leave the Discord server if you want your account deleted.
+## 17. Indemnity
 
-## 15. General
+To the extent the law allows, you will defend and indemnify the FL33T Parties against claims, damages, and costs (including reasonable legal fees) arising from your content, your misuse of the Site, your ESI tokens, any app or AI assistant you connect, or your violation of these Terms, the law, or third-party rights — except to the extent caused by our wilful misconduct.
 
-These Terms are the entire agreement between you and us for the Site. If a provision is unenforceable, the rest remains in effect. We may assign these Terms in connection with operating the alliance or the Site. You may not assign them without our consent.
+## 18. Disputes and governing law
 
-Failure to enforce a provision is not a waiver. Headings are for convenience only.
+**Talk to us first.** Before starting any legal action, email [admin@minmatar.org](mailto:admin@minmatar.org) with what happened and what you want. Both sides will try in good faith to settle it for 30 days. Most problems are solved this way.
+
+**Governing law.** These Terms, and any dispute arising from or related to them or the Site, are governed by the laws of the State of New York, USA, without regard to its conflict-of-law rules.
+
+**Courts.** Any dispute not settled informally will be brought only in the state or federal courts located in the State of New York, and you and we accept the jurisdiction of those courts.
+
+**Individual claims only.** To the extent the law allows, disputes will be brought only on an individual basis, not as a class, collective or representative action, and you and we each give up the right to a jury trial.
+
+**One year.** To the extent the law allows, a claim must be filed within one year after it arose, or it is permanently barred.
+
+If you live outside the United States, you keep any consumer rights and any access to your local courts that the law of your country does not let a contract take away.
+
+## 19. Termination
+
+You may stop using the Site at any time. Leaving the Minmatar Fleet Discord server terminates your account. We may suspend or terminate access at any time, with or without a reason, and immediately if you breach these Terms or if we discontinue the Site.
+
+Provisions that should survive (including CCP notices, content licences, disclaimers, liability limits, indemnity, and section 18) survive termination.
+
+## 20. Changes
+
+We may update these Terms. The “Last updated” date will change. When a change is material, we will announce it on the Site or in the Minmatar Fleet Discord before it takes effect. Using the Site after that means you accept the updated Terms. If you do not agree, stop using the Site and leave the Discord server if you want your account deleted.
+
+## 21. General
+
+These Terms, the Privacy Policy and any feature terms you accept on the Site are the entire agreement between you and us for the Site. If a provision is unenforceable, it applies to the fullest extent the law allows and the rest remains in effect. We may assign these Terms in connection with operating the alliance or the Site. You may not assign them without our consent.
+
+Failure to enforce a provision is not a waiver. Headings and the short version at the top are for convenience only. These Terms create no partnership, employment or agency. Apart from the FL33T Parties and CCP, nobody else has rights under them.
+
+We are not responsible for delays or failures caused by things outside our reasonable control, including outages at CCP, Discord or our hosts.
+
+We may send notices to you through Discord or on the Site. Send notices to us at [admin@minmatar.org](mailto:admin@minmatar.org).
 
 These Terms are intended to apply to the greatest extent permitted by the laws applicable to a voluntary community website. Nothing here limits rights that cannot be waived by contract in your jurisdiction.
 
-## 16. Related documents
+## 22. Related documents
 
 - [Privacy Policy](/legal/privacy/)
 - [EVE Developer License Agreement](https://developers.eveonline.com/license-agreement)

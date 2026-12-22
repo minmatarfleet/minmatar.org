@@ -2,6 +2,9 @@
 /**
  * The legal pages mark the document you are on in the Privacy / Terms switcher
  * and open with a table of contents that links to each numbered section (#3428).
+ *
+ * The terms keep the clauses that protect a volunteer-run hobby site, and the
+ * sign-in notice asks for the terms as they are dated now.
  */
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { expect, test, vi } from 'vitest'
@@ -11,6 +14,24 @@ vi.mock('@helpers/request_user', () => ({
 }))
 
 import Terms from '../../src/pages/legal/terms.astro'
+import Privacy from '../../src/pages/legal/privacy.astro'
+import { LOGIN_NOTICE_ACCEPTED_VALUE } from '../../src/helpers/login_notice'
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+async function render(page: Parameters<AstroContainer['renderToString']>[0], path: string): Promise<string> {
+    const container = await AstroContainer.create()
+    return container.renderToString(page, { request: new Request(`http://localhost${path}`) })
+}
+
+/** The text of one numbered section, tags removed. */
+function section(html: string, heading: string): string {
+    const start = html.indexOf(`>${heading}</h2>`)
+    expect(start, `section "${heading}"`).toBeGreaterThan(-1)
+    const rest = html.slice(start + heading.length + 6)
+    const end = rest.indexOf('<h2')
+    return (end === -1 ? rest : rest.slice(0, end)).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+}
 
 test('terms page lists its sections and links each to its heading', async () => {
     const container = await AstroContainer.create()
@@ -20,4 +41,57 @@ test('terms page lists its sections and links each to its heading', async () => 
     expect(html).toContain('aria-label="Contents"')
     expect(html).toMatch(/<a href="#section-1"[^>]*>1\. Who operates the Site<\/a>/)
     expect(html).toMatch(/<h2[^>]*id="section-1"[^>]*>1\. Who operates the Site<\/h2>/)
+})
+
+test('terms say the site is a free hobby run by volunteers, for adults', async () => {
+    const html = await render(Terms, '/legal/terms/')
+
+    expect(section(html, '1. Who operates the Site')).toMatch(/not a company or other registered legal entity/)
+    expect(section(html, '1. Who operates the Site')).toMatch(/unpaid, in their free time, each in a personal capacity/)
+    expect(section(html, '2. A free hobby project')).toMatch(/We charge no fees, subscriptions or paid features/)
+    expect(section(html, '5. Eligibility')).toMatch(/at least 18 years old/)
+})
+
+test('terms limit liability for every volunteer and name the law and courts', async () => {
+    const html = await render(Terms, '/legal/terms/')
+    const liability = section(html, '16. Limitation of liability')
+    const disputes = section(html, '18. Disputes and governing law')
+
+    expect(liability).toMatch(/EVERY VOLUNTEER, OFFICER, DIRECTOR, FLEET COMMANDER/)
+    expect(liability).toMatch(/ONE HUNDRED U\.S\. DOLLARS/)
+    expect(liability).toMatch(/Each FL33T Party may rely on sections 15 to 18/)
+    expect(disputes).toMatch(/governed by the laws of the State of New York/)
+    expect(disputes).toMatch(/state or federal courts located in the State of New York/)
+    expect(disputes).toMatch(/Both sides will try in good faith to settle it for 30 days/)
+    expect(disputes).toMatch(/only on an individual basis/)
+})
+
+test('terms keep the notices CCP requires of third-party developers', async () => {
+    const html = await render(Terms, '/legal/terms/')
+
+    expect(section(html, '3. Not an official CCP service')).toMatch(/This material is used with limited permission of CCP Games\. No official affiliation or endorsement by CCP Games is stated or implied\./)
+    // The agreement's name is a link, so the sentence is checked in two parts.
+    expect(section(html, '3. Not an official CCP service')).toMatch(/This application has been created under the/)
+    expect(html).toMatch(/href="https:\/\/developers\.eveonline\.com\/license-agreement"[^>]*>EVE Developer License Agreement<\/a>\./)
+    expect(section(html, '4. CCP intellectual property')).toMatch(/CCP hf\. All rights reserved\./)
+})
+
+test('terms say how to report a copyright problem', async () => {
+    const html = await render(Terms, '/legal/terms/')
+
+    expect(section(html, '13. Copyright complaints')).toMatch(/under penalty of perjury/)
+    expect(section(html, '13. Copyright complaints')).toMatch(/infringe repeatedly/)
+})
+
+test('privacy policy gives the same minimum age as the terms', async () => {
+    const html = await render(Privacy, '/legal/privacy/')
+
+    expect(section(html, '9. Children and under-18s')).toMatch(/you must be 18 or older to sign in/)
+})
+
+test('the sign-in notice asks for the terms as dated on the terms page', async () => {
+    const html = await render(Terms, '/legal/terms/')
+    const [year, month, day] = LOGIN_NOTICE_ACCEPTED_VALUE.split('-').map(Number)
+
+    expect(html).toContain(`Last updated: ${day} ${MONTHS[month - 1]} ${year}`)
 })
