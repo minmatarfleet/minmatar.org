@@ -32,8 +32,8 @@ export const append_extraction_corporation = async (api_corporations:Corporation
         if (!extraction_info)
             return
 
-        // The public info endpoint carries the profile, not the roster,
-        // leadership or stats the list rows have, so those stay empty.
+        // The public info endpoint carries the profile and the member count, not
+        // the roster, leadership or stats the list rows have: those stay empty.
         api_corporations.push({
             active: extraction_info.active,
             trial: extraction_info.trial,
@@ -61,7 +61,7 @@ export const append_extraction_corporation = async (api_corporations:Corporation
             discord_invite_url: null,
             highlights: null,
             human_count: null,
-            member_count: null,
+            member_count: extraction_info.member_count,
             media: [],
             ticker: null,
             weekday_distribution: [],

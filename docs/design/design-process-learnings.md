@@ -13,12 +13,13 @@ or that cost a whole redraw. Reading down the list isn't enough: point at each t
 passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 1. **Purpose:** can you say in one sentence what the pilot came to do, and did the person asking agree to it? Do you
-   know what people already like about the live page, and is it still there?
+   know what people already like about the live page and the last round of boards, and is it still there?
 2. **Answer first:** does the page give the answer, or the material to work it out? Can the pilot see it before they
    save, plan or sign up for anything? Count the inputs, options and numbers, and remove each one they don't need to act.
-3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. "Busy" means fewer
-   elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
-   nothing, leave it out. Then look at what is left: bare rows need bigger pictures and full widths, not more words.
+3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
+   starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
+   you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
+   rows need bigger pictures and full widths, not more words.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
@@ -31,7 +32,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
-    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles.
+    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
+    the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions goes.
 12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
@@ -40,8 +42,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
 14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
-    sizes match. Icons, arrows and labels in a row share a centre line. Measure with a script, and again after moving or
-    resizing anything.
+    sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
+    number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
+    after moving or resizing anything.
 
 ## How we run a design round
 
@@ -56,12 +59,24 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Agree which flows to draw.** When asked to find what needs work, show the ranked list with the evidence and ask
   which ones to draw. While you wait, finish the first one only, on desktop and phone. Don't draw the rest until the
   person has picked.
-  *Why:* it has happened twice. One flow was cut before it got a comment. The next round posted the list, drew all five
-  without waiting, and one with 24 boards was scrapped after two rounds of changes.
+  *Why:* it has happened three times. One flow was cut before it got a comment. The next round posted the list, drew all five
+  without waiting, and one with 24 boards was scrapped after two rounds of changes. In the third, three of five fully
+  drawn flows were cut.
+- **One canvas for each design that is signed off on its own.** Flows of one design share a canvas, one per row. Unrelated
+  designs don't, even when they were asked for together.
+  *Why:* two designs on one canvas had to be split into two before either could be reviewed to the end.
+- **Draw the ask before the reward.** When a feature asks pilots for something and pays them for it, draw the asking and the doing
+  first, without the pay. Rates, caps, balances and review queues come after someone has decided the reward is needed.
+  *Why:* a full round went into SRP credit for sharing videos (rules, a balance, a review queue). The reward was then dropped,
+  and a card on every fleet that simply asks was what got approved.
 - **Ask what to keep before you redraw.** Low numbers show that a page has a problem, not that people dislike it. Ask
   what the person is proud of, then add to that page before you think of replacing it.
   *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
   best-liked part of the site, and the whole row was drawn again.
+- **Ask what is left over from an old idea.** Before you improve a step on the live page, find out whether anyone still wants
+  it. Look for what its answer changes in the code: when it changes nothing, propose removing it.
+  *Why:* the Learning Center asked "Who are you flying as?" before showing anything. The answer no longer changed the page,
+  and the question came from a concept that was never used.
 - **List every kind of the job before drawing.** Write down the variants the live tool and the game have, and what the
   person values most in the tool today, and give each one a place in the first round.
   *Why:* the build planner was first drawn for tech 1 ships. Invention, reactions, and choosing what to react with the
@@ -72,6 +87,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Apply a comment everywhere it is true.** A correction to one label, separator or size covers every place that has the
   same thing, on desktop and phone.
   *Why:* a dot was asked for between timezones on one line, and asked for again on the row below.
+- **When something has to move, move it as it is.** A comment about where a block sits isn't about how it looks. Keep its
+  pictures and layout in the new place, and only change what no longer fits.
+  *Why:* picture cards asked to move above the tabs came back as a banner with three buttons. The buttons were "ugly", and the
+  cards were what had been liked.
 - **Finished-looking boards first, build after sign-off.** Draw every state on the canvas as it would look in
   production, next to a screenshot of production today. Take comments, and start the code only once the boards are
   signed off.
@@ -86,6 +105,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
   didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
   with a key above the list, when the site already had an outline with its label set into the border.
+- **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
+  *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
+- **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
+  earlier one.
+  *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back.
+- **Compare each change with the last version they liked.** Put the two side by side before you share it.
+  *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
+- **Use the other design's part, not a copy.** When two designs in progress show the same thing, draw both from one source,
+  and name the shared component in both issues.
+  *Why:* a doctrine had its own window for a fit while a better one was being approved for the fittings page.
 - **Say which part of the board you think a comment means.** A pin on a flat screenshot names the board, not the spot. Write
   your reading in the reply, and look at the live page's boards too, since a comment there is about the new design.
   *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
@@ -101,6 +130,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   them, and the reviewer had to ask what happened to those.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
+- **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
+  for its words and numbers, on phones and behind dialogs too.
+  *Why:* a reward's amount stayed on later boards after the reward was gone.
 - **Answer each comment in its thread.** Leave the thread open when the answer contains a question, a judgment
   call or a warning. Resolve it only when the fix is exactly what was asked.
 
@@ -117,7 +149,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens, after the design was approved.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
-  what they lack. `docs/design/fittings-page/README.md` is the example.
+  what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
   *Why:* pictures don't say why a card has one button or which component already does the job. It was asked for after the
   retrospective had been written.
 - **A number nobody has decided is a question.** A price, a fee or a deadline we made up for the boards goes under "To settle"
@@ -141,6 +173,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   bottom of the card.
 - **Ask a setup question once.** A screen that asks what the pilot does is for the first visit. After that the page opens on
   their last pick, with tabs to change it.
+- **Say what is wrong in one sentence, with one button that fixes it.** "Your Guardian is in Amamake" and Send by freight. Leave
+  out the price, the hull and the other reasons when the next page has them.
 - **Show the options side by side with what each one costs.** When a pilot has to choose, such as where to build, list
   every option with the final result and the cost that differs (freight), best first.
 - **Suggest the better choice beside the number it changes.** One button with what they gain: "25 wastes less, +1.0M each".
@@ -190,6 +224,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Background / History tabs.
   *Why:* chiefs read one question at a time ("do they qualify?", "who are they?", "have we seen them before?").
 - **Hide a tab that would be empty.** With no earlier decisions, there is no History tab, not one that says "none".
+- **A call to action sits above the tabs.** It is about the whole page, so it doesn't belong inside Overview. Use one card, tick off
+  what is done, and take the card away when nothing is left to do. What people hand in gets a tab of its own.
+  *Why:* the ask was drawn as part of Overview, and had to be moved.
 - **Keep the same layout for the same job.** Members uses the same queue-and-review layout as Requests, with
   different filters, header buttons and tab names.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
@@ -206,6 +243,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   that answer questions go in one fixed column on the right, in the order a pilot asks them.
 - **Separate with one thing.** A fill, a line or a gap, not all three. Cards are a fill with no border, and plain rows are a line
   with no fill. Leave a bigger gap between rows when a label sits on an outline, so it never touches the card above.
+- **Pictures first when pilots choose a ship or a doctrine.** Small pictures with names beat rows of text and a list with a
+  preview, even when the rows fit more on the screen.
+- **A name goes on a large picture, and under a small one.** Below about 100px high, show the whole ship with nothing on top.
+- **One group per line, named at the top of its row.** Don't centre the name beside its items, because it drifts when they wrap.
+  Don't let small groups share a line either.
+- **Make the way between pages quieter than the page.** A switcher is one thin row: grey pictures, and colour only on the open
+  one. Leave out types, states and outlines.
+- **Set a group's name into its line.** The line then groups and names at once, and saves a row. Draw it as a bracket that turns
+  down at both ends, starting on the first item's edge and ending on the last one's.
+  *Why:* it took six versions. The last comment was that the lines were right "but crudely done": they didn't meet anything.
+- **Search belongs on the list.** A page short enough to look over doesn't need its own.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
 - **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
 
@@ -227,6 +275,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **On a phone, side panels become tabs.** Stacked under the main content, they make a page that never ends. One strip of tabs
   at a time: a second strip becomes a dropdown, and search becomes an icon.
   *Why:* the phone screens repeated the desktop cards and panels and came back as "excessively busy".
+- **On a phone, open one group at a time.** The first starts open. Rare groups share a row, and the description goes last.
+  *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
+- **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
+  finished.
 - **Cut the chrome before the pictures.** Item and ship icons are how pilots read a list, so they stay, smaller, when borders,
   boxes and second buttons go.
   *Why:* the calmer phone screens dropped the module icons, and they had to come back.
@@ -271,7 +323,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   character's level.
 - **Show the whole account.** List every character on the account, including the ones that didn't apply.
 - **Use binary status words.** The queue reads Qualified (green) or Unqualified (warning), with no softer
-  in-between labels like "needs a look".
+  in-between labels like "needs a look". The reason is one click in, not another label.
+- **Mark the exception, not every item.** When most ships aren't ready, mark the ones that are. If a mark is on nearly every
+  card, a smaller mark isn't the fix.
+  *Why:* "Not ready" became warning icons, then better icons, and then all of them were removed.
+- **Say who something is for before it opens.** A logo on the card, its meaning on hover, and a short question when someone
+  outside the group opens it. No line of text on every card.
 - **Fit the content to the stage.** A request shows the trial summary and background. A member shows Activity
   (inside the group and across the alliance) instead, because their trial no longer matters.
 - **Choose the window that matches how chiefs think.** Comparisons use the last 90 days, against the pilot's own
@@ -321,6 +378,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the first boards for selling LP assumed we always knew the balance.
 - **Finish the walkthrough for them.** When the last step is asking staff for something, the site opens the ticket with
   everything already checked and filled in.
+- **Teach the part that happens outside the site.** When we ask for something made in another program, draw the guide with it:
+  the program, the exact settings to copy, the file size, the folder it lands in, and a short test. Say so when nobody has tried
+  the steps yet.
+  *Why:* the first boards asked for a video and never said how to record one. That had to be asked for.
+- **Follow the file all the way to the person who uses it.** Draw where it starts, how it gets to us, and how our own team gets it
+  out again. Check the outside service's terms for that last step, not only for the upload.
+  *Why:* "how do they upload it?" and "how do we get the video out of YouTube?" were both asked after the screens looked finished.
+- **When other people are in it, tell them first and give them a way out.** Put the notice where they join (the ping, the voice
+  page), and a link to ask for removal on the thing itself.
 - **Ask for support after the good moment.** A pilot who has just submitted a loss sees what pays for it and how to help. It
   never stands between them and the claim.
 

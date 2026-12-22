@@ -4,7 +4,7 @@ import { corporation_path } from '@helpers/corporations/detail'
 import { slugify } from '@helpers/string'
 
 export type ShowcaseCorporation = Pick<CorporationObject,
-    'corporation_id' | 'corporation_name' | 'prime_timezones'>
+    'corporation_id' | 'corporation_name' | 'prime_timezones' | 'trial' | 'member_count'>
 
 /** One logo in the row under the slides and the corporation pages. */
 export interface CorporationLogoItem {
@@ -19,42 +19,26 @@ export interface CorporationLogoItem {
     hash:       string;
 }
 
-// The corporations with their own art, in slide order.
-export const CORPORATIONS_WITH_ART = [
-    'Rattini Tribe',
-    'Soltech Armada',
-    'Minmatar Fleet Academy',
-    'Straylight Systems',
-    'The Dark Tribe',
-    'The Ministry Of Ungentlemanly Warfare inc.',
-    'Every Little Helps.',
-    'Banshee Squadron',
-    'Solaris Expeditionary Corps',
-    'Wizards And Warlocks',
-] as const
-
-// An associate corporation that recruits here too: after the alliance's own.
-export const EXTRACTION_COMPANY = 'Minmatar Extraction Company'
-
 const HIDDEN_CORPORATION_IDS = [
     98735318, // Minmatar Fleet Holdings
     98726032, // Black Rifter Coffin Company
     98821223, // Temporary Solutions Unlimited
 ]
 
-function art_rank(name: string): number {
-    if (name === EXTRACTION_COMPANY) return CORPORATIONS_WITH_ART.length + 1
-    const index = (CORPORATIONS_WITH_ART as readonly string[]).indexOf(name)
-    return index >= 0 ? index : CORPORATIONS_WITH_ART.length
+type SizedCorporation = Pick<CorporationObject, 'corporation_id' | 'trial' | 'member_count'>
+
+/** Largest first, with the corporations on trial after all the others. */
+export function by_size_trial_last(a: SizedCorporation, b: SizedCorporation): number {
+    return Number(a.trial ?? false) - Number(b.trial ?? false)
+        || (b.member_count ?? 0) - (a.member_count ?? 0)
+        || a.corporation_id - b.corporation_id
 }
 
-/** The corporations on the slides, in order: those with art, then the rest by id. */
+/** The corporations on the slides, in order: largest first, trials last. */
 export function showcase_corporations<T extends ShowcaseCorporation>(corporations: T[]): T[] {
     return corporations
         .filter((corporation) => !HIDDEN_CORPORATION_IDS.includes(corporation.corporation_id))
-        .sort((a, b) =>
-            art_rank(a.corporation_name) - art_rank(b.corporation_name)
-            || a.corporation_id - b.corporation_id)
+        .sort(by_size_trial_last)
 }
 
 export function corporation_logo_items(
