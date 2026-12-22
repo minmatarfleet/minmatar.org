@@ -20,7 +20,7 @@ The routine upkeep of the production host and the Compose stack: what runs on it
 
 - Sentry: no missed or failing cron monitors; no new error spike after the week's deploys.
 - The last deploy succeeded (a failure posts to Discord, [deploys.md](../architecture/deploys.md)).
-- Disk use on the host is under 70%, and the Docker build cache isn't growing week on week (`docker system df`). The weekly prune keeps a week of build cache, so it regrows between prunes.
+- Disk use on the host is under 70%, and the Docker build cache isn't growing week on week (`docker system df`). The weekly prune keeps a week of build cache, and each deploy also cuts it to 60 GB.
 
 ### Monthly (30 minutes)
 

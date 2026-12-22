@@ -21,7 +21,7 @@ The runner only connects when the server presents the ECDSA host key pinned in `
    - The old container is drained (its healthcheck fails, so `edge` stops routing to it), given 20 seconds to finish in-flight requests, then stopped.
    - If the new container is not healthy within 3 minutes, it is removed and the old one keeps serving.
 8. Recreates the other services (beat, bot, Redis, Metabase) with `docker compose up`, as before.
-9. Prunes unused images and build cache older than a week. `docker image prune` alone never removed build cache, which had grown to 310 GB by October 2026.
+9. Prunes unused images, build cache older than a week, and then the least recently used build cache above 60 GB (`BUILD_CACHE_LIMIT`). The age limit alone isn't enough: in a busy week (2026-12-18 to 12-22) disk use on the host grew by about 170 GB. `docker system df` before and after is in the deploy log. `docker image prune` alone never removed build cache, which had grown to 310 GB by October 2026.
 
 When a step fails, the script writes one line saying what failed and whether the site is still on the previous release to `~/.minmatar-deploy-status`. The workflow reads it back and adds it to the Discord failure notice, with a link to the run. When only the cleanup (step 9) failed, the notice says the release was deployed.
 

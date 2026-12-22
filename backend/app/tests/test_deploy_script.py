@@ -77,6 +77,7 @@ class DeployOrderTests(SimpleTestCase):
         self,
         fail_rollout=False,
         fail_tasks=False,
+        clean_up=False,
         fail_prune=False,
         doppler_secrets=None,
     ) -> tuple[list[str], str]:
@@ -115,7 +116,7 @@ class DeployOrderTests(SimpleTestCase):
                 "FAIL_ROLLOUT": "1" if fail_rollout else "",
                 "FAIL_TASKS": "1" if fail_tasks else "",
                 "FAIL_PRUNE": "1" if fail_prune else "",
-                "KEEP_IMAGES": "" if fail_prune else "1",
+                "KEEP_IMAGES": "" if clean_up else "1",
                 "DOPPLER_TOKEN_DIR": str(tokens),
             }
             subprocess.run(
@@ -219,12 +220,24 @@ class DeployOrderTests(SimpleTestCase):
             notify["with"]["args"],
         )
         self.assertIsNotNone(live_prefix)
-        _, cleanup = self.deploy(fail_prune=True)
+        _, cleanup = self.deploy(clean_up=True, fail_prune=True)
         _, rollout = self.deploy(fail_rollout=True)
         live = f"DEPLOY_REASON: {live_prefix.group(1)}"
         self.assertTrue(cleanup.startswith(live), cleanup)
         self.assertTrue(rollout.startswith("DEPLOY_REASON: "), rollout)
         self.assertFalse(rollout.startswith(live), rollout)
+
+    def test_cleanup_caps_the_build_cache_after_the_release(self):
+        """A week of cache alone outgrew the disk in a busy week."""
+        calls, reason = self.deploy(clean_up=True)
+        self.assertEqual(reason, "")
+        cap = calls.index("builder prune -f --keep-storage 60GB")
+        last_start = max(
+            i
+            for i, c in enumerate(calls)
+            if c.startswith(("compose up", "rollout "))
+        )
+        self.assertGreater(cap, last_start)
 
 
 def _workflow_jobs() -> dict:
