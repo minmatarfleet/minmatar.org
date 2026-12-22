@@ -7,7 +7,8 @@ import type { CorporationObject } from '@dtypes/layout_components'
 import { get_request_user } from '@helpers/request_user'
 import { get_corporation_id_by_slug, get_corporation_info, get_corporation_member_access } from '@helpers/api.minmatar.org/corporations'
 import { CORPORATION_MEMBERS_SLOT_ID, corporation_members_partial_url, corporation_path, corporation_slug, member_view_focus } from '@helpers/corporations/detail'
-import { get_corporation_list_by_id_auth, get_user_corporation_id } from '@helpers/fetching/corporations'
+import { get_corporation_list_by_id_auth, get_corporations_list, get_user_corporation_id } from '@helpers/fetching/corporations'
+import { corporation_logo_items, showcase_corporations } from '@helpers/corporations/showcase'
 
 import Viewport from '@layouts/Viewport.astro'
 import PageLanding from '@components/page/PageLanding.astro'
@@ -16,6 +17,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
 import CorporationDetailHero from '@components/blocks/CorporationDetailHero.astro'
+import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro'
 import CorporationLeadership from '@components/blocks/CorporationLeadership.astro'
 import CorporationMediaGallery from '@components/blocks/CorporationMediaGallery.astro'
 import CorporationAboutIntro from '@components/blocks/CorporationAboutIntro.astro'
@@ -56,8 +58,10 @@ const biography = corporation.biography && corporation.biography !== corporation
     ? corporation.biography
     : ''
 const has_heatmap = (corporation.about?.heatmap ?? []).some((row) => row.some((people) => people > 0))
-// These three only need the corporation id, so they start together rather
+// These four only need the corporation id at most, so they start together rather
 // than one after another. Each keeps the failure handling it had.
+// Without the list the page renders without its logo row.
+const showcase_promise = get_corporations_list('alliance').then(showcase_corporations, () => [])
 const user_corporation_id_promise = user ? get_user_corporation_id(user.user_id) : Promise.resolve(null)
 const apply_corporation_promise = auth_token && user
     ? get_corporation_list_by_id_auth(auth_token, corporation_id, user.user_id)
@@ -91,6 +95,10 @@ if (apply_corporation_promise) {
     const apply_result = await apply_corporation_promise
     apply_corporation = apply_result.value ?? { ...apply_corporation, status: 'error' }
 }
+
+const showcase = await showcase_promise
+const logo_items = corporation_logo_items(showcase, translatePath)
+const selected_logo = showcase.findIndex((item) => item.corporation_id === corporation.corporation_id)
 
 type CorporationTab = 'about' | 'activity' | 'leadership' | 'members' | 'projects' | 'departures' | 'graduation' | 'apply' | 'settings'
 
@@ -275,9 +283,9 @@ const breadcrumbs = [
         modal: true,
     }}
 >
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-2xl)">
-        <Flexblock gap="var(--space-m)">
+<PageLanding wide={true} lang={lang} fullscreen={true}>
+    <Flexblock gap="var(--space-s)" class:list={['[ corporation-page ]', { 'has-logo-row': logo_items.length > 0 }]}>
+        <Flexblock gap="var(--space-s)">
             <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <CorporationDetailHero
                 corporation={corporation}
@@ -294,8 +302,11 @@ const breadcrumbs = [
             >
                 {has_about &&
                     <SectionTabPanel id="about" id_prefix="corporation" is_default={default_tab === 'about'}>
-                        <Flexblock gap="var(--space-2xl)">
-                            <CorporationAboutIntro corporation={corporation} biography={biography} />
+                        <Flexblock gap="var(--space-xl)">
+                            <Flexblock gap="var(--space-l)">
+                                <CorporationAboutIntro corporation={corporation} biography={biography} />
+                                {has_heatmap && <CorporationFlyHeatmap corporation={corporation} />}
+                            </Flexblock>
                             {corporation.highlights &&
                                 <Flexblock gap="var(--space-s)">
                                     <h2>{t('corporations.detail.notable')}</h2>
@@ -304,7 +315,6 @@ const breadcrumbs = [
                                     </TextBox>
                                 </Flexblock>
                             }
-                            {has_heatmap && <CorporationFlyHeatmap corporation={corporation} />}
                             <CorporationByTheNumbers corporation={corporation} />
                             <CorporationHallOfTribe corporation={corporation} />
                             {has_leadership &&
@@ -402,6 +412,11 @@ const breadcrumbs = [
             </SectionTabs>
         }
     </Flexblock>
+    {logo_items.length > 0 &&
+        <div class="[ corporation-dock ]">
+            <CorporationLogoRow items={logo_items} selected={selected_logo} />
+        </div>
+    }
 </PageLanding>
 </Viewport>
 
@@ -409,5 +424,48 @@ const breadcrumbs = [
     .corp-loading {
         margin: 0;
         color: var(--faded);
+    }
+
+    .corporation-page {
+        padding-block: 0 var(--space-2xl);
+    }
+
+    // The last section clears the logo row fixed over it.
+    .has-logo-row {
+        padding-block-end: calc(var(--space-3xl) + var(--space-l));
+    }
+
+    .corporation-dock {
+        position: fixed;
+        inset-inline: var(--neocom-width) 0;
+        inset-block-end: 0;
+        z-index: var(--sticky-z-index);
+        padding-inline: var(--space-m);
+        background: var(--background);
+        border-block-start: 1px solid var(--border-color-hover);
+    }
+
+    @media (max-width: 890px) {
+        // Room for the bar with the logo and menu at the top.
+        .corporation-page {
+            padding-block-start: var(--space-xl);
+        }
+
+        .corporation-dock {
+            inset-inline-start: 0;
+            padding-inline: 0;
+        }
+
+        // Submit application, when it can be pressed, is fixed under the logos
+        // (CorporationDetailHero).
+        :global(body:has(.apply-status.can-apply)) {
+            .corporation-dock {
+                inset-block-end: var(--corporation-apply-height);
+            }
+
+            .has-logo-row {
+                padding-block-end: calc(var(--space-3xl) + var(--space-l) + var(--corporation-apply-height));
+            }
+        }
     }
 </style>

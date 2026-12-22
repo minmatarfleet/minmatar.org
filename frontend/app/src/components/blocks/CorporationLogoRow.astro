@@ -1,0 +1,252 @@
+---
+/**
+ * Every corporation's logo in one row, to jump to any of them. On the slides
+ * (`controls`) each logo is a button that calls the `go(index)` of the Alpine
+ * scope around it and follows its `active` index, with an arrow at either end
+ * and the timezones underneath. On a corporation's page each is a link.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { CorporationLogoItem } from '@helpers/corporations/showcase'
+
+interface Props {
+    items:          CorporationLogoItem[];
+    /** The selected logo's index; -1 for none. */
+    selected?:      number;
+    /** Drive the slides around it instead of linking to pages. */
+    controls?:      boolean;
+    [propName: string]: any;
+}
+
+const {
+    items,
+    selected = 0,
+    controls = false,
+} = Astro.props
+
+import XFadeScroll from '@components/compositions/XFadeScroll.astro';
+import StylessButton from '@components/blocks/StylessButton.astro';
+import CaretIcon from '@components/icons/CaretIcon.astro';
+
+// Keeps the selected logo in the middle of a row that scrolls sideways.
+const row_state = `{
+    center(index, behavior) {
+        const logo = this.$root.querySelectorAll('.corporation-logo')[index]
+        const scroller = logo?.closest('.xfade-scroll')
+        scroller?.scrollTo({ left: logo.offsetLeft - (scroller.clientWidth - logo.offsetWidth) / 2, behavior })
+    },
+}`
+---
+
+<nav
+    class:list={['[ corporation-logo-row ]', { 'has-controls': controls }, Astro.props.class]}
+    aria-label={t('corporations.list.jump_label')}
+    x-data={row_state}
+    x-init={controls
+        ? `$nextTick(() => center(active, 'instant')); $watch('active', (index) => center(index, 'smooth'))`
+        : `$nextTick(() => center(${selected}, 'instant'))`}
+>
+    {controls &&
+        <StylessButton
+            type="button"
+            class="[ arrow ]"
+            aria-label={t('carousel.previous')}
+            x-on:click={`go((active + ${items.length - 1}) % ${items.length})`}
+        >
+            <CaretIcon class="[ rotate-90 ]" />
+        </StylessButton>
+    }
+    <XFadeScroll class="[ scroller ]" fade_size="var(--space-l)">
+        <ul class="[ logos ]" role="list">
+            {items.map((item, index) =>
+                <li>
+                    <StylessButton
+                        class:list={['[ corporation-logo ]', { 'is-selected': index === selected }]}
+                        data-tippy-content={item.name}
+                        {...(controls
+                            ? {
+                                type: 'button',
+                                'aria-pressed': index === selected ? 'true' : 'false',
+                                'x-bind:aria-pressed': `active === ${index} ? 'true' : 'false'`,
+                                'x-bind:class': `{ 'is-selected': active === ${index} }`,
+                                'x-on:click': `go(${index})`,
+                            }
+                            : {
+                                href: item.href,
+                                'aria-current': index === selected ? 'page' : undefined,
+                            })}
+                    >
+                        <span class="[ logo-frame ]">
+                            <img src={item.logo} width="128" height="128" alt={item.name} />
+                        </span>
+                        {controls && <span class="[ timezones ]">{item.timezones.join(' · ')}</span>}
+                    </StylessButton>
+                </li>
+            )}
+        </ul>
+    </XFadeScroll>
+    {controls &&
+        <StylessButton
+            type="button"
+            class="[ arrow ]"
+            aria-label={t('carousel.next')}
+            x-on:click={`go((active + 1) % ${items.length})`}
+        >
+            <CaretIcon class="[ -rotate-90 ]" />
+        </StylessButton>
+    }
+</nav>
+
+<style lang="scss">
+    .corporation-logo-row {
+        --logo_size: calc(var(--space-2xl) * 0.7);
+        --selected_scale: 1.45;
+        --frame_size: calc(var(--logo_size) * var(--selected_scale));
+
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-s);
+        width: 100%;
+        min-width: 0;
+    }
+
+    .scroller {
+        flex: 1 1 auto;
+        min-width: 0;
+        position: relative;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .logos {
+        display: flex;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            flex: 1 0 auto;
+            min-width: calc(var(--logo_size) + var(--space-2xs));
+            margin: 0;
+        }
+    }
+
+    .corporation-logo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    // As tall as a selected logo, so growing one moves nothing and stays on
+    // the arrows' centre line.
+    .logo-frame {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--frame_size);
+
+        img {
+            width: var(--logo_size);
+            height: var(--logo_size);
+            object-fit: contain;
+            transition: transform var(--fast-transition);
+        }
+    }
+
+    .is-selected .logo-frame img {
+        transform: scale(var(--selected_scale));
+    }
+
+    @media (hover: hover) {
+        .corporation-logo:not(.is-selected):hover .logo-frame img {
+            transform: scale(1.15);
+        }
+    }
+
+    // The line is there even when a corporation lists no timezone.
+    .timezones {
+        min-height: 1lh;
+        font-family: var(--heading-font);
+        font-size: var(--step--1);
+        white-space: nowrap;
+        color: var(--foreground);
+    }
+
+    .is-selected .timezones {
+        color: var(--highlight);
+    }
+
+    .arrow {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-l);
+        height: var(--frame_size);
+        color: var(--foreground);
+
+        :global(svg) {
+            width: var(--space-s);
+            height: auto;
+        }
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+    }
+
+    // On a page: smaller logos, and a red bar over the selected one.
+    .corporation-logo-row:not(.has-controls) {
+        --logo_size: var(--space-l);
+        --selected_scale: 1.25;
+
+        .logos {
+            width: fit-content;
+            margin-inline: auto;
+
+            li {
+                min-width: calc(var(--space-2xl) + var(--space-3xs));
+            }
+        }
+
+        .corporation-logo {
+            padding-block: var(--space-2xs);
+            border-block-start: 3px solid transparent;
+        }
+
+        .is-selected {
+            border-block-start-color: var(--fleet-red);
+        }
+    }
+
+    @media (max-width: 890px) {
+        .corporation-logo-row {
+            --logo_size: var(--space-l);
+        }
+
+        .corporation-logo-row:not(.has-controls) .logos li {
+            min-width: calc(var(--space-xl) + var(--space-3xs));
+        }
+
+        .has-controls .logos li {
+            min-width: calc(var(--space-2xl) - var(--space-3xs));
+        }
+
+        // Pilots swipe between slides.
+        .arrow {
+            display: none;
+        }
+    }
+</style>

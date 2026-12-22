@@ -21144,9 +21144,19 @@ export interface components {
             media?: components["schemas"]["CorporationMediaResponse"][];
             /** Member Count */
             member_count?: number | null;
+            /**
+             * Prime Timezones
+             * @default []
+             */
+            prime_timezones?: string[];
             public_summary?: components["schemas"]["CorporationPublicSummary"] | null;
             /** Requirements */
             requirements?: string[] | null;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
             /** Ticker */
             ticker?: string | null;
             /** Timezones */
@@ -21554,7 +21564,7 @@ export interface components {
         /**
          * CorporationPageText
          * @description The words on the corporation page, as the CEO and directors edit
-         *     them. Markdown except the headline.
+         *     them. Markdown except the tagline and headline.
          */
         CorporationPageText: {
             /** Activity Summary */
@@ -21569,6 +21579,10 @@ export interface components {
             introduction: string;
             /** Introduction Max */
             introduction_max: number;
+            /** Tagline */
+            tagline: string;
+            /** Tagline Max */
+            tagline_max: number;
             /** Text Max */
             text_max: number;
         };
@@ -21594,6 +21608,8 @@ export interface components {
             highlights?: string | null;
             /** Introduction */
             introduction?: string | null;
+            /** Tagline */
+            tagline?: string | null;
         };
         /** CorporationPrimeWindow */
         CorporationPrimeWindow: {
@@ -21919,6 +21935,11 @@ export interface components {
              */
             members?: components["schemas"]["CorporationMemberResponse"][];
             /**
+             * Prime Timezones
+             * @default []
+             */
+            prime_timezones?: string[];
+            /**
              * Recruiters
              * @default []
              */
@@ -21930,6 +21951,11 @@ export interface components {
              * @default []
              */
             stewards?: components["schemas"]["CorporationRoleCharacterResponse"][];
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
             /** Ticker */
             ticker?: string | null;
             /** Timezones */
