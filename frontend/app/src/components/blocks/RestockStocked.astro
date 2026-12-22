@@ -1,5 +1,5 @@
 ---
-/** Nothing to bring: the whole tab says so. */
+/** Nothing to bring: the whole tab says so, and `stocked` (MarketOpsPage) hides the filters. */
 import EmptyState from '@components/blocks/EmptyState.astro'
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 const { title } = Astro.props
 ---
 
-<div class="[ restock-stocked ]">
+<div class="[ restock-stocked ]" x-init="stocked = true">
     <EmptyState title={title} prominent={true}>
         <slot slot="action" />
     </EmptyState>

@@ -4,9 +4,6 @@ import { assert, test } from '../harness.mjs'
 
 const PATH = '/market/ops/'
 
-const shot = async (page, name) => {
-    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/market-ops-${name}.png`, fullPage: true })
-}
 const no_sideways_scroll = async (page) => {
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     assert.ok(extra <= 1, `the page scrolls ${extra}px sideways`)
@@ -35,7 +32,6 @@ for (const width of ['desktop', 'phone']) {
 
         const first = rows(page).first()
         assert.match(await first.innerText(), /Damage Control II[\s\S]*742/)
-        await shot(page, `items-${width}`)
         await no_sideways_scroll(page)
 
         const booster = rows(page).filter({ hasText: 'Navy Cap Booster 3200' })
@@ -46,7 +42,6 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await name.getAttribute('aria-expanded'), 'true')
         await booster.getByText('282M ISK').waitFor()
         await booster.getByText('Archon').waitFor()
-        await shot(page, `opened-${width}`)
         await no_sideways_scroll(page)
 
         await page.getByRole('button', { name: 'Show 1 more' }).click()
@@ -59,7 +54,6 @@ for (const width of ['desktop', 'phone']) {
         await page.getByText("Pilots can't buy these in Amamake. Fit one and put it on contract.").waitFor()
         await has_rows(page, 2)
         assert.match(await rows(page).first().innerText(), /Pointrunner Vexor[\s\S]*22/)
-        await shot(page, `contracts-${width}`)
         await no_sideways_scroll(page)
 
         await page.getByRole('button', { name: "Show 1 more that didn't sell this month" }).click()
@@ -75,7 +69,6 @@ test('Copy Jita list copies every item and amount for Multibuy', async ({ visit 
     await page.getByRole('button', { name: 'Copy Jita list' }).click()
     await page.getByRole('button', { name: 'Copied 11 items' }).waitFor()
     await page.getByText('Copied. Paste it into Multibuy in EVE.').waitFor()
-    await shot(page, 'copied')
     const lines = (await copied(page)).split('\n')
     assert.equal(lines.length, 11)
     assert.equal(lines[0], 'Damage Control II 742')
@@ -100,7 +93,7 @@ test('the search and the type filter narrow the list and the copy', async ({ vis
 
     await search.fill('zzz')
     await page.getByText('No items match.').waitFor()
-    assert.equal(await page.getByRole('button', { name: /Copy Jita list|Copied/ }).count(), 0)
+    await page.getByRole('button', { name: /Copy Jita list|Copied/ }).waitFor({ state: 'hidden' })
 
     await search.fill('')
     await has_rows(page, 10)
@@ -113,8 +106,6 @@ test('the ? explains how this works', async ({ visit }) => {
     await page.getByRole('button', { name: 'How this works' }).click()
     const dialog = page.locator('.button-dialog.open')
     await dialog.getByText('What sold in the slowest of the last 12 weeks. Less when Amamake already has plenty.').waitFor()
-    await page.waitForTimeout(500)
-    await shot(page, 'help')
 })
 
 test('old links reach the right tab, and the charts moved to Stock history', async ({ visit }) => {
@@ -146,6 +137,7 @@ test('a partial for every item lists the well stocked ones too', async ({ visit 
     await page.evaluate(() => window.htmx.ajax('GET', '/partials/restock_items_component?every_item=1', { target: '#restock-slot', swap: 'innerHTML' }))
     await page.getByText('Everything our fits use.').waitFor()
     await page.getByRole('searchbox', { name: 'Search items' }).fill('sensor')
+    await has_rows(page, 1)
     assert.match(await rows(page).first().innerText(), /Sensor Booster II[\s\S]*0/)
-    assert.equal(await page.getByRole('button', { name: 'Copy Jita list' }).count(), 0)
+    await page.getByRole('button', { name: 'Copy Jita list' }).waitFor({ state: 'hidden' })
 })

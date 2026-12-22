@@ -74,7 +74,9 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
             folded: 0,
             open_item: 0,
             copied: 0,
+            stocked: false,
             filter_rows(list) {
+                this.stocked = false
                 const needle = this.search.trim().toLowerCase()
                 const filtered = needle !== '' || this.type !== ''
                 const limit = this.expanded || filtered ? Infinity : Number(list.dataset.visible)
@@ -105,6 +107,7 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
                 })
             },
         }`}
+        x-bind:class="{ 'market-ops--nothing-to-copy': to_bring === 0 }"
     >
         <PageHeading
             slot="header"
@@ -147,7 +150,7 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
                 </Button>
             }
 
-            <div slot="toolbar" class="[ market-ops-filters ]">
+            <div slot="toolbar" class="[ market-ops-filters ]" x-show="!stocked">
                 {is_items &&
                     <Select size="sm" width="12rem" aria-label={t('market_ops.type_label')} x-model="type">
                         <option value="">{t('market_ops.all_types')}</option>
@@ -155,7 +158,6 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
                     </Select>
                 }
                 <Input
-               
                     type="search"
                     size="sm"
                     width="15rem"
@@ -180,6 +182,13 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
 </Viewport>
 
 <style lang="scss">
+    /* The phone bar (PageActions moves the button there) holds the copy button alone. */
+    @media (max-width: 48rem) {
+        :global(.market-ops--nothing-to-copy .subheader-bar) {
+            display: none;
+        }
+    }
+
     .market-ops-filters {
         display: flex;
         gap: var(--space-2xs);
@@ -192,7 +201,7 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
                 width: 9rem;
             }
 
-            > :global(input) {
+            > :global(.input-group) {
                 flex: 1;
                 min-width: 0;
                 max-width: none;
