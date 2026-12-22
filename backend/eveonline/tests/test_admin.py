@@ -7,6 +7,7 @@ from django.contrib import admin
 from django.contrib.auth.models import User
 from django.db.models import signals
 from django.test import RequestFactory
+from django.urls import reverse
 
 from audit.models import AuditEntry
 from discord.models import DiscordUser
@@ -23,6 +24,7 @@ from eveonline.models import (
     EveAlliance,
     EveCharacter,
     EveCharacterTag,
+    EveTag,
     EveCorporation,
     EvePlayer,
 )
@@ -244,6 +246,38 @@ class EveCharacterAdminTestCase(TestCase):
         self.assertIn(self.primary, queryset)
         self.assertIn(self.alt, queryset)
         self.assertNotIn(self.unlinked, queryset)
+
+    def test_role_edits_in_the_admin_count_as_a_persons(self):
+        staff = User.objects.create_superuser(username="staff")
+        self.client.force_login(staff)
+        tag = EveTag.objects.create(title="FAX", description="fax")
+        url = reverse(
+            "admin:eveonline_evecharacter_change", args=[self.primary.pk]
+        )
+        form = self.client.get(url).context["adminform"].form
+        fields = {
+            name: "" if value is None else value
+            for name, value in form.initial.items()
+            if name in form.fields and value is not False
+        }
+        fields["active_implants"] = fields["esi_scope_groups"] = "[]"
+        inline = {
+            "evecharactertag_set-TOTAL_FORMS": "1",
+            "evecharactertag_set-INITIAL_FORMS": "0",
+            "evecharactertag_set-0-character": self.primary.pk,
+            "evecharactertag_set-0-tag": "",
+        }
+
+        response = self.client.post(url, {**fields, **inline})
+        self.assertEqual(response.status_code, 302)
+        self.primary.refresh_from_db()
+        self.assertEqual(self.primary.roles_set_by, "")
+
+        inline["evecharactertag_set-0-tag"] = tag.pk
+        response = self.client.post(url, {**fields, **inline})
+        self.assertEqual(response.status_code, 302)
+        self.primary.refresh_from_db()
+        self.assertEqual(self.primary.roles_set_by, "person")
 
     def test_character_tag_inline_present(self):
         inline_models = [inline.model for inline in self.model_admin.inlines]

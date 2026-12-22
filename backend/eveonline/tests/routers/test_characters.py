@@ -3,9 +3,11 @@ from unittest.mock import patch
 import factory
 
 from django.conf import settings
+from django.db import connection
 from django.db.models import signals
 from django.http import HttpRequest
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.contrib.auth.models import User
 
 from esi.models import Token, Scope, CallbackRedirect
@@ -918,6 +920,82 @@ class CharacterRouterTestCase(TestCase):
         self.assertEqual(1, len(data["characters"]))
         for char in data["characters"]:
             self.assertFalse(char["is_primary"])
+
+    def tag_request(self, method, char, path="", data=None):
+        return getattr(self.client, method)(
+            f"{BASE_URL}{char.character_id}/tags{path}",
+            data=data,
+            content_type="text/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+    def get_roles(self):
+        response = self.client.get(
+            f"{BASE_URL}roles", HTTP_AUTHORIZATION=f"Bearer {self.token}"
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def test_removing_a_tag_uses_the_tag_id(self):
+        char = self.make_character(self.user, 123456, "Test Char")
+        EveTag.objects.create(title="Unused", description="unused")
+        tag = EveTag.objects.create(title="FAX", description="fax")
+        link = EveCharacterTag.objects.create(character=char, tag=tag)
+        self.assertNotEqual(link.id, tag.id)
+
+        for _ in range(2):  # a repeated click is harmless
+            response = self.tag_request("delete", char, f"/{tag.id}")
+            self.assertEqual(response.status_code, 200)
+        self.assertFalse(EveCharacterTag.objects.exists())
+
+    def test_roles_lists_own_characters_main_first(self):
+        alt = self.make_character(self.user, 1001, "Alt")
+        main = self.make_character(self.user, 1002, "Main")
+        other = User.objects.create(username="someone-else")
+        self.make_character(other, 1003, "Not mine")
+        set_primary_character(self.user, main)
+        tag = EveTag.objects.create(title="FAX", description="fax")
+        EveCharacterTag.objects.create(character=alt, tag=tag)
+        EveCharacter.objects.filter(pk=alt.pk).update(roles_set_by="skills")
+
+        self.assertEqual(
+            self.get_roles(),
+            [
+                {
+                    "character_id": 1002,
+                    "character_name": "Main",
+                    "is_primary": True,
+                    "role_ids": [],
+                    "filled_from_skills": False,
+                },
+                {
+                    "character_id": 1001,
+                    "character_name": "Alt",
+                    "is_primary": False,
+                    "role_ids": [tag.id],
+                    "filled_from_skills": True,
+                },
+            ],
+        )
+
+        self.assertEqual(
+            self.tag_request("post", alt, data=[tag.id]).status_code, 200
+        )
+        self.assertFalse(self.get_roles()[1]["filled_from_skills"])
+
+    def test_roles_without_characters_or_sign_in(self):
+        self.assertEqual(self.get_roles(), [])
+        self.assertEqual(self.client.get(f"{BASE_URL}roles").status_code, 401)
+
+    def test_roles_reads_tags_in_one_query(self):
+        for number in range(5):
+            self.make_character(self.user, 2000 + number, f"Alt {number}")
+        with CaptureQueriesContext(connection) as queries:
+            self.get_roles()
+        tag_reads = [
+            q for q in queries if "evecharactertag" in q["sql"].lower()
+        ]
+        self.assertEqual(len(tag_reads), 1)
 
     def test_manage_character_tags(self):
         char = self.make_character(self.user, 123456, "Test Char")

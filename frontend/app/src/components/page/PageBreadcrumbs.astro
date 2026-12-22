@@ -305,14 +305,36 @@ import SystemsEvEIcon from '@components/icons/SystemsEvEIcon.astro';
         }
     }
 
-    /* Phones: the trail starts just past the fixed menu button (48px), level with it, not centred; the end keeps clear of the fixed button at the top right. */
+    /* Phones: the trail sits in the top bar (PhoneMenu), between the logo and Menu, without the page finder. */
     @media screen and (max-width: 890px) {
+        .main-bar {
+            display: flex;
+            align-items: center;
+            min-height: var(--phone-bar-height, auto);
+            padding-block: 0;
+        }
+
         .breadcrumbs {
             margin: 0;
         }
 
-        .mobile-padding {
-            padding-inline: var(--space-xl);
+        /* Placed inside a landing page's padding: lift it up into the bar. */
+        :global(:root:has(.phone-bar)) .is-landing-page {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline: 0;
+            padding-inline: var(--space-2xs);
+        }
+
+        .breadcrumbs > :global(button) {
+            display: none;
+        }
+
+        .mobile-padding,
+        .is-landing-page .mobile-padding {
+            flex: 1 1 0;
+            min-width: 0;
+            padding-inline: calc(34px + var(--space-xs)) calc(2 * var(--neocom-width));
         }
     }
 </style>

@@ -29,7 +29,11 @@ def get_character_tags(request, character_id: int):
         return 403, ErrorResponse(
             detail="Cannot manage tags for this character"
         )
-    tags = EveCharacterTag.objects.filter(character=character)
+    tags = (
+        EveCharacterTag.objects.filter(character=character)
+        .select_related("tag")
+        .order_by("tag_id")
+    )
     return [
         CharacterTagResponse(
             id=tag.tag_id,

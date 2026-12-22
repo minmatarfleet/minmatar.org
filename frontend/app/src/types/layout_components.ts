@@ -922,12 +922,6 @@ export interface ReferralLinkStatsUI {
     target?:    string;
 }
 
-export interface CharacterTagSummary {
-    character_id:       number;
-    character_name:     string;
-    tags:               number[];
-}
-
 export interface FleetTrackingTexts {
     fleet_end_eve_time_text:    string;
     fleet_duration_text:        string;
