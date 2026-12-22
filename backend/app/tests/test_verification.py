@@ -17,6 +17,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -424,6 +425,42 @@ class VerifyTestPlanTest(unittest.TestCase):
             )
         printed.assert_called_with("run=false")
 
+    def test_the_second_side_waits_for_the_first_install(self):
+        """CI runs both sides at once in one checkout: a side that starts
+        while the other installs must not run on half of node_modules."""
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp)
+        app = tmp / "frontend/app"
+        app.mkdir(parents=True)
+        installs, installing = [], threading.Event()
+        second_done = threading.Event()
+
+        def fake_run(cmd, cwd, env=None, timeout=3600):
+            installs.append(cmd[0])
+            (app / "node_modules").mkdir()
+            installing.set()
+            # Without the lock the second side finishes during the install.
+            second_done.wait(0.5)
+            (app / "node_modules" / "complete").touch()
+
+        seen = []
+
+        def second_side():
+            installing.wait(5)
+            self.verify.Runner(tmp, tmp, "base").node_modules("frontend/app")
+            seen.append((app / "node_modules" / "complete").exists())
+            second_done.set()
+
+        with (
+            mock.patch.object(self.verify, "ROOT", tmp),
+            mock.patch.object(self.verify, "_run", fake_run),
+        ):
+            other = threading.Thread(target=second_side)
+            other.start()
+            self.verify.Runner(tmp, tmp, "head").node_modules("frontend/app")
+            other.join(10)
+        self.assertEqual((installs, seen), (["npm"], [True]))
+
 
 @unittest.skipUnless(HAS_REPO, "needs the full repository checkout")
 class DiffCoverageTest(unittest.TestCase):
@@ -741,7 +778,7 @@ class FreshCheckoutTest(unittest.TestCase):
         lock = json.loads((self.tmp / "backend" / "Pipfile.lock").read_text())
 
         self.assertEqual(
-            self.ci.lock_requirements(lock),
+            self.ci.lock_requirements(lock, self.tmp / "backend"),
             (
                 [
                     "celery[redis]==5.4.0",
@@ -754,6 +791,15 @@ class FreshCheckoutTest(unittest.TestCase):
                     "git+https://github.com/x/tabs.git@441780aa"
                 ],
             ),
+        )
+
+    def test_lock_requirements_install_a_folder_of_the_repository(self):
+        lock = {"default": {"python-jose": {"path": "./vendor/python-jose"}}}
+        folder = (self.tmp / "backend" / "vendor" / "python-jose").resolve()
+
+        self.assertEqual(
+            self.ci.lock_requirements(lock, self.tmp / "backend"),
+            ([], [f"python-jose @ {folder.as_uri()}"]),
         )
 
     def test_no_python_for_pipenv_builds_a_shared_uv_venv(self):

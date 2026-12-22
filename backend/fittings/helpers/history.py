@@ -6,12 +6,13 @@ and nothing is overwritten. Fitting admins apply it directly; everyone else
 with the propose feature files it as a change request.
 """
 
-from django.db import transaction
-
 from audit.helpers import record_change
+from eveonline.models import EveLocation
+from eveuniverse.models import EveType
 from fittings.eft import parse_eft_header
 from fittings.helpers.change_request_api import (
     doctrine_diffs,
+    field_diff,
     fitting_diffs,
 )
 from fittings.helpers.doctrine_changes import (
@@ -32,89 +33,277 @@ from fittings.helpers.proposals import (
     submit_doctrine_request,
 )
 from fittings.models import (
+    DOCTRINE_FITTING_ROLE_LABELS,
     DOCTRINE_FITTING_ROLES,
+    EVE_FITTING_VERSIONED_FIELDS,
+    ChangeRevision,
     EveDoctrine,
-    EveDoctrineHistory,
     EveFitting,
-    EveFittingHistory,
+    RevisionSource,
+)
+from fittings.revisions import (
+    DELETED,
+    DOCTRINE,
+    FITTING,
+    catch_up,
+    changed_fields,
+    changing,
+    latest_revision,
 )
 
+PAGE_SIZE = 50
 
-def fitting_payload_from_history(
-    fitting: EveFitting, row: EveFittingHistory
+# What restoring a version puts back. The rest of a fitting (refits, swaps,
+# skill corrections, catalog keys) is edited on its own.
+RESTORED_FIELDS = {
+    FITTING: ("name", *EVE_FITTING_VERSIONED_FIELDS),
+    DOCTRINE: ("name", "type", "description", "composition"),
+}
+
+LABELS = {
+    "eft_format": "EFT",
+    "ship_id": "ship",
+    "known_key": "catalog key",
+    "fleet_role": "fleet role guide",
+    "capability": "fleet job",
+    "substitutions": "module swaps",
+    "skill_overrides": "skill corrections",
+    "location_ids": "staging locations",
+}
+
+STATUS_LABELS = {"live": "Active", "retired": "Retired", "deleted": "Deleted"}
+
+
+def fitting_payload_from_revision(
+    fitting: EveFitting, revision: ChangeRevision
 ) -> dict:
     payload = build_fitting_payload_from_instance(fitting)
     payload.update(
         {
-            "eft_format": row.eft_format,
-            "description": row.description,
-            "aliases": row.aliases,
-            "minimum_pod": row.minimum_pod,
-            "recommended_pod": row.recommended_pod,
-            "tags": sorted(row.tags or []),
+            field: revision.snapshot[field]
+            for field in EVE_FITTING_VERSIONED_FIELDS
+            if field in revision.snapshot
         }
     )
     return payload
 
 
-def doctrine_payload_from_history(
-    doctrine: EveDoctrine, row: EveDoctrineHistory
+def doctrine_payload_from_revision(
+    doctrine: EveDoctrine, revision: ChangeRevision
 ) -> dict:
     """Old values; fittings that are gone since are dropped from roles."""
+    old = revision.snapshot
     live = set(EveFitting.objects.values_list("pk", flat=True))
-    composition = {
-        role: sorted(
-            i for i in (row.composition or {}).get(role, []) if i in live
-        )
-        for role in DOCTRINE_FITTING_ROLES
-    }
     payload = doctrine_payload_from_instance(doctrine)
     payload.update(
         {
-            "name": row.name,
-            "type": row.type,
-            "description": row.description,
-            "composition": composition,
+            "name": old["name"],
+            "type": old["type"],
+            "description": old["description"],
+            "composition": {
+                role: [
+                    i for i in old["composition"].get(role, []) if i in live
+                ]
+                for role in DOCTRINE_FITTING_ROLES
+            },
         }
     )
     return payload
 
 
-def fitting_history(fitting: EveFitting) -> list[dict]:
+# What changed, in words ---------------------------------------------------
+
+
+class _Names:
+    """Names of the ids in these snapshots, one query per kind of id."""
+
+    def __init__(self, snapshots):
+        fittings, locations, types = set(), set(), set()
+        for snapshot in snapshots:
+            for ids in snapshot.get("composition", {}).values():
+                fittings.update(ids)
+            locations.update(snapshot.get("location_ids", ()))
+            types.update(
+                row["skill_id"] for row in snapshot.get("skill_overrides", ())
+            )
+            types.update(i for i in [snapshot.get("ship_id")] if i)
+            for row in snapshot.get("substitutions", ()):
+                types.update((row["preferred_id"], row["substitute_id"]))
+        self.fittings = self._of(EveFitting.all_objects, fittings)
+        self.locations = self._of(
+            EveLocation.all_objects, locations, "location_name"
+        )
+        self.types = self._of(EveType.objects, types)
+
+    @staticmethod
+    def _of(manager, ids, name="name") -> dict:
+        if not ids:
+            return {}
+        return dict(manager.filter(pk__in=ids).values_list("pk", name))
+
+
+def _override_text(row: dict, names: _Names) -> str:
+    skill = names.types.get(row["skill_id"], str(row["skill_id"]))
+    what = "removed" if row["action"] == "exclude" else str(row["level"])
+    note = f" ({row['note']})" if row.get("note") else ""
+    return f"{skill}: {row['tier']} {what}{note}"
+
+
+def _swap_text(row: dict, names: _Names) -> str:
+    preferred, substitute = (
+        names.types.get(row[key], str(row[key]))
+        for key in ("preferred_id", "substitute_id")
+    )
+    note = f" ({row['notes']})" if row["notes"] else ""
+    return f"{preferred} -> {substitute}{note}"
+
+
+def _text(field: str, value, names: _Names) -> str:
+    if field == "status":
+        return STATUS_LABELS[value]
+    if field == "type":
+        return dict(EveDoctrine.type_choices).get(value, value)
+    if field == "ship_id":
+        return names.types.get(value, str(value))
+    if field == "location_ids":
+        return "\n".join(names.locations.get(i, str(i)) for i in value)
+    if field == "skill_overrides":
+        return "\n".join(_override_text(row, names) for row in value)
+    if field == "substitutions":
+        return "\n".join(_swap_text(row, names) for row in value)
+    if isinstance(value, list):
+        return "\n".join(value)
+    return str(value or "")
+
+
+def _parts(field: str, value) -> dict:
+    """Refits and pods diff one by one: {name: text}."""
+    if field == "refits":
+        return {
+            row["name"]: "\n\n".join(
+                text
+                for text in (row["eft_format"], row["description"])
+                if text
+            )
+            for row in value
+        }
+    return {row["name"]: row["pod_format"] or row["name"] for row in value}
+
+
+def snapshot_diffs(before: dict, after: dict, fields, names) -> list[dict]:
+    """The change from one snapshot to another, field by field."""
+    diffs = []
+    for field in fields:
+        old, new = before[field], after[field]
+        if field == "composition":
+            for role in DOCTRINE_FITTING_ROLES:
+                texts = [
+                    "\n".join(
+                        sorted(
+                            names.fittings.get(i, str(i))
+                            for i in side.get(role, [])
+                        )
+                    )
+                    for side in (old, new)
+                ]
+                label = DOCTRINE_FITTING_ROLE_LABELS[role]
+                diffs.append(field_diff(f"composition.{role}", label, *texts))
+        elif field in ("refits", "pods"):
+            old, new = _parts(field, old), _parts(field, new)
+            for name in sorted({*old, *new}):
+                diffs.append(
+                    field_diff(
+                        field,
+                        f"{field.removesuffix('s')} {name}",
+                        old.get(name, ""),
+                        new.get(name, ""),
+                    )
+                )
+        else:
+            diffs.append(
+                field_diff(
+                    field,
+                    LABELS.get(field, field.replace("_", " ")),
+                    _text(field, old, names),
+                    _text(field, new, names),
+                )
+            )
+    return [diff for diff in diffs if diff]
+
+
+def change_history(
+    kind: str, object_id: int, before: int | None = None
+) -> list[dict]:
+    """A page of versions, newest first: who changed what, how and why, and
+    what restoring each would change. ``before`` is a version number."""
+    catch_up(kind, object_id)
+    revisions = ChangeRevision.objects.filter(kind=kind, object_id=object_id)
+    if before is not None:
+        revisions = revisions.filter(number__lt=before)
+    # One more than the page: the last version is compared to it.
+    page = list(revisions.order_by("-number")[: PAGE_SIZE + 1])
+    latest = latest_revision(kind, object_id)
+    current = latest.snapshot if latest else None
+    if current and current["status"] == DELETED:
+        current = None
+    names = _Names(
+        [revision.snapshot for revision in page]
+        + ([current] if current else [])
+    )
     versions = []
-    for row in fitting.version_history.all()[:100]:
-        payload = fitting_payload_from_history(fitting, row)
+    for index, revision in enumerate(page[:PAGE_SIZE]):
+        earlier = page[index + 1] if index + 1 < len(page) else None
+        restored = [
+            field
+            for field in RESTORED_FIELDS[kind]
+            if current and field in revision.snapshot
+        ]
         versions.append(
             {
-                "id": row.pk,
-                "version_id": row.superseded_version_id,
-                "created_at": row.created_at.isoformat(),
-                "name": row.name,
-                "diffs": fitting_diffs(fitting, payload),
+                "id": revision.pk,
+                "version_id": revision.hash[:12],
+                "number": revision.number,
+                "created_at": revision.created_at.isoformat(),
+                "name": revision.name,
+                "source": revision.source,
+                "actor": revision.actor_name,
+                "proposed_by": revision.proposed_by_name,
+                "note": revision.note,
+                "changes": (
+                    snapshot_diffs(
+                        earlier.snapshot,
+                        revision.snapshot,
+                        changed_fields(earlier.snapshot, revision.snapshot),
+                        names,
+                    )
+                    if earlier
+                    else []
+                ),
+                "diffs": (
+                    snapshot_diffs(current, revision.snapshot, restored, names)
+                    if restored
+                    else []
+                ),
             }
         )
     return versions
 
 
-def doctrine_history(doctrine: EveDoctrine) -> list[dict]:
-    versions = []
-    for row in doctrine.version_history.all()[:100]:
-        payload = doctrine_payload_from_history(doctrine, row)
-        versions.append(
-            {
-                "id": row.pk,
-                "version_id": row.superseded_version_id,
-                "created_at": row.created_at.isoformat(),
-                "name": row.name,
-                "diffs": doctrine_diffs(doctrine, payload),
-            }
-        )
-    return versions
+def has_history(kind: str, object_id: int) -> bool:
+    return ChangeRevision.objects.filter(
+        kind=kind, object_id=object_id
+    ).exists()
+
+
+def revision_of(kind: str, object_id: int, revision_id: int):
+    return ChangeRevision.objects.filter(
+        kind=kind, object_id=object_id, pk=revision_id
+    ).first()
 
 
 def restore_fitting(user, fitting: EveFitting, row, *, admin: bool, note=""):
     """Returns (diffs, applied, change request or None)."""
-    payload = fitting_payload_from_history(fitting, row)
+    payload = fitting_payload_from_revision(fitting, row)
     if not fitting_payload_changed(fitting, payload):
         raise SpecError("Nothing changed.")
     derived = parse_eft_header(payload["eft_format"])[1]
@@ -130,12 +319,16 @@ def restore_fitting(user, fitting: EveFitting, row, *, admin: bool, note=""):
                 payload=payload,
                 user=user,
                 note=note
-                or f"Restore of version from {row.created_at:%Y-%m-%d}",
+                or f"Restore version {row.number} of {row.created_at:%Y-%m-%d}",
             )
         except ValueError as exc:
             raise ProposalConflict(str(exc)) from exc
         return diffs, False, request
-    with transaction.atomic():
+    with changing(
+        user,
+        RevisionSource.DIRECT,
+        note=note or f"Restored version {row.number}",
+    ):
         eft_changed = payload["eft_format"] != (fitting.eft_format or "")
         apply_fitting_payload(fitting, payload)
         if eft_changed:
@@ -152,7 +345,7 @@ def restore_doctrine(
     user, doctrine: EveDoctrine, row, *, admin: bool, note=""
 ):
     """Returns (diffs, applied, change request or None)."""
-    payload = doctrine_payload_from_history(doctrine, row)
+    payload = doctrine_payload_from_revision(doctrine, row)
     if not doctrine_state_changed(doctrine, payload):
         raise SpecError("Nothing changed.")
     check_name_and_type(
@@ -168,10 +361,15 @@ def restore_doctrine(
             doctrine,
             payload,
             "full",
-            note or f"Restore of version from {row.created_at:%Y-%m-%d}",
+            note
+            or f"Restore version {row.number} of {row.created_at:%Y-%m-%d}",
         )
         return diffs, False, request
-    with transaction.atomic():
+    with changing(
+        user,
+        RevisionSource.DIRECT,
+        note=note or f"Restored version {row.number}",
+    ):
         apply_doctrine_payload(doctrine, payload)
         record_change(
             user,

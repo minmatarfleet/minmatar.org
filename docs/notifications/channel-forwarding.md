@@ -24,7 +24,8 @@ receive is worked out when something is sent, never stored.
 
 Django admin also makes and changes corporation rules, and pauses any owner's
 rule. A campaign's rules follow the channels picked in its settings, so admin
-can only pause them; picking another channel there lifts the pause.
+can only pause them. A pause belongs to the rule's channel: when the campaign or
+corporation picks another one, the new rule isn't paused.
 
 The owner is the ceiling and the filters (campaign, audience, tribe group, own
 fleets only) only narrow it. The rules are pure functions in

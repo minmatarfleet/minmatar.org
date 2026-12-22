@@ -13,6 +13,8 @@ This module must stay free of side effects (no sentry init, no network).
 import os
 from pathlib import Path
 
+from app.allowed_hosts import parse_allowed_hosts
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -112,7 +114,7 @@ SERVICE_ACCOUNT_ALLOW_STAFF = (
     os.environ.get("SERVICE_ACCOUNT_ALLOW_STAFF", "True") == "True"
 )
 
-ALLOWED_HOSTS = [os.environ.get("ALLOWED_HOSTS", "*")]
+ALLOWED_HOSTS = parse_allowed_hosts(os.environ.get("ALLOWED_HOSTS"), DEBUG)
 SITE_URL = os.environ.get("CSRF_TRUSTED_ORIGIN", "http://localhost:8000")
 CSRF_TRUSTED_ORIGINS = [
     "https://localhost:8000",

@@ -430,3 +430,29 @@ class StartPingRouterTest(TestCase):
         self.assertIn(self.campaign.name, names(campaign_id=self.campaign.id))
         # A campaign the fleet couldn't take previews as none.
         self.assertNotIn(self.campaign.name, names(campaign_id=987_654))
+
+    def test_the_preview_lists_campaign_rules_for_a_tribe_groups_fleet(self):
+        """A group fleet keeps the campaign picker, and the ping reaches an
+        alliance campaign rule when the fleet is open to the alliance."""
+        tribe = Tribe.objects.create(name="Capitals", slug="capitals")
+        group = TribeGroup.objects.create(tribe=tribe, name="Dreads")
+        self._register(OTHER_CHANNEL, Owner.ALLIANCE, campaign=self.campaign)
+        self.make_superuser()
+
+        def names(**extra):
+            response = Client().post(
+                "/api/fleets/ping-preview",
+                data={
+                    "type": "non_strategic",
+                    "host_group_id": group.id,
+                    "open_to_alliance": True,
+                    **extra,
+                },
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            return response.json()["also_posted_to"]
+
+        self.assertNotIn(self.guild.name, names())
+        self.assertIn(self.guild.name, names(campaign_id=self.campaign.id))

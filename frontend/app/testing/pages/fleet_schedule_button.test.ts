@@ -9,7 +9,6 @@ import * as jose from 'jose'
 
 import Upcoming from '@/pages/fleets/upcoming.astro'
 import History from '@/pages/fleets/history.astro'
-import Commanders from '@/pages/fleets/commanders.astro'
 import PastFleet from '@/pages/fleets/history/[fleet_id].astro'
 import { clear_gates_cache } from '@helpers/gates'
 
@@ -66,7 +65,6 @@ const shows_button = (html: string) => html.includes('href="/fleets/add/"')
 const PAGES: [string, () => Promise<string>][] = [
     ['upcoming', () => render(Upcoming, 'http://localhost:4321/fleets/upcoming/')],
     ['history', () => render(History, 'http://localhost:4321/fleets/history/')],
-    ['commanders', () => render(Commanders, 'http://localhost:4321/fleets/commanders/')],
     ['a past fleet', () => render(PastFleet, 'http://localhost:4321/fleets/history/7/', { fleet_id: '7' })],
 ]
 
@@ -116,7 +114,6 @@ test('a past fleet the API hides is a 404, not an endless retry', async () => {
 
 describe.each([
     ['history', PAGES[1][1], '/api/fleets/v3'],
-    ['commanders', PAGES[2][1], '/api/fleets/commanders'],
 ])('%s', (_name, page, own_load) => {
     test('loads its list without waiting for the scheduling lookups', async () => {
         const respond = globalThis.fetch

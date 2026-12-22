@@ -16,9 +16,10 @@ from fittings.helpers.change_request_api import (
     serialize_request,
 )
 from fittings.helpers.fitting_specs import SpecError
-from fittings.helpers.history import restore_fitting
+from fittings.helpers.history import restore_fitting, revision_of
 from fittings.helpers.proposals import ProposalConflict
 from fittings.models import EveFitting
+from fittings.revisions import FITTING
 
 PATH = "{int:fitting_id}/history/{int:history_id}/restore"
 METHOD = "post"
@@ -38,7 +39,7 @@ def post_fitting_history_restore(
     fitting = EveFitting.objects.filter(pk=fitting_id).first()
     if fitting is None:
         return 404, NOT_FOUND
-    row = fitting.version_history.filter(pk=history_id).first()
+    row = revision_of(FITTING, fitting_id, history_id)
     if row is None:
         return 404, {"detail": "Version not found"}
     try:

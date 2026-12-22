@@ -652,6 +652,8 @@ class FleetWindowShip(BaseModel):
     role_label: str
     flying: int
     signed_up: int
+    # Changes when the fit is edited in place; empty for a hull with no fit.
+    fit_rev: str = ""
 
 
 class FleetWindowRole(BaseModel):

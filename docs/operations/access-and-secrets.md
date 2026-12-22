@@ -10,7 +10,7 @@ Who can reach what in production, where each kind of secret lives, how secrets a
 - **Machines get one job.** The deploy accounts' keys can only run their forced-command gate ([production-host.md](production-host.md)); nothing else.
 - **Agents act through people.** AI agents work from alliance-managed devices, and a person approves anything that changes production, access, DNS or data before it happens ([reversibility.md](reversibility.md)).
 - **Doppler is the source of truth for app secrets.** People change a production secret in Doppler, never in the env files on the server: the next deploy overwrites those ([Doppler](#doppler)).
-- **Nothing secret in the repository.** The repository is public. `.env` files are gitignored; examples (`.env.example`, `backend/.env.example`, `bot/.env.example`, `frontend/.env.example`) hold placeholder values only.
+- **Nothing secret in the repository.** The repository is public. `.env` files are gitignored; examples (`.env.example`, `backend/.env.example`, `bot/.env.example`, `frontend/.env.example`) hold placeholder values only. Every pull request runs `scripts/check_secrets.py` on the lines it adds (Discord webhook URLs, private keys, signed JWTs, Discord bot tokens), next to GitHub's secret scanning and push protection; a secret that lands anyway is rotated, because it stays in the history. A harmless lookalike in a test carries `secret-scan: allow`.
 - **Reviewed monthly.** Elevated access is reviewed on the 1st of each month, and access unused for 60 days is removed.
 
 ## Access by role
@@ -67,6 +67,8 @@ Doppler holds the production app secrets, one project per env file, each with a 
 
 1. Edit it in the `prd` config in the Doppler dashboard (or `doppler secrets set`).
 2. Deploy (a push to `main`, or re-run the latest deploy). `scripts/deploy.sh` runs `scripts/env_from_doppler.py` first, which writes `.env`, `bot/.env` and `frontend/.env` from Doppler with the server's read-only tokens and keeps the file it replaced as `<file>.prev`.
+
+`ALLOWED_HOSTS` in `minmatar-backend` `prd` lists every name the API is reached by (the public name, `edge`, `app` and loopback), comma-separated: a name missing from it gets 400, so add a new one there before pointing anything at it. Releases before this list was supported read the whole value as one name: set it back to `*` before rolling back that far.
 
 Each generated file starts with a header saying it comes from Doppler. If Doppler can't be reached, the deploy goes on with the files already on disk. Values with a double quote, `#` or a space are written in single quotes. Compose and the website build would read a value with a single quote, `$`, a backslash, a newline or leading or trailing spaces differently, so the deploy stops before building and names the secret. Fix it in Doppler and deploy again.
 

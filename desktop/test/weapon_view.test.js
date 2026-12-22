@@ -39,7 +39,7 @@ const view_of = ({ weapon = TFI, follow = true, fleet = [TFI, SLEIPNIR], catalog
     active: true, weapon, selected: weapon ? weapon.key : null, follow, source: weapon ? 'mainline' : null, loading: false,
     fleet_fits: fleet.map(brief), catalog, notice: null, nudged: false, ...rest,
 })
-const OFF = { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], catalog: [], notice: null, nudged: false }
+const OFF = { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], fleet_state: 'ready', catalog: [], notice: null, nudged: false }
 
 // ---- text
 
@@ -1096,4 +1096,12 @@ test('the picker window: a row sends its fit, the first row sends follow, and an
     assert.equal(list.html, 'opened by hand')
     p.weapon(view_of({ follow: false }))
     assert.match(list.html, /data-pick="f:1" aria-pressed="true"/)
+})
+
+test('the picker says why it lists no fleet fit', () => {
+    const empty = fleet_state => picker(view_of({ weapon: null, fleet: [], fleet_state }))
+    assert.match(empty('ready'), /No fit in this fleet has a weapon\./)
+    assert.match(empty('loading'), /Loading this fleet&#39;s fits…/)
+    assert.match(empty('failed'), /Could not load this fleet&#39;s fits\. Trying again soon\./)
+    assert.doesNotMatch(empty('failed'), /No fit in this fleet/)
 })

@@ -24,9 +24,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Split into shards (run.mjs --shard, testing/e2e/pool.mjs): each has its
+  # own servers and seeded database and runs its own tests, so together they
+  # run exactly the tests one job would (e2e-shards checks it). Specs that
+  # write and share a persona or a page stay in one shard, in their order.
   e2e:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      # The CI_E2E_SHARDS variable lists the shards: `[1]` runs every test in
+      # one job, as before.
+      matrix:
+        shard: ${{ fromJSON(vars.CI_E2E_SHARDS || '[1, 2]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -78,22 +88,41 @@ jobs:
         env:
           E2E_CONCURRENCY: ${{ vars.CI_E2E_CONCURRENCY || '4' }}
           E2E_NO_WATCH: "1"
-        run: node testing/e2e/run.mjs --shots ../../e2e/shots --json ../../e2e/results.json --work ../../e2e/work
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: node testing/e2e/run.mjs --shard "$SHARD" --shots ../../e2e/shots --json ../../e2e/results.json --work ../../e2e/work
       - name: Keep screenshots, results and server logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e
+          name: e2e-${{ matrix.shard }}
           path: |
             e2e/shots
             e2e/results.json
             e2e/work/*.log
           retention-days: 7
 
+  # Every test ran in exactly one shard.
+  e2e-shards:
+    needs: e2e
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Fetch shard results
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: e2e-*
+          path: shards
+      - name: Check the shards ran every test once
+        run: python3 scripts/ci_parity.py e2e-shards --executed shards/*/results.json
+
   # Only the nightly run on main may open an issue; the pull request runs
   # (which execute the branch's code) keep a read-only token.
   nightly-issue:
-    needs: e2e
+    needs: [e2e, e2e-shards]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
@@ -108,7 +137,7 @@ jobs:
         run: |
           title="Nightly end-to-end tests fail on main"
           open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
-          note="The nightly e2e run failed: $RUN_URL (screenshots and server logs in the run's e2e artifact)."
+          note="The nightly e2e run failed: $RUN_URL (screenshots and server logs in the run's e2e artifacts)."
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "$note"
           else

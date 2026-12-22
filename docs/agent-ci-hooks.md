@@ -41,12 +41,13 @@ GitHub CI runs every test on every pull request that can be affected; it is spli
 | Skip suites a pull request can't affect | `scripts/ci_changes.py` maps the changed files to the bot and voice suites: they run only when `bot/`, `voice/` or `backend/voice/` changed. The backend suite runs on every pull request: its tests read website pages and data, docs, rules and scripts, and `test_docs` fails when a doc names a path a change renamed. A change to a workflow, to the map, or to a file outside the known areas runs everything; so does every push to `main`. | `CI_SKIP_BY_PATH=false` |
 | Backend shards | `testrunner.py --shard I/N`: every shard discovers the whole suite and keeps its own test modules, balanced by `backend/ci_test_timings.json`. `backend-coverage` checks every discovered test ran in exactly one shard (`ci_parity.py shards`), combines coverage and checks the changed lines. | `CI_BACKEND_SHARDS=[1]` |
 | Faster coverage | `COVERAGE_CORE=sysmon` (Python 3.12's `sys.monitoring`): the same executed lines as the C tracer, about 40% less time on this suite. | `CI_COVERAGE_CORE=ctrace` |
+| e2e shards | `run.mjs --shard I/N`: specs that write and share a persona or a page stay in one shard, smoke pages fill the others (`docs/testing/e2e.md`). `e2e-shards` checks every test ran in exactly one (`ci_parity.py e2e-shards`). | `CI_E2E_SHARDS=[1]` |
 | e2e smoke pages in parallel | `run.mjs --concurrency`: only tests marked `read_only` overlap (`docs/testing/e2e.md`). | `CI_E2E_CONCURRENCY=1` |
 | Test plan | Both sides at once; an edit that keeps the plan reuses its pass (`docs/testing/verification.md`). | `CI_TEST_PLAN_REUSE=false` |
 
 A new push to a pull request cancels the runs for its old commit. Failing backend tests show as annotations on the run, each with the command that runs it locally.
 
-`scripts/ci_parity.py` compares two runs of one commit: the tests that ran and their results (`tests`, across shards), the executed lines (`coverage`, coverage.py or istanbul JSON) and e2e results (`e2e`). Run it on a reference run (every switch off) and a normal run when changing how CI is split.
+`scripts/ci_parity.py` compares two runs of one commit: the tests that ran and their results (`tests`, across shards), the executed lines (`coverage`, coverage.py or istanbul JSON) and e2e results (`e2e`, across shards). Run it on a reference run (every switch off) and a normal run when changing how CI is split.
 
 Refresh the shard timings now and then (a module without a time is weighed by its test count, so a stale file only unbalances the shards):
 

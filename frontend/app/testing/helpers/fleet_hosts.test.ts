@@ -150,7 +150,8 @@ describe('ping_preview_request', () => {
     it('sends the campaign an alliance fleet counts towards, so its channels are listed', () => {
         expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'strategic', campaign_id: '4' })).campaign_id).toBe(4)
         expect(ping_preview_request(form({ host: 'alliance', fleet_type: 'strategic', campaign_id: '-1' })).campaign_id).toBeNull()
-        expect(ping_preview_request(form({ host: '1', fleet_type: 'mining', campaign_id: '4' })).campaign_id).toBeNull()
+        expect(ping_preview_request(form({ host: '1', fleet_type: 'mining', campaign_id: '4' })).campaign_id).toBe(4)
+        expect(ping_preview_request(form({ host: 'campaign:7', campaign_id: '4' })).campaign_id).toBeNull()
     })
 
     it('treats a form without a Host row as an alliance fleet', () => {

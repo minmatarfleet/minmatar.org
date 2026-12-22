@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-jose"
+version = "3.5.0+minmatar.1"
+description = "The part of python-jose that django-esi uses, on PyJWT"
+requires-python = ">=3.10"
+dependencies = ["pyjwt[crypto]>=2.10"]
+
+[tool.setuptools]
+packages = ["jose"]

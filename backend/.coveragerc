@@ -6,6 +6,10 @@
 # still measured.
 parallel = True
 concurrency = multiprocessing
+# Our code, and the one package of ours that pip installs (backend/vendor).
+include =
+    ./*
+    */site-packages/jose/*
 omit = 
     */migrations/*
     */__init__.py
@@ -18,4 +22,10 @@ omit =
     ./manage.py
     testrunner.py
     testsummary.py
-    tech/testdata.py    
+    tech/testdata.py
+
+[paths]
+# The installed copy counts as its source.
+vendored_jose =
+    vendor/python-jose/jose
+    */site-packages/jose

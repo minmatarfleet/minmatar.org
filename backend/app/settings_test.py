@@ -49,6 +49,10 @@ if not os.environ.get("CI"):
     # Never runs in CI, by design.
     os.environ.setdefault("DJANGO_TEST_PROCESSES", "4")  # pragma: no cover
 
+# Tests send many Host headers (testserver, api.example.org); the production
+# list is checked in app/tests/test_allowed_hosts.py.
+ALLOWED_HOSTS = ["*"]
+
 # Developer switches are always off in tests, whatever .env says. A truthy
 # SETUP_TEST_DATA would seed rows at URLconf import and collide with fixtures.
 FAKE_LOGIN_USER_ID = None

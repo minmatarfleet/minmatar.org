@@ -39,6 +39,8 @@ const doctrine_id = parseInt(Astro.url.searchParams.get('doctrine_id') ?? '0')
 const intent = Astro.url.searchParams.get('intent') ?? ''
 const PARTIAL_URL = translatePath(`/partials/doctrine_tools_component/?doctrine_id=${doctrine_id}`)
 const token = auth_token as string
+// An older page of the change history starts before this version.
+const before = parseInt(Astro.url.searchParams.get('before') ?? '') || undefined
 
 let flash:string | false = false
 let error_message:string | false = false
@@ -85,7 +87,7 @@ const plan_options = (kind:string) => plans.filter((plan) => plan.active || plan
 
 try {
     doctrine = await get_doctrine_by_id(doctrine_id)
-    history = await api.get_history(token, 'doctrines', doctrine_id)
+    history = await api.get_history(token, 'doctrines', doctrine_id, before)
     if (can_link_plans) {
         ;[plan_links, plans] = await Promise.all([
             get_manage_doctrine_skill_plans(token, doctrine_id),
@@ -97,10 +99,10 @@ try {
 }
 
 import ChangeDiff from '@components/blocks/ChangeDiff.astro'
+import ChangeHistory from '@components/blocks/ChangeHistory.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import Button from '@components/blocks/Button.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
@@ -182,26 +184,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
             </form>
         }
 
-        <ComponentBlock>
-            <Flexblock gap="var(--space-s)">
-                <h2>{t('doctrine_changes.history')}</h2>
-                {history.length === 0 ?
-                    <EmptyState title={t('doctrine_changes.history_empty')} />
-                    :
-                    history.map((version) =>
-                        <Flexblock gap="var(--space-2xs)">
-                            <FlexInline justification="space-between">
-                                <strong>{version.created_at.slice(0, 16).replace('T', ' ')}</strong>
-                                <form hx-post={`${PARTIAL_URL}&intent=restore`} hx-target="#doctrine-tools" hx-swap="innerHTML" hx-indicator=".loader">
-                                    <input type="hidden" name="history_id" value={version.id} />
-                                    <Button type="submit" size="sm">{t('doctrine_changes.restore_version')}</Button>
-                                </form>
-                            </FlexInline>
-                            <ChangeDiff diffs={version.diffs} />
-                        </Flexblock>
-                    )
-                }
-            </Flexblock>
-        </ComponentBlock>
+        <ChangeHistory versions={history} older={before !== undefined} partial_url={PARTIAL_URL} target="#doctrine-tools" />
     </Flexblock>
 }

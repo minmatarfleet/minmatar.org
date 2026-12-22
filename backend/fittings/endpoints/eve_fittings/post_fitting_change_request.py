@@ -85,6 +85,7 @@ def post_fitting_change_request(
             change_kind="fitting_versioned",
             payload=proposed,
             user=request.user,
+            note=payload.note,
         )
     except PermissionError as exc:
         return 403, {"detail": str(exc)}

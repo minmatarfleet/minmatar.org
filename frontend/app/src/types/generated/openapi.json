@@ -10802,6 +10802,134 @@
         "title": "ChangePreviewResponse",
         "type": "object"
       },
+      "ChangeRequestDetailResponse": {
+        "description": "One request, with the engine's check of the fit it proposes.",
+        "properties": {
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_review": {
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "change_kind": {
+            "title": "Change Kind",
+            "type": "string"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FitCheckResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "review_note": {
+            "title": "Review Note",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submit_note": {
+            "default": "",
+            "title": "Submit Note",
+            "type": "string"
+          },
+          "submitted_at": {
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          },
+          "submitted_via": {
+            "default": "site",
+            "title": "Submitted Via",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "integer"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "target_id",
+          "target_name",
+          "status",
+          "tier",
+          "change_kind",
+          "submitted_by",
+          "submitted_at",
+          "reviewed_by",
+          "reviewed_at",
+          "review_note",
+          "can_review",
+          "can_cancel",
+          "diffs"
+        ],
+        "title": "ChangeRequestDetailResponse",
+        "type": "object"
+      },
       "ChangeRequestResponse": {
         "description": "A doctrine or fitting change request with its diff against live data.",
         "properties": {
@@ -10881,6 +11009,11 @@
               }
             ],
             "title": "Submitted By"
+          },
+          "submitted_via": {
+            "default": "site",
+            "title": "Submitted Via",
+            "type": "string"
           },
           "target_id": {
             "title": "Target Id",
@@ -24674,6 +24807,17 @@
             "title": "Corporation Name",
             "type": "string"
           },
+          "discord_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord User Id"
+          },
           "fitting": {
             "anyOf": [
               {
@@ -25807,6 +25951,58 @@
           "size"
         ],
         "title": "FileIn",
+        "type": "object"
+      },
+      "FitCheckResponse": {
+        "description": "Whether a proposed fit goes together at all skills V.",
+        "properties": {
+          "calibration_output": {
+            "title": "Calibration Output",
+            "type": "number"
+          },
+          "calibration_used": {
+            "title": "Calibration Used",
+            "type": "number"
+          },
+          "cpu_output": {
+            "title": "Cpu Output",
+            "type": "number"
+          },
+          "cpu_used": {
+            "title": "Cpu Used",
+            "type": "number"
+          },
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "power_output": {
+            "title": "Power Output",
+            "type": "number"
+          },
+          "power_used": {
+            "title": "Power Used",
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fits",
+          "problems",
+          "cpu_used",
+          "cpu_output",
+          "power_used",
+          "power_output",
+          "calibration_used",
+          "calibration_output"
+        ],
+        "title": "FitCheckResponse",
         "type": "object"
       },
       "FittingAddRequest": {
@@ -27268,6 +27464,12 @@
           "eft_format": {
             "maxLength": 20000,
             "title": "Eft Format",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Note",
             "type": "string"
           },
           "preview": {
@@ -32248,6 +32450,11 @@
       "FleetWindowShip": {
         "description": "One doctrine fit with live and signed-up counts.",
         "properties": {
+          "fit_rev": {
+            "default": "",
+            "title": "Fit Rev",
+            "type": "string"
+          },
           "flying": {
             "title": "Flying",
             "type": "integer"
@@ -35140,8 +35347,19 @@
         "type": "object"
       },
       "HistoryVersionResponse": {
-        "description": "An earlier version, with the diff that restoring it would make.",
+        "description": "One version of a fitting or doctrine: who made it, how and why.",
         "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -35161,6 +35379,22 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "proposed_by": {
+            "title": "Proposed By",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "version_id": {
             "title": "Version Id",
             "type": "string"
@@ -35169,8 +35403,14 @@
         "required": [
           "id",
           "version_id",
+          "number",
           "created_at",
           "name",
+          "source",
+          "actor",
+          "proposed_by",
+          "note",
+          "changes",
           "diffs"
         ],
         "title": "HistoryVersionResponse",
@@ -38812,6 +39052,17 @@
             ],
             "title": "Reinforce Hour"
           },
+          "reprocessing_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprocessing Tax"
+          },
           "rigs": {
             "items": {
               "$ref": "#/components/schemas/LocationModule"
@@ -38869,6 +39120,14 @@
           },
           "staging": {
             "title": "Staging",
+            "type": "boolean"
+          },
+          "takes_tax_requests": {
+            "title": "Takes Tax Requests",
+            "type": "boolean"
+          },
+          "tax_request_pending": {
+            "title": "Tax Request Pending",
             "type": "boolean"
           },
           "type_id": {
@@ -38935,7 +39194,10 @@
           "can_manage",
           "can_manage_market",
           "can_link_campaign",
-          "can_view_assets"
+          "can_view_assets",
+          "reprocessing_tax",
+          "takes_tax_requests",
+          "tax_request_pending"
         ],
         "title": "LocationDetail",
         "type": "object"
@@ -39150,10 +39412,18 @@
             },
             "title": "Submissions",
             "type": "array"
+          },
+          "tax_requests": {
+            "items": {
+              "$ref": "#/components/schemas/LocationTaxRequestRow"
+            },
+            "title": "Tax Requests",
+            "type": "array"
           }
         },
         "required": [
           "submissions",
+          "tax_requests",
           "attention",
           "locations",
           "can_manage_market"
@@ -40007,6 +40277,150 @@
           "created_at"
         ],
         "title": "LocationSubmissionRow",
+        "type": "object"
+      },
+      "LocationTaxChange": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "field": {
+            "enum": [
+              "facility_tax",
+              "reprocessing_tax",
+              "system_cost_bonus"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "field",
+          "current",
+          "proposed"
+        ],
+        "title": "LocationTaxChange",
+        "type": "object"
+      },
+      "LocationTaxRequestBody": {
+        "description": "Fractions; leave out what isn't changing.",
+        "properties": {
+          "facility_tax": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Tax"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Note",
+            "type": "string"
+          },
+          "reprocessing_tax": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprocessing Tax"
+          },
+          "system_cost_bonus": {
+            "anyOf": [
+              {
+                "maximum": 0,
+                "minimum": -1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Cost Bonus"
+          }
+        },
+        "title": "LocationTaxRequestBody",
+        "type": "object"
+      },
+      "LocationTaxRequestRow": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/LocationTaxChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "location_id",
+          "location_name",
+          "solar_system_name",
+          "changes",
+          "note",
+          "status",
+          "submitted_by",
+          "created_at"
+        ],
+        "title": "LocationTaxRequestRow",
         "type": "object"
       },
       "LocationUserCorporation": {
@@ -50786,6 +51200,11 @@
             "title": "Freight Isk",
             "type": "integer"
           },
+          "freight_mode": {
+            "default": "alliance_route",
+            "title": "Freight Mode",
+            "type": "string"
+          },
           "freight_route_id": {
             "anyOf": [
               {
@@ -51445,6 +51864,75 @@
         "title": "PlanProductSchema",
         "type": "object"
       },
+      "PlanProfitSchema": {
+        "description": "Selling the whole output in Jita at one side of the order book,\nagainst the plan's total cost. Before sales tax and broker fees.",
+        "properties": {
+          "jita_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Price Isk"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "revenue_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Isk"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "title": "PlanProfitSchema",
+        "type": "object"
+      },
       "PlanProgress": {
         "properties": {
           "characters": {
@@ -51594,6 +52082,24 @@
             "title": "Facility Key",
             "type": "string"
           },
+          "freight_isk": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Isk"
+          },
+          "include_freight": {
+            "default": true,
+            "title": "Include Freight",
+            "type": "boolean"
+          },
           "invention_skills": {
             "anyOf": [
               {
@@ -51636,6 +52142,13 @@
               }
             ],
             "title": "Max Runs Per Job"
+          },
+          "price_adjust_percent": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": -100,
+            "title": "Price Adjust Percent",
+            "type": "number"
           },
           "product_type_id": {
             "title": "Product Type Id",
@@ -51791,6 +52304,14 @@
           },
           "product": {
             "$ref": "#/components/schemas/PlanProductSchema"
+          },
+          "profit": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanProfitSchema"
+            },
+            "title": "Profit",
+            "type": "array"
           },
           "reaction_index": {
             "title": "Reaction Index",
@@ -81703,6 +82224,82 @@
         ]
       }
     },
+    "/api/change-requests/{kind}/{request_id}": {
+      "get": {
+        "operationId": "fittings_endpoints_change_requests_get_change_request_get_change_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Change Request",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/change-requests/{kind}/{request_id}/review": {
       "post": {
         "operationId": "fittings_endpoints_change_requests_post_review_change_request_post_review_change_request",
@@ -83805,6 +84402,7 @@
     },
     "/api/doctrines/{doctrine_id}/history": {
       "get": {
+        "description": "Newest first, a page at a time; ``before`` is a version number.",
         "operationId": "fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history",
         "parameters": [
           {
@@ -83814,6 +84412,22 @@
             "schema": {
               "title": "Doctrine Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],
@@ -90072,6 +90686,7 @@
     },
     "/api/fittings/{fitting_id}/history": {
       "get": {
+        "description": "Newest first, a page at a time; ``before`` is a version number.",
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history",
         "parameters": [
           {
@@ -90081,6 +90696,22 @@
             "schema": {
               "title": "Fitting Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],
@@ -92918,7 +93549,7 @@
     },
     "/api/fleets/window/weapon-fittings/{fitting_id}": {
       "get": {
-        "description": "The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.",
+        "description": "The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of /{fleet_id}/window/weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.",
         "operationId": "fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting",
         "parameters": [
           {
@@ -116819,6 +117450,142 @@
         ]
       }
     },
+    "/api/structures/locations/tax-requests/{request_id}/approve": {
+      "post": {
+        "operationId": "structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Approve Tax Request",
+        "tags": [
+          "Structure browser",
+          "Structure browser"
+        ]
+      }
+    },
+    "/api/structures/locations/tax-requests/{request_id}/decline": {
+      "post": {
+        "operationId": "structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Decline Tax Request",
+        "tags": [
+          "Structure browser",
+          "Structure browser"
+        ]
+      }
+    },
     "/api/structures/locations/{location_id}": {
       "get": {
         "operationId": "structures_location_router_get_location",
@@ -117166,6 +117933,75 @@
         "summary": "Retire",
         "tags": [
           "Structures",
+          "Structure browser"
+        ]
+      }
+    },
+    "/api/structures/locations/{location_id}/tax-requests": {
+      "post": {
+        "description": "Suggest a structure's taxes or its system's faction warfare bonus. Any signed-in pilot who can see the structure may; a manager approves or declines it.",
+        "operationId": "structures_endpoints_tax_requests_post_tax_request_post_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationTaxRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Tax Request",
+        "tags": [
+          "Structure browser",
           "Structure browser"
         ]
       }

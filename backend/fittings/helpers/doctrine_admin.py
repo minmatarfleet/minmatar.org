@@ -22,8 +22,10 @@ from fittings.models import (
     EveDoctrine,
     EveDoctrineFitting,
 )
+from fittings.revisions import changes_directly
 
 
+@changes_directly
 @transaction.atomic
 def admin_create_doctrine(user, body) -> EveDoctrine:
     payload = validate_doctrine_values(body, retired=False, location_ids=[])
@@ -41,6 +43,7 @@ def admin_create_doctrine(user, body) -> EveDoctrine:
     return doctrine
 
 
+@changes_directly
 @transaction.atomic
 def admin_update_doctrine(user, doctrine: EveDoctrine, body) -> EveDoctrine:
     current = doctrine_payload_from_instance(doctrine)
@@ -57,6 +60,7 @@ def admin_update_doctrine(user, doctrine: EveDoctrine, body) -> EveDoctrine:
     return EveDoctrine.all_objects.get(pk=doctrine.pk)
 
 
+@changes_directly
 @transaction.atomic
 def admin_set_protection(user, doctrine: EveDoctrine, doctrine_type: str):
     """Set the doctrine's protection level (its ``type``)."""
@@ -80,6 +84,7 @@ def admin_set_protection(user, doctrine: EveDoctrine, doctrine_type: str):
     return EveDoctrine.all_objects.get(pk=doctrine.pk)
 
 
+@changes_directly
 @transaction.atomic
 def admin_retire_doctrine(user, doctrine: EveDoctrine) -> EveDoctrine:
     if doctrine.retired:
@@ -91,6 +96,7 @@ def admin_retire_doctrine(user, doctrine: EveDoctrine) -> EveDoctrine:
     return EveDoctrine.all_objects.get(pk=doctrine.pk)
 
 
+@changes_directly
 @transaction.atomic
 def admin_restore_doctrine(user, doctrine: EveDoctrine) -> EveDoctrine:
     if not doctrine.retired:

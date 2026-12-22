@@ -1,7 +1,7 @@
 // Fixtures for the Features/Content stories: propaganda and news posts, guides,
 // learning certificates, skillsets, doctrine change requests and the #help panel.
 import type { PostListUI, PostTileUI, Skillset, CharacterBasic, TribeGroupRefUI } from '@dtypes/layout_components'
-import type { DoctrineChangeRequestRow, DoctrineChangeDiff, HelpSettings, LearningCertificate } from '@dtypes/api.minmatar.org'
+import type { DoctrineChangeRequestRow, DoctrineChangeDiff, ProposedFitCheck, HistoryVersion, HelpSettings, LearningCertificate } from '@dtypes/api.minmatar.org'
 import type { GuideMeta } from '@/data/guides/types'
 
 /** Characters used as authors and submitters. */
@@ -153,6 +153,7 @@ const request = (id: number, kind: 'doctrine' | 'fitting', target_name: string, 
     target_id: 17,
     target_name,
     submit_note: '',
+    submitted_via: 'site',
     review_note: '',
     submitted_by: "Kel'dar Atram",
     submitted_at: '2026-11-18T14:00:00Z',
@@ -169,6 +170,22 @@ export const change_pending_submitter = request(32, 'doctrine', 'Amamake Defence
 export const change_pending_readonly = request(33, 'fitting', 'Stabber Fleet Issue', { diffs: [diff_fit] })
 export const change_approved = request(34, 'doctrine', 'Auga Plex Doctrine', { status: 'approved', review_note: 'Approved: matches the FC briefing.', reviewed_by: 'Hek Roamer', reviewed_at: '2026-11-19T09:00:00Z', diffs: [diff_description] })
 export const change_no_diff = request(35, 'fitting', 'Scythe Fleet Issue', { diffs: [], submitted_by: null })
+
+export const change_by_assistant = request(36, 'fitting', 'Hurricane Fleet Issue', { change_kind: 'fitting_versioned', submitted_via: 'assistant', submit_note: 'Adds a second web for the Amamake gate camp.', diffs: [diff_fit], can_review: true })
+
+export const fit_check_ok: ProposedFitCheck = {
+    fits: true, problems: [], cpu_used: 512.5, cpu_output: 531.25, power_used: 1650, power_output: 1687.5, calibration_used: 400, calibration_output: 400,
+}
+export const fit_check_short: ProposedFitCheck = { ...fit_check_ok, fits: false, problems: ['high_slots', 'cpu', 'drones'], cpu_used: 548.2 }
+
+const version = (number: number, source: string, extra: Partial<HistoryVersion> = {}): HistoryVersion => ({
+    id: 500 + number, number, source, version_id: `a1b2c3d4e5f${number}`, name: 'Rifter Fleet Issue (Amamake)', created_at: `2026-11-1${number}T18:05:00Z`,
+    actor: "Kel'dar Atram", proposed_by: '', note: '', changes: [], diffs: [], ...extra,
+})
+export const history_current = version(4, 'request', { proposed_by: 'Hek Roamer', note: 'Longer tackle for the Amamake gate.', changes: [diff_fit] })
+export const history_direct = version(3, 'direct', { changes: [diff_name], diffs: [diff_fit] })
+export const history_outside = version(2, 'outside', { actor: '', changes: [diff_description], diffs: [diff_name, diff_fit] })
+export const history_baseline = version(1, 'baseline', { actor: '', diffs: [diff_name, diff_description, diff_fit] })
 
 const help_category = (id: number, code: string, title: string, is_active: boolean, extra: Partial<HelpSettings['categories'][number]> = {}): HelpSettings['categories'][number] => ({
     id, code, title, is_active, description: `${title} tickets`, section: 'general', sort_order: id, assignee_names: ["Kel'dar Atram"], tribe_group_id: null, tribe_group_name: null, ...extra,
