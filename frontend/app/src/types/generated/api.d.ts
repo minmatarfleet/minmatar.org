@@ -31761,6 +31761,18 @@ export interface components {
             /** Sales Tax Isk Per Lp */
             sales_tax_isk_per_lp?: number | null;
         };
+        /**
+         * LoyaltyOfferRequiredItem
+         * @description One item the store asks for, per trade.
+         */
+        LoyaltyOfferRequiredItem: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
         /** LoyaltyOfferResponse */
         LoyaltyOfferResponse: {
             /** Ak Cost */
@@ -31807,6 +31819,11 @@ export interface components {
             other_cost?: number | null;
             /** Quantity */
             quantity: number;
+            /**
+             * Required Items
+             * @default []
+             */
+            required_items?: components["schemas"]["LoyaltyOfferRequiredItem"][];
             /** Required Items Summary */
             required_items_summary: string;
             /** Type Id */

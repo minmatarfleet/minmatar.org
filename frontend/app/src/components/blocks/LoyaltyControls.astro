@@ -1,0 +1,210 @@
+---
+/**
+ * The militia and LP both views of the LP store page work from, with the
+ * search and filters the Advanced view adds. Sits in the SectionTabs that hold
+ * the views (it reads their `tab`). A change dispatches `loyalty-<tab>` on the
+ * open view, and on the other one once it is opened.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_corporation_logo } from '@helpers/eve_image'
+import { DEFAULT_CONVERT_LP, MILITIAS } from '@helpers/loyalty_convert'
+import { number_thousand_separator } from '@helpers/numbers'
+
+import DialogButton from '@components/blocks/DialogButton.astro'
+import Input from '@components/blocks/Input.astro'
+import LoyaltyOffersFilters from '@components/blocks/LoyaltyOffersFilters.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+---
+
+<form
+    id="loyalty-controls"
+    class="[ loyalty-controls ]"
+    x-data="{
+        stale: '',
+        refresh() {
+            this.stale = tab === 'basic' ? 'advanced' : 'basic'
+            this.$dispatch('loyalty-' + tab)
+        },
+        catch_up() {
+            if (this.stale !== tab) return
+            this.stale = ''
+            this.$dispatch('loyalty-' + tab)
+        },
+    }"
+    x-init="$watch('tab', () => catch_up())"
+    x-on:input.debounce.400ms="refresh()"
+    x-on:submit.prevent
+>
+    <fieldset class="[ loyalty-controls__field ]">
+        <legend class="[ loyalty-controls__label ]">{t('industry.loyalty.offers.militia')}</legend>
+        <div class="[ loyalty-controls__militias ]">
+            {MILITIAS.map((militia, index) => (
+                <RadioCheckInput
+                    bare
+                    type="radio"
+                    name="currency"
+                    value={militia.corporation_id}
+                    checked={index === 0}
+                >
+                    <img
+                        class="[ loyalty-controls__logo ]"
+                        src={get_corporation_logo(militia.corporation_id, 64)}
+                        width="64"
+                        height="64"
+                        alt={militia.name}
+                        title={militia.name}
+                    />
+                </RadioCheckInput>
+            ))}
+        </div>
+    </fieldset>
+
+    <div class="[ loyalty-controls__field loyalty-controls__lp ]">
+        <label class="[ loyalty-controls__label ]" for="loyalty-lp">{t('industry.loyalty.offers.lp')}</label>
+        <Input
+            id="loyalty-lp"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            name="lp"
+            value={number_thousand_separator(DEFAULT_CONVERT_LP)}
+            x-data
+            x-mask:dynamic="$money($input, '.', ',', 0)"
+            x-on:focus="$el.select()"
+        />
+    </div>
+
+    <div
+        class="[ loyalty-controls__find ]"
+        x-show="tab === 'advanced'"
+        style="display: none"
+    >
+        <Input
+            id="loyalty-search"
+            type="search"
+            name="q"
+            aria-label={t('industry.loyalty.offers.search')}
+            placeholder={t('industry.loyalty.offers.search')}
+        />
+        <DialogButton variant="secondary" narrow max_width="48rem" non_centered={false}>
+            {t('industry.loyalty.offers.filters')}
+            <LoyaltyOffersFilters slot="dialog" />
+        </DialogButton>
+    </div>
+</form>
+
+<style lang="scss">
+    .loyalty-controls {
+        --control_size: var(--space-xl);
+
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: var(--space-s) var(--space-m);
+    }
+
+    .loyalty-controls__field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .loyalty-controls__label {
+        padding: 0;
+        margin-block-end: var(--space-2xs);
+        font-size: var(--step--1);
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--highlight);
+    }
+
+    .loyalty-controls__field > label {
+        margin-block-end: 0;
+    }
+
+    .loyalty-controls__militias {
+        display: flex;
+        gap: var(--space-2xs);
+
+        :global(label) {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: var(--control_size);
+            height: var(--control_size);
+            border: solid 1px var(--border-color);
+            background-color: color-mix(in srgb, var(--highlight) var(--tint-subtle), var(--background));
+            transition: border-color var(--fast-transition);
+        }
+
+        :global(label:has(:checked)) {
+            border-color: var(--fleet-yellow);
+            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), var(--background));
+        }
+
+        :global(label:has(:focus-visible)) {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+
+        @media (hover: hover) {
+            :global(label:hover) {
+                border-color: var(--highlight);
+            }
+        }
+    }
+
+    .loyalty-controls__logo {
+        width: 65%;
+        height: auto;
+    }
+
+    .loyalty-controls__lp {
+        width: 16rem;
+
+        :global(input) {
+            height: var(--control_size);
+            padding-block: 0;
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            color: var(--highlight);
+        }
+    }
+
+    .loyalty-controls__find {
+        display: flex;
+        align-items: stretch;
+        gap: var(--space-2xs);
+        margin-inline-start: auto;
+
+        :global(input),
+        :global(button) {
+            height: var(--control_size);
+            padding-block: 0;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .loyalty-controls__field,
+        .loyalty-controls__find {
+            width: 100%;
+        }
+
+        .loyalty-controls__militias :global(label) {
+            flex: 1 1 0;
+        }
+
+        .loyalty-controls__logo {
+            width: var(--space-l);
+        }
+
+        .loyalty-controls__find > :global(.input-group) {
+            flex: 1 1 auto;
+        }
+    }
+</style>

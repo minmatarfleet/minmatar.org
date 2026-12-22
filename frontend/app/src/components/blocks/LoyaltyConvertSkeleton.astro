@@ -1,0 +1,39 @@
+---
+/** Loading state of LoyaltyConvert: the total, then three steps. */
+---
+
+<div class="[ loyalty-convert-skeleton ]" aria-hidden="true">
+    <div class="[ skel loyalty-convert-skeleton__make ]"></div>
+    <div class="[ loyalty-convert-skeleton__steps ]">
+        {Array.from({ length: 3 }).map(() => <div class="[ skel loyalty-convert-skeleton__step ]"></div>)}
+    </div>
+</div>
+
+<style lang="scss">
+    @use '../../styles/mixins/skeleton';
+
+    .skel {
+        @include skeleton.pulse(color-mix(in srgb, var(--component-background) 70%, var(--foreground)));
+    }
+
+    .loyalty-convert-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+    }
+
+    .loyalty-convert-skeleton__make {
+        width: min(100%, 20rem);
+        height: var(--space-2xl);
+    }
+
+    .loyalty-convert-skeleton__steps {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-l);
+    }
+
+    .loyalty-convert-skeleton__step {
+        height: var(--space-3xl);
+    }
+</style>

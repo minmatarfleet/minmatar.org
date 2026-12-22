@@ -1,0 +1,303 @@
+---
+/**
+ * The Basic view of the LP store page: what the pilot's LP makes, what they
+ * need to start, and the buy, trade and sell steps that get there.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { LoyaltyCurrency } from '@dtypes/api.minmatar.org'
+import { get_corporation_logo, get_item_icon } from '@helpers/eve_image'
+import { buyback_offer, shopping_list, type ConvertResult, type Militia } from '@helpers/loyalty_convert'
+import { LP_STORE_AMOUNT, format_compact, number_thousand_separator } from '@helpers/numbers'
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+
+interface Props {
+    result:             ConvertResult
+    militia:            Militia
+    /** The LP the pilot typed. */
+    lp:                 number
+    /** The militia's LP currency, for the buyback offer. */
+    currency?:          LoyaltyCurrency | null
+}
+
+const { result, militia, lp, currency = null } = Astro.props
+
+const isk = (amount: number) => t('industry.loyalty.offers.isk').replace('{isk}', format_compact(amount, LP_STORE_AMOUNT))
+const lp_text = (amount: number) => t('industry.loyalty.offers.lp_amount').replace('{lp}', number_thousand_separator(amount))
+
+interface StepLine {
+    icon: string
+    text: string
+    detail?: string
+}
+
+interface Step {
+    title: string
+    lines: StepLine[]
+    amount: string | null
+}
+
+const plan = result.status === 'plan' ? result.plan : null
+const steps: Step[] = []
+if (plan) {
+    const counted = (item: { type_id: number, name: string, quantity: number }): StepLine => ({
+        icon: get_item_icon(item.type_id, 64),
+        text: `${number_thousand_separator(item.quantity)} ${item.name}`,
+    })
+    if (plan.buy.length)
+        steps.push({
+            title: t('industry.loyalty.convert.buy'),
+            lines: plan.buy.map(counted),
+            amount: isk(plan.buy_isk),
+        })
+    steps.push({
+        title: t('industry.loyalty.convert.trade').replace('{system}', militia.trade_system),
+        lines: plan.trades.length === 1
+            ? [{ icon: get_corporation_logo(militia.corporation_id, 64), text: lp_text(plan.lp) }]
+            : plan.trades.map((trade) => ({
+                icon: get_item_icon(trade.type_id, 64),
+                text: trade.name,
+                detail: lp_text(trade.lp),
+            })),
+        amount: plan.trade_isk > 0 ? isk(plan.trade_isk) : null,
+    })
+    steps.push({
+        title: t('industry.loyalty.convert.sell'),
+        lines: plan.trades.map(counted),
+        amount: t('industry.loyalty.convert.get').replace('{isk}', isk(plan.sell_isk)),
+    })
+}
+
+const [need_before, need_after] = t('industry.loyalty.convert.need').split('{isk}')
+const buyback = plan ? buyback_offer(currency, lp) : null
+
+const empty = {
+    plan: null,
+    too_little: result.status === 'too_little'
+        ? { title: t('industry.loyalty.convert.too_little').replace('{lp}', lp_text(result.min_lp)) }
+        : null,
+    nothing_sells: {
+        title: t('industry.loyalty.convert.nothing_sells'),
+        hint: t('industry.loyalty.convert.nothing_sells_hint'),
+    },
+    no_prices: {
+        title: t('industry.loyalty.convert.no_prices'),
+        hint: t('industry.loyalty.convert.no_prices_hint'),
+    },
+}[result.status]
+---
+
+{empty && <EmptyState {...empty} prominent />}
+{plan && (
+    <div class="[ loyalty-convert ]">
+        <div>
+            <h2 class="[ loyalty-convert__make ]">{t('industry.loyalty.convert.make').replace('{isk}', isk(plan.make_isk))}</h2>
+            {plan.need_isk > 0 && (
+                <p class="[ loyalty-convert__need ]">{need_before}<strong>{isk(plan.need_isk)}</strong>{need_after}</p>
+            )}
+        </div>
+
+        <ol class="[ loyalty-convert__steps ]">
+            {steps.map((step, index) => (
+                <li class="[ loyalty-convert__step ]">
+                    <h3 class="[ loyalty-convert__title ]">{index + 1}. {step.title}</h3>
+                    <ul class="[ loyalty-convert__lines ]">
+                        {step.lines.map((line) => (
+                            <li class="[ loyalty-convert__line ]">
+                                <img src={line.icon} width="64" height="64" alt="" loading="lazy" />
+                                <span>
+                                    {line.text}
+                                    {line.detail && <span class="[ loyalty-convert__detail ]">{line.detail}</span>}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    {step.amount && <strong class="[ loyalty-convert__amount ]">{step.amount}</strong>}
+                </li>
+            ))}
+        </ol>
+
+        {plan.buy.length > 0 && (
+            <div class="[ loyalty-convert__copy ]">
+                <ClipboardButton
+                    id="loyalty-shopping-list"
+                    text={t('industry.loyalty.convert.copy')}
+                    variant="primary"
+                    iconed={false}
+                >{shopping_list(plan.buy)}</ClipboardButton>
+            </div>
+        )}
+
+        {(plan.leftover_lp > 0 || buyback) && (
+            <div class="[ loyalty-convert__notes ]">
+                {plan.leftover_lp > 0 && (
+                    <p>{t('industry.loyalty.convert.leftover').replace('{lp}', lp_text(plan.leftover_lp))}</p>
+                )}
+                {buyback && (
+                    <p>
+                        {t('industry.loyalty.convert.buyback_question')}{' '}
+                        <a href={translatePath('/industry/loyalty/')}>
+                            {t('industry.loyalty.convert.buyback')
+                                .replace('{lp}', lp_text(buyback.lp))
+                                .replace('{isk}', format_compact(buyback.isk, LP_STORE_AMOUNT))}
+                        </a>
+                    </p>
+                )}
+            </div>
+        )}
+    </div>
+)}
+
+<style lang="scss">
+    .loyalty-convert {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-m);
+    }
+
+    .loyalty-convert__make {
+        margin: 0;
+        font-size: var(--step-3);
+        line-height: 1.1;
+    }
+
+    .loyalty-convert__need {
+        margin: 0;
+        color: var(--foreground);
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .loyalty-convert__steps {
+        display: grid;
+        grid-auto-columns: 1fr;
+        grid-auto-flow: column;
+        gap: var(--space-l);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .loyalty-convert__step {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+        padding-block-start: var(--space-s);
+        border-top: solid 1px var(--border-color);
+    }
+
+    .loyalty-convert__title {
+        margin: 0;
+        font-size: var(--step-1);
+    }
+
+    .loyalty-convert__lines {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .loyalty-convert__line {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        font-size: var(--step--1);
+        color: var(--foreground);
+
+        img {
+            flex: none;
+            width: var(--space-l);
+            height: var(--space-l);
+        }
+
+        > span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .loyalty-convert__detail {
+        display: block;
+    }
+
+    // Level across the steps, whatever each one lists.
+    .loyalty-convert__amount {
+        margin-block-start: auto;
+        color: var(--highlight);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .loyalty-convert__copy {
+        display: flex;
+    }
+
+    .loyalty-convert__notes {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        padding-block-start: var(--space-m);
+        border-top: solid 1px var(--border-color);
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        a {
+            font-weight: 600;
+            color: var(--highlight);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .loyalty-convert__steps {
+            grid-auto-flow: row;
+            gap: var(--space-m);
+        }
+
+        .loyalty-convert__step {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: baseline;
+        }
+
+        .loyalty-convert__lines {
+            grid-row: 2;
+            grid-column: 1 / -1;
+        }
+
+        .loyalty-convert__amount {
+            grid-row: 1;
+            grid-column: 2;
+            margin: 0;
+        }
+
+        // The one action stays in reach while the steps scroll.
+        .loyalty-convert__copy {
+            position: sticky;
+            bottom: var(--bottom-bar-height, 0px);
+            order: 1;
+            z-index: 1;
+            margin-inline: calc(var(--space-2xs) * -1);
+            padding: var(--space-2xs);
+            border-top: solid 1px var(--border-color);
+            background-color: var(--background);
+
+            :global(button) {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    }
+</style>

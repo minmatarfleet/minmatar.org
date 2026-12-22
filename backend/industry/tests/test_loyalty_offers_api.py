@@ -4,7 +4,9 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveonline.models import EveLocation
 from eveuniverse.models import EveCategory, EveGroup, EveType
@@ -202,6 +204,38 @@ class LoyaltyOffersApiTestCase(AppTestCase):
         self.assertIn("conversion_isk_per_lp_avg_7d", item)
         self.assertIn("volume_30d", item)
         self.assertIn("updated_at", item)
+
+    def test_offers_list_required_items_with_type_ids(self):
+        response = self.client.get(
+            f"/api/industry/loyalty/offers?currency={TLIB_CORP_ID}"
+        )
+        items = {row["offer_id"]: row for row in response.json()["items"]}
+        self.assertEqual(
+            items[2001]["required_items"],
+            [
+                {
+                    "type_id": INPUT_TYPE_ID,
+                    "name": "LP Input Item",
+                    "quantity": 2,
+                }
+            ],
+        )
+        self.assertEqual(items[2002]["required_items"], [])
+
+    def test_required_item_without_a_type_row_shows_its_id(self):
+        IndustryLpStoreOfferRequiredItem.objects.create(
+            offer=self.offer_b, type_id=987654321, quantity=1
+        )
+        response = self.client.get("/api/industry/loyalty/offers?q=LP Input")
+        (item,) = response.json()["items"]
+        self.assertEqual(item["required_items"][0]["name"], "987654321")
+
+    def test_offers_query_count_does_not_grow_with_offers(self):
+        with CaptureQueriesContext(connection) as one:
+            self.client.get("/api/industry/loyalty/offers?limit=1")
+        with CaptureQueriesContext(connection) as all_offers:
+            self.client.get("/api/industry/loyalty/offers")
+        self.assertLessEqual(len(all_offers), len(one) + 1)
 
     def test_offers_side_avg_7d_accepted(self):
         response = self.client.get(

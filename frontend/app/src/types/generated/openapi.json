@@ -41271,6 +41271,30 @@
         "title": "LoyaltyOfferConversionCosts",
         "type": "object"
       },
+      "LoyaltyOfferRequiredItem": {
+        "description": "One item the store asks for, per trade.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "LoyaltyOfferRequiredItem",
+        "type": "object"
+      },
       "LoyaltyOfferResponse": {
         "properties": {
           "ak_cost": {
@@ -41412,6 +41436,14 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "required_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyOfferRequiredItem"
+            },
+            "title": "Required Items",
+            "type": "array"
           },
           "required_items_summary": {
             "title": "Required Items Summary",
