@@ -70,7 +70,7 @@ class CharacterPublicDataHelperTests(TestCase):
     def test_roles_set_while_esi_answers_are_kept(self, esi_public):
         character = EveCharacter.objects.create(character_id=10009)
 
-        def answer(_character_id):
+        def answer(*_args):
             set_roles_by_hand(character)
             return EsiResponse(response_code=200, data={"name": "Bob"})
 

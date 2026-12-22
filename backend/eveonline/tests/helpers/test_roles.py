@@ -36,8 +36,8 @@ class RolesForSkillsTests(TestCase):
         for role, levels in cases.items():
             with self.subTest(role=role):
                 self.assertEqual(roles_for_skills(levels), {role})
-                for skill_id in levels:
-                    below = {**levels, skill_id: levels[skill_id] - 1}
+                for skill_id, level in levels.items():
+                    below = {**levels, skill_id: level - 1}
                     self.assertEqual(roles_for_skills(below), set())
 
     def test_any_one_way_earns_a_role(self):
