@@ -41,7 +41,7 @@ import ArrowRight from '@components/icons/buttons/ArrowRight.astro';
                     <span>{t('readiness')}</span>
                 </Flexblock>
             </h2>
-            <Button href={translatePath(`/account/tags/${main_character_id}`)}>
+            <Button href={translatePath(`/account/tags/?character_id=${main_character_id}`)}>
                 {t('lets_start')}
                 <ArrowRight />
             </Button>

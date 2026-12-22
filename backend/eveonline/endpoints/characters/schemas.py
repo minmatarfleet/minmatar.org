@@ -78,3 +78,10 @@ class CharacterTagResponse(BaseModel):
     title: str
     description: str
     image_name: Optional[str] = None
+
+
+class CharacterRolesResponse(BasicCharacterResponse):
+    is_primary: bool
+    role_ids: List[int]
+    # Nobody has changed the roles since they were filled in from skills.
+    filled_from_skills: bool

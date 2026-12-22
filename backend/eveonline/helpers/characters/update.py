@@ -22,6 +22,7 @@ from eveonline.helpers.characters.assets import create_character_assets
 from eveonline.helpers.db_sync import replace_with_bulk_create
 from eveonline.helpers.esi import esi_contract_defaults, parse_esi_date
 from eveonline.helpers.killmail_text import dump_killmail_list
+from eveonline.helpers.characters.roles import fill_roles_from_skills
 from eveonline.helpers.characters.skills import (
     create_eve_character_skillset,
     upsert_character_skills,
@@ -89,6 +90,7 @@ def update_character_skills(eve_character_id: int) -> bool:
         create_eve_character_skillset(
             eve_character_id, skillset, character, skills
         )
+    fill_roles_from_skills(character, skills)
     return bool(changed)
 
 
