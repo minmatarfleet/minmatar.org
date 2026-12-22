@@ -16,14 +16,6 @@ delete attributes.class
     <slot />
 </div>
 
-<style lang="scss" define:vars={{
-    block_list_gap: gap,
-}}>
-    .block-list {
-        --block-list--gap: var(--block_list_gap);
-    }
-</style>
-
 <style lang="scss" is:global>
     .block-list {
         --block-list--gap: var(--space-s);
@@ -41,5 +33,13 @@ delete attributes.class
         > * {
             width: 100%;
         }
+    }
+</style>
+
+<style lang="scss" define:vars={{
+    block_list_gap: gap,
+}}>
+    .block-list {
+        --block-list--gap: var(--block_list_gap);
     }
 </style>

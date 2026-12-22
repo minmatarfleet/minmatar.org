@@ -147,6 +147,47 @@ import Carousel from '@components/blocks/Carousel.astro';
     <p>{corporation.introduction ? corporation.introduction : t('l34rn_description_fallback') }</p>
 </CorporationSlide>
 
+<style lang="scss" is:global>
+    #l34rn-slide .ceo {
+        left: -10%;
+        height: 95%;
+    }
+
+    .swiper-slide-active {
+        .vigil {
+            animation: vigil cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
+            animation-delay: 1.2s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .burst {
+            animation: burst cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
+            animation-delay: 1.25s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .talwar {
+            animation: talwar cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.4s;
+            animation-delay: 1.4s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        #l34rn-slide .co-ceo {
+            animation: coceo ease-out 3.2s;
+            animation-delay: 0.25s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
+
 <style lang="scss">
     .co-ceo {
         z-index: 11;
@@ -280,47 +321,6 @@ import Carousel from '@components/blocks/Carousel.astro';
         100% {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #l34rn-slide .ceo {
-        left: -10%;
-        height: 95%;
-    }
-
-    .swiper-slide-active {
-        .vigil {
-            animation: vigil cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
-            animation-delay: 1.2s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .burst {
-            animation: burst cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
-            animation-delay: 1.25s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .talwar {
-            animation: talwar cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.4s;
-            animation-delay: 1.4s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-
-        #l34rn-slide .co-ceo {
-            animation: coceo ease-out 3.2s;
-            animation-delay: 0.25s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

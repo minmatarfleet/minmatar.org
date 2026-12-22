@@ -1943,30 +1943,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </PageDefault>
 </Viewport>
 
-<style lang="scss" is:global>
-    .planner-search-results {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        a {
-            display: block;
-            padding: var(--space-3xs) var(--space-2xs);
-            color: var(--foreground);
-            text-decoration: none;
-            border-radius: var(--space-3xs);
-        }
-
-        a:hover,
-        a:focus-visible {
-            background-color: var(--surface-sunken);
-        }
-    }
-</style>
-
 <style lang="scss">
     .planner-beta {
         padding: var(--space-s) var(--space-m);
@@ -2416,4 +2392,28 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
+</style>
+
+<style lang="scss" is:global>
+    .planner-search-results {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: block;
+            padding: var(--space-3xs) var(--space-2xs);
+            color: var(--foreground);
+            text-decoration: none;
+            border-radius: var(--space-3xs);
+        }
+
+        a:hover,
+        a:focus-visible {
+            background-color: var(--surface-sunken);
+        }
+    }
 </style>

@@ -20,16 +20,6 @@ delete attributes.class
     <slot />
 </div>
 
-<style lang="scss" define:vars={{
-    flex_inline_siblings_gap: gap,
-    flex_inline_siblings_min_shink_width: min_shink_width
-}}>
-    .flex-inline-siblings {
-        gap: var(--flex_inline_siblings_gap);
-        --min_shink_width: var(--flex_inline_siblings_min_shink_width);
-    }
-</style>
-
 <style lang="scss" is:global>
     .flex-inline-siblings {
         --flex-inline-siblings--gap: var(--space-s);
@@ -60,5 +50,15 @@ delete attributes.class
                 min-width: var(--min_shink_width);
             }
         }
+    }
+</style>
+
+<style lang="scss" define:vars={{
+    flex_inline_siblings_gap: gap,
+    flex_inline_siblings_min_shink_width: min_shink_width
+}}>
+    .flex-inline-siblings {
+        gap: var(--flex_inline_siblings_gap);
+        --min_shink_width: var(--flex_inline_siblings_min_shink_width);
     }
 </style>

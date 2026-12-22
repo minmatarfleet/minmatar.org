@@ -74,6 +74,22 @@ import Wrapper from '@components/compositions/Wrapper.astro'
     </div>
 </FixedFluid>
 
+<style lang="scss" is:global>
+    #slideless-alliance-corps .tag {
+        transform: scale(1);
+    }
+
+    .swiper-slide-active {
+        .ceos {
+            animation: ceos ease-out 1.5s;
+            animation-delay: 0.5s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
+
 <style lang="scss">
     .corporation-intro {
         position: relative;
@@ -133,22 +149,6 @@ import Wrapper from '@components/compositions/Wrapper.astro'
         to {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #slideless-alliance-corps .tag {
-        transform: scale(1);
-    }
-
-    .swiper-slide-active {
-        .ceos {
-            animation: ceos ease-out 1.5s;
-            animation-delay: 0.5s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

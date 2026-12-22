@@ -25,7 +25,7 @@ export const OneSeat = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         const table = canvas.getByRole('table')
-        await expect(Array.from(table.querySelectorAll('thead th')).map(h => h.textContent?.trim())).toEqual(['Doctrine', 'Frontline', 'Tackle', 'Logistics'])
+        await expect(Array.from(table.querySelectorAll('thead th')).map(h => h.textContent)).toEqual(['Doctrine', 'Frontline', 'Tackle', 'Logistics'])
         await expect(canvas.getAllByText('✓').length).toBeGreaterThanOrEqual(3)
         await expect(canvas.getAllByText('Ready in 2 of 3 roles').length).toBeGreaterThan(0)
         await expect(canvas.getAllByText('Every role ready').length).toBeGreaterThan(0)

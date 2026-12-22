@@ -24,13 +24,6 @@ const {
     <input {...attributes} data-size={size}/>
 </div>
 
-<style lang="scss" define:vars={{ width }}>
-    input {
-        max-width: var(--width);
-        width: 100%;
-    }
-</style>
-
 <style lang="scss">
     @use '../../styles/mixins/input_field';
     @include input_field.field;
@@ -62,5 +55,12 @@ const {
     .input-prefix {
         flex: 0 0 auto;
         color: var(--faded);
+    }
+</style>
+
+<style lang="scss" define:vars={{ width }}>
+    input {
+        max-width: var(--width);
+        width: 100%;
     }
 </style>

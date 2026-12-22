@@ -24,24 +24,6 @@ delete attributes.class
     <slot />
 </div>
 
-<style lang="scss" define:vars={{
-    fixed_fluid_gap: gap,
-    fixed_fluid_width: width,
-    fixed_fluid_breakpoint: breakpoint,
-}}>
-    .fixed-fluid {
-        gap: var(--fixed_fluid_gap);
-    }
-
-    .fixed-fluid :global(> :first-child) {
-        flex-basis: var(--fixed_fluid_width);
-    }
-
-    .fixed-fluid :global(> :last-child ) {
-        min-width: var(--fixed_fluid_breakpoint);
-    }
-</style>
-
 <style lang="scss" is:global>
     .fixed-fluid {
         display: flex;
@@ -63,5 +45,23 @@ delete attributes.class
             flex-basis: 0;
             flex-grow: 99999;
         }
+    }
+</style>
+
+<style lang="scss" define:vars={{
+    fixed_fluid_gap: gap,
+    fixed_fluid_width: width,
+    fixed_fluid_breakpoint: breakpoint,
+}}>
+    .fixed-fluid {
+        gap: var(--fixed_fluid_gap);
+    }
+
+    .fixed-fluid :global(> :first-child) {
+        flex-basis: var(--fixed_fluid_width);
+    }
+
+    .fixed-fluid :global(> :last-child ) {
+        min-width: var(--fixed_fluid_breakpoint);
     }
 </style>

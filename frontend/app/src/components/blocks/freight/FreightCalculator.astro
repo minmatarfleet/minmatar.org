@@ -275,6 +275,43 @@ const one_corporation = several_corporations
     })
 </script>
 
+<style lang="scss" is:global>
+    // Volume and collateral: the label, the field with its unit inside, then
+    // the hint and the error. Global: the volume field is re-rendered by the
+    // quote partial.
+    .freight-amount {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+    }
+
+    .freight-amount__field {
+        position: relative;
+
+        input {
+            padding-inline-end: var(--space-2xl);
+        }
+
+        input:disabled {
+            color: var(--faded);
+            border-style: dashed;
+        }
+    }
+
+    .freight-amount__unit {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: var(--space-xs);
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+        pointer-events: none;
+    }
+</style>
+
 <style lang="scss">
     .freight-calculator {
         display: flex;
@@ -431,42 +468,5 @@ const one_corporation = several_corporations
         .freight-step {
             padding: var(--space-s);
         }
-    }
-</style>
-
-<style lang="scss" is:global>
-    // Volume and collateral: the label, the field with its unit inside, then
-    // the hint and the error. Global: the volume field is re-rendered by the
-    // quote partial.
-    .freight-amount {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        min-width: 0;
-    }
-
-    .freight-amount__field {
-        position: relative;
-
-        input {
-            padding-inline-end: var(--space-2xl);
-        }
-
-        input:disabled {
-            color: var(--faded);
-            border-style: dashed;
-        }
-    }
-
-    .freight-amount__unit {
-        position: absolute;
-        inset-block: 0;
-        inset-inline-end: var(--space-xs);
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-3xs);
-        color: var(--faded);
-        font-size: var(--step--1);
-        pointer-events: none;
     }
 </style>

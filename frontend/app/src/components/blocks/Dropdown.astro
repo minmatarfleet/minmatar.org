@@ -98,16 +98,6 @@ import CollapsableButton from "@components/blocks/CollapsableButton.astro";
     </template>
 </div>
 
-<style lang="scss">
-    .button-dropdown {
-        position: relative;
-    }
-
-    [x-cloak] {
-        display: none !important;
-    }
-</style>
-
 <style lang="scss" is:global>
     .dropdown-panel {
         z-index: var(--tooltips-z-index);
@@ -118,5 +108,15 @@ import CollapsableButton from "@components/blocks/CollapsableButton.astro";
         width: max-content;
         max-width: min(24rem, calc(100vw - var(--space-s)));
         box-sizing: border-box;
+    }
+</style>
+
+<style lang="scss">
+    .button-dropdown {
+        position: relative;
+    }
+
+    [x-cloak] {
+        display: none !important;
     }
 </style>

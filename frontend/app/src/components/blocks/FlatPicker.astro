@@ -28,13 +28,13 @@ const {
     />
 </div>
 
+<style lang="scss">
+    @use '../../styles/mixins/input_field';
+    @include input_field.field;
+</style>
+
 <style lang="scss" define:vars={{ width }}>
     input {
         max-width: var(--width);
     }
-</style>
-
-<style lang="scss">
-    @use '../../styles/mixins/input_field';
-    @include input_field.field;
 </style>
