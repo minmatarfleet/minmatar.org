@@ -307,6 +307,21 @@ def notify_cancelled_fleet_pilots(fleet_id: int):
         notify_ship_pickers(fleet)
 
 
+@app.task(expires=6 * 60 * 60)
+def notify_ships_picked(fleet_id: int):
+    """DM each pilot who is coming without a ship that the FC picked ships.
+
+    Safe to run twice: the notification's idempotency key sends each pilot
+    one DM per fleet.
+    """
+    # pylint: disable=import-outside-toplevel
+    from fleets.helpers.coming import notify_waiting
+
+    fleet = EveFleet.objects.filter(id=fleet_id).first()
+    if fleet:
+        notify_waiting(fleet)
+
+
 @app.task()
 def nudge_missing_signups(fleet_id: int):
     """DM signed-up pilots who are not in the live fleet yet."""

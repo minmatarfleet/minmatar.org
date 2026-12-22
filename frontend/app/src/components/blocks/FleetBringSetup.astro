@@ -1,0 +1,166 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { Doctrine } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { CLOSE_WHEN_SAVED, ships_action, ships_modal_url, type FleetShipsView } from '@helpers/fleet_coming'
+import type { WantedShip } from '@helpers/fleet_wanted'
+import { query_string } from '@helpers/string'
+
+/**
+ * What to bring: the FC picks the doctrine and says how many of each ship.
+ * None asked for leaves a ship open to anyone. Another doctrine lists its
+ * ships before anything is saved.
+ */
+interface Props {
+    view:           FleetShipsView;
+    doctrines:      Doctrine[];
+    /** The doctrine shown, saved or not; null for none. */
+    doctrine_id:    number | null;
+    wanted:         WantedShip[];
+}
+
+const { view, doctrines, doctrine_id, wanted } = Astro.props
+
+const ADD_URL = `${translatePath('/partials/fleet_add_ships_modal_component/')}?${query_string({ fleet_id: view.fleet.id })}`
+const RELOAD_URL = ships_modal_url(translatePath, view, { view: 'bring' })
+const has_doctrine = Boolean(view.fleet.doctrine)
+const by_name = [...doctrines].sort((a, b) => a.name.localeCompare(b.name))
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{/* Add a ship saves first, so the counts typed so far aren't lost. */}
+<form
+    class="[ fleet-wanted ]"
+    x-data
+    {...ships_action(translatePath, view, { action: 'bring' })}
+    {...CLOSE_WHEN_SAVED}
+    hx-on:fleet-ships-add={`htmx.ajax('GET', ${JSON.stringify(ADD_URL)}, '#modal-description')`}
+>
+    <h3>{t('fleets.bring.setup_title')}</h3>
+
+    <Select
+        name="doctrine_id"
+        aria-label={t('fleets.bring.setup_doctrine')}
+        hx-get={RELOAD_URL}
+        hx-trigger="change"
+        hx-target="#modal-description"
+        hx-swap="innerHTML"
+        hx-params="doctrine_id"
+    >
+        {!has_doctrine && <option value="" selected={doctrine_id === null}>{t('fleets.bring.setup_no_doctrine')}</option>}
+        {by_name.map((doctrine) => <option value={doctrine.id} selected={doctrine.id === doctrine_id}>{doctrine.name}</option>)}
+    </Select>
+
+    {wanted.length === 0 && <EmptyState title={t('fleets.bring.setup_empty')} />}
+
+    <ul role="list">
+        {wanted.map((ship) =>
+            <li x-data={`{ count: ${ship.count} }`}>
+                {ship.ship_id ? <img src={get_item_icon(ship.ship_id, 64)} alt="" width="40" height="40" loading="lazy" /> : <span></span>}
+                <span class="[ fleet-wanted__name ]">{ship.name}</span>
+                <span class="[ fleet-wanted__stepper ]">
+                    <StylessButton type="button" aria-label={t('fleets.bring.setup_fewer').replace('{ship}', ship.name)} x-on:click="count = Math.max(0, (Number(count) || 0) - 1)">−</StylessButton>
+                    <Input
+                        type="number"
+                        name={ship.field}
+                        value={ship.count}
+                        min="0"
+                        max="999"
+                        size="sm"
+                        width="3.5rem"
+                        aria-label={t('fleets.bring.setup_wanted').replace('{ship}', ship.name)}
+                        x-model="count"
+                    />
+                    <StylessButton type="button" aria-label={t('fleets.bring.setup_more').replace('{ship}', ship.name)} x-on:click="count = Math.min(999, (Number(count) || 0) + 1)">+</StylessButton>
+                </span>
+            </li>
+        )}
+    </ul>
+
+    {/* Save comes first: Enter in a number field presses the form's first submit button. */}
+    <Button type="submit" variant="primary">{t('save')}</Button>
+    <StylessButton type="submit" name="then" value="add" class="[ fleet-wanted__add ]">{t('fleets.bring.setup_add')}</StylessButton>
+</form>
+
+<style lang="scss">
+    .fleet-wanted {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+
+        h3 {
+            padding-inline-end: var(--space-l);
+            font-size: var(--step-2);
+        }
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding-block: var(--space-3xs);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        > :global(button[data-variant]) {
+            order: 1;
+            text-align: center;
+        }
+    }
+
+    .fleet-wanted__name {
+        flex: 1;
+        min-width: 0;
+        color: var(--highlight);
+    }
+
+    .fleet-wanted__stepper {
+        display: flex;
+        flex: none;
+        align-items: center;
+        border: 1px solid var(--border-color-hover);
+
+        :global(button) {
+            width: 2.75rem;
+            height: 2.75rem;
+            color: var(--highlight);
+            font-size: var(--step-0);
+            text-align: center;
+        }
+
+        :global(input) {
+            width: 3rem;
+            min-width: 0;
+            padding-inline: 0;
+            border: 0;
+            text-align: center;
+            appearance: textfield;
+
+            &::-webkit-inner-spin-button {
+                appearance: none;
+            }
+        }
+    }
+
+    .fleet-wanted :global(.fleet-wanted__add) {
+        align-self: flex-start;
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+</style>

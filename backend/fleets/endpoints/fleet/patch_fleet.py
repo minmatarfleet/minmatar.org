@@ -21,6 +21,7 @@ from fleets.endpoints.helpers import (
     update_instance_endtime,
 )
 from fleets.endpoints.schemas import EveFleetResponse, UpdateEveFleetRequest
+from fleets.helpers.coming import queue_ships_picked
 from fleets.helpers.schedule_fleet import (
     group_fleet_error,
     resolve_campaign,
@@ -245,6 +246,8 @@ def update_fleet(request, fleet_id: int, payload: UpdateEveFleetRequest):
         or voice_changed
     ):
         try_refresh_active_fleet_motd(fleet)
+    if payload.doctrine_id:
+        queue_ships_picked(fleet)
 
     if payload.status and payload.status in ("complete", "cancelled"):
         update_instance_endtime(fleet)

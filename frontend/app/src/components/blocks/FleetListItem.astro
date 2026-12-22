@@ -224,16 +224,6 @@ const eve_time_text = eve_time.toLocaleDateString(lang, JSON.parse(import.meta.e
                 }
                 </Flexblock>
             </Flexblock>
-
-            {!history &&
-                <FlexInline>
-                    <Button
-                        href={translatePath(`/fleets/${history ? 'history' : 'upcoming'}/${fleet.id}/volunteer`)}
-                    >
-                        {t('volunteer')}
-                    </Button>
-                </FlexInline>
-            }
         </Flexblock>
     </Wrapper>
 </Flexblock>

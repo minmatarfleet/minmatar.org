@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import FleetShips from '@components/blocks/FleetShips.astro'
-import { fleet_ships_composition, fleet_ships_supply } from '../../../fixtures/features/fleets'
+import { fleet_ships_composition } from '../../../fixtures/features/fleets'
 
 type PlayArgs = { canvasElement: HTMLElement }
 
@@ -10,22 +10,20 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'The Ships tab of a fleet (`/fleets/upcoming/<id>/`): what the fleet expects, under the doctrine page\'s headings and in its order, with each fit\'s contracts and market stock at staging, who is bringing it, Copy and, for the FC, Refit. The columns are named once above the first ship; phones name them under each number. A fit\'s name opens it in the page\'s FittingView. Outlines and labels are the doctrine page\'s. The scenarios show a pilot\'s view, the FC\'s, a fleet that ended and a fleet without ships.',
+                component: 'The ships a finished fleet asked for (`/fleets/history/<id>/`), under the doctrine page\'s headings and in its order, each with Copy. A fit\'s name opens it in the page\'s FittingView. A fleet that hasn\'t happened yet shows FleetBring instead. The scenarios show a finished fleet and one without ships.',
             },
         },
     },
     argTypes: {
-        composition: { control: 'object', description: 'The fleet\'s ships (`FleetCompositionEntry[]`), each with whether it is one for the viewer to bring.' },
-        supply: { control: 'object', description: 'Contract and market stock at staging. Without any, those columns aren\'t named.' },
-        can_manage: { control: 'boolean', description: 'The FC: Refit, removing ships and volunteers.' },
-        show_volunteers: { control: 'boolean', description: 'Off on a finished fleet.' },
+        composition: { control: 'object', description: 'The fleet\'s ships (`FleetCompositionEntry[]`).' },
+        doctrine_name: { control: 'text', description: 'The doctrine, named above the ships.' },
     },
-    args: { fleet_id: 41, composition: fleet_ships_composition, volunteers: [], refits: [], pilots: [], supply: fleet_ships_supply, doctrine_name: 'Hurricanes' },
+    args: { composition: fleet_ships_composition, doctrine_name: 'Hurricanes' },
 }
 
 const headings = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole('heading', { level: 3 }).map(h => h.textContent)
 
-export const Pilot = {
+export const Ended = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(headings(canvasElement)).toEqual(['Damage', 'Remote Repair', 'Dreads'])
@@ -35,26 +33,6 @@ export const Pilot = {
         await expect(canvas.getByText('Minmatar Fleet Academy')).toBeVisible()
         await expect(canvas.getByText('Primary')).toBeVisible()
         await expect(canvas.queryByRole('button', { name: 'Refit' })).toBeNull()
-    },
-}
-
-export const FleetCommander = {
-    args: { can_manage: true },
-    play: async ({ canvasElement }: PlayArgs) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.getAllByRole('button', { name: 'Refit' })).toHaveLength(1)
-        // Only the ship the FC added can be taken off.
-        await expect(canvas.getAllByRole('button', { name: 'Remove ship' })).toHaveLength(1)
-    },
-}
-
-export const Ended = {
-    args: { readonly: true, show_volunteers: false, supply: { entries: [] } },
-    play: async ({ canvasElement }: PlayArgs) => {
-        const canvas = within(canvasElement)
-        await expect(canvas.queryByText('Pilots')).toBeNull()
-        await expect(canvas.queryByText('Contracts')).toBeNull()
-        await expect(canvas.getAllByRole('button', { name: /^Copy fit/ })).toHaveLength(5)
     },
 }
 

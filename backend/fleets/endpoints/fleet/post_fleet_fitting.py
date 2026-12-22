@@ -14,6 +14,7 @@ from fleets.endpoints.schemas import (
     CreateEveFleetFittingRequest,
     EveFleetCompositionEntryResponse,
 )
+from fleets.helpers.coming import queue_ships_picked
 from fleets.helpers.composition import fleet_composition, ship_id_for_eft
 from fleets.helpers.esi_fittings import (
     fitting_publisher,
@@ -111,6 +112,7 @@ def create_fleet_fitting(
         )
 
     try_refresh_active_fleet_motd(fleet)
+    queue_ships_picked(fleet)
     entry = next(
         e
         for e in fleet_composition(fleet)

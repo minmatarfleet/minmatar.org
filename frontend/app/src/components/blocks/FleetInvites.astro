@@ -143,7 +143,7 @@ const invite_columns = [
                     <FlexInline gap="var(--space-xs)" class="[ fleet-invites__head ]">
                         <h2 id="fleet-invites-targets">{t('fleets.private.targets_title')}</h2>
                         <small class="[ text-muted ]">{t('fleets.private.targets_signed_up').replace('{count}', data.totals.characters_in.toString())}</small>
-                        <a href="#ships" class="[ fleet-invites__push ]">{t('fleets.private.edit_targets')}</a>
+                        <a href="#fleet-ship-targets" class="[ fleet-invites__push ]">{t('fleets.private.edit_targets')}</a>
                     </FlexInline>
                     <ul class="[ fleet-invites__targets ]">
                         {data.targets.map(target =>

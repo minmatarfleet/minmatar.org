@@ -3,8 +3,8 @@
 //
 // fleet_signed_up (#3393) is recorded when the pick-ships save answers with
 // the fleet-ships-picked HX-Trigger header and the picker form listens for it.
-// The browser half is the e2e spec "member picks a ship for the live fleet and
-// fleet_signed_up is recorded" (it needs the SDE, which CI lacks); this covers
+// The browser half is the e2e spec "a pilot signs up in one press, changes ship
+// and takes it back" (it needs the SDE, which CI lacks); this covers
 // the server half in CI.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -55,6 +55,7 @@ test("a save with a ship sends fleet-ships-picked with the fleet and ship count"
   ]);
   expect(JSON.parse(response.headers.get("HX-Trigger") ?? "null")).toEqual({
     "fleet-ships-picked": { fleet_id: 123, ships: 1 },
+    "fleet-ships-saved": {},
   });
 });
 
@@ -64,14 +65,15 @@ test("an off-doctrine hull counts as a ship", async () => {
 
   expect(JSON.parse(response.headers.get("HX-Trigger") ?? "null")).toEqual({
     "fleet-ships-picked": { fleet_id: 123, ships: 1 },
+    "fleet-ships-saved": {},
   });
 });
 
-test("clearing every pick sends no trigger", async () => {
+test("clearing every pick is saved, and is no sign-up", async () => {
   set_my_ship_volunteers.mockResolvedValue([]);
   const response = await save({ ship_123458: "" });
 
-  expect(response.headers.get("HX-Trigger")).toBeNull();
+  expect(JSON.parse(response.headers.get("HX-Trigger") ?? "null")).toEqual({ "fleet-ships-saved": {} });
 });
 
 test("a failed save sends no trigger", async () => {
@@ -81,10 +83,20 @@ test("a failed save sends no trigger", async () => {
   expect(response.headers.get("HX-Trigger")).toBeNull();
 });
 
-test("the picker form records fleet_signed_up from the trigger's detail", async () => {
+test("every form that picks ships records fleet_signed_up from the trigger's detail", async () => {
   const { readFile } = await import("node:fs/promises");
-  const source = await readFile(new globalThis.URL("../../src/pages/partials/fleet_pick_ships_modal_component.astro", import.meta.url), "utf8");
-
-  expect(source).toContain("hx-on:fleet-ships-picked={SIGNED_UP}");
-  expect(source).toMatch(/capture_event\('fleet_signed_up', \{ fleet_id: event\.detail\.fleet_id, ships: event\.detail\.ships \}\)/);
+  const { SIGNED_UP } = await import("@helpers/fleet_coming");
+  for (const file of [
+    "pages/partials/fleet_pick_ships_modal_component",
+    "components/blocks/FleetComingAction",
+    "components/blocks/FleetShipDialog",
+    "components/blocks/FleetFlying",
+    "components/blocks/FleetFlyingGrid",
+  ]) {
+    const source = await readFile(new globalThis.URL(`../../src/${file}.astro`, import.meta.url), "utf8");
+    expect(source, file).toContain("{...SIGNED_UP}");
+  }
+  expect(SIGNED_UP["hx-on:fleet-ships-picked"]).toMatch(
+    /capture_event\('fleet_signed_up', \{ fleet_id: event\.detail\.fleet_id, ships: event\.detail\.ships \}\)/,
+  );
 });

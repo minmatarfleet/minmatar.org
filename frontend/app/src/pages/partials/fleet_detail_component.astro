@@ -34,38 +34,19 @@ let fleet_radar:FleetRadarUI[] = []
 let is_fleet_commander = false
 let can_manage_fleet = false
 
-import type { SummaryCharacter, FleetMetrics, FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
-import { get_characters_summary_sorted } from '@helpers/fetching/characters'
-import {
-    get_fleet_roles,
-    get_fleet_ship_volunteers,
-    get_fleet_refits,
-    get_fleet_composition,
-    type FleetRoleCoverage,
-    type FleetShipVolunteer,
-    type FleetRefit,
-    type FleetCompositionEntry,
-} from '@helpers/api.minmatar.org/fleets'
+import type { FleetMetrics, FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
 import {
     get_fleets_metrics,
     get_fleet_commander_metrics,
 } from '@helpers/api.minmatar.org/fleets'
-let pilots: SummaryCharacter[] = []
-let roles: FleetRoleCoverage | null = null
-let ship_volunteers: FleetShipVolunteer[] = []
-let refits: FleetRefit[] = []
-let composition: FleetCompositionEntry[] = []
+let ships: FleetShipsView | null = null
 let fleet_metrics: FleetMetrics | undefined
 let fleet_commander_metrics: FleetCommanderMetrics | undefined
 
 const upcoming = JSON.parse(Astro.url.searchParams.get('upcoming') as string)
 
-import { fetch_fleet_supply, EMPTY_SUPPLY } from '@helpers/fleet_ships'
-import type { FleetSupply } from '@helpers/api.minmatar.org/fleets'
+import { fetch_fleet_ships, type FleetShipsView } from '@helpers/fleet_coming'
 import { settled_value } from '@helpers/settled'
-// fetch_fleet_supply never rejects; it falls back to EMPTY_SUPPLY.
-let supply_promise:Promise<FleetSupply> | null = null
-
 // Two rounds of backend calls: the fleet and the viewer's character, then
 // everything that needs the fleet. Results are read in the order the partial
 // used to await them one by one, so a failure still lands where it did.
@@ -95,25 +76,14 @@ try {
         }
     }
 
-    if (upcoming)
-        supply_promise = fetch_fleet_supply(auth_token as string, fleet_id)
-
     const [
         fc_view_result,
-        summary_result,
-        roles_result,
-        composition_result,
-        ship_volunteers_result,
-        refits_result,
+        ships_result,
         fleets_metrics_result,
         fleet_commanders_metrics_result,
     ] = await Promise.allSettled([
         is_fleet_commander && upcoming ? load_fc_view() : null,
-        get_characters_summary_sorted(auth_token as string),
-        get_fleet_roles(auth_token as string, fleet_id),
-        upcoming ? get_fleet_composition(auth_token as string, fleet_id) : [],
-        upcoming ? get_fleet_ship_volunteers(auth_token as string, fleet_id) : [],
-        upcoming ? get_fleet_refits(auth_token as string, fleet_id) : [],
+        upcoming ? fetch_fleet_ships(auth_token as string, loaded_fleet, can_manage_fleet) : null,
         get_fleets_metrics(auth_token as string, fleet_id),
         get_fleet_commander_metrics(auth_token as string),
     ])
@@ -124,15 +94,7 @@ try {
         fleet_radar = fc_view.radar
     }
 
-    const summary = settled_value(summary_result)
-    roles = settled_value(roles_result)
-    pilots = summary.characters ?? []
-
-    if (upcoming) {
-        composition = settled_value(composition_result)
-        ship_volunteers = settled_value(ship_volunteers_result)
-        refits = settled_value(refits_result)
-    }
+    ships = settled_value(ships_result)
 
     // Filtered to this fleet by the API; find() keeps working against an
     // API that still returns every fleet.
@@ -146,8 +108,6 @@ try {
     
     fetch_fleets_error = error
 }
-
-const supply = fleet && upcoming ? await (supply_promise ?? fetch_fleet_supply(auth_token as string, fleet_id)) : EMPTY_SUPPLY
 
 const FLEET_DETAIL_PARTIAL_URL = translatePath(`/partials/fleet_detail_component?fleet_id=${fleet_id}&upcoming=${JSON.stringify(upcoming)}`)
 
@@ -179,14 +139,9 @@ import Button from '@components/blocks/Button.astro';
         fleet_composition={fleet_composition}
         fleet_radar={fleet_radar}
         history={!upcoming}
-        pilots={pilots}
-        roles={roles}
+        ships={ships}
         update_cover={true}
         fleet_metrics={fleet_metrics}
         fleet_commander_metrics={fleet_commander_metrics}
-        ship_volunteers={ship_volunteers}
-        refits={refits}
-        composition={composition}
-        supply={supply}
     />
 }

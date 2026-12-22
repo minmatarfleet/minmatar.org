@@ -5392,6 +5392,34 @@ export interface paths {
         patch: operations["fleets_endpoints_fleet_patch_fleet_update_fleet"];
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/coming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Coming
+         * @description What the caller brings to this fleet, what one press of I'm coming would sign up (the characters and ships of their last fleet of this kind), and how many are coming in each ship.
+         */
+        get: operations["fleets_endpoints_fleet_fleet_coming_get_fleet_coming"];
+        put?: never;
+        /**
+         * Post Fleet Coming
+         * @description Sign up in one press: the plan of GET. Changes nothing when the caller already has a ship here. A fleet with no ships yet notes that they're coming, and they get a Discord DM when its FC picks ships.
+         */
+        post: operations["fleets_endpoints_fleet_fleet_coming_post_fleet_coming"];
+        /**
+         * Delete Fleet Coming
+         * @description Not coming after all: takes every one of the caller's ships off the fleet. An invited pilot is sitting out.
+         */
+        delete: operations["fleets_endpoints_fleet_fleet_coming_delete_fleet_coming"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/composition": {
         parameters: {
             query?: never;
@@ -26974,6 +27002,60 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** FleetComingCharacter */
+        FleetComingCharacter: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Flown
+             * @default []
+             */
+            flown?: string[];
+            /** Key */
+            key?: string | null;
+            /** Ship Id */
+            ship_id?: number | null;
+            /** Ship Name */
+            ship_name?: string | null;
+        };
+        /**
+         * FleetComingPick
+         * @description A character in the ship one press of "I'm coming" puts it in.
+         */
+        FleetComingPick: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Key */
+            key: string;
+        };
+        /**
+         * FleetComingResponse
+         * @description Who is coming, and what the caller is or would be bringing.
+         */
+        FleetComingResponse: {
+            /** Can Fly Academy */
+            can_fly_academy: boolean;
+            /** Characters */
+            characters: components["schemas"]["FleetComingCharacter"][];
+            /** Coming */
+            coming: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Plan */
+            plan: components["schemas"]["FleetComingPick"][];
+            /** Plan Same Doctrine */
+            plan_same_doctrine: boolean;
+            /** Waiting */
+            waiting: components["schemas"]["FleetWaitingPilot"][];
+            /** Waiting Count */
+            waiting_count: number;
+        };
         /** FleetFightChart */
         FleetFightChart: {
             /** Bin Minutes */
@@ -28080,6 +28162,13 @@ export interface components {
             kind: string;
             /** Name */
             name: string;
+        };
+        /** FleetWaitingPilot */
+        FleetWaitingPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
         };
         /** FleetWindowAfterAction */
         FleetWindowAfterAction: {
@@ -58110,6 +58199,123 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    fleets_endpoints_fleet_fleet_coming_get_fleet_coming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetComingResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_fleet_coming_post_fleet_coming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetComingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_fleet_coming_delete_fleet_coming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetComingResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

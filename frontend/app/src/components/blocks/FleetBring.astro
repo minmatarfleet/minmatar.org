@@ -1,0 +1,270 @@
+---
+import { i18n } from '@helpers/i18n'
+import { doctrine_path } from '@helpers/ship_paths'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_item_icon } from '@helpers/eve_image'
+import { entry_look } from '@helpers/fleet_ships'
+import {
+    can_sign_up,
+    count_text,
+    my_ships,
+    opens_modal,
+    role_cards,
+    ships_modal_url,
+    type FleetShipsView,
+} from '@helpers/fleet_coming'
+
+/**
+ * Pick your role: the doctrine's roles, how many are coming in each, and the
+ * ships of the one that's pressed. A ship opens its own dialog, where the
+ * viewer can fly it. The FC sets the ships and how many from here too.
+ */
+interface Props {
+    view:               FleetShipsView;
+    [propName: string]: any;
+}
+
+const { view, ...attributes } = Astro.props
+
+delete attributes.class
+
+const { fleet, can_manage } = view
+const cards = role_cards(view, t)
+const mine = new Set(my_ships(view).map(({ key }) => key))
+const editable = can_manage && fleet.status !== 'cancelled'
+const picking = can_sign_up(view) && mine.size === 0
+
+import Button from '@components/blocks/Button.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FleetShipTile from '@components/blocks/FleetShipTile.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<section id="fleet-bring" class="[ fleet-bring ]" aria-labelledby="fleet-bring-title" hidden={cards.length === 0 && !editable} {...attributes}>
+    <header>
+        <h2 id="fleet-bring-title">{t(picking ? 'fleets.bring.title' : 'fleets.bring.title_coming')}</h2>
+        {fleet.doctrine && <a href={translatePath(doctrine_path(fleet.doctrine.id, fleet.doctrine.name))}>{fleet.doctrine.name}</a>}
+        {editable && cards.length > 0 &&
+            <StylessButton type="button" class="[ fleet-bring__edit ]" {...opens_modal(ships_modal_url(translatePath, view, { view: 'bring' }))}>
+                {t('fleets.bring.change_ships')}
+            </StylessButton>
+        }
+    </header>
+
+    {cards.length === 0 && editable &&
+        <EmptyState title={t('fleets.bring.no_ships')}>
+            <Button slot="action" type="button" {...opens_modal(ships_modal_url(translatePath, view, { view: 'bring' }))}>{t('fleets.bring.pick_ships')}</Button>
+        </EmptyState>
+    }
+
+    <div class="[ fleet-bring__roles ]" x-data="{ role: '' }">
+        {cards.map((card) =>
+            <>
+                <StylessButton
+                    type="button"
+                    class="[ fleet-bring__role ]"
+                    aria-controls={`fleet-bring-${card.key}`}
+                    x-bind:aria-expanded={`(role === '${card.key}').toString()`}
+                    x-on:click={`role = role === '${card.key}' ? '' : '${card.key}'`}
+                >
+                    <img src={get_item_icon(card.ships[0].entry.ship_id, 512)} alt="" width="512" height="512" loading="lazy" />
+                    <span class="[ fleet-bring__line ]">
+                        <span class="[ fleet-bring__name ]">{card.title}</span>
+                        <span class="[ fleet-bring__count ]">{count_text(card, t)}</span>
+                        <CaretIcon aria-hidden="true" />
+                    </span>
+                </StylessButton>
+                {/* hidden, not x-show: htmx restores the style of an element it swaps in by id, which would open every role. */}
+                <ul id={`fleet-bring-${card.key}`} class="[ fleet-bring__ships ]" role="list" aria-label={card.title} x-cloak x-bind:hidden={`role !== '${card.key}'`}>
+                    {card.ships.map(({ entry, title, ...count }) =>
+                        <li>
+                            <StylessButton
+                                type="button"
+                                class:list={['[ fleet-bring__ship ]', `fleet-bring__ship--${entry_look(entry).tone}`, { 'is-mine': mine.has(entry.key) }]}
+                                {...opens_modal(ships_modal_url(translatePath, view, { view: 'ship', key: entry.key }))}
+                            >
+                                <FleetShipTile ship_id={entry.ship_id} srp_amount={entry.srp_amount} look={entry_look(entry)}>
+                                    <b>{title}</b>
+                                    <span>{count_text(count, t)}</span>
+                                </FleetShipTile>
+                            </StylessButton>
+                        </li>
+                    )}
+                </ul>
+            </>
+        )}
+    </div>
+</section>
+
+<style lang="scss">
+    .fleet-bring {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        &[hidden] {
+            display: none;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: var(--space-3xs) var(--space-s);
+
+            a {
+                font-size: var(--step--1);
+            }
+        }
+
+        h2 {
+            font-size: var(--step-1);
+        }
+    }
+
+    .fleet-bring :global(.fleet-bring__edit) {
+        margin-inline-start: auto;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    // Dense: the ships of a pressed role take the row under it, and the roles
+    // after it still fill the row it is in.
+    .fleet-bring__roles {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-flow: row dense;
+        gap: var(--space-2xs);
+
+        :global(.fleet-bring__role) {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            border: 2px solid var(--border-color);
+            background: var(--component-background);
+            color: var(--highlight);
+            transition: var(--fast-transition);
+
+            > img {
+                display: block;
+                width: 100%;
+                height: auto;
+                aspect-ratio: 5 / 2;
+                object-fit: cover;
+            }
+
+            @media (hover: hover) {
+                &:hover {
+                    border-color: var(--border-color-hover);
+                }
+            }
+
+            &[aria-expanded="true"] {
+                border-color: var(--fleet-yellow);
+
+                .fleet-bring__line :global(svg) {
+                    transform: rotate(180deg);
+                }
+            }
+        }
+    }
+
+    .fleet-bring__line {
+        display: flex;
+        align-items: center;
+        flex: 1;
+        gap: var(--space-2xs);
+        width: 100%;
+        padding: var(--space-xs);
+
+        :global(svg) {
+            flex: none;
+            width: 0.75em;
+            color: var(--fleet-yellow);
+            transition: var(--fast-transition);
+        }
+    }
+
+    .fleet-bring__name {
+        flex: 1;
+        min-width: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        line-height: 1.1;
+        text-align: start;
+        text-transform: uppercase;
+    }
+
+    .fleet-bring__count {
+        flex: none;
+        font-size: var(--step--1);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .fleet-bring__ships {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0 0 var(--space-2xs);
+        list-style: none;
+
+        &[hidden] {
+            display: none;
+        }
+
+        :global(.fleet-bring__ship) {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--border-color);
+            background: var(--background);
+
+            @media (hover: hover) {
+                &:hover {
+                    border-color: var(--fleet-yellow);
+                }
+            }
+        }
+
+        :global(.fleet-bring__ship--primary) { border-color: var(--fleet-red); }
+        :global(.fleet-bring__ship--academy) { border-color: var(--green); }
+        :global(.fleet-bring__ship.is-mine) { border-color: var(--fleet-yellow); }
+
+        b {
+            color: var(--highlight);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-bring__roles {
+            grid-template-columns: minmax(0, 1fr);
+
+            :global(.fleet-bring__role) {
+                flex-direction: row;
+                align-items: stretch;
+
+                > img {
+                    flex: none;
+                    width: 5.25rem;
+                    height: auto;
+                    aspect-ratio: 4 / 3;
+                }
+            }
+        }
+
+        .fleet-bring__line {
+            padding: var(--space-2xs) var(--space-xs);
+        }
+
+        .fleet-bring__ships {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+</style>

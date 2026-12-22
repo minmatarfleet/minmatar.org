@@ -1,0 +1,97 @@
+---
+/**
+ * The fleet page's dialogs, by `view`: one ship; what are you flying (`grid`
+ * puts every character on it, and `flying` turns into it once several are
+ * coming); and what to bring, for whoever manages the fleet.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+const params = Astro.url.searchParams
+const fleet_id = parseInt(params.get('fleet_id') ?? '')
+const view_name = params.get('view') ?? ''
+const can_manage = params.get('can_manage') === 'true'
+const delay = parseInt(params.get('delay') ?? '0')
+
+if (!fleet_id || !['ship', 'flying', 'grid', 'bring'].includes(view_name) || (view_name === 'bring' && !can_manage))
+    return HTTP_404_Not_Found()
+
+import type { Doctrine } from '@dtypes/api.minmatar.org'
+import { get_fleet_refits, type FleetRefit, type FleetSupply } from '@helpers/api.minmatar.org/fleets'
+import { get_doctrines } from '@helpers/api.minmatar.org/doctrines'
+import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
+import { fetch_fleet_ships, my_ships, role_cards, type FleetShipsView } from '@helpers/fleet_coming'
+import { composition_hulls, doctrine_hulls, lines_kept, unique_hulls, wanted_ships, type WantedShip } from '@helpers/fleet_wanted'
+import { EMPTY_SUPPLY, fetch_fleet_supply, listed_once, refits_for, supply_for } from '@helpers/fleet_ships'
+import { get_ship_hulls } from '@helpers/sde/ships'
+
+const key = params.get('key') ?? ''
+const picked_doctrine = parseInt(params.get('doctrine_id') ?? '')
+
+let view:FleetShipsView | null = null
+let refits:FleetRefit[] = []
+let supply:FleetSupply = EMPTY_SUPPLY
+let doctrines:Doctrine[] = []
+let doctrine_id:number | null = null
+let wanted:WantedShip[] = []
+let fetch_error:Error | false = false
+
+try {
+    const token = auth_token as string
+    const fleet = await fetch_fleet_by_id(token, fleet_id)
+    ;[view, refits, supply, doctrines] = await Promise.all([
+        fetch_fleet_ships(token, fleet, can_manage),
+        view_name === 'ship' ? get_fleet_refits(token, fleet_id) : [],
+        view_name === 'ship' ? fetch_fleet_supply(token, fleet_id) : EMPTY_SUPPLY,
+        view_name === 'bring' ? get_doctrines() : [],
+    ])
+    if (view_name === 'bring') {
+        const saved = fleet.doctrine?.id ?? null
+        doctrine_id = picked_doctrine || saved
+        const other = doctrine_id === saved ? undefined : doctrines.find(({ id }) => id === doctrine_id)
+        const hulls = composition_hulls(role_cards(view, t).flatMap(({ ships }) => ships.map(({ entry }) => entry)))
+        if (other) {
+            const names = new Map((await get_ship_hulls()).map(({ type_id, name }) => [type_id, name]))
+            // Ships the FC added stay; the old doctrine's go.
+            const added = composition_hulls(view.composition.filter(({ fleet_fitting_id }) => fleet_fitting_id !== null))
+            const next = unique_hulls([...doctrine_hulls(other, (id) => names.get(id)), ...added])
+            wanted = wanted_ships(next, lines_kept(next, view.targets))
+        } else {
+            wanted = wanted_ships(hulls, view.targets)
+        }
+    }
+} catch (error) {
+    fetch_error = error
+}
+
+const ship = view && view_name === 'ship' ? role_cards(view, t).flatMap(({ ships }) => ships).find(({ entry }) => entry.key === key) : undefined
+const several = view_name === 'grid' || Boolean(view && my_ships(view).length > 1)
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetBringSetup from '@components/blocks/FleetBringSetup.astro'
+import FleetFlying from '@components/blocks/FleetFlying.astro'
+import FleetFlyingGrid from '@components/blocks/FleetFlyingGrid.astro'
+import FleetShipDialog from '@components/blocks/FleetShipDialog.astro'
+---
+
+{fetch_error || !view ?
+    <ErrorRefetch args={{ partial: `${translatePath('/partials/fleet_ships_modal_component/')}?${params}`, error: fetch_error || new Error(t('fleets.coming.failed')), delay }} />
+    : view_name === 'bring' ?
+    <FleetBringSetup view={view} doctrines={doctrines} doctrine_id={doctrine_id} wanted={wanted} />
+    : view_name === 'ship' ?
+    (ship ?
+        <FleetShipDialog view={view} ship={ship} refits={refits_for(ship.entry, refits)} supply={supply_for(ship.entry, supply)} /> :
+        <p class="[ p-[var(--space-m)] ]">{t('fitting_not_in_composition')}</p>)
+    : several ?
+    <FleetFlyingGrid view={view} />
+    :
+    <FleetFlying view={view} />
+}

@@ -1,152 +1,44 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t } = i18n(Astro.url)
 
-import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
-import type { FleetShipVolunteer, FleetCompositionEntry, FleetRefit, FleetSupply } from '@helpers/api.minmatar.org/fleets'
-import { supply_for, refits_for, volunteers_for, ship_row_id, composition_groups, listed_once, EMPTY_SUPPLY } from '@helpers/fleet_ships'
+import type { FleetCompositionEntry } from '@helpers/api.minmatar.org/fleets'
+import { composition_groups, listed_once } from '@helpers/fleet_ships'
 
+/**
+ * The Ships tab of a finished fleet: what it asked for, under the doctrine
+ * page's headings. An upcoming fleet has FleetBring instead.
+ */
 interface Props {
-    fleet_id:           number;
-    composition:        FleetCompositionEntry[];
-    volunteers:         FleetShipVolunteer[];
-    refits:             FleetRefit[];
-    pilots:             SummaryCharacter[];
-    supply?:            FleetSupply;
-    readonly?:          boolean;
-    can_manage?:        boolean;
-    doctrine_name?:     string | null;
-    /** Off on a finished fleet: who signed up no longer matters. */
-    show_volunteers?:   boolean;
+    composition:    FleetCompositionEntry[];
+    doctrine_name?: string | null;
 }
 
-const {
-    fleet_id,
-    composition: all_entries,
-    volunteers,
-    refits,
-    pilots,
-    supply = EMPTY_SUPPLY,
-    readonly = false,
-    can_manage = false,
-    doctrine_name = null,
-    show_volunteers = true,
-} = Astro.props
+const { composition, doctrine_name = null } = Astro.props
 
-const composition = listed_once(all_entries)
 const groups = composition_groups(composition, t)
-
-// The columns, named once above the first ship. Phones name them under each number.
-const has_supply = supply.entries.some(({ contracts, market_fits }) => contracts !== null || market_fits !== null)
-const can_change = can_manage && !readonly
-const can_remove = can_change && composition.some((entry) => entry.fleet_fitting_id !== null)
-
-import { query_string } from '@helpers/string'
-const ADD_SHIPS_MODAL_URL = `${translatePath('/partials/fleet_add_ships_modal_component/')}?${query_string({
-    fleet_id: fleet_id,
-})}`
-const PICK_SHIPS_MODAL_URL = `${translatePath('/partials/fleet_pick_ships_modal_component/')}?${query_string({
-    fleet_id: fleet_id,
-    ...(can_manage && { can_manage: true }),
-})}`
-const my_character_ids = new Set(pilots.map(pilot => pilot.character_id))
-const my_volunteers = volunteers.filter(volunteer => my_character_ids.has(volunteer.character_id))
-
-const covered = composition.filter(entry => volunteers_for(entry, volunteers).length > 0).length
-const out_of_stock = composition.filter(entry => {
-    const row = supply_for(entry, supply)
-    if (!row || (row.contracts === null && row.market_fits === null)) return false
-    return (row.contracts ?? 0) === 0 && (row.market_fits ?? 0) === 0
-}).length
-
-const summary_parts = [
+const summary = [
     doctrine_name,
-    t('fleet_ships_count').replace('{count}', composition.length.toString()),
-    covered > 0 ? t('fleet_ships_covered').replace('{covered}', covered.toString()) : null,
-    out_of_stock > 0 ? t('fleet_ships_short_supply').replace('{count}', out_of_stock.toString()) : null,
-].filter(Boolean)
+    t('fleet_ships_count').replace('{count}', String(listed_once(composition).length)),
+].filter(Boolean).join(' · ')
 
-import Flexblock from '@components/compositions/Flexblock.astro'
-import FlexInline from '@components/compositions/FlexInline.astro'
 import BlockList from '@components/compositions/BlockList.astro'
-
+import Flexblock from '@components/compositions/Flexblock.astro'
 import FleetShipRow from '@components/blocks/FleetShipRow.astro'
-import Button from '@components/blocks/Button.astro'
-import AddIcon from '@components/icons/buttons/AddIcon.astro'
-import CogIcon from '@components/icons/buttons/CogIcon.astro'
 ---
 
-<section
-    id="fleet-ships"
-    class:list={['[ fleet-ships ]', { 'fleet-ships--no-pilots': !show_volunteers, 'fleet-ships--change': can_change, 'fleet-ships--remove': can_remove }]}
-    aria-labelledby="fleet-ships-title"
->
-    <Flexblock gap='var(--space-m)'>
-        <FlexInline justification='space-between' gap='var(--space-s)' class="[ items-start ]">
-            <Flexblock gap="var(--space-3xs)">
-                <h2 id="fleet-ships-title">{t('fleet_ships')}</h2>
-                {composition.length > 0 ?
-                    <small class="!mt-[var(--space-3xs)]">{summary_parts.join(' · ')}</small>
-                    :
-                    <small class="!mt-[var(--space-3xs)]">{can_manage ? (doctrine_name ? t('fleet_ships_empty_doctrine') : t('fleet_ships_empty_fc')) : t('fleet_ships_empty')}</small>
-                }
-            </Flexblock>
+<section id="fleet-ships" aria-labelledby="fleet-ships-title">
+    <Flexblock gap="var(--space-m)">
+        <Flexblock gap="var(--space-3xs)">
+            <h2 id="fleet-ships-title">{t('fleet_ships')}</h2>
+            <small>{summary}</small>
+        </Flexblock>
 
-            <FlexInline gap='var(--space-2xs)'>
-                {can_manage && !readonly && !doctrine_name &&
-                    <Button
-                        size='sm'
-                        type="button"
-                        x-on:click={`show_modal({ partial: '${ADD_SHIPS_MODAL_URL}' })`}
-                    >
-                        <CogIcon slot="icon" />
-                        {t('manage_doctrine')}
-                    </Button>
-                }
-                {!readonly && composition.length > 0 && pilots.length > 0 &&
-                    <Button
-                        variant="primary"
-                        size='sm'
-                        type="button"
-                        class="[ fleet-ships-pick ]"
-                        x-on:click={`show_modal({ partial: '${PICK_SHIPS_MODAL_URL}' })`}
-                    >
-                        <AddIcon slot="icon" />
-                        {my_volunteers.length > 0 ? t('volunteer_my_ships_edit') : t('volunteer_my_ships')}
-                    </Button>
-                }
-            </FlexInline>
-        </FlexInline>
-
-        {groups.map((group, index) =>
-            <Flexblock gap='var(--space-xs)'>
-                <div class="[ fleet-ships__head ]">
-                    <h3 class="[ fleet-ships__group ]">{group.title}</h3>
-                    {index === 0 &&
-                        <>
-                            {has_supply && <small class="[ fleet-ships__contracts ]" aria-hidden="true">{t('supply_contracts_short')}</small>}
-                            {has_supply && <small class="[ fleet-ships__market ]" aria-hidden="true">{t('supply_market_short')}</small>}
-                            {show_volunteers && <small class="[ fleet-ships__pilots ]" aria-hidden="true">{t('fleet_ships_pilots')}</small>}
-                            <small class="[ fleet-ships__copy ]" aria-hidden="true">{t('copy')}</small>
-                            {can_change && <small class="[ fleet-ships__refit ]" aria-hidden="true">{t('refit_label')}</small>}
-                        </>
-                    }
-                </div>
-                <BlockList gap='var(--space-xs)' role="list">
-                    {group.entries.map(entry =>
-                        <FleetShipRow
-                            id={ship_row_id(entry)}
-                            fleet_id={fleet_id}
-                            entry={entry}
-                            volunteers={volunteers_for(entry, volunteers)}
-                            refits={refits_for(entry, refits)}
-                            supply={supply_for(entry, supply)}
-                            pilots={pilots}
-                            readonly={readonly}
-                            can_manage={can_manage}
-                            show_volunteers={show_volunteers}
-                        />
-                    )}
+        {groups.map((group) =>
+            <Flexblock gap="var(--space-xs)">
+                <h3 class="[ fleet-ships__group ]">{group.title}</h3>
+                <BlockList gap="var(--space-xs)" role="list">
+                    {group.entries.map((entry) => <FleetShipRow entry={entry} />)}
                 </BlockList>
             </Flexblock>
         )}
@@ -154,66 +46,7 @@ import CogIcon from '@components/icons/buttons/CogIcon.astro'
 </section>
 
 <style lang="scss">
-    // One set of columns for the headings and every row (FleetShipRow), so
-    // they line up. Phones: each row stacks instead.
-    .fleet-ships {
-        --fleet-ships-change: ;
-        --fleet-ships-pilots: [pilots] 4.25rem;
-        --fleet-ships-columns: [ship] minmax(0, 1fr) [contracts] 6.5rem [market] 6.5rem var(--fleet-ships-pilots) [copy] 2.75rem var(--fleet-ships-change);
-        --fleet-ships-gap: var(--space-2xs);
-        --fleet-ships-padding: var(--space-xs);
-    }
-
-    .fleet-ships--no-pilots { --fleet-ships-pilots: ; }
-    .fleet-ships--change { --fleet-ships-change: [change] 2.75rem; }
-    .fleet-ships--remove { --fleet-ships-change: [change] 5.5rem; }
-
     .fleet-ships__group {
         font-size: var(--step-1);
-    }
-
-    .fleet-ships__head {
-        display: grid;
-        grid-template-columns: var(--fleet-ships-columns);
-        gap: var(--fleet-ships-gap);
-        align-items: center;
-        // The rows' padding and outline.
-        padding-inline-end: calc(var(--fleet-ships-padding) + 2px);
-
-        small {
-            color: var(--faded);
-        }
-    }
-
-    .fleet-ships__contracts { grid-column: contracts; }
-    .fleet-ships__market { grid-column: market; }
-    .fleet-ships__pilots { grid-column: pilots; }
-    .fleet-ships__copy { grid-column: copy; }
-    .fleet-ships__refit { grid-column: change; }
-
-    .fleet-ships__contracts,
-    .fleet-ships__market {
-        // Over the number, past its dot.
-        padding-inline-start: var(--space-2xs);
-    }
-
-    .fleet-ships__pilots,
-    .fleet-ships__copy,
-    .fleet-ships__refit {
-        text-align: center;
-    }
-
-    .fleet-ships__refit {
-        width: 2.75rem;
-    }
-
-    @media (max-width: 48rem) {
-        .fleet-ships__head {
-            display: block;
-
-            small {
-                display: none;
-            }
-        }
     }
 </style>
