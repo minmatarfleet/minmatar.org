@@ -545,6 +545,50 @@ class MyFleetPilotResponse(BaseModel):
     suggestion: Optional[ShipSuggestionResponse] = None
 
 
+class FleetComingPick(BaseModel):
+    """A character in the ship one press of "I'm coming" puts it in."""
+
+    character_id: int
+    character_name: str
+    # The composition entry's key.
+    key: str
+
+
+class FleetComingCharacter(BaseModel):
+    character_id: int
+    character_name: str
+    # What it is bringing: a composition key, ``s:<type id>`` for a hull off
+    # the list, or null.
+    key: Optional[str] = None
+    ship_id: Optional[int] = None
+    ship_name: Optional[str] = None
+    # The composition entries it flew in past fleets, the latest first.
+    flown: List[str] = []
+
+
+class FleetWaitingPilot(BaseModel):
+    character_id: int
+    character_name: str
+
+
+class FleetComingResponse(BaseModel):
+    """Who is coming, and what the caller is or would be bringing."""
+
+    # The caller has a ship, or said they're coming before there were any.
+    coming: bool
+    plan: List[FleetComingPick]
+    # The plan is the caller's last fleet on this fleet's doctrine.
+    plan_same_doctrine: bool
+    can_fly_academy: bool
+    characters: List[FleetComingCharacter]
+    # Characters coming per composition key; ``s:<type id>`` off the list.
+    # Always every sign-up, also when the FC hides names.
+    counts: Dict[str, int]
+    # Pilots coming with no ship yet. Names only for who may see names.
+    waiting_count: int
+    waiting: List[FleetWaitingPilot]
+
+
 class SetMyShipVolunteersRequest(BaseModel):
     selections: List[ShipSelection]
 

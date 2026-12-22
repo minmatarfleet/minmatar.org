@@ -1,0 +1,136 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ShipLook } from '@helpers/doctrine_groups'
+import { get_item_icon } from '@helpers/eve_image'
+import { format_isk } from '@helpers/numbers'
+
+/**
+ * What a ship looks like on the fleet page: its picture, Valid for
+ * reimbursement when SRP covers it (the amount on hover) and the caller's
+ * text under it. The caller makes it a button, a choice or a plain tile.
+ */
+interface Props {
+    ship_id:            number;
+    /** What SRP pays; none or 0 when it doesn't cover the ship. */
+    srp_amount?:        number;
+    look?:              ShipLook | null;
+    /** A row on phones: picture left, text right. */
+    row_on_phones?:     boolean;
+}
+
+const { ship_id, srp_amount = 0, look = null, row_on_phones = false } = Astro.props
+
+import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
+---
+
+<span
+    class:list={['[ fleet-ship-tile ]', { 'fleet-ship-tile--faded': look?.faded, 'fleet-ship-tile--row': row_on_phones }]}
+    data-tippy-content={srp_amount > 0 ? t('fleets.coming.reimbursed_amount').replace('{amount}', format_isk(srp_amount)) : undefined}
+>
+    {look?.label && <ShipOutlineLabel look={look} />}
+    <span class="[ fleet-ship-tile__picture ]">
+        <img src={get_item_icon(ship_id, 256)} alt="" width="256" height="256" loading="lazy" />
+        {srp_amount > 0 && <span class="[ fleet-ship-tile__srp ]">{t('fleets.coming.reimbursed')}</span>}
+    </span>
+    <span class="[ fleet-ship-tile__text ]">
+        <slot />
+        {srp_amount > 0 && row_on_phones && <small class="[ fleet-ship-tile__srp-line ]">{t('fleets.coming.reimbursed')}</small>}
+    </span>
+</span>
+
+<style lang="scss">
+    .fleet-ship-tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        height: 100%;
+        text-align: start;
+
+        // A picture, not a word with a tooltip.
+        &[data-tippy-content]:not([data-tippy-content=""]) {
+            border-bottom: 0;
+        }
+    }
+
+    .fleet-ship-tile__picture {
+        position: relative;
+        display: block;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+    }
+
+    .fleet-ship-tile__srp {
+        position: absolute;
+        inset: auto 0 0;
+        padding: var(--space-3xs);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        background: color-mix(in srgb, var(--background) var(--tint-heavy), transparent);
+        color: var(--highlight);
+        font-size: var(--step--2);
+        font-weight: 600;
+    }
+
+    .fleet-ship-tile__srp-line {
+        display: none;
+        color: var(--fleet-yellow);
+    }
+
+    .fleet-ship-tile__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+        padding: var(--space-2xs);
+        font-size: var(--step--1);
+        overflow-wrap: anywhere;
+    }
+
+    .fleet-ship-tile--faded {
+        .fleet-ship-tile__picture img {
+            filter: grayscale(0.8);
+            opacity: 0.4;
+        }
+
+        .fleet-ship-tile__text {
+            color: var(--neutral-400);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-ship-tile--row {
+            flex-direction: row;
+            align-items: center;
+
+            .fleet-ship-tile__picture {
+                flex: none;
+                width: 4.5rem;
+                aspect-ratio: 4 / 3;
+            }
+
+            .fleet-ship-tile__text {
+                flex: 1;
+            }
+
+            .fleet-ship-tile__srp {
+                display: none;
+            }
+
+            .fleet-ship-tile__srp-line {
+                display: block;
+            }
+        }
+    }
+</style>

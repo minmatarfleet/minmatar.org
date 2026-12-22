@@ -1,0 +1,38 @@
+---
+/** Where to form up: the system, and how far each of the viewer's characters is from it. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+if (!fleet_id)
+    return HTTP_404_Not_Found()
+
+import type { FleetUI } from '@dtypes/layout_components'
+import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
+
+let fleet:FleetUI | null = null
+let fetch_error:Error = new Error()
+try {
+    fleet = await fetch_fleet_by_id(auth_token as string, fleet_id)
+} catch (error) {
+    fetch_error = error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetFormUp from '@components/blocks/FleetFormUp.astro'
+---
+
+{fleet ?
+    <FleetFormUp fleet={fleet} /> :
+    <ErrorRefetch args={{ partial: `${translatePath('/partials/fleet_form_up_modal_component/')}?fleet_id=${fleet_id}`, error: fetch_error, delay }} />
+}

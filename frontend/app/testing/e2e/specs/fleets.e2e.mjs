@@ -28,31 +28,56 @@ test('signed out, the live fleet page asks to log in and hides the fleet', async
     assert.doesNotMatch(await page.locator('body').innerText(), /Whelp fleet/)
 }, SDE)
 
-// #3393: a saved ship pick records fleet_signed_up. The save response's
-// HX-Trigger header (fleet-ships-picked) reaches the Ships tab's picker form,
-// whose hx-on handler calls window.capture_event. PostHog only loads in
-// production builds, so the test stands a recorder in for it. The live fleet
-// runs the AC Rifter (seed_e2e).
-test('member picks a ship for the live fleet and fleet_signed_up is recorded', async ({ visit }) => {
-    const { page } = await visit('member', '/fleets/upcoming/123#ships', { expect_status: 200 })
-    await page.evaluate(() => {
-        window.__captured = []
-        window.posthog = { capture: (name, properties) => window.__captured.push({ name, properties }) }
-    })
+/** Saving closes the dialog: its backdrop is no longer open (the content stays, faded out). */
+const dialog_closed = (page) => page.locator('.modal-backdrop.open').waitFor({ state: 'detached' })
 
-    const form = page.locator('#fleet-ships-picker form.pick-ships')
-    await form.waitFor()
-    await form.locator('.pick-ships__trigger:visible').first().click()
-    await form.locator('[role="option"]:visible', { hasText: 'Rifter' }).first().click()
+// #3787: one press signs up, the page follows without a reload, and I can't
+// make it takes it back. #3393: the press records fleet_signed_up, from the
+// answer's HX-Trigger header. PostHog only loads in production builds, so the
+// test stands a recorder in for it. The live fleet runs the AC Rifter (seed_e2e).
+for (const width of ['desktop', 'phone']) {
+    test(`a pilot signs up in one press, changes ship and takes it back (${width})`, async ({ visit }) => {
+        const { page } = await visit('member', '/fleets/upcoming/123', { expect_status: 200, width })
+        await page.evaluate(() => {
+            window.__captured = []
+            window.posthog = { capture: (name, properties) => window.__captured.push({ name, properties }) }
+        })
+        const button = (name) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first()
 
-    const saved = page.waitForResponse((response) =>
-        response.url().includes('action=pick_ships') && response.request().method() === 'POST')
-    await form.locator('button[type="submit"]:visible').click()
-    const response = await saved
-    // Sent only after the backend stored at least one ship.
-    assert.match(response.headers()['hx-trigger'] ?? '', /fleet-ships-picked/, 'the save sent no HX-Trigger header')
+        await page.getByRole('heading', { name: 'Pick your role' }).waitFor()
+        await button("I'm coming").click()
+        const card = page.locator('#fleet-coming')
+        await card.getByRole('heading', { name: "You're coming" }).waitFor()
+        assert.match(await card.innerText(), /Rifter/)
+        await page.getByRole('heading', { name: 'Roles', exact: true }).waitFor()
+        await page.waitForFunction(() => window.__captured.some((event) => event.name === 'fleet_signed_up'), null, { timeout: 10_000 })
+        const event = await page.evaluate(() => window.__captured.find((captured) => captured.name === 'fleet_signed_up'))
+        assert.deepEqual(event.properties, { fleet_id: 123, ships: 1 })
+        // The roles that just swapped in are closed, and still open.
+        const role = page.locator('.fleet-bring__role').first()
+        assert.equal(await page.locator('.fleet-bring__ship').filter({ visible: true }).count(), 0)
+        await role.click()
+        await page.locator('.fleet-bring__ship').filter({ visible: true }).first().waitFor()
 
-    await page.waitForFunction(() => window.__captured.some((event) => event.name === 'fleet_signed_up'), null, { timeout: 10_000 })
-    const event = await page.evaluate(() => window.__captured.find((captured) => captured.name === 'fleet_signed_up'))
-    assert.deepEqual(event.properties, { fleet_id: 123, ships: 1 })
+        await button('Change ship').click()
+        const dialog = page.locator('.fleet-flying')
+        await dialog.waitFor()
+        assert.equal(await dialog.getByRole('radio').first().isChecked(), true)
+        await dialog.getByRole('button', { name: 'Save' }).click()
+        await dialog_closed(page)
+
+        await button("I can't make it").click()
+        await button("I'm coming").waitFor()
+        await page.getByRole('heading', { name: 'Pick your role' }).waitFor()
+    }, SDE)
+}
+
+test('the FC sets how many of a ship to bring', async ({ visit }) => {
+    const { page } = await visit('admin', '/fleets/upcoming/123#overview', { expect_status: 200 })
+    await page.getByRole('button', { name: 'Change ships' }).click()
+    const dialog = page.locator('.fleet-wanted')
+    await dialog.getByRole('spinbutton').first().fill('12')
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await dialog_closed(page)
+    await page.locator('.fleet-bring__count', { hasText: 'of 12' }).waitFor()
 }, SDE)

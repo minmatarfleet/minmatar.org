@@ -209,7 +209,7 @@ import Flexblock from '@components/compositions/Flexblock.astro';
         }
 
         /* Nothing to show: drop the empty strip pinned to the bottom of the screen. */
-        .subheader-bar:not(:has(.scroll-content > .flex-inline > :not(#mobile-actions, template), .page-actions-slot > :not(template))) {
+        .subheader-bar:not(:has(.scroll-content > .flex-inline > :not(#mobile-actions, template), .page-actions-slot > :not(template, [hidden]))) {
             display: none;
         }
 

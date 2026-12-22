@@ -28741,6 +28741,150 @@
         "title": "FleetCampaignHostResponse",
         "type": "object"
       },
+      "FleetComingCharacter": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "flown": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flown",
+            "type": "array"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "ship_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Id"
+          },
+          "ship_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ship Name"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetComingCharacter",
+        "type": "object"
+      },
+      "FleetComingPick": {
+        "description": "A character in the ship one press of \"I'm coming\" puts it in.",
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "key"
+        ],
+        "title": "FleetComingPick",
+        "type": "object"
+      },
+      "FleetComingResponse": {
+        "description": "Who is coming, and what the caller is or would be bringing.",
+        "properties": {
+          "can_fly_academy": {
+            "title": "Can Fly Academy",
+            "type": "boolean"
+          },
+          "characters": {
+            "items": {
+              "$ref": "#/components/schemas/FleetComingCharacter"
+            },
+            "title": "Characters",
+            "type": "array"
+          },
+          "coming": {
+            "title": "Coming",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/FleetComingPick"
+            },
+            "title": "Plan",
+            "type": "array"
+          },
+          "plan_same_doctrine": {
+            "title": "Plan Same Doctrine",
+            "type": "boolean"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/FleetWaitingPilot"
+            },
+            "title": "Waiting",
+            "type": "array"
+          },
+          "waiting_count": {
+            "title": "Waiting Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "coming",
+          "plan",
+          "plan_same_doctrine",
+          "can_fly_academy",
+          "characters",
+          "counts",
+          "waiting_count",
+          "waiting"
+        ],
+        "title": "FleetComingResponse",
+        "type": "object"
+      },
       "FleetFightChart": {
         "properties": {
           "bin_minutes": {
@@ -31615,6 +31759,24 @@
           "is_default"
         ],
         "title": "FleetVoiceOptionResponse",
+        "type": "object"
+      },
+      "FleetWaitingPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetWaitingPilot",
         "type": "object"
       },
       "FleetWindowAfterAction": {
@@ -93999,6 +94161,144 @@
           }
         ],
         "summary": "Update Fleet",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/coming": {
+      "delete": {
+        "description": "Not coming after all: takes every one of the caller's ships off the fleet. An invited pilot is sitting out.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_delete_fleet_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Fleet Coming",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "get": {
+        "description": "What the caller brings to this fleet, what one press of I'm coming would sign up (the characters and ships of their last fleet of this kind), and how many are coming in each ship.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_get_fleet_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Coming",
+        "tags": [
+          "Fleets"
+        ]
+      },
+      "post": {
+        "description": "Sign up in one press: the plan of GET. Changes nothing when the caller already has a ship here. A fleet with no ships yet notes that they're coming, and they get a Discord DM when its FC picks ships.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_post_fleet_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Coming",
         "tags": [
           "Fleets"
         ]

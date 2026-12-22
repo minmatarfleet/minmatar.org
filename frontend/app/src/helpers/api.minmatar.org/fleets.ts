@@ -498,12 +498,35 @@ export async function get_fleet_supply(access_token: string, fleet_id: number): 
     })
 }
 
+export type FleetComing = ApiResponse<'FleetComingResponse'>
+export type FleetComingCharacter = ApiResponse<'FleetComingCharacter'>
+
+/** What the caller brings, what I'm coming would sign up, and how many are coming in each ship. */
+export async function get_fleet_coming(access_token: string, fleet_id: number): Promise<FleetComing> {
+    return await api_request<FleetComing>(`${API_ENDPOINT}/${fleet_id}/coming`, {
+        token: access_token,
+    })
+}
+
+/** I'm coming: every character of the plan in its ship, or only the answer while the fleet has no ships. */
+export async function say_coming(access_token: string, fleet_id: number): Promise<FleetComing> {
+    return await api_request<FleetComing>(`${API_ENDPOINT}/${fleet_id}/coming`, {
+        method: 'POST',
+        token: access_token,
+    })
+}
+
+/** I can't make it: takes every one of the caller's ships off the fleet. */
+export async function cant_make_it(access_token: string, fleet_id: number): Promise<FleetComing> {
+    return await api_request<FleetComing>(`${API_ENDPOINT}/${fleet_id}/coming`, {
+        method: 'DELETE',
+        token: access_token,
+    })
+}
+
 /** Payload target for volunteers/refits: catalog fit or manual fleet fit. */
 export const composition_target = (entry: FleetCompositionEntry) =>
     entry.fitting_id ? { fitting_id: entry.fitting_id } : { fleet_fitting_id: entry.fleet_fitting_id as number }
-
-export const volunteer_matches_entry = (volunteer: FleetShipVolunteer, entry: FleetCompositionEntry) =>
-    entry.fitting_id ? volunteer.fitting_id === entry.fitting_id : volunteer.fleet_fitting_id === entry.fleet_fitting_id
 
 export async function get_fleet_composition(access_token: string, fleet_id: number): Promise<FleetCompositionEntry[]> {
     return await api_request<FleetCompositionEntry[]>(`${API_ENDPOINT}/${fleet_id}/composition`, {
@@ -919,14 +942,6 @@ export async function resolve_fleet_invite_names(access_token:string, fleet_id:n
 /** Sit out a fleet you were invited to. */
 export async function sit_out_fleet(access_token:string, fleet_id:number) {
     return await api_request<{ invite_id: number, answer: string }>(`${API_ENDPOINT}/${fleet_id}/invites/me/out`, {
-        method: 'POST',
-        token: access_token,
-    })
-}
-
-/** I'm in, with no ship picked yet. */
-export async function say_in_fleet(access_token:string, fleet_id:number) {
-    return await api_request<{ invite_id: number, answer: string }>(`${API_ENDPOINT}/${fleet_id}/invites/me/in`, {
         method: 'POST',
         token: access_token,
     })
