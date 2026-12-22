@@ -57,6 +57,9 @@ import OrdersTable from '@components/blocks/OrdersTable.astro'
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { industry_manufacturers_reel } from '@helpers/ranking_reels'
 
+import { sneak_picture } from '@helpers/sneak'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro';
 
 const page_title = t('industry.orders.history.page_title');
@@ -117,19 +120,21 @@ const breadcrumbs = [
             tabs={orders_tabs(t, translatePath)}
             tabs_label={t('page_tabs.orders_label')}
         >
-            <span slot="count" x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
+            <span slot="count" x-show="orders_count > 0" style={orders_count === 0 ? 'display: none' : undefined} x-text="(orders_count != 1 ? orders_plural : orders_singular).replace('{count}', String(orders_count))">{orders_count_text}</span>
 
-            <Input type="text"
-                slot="toolbar"
-                placeholder={t('search')}
-                x-model="item_name_filter"
-                x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
-                x-init="$el.focus()"
-                size="sm"
-                width='250px'
-            >
-                <MagnifierIcon slot="icon" />
-            </Input>
+            {(orders_count > 0 || fetching_error !== false) &&
+                <Input type="text"
+                    slot="toolbar"
+                    placeholder={t('search')}
+                    x-model="item_name_filter"
+                    x-on:keyup="setTimeout(function () { orders_count = countVisibleElements('.order-item') })"
+                    x-init="$el.focus()"
+                    size="sm"
+                    width='250px'
+                >
+                    <MagnifierIcon slot="icon" />
+                </Input>
+            }
         </PageHeading>
 
         {fetching_error !== false ?
@@ -149,7 +154,10 @@ const breadcrumbs = [
                         is_history={true}
                     />
                     :
-                    <p>{t('no_manufacturing_orders')}</p>
+                    <EmptyState title={t('industry.orders.history.empty')} hint={t('industry.orders.history.empty_hint')}>
+                        <img slot="picture" {...sneak_picture('box')} />
+                        <Button slot="action" size="sm" href={translatePath('/industry/orders/')}>{t('industry.orders.history.empty_action')}</Button>
+                    </EmptyState>
                 }
             </div>
         }

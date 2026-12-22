@@ -37,6 +37,7 @@ import Viewport from '@layouts/Viewport.astro'
 import PageDefault from '@components/page/PageDefault.astro'
 import PageTitle from '@components/page/PageTitle.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Button from '@components/blocks/Button.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -67,8 +68,12 @@ import FlexInline from '@components/compositions/FlexInline.astro'
 
                 {fetch_error ?
                     <EmptyState title={fetch_error} />
+                    : reports.length === 0 && mine ?
+                        <EmptyState title={t('brs.empty_mine')} hint={t('brs.empty_mine_hint')}>
+                            <img slot="picture" {...sneak_picture('camera')} />
+                        </EmptyState>
                     : reports.length === 0 ?
-                        <EmptyState title={mine ? t('brs.empty_mine') : t('brs.empty')}>
+                        <EmptyState title={t('brs.empty')}>
                             {can_create && <Button slot="action" size="sm" href={translatePath('/brs/new/')}>{t('brs.new')}</Button>}
                         </EmptyState>
                         :

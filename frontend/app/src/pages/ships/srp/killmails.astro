@@ -66,6 +66,9 @@ import FlexInline from '@components/compositions/FlexInline.astro';
 import BlockList from '@components/compositions/BlockList.astro'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import { sneak_picture } from '@helpers/sneak'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 import SRPTable from '@components/blocks/SRPTable.astro';
 import RadioCheckPill from '@components/blocks/RadioCheckPill.astro'
 import Input from '@components/blocks/Input.astro'
@@ -103,12 +106,12 @@ const page_title = t('ships.srp.killmails.page_title');
         }`}
     >
         <PageHeading slot="header" title={page_title}>
-            <span slot="count" id="killmails-text-oob">
+            <span slot="count" id="killmails-text-oob" x-show="srps_count > 0" style={srps_count === 0 ? 'display: none' : undefined}>
                 {killmails_text} (<NumberNameTooltip number={stats_overview?.pending_total ?? 0} /> ISK)
             </span>
             <ButtonSRPLearnMore slot="help" help={true} />
 
-            {can_view_all_srp &&
+            {can_view_all_srp && (srps_count > 0 || fetch_srp_error !== false) &&
                 <Input
                     slot="toolbar"
                     type="text"
@@ -147,14 +150,22 @@ const page_title = t('ships.srp.killmails.page_title');
             />
             :
             <BlockList class="[ srp-list w-full ]" gap='var(--space-2xl)'>
-                {fleets_srps.length === 0 &&
-                    <p class="[ text-center ]">{t('no_srp_found')}</p>
-                }
-                {fleets_srps.length > 0 &&
-                    <p x-show="srps_count === 0" class="[ text-center ]" style="display: none">{t('no_srp_found')}</p>
-                }
+                {/* Shown at once when there is nothing, and after the last killmail is processed. */}
+                <div x-show="srps_count === 0" style={srps_count === 0 ? undefined : 'display: none'}>
+                    <EmptyState title={t('no_srp_found')} hint={t('no_srp_found_hint')}>
+                        <img slot="picture" {...sneak_picture('coins')} />
+                    </EmptyState>
+                </div>
                 <template x-if="srps_count > 0">
-                    <p class="[ no-results ]">{t('no_results')}</p>
+                    <div class="[ no-results ]">
+                        <EmptyState hint={t('no_results')}>
+                            <img slot="picture" {...sneak_picture('capacitor')} />
+                            <span x-text={`name_filter.trim() ? ${JSON.stringify(t('ships.srp.killmails.no_match'))}.replace('{query}', () => name_filter.trim()) : ${JSON.stringify(t('ships.srp.killmails.no_match_filters'))}`} />
+                            <Button slot="action" type="button" size="sm" x-on:click="name_filter = ''; srp_ship_type_filter = []">
+                                {t('empty.clear_search')}
+                            </Button>
+                        </EmptyState>
+                    </div>
                 </template>
                 {fleets_srps.map(fleet_srps =>
                     <SRPTable
@@ -180,6 +191,5 @@ const page_title = t('ships.srp.killmails.page_title');
     }
     .no-results {
         display: none;
-        text-align: center;
     }
 </style>

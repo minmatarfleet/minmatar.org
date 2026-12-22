@@ -93,6 +93,7 @@ import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astr
 import RankingReel from '@components/blocks/RankingReel.astro'
 import { space_truckers_reel } from '@helpers/ranking_reels'
 import Button from '@components/blocks/Button.astro'
+import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import { login_return_url, login_url } from '@helpers/http_responses'
 
@@ -110,7 +111,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
     />
     :
     <Flexblock gap='var(--space-l)'>
-        {!history && contracts_stats &&
+        {!history && contracts_stats && contracts.length > 0 &&
             <FreightContractsMetrics stats={contracts_stats} all_pilots_hint={!can_view_all} />
         }
         {contracts.length > 0 ?
@@ -119,28 +120,27 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                 is_history={history}
             />
             :
-            <Flexblock gap='var(--space-l)' class="[ pb-[64px] ]">
-                {!history && !auth_token ?
-                    <EmptyState title={t('freight_contracts.login_hint')}>
-                        <Button slot="action" href={login_url(Astro, login_return_url(Astro.request))} size='sm'>
-                            {t('freight.calculator.login_to_track')}
+            history ?
+                <EmptyState title={t('freight_contracts.no_history')} />
+            :
+            !auth_token ?
+                <EmptyState title={t('freight_contracts.login_hint')}>
+                    <Button slot="action" href={login_url(Astro, login_return_url(Astro.request))} size='sm'>
+                        {t('freight.calculator.login_to_track')}
+                    </Button>
+                </EmptyState>
+            :
+                <EmptyState title={t('freight_contracts.empty')} hint={t('freight_contracts.empty_hint')}>
+                    <img slot="picture" {...sneak_picture('duck')} />
+                    <FlexInline slot="action" gap='var(--space-s)' class="[ items-center! ]">
+                        <Button href={translatePath('/market/freight/calculator/')} size='sm'>
+                            {t('freight_contracts.empty_action')}
                         </Button>
-                    </EmptyState> :
-                    <EmptyState title={history
-                        ? t('freight_contracts.no_history')
-                        : (can_view_all ? t('no_freighter_contracts') : t('freight_contracts.no_own_contracts'))} />
-                }
-                {!history &&
-                    <FlexInline justification='center' class="[ w-full ]">
-                        <Button
-                            href={translatePath('/market/freight/contracts/history/')}
-                            size='sm'
-                        >
-                            {t('view_all_historical_contracts')}
-                        </Button>
+                        <a href={translatePath('/market/freight/contracts/history/')}>
+                            {t('freight_contracts.past')}
+                        </a>
                     </FlexInline>
-                }
-            </Flexblock>
+                </EmptyState>
         }
         <RankingReel {...space_truckers_reel(space_truckers, t, translatePath)} />
         <UpdateAlpineVariables

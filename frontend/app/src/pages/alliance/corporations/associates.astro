@@ -32,10 +32,13 @@ import PageDefault from '@components/page/PageDefault.astro';
 import PageTitle from '@components/page/PageTitle.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
+import BlockList from '@components/compositions/BlockList.astro'
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import CorporationsList from '@components/blocks/CorporationsList.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import { sneak_picture } from '@helpers/sneak'
+import Button from '@components/blocks/Button.astro';
 import EmptyState from '@components/blocks/EmptyState.astro';
 import Input from '@components/blocks/Input.astro';
 import PageActions from '@components/page/PageActions.astro';
@@ -83,7 +86,7 @@ const page_description = t('corporations.associates.leading_text');
                     <PageTitle>
                         {page_title}
                     </PageTitle>
-                    <small x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}>
+                    <small x-show="corporations_count === 0 || shown_count > 0" x-text={`\`\${shown_count} \${shown_count != 1 ? '${t('corporations').toLowerCase()}' : '${t('corporation').toLowerCase()}'}\``}>
                         {corporations.length} {corporations.length != 1 ? t('corporations').toLowerCase() : t('corporation').toLowerCase()}
                     </small>
                 </Flexblock>
@@ -102,7 +105,7 @@ const page_description = t('corporations.associates.leading_text');
             }
         </FlexInline>
 
-        <Flexblock gap="var(--space-xl)">
+        <BlockList gap="var(--space-xl)">
             {data_fetching_error ?
                 <ErrorRefetch
                     args={{
@@ -119,13 +122,20 @@ const page_description = t('corporations.associates.leading_text');
                         disable_applications={true}
                         show_alliance={false}
                         filterable={true}
+                        x-show="corporations_count === 0 || shown_count > 0"
                     />
                     <div x-show="corporations_count > 0 && shown_count === 0" style="display: none;">
-                        <EmptyState title={t('corporations.associates.no_match')} />
+                        <EmptyState hint={t('no_results')}>
+                            <img slot="picture" {...sneak_picture('capacitor')} />
+                            <span x-text={`${JSON.stringify(t('corporations.associates.no_match'))}.replace('{query}', () => corporation_name.trim())`} />
+                            <Button slot="action" type="button" size="sm" x-on:click="corporation_name = ''">
+                                {t('empty.clear_search')}
+                            </Button>
+                        </EmptyState>
                     </div>
                 </>
             }
-        </Flexblock>
+        </BlockList>
 	</PageDefault>
 </Viewport>
 

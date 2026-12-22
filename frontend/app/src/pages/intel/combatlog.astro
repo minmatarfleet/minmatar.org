@@ -71,6 +71,7 @@ import AnalizeCombatLogButton from '@components/blocks/AnalizeCombatLogButton.as
 import Button from '@components/blocks/Button.astro';
 import CombatLogItem from '@components/blocks/CombatLogItem.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro';
 
 const page_title = t('intel.combatlog.page_title');
@@ -148,7 +149,9 @@ const page_description = t('intel.combatlog.leading_text');
                         )}
                     </Grid>
                     :
-                    <EmptyState title={t('no_combatlog')} hint={t('no_combatlog_hint')} />
+                    <EmptyState title={t('no_combatlog')} hint={t('no_combatlog_hint')}>
+                        <img slot="picture" {...sneak_picture('lens')} />
+                    </EmptyState>
                 
             }
         </div>

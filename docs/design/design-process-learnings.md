@@ -177,6 +177,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **New information wears the page's own style.** On a page with a strong look, set additions in the type, sizes and
   spacing it already has, with no panels or label-and-value rows from elsewhere.
   *Why:* the right fonts and colours still looked "clunky" beside the slides, because the layout came from another page.
+- **Close the empty space around a block, not only inside it.** Measure from the last thing above the block to its
+  first pixel, on desktop and phone. A block has no padding of its own when the page already spaces it, and a picture
+  is cropped to its drawing, so it starts on the page margin and nothing pads it out.
+  *Why:* the empty states were liked, but the page's padding, the block's padding and the picture's see-through edges
+  added up, and the round had to be redone for spacing.
+- **Say when a small fix reaches every page.** If tightening one screen means changing a shared layout, say so with the
+  design and check several other pages before building it.
 - **A small fact goes inside the card it describes.** "Last updated" belongs in the small line of the stat card, where the
   other cards have theirs, not on a line of its own.
   *Why:* it was moved from under the title to above the table before it landed there.
@@ -192,6 +199,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 ## Content
 
+- **An empty page is a screen of its own.** Say what is missing in one line, add one light line, and offer one next
+  step, or none when the header already has the button. Hide what has nothing to work on: counts, search, filters,
+  stat tiles. A search with no match names what was typed and offers "Clear search".
+  *Why:* every empty page had its own grey sentence under a "Showing 0" and a search box.
+- **Draw the picture for the page it is on.** Pick the prop by what is missing (a clock for timers, a wrench for
+  orders), in the same style as the original. One pose may cover one meaning, such as every search with no match.
+  *Why:* the first round reused three poses on eighteen pages, and new ones that fit were asked for.
 - **Drop a number nobody acts on.** "Share of weekly sales" was correct and helped no one. If a limit matters, apply it
   and show the result.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
@@ -294,6 +308,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Compare the build with the boards in screenshots, state by state.** Seed invented data that reaches every state
   the boards show, take the same screenshots, and put them side by side.
   *Why:* type sizes, column widths and button sizes drift quietly. Side by side, the drift is obvious.
+- **Check the gaps again when something is hidden.** A count or search box that hides itself can leave its spacing
+  behind. Measure the page with it hidden as well as shown.
 - **Try keyboard shortcuts after clicking every control near them.** A shortcut that stops working once a filter has
   focus is a shortcut nobody trusts.
   *Why:* J and K stopped working after a filter chip was clicked, because the handler ignored every input.

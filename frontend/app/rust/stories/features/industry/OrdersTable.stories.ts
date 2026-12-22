@@ -14,20 +14,19 @@ type Ctx = { canvasElement: HTMLElement }
 const w = globalThis as any
 if (!w.Swiper) w.Swiper = class { slideNext() {} }
 
-// The page's Alpine scope: every row asks `show_item($el)` whether it matches the search box.
-const PageScope = (story: () => unknown) =>
-    `<div x-data="{ show_item() { return true } }">${story()}</div>`
+// The page's Alpine scope: the search box's text, and `show_item($el)`, which every row asks whether it matches.
+const page_scope = (search: string) => (story: () => unknown) =>
+    `<div x-data="{ item_name_filter: '${search}', orders_count: 0, countVisibleElements() { return 0 }, show_item() { return this.item_name_filter === '' } }">${story()}</div>`
 
 export default {
     title: 'Features/Industry/OrdersTable',
     component: OrdersTable,
-    decorators: [PageScope],
     parameters: {
         docs: {
             description: {
                 component: [
                     'The order board at `/industry/orders/` (open) and `/industry/orders/history/` (finished): a reel of stations with their order counts, then the active station\'s orders as rows. Clicking a station reloads the page filtered to it.',
-                    'Scenarios show a station with many orders, a single order, an empty station (the "capacitor is empty" text), the other stations in the reel, and the history variant whose reel links point at the history path. The page supplies the Alpine `show_item()` search filter, so the stories wrap the block in a stand-in scope.',
+                    'Scenarios show a station with many orders, a single order, an empty station, a search with no match, the other stations in the reel, and the history variant whose reel links point at the history path. The page supplies the search text and the Alpine `show_item()` filter, so the stories wrap the block in a stand-in scope.',
                 ].join('\n\n'),
             },
         },
@@ -45,6 +44,7 @@ export default {
 }
 
 export const BusyStation = {
+    decorators: [page_scope('')],
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvasElement.querySelectorAll('[id^="order-item-"]')).toHaveLength(12)
@@ -56,6 +56,7 @@ export const BusyStation = {
 }
 
 export const SingleOrder = {
+    decorators: [page_scope('')],
     args: { active_orders_locations: location_amamake_single, non_active_orders_locations: [] },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
@@ -66,6 +67,7 @@ export const SingleOrder = {
 }
 
 export const EmptyStation = {
+    decorators: [page_scope('')],
     args: { active_orders_locations: location_amamake_empty, non_active_orders_locations: [location_rens] },
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
@@ -75,7 +77,17 @@ export const EmptyStation = {
     },
 }
 
+export const NoMatch = {
+    decorators: [page_scope('vexrox')],
+    play: async ({ canvasElement }: Ctx) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByText('The capacitor is empty!')).toBeInTheDocument()
+        await expect(canvas.getByRole('button', { name: 'Clear search' })).toBeInTheDocument()
+    },
+}
+
 export const StationLinks = {
+    decorators: [page_scope('')],
     play: async ({ canvasElement }: Ctx) => {
         const hrefs = [...canvasElement.querySelectorAll('a')].map(a => a.getAttribute('href') ?? '')
         await expect(hrefs.some(href => href.startsWith('/industry/orders?location_name=Rens'))).toBe(true)
@@ -85,6 +97,7 @@ export const StationLinks = {
 }
 
 export const History = {
+    decorators: [page_scope('')],
     args: { is_history: true, active_orders_locations: location_rens, non_active_orders_locations: [location_amamake_single] },
     play: async ({ canvasElement }: Ctx) => {
         const hrefs = [...canvasElement.querySelectorAll('a')].map(a => a.getAttribute('href') ?? '')
