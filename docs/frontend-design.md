@@ -327,6 +327,10 @@ Conventions:
 - Dialogs/modals: focus-trap with `x-trap`, `aria-hidden` while closed, `inert` binding, Escape to close.
 - Motion: looping animations stop under `@media (prefers-reduced-motion: reduce)`. Loading skeletons keep their layout in the component and take fill and motion from `@include skeleton.shimmer` / `skeleton.pulse` (`@use '<relative path>/styles/mixins/skeleton'`), which already do this; don't add per-component skeleton keyframes (the `skeleton_keyframes` ratchet fails on them).
 
+### Content-Security-Policy
+
+The middleware adds `Content-Security-Policy-Report-Only` to every page (`src/helpers/csp.ts`). Browsers block nothing yet; they post what the policy would block to `/api/csp-report`, which logs one line per kind of violation an hour (`CSP report-only: <directive> would block <address> on <page>`). A new third-party script, frame or API host goes into the lists in `csp.ts` in the same pull request. Once the reports are quiet the header switches to enforcing; later steps are nonces for inline scripts and Alpine's CSP build, which drop `'unsafe-inline'` and `'unsafe-eval'`. The e2e test `csp.e2e.mjs` checks the header, and the smoke tests fail on the console error a would-be violation raises.
+
 ## 6.1 Usability
 
 The words and flows pilots meet (#3224). Longer reference content (doctrine guides, campaign write-ups) stays, one link away.

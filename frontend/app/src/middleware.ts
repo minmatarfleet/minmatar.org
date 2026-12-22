@@ -1,5 +1,5 @@
 import { i18n } from '@helpers/i18n'
-import { prod_error_messages } from '@helpers/env'
+import { prod_error_messages, get_public_api_url } from '@helpers/env'
 import { is_auth_init_redirect, is_noindex_path } from '@helpers/seo'
 import type { Character } from '@dtypes/api.minmatar.org'
 import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
@@ -14,6 +14,7 @@ import {
     run_with_api_timing,
 } from '@helpers/api_timing'
 import { SENTRY_TUNNEL_PATH } from '@helpers/sentry_tunnel'
+import { add_csp } from '@helpers/csp'
 
 const ONE_DAY_IN_MS = 24*60*60*1000
 
@@ -81,7 +82,7 @@ const handle_request = async ({ locals, cookies, request, rewrite }, next) => {
         response.headers.set('X-Robots-Tag', 'noindex, nofollow')
     }
 
-    return response
+    return add_csp(response, get_public_api_url())
 };
 
 /**
