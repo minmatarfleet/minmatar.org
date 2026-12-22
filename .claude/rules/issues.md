@@ -25,7 +25,9 @@ A **significant** feature (a new page, tab or flow, or a reworked layout) needs 
 opening one, **ask the person** (AskUserQuestion): make a Claude design first (recommended), or will they sign off
 building it without one?
 
-- **Design**: make it (a wireframe canvas or design artifact, rendered and checked) and link it under `### Design`.
+- **Design**: make it (a canvas or design artifact, rendered and checked against the list in
+  `docs/design/design-process-learnings.md`) and link it under `### Design`. Once it is signed off, show its screens as
+  images in the issue, from `docs/design/<name>/`.
 - **Sign-off**: tick the box under `### Design sign-off` and record their GitHub handle and their reason under
   `### Signed off by`. Never sign off yourself, and never invent the reason.
 

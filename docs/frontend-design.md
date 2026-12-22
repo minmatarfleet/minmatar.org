@@ -341,7 +341,7 @@ The middleware adds `Content-Security-Policy-Report-Only` to every page (`src/he
 
 ## 6.1 Usability
 
-The words and flows pilots meet (#3224). Longer reference content (doctrine guides, campaign write-ups) stays, one link away.
+The words and flows pilots meet (#3224). Longer reference content (doctrine guides, campaign write-ups) stays, one link away. Before sharing a design, run the checklist in [design/design-process-learnings.md](design/design-process-learnings.md): it holds what reviewers keep asking for.
 
 | Element | Budget |
 | --- | --- |
