@@ -56983,6 +56983,19 @@
         "title": "RedditActionResult",
         "type": "object"
       },
+      "RedditApproveRequest": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "RedditApproveRequest",
+        "type": "object"
+      },
       "RedditRejectRequest": {
         "properties": {
           "note": {
@@ -57083,6 +57096,10 @@
           "template_id": {
             "title": "Template Id",
             "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
           }
         },
         "required": [
@@ -57094,7 +57111,8 @@
           "current_title",
           "current_content",
           "requested_title",
-          "requested_content"
+          "requested_content",
+          "version"
         ],
         "title": "RedditReviewItem",
         "type": "object"
@@ -115562,6 +115580,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedditApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -115592,6 +115620,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -115890,6 +115928,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedditApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -115920,6 +115968,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
