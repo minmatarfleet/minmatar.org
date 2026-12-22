@@ -153,12 +153,6 @@ const WrapperElement = coverless ? Wrapper : ComponentBlock
     </WrapperElement>
 </Flexblock>
 
-<style lang="scss">
-    .swiper {
-        overflow: visible !important;
-    }
-</style>
-
 <style lang="scss" is:global>
     :global(.content-tiles .swiper-slide) {
         overflow: visible !important;
@@ -191,5 +185,11 @@ const WrapperElement = coverless ? Wrapper : ComponentBlock
                 display: flex !important;
             }
         }
+    }
+</style>
+
+<style lang="scss">
+    .swiper {
+        overflow: visible !important;
     }
 </style>

@@ -62,6 +62,50 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('yacht_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
 
+<style lang="scss" is:global>
+    #yacht-slide .ceo {
+        left: 6%;
+
+        img {
+            height: 92%;
+        }
+    }
+
+    .swiper-slide-active {
+        .naglfar {
+            animation: naglfar cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .vargur_2 {
+            animation: vargur_2 cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .sabre {
+            animation: sabre cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+
+        .co-ceo {
+            animation: coceo ease-out 1.5s;
+            animation-delay: 0s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
+
 <style lang="scss">
     img {
         image-rendering: pixelated;
@@ -176,50 +220,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         to {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #yacht-slide .ceo {
-        left: 6%;
-
-        img {
-            height: 92%;
-        }
-    }
-
-    .swiper-slide-active {
-        .naglfar {
-            animation: naglfar cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .vargur_2 {
-            animation: vargur_2 cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .sabre {
-            animation: sabre cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-
-        .co-ceo {
-            animation: coceo ease-out 1.5s;
-            animation-delay: 0s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

@@ -67,6 +67,53 @@ import Flexblock from '@components/compositions/Flexblock.astro';
     </Flexblock>
 </div>
 
+<style lang="scss">
+    .subheader-bar {
+        width: 100%;
+        margin-top: calc(-1 * var(--space-xs)) !important;
+
+        > * > * {
+            margin: 0px calc(-1 * var(--space-xs));
+        }
+
+        @media screen and (max-width: 1279px) {
+            position: fixed;
+            bottom: 0;
+            background-color: var(--dark-transparency-background);
+            backdrop-filter: blur(var(--transparency-backdrop-blur));
+
+            :global(.subheader-content) {
+                width: max-content;
+            }
+
+            > * > * {
+                margin: 0;
+            }
+        }
+
+        @media screen and (max-width: 979px) {
+            background-color: var(--dark-transparency-background-mobile);
+        }
+
+    }
+
+
+
+    
+    .post-header {
+        transition: var(--fast-transition);
+
+        .main-bar {
+            position: relative;
+            z-index: 1;
+            min-height: var(--space-xl-2xl);
+            display: flex;
+            width: 100%;
+            justify-content: stretch;
+        }
+    }
+</style>
+
 <style lang="scss" is:global>
     .post-header > .wrapper > .flex-inline {
         width: 100%;
@@ -180,53 +227,6 @@ import Flexblock from '@components/compositions/Flexblock.astro';
         .scroll-content {
             padding-left: 0;
             padding-right: 0;
-        }
-    }
-</style>
-
-<style lang="scss">
-    .subheader-bar {
-        width: 100%;
-        margin-top: calc(-1 * var(--space-xs)) !important;
-
-        > * > * {
-            margin: 0px calc(-1 * var(--space-xs));
-        }
-
-        @media screen and (max-width: 1279px) {
-            position: fixed;
-            bottom: 0;
-            background-color: var(--dark-transparency-background);
-            backdrop-filter: blur(var(--transparency-backdrop-blur));
-
-            :global(.subheader-content) {
-                width: max-content;
-            }
-
-            > * > * {
-                margin: 0;
-            }
-        }
-
-        @media screen and (max-width: 979px) {
-            background-color: var(--dark-transparency-background-mobile);
-        }
-
-    }
-
-
-
-    
-    .post-header {
-        transition: var(--fast-transition);
-
-        .main-bar {
-            position: relative;
-            z-index: 1;
-            min-height: var(--space-xl-2xl);
-            display: flex;
-            width: 100%;
-            justify-content: stretch;
         }
     }
 </style>

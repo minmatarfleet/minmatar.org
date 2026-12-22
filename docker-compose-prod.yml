@@ -243,7 +243,6 @@ services:
             interval: 5s
             timeout: 5s
             retries: 3
-            # The first render boots Vite SSR.
             start_period: 5m
             start_interval: 2s
         stop_grace_period: 30s

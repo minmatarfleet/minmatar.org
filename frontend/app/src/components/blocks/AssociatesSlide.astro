@@ -66,6 +66,47 @@ import Wrapper from '@components/compositions/Wrapper.astro'
     </div>
 </FixedFluid>
 
+<style lang="scss" is:global>
+    .swiper-slide-active #associates-alliance {
+        .ceos {
+            animation: ceos_assoc ease-out 3.7s;
+            animation-delay: 0.5s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+
+        .athanor {
+            animation: athanor ease-out 3s;
+            animation-delay: 1s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .mackinaw {
+            animation: mackinaw cubic-bezier(0.390, 0.575, 0.565, 1.000) both 3.1s;
+            animation-delay: 1.6s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .nomad {
+            animation: nomad cubic-bezier(0.390, 0.575, 0.565, 1.000) both 3s;
+            animation-delay: 1.7s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+
+        .nebula {
+            animation: 1s ease-in-out both blurred-fade-in;
+            animation-delay: 1s;
+        }
+    }
+</style>
+
 <style lang="scss">
     .corporation-intro {
         position: relative;
@@ -217,47 +258,6 @@ import Wrapper from '@components/compositions/Wrapper.astro'
         to {
             filter: blur();
             opacity: 1
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    .swiper-slide-active #associates-alliance {
-        .ceos {
-            animation: ceos_assoc ease-out 3.7s;
-            animation-delay: 0.5s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
-        }
-
-        .athanor {
-            animation: athanor ease-out 3s;
-            animation-delay: 1s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .mackinaw {
-            animation: mackinaw cubic-bezier(0.390, 0.575, 0.565, 1.000) both 3.1s;
-            animation-delay: 1.6s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .nomad {
-            animation: nomad cubic-bezier(0.390, 0.575, 0.565, 1.000) both 3s;
-            animation-delay: 1.7s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-
-        .nebula {
-            animation: 1s ease-in-out both blurred-fade-in;
-            animation-delay: 1s;
         }
     }
 </style>

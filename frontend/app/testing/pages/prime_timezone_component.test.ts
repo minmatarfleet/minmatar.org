@@ -40,7 +40,7 @@ test('a pilot who already set a timezone sees it selected and can change it', as
     const html = await (await render()).text()
 
     expect(html).toMatch(/<option value="EU" selected/)
-    expect(html).toContain('hx-patch="/partials/prime_timezone_component?nickname=Rat+Pilot&#38;row=1"')
+    expect(html).toContain('hx-patch="/partials/prime_timezone_component?nickname=Rat+Pilot&amp;row=1"')
     // The settings row has its own description.
     expect(html).not.toContain('which time zone you’re most active in')
 })

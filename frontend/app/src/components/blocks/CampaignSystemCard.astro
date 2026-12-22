@@ -211,6 +211,25 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     </Flexblock>
 </ComponentBlock>
 
+<style lang="scss" is:global>
+    /* Rendered inside the tippy popper, which lives outside this component. */
+    .campaign-freshness-tip {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        text-align: start;
+
+        div {
+            display: flex;
+            flex-direction: column;
+        }
+
+        small {
+            color: var(--foreground);
+        }
+    }
+</style>
+
 <style lang="scss">
     h3 {
         font-family: var(--heading-font);
@@ -342,25 +361,6 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             > small:first-child {
                 grid-column: 1 / -1;
             }
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    /* Rendered inside the tippy popper, which lives outside this component. */
-    .campaign-freshness-tip {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        text-align: start;
-
-        div {
-            display: flex;
-            flex-direction: column;
-        }
-
-        small {
-            color: var(--foreground);
         }
     }
 </style>

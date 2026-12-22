@@ -15,7 +15,7 @@ test("ButtonCorpApply defaults", async () => {
 
   expect(result).toContain('x-bind:disabled="error || !acknowledged"');
   expect(result).toContain('x-data="{ acknowledged: true }"');
-  expect(result).toContain("x-on:submit=\"if (error || (typeof acknowledged !== 'undefined' && !acknowledged)) { $event.preventDefault() }\"");
+  expect(result).toContain("x-on:submit=\"if (error || (typeof acknowledged !== 'undefined' &amp;&amp; !acknowledged)) { $event.preventDefault() }\"");
   expect(result).not.toContain("override_requirements");
   expect(result).not.toContain("close_dialog(); $nextTick");
   expect(result).toContain('x-on:click="close_dialog()"');

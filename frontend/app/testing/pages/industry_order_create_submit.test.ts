@@ -45,7 +45,7 @@ const render_create = async () => {
   const html = await container.renderToString(Page, {
     request: new Request("http://localhost/industry/orders/create"),
   });
-  return html.replaceAll("&#34;", '"');
+  return html.replaceAll("&quot;", '"');
 };
 
 test("the create form locks its submit button after the first submit", async () => {
@@ -170,7 +170,7 @@ test("a refused fit on a line that isn't a ship isn't kept as fitted, and only s
       headers: { "content-type": "application/x-www-form-urlencoded" },
     }),
   });
-  const html = (await response.text()).replaceAll("&#34;", '"').replaceAll("&#38;", "&");
+  const html = (await response.text()).replaceAll("&quot;", '"').replaceAll("&amp;", "&");
 
   expect(html).toMatch(/"eve_type_id":644,[^}]*"is_ship":true,"fitting_included":true/);
   expect(html).toMatch(/"eve_type_id":519,[^}]*"is_ship":false,"fitting_included":false/);
