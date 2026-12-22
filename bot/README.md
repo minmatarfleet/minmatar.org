@@ -38,4 +38,4 @@ CI runs both in the `bot-check` job of `.github/workflows/pr-check.yml`, on pull
 
 ## Production
 
-The `bot` service in `docker-compose-prod.yml` builds `bot/Dockerfile` and runs `python3 main.py` with `bot/.env`. Every deploy recreates it with the other non-web services, so it restarts for a few seconds ([docs/architecture/deploys.md](../docs/architecture/deploys.md)). Its logs: `docker compose -f docker-compose-prod.yml logs -f bot` on the host.
+The `bot` service in `docker-compose-prod.yml` builds `bot/Dockerfile` and runs `python3 main.py` with `bot/.env`, as the image's `bot` user rather than root. Every deploy recreates it with the other non-web services, so it restarts for a few seconds ([docs/architecture/deploys.md](../docs/architecture/deploys.md)). Its logs: `docker compose -f docker-compose-prod.yml logs -f bot` on the host.

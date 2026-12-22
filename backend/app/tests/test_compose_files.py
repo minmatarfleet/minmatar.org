@@ -161,3 +161,29 @@ class RedisPasswordTestCase(SimpleTestCase):
             for entry in service.get("environment") or []:
                 with self.subTest(service=name, entry=entry):
                     self.assertNotIn("redis://redis", str(entry))
+
+
+class NonRootImagesTestCase(SimpleTestCase):
+    """The backend (app, Celery workers, beat) and bot images run as their own
+    user, not root, and no compose service switches them back."""
+
+    DOCKERFILES = {"backend": "minmatar", "bot": "bot"}
+
+    def test_backend_and_bot_images_run_as_their_own_user(self):
+        for folder, user in self.DOCKERFILES.items():
+            lines = (REPO / folder / "Dockerfile").read_text().splitlines()
+            users = [
+                line.split()[1] for line in lines if line.startswith("USER ")
+            ]
+            self.assertEqual(users[-1:], [user], f"{folder}/Dockerfile")
+            self.assertIn(f"chown -R {user}:{user}", "\n".join(lines))
+
+    def test_no_compose_service_runs_them_as_root(self):
+        for path in COMPOSE_FILES:
+            compose = yaml.safe_load(path.read_text())
+            for name, service in (compose.get("services") or {}).items():
+                self.assertNotIn(
+                    str(service.get("user", "")).split(":", maxsplit=1)[0],
+                    ("root", "0"),
+                    f"{path.name}: services.{name}",
+                )
