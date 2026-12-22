@@ -57,8 +57,11 @@ services:
 
     # edge reads the containers it routes to (their labels and health) through
     # this proxy, not the Docker socket: it answers only read requests for
-    # containers, events, version and ping, so a flaw in Traefik can't start,
-    # stop or exec into containers. Only edge is on its network.
+    # containers, events, version and ping, so a flaw in Traefik can't create,
+    # stop or exec into containers or touch images and volumes. It can still
+    # read containers (inspect shows their environment, so their secrets):
+    # this limits changes, not reads. Only edge is on its network, and
+    # scripts/deploy.sh starts it before edge.
     docker-proxy:
         image: tecnativa/docker-socket-proxy:3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78
         restart: always
