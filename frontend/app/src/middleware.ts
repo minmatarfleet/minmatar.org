@@ -1,6 +1,6 @@
 import { i18n } from '@helpers/i18n'
 import { prod_error_messages, get_public_api_url } from '@helpers/env'
-import { is_auth_init_redirect, is_noindex_path } from '@helpers/seo'
+import { is_auth_init_redirect, is_failed_sign_in, is_noindex_path } from '@helpers/seo'
 import type { Character } from '@dtypes/api.minmatar.org'
 import { get_primary_characters } from '@helpers/api.minmatar.org/characters'
 import { login_url, status_page_rewrite } from '@helpers/http_responses'
@@ -28,6 +28,8 @@ function should_rewrite_login_redirect(request: Request, response: Response): bo
 
     const location = response.headers.get('location')
     if (!location) return false
+    // A failed sign-in (/auth/login) isn't a page to come back to: let it reach the sign-in screen as it is.
+    if (is_failed_sign_in(location, url.origin)) return false
     return is_auth_init_redirect(location, url.origin)
 }
 

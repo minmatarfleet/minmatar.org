@@ -293,10 +293,14 @@ export interface CorporationObject {
     corporation_type:       CorporationType;
     status?:                CorporationStatusType;
     application_updated?:   Date;
+    /** A few words under the name on its slide ("Casual PvP"). */
+    tagline?:               string;
     introduction?:          string | null;
     biography?:             string | null;
     executor_notes?:        string | null;
     timezones?:             string[] | null;
+    /** The regions named in timezones (US, EU, AU), most pilots first. */
+    prime_timezones?:       string[];
     requirements?:          string[] | null;
     open_application_corporation_name?: string;
     /** The viewer fails a required recruitment rule (they can still apply anyway). */

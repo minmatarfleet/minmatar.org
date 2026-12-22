@@ -1,89 +1,42 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 import type { CorporationObject } from '@dtypes/layout_components'
 
 interface Props {
     corporations?:          CorporationObject[];
-    user_corporation_id?:   number;
 }
 
-let {
+const {
     corporations = [],
-    user_corporation_id = 0,
 } = Astro.props
 
-const CORPORATIONS_WITH_SLIDE = [
-    'Rattini Tribe',
-    'Soltech Armada',
-    'Minmatar Fleet Academy',
-    'Straylight Systems',
-    'The Dark Tribe',
-    'The Ministry Of Ungentlemanly Warfare inc.',
-    'Every Little Helps.',
-    'Banshee Squadron',
-    'Solaris Expeditionary Corps',
-    'Wizards And Warlocks',
-    'Minmatar Extraction Company',
-]
+import { corporation_logo_items, showcase_corporations, slide_text } from '@helpers/corporations/showcase'
+import type { CorporationLogoItem } from '@helpers/corporations/showcase'
+import { get_alliance_logo } from '@helpers/eve_image'
 
-let corporations_with_no_slide:CorporationObject[] = []
-let corp_filter:number[] = []
+const slides = showcase_corporations(corporations)
+    .map((corporation) => ({ ...corporation, introduction: slide_text(corporation) }))
 
-const MINMATAR_FLEET_HOLDINGS_ID = 98735318
-const BLACK_RIFTER_COFFIN_COMPANY_ID  = 98726032
-const TEMPORARY_SOLUTIONS_UNLIMITED_ID = 98821223
-const CORPORATIONS_FILTER = [
-    MINMATAR_FLEET_HOLDINGS_ID,
-    BLACK_RIFTER_COFFIN_COMPANY_ID,
-    TEMPORARY_SOLUTIONS_UNLIMITED_ID,
-]
-corporations = corporations.filter( (i) => !CORPORATIONS_FILTER.includes(i.corporation_id) )
-
-corporations.forEach( (corp, i) => {
-    if (!CORPORATIONS_WITH_SLIDE.includes(corp.corporation_name)) {
-        corporations_with_no_slide.push(corp)
-        corp_filter.push(corp.corporation_id)
-    }
-});
-
-corporations = corporations.filter( (i) => !corp_filter.includes(i.corporation_id) )
-let corporations_sorted:CorporationObject[] = []
-
-CORPORATIONS_WITH_SLIDE.forEach(corp_name => {
-    const corp = corporations.find(corporation => corporation.corporation_name === corp_name)
-    if (corp !== undefined) {
-        corporations_sorted.push(corp)
-    }
-})
-
+// The associates close the row, as an alliance of their own.
 const MINMATAR_FLEET_ASSOCIATES_ID = 99012009
+const associates: CorporationLogoItem = {
+    id: String(MINMATAR_FLEET_ASSOCIATES_ID),
+    name: t('corporations.list.associates'),
+    logo: get_alliance_logo(MINMATAR_FLEET_ASSOCIATES_ID, 128),
+    timezones: [],
+    href: translatePath('/alliance/corporations/associates/'),
+    hash: 'Minmatar_Fleet_Associates',
+}
+const items = [...corporation_logo_items(slides, translatePath), associates]
+const link_labels = items.map((item) => item === associates ? t('view_associates') : t('learn_more'))
 
-import { slugify } from '@helpers/string'
-import { get_alliance_logo, get_corporation_logo } from '@helpers/eve_image'
-
-// One entry per slide, in slide order: the jump list under the carousel and
-// the "3 of 13" position both read it.
-const NEW_CORPORATIONS_HASH = 'Minmatar_Fleet_New_Corporations'
-const ASSOCIATES_HASH = 'Minmatar_Fleet_Associates'
-const slide_links = [
-    ...corporations_sorted.map((corporation) => ({
-        hash: slugify(corporation.corporation_name),
-        label: corporation.corporation_name,
-        logo: get_corporation_logo(corporation.corporation_id, 32),
-    })),
-    ...(corporations_with_no_slide.length > 0
-        ? [{ hash: NEW_CORPORATIONS_HASH, label: t('corporations.list.new_corporations'), logo: null }]
-        : []),
-    { hash: ASSOCIATES_HASH, label: t('corporations.list.associates'), logo: get_alliance_logo(MINMATAR_FLEET_ASSOCIATES_ID, 32) },
-]
-const position_text = (index: number) => t('corporations.list.position')
-    .replace('~INDEX', String(index + 1))
-    .replace('~TOTAL', String(slide_links.length))
-// Swiper writes the active slide's data-hash to the URL; the jump list follows it.
+// Swiper writes the active slide's data-hash to the URL; the logo row follows it.
 const slider_state = `{
-    hashes: ${JSON.stringify(slide_links.map((link) => link.hash))},
+    hashes: ${JSON.stringify(items.map((item) => item.hash))},
+    links: ${JSON.stringify(items.map((item) => item.href))},
+    labels: ${JSON.stringify(link_labels)},
     active: 0,
     sync_active() {
         const index = this.hashes.indexOf(decodeURIComponent(window.location.hash.slice(1)))
@@ -97,9 +50,10 @@ const slider_state = `{
 
 import Wrapper from '@components/compositions/Wrapper.astro';
 
+import Button from '@components/blocks/Button.astro';
 import Carousel from '@components/blocks/Carousel.astro';
-import ChipGroup from '@components/blocks/ChipGroup.astro';
-import FilterChip from '@components/blocks/FilterChip.astro';
+import CorporationLogoRow from '@components/blocks/CorporationLogoRow.astro';
+import CorporationSilhouetteSlide from '@components/blocks/CorporationSilhouetteSlide.astro';
 import RattiniSlide from '@components/blocks/RattiniSlide.astro';
 import L34RnSlide from '@components/blocks/L34rnSlide.astro';
 import SoltechArmadaSlide from '@components/blocks/SoltechArmadaSlide.astro';
@@ -112,244 +66,141 @@ import MinmatarExtractionCompany from '@components/blocks/MinmatarExtractionComp
 import EveryLittleHelpSlide from '@components/blocks/EveryLittleHelpSlide.astro';
 import WizardsAndWarlocksSlide from '@components/blocks/WizardsAndWarlocksSlide.astro';
 import AssociatesSlide from '@components/blocks/AssociatesSlide.astro';
-import FleetCorporationsSlide from '@components/blocks/FleetCorporationsSlide.astro';
+
+// A corporation with its own art has its own slide; the rest get silhouettes.
+const SLIDES = {
+    'Rattini Tribe': RattiniSlide,
+    'Minmatar Fleet Academy': L34RnSlide,
+    'Soltech Armada': SoltechArmadaSlide,
+    'Straylight Systems': StraylightSystemsSlide,
+    'The Dark Tribe': TheDarkTribeSlide,
+    'The Ministry Of Ungentlemanly Warfare inc.': TheMinistryOfUngentlemanlyWarfareincSlide,
+    'Every Little Helps.': EveryLittleHelpSlide,
+    'Banshee Squadron': BansheeSquadronSlide,
+    'Solaris Expeditionary Corps': SolarisExpeditionaryCorps,
+    'Wizards And Warlocks': WizardsAndWarlocksSlide,
+    'Minmatar Extraction Company': MinmatarExtractionCompany,
+}
+const slide_for = (name: string) => SLIDES[name as keyof typeof SLIDES] ?? CorporationSilhouetteSlide
 ---
 
-<div
-    class="[ corporations-slider ][ w-full ]"
-    x-data={slider_state}
-    x-init="sync_active()"
-    x-on:hashchange.window="sync_active()"
->
-<div class="[ corporations-reel ]">
-<div
-    class:list={[ 'w-full', { swiper: corporations.length > 0 } ]}
-    id="corporations-slider"
->
-    {corporations_sorted.length > 0 &&
-        <Carousel
-            selector='#corporations-slider'
-            effect='fade'
-            hash_navigation={true}
-            rewind={true}
-            align='center'
-            navigation={false}
-            control_id='corporations'
-            prev_el='#corporations-slider-swiper-button-prev'
-            next_el='#corporations-slider-swiper-button-next'
-        >
-            {corporations_sorted.map((corporation, index) =>
-                <div class="swiper-slide" data-hash={slugify(corporation.corporation_name)}>
-                    {corporation.corporation_name == 'Rattini Tribe' &&
-                        <RattiniSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Minmatar Fleet Academy' &&
-                        <L34RnSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Soltech Armada' &&
-                        <SoltechArmadaSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Straylight Systems' &&
-                        <StraylightSystemsSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'The Dark Tribe' &&
-                        <TheDarkTribeSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'The Ministry Of Ungentlemanly Warfare inc.' &&
-                        <TheMinistryOfUngentlemanlyWarfareincSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Every Little Helps.' &&
-                        <EveryLittleHelpSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Banshee Squadron' &&
-                        <BansheeSquadronSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Solaris Expeditionary Corps' &&
-                        <SolarisExpeditionaryCorps
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Wizards And Warlocks' &&
-                        <WizardsAndWarlocksSlide
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
-                    {corporation.corporation_name == 'Minmatar Extraction Company' &&
-                        <MinmatarExtractionCompany
-                            corporation={corporation}
-                            picture_placement={index%2 == 0 ? 'left' : 'right'}
-                        />
-                    }
+{slides.length > 0 ?
+    <div
+        class="[ corporations-slider ]"
+        x-data={slider_state}
+        x-init="sync_active()"
+        x-on:hashchange.window="sync_active()"
+    >
+        <div class="[ swiper ]" id="corporations-slider">
+            <Carousel
+                selector='#corporations-slider'
+                effect='fade'
+                hash_navigation={true}
+                rewind={true}
+                align='center'
+                navigation={false}
+                control_id='corporations'
+            >
+                {slides.map((corporation, index) => {
+                    const Slide = slide_for(corporation.corporation_name)
+                    const mirrored = index % 2 === 1
+                    return (
+                        <div class="swiper-slide" data-hash={items[index].hash}>
+                            {Slide === CorporationSilhouetteSlide
+                                ? <CorporationSilhouetteSlide corporation={corporation} mirror_slide={mirrored} />
+                                : <Slide corporation={corporation} picture_placement={mirrored ? 'right' : 'left'} />
+                            }
+                        </div>
+                    )
+                })}
+                <div class="swiper-slide" data-hash={associates.hash}>
+                    <AssociatesSlide id="associates-alliance" mirror_slide={slides.length % 2 === 1} />
                 </div>
-            )}
-            {corporations_with_no_slide.length > 0 &&
-                <div class="swiper-slide" data-hash={NEW_CORPORATIONS_HASH}>
-                    <FleetCorporationsSlide
-                        id="slideless-alliance-corps"
-                        picture_placement={corporations.length%2 == 0 ? 'left' : 'right'}
-                        user_corporation_id={user_corporation_id}
-                        corporations={corporations_with_no_slide}
-                    />
-                </div>
-            }
-            <div class="swiper-slide" data-hash={ASSOCIATES_HASH}>
-                <AssociatesSlide
-                    id="associates-alliance"
-                    picture_placement={(corporations.length + (corporations_with_no_slide.length > 0 ? 1 : 0))%2 == 0 ? 'right' : 'left'}
-                />
+            </Carousel>
+        </div>
+
+        <div class="[ dock ]">
+            <CorporationLogoRow items={items} controls={true} />
+            <div class="[ dock-link ]">
+                <Button variant="primary" href={items[0].href} x-bind:href="links[active]">
+                    <span x-text="labels[active]">{link_labels[0]}</span>
+                </Button>
             </div>
-        </Carousel>
-    }
-    {corporations.length == 0 &&
-        <Wrapper padding_inline='0'>
-            <slot>
-                {t('empty_corporations_text')}
-            </slot>
-        </Wrapper>
-    }
-</div>
-
-<div
-    id="corporations-slider-swiper-button-prev"
-    class="[ swiper-button-prev ]"
-    role="button"
-    tabindex="0"
-    aria-label={t('carousel.previous')}
-></div>
-<div
-    id="corporations-slider-swiper-button-next"
-    class="[ swiper-button-next ]"
-    role="button"
-    tabindex="0"
-    aria-label={t('carousel.next')}
-></div>
-</div>
-
-{corporations_sorted.length > 0 &&
-    <div class="[ corporations-jump ]">
-        <p class="[ corporations-position ]" aria-live="polite">
-            <span x-text={`${JSON.stringify(t('corporations.list.position'))}.replace('~INDEX', active + 1).replace('~TOTAL', hashes.length)`}>{position_text(0)}</span>
-        </p>
-        <ChipGroup aria_label={t('corporations.list.jump_label')} wrap={true} class="[ justify-center ]">
-            {slide_links.map((link, index) =>
-                <FilterChip
-                    active={index === 0}
-                    x-on:click={`go(${index})`}
-                    x-bind:class={`{ 'is-active': active === ${index} }`}
-                    x-bind:aria-pressed={`active === ${index} ? 'true' : 'false'`}
-                >
-                    {link.logo && <img class="[ corporations-jump-logo ]" src={link.logo} alt="" width="24" height="24" loading="lazy" />}
-                    {link.label}
-                </FilterChip>
-            )}
-        </ChipGroup>
+        </div>
     </div>
+    :
+    <Wrapper padding_inline='0'>
+        {t('empty_corporations_text')}
+    </Wrapper>
 }
-</div>
 
 <style lang="scss">
-    .swiper {
-        overflow: visible !important;
+    // The slides fill the screen above the logo row; a taller slide grows the page.
+    .corporations-slider {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-height: 100svh;
     }
 
-    :global(.swiper-slide .tag) {
+    .swiper {
+        flex: 1 1 auto;
+        display: flex;
+        width: 100%;
+        overflow: visible;
+        padding-block: var(--space-m) var(--space-2xs);
+    }
+
+    .dock {
+        position: sticky;
+        inset-block-end: 0;
+        z-index: var(--sticky-z-index);
+        padding-block-end: var(--space-xs);
+    }
+
+    .dock-link {
+        display: none;
+    }
+
+    // The arrows stand outside the slides' own columns.
+    @media (min-width: 1200px) {
+        .dock {
+            margin-inline: calc(-1 * var(--space-l));
+        }
+    }
+
+    // A short or narrow window scrolls the slide under the row.
+    @media (max-width: 1199px), (max-height: 800px) {
+        .dock {
+            background: linear-gradient(to top, var(--background) 70%, transparent);
+        }
+    }
+
+    // Slides that aren't shown must not take the clicks of the one that is.
+    :global(#corporations-slider .swiper-slide:not(.swiper-slide-active)) {
         pointer-events: none;
     }
 
-    :global(#corporations-slider .swiper-slide) {
-        overflow: visible !important;
-    }
+    @media (max-width: 890px) {
+        // The art starts below the bar at the top of a phone.
+        .swiper {
+            padding-block-start: var(--phone-bar-height, var(--space-m));
 
-    .swiper-button-prev,
-    .swiper-button-next {
-        --swiper-navigation-color: var(--highlight);
-        --swiper-navigation-sides-offset: calc(-1 * var(--space-m-l));
-
-        // The page hides horizontal overflow: on phones an arrow outside the slide was cut off.
-        @media (max-width: 48rem) {
-            --swiper-navigation-sides-offset: 0px;
+            :global(.swiper-slide) {
+                align-self: flex-start;
+            }
         }
 
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        opacity: 0;
-    }
+        .dock {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-2xs);
+            padding-block-end: max(var(--space-xs), env(safe-area-inset-bottom));
+        }
 
-    /*.swiper-button-prev {
-        left: calc(var(--swiper-navigation-sides-offset) + 48px);
-    }
-
-    .swiper-button-next {
-        right: var(--swiper-navigation-sides-offset);
-    }*/
-
-    .swiper-initialized ~ .swiper-button-prev,
-    .swiper-initialized ~ .swiper-button-next {
-        opacity: 1;
-    }
-
-    .swiper-initialized ~ .swiper-button-next.swiper-button-disabled,
-    .swiper-initialized ~ .swiper-button-prev.swiper-button-disabled {
-        opacity: 0;
-    }
-
-    .swiper-button-next.swiper-button-disabled,
-    .swiper-button-prev.swiper-button-disabled {
-        --swiper-navigation-color: var(--fleet-yellow);
-        opacity: 1;
-    }
-
-    // The arrows centre on the slides, not on the jump list below them.
-    .corporations-reel {
-        position: relative;
-    }
-
-    .corporations-jump {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--space-xs);
-        margin-block-start: var(--space-l);
-    }
-
-    .corporations-position {
-        margin: 0;
-        font-size: var(--step--1);
-        color: var(--faded);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .corporations-jump-logo {
-        width: var(--space-s);
-        height: var(--space-s);
-        margin-inline-end: var(--space-3xs);
-        vertical-align: middle;
+        .dock-link {
+            display: grid;
+            padding-inline: var(--space-2xs);
+        }
     }
 </style>

@@ -187,3 +187,54 @@ class NonRootImagesTestCase(SimpleTestCase):
                     ("root", "0"),
                     f"{path.name}: services.{name}",
                 )
+
+
+class DockerSocketProxyTestCase(SimpleTestCase):
+    """Traefik (edge) reads the Docker API through a read-only proxy; only the
+    proxy mounts the Docker socket."""
+
+    def setUp(self):
+        path = REPO / "docker-compose-prod.yml"
+        self.compose = yaml.safe_load(path.read_text())
+        self.services = self.compose["services"]
+
+    def test_only_the_proxy_mounts_the_docker_socket(self):
+        mounting = [
+            name
+            for name, service in self.services.items()
+            if any(
+                "docker.sock" in str(v) for v in service.get("volumes") or []
+            )
+        ]
+        self.assertEqual(mounting, ["docker-proxy"])
+
+    def test_edge_reads_docker_through_the_proxy(self):
+        edge = self.services["edge"]
+        self.assertIn(
+            "--providers.docker.endpoint=tcp://docker-proxy:2375",
+            edge["command"],
+        )
+        self.assertIn("docker_api", edge["networks"])
+
+    def test_the_proxy_only_reads_and_stays_internal(self):
+        proxy = self.services["docker-proxy"]
+        env = dict(entry.split("=", 1) for entry in proxy["environment"])
+        self.assertEqual(env.get("POST"), "0")
+        for grant in (
+            "EXEC",
+            "IMAGES",
+            "NETWORKS",
+            "VOLUMES",
+            "BUILD",
+            "SECRETS",
+        ):
+            self.assertNotEqual(env.get(grant), "1", grant)
+        self.assertEqual(proxy["networks"], ["docker_api"])
+        self.assertTrue(self.compose["networks"]["docker_api"]["internal"])
+        self.assertNotIn("ports", proxy)
+        on_api = [
+            name
+            for name, service in self.services.items()
+            if "docker_api" in (service.get("networks") or [])
+        ]
+        self.assertEqual(sorted(on_api), ["docker-proxy", "edge"])

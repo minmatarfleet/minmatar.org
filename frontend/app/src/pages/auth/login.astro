@@ -1,6 +1,6 @@
 ---
-import { i18n, sign_in_error_message } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
 
 import type { User } from '@dtypes/jwt'
 import { decode_user } from '@helpers/request_user'
@@ -11,31 +11,28 @@ import { get_characters } from '@helpers/api.minmatar.org/characters'
 
 if (Astro.request.method !== "GET") Astro.redirect(translatePath('/'))
 
-let token:string | null = null
+// Back to the sign-in screen, which says what went wrong. `redirect_after_auth` stays for the next try.
+const sign_in_failed = (code: string, id: string | null = null) => {
+    const params = new URLSearchParams({ failed: code, ...(id ? { id } : {}) })
+    return Astro.redirect(`${translatePath('/redirects/auth_init')}?${params}`)
+}
+
+const error = Astro.url.searchParams.get('error')
+if (error)
+    return sign_in_failed(error, Astro.url.searchParams.get('id'))
+
+const token = Astro.url.searchParams.get('token')
+
+// Only a sign-in this browser started: the state comes back from the backend and matches the cookie.
+if (!token || !take_login_state(Astro))
+    return sign_in_failed('LOGIN_STATE')
+
 let user:User | null = null
-
 try {
-    const error = Astro.url.searchParams.get('error') as string
-    const id = Astro.url.searchParams.get('id') as string
-
-    if (error) {
-        throw new Error(sign_in_error_message(t, error, id))
-    }
-
-    token = Astro.url.searchParams.get('token') as string
-
-    if (!token)
-        throw new Error(t('invalid_token'))
-
-    // Only a sign-in this browser started: the state comes back from the backend and matches the cookie.
-    if (!take_login_state(Astro))
-        throw new Error(sign_in_error_message(t, 'LOGIN_STATE', null))
-    
     user = decode_user(token)
     await get_characters(token)
-} catch (error) {
-    Astro.cookies.set('auth_error', error.message, { path: '/' })
-    return Astro.redirect(translatePath('/'))
+} catch (_) {
+    return sign_in_failed('TOKEN')
 }
 
 const ONE_DAY_IN_MS = 24*60*60*1000

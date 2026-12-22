@@ -45,9 +45,11 @@ export const append_extraction_corporation = async (api_corporations:Corporation
             corporation_name: extraction_info.corporation_name,
             faction_id: extraction_info.faction_id,
             faction_name: extraction_info.faction_name,
+            tagline: extraction_info.tagline,
             introduction: extraction_info.introduction,
             requirements: extraction_info.requirements,
             timezones: extraction_info.timezones,
+            prime_timezones: extraction_info.prime_timezones,
             type: extraction_info.type,
             members: [],
             activity_summary: null,
@@ -108,9 +110,11 @@ export async function get_corporations_list(corporation_type:CorporationType) {
             trial: i.trial,
             biography: i.biography,
             executor_notes: i.executor_notes,
+            tagline: i.tagline,
             introduction: i.introduction,
             requirements: i.requirements,
             timezones: i.timezones,
+            prime_timezones: i.prime_timezones,
             member_count: i.member_count,
             status: 'unauth'
         }
@@ -179,9 +183,11 @@ const add_status_to_corporation = async (
         status: 'available',
         biography: api_corporation.biography,
         executor_notes: api_corporation.executor_notes,
+        tagline: api_corporation.tagline,
         introduction: api_corporation.introduction,
         requirements: api_corporation.requirements,
         timezones: api_corporation.timezones,
+        prime_timezones: api_corporation.prime_timezones,
         member_count: api_corporation.member_count,
     }
 

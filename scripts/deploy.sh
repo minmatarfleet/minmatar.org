@@ -123,7 +123,11 @@ if [ -z "$(docker compose ps --quiet edge)" ]; then
     echo "==> edge is not running, recreating the whole stack"
     docker compose up -d
 else
-    # No-op unless edge's own config changed.
+    # edge reads the Docker API through docker-proxy, so the proxy is up
+    # before edge (re)starts: an edge without it routes nothing. Both are
+    # no-ops unless their own config changed.
+    docker compose up -d --no-deps docker-proxy
+    sleep "${PROXY_SETTLE_SECONDS:-3}"
     docker compose up -d --no-deps edge
     # Workers first: once app is on the new release it can queue tasks that
     # only the new workers know, and an old worker discards those.
@@ -150,7 +154,7 @@ else
         released+=("$service")
     done
     step=others
-    mapfile -t others < <(docker compose config --services | grep -vxE "edge|celery(-.+)?|$(IFS='|'; echo "${ROLLOUT_SERVICES[*]}")")
+    mapfile -t others < <(docker compose config --services | grep -vxE "edge|docker-proxy|celery(-.+)?|$(IFS='|'; echo "${ROLLOUT_SERVICES[*]}")")
     docker compose up -d --no-deps "${others[@]}"
 fi
 

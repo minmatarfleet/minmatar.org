@@ -4,6 +4,7 @@ import { useTranslations } from '@i18n/utils'
 import {
     get_site_origin,
     is_auth_init_redirect,
+    is_failed_sign_in,
     is_noindex_path,
     page_seo_for_path,
     pathname_from_return_target,
@@ -61,6 +62,15 @@ describe('seo', () => {
             'https://my.minmatar.org',
         )).toBe(true)
         expect(is_auth_init_redirect('/account/', 'https://my.minmatar.org')).toBe(false)
+    })
+})
+
+describe('is_failed_sign_in', () => {
+    it('is the way back to the sign-in screen, not a page that needs a login', () => {
+        const base = 'https://my.minmatar.org'
+        expect(is_failed_sign_in('/redirects/auth_init?failed=DENIED&id=x', base)).toBe(true)
+        expect(is_failed_sign_in('/redirects/auth_init?redirect_url=%2Ffleets%2F%3Ffailed%3D1', base)).toBe(false)
+        expect(is_failed_sign_in('/fleets/?failed=1', base)).toBe(false)
     })
 })
 

@@ -1,11 +1,10 @@
 ---
-import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 // The homepage. (It was tried out at /landing-new, which now redirects here.)
 import type { LandingPulse, LandingMoment, LandingWeek } from '@dtypes/api.minmatar.org'
-import type { Alert, PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
+import type { PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
 import { get_landing_pulse, get_landing_week } from '@helpers/api.minmatar.org/landing'
 import { fetch_latest_published_posts, fetch_published_posts_tagged } from '@helpers/fetching/posts'
 import { dedupe_posts, drop_shown_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
@@ -13,11 +12,6 @@ import { get_latest_issue as get_latest_market_issue } from '@/data/amamake-mark
 import { get_latest_issue as get_latest_warzone_issue } from '@/data/warzone'
 import { t_key } from '@helpers/i18n'
 import { post_page_path } from '@helpers/content_viewer'
-
-// A failed EVE SSO login comes back here with an auth_error cookie: show it once.
-const auth_error = Astro.cookies.get('auth_error')?.value ?? false
-if (auth_error) Astro.cookies.delete('auth_error', { path: '/' })
-const alert = auth_error ? { title: t('auth_error_dialog_title'), content: escape_html(auth_error) } as Alert : false
 
 // The pulse, the week's tab counts (the rows load through the partial) and
 // the news don't depend on each other, so fetch them together.
@@ -161,7 +155,6 @@ import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
 import DataGridSkeleton from '@components/blocks/DataGridSkeleton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -178,7 +171,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         alert_dialog: true,
     }}
 >
-    {alert && <ShowAlert alert={alert} />}
     <ColorBlindPrompt />
     <div class="landing">
         <section class="landing-hero">
