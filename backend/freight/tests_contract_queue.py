@@ -172,6 +172,8 @@ class FreightContractQueueTestCase(TestCase):
             1,
             issuer_id=81001,
             status="finished",
+            title="EXPRESS",
+            reward=200_000_000,
             collateral=900,
             volume=50,
             date_completed=self.now,
@@ -195,7 +197,10 @@ class FreightContractQueueTestCase(TestCase):
             self.assertEqual(row["volume"], 50)
             self.assertEqual(row["issuer_character_name"], "Main")
             self.assertEqual(row["status"], "finished")
+            # Express would give the reward away.
+            self.assertEqual(row["kind"], "standard")
 
         row = self._row(HISTORY_URL, **auth_headers(self.hauler))
+        self.assertEqual(row["kind"], "express")
         for key in details:
             self.assertIsNotNone(row[key], key)

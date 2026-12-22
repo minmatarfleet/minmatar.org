@@ -187,9 +187,9 @@ import VerticalCenter from '@components/blocks/VerticalCenter.astro'
             {taken ?
                 <FlexInline gap="var(--space-2xs)" class="[ items-center! ]">
                     {contract.completed_by_id &&
-                        <CharacterPicture character_id={contract.completed_by_id} character_name={hauler ?? ''} size={24} />
+                        <CharacterPicture character_id={contract.completed_by_id} character_name={hauler ?? t('unknown_pilot')} size={24} />
                     }
-                    <span>{hauler}</span>
+                    <span>{hauler ?? t('unknown_pilot')}</span>
                 </FlexInline> :
                 <StatusText class="[ freight-contract__status ]">{t('not_taken')}</StatusText>
             }

@@ -39,7 +39,7 @@ export const Queue = {
         await expect(arrows[1]).toHaveAttribute('aria-expanded', 'false')
         await userEvent.click(arrows[1])
         await waitFor(() => expect(arrows[1]).toHaveAttribute('aria-expanded', 'true'))
-        await expect(canvas.getByText('25,000,000 ISK')).toBeVisible()
+        await waitFor(() => expect(canvas.getByText('25,000,000 ISK')).toBeVisible())
         await expect(canvas.getAllByText('2,500,000,000 ISK')[1]).toBeVisible()
         await expect(arrows[0]).toHaveAttribute('aria-expanded', 'false')
     },

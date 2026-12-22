@@ -3011,7 +3011,7 @@ export const ui = {
         'freight_contracts.no_history': 'No finished freight contracts',
         
         'freight_contracts.history.page_title': 'Freight Contracts History',
-        'freight_contracts.history.meta_description': 'History of fulfilled Minmatar Fleet courier contracts. Browse completed hauls by location and destination.',
+        'freight_contracts.history.meta_description': 'Finished Minmatar Fleet courier contracts: who created each one, its size and who delivered it.',
         'download_freight_contracts_csv': 'Download CSV',
         'download_freight_contracts_csv_tip': 'Download finished freight contracts with full dates, characters, corporations, and location detail.',
 

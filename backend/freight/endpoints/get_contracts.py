@@ -17,6 +17,7 @@ from freight.helpers.contract_display import (
 )
 from freight.helpers.contract_kind import (
     EXPRESS,
+    STANDARD,
     URGENT,
     KindContext,
     contract_kind,
@@ -133,10 +134,11 @@ FINISHED_DETAILS = (
 
 
 def _without_details(response):
-    hidden = AMOUNTS
+    update = dict.fromkeys(AMOUNTS)
     if response.status == "finished":
-        hidden += FINISHED_DETAILS
-    return response.model_copy(update=dict.fromkeys(hidden))
+        # Express can be told from the reward, so the kind goes too.
+        update |= dict.fromkeys(FINISHED_DETAILS) | {"kind": STANDARD}
+    return response.model_copy(update=update)
 
 
 def prepare_contract_responses(contracts, user=None):

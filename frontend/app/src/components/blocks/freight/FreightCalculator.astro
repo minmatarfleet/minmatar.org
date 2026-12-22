@@ -3,9 +3,8 @@
  * The freight checkout's steps, as one form:
  *
  * 1. Route: From and To (a system, then a station or structure in it), the
- *    alliance's usual stations as chips under each, the "View supported
- *    systems" dialog, and the standard routes near them (filled in by the
- *    quote partial).
+ *    "View supported systems" dialog, the standard routes near them (filled
+ *    in by the quote partial), and the popular routes as chips at the foot.
  * 2. Cargo: the volume (locked to a full load on a freeform lane) and the
  *    collateral ("3.5b"), with hints from the quote.
  * 3. Add-ons: Express (a fee, short windows), Urgent (fleet commanders: pings
@@ -31,7 +30,7 @@ interface Props {
     to:         FreightCalculatorEnd;
     options:    FreightQuoteOptions;
     signed_in:  boolean;
-    /** The alliance's usual stations, as chips under From and To. */
+    /** The popular routes, as chips at the foot of the Route card. */
     popular?:   FreightPopularRoute[];
 }
 

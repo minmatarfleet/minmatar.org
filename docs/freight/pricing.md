@@ -109,6 +109,7 @@ the server also leaves the money and the haul details out for everyone else:
 | `reward`, `collateral` | `null` in both lists |
 | `reward_check`, `expected_reward` | `null` in both lists |
 | start, end, completion and sync time of a finished contract | `null` in the history |
+| `kind` of a finished contract | `standard` in the history (Express would give the reward away) |
 
 The history is public, so a visitor sees who created a contract, its size,
 its status and who delivered it, and nothing about its worth or its route.
