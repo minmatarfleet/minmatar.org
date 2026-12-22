@@ -30,12 +30,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
-10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached.
+10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
+    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles.
 11. **What it replaces:** name the live pages, and where each of their actions goes.
 12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
     has just read.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
-    top bar count as part of the screen.
+    top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
 14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
     sizes match. Icons, arrows and labels in a row share a centre line. Measure with a script, and again after moving or
@@ -99,9 +100,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 - **Put the screens in the issue.** Once a design is signed off, commit the screens to `docs/design/<name>/` and show
   them as images in the GitHub issue, with the decisions, the assumptions still to check, and what is out of scope.
-  Use at most five images, putting phone screens side by side in one.
-  *Why:* whoever builds it may not be able to open the canvas. A sixth image has shown up as raw text, so look at the
-  issue once it is open.
+  Use at most five images: one sheet of captioned screens per part of the flow, and one for phones. Every screen on the
+  canvas is on a sheet. Give the files short names.
+  *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
+  as raw text, so look at the issue once it is open.
+- **A number nobody has decided is a question.** A price, a fee or a deadline we made up for the boards goes under "To settle"
+  in the issue, and the person is asked for it when the board is shared. Look in the database first, since it may already be
+  a setting. If it is one, or should be, say in the issue where it is changed.
+  *Why:* a price on a finished-looking board reads as a decision, and gets built. One we asked about was already in the
+  site's settings.
 
 ## Answers, not tools
 
@@ -165,6 +172,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   different filters, header buttons and tab names.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
+- **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
 
 - **New information wears the page's own style.** On a page with a strong look, set additions in the type, sizes and
   spacing it already has, with no panels or label-and-value rows from elsewhere.
@@ -194,7 +202,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
 - **Show each fact once, across the whole flow.** When a count appeared in a heading and again in a summary line, the
   reviewer asked for one to go. The same goes for two pages in a row: the first gets the pilot to click, and the details
-  belong on the second.
+  belong on the second. Two tabs are the same: give each one a job (Overview is what to bring, Participants is who is
+  coming), and keep the other's content off it.
 - **Check a new number against the live site.** Before you show a count, find where the site already shows it and use the
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
@@ -234,6 +243,44 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   who applied is waiting for the answer, and pilots can turn it off in their notification settings.
 - **A decline names a reason and a date.** The pilot sees why, the chief's message, and the date they can apply
   again. The Apply button shows the same date until it passes.
+
+## Between a pilot and the alliance
+
+- **Start the job where it comes up.** A loss is claimed on the page of the fleet it happened in, not on a separate form that
+  asks for a link to it.
+  *Why:* most covered losses were never claimed, though the fleet's page already knew about every one.
+- **Clear isn't the same as effortless.** Before you smooth out a flow that spends the alliance's ISK, ask which step should
+  stay deliberate. Explain the rules and the deadline, and keep the pilot submitting it.
+  *Why:* the aim for SRP was that pilots understand it, not that every loss is paid without a thought.
+- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), what costs extra, and
+  what someone outside the alliance does.
+  *Why:* buying LP was drawn with payment last and for members only. Both were wrong, and every screen after the order
+  changed.
+- **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
+  steps that are ours.
+  *Why:* a page that only showed the current step was the first thing sent back.
+- **Let pilots pick instead of paste.** Offer what we already know, such as their losses during the fleet. A pasted link is the
+  fallback.
+  *Why:* a pilot on a phone doesn't have the link.
+- **Work without the data.** When we can't see a wallet or a hangar, the pilot types the number and carries on.
+  *Why:* the first boards for selling LP assumed we always knew the balance.
+- **Finish the walkthrough for them.** When the last step is asking staff for something, the site opens the ticket with
+  everything already checked and filled in.
+- **Ask for support after the good moment.** A pilot who has just submitted a loss sees what pays for it and how to help. It
+  never stands between them and the claim.
+
+## Fleets and doctrines
+
+- **Use the site's own groups.** Roles come from the doctrine (`backend/fittings/helpers/fleet_roles.py`), and fleet types from
+  the fleet. Look up the list in the code before you draw a set of cards.
+  *Why:* a fleet page was drawn with three roles when doctrines have up to six.
+- **Draw for pilots with many characters first.** One press signs up everyone in what they flew last time, and changing one
+  character is one press more. Then check that one character isn't slowed down by it.
+  *Why:* the first version asked for a ship per character, one dropdown at a time.
+- **Count the columns on the largest case.** A grid of characters by ship worked for a small doctrine and ran out of room on
+  an armor doctrine. A grid by role has at most six columns.
+- **Follow the format they already write in.** For reports, read recent ones, compare them with how the job is done elsewhere,
+  and keep their headings. Fill in the times and numbers, and leave the story to the writer.
 
 ## From board to build
 
