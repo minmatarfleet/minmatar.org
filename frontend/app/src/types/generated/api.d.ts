@@ -14789,7 +14789,7 @@ export interface paths {
         put?: never;
         /**
          * Sign out of every browser, app and device
-         * @description Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, and AI apps connected to the account are disconnected. Signing in again issues a new token.
+         * @description Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, AI apps connected to the account are disconnected and Django admin sessions end. Signing in again issues a new token.
          */
         post: operations["users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere"];
         delete?: never;
