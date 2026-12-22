@@ -61,6 +61,7 @@ test('terms say support through Patreon or the store is optional and buys nothin
     expect(hobby).toMatch(/never Site access or features, ISK, items, reimbursement, in-game advantage/)
     expect(hobby).toMatch(/we do not give refunds ourselves/)
     expect(hobby).toMatch(/not official EVE Online merchandise/)
+    expect(hobby).toMatch(/servers, software and AI subscriptions, tools, PLEX for alliance use/)
     expect(hobby).toMatch(/Nobody is paid to run the Site/)
     // The earlier wording said donations were only a possibility.
     expect(hobby).not.toMatch(/If we ever accept donations/)
