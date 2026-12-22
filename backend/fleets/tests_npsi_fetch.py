@@ -38,10 +38,6 @@ class FeedFetchTestCase(TestCase):
 
         with (
             patch("app.safe_fetch.socket.getaddrinfo", return_value=PUBLIC),
-            patch(
-                "fleets.helpers.npsi_ingest.socket.getaddrinfo",
-                return_value=PUBLIC,
-            ),
             patch("fleets.helpers.npsi_ingest.requests.get", side_effect=get),
         ):
             payload, error = read_feed("https://feeds.example/npsi.json")
@@ -56,10 +52,9 @@ class FeedFetchTestCase(TestCase):
         # that is pinned) says private: nothing is fetched.
         with (
             patch(
-                "fleets.helpers.npsi_ingest.socket.getaddrinfo",
-                return_value=PUBLIC,
+                "app.safe_fetch.socket.getaddrinfo",
+                side_effect=[PUBLIC, PRIVATE],
             ),
-            patch("app.safe_fetch.socket.getaddrinfo", return_value=PRIVATE),
             patch("fleets.helpers.npsi_ingest.requests.get") as get,
         ):
             payload, error = read_feed("https://rebind.example/npsi.json")
@@ -75,10 +70,6 @@ class FeedFetchTestCase(TestCase):
         source = NpsiEventSource(feed_url="https://rebind.example/npsi.json")
         with (
             patch("app.safe_fetch.socket.getaddrinfo", return_value=PRIVATE),
-            patch(
-                "fleets.helpers.npsi_ingest.socket.getaddrinfo",
-                return_value=PRIVATE,
-            ),
             patch("fleets.helpers.npsi_ingest.requests.get") as get,
         ):
             with self.assertRaises(requests.RequestException):
@@ -90,10 +81,6 @@ class FeedFetchTestCase(TestCase):
         with (
             patch("app.safe_fetch.socket.getaddrinfo", return_value=PUBLIC),
             patch(
-                "fleets.helpers.npsi_ingest.socket.getaddrinfo",
-                return_value=PUBLIC,
-            ),
-            patch(
                 "fleets.helpers.npsi_ingest.requests.get",
                 return_value=response(big),
             ),
@@ -102,39 +89,83 @@ class FeedFetchTestCase(TestCase):
         self.assertIsNone(payload)
         self.assertIn("larger than", error)
 
-    def test_pinning_only_changes_where_the_named_host_connects(self):
+    def connect_calls(self):
+        """Record where the sockets go; every connection then stops."""
         calls = []
 
         def real(address, *args, **kwargs):
             calls.append(address)
             raise OSError("stop")
 
-        with patch.object(safe_fetch, "_real_create_connection", real):
-            with safe_fetch.pinned_to("feeds.example", "93.184.216.34"):
-                for host in ("feeds.example", "other.example"):
-                    with self.assertRaises(OSError):
-                        safe_fetch.create_connection((host, 443))
-            with self.assertRaises(OSError):
-                safe_fetch.create_connection(("feeds.example", 443))
+        patcher = patch.object(safe_fetch, "_real_create_connection", real)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return calls
+
+    def test_inside_a_pin_only_the_checked_host_connects(self):
+        calls = self.connect_calls()
+        with safe_fetch.pinned_to("feeds.example", "93.184.216.34"):
+            for host in ("feeds.example", "FEEDS.example."):
+                with self.assertRaises(OSError):
+                    safe_fetch.create_connection((host, 443))
+            with self.assertRaises(safe_fetch.UnpinnedHost):
+                safe_fetch.create_connection(("other.example", 443))
+        with self.assertRaises(OSError):
+            safe_fetch.create_connection(("feeds.example", 443))
         self.assertEqual(
             [
                 ("93.184.216.34", 443),
-                ("other.example", 443),
+                ("93.184.216.34", 443),
                 ("feeds.example", 443),
             ],
             calls,
         )
 
-    def test_public_address_refuses_a_mixed_answer(self):
-        mixed = PUBLIC + PRIVATE
-        with patch("app.safe_fetch.socket.getaddrinfo", return_value=mixed):
-            with self.assertRaises(safe_fetch.UnsafeAddress):
-                safe_fetch.public_address("mixed.example")
+    def test_an_international_name_connects_to_the_checked_address(self):
+        calls = self.connect_calls()
+        with (
+            patch.dict("os.environ", {"no_proxy": "*"}),
+            patch(
+                "app.safe_fetch.socket.getaddrinfo", return_value=PUBLIC
+            ) as lookup,
+        ):
+            payload, _ = read_feed("https://bücher.example/npsi.json")
+        self.assertIsNone(payload)
+        self.assertEqual([("93.184.216.34", 443)], calls)
+        # The name looked up is the one the HTTP library connects to.
+        self.assertEqual(
+            {"xn--bcher-kva.example"},
+            {call.args[0] for call in lookup.call_args_list},
+        )
+
+    def test_a_name_that_does_not_resolve_is_not_fetched(self):
+        with (
+            patch(
+                "app.safe_fetch.socket.getaddrinfo",
+                side_effect=socket.gaierror("no such host"),
+            ),
+            patch("fleets.helpers.npsi_ingest.requests.get") as get,
+        ):
+            payload, error = read_feed("https://nowhere.example/npsi.json")
+        get.assert_not_called()
+        self.assertIsNone(payload)
+        self.assertEqual("unreachable", npsi_ingest.feed_error_kind(error))
+
+    def test_public_address_refuses_what_it_cannot_vouch_for(self):
+        for infos in (PUBLIC + PRIVATE, []):
+            with patch(
+                "app.safe_fetch.socket.getaddrinfo", return_value=infos
+            ):
+                with self.assertRaises(safe_fetch.UnsafeAddress):
+                    safe_fetch.public_address("mixed.example")
         with patch(
             "app.safe_fetch.socket.getaddrinfo",
             side_effect=socket.gaierror("no such host"),
         ):
-            self.assertIsNone(safe_fetch.public_address("nowhere.example"))
+            with self.assertRaises(safe_fetch.UnresolvedHost):
+                safe_fetch.public_address("nowhere.example")
+        with self.assertRaises(safe_fetch.UnsafeAddress):
+            safe_fetch.public_address("bad name\u2024é..example")
 
 
 class FcDmCapTestCase(TestCase):
