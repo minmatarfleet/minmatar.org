@@ -1,0 +1,303 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_item_icon, get_player_icon } from '@helpers/eve_image'
+import {
+    can_sign_up,
+    entry_titles,
+    hangar_of,
+    my_ships,
+    opens_modal,
+    same_as_last,
+    ships_action,
+    ships_modal_url,
+    type FleetShipsView,
+} from '@helpers/fleet_coming'
+
+/**
+ * You're coming: what the viewer brings, with Change and I can't make it.
+ * One character gets its ship's picture; several get a tile each; with no
+ * ships picked yet it says the FC will and that a message follows. Nothing
+ * shows until they sign up.
+ */
+interface Props {
+    view:               FleetShipsView;
+    [propName: string]: any;
+}
+
+const { view, ...attributes } = Astro.props
+
+delete attributes.class
+
+const { fleet, composition } = view
+const coming = can_sign_up(view) && Boolean(view.coming?.coming)
+const ships = my_ships(view)
+const titles = entry_titles(composition)
+const ship_name = (ship:typeof ships[number]) => titles.get(ship.key ?? '') ?? ship.ship_name ?? ''
+
+const [only] = ships.length === 1 ? ships : []
+const reimbursed = only && composition.some(({ key, srp_amount }) => key === only.key && Boolean(srp_amount))
+const parked = only ? hangar_of(view, only.character_id, only.ship_id ?? null) : null
+const details = [
+    reimbursed ? t('fleets.coming.reimbursed') : null,
+    parked === true ? t('fleets.coming.in_hangar') : parked ? t('fleets.coming.in_hangar_at').replace('{location}', parked) : null,
+].filter((detail) => detail !== null)
+
+const title = ships.length > 1 ? t('fleets.coming.title_many').replace('{count}', String(ships.length)) : t('fleets.coming.title')
+const lead =
+    ships.length === 0 ? t('fleets.coming.no_ships_yet').replace('{fc}', fleet.fleet_commander_name) :
+    ships.length > 1 && same_as_last(view) && fleet.doctrine ? t('fleets.coming.same_as_last').replace('{doctrine}', fleet.doctrine.name) :
+    null
+
+import Button from '@components/blocks/Button.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import FleetShipTile from '@components/blocks/FleetShipTile.astro'
+---
+
+<section
+    id="fleet-coming"
+    class:list={['[ fleet-coming ]', { 'fleet-coming--one': only, 'fleet-coming--many': ships.length > 1 }]}
+    aria-labelledby={coming ? 'fleet-coming-title' : undefined}
+    hidden={!coming}
+    {...attributes}
+>
+    {coming &&
+        <>
+            {only?.ship_id && <img class="[ fleet-coming__art ]" src={get_item_icon(only.ship_id, 512)} alt="" width="512" height="512" />}
+            <div class="[ fleet-coming__text ]">
+                <h2 id="fleet-coming-title">{title}</h2>
+                {only && <p class="[ fleet-coming__ship ]">{ship_name(only)}</p>}
+                {details.length > 0 && <p class="[ fleet-coming__details ]">{details.map((detail) => <span>{detail}</span>)}</p>}
+                {lead && <p>{lead}</p>}
+            </div>
+            {ships.length > 1 &&
+                <ul class="[ fleet-coming__ships ]" role="list">
+                    {ships.map((ship) =>
+                        <li>
+                            <FleetShipTile ship_id={ship.ship_id ?? 0} row_on_phones={true}>
+                                <span class="[ fleet-coming__pilot ]">
+                                    <img src={get_player_icon(ship.character_id, 64)} alt="" width="36" height="36" loading="lazy" />
+                                    <span>
+                                        <b>{ship.character_name}</b>
+                                        <small>{ship_name(ship)}</small>
+                                    </span>
+                                </span>
+                            </FleetShipTile>
+                        </li>
+                    )}
+                </ul>
+            }
+            <div class="[ fleet-coming__actions ]">
+                {ships.length > 0 &&
+                    <Button type="button" class="[ fleet-coming__change ]" size="sm" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
+                        {t(ships.length > 1 ? 'fleets.coming.change' : 'fleets.coming.change_ship')}
+                    </Button>
+                }
+                <StylessButton
+                    type="button"
+                    class:list={['[ fleet-coming__cancel ]', { 'fleet-coming__cancel--in-bar': ships.length === 0 }]}
+                    {...ships_action(translatePath, view, { action: 'cant_make_it' })}
+                >
+                    {t('fleets.coming.cant_make_it')}
+                </StylessButton>
+            </div>
+        </>
+    }
+</section>
+
+<style lang="scss">
+    .fleet-coming {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-s) var(--space-m);
+        align-items: start;
+        padding: var(--space-m);
+        overflow: hidden;
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color);
+
+        &[hidden] {
+            display: none;
+        }
+
+        h2 {
+            font-size: var(--step-3);
+            line-height: 1.05;
+        }
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .fleet-coming__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .fleet-coming__ship {
+        color: var(--highlight);
+    }
+
+    .fleet-coming__details {
+        display: flex;
+        flex-wrap: wrap;
+        font-size: var(--step--1);
+        color: var(--fleet-yellow);
+
+        span + span {
+            text-transform: lowercase;
+
+            &::before {
+                content: ", ";
+                white-space: pre;
+            }
+        }
+    }
+
+    .fleet-coming__actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-m);
+    }
+
+    .fleet-coming :global(.fleet-coming__cancel) {
+        min-height: 2.75rem;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    // One ship, or none yet: the text, then what you can do.
+    .fleet-coming:not(.fleet-coming--many) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fleet-coming--one {
+        padding-inline-end: min(40%, 24rem);
+    }
+
+    .fleet-coming__art {
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: min(38%, 22rem);
+        height: 100%;
+        object-fit: cover;
+        mask-image: linear-gradient(to right, transparent, var(--black) 35%);
+    }
+
+    // Several: a heading row with the actions, then the ships under it.
+    .fleet-coming--many {
+        h2 {
+            font-size: var(--step-2);
+        }
+
+        .fleet-coming__actions {
+            grid-area: 1 / 2;
+            flex-direction: row-reverse;
+        }
+
+        .fleet-coming__ships {
+            grid-column: 1 / -1;
+        }
+    }
+
+    .fleet-coming__ships {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            border: 1px solid var(--border-color);
+            background: var(--background);
+        }
+    }
+
+    .fleet-coming__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+
+        img {
+            flex: none;
+        }
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    // Change is in the bottom bar there.
+    @media (max-width: 1279px) {
+        .fleet-coming :global(.fleet-coming__change),
+        .fleet-coming :global(.fleet-coming__cancel--in-bar) {
+            display: none;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-coming,
+        .fleet-coming--many {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .fleet-coming--one {
+            padding: 0;
+        }
+
+        .fleet-coming--one .fleet-coming__text {
+            padding: 0 var(--space-m);
+        }
+
+        .fleet-coming--one .fleet-coming__actions {
+            padding: 0 var(--space-m) var(--space-xs);
+        }
+
+        .fleet-coming__art {
+            position: static;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 10;
+            mask-image: none;
+        }
+
+        .fleet-coming--many .fleet-coming__actions {
+            grid-area: auto;
+        }
+
+        .fleet-coming__details {
+            flex-direction: column;
+
+            span + span {
+                text-transform: none;
+
+                &::before {
+                    content: none;
+                }
+            }
+        }
+
+        .fleet-coming__ships {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

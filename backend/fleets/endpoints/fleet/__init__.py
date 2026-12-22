@@ -236,6 +236,7 @@ from fleets.endpoints.fleet.get_fleet_my_pilots import (
     get_fleet_my_pilots,
     METHOD as get_fleet_my_pilots_method,
 )
+from fleets.endpoints.fleet.fleet_coming import ROUTES as coming_routes
 from fleets.endpoints.fleet.put_fleet_my_ship_volunteers import (
     PATH as put_fleet_my_ship_volunteers_path,
     ROUTE_SPEC as put_fleet_my_ship_volunteers_spec,
@@ -559,6 +560,7 @@ _ROUTES = (
         post_fleet_mail_retry_spec,
         post_fleet_mail_retry,
     ),
+    *coming_routes,
 )
 
 

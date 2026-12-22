@@ -1,0 +1,64 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { can_sign_up, is_own_fleet, my_ships, opens_modal, ships_action, ships_modal_url, SIGNED_UP, type FleetShipsView } from '@helpers/fleet_coming'
+
+/**
+ * The fleet page's one action: I'm coming signs every character up in one
+ * press. After it, phones keep Change in the bottom bar; wider screens have it
+ * on the card (FleetComing).
+ */
+interface Props {
+    view:               FleetShipsView;
+    [propName: string]: any;
+}
+
+const { view, ...attributes } = Astro.props
+
+delete attributes.class
+
+const { coming } = view
+const open = can_sign_up(view)
+const ships = my_ships(view).length
+const planned = coming?.plan.length ?? 0
+const state =
+    !open || !coming ? null :
+    !coming.coming ? (is_own_fleet(view) ? null : 'ask') :
+    ships > 0 ? 'change' : 'waiting'
+
+import Button from '@components/blocks/Button.astro'
+---
+
+{/* `hidden` lets the phone's bottom bar drop when there is nothing in it. */}
+<div id="fleet-coming-action" class="[ fleet-coming-action ]" hidden={state === null} data-state={state} {...attributes}>
+    {state === 'ask' &&
+        <Button
+            type="button"
+            variant="primary"
+            {...ships_action(translatePath, view, { action: 'coming' })}
+            {...SIGNED_UP}
+        >
+            {planned > 1 ? t('fleets.coming.button_many').replace('{count}', String(planned)) : t('fleets.coming.button')}
+        </Button>
+    }
+    {state === 'change' &&
+        <Button type="button" {...opens_modal(ships_modal_url(translatePath, view, { view: 'flying' }))}>
+            {t(ships > 1 ? 'fleets.coming.change' : 'fleets.coming.change_ship')}
+        </Button>
+    }
+    {state === 'waiting' &&
+        <Button type="button" {...ships_action(translatePath, view, { action: 'cant_make_it' })}>
+            {t('fleets.coming.cant_make_it')}
+        </Button>
+    }
+</div>
+
+<style lang="scss">
+    // The card has these on wider screens.
+    @media (min-width: 1280px) {
+        .fleet-coming-action:is([data-state="change"], [data-state="waiting"]) {
+            display: none;
+        }
+    }
+</style>

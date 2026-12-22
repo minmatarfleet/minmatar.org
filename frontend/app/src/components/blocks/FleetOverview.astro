@@ -4,30 +4,20 @@ import { doctrine_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetUI } from '@dtypes/layout_components'
-import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
-import type { FleetCompositionEntry, FleetRoleCoverage, FleetShipVolunteer, FleetKills, FleetSrpLoss, FleetFights } from '@helpers/api.minmatar.org/fleets'
-import { role_tally } from '@helpers/fleet_roles'
+import type { FleetCompositionEntry, FleetKills, FleetSrpLoss, FleetFights } from '@helpers/api.minmatar.org/fleets'
 import { safe_href } from '@helpers/safe_html'
 import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
 import { ships_and_pods } from '@helpers/fleet_fights'
 
 /**
- * The Overview tab: what the fleet is (type, doctrine, campaign) and the
- * briefing beside where to form up. Before and during the fleet, one card
- * per other tab says what is still open there; once it is over, the outcome
- * takes their place.
+ * The Overview tab of a finished fleet: what it was (type, doctrine,
+ * campaign), the briefing beside where it formed up, and how it went.
+ * An upcoming fleet has FleetBriefing and FleetBring instead.
  */
 interface Props {
     fleet:              FleetUI;
     composition:        FleetCompositionEntry[];
-    pilots:             SummaryCharacter[];
-    ship_volunteers:    FleetShipVolunteer[];
-    roles:              FleetRoleCoverage | null;
-    /** Pilots may pick ships (the fleet has ships and is not cancelled). */
-    can_pick:           boolean;
-    /** The fleet is over: show its outcome instead of what is still open. */
-    history?:           boolean;
     /** A completed fleet's killmails; null loads the outcome through the partial. */
     fleet_kills?:       FleetKills | null;
     srp_losses?:        FleetSrpLoss[] | null;
@@ -39,11 +29,6 @@ interface Props {
 const {
     fleet,
     composition,
-    pilots,
-    ship_volunteers,
-    roles,
-    can_pick,
-    history = false,
     fleet_kills = null,
     srp_losses = null,
     fights = null,
@@ -56,23 +41,8 @@ const type_label =
     fleet.type === 'npsi' ? t('npsi_fleet') :
     t('non_strategic_fleet')
 
-const my_ids = new Set(pilots.map(pilot => pilot.character_id))
-const my_flying = new Set(ship_volunteers.filter(volunteer => my_ids.has(volunteer.character_id)).map(volunteer => volunteer.character_id)).size
-const signed_up = new Set(ship_volunteers.map(volunteer => volunteer.character_id)).size
-
-const tally = roles ? role_tally(roles, composition, {
-    logi_fc: t('fleets.after.logi_fc'),
-    cynos: t('fleets.after.cyno'),
-    interdiction: t('interdiction_label'),
-    neuts: t('neuts_label'),
-    ecm: t('ecm_label'),
-}) : null
-
-const flying_text = my_flying === 1 ? t('fleets.before.flying_one') : t('fleets.before.flying').replace('{count}', my_flying.toString())
-const signed_text = signed_up === 0 ? t('fleets.before.nobody_yet') : signed_up === 1 ? t('fleets.signups.summary_one') : t('fleets.signups.summary').replace('{count}', signed_up.toString())
-
 // The outcome of a finished fleet. Pods count towards ISK but not ships.
-const outcome = history && fleet_kills?.tracked ? (() => {
+const outcome = fleet_kills?.tracked ? (() => {
     const total = fleet_kills.isk_destroyed + fleet_kills.isk_lost
     return {
         efficiency: total > 0 ? Math.round(100 * fleet_kills.isk_destroyed / total) : null,
@@ -91,7 +61,6 @@ import FleetSrpLosses from '@components/blocks/FleetSrpLosses.astro'
 import FleetNumbers from '@components/blocks/FleetNumbers.astro'
 import FleetFormUp from '@components/blocks/FleetFormUp.astro'
 import Markdown from '@components/blocks/Markdown.astro'
-import Button from '@components/blocks/Button.astro'
 // http(s) only: a javascript: AAR link would run on click (FLT-19).
 const aar_href = safe_href(fleet.aar_link)
 ---
@@ -154,10 +123,10 @@ const aar_href = safe_href(fleet.aar_link)
             }
         </section>
 
-        <FleetFormUp fleet={fleet} show_characters={!history} />
+        <FleetFormUp fleet={fleet} show_characters={false} />
     </div>
 
-    {history && fleet.tracking &&
+    {fleet.tracking &&
         <section class="[ fleet-overview__before ]" aria-labelledby="fleet-outcome-title">
             <header class="[ fleet-overview__section-head ]">
                 <h2 id="fleet-outcome-title">{t('fleets.outcome.title')}</h2>
@@ -216,50 +185,6 @@ const aar_href = safe_href(fleet.aar_link)
                     </p>
                 </>
             }
-        </section>
-    }
-
-    {!history && fleet.status !== 'cancelled' &&
-        <section class="[ fleet-overview__before ]" aria-labelledby="fleet-before-title">
-            <h2 id="fleet-before-title">{t('fleets.before.title')}</h2>
-            <div class="[ fleet-overview__cards ]">
-                <div class:list={['[ fleet-overview__card ]', { 'fleet-overview__card--attention': can_pick && my_flying === 0 }]}>
-                    <span class="[ fleet-overview__label ]">{t('fleets.before.your_ships')}</span>
-                    {!can_pick ?
-                        <>
-                            <b>{t('fleets.before.no_ships')}</b>
-                            <small>{t('fleets.before.no_ships_hint')}</small>
-                        </>
-                        : my_flying === 0 ?
-                        <>
-                            <b>{t('fleets.before.not_picked')}</b>
-                            <small>{t('fleets.before.pick_hint')}</small>
-                            <Button variant="primary" href="#ships" size="sm" class="[ fleet-overview__cta ]">{t('fleets.spotlight.pick_ships')}</Button>
-                        </>
-                        :
-                        <>
-                            <b>{flying_text}</b>
-                            <small>{t('fleets.before.change_hint')}</small>
-                            <a href="#ships" class="[ fleet-overview__link ]">{t('fleets.before.change_ships')} →</a>
-                        </>
-                    }
-                </div>
-
-                {tally && tally.total > 0 &&
-                    <div class="[ fleet-overview__card ]">
-                        <span class="[ fleet-overview__label ]">{t('fleets.before.roles')}</span>
-                        <b>{t('fleets.before.roles_filled').replace('{filled}', tally.filled.toString()).replace('{total}', tally.total.toString())}</b>
-                        <small>{tally.open.length > 0 ? t('fleets.before.roles_open').replace('{roles}', tally.open.join(', ')) : t('fleets.before.roles_all')}</small>
-                        <a href="#participants-roles" class="[ fleet-overview__link ]">{t('fleets.before.see_roles')} →</a>
-                    </div>
-                }
-
-                <div class="[ fleet-overview__card ]">
-                    <span class="[ fleet-overview__label ]">{t('fleets.before.signed_up')}</span>
-                    <b>{signed_text}</b>
-                    <a href="#participants-signed-up" class="[ fleet-overview__link ]">{t('fleets.before.see_signups')} →</a>
-                </div>
-            </div>
         </section>
     }
 </div>
@@ -349,10 +274,6 @@ const aar_href = safe_href(fleet.aar_link)
         }
     }
 
-    .fleet-overview__card--attention {
-        box-shadow: inset 0 3px 0 var(--fleet-yellow);
-    }
-
     .fleet-overview__before {
         display: flex;
         flex-direction: column;
@@ -413,12 +334,6 @@ const aar_href = safe_href(fleet.aar_link)
         letter-spacing: 0.1em;
         text-transform: uppercase;
         opacity: 0.8;
-    }
-
-    .fleet-overview__link,
-    .fleet-overview__card :global(.fleet-overview__cta) {
-        margin-top: auto;
-        align-self: flex-start;
     }
 
     .fleet-overview__link {

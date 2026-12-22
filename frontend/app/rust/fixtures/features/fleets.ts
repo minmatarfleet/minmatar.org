@@ -8,7 +8,8 @@ import type {
 } from '@dtypes/layout_components'
 import type { FleetCommander, FleetCommanderMetrics, Contract, CandidateFleet, FleetTypes } from '@dtypes/api.minmatar.org'
 import type { CommandStep } from '@helpers/fleet_command'
-import type { FleetCompositionEntry, FleetSupply, FleetMining, FleetMiningEvent, FleetMiningTimeline } from '@helpers/api.minmatar.org/fleets'
+import type { FleetShipsView } from '@helpers/fleet_coming'
+import type { FleetCompositionEntry, FleetShipVolunteer, FleetMining, FleetMiningEvent, FleetMiningTimeline } from '@helpers/api.minmatar.org/fleets'
 
 // Countdown.astro's ticker calls a bare `pad()` that nothing on the page defines (src/components/blocks/Countdown.astro),
 // so it throws a ReferenceError every second. A stand-in keeps the stories' output clean until that is fixed.
@@ -346,7 +347,6 @@ const full_fleet = (overrides: Partial<FleetUI>): FleetUI => ({
 
 /** A standard fleet the viewer was invited to and has not answered yet. */
 export const invited_fleet = full_fleet({ my_invite_answer: 'pending', my_invite_source: 'pilot', my_invite_wave: 1 })
-export const invited_in_fleet = full_fleet({ my_invite_answer: 'in', my_invite_source: 'pilot', my_invite_wave: 1 })
 export const invited_out_fleet = full_fleet({ my_invite_answer: 'out', my_invite_source: 'pilot', my_invite_wave: 1 })
 export const invited_new_pilot_fleet = full_fleet({ my_invite_answer: 'pending', my_invite_source: 'first_week', my_invite_wave: 2 })
 export const invited_started_fleet = full_fleet({
@@ -813,10 +813,98 @@ export const fleet_ships_composition: FleetCompositionEntry[] = [
     ship_entry(0, 'Rifter', 587, { key: 'm:7', fitting_id: null, fleet_fitting_id: 7, name: 'Gate Camp Rifter', source: 'manual' }),
 ]
 
-export const fleet_ships_supply: FleetSupply = {
-    entries: [
-        { key: 'f:1203', fitting_id: 1203, fleet_fitting_id: null, contracts: 14, market_fits: 6, market_missing: [] },
-        { key: 'f:1206', fitting_id: 1206, fleet_fitting_id: null, contracts: 8, market_fits: 11, market_missing: [] },
-        { key: 'f:1207', fitting_id: 1207, fleet_fitting_id: null, contracts: 3, market_fits: 0, market_missing: ['Large Shield Extender II'] },
+// --- Signing up on the fleet page ----------------------------------------------------------
+
+const target_line = (id: number, name: string, ship_type_id: number, target: number, have: number) => ({
+    id, name, target, have, short: Math.max(0, target - have), ship_type_ids: [ship_type_id], group_ids: [],
+})
+
+const volunteer = (id: number, entry: FleetCompositionEntry, overrides: Partial<FleetShipVolunteer> = {}): FleetShipVolunteer => ({
+    id,
+    character_id: 95_000_000 + id,
+    character_name: `Pilot ${id}`,
+    fitting_id: entry.fitting_id,
+    fleet_fitting_id: entry.fleet_fitting_id,
+    fitting_name: entry.name,
+    ship_id: entry.ship_id,
+    bursts: [],
+    ...overrides,
+} as FleetShipVolunteer)
+
+const MY_CHARACTERS = [
+    { character_id: 90_000_001, character_name: 'Arda Vell' },
+    { character_id: 90_000_002, character_name: 'Tovi Karsk' },
+    { character_id: 90_000_003, character_name: 'Sif Karsk' },
+]
+const [hurricane, , scimitar] = fleet_ships_composition
+
+/** A pilot with one character who hasn't answered: the FC asked for 30 Hurricanes and 6 Scimitars. */
+export const fleet_ships_view: FleetShipsView = {
+    fleet: full_fleet({}),
+    can_manage: false,
+    composition: fleet_ships_composition,
+    coming: {
+        coming: false,
+        plan: [{ ...MY_CHARACTERS[0], key: hurricane.key }],
+        plan_same_doctrine: true,
+        can_fly_academy: false,
+        characters: [{ ...MY_CHARACTERS[0], key: null, ship_id: null, ship_name: null, flown: [hurricane.key] }],
+        counts: { [hurricane.key]: 12, [scimitar.key]: 2, 'm:7': 3 },
+        waiting_count: 0,
+        waiting: [],
+    },
+    targets: [target_line(1, 'Hurricane', hurricane.ship_id, 30, 12), target_line(2, 'Scimitar', scimitar.ship_id, 6, 2)],
+    hangar: {
+        lines_by_ship: [],
+        hangars: [{
+            character_id: MY_CHARACTERS[0].character_id,
+            ship_type_ids: [hurricane.ship_id],
+            formup_ship_type_ids: [hurricane.ship_id],
+            parked: [{ ship_type_id: hurricane.ship_id, location_id: 1, location_name: 'Amamake', at_formup: true }],
+        }],
+    },
+    volunteers: [
+        ...Array.from({ length: 12 }, (_, index) => volunteer(index + 1, hurricane)),
+        volunteer(21, scimitar), volunteer(22, scimitar),
+        ...[31, 32, 33].map((id) => volunteer(id, fleet_ships_composition[4])),
     ],
+    roles: null,
+    pilots: [],
 }
+
+const flying = (view: FleetShipsView, picks: (FleetCompositionEntry | null)[]): FleetShipsView => ({
+    ...view,
+    coming: {
+        ...view.coming!,
+        coming: true,
+        plan: picks.flatMap((entry, index) => entry ? [{ ...MY_CHARACTERS[index], key: entry.key }] : []),
+        characters: picks.map((entry, index) => ({
+            ...MY_CHARACTERS[index],
+            key: entry?.key ?? null,
+            ship_id: entry?.ship_id ?? null,
+            ship_name: entry?.ship_name ?? null,
+            flown: [hurricane.key],
+        })),
+    },
+})
+
+export const coming_with_one: FleetShipsView = flying(fleet_ships_view, [hurricane])
+export const coming_with_three: FleetShipsView = flying(fleet_ships_view, [hurricane, hurricane, scimitar])
+export const not_answered_with_three: FleetShipsView = {
+    ...coming_with_three,
+    coming: {
+        ...coming_with_three.coming!,
+        coming: false,
+        characters: coming_with_three.coming!.characters.map((character) => ({ ...character, key: null, ship_id: null, ship_name: null })),
+    },
+}
+/** The FC hasn't picked ships: the answer counts, and a message follows. */
+export const coming_before_ships: FleetShipsView = {
+    ...fleet_ships_view,
+    fleet: full_fleet({ doctrine: undefined, doctrine_id: undefined }),
+    composition: [],
+    targets: [],
+    volunteers: [],
+    coming: { ...fleet_ships_view.coming!, coming: true, plan: [], counts: {}, waiting_count: 1, waiting: [MY_CHARACTERS[0]] },
+}
+export const fleet_ships_managed: FleetShipsView = { ...fleet_ships_view, can_manage: true }

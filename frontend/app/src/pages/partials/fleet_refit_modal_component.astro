@@ -10,7 +10,6 @@ if (!user) return new Response(null, { status: 403 })
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
 const key = Astro.url.searchParams.get('key') ?? ''
-const row_id = Astro.url.searchParams.get('row_id') ?? ''
 
 if (isNaN(fleet_id) || !/^[fm]:\d+$/.test(key))
     return new Response(null, { status: 400 })
@@ -18,6 +17,7 @@ if (isNaN(fleet_id) || !/^[fm]:\d+$/.test(key))
 import { get_fleet_composition, get_fleet_fitting_access, type FleetCompositionEntry, type FleetFittingAccess } from '@helpers/api.minmatar.org/fleets'
 import { parse_eft, swappable_cargo, module_slot } from '@helpers/eft'
 import { query_string } from '@helpers/string'
+import { CLOSE_WHEN_SAVED, RESULT_ID } from '@helpers/fleet_coming'
 import { get_item_icon } from '@helpers/eve_image'
 
 let entry: FleetCompositionEntry | undefined
@@ -38,7 +38,7 @@ try {
 
 // Refits are saved in-game under the FC; without the scope the forms are hidden.
 const can_publish = access?.can_publish ?? false
-const MODAL_URL = `${translatePath('/partials/fleet_refit_modal_component/')}?${query_string({ fleet_id: fleet_id, key: key, row_id: row_id })}`
+const MODAL_URL = `${translatePath('/partials/fleet_refit_modal_component/')}?${query_string({ fleet_id: fleet_id, key: key })}`
 
 const slots = entry?.module_slots ?? {}
 const has_slot_data = Object.keys(slots).length > 0
@@ -55,17 +55,14 @@ const groups = [
     .map(group => ({ ...group, options: options_for(group.key) }))
     .filter(group => group.modules.length > 0 && group.options.length > 0)
 
-const ROW_PARTIAL_URL = translatePath('/partials/fleet_ship_volunteer_item_component/')
-const post_url = (extra:Record<string, string | number | boolean> = {}) => `${ROW_PARTIAL_URL}?${query_string({
-    id: row_id,
+const SAVE_URL = translatePath('/partials/fleet_ship_volunteers_component/')
+const post_url = (extra:Record<string, string | number | boolean> = {}) => `${SAVE_URL}?${query_string({
     fleet_id: fleet_id,
     key: key,
     can_manage: true,
     action: 'refit',
     ...extra,
 })}`
-
-const CLOSE_MODAL = "if (event.detail.successful) close_modal()"
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
@@ -103,10 +100,10 @@ import FleetFittingScopeNotice from '@components/blocks/FleetFittingScopeNotice.
                             size='sm'
                             type="button"
                             hx-post={post_url({ refit_id: refit.id })}
-                            hx-target={`#${row_id}`}
-                            hx-swap="outerHTML transition:true"
+                            hx-target={`#${RESULT_ID}`}
+                            hx-swap="innerHTML"
                             hx-indicator=".loader"
-                            hx-on--after-request={CLOSE_MODAL}
+                            {...CLOSE_WHEN_SAVED}
                         >
                             {refit.name}
                         </Button>
@@ -118,10 +115,10 @@ import FleetFittingScopeNotice from '@components/blocks/FleetFittingScopeNotice.
         {!can_publish ? null : cargo.length > 0 && groups.length > 0 ?
             <form
                 hx-post={post_url()}
-                hx-target={`#${row_id}`}
-                hx-swap="outerHTML transition:true"
+                hx-target={`#${RESULT_ID}`}
+                hx-swap="innerHTML"
                 hx-indicator=".loader"
-                hx-on--after-request={CLOSE_MODAL}
+                {...CLOSE_WHEN_SAVED}
                 x-data={`{
                     swaps: {},
                     stock: ${JSON.stringify(Object.fromEntries(cargo.map(item => [ item.name, item.quantity ])))},

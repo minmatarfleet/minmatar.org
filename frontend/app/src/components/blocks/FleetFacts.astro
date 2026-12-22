@@ -10,8 +10,7 @@ import { eve_clock } from '@helpers/fetching/fleet_schedule'
 /**
  * The fleet at a glance: when (EVE and local), the countdown or how long it
  * ran, staging, doctrine or campaign, and the FC with the fleet-type flag.
- * As the page header (`masthead`) it keeps only who and when; staging,
- * doctrine and campaign live in the Overview tab.
+ * An upcoming or running fleet's page has FleetMasthead instead.
  */
 interface Props {
     fleet:                  FleetUI;
@@ -21,7 +20,6 @@ interface Props {
     fleet_count?:           number;
     /** Characters in the fleet: a pilot on two accounts counts twice. */
     characters_count?:      number;
-    masthead?:              boolean;
 }
 
 const {
@@ -31,7 +29,6 @@ const {
     corporation_name = '',
     fleet_count,
     characters_count,
-    masthead = false,
 } = Astro.props
 
 const live = !history && Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
@@ -88,7 +85,6 @@ import FleetIcon from '@components/icons/FleetIcon.astro'
         </dd>
     </div>
 
-    {!masthead &&
     <div>
         <dt>{t('staging')}</dt>
         <dd>
@@ -96,9 +92,8 @@ import FleetIcon from '@components/icons/FleetIcon.astro'
             {station && <small>{station}</small>}
         </dd>
     </div>
-    }
 
-    {!masthead && (fleet.doctrine || fleet.campaign_slug) &&
+    {(fleet.doctrine || fleet.campaign_slug) &&
         <div>
             <dt>{fleet.doctrine ? t('doctrine') : t('campaign')}</dt>
             <dd>

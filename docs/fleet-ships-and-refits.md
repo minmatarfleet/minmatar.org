@@ -4,6 +4,28 @@ Upcoming fleets carry a ship list (the doctrine's fits plus any fleet-specific
 catalog picks or pasted EFT), pilot volunteers per ship, FC-configured refits
 and a private cyno system assignment per cyno volunteer.
 
+## Signing up on the fleet page
+
+The page has no Ships tab. **Overview** says what to bring (Pick your role: a card per doctrine role, its ships
+under it) and **Participants** who is coming; each fact is in one of them. `src/helpers/fleet_coming.ts` works both
+out, and `partials/fleet_ship_volunteers_component` saves every change and swaps in every piece that shows it.
+
+**I'm coming** (`POST /api/fleets/{id}/coming`, `fleets/helpers/coming.py`) signs up without a question:
+
+1. The pilot's last fleet on this doctrine within `HISTORY_DAYS`, else their last fleet of any kind: every character
+   that flew there in a hull this fleet asks for, in that hull. The ship before a pod counts, not the capsule. When
+   the list has two fits of the hull, the one they picked last time.
+2. No such fleet: their main, in the doctrine's main ship they can fly (an Academy pilot, an Academy ship). Never a
+   capital or an alt's ship.
+3. No ships on the fleet yet: only that they're coming (`EveFleetComing`). When the FC sets a doctrine or adds a fit,
+   `fleets.tasks.notify_ships_picked` sends one Discord DM (`fleets.ships_picked`) to whoever still has no ship.
+
+A second press changes nothing. **I can't make it** (`DELETE`) removes every ship and answers an invite with Sitting
+out. The FC of the fleet has no I'm coming: they're there anyway, and can still press Fly this on a ship.
+
+"3 of 5" comes from the ship targets (`EveFleetShipTarget`): the FC sets a count per ship in **What to bring**, or a
+line over several hulls on the Invites tab. A role counts only the ships asked for; with none asked it counts everyone.
+
 ## In-game fittings (ESI)
 
 Refits and custom (pasted EFT) fits are saved as fittings under the fleet
@@ -32,12 +54,14 @@ on the next close (`fleets/helpers/esi_fittings.py`).
 ## Cancelled fleets
 
 When a fleet's status changes to cancelled (the FC's Cancel button, or an
-allied fleet whose FC can no longer host it), every pilot who picked a ship
+allied fleet whose FC can no longer host it), every pilot who signed up
 for it gets one Discord DM saying so, except the FC. The `fleets.cancelled`
 notification sends it from a worker after the save commits, paced, and at most
 once per pilot per fleet (`fleets/helpers/cancel_notice.py`). A fleet that never
-ran and is removed (deleted, not cancelled) sends nothing. Nothing is sent before
-a fleet: the alliance doesn't allow pre-pings.
+ran and is removed (deleted, not cancelled) sends nothing. Nothing else is sent
+before a fleet: the alliance doesn't allow pre-pings. The one exception is
+`fleets.ships_picked` above, which a pilot asks for by signing up before there
+are ships.
 
 ## MOTD
 

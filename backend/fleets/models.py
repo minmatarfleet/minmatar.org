@@ -1311,6 +1311,31 @@ class EveFleetShipVolunteer(models.Model):
         return f"{self.character_name} — {self.target_name}"
 
 
+class EveFleetComing(models.Model):
+    """
+    A pilot who said they're coming before the fleet had ships to pick.
+    Goes when they pick a ship or can't make it (fleets.helpers.coming).
+    """
+
+    eve_fleet = models.ForeignKey(
+        EveFleet, on_delete=models.CASCADE, related_name="coming"
+    )
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="fleets_coming"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["eve_fleet", "user"], name="fleets_coming_unique"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} coming to fleet {self.eve_fleet_id}"
+
+
 class EveFleetFittingRefit(models.Model):
     """
     FC-configured refit for one of the fleet's doctrine fittings: what pilots
