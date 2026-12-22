@@ -24,7 +24,6 @@ const {
 } = Astro.props
 
 import Hero from '@components/blocks/Hero.astro'
-import Tag from '@components/blocks/Tag.astro'
 import Button from '@components/blocks/Button.astro'
 import CorporationApplyStatus from '@components/blocks/CorporationApplyStatus.astro'
 
@@ -32,13 +31,13 @@ const alliance_name = corporation.alliance_name || corporation.faction_name
 const founded = month_year(corporation.about?.founded, lang)
 const home = corporation.about?.home_system?.name
 const meta = [
-    alliance_name,
     founded && t('corporations.detail.founded').replace('~DATE', founded),
     home && t('corporations.detail.home').replace('~SYSTEM', home),
 ].filter(Boolean)
 ---
 
 <Hero
+    class="[ corporation-hero ]"
     title={corporation.corporation_name}
     image={get_corporation_logo(corporation.corporation_id, 128)}
     meta_gap="var(--space-3xs) var(--space-2xs)"
@@ -47,9 +46,7 @@ const meta = [
     actions_id={CORPORATION_APPLY_ID}
 >
     <Fragment slot="meta">
-        {corporation.ticker &&
-            <Tag color="alliance-blue" text={corporation.ticker} />
-        }
+        {alliance_name && <small class="meta-item alliance">{alliance_name}</small>}
         {meta.map((item) => <small class="meta-item">{item}</small>)}
     </Fragment>
     <Fragment slot="actions">
@@ -70,7 +67,63 @@ const meta = [
     </Fragment>
 </Hero>
 
+<style lang="scss" is:global>
+    .corporation-hero .hero__image {
+        height: calc(var(--space-2xl) + var(--space-2xs));
+    }
+
+    @media (max-width: 890px) {
+        :root {
+            --corporation-apply-height: calc(var(--space-2xl) + var(--space-xs) + env(safe-area-inset-bottom));
+        }
+
+        // The logo beside the name, the facts on their own line under both.
+        .corporation-hero {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+
+            .hero__image {
+                height: var(--space-2xl);
+            }
+
+            .hero__copy {
+                display: contents;
+            }
+
+            .hero__meta,
+            .hero__actions {
+                grid-column: 1 / -1;
+            }
+        }
+
+        // Always within reach, under the logo row. With a reason it can't be
+        // pressed, it stays with the header and the reason stays readable.
+        .corporation-hero .apply-status.can-apply {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: 0;
+            z-index: var(--sticky-z-index);
+            align-items: stretch;
+            height: var(--corporation-apply-height);
+            padding: var(--space-3xs) var(--space-2xs) max(var(--space-xs), env(safe-area-inset-bottom));
+            background: var(--background);
+
+            > *,
+            button {
+                width: 100%;
+            }
+        }
+    }
+</style>
+
 <style lang="scss">
+    @media (max-width: 890px) {
+        .alliance,
+        .alliance + .meta-item::before {
+            display: none;
+        }
+    }
+
     // The dot travels with the item after it, so a wrapped line never ends on one.
     .meta-item {
         white-space: nowrap;

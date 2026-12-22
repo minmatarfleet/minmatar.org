@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404
-
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
-from campaigns.models import Campaign, CampaignParty
-from campaigns.services import timer_tokens
+from campaigns.models import CampaignParty
+from campaigns.services import disclosure, timer_tokens
 
 
 @router.post(
@@ -28,7 +26,7 @@ def post_timer_token(
 ):
     """Mint a token for an ally or third party. The response holds the
     token; it is never shown again."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     party = CampaignParty.objects.filter(

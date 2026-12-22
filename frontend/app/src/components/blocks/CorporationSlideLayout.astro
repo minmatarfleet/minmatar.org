@@ -1,0 +1,212 @@
+---
+/**
+ * One slide of Our corporations: art on one side, words on the other, and on
+ * phones the art above the words. The default slot is the slide's text; `art`
+ * is drawn in a square that the artwork positions itself in by percentages.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+interface Props {
+    id:             string;
+    name:           string;
+    logo:           string;
+    logo_alt:       string;
+    /** The page Learn more opens. */
+    href:           string;
+    link_label:     string;
+    /** The slide's own address, on its name. */
+    slide_url?:     string;
+    tagline?:       string;
+    trial?:         boolean;
+    /** Art on the right, flipped to face the words. */
+    mirror?:        boolean;
+    [propName: string]: any;
+}
+
+const {
+    id,
+    name,
+    logo,
+    logo_alt,
+    href,
+    link_label,
+    slide_url,
+    tagline,
+    trial = false,
+    mirror = false,
+} = Astro.props
+
+import FlexInline from '@components/compositions/FlexInline.astro';
+import TextBox from '@components/layout/TextBox.astro';
+import Button from '@components/blocks/Button.astro';
+import Tag from '@components/blocks/Tag.astro';
+---
+
+<div id={id} class:list={['[ corporation-slide ]', { 'is-mirrored': mirror }, Astro.props.class]}>
+    <div class="[ art ]">
+        <div class="[ art-square ]">
+            <img class="[ nebula ]" src="/images/corporations/nebula.png" alt="" />
+            <slot name="art" />
+        </div>
+    </div>
+    <div class="[ words ]">
+        <picture class="[ logo ][ animated animate-slide-up-fade ]">
+            <img src={logo} width="128" height="128" alt={logo_alt} />
+        </picture>
+        <div class="[ name ][ animated animate-slide-up-fade animate-delay-150 ]">
+            <FlexInline gap='var(--space-3xs)' class="[ items-center ]">
+                <h2>
+                    {slide_url ? <a href={slide_url}>{name}</a> : name}
+                </h2>
+                {trial && <Tag text={t('trial')} color='fleet-yellow' />}
+            </FlexInline>
+            {tagline && <p class="[ tagline ]">{tagline}</p>}
+        </div>
+        <TextBox class="[ text ][ animated animate-fade-in animate-duration-250 animate-delay-300 ]">
+            <slot />
+        </TextBox>
+        <div class="[ learn-more ][ animated animate-fade-in animate-duration-250 animate-delay-450 ]">
+            <Button variant="primary" href={href}>{link_label}</Button>
+        </div>
+    </div>
+</div>
+
+<style lang="scss" is:global>
+    // Hidden, not removed: a slide keeps its height, so the row below never
+    // jumps, and its entrance plays again each time it is shown.
+    .swiper-slide:not(.swiper-slide-active) .corporation-slide .animated {
+        visibility: hidden;
+        animation: none;
+    }
+
+    .swiper-slide-active .corporation-slide .nebula {
+        animation: 1s ease-in-out 1s both corporation-nebula;
+    }
+
+    @keyframes corporation-nebula {
+        0% {
+            filter: blur(40px);
+            opacity: 0;
+        }
+
+        100% {
+            filter: blur(0);
+            opacity: 1;
+        }
+    }
+</style>
+
+<style lang="scss">
+    .corporation-slide {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-m);
+        width: 100%;
+    }
+
+    .art {
+        display: flex;
+        justify-content: center;
+        min-width: 0;
+    }
+
+    .art-square {
+        position: relative;
+        display: flex;
+        width: min(100%, 66svh);
+        aspect-ratio: 1 / 1;
+        // The artwork's own layers stay below the words.
+        isolation: isolate;
+    }
+
+    .nebula {
+        position: absolute;
+        width: 100%;
+    }
+
+    .is-mirrored {
+        .art {
+            order: 2;
+        }
+
+        .art-square {
+            transform: scaleX(-1);
+        }
+    }
+
+    .words {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .logo img {
+        height: var(--space-3xl);
+        width: auto;
+    }
+
+    h2 {
+        margin: 0;
+        font-size: var(--step-5);
+        line-height: 1;
+        overflow-wrap: anywhere;
+    }
+
+    .tagline {
+        margin: 0;
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        text-transform: uppercase;
+        color: var(--foreground);
+    }
+
+    .learn-more {
+        margin-block-start: var(--space-xs);
+    }
+
+    @media (max-width: 1199px) {
+        h2 {
+            font-size: var(--step-4);
+        }
+
+        .words :global(.text p) {
+            font-size: var(--step--1);
+        }
+    }
+
+    // Phones: the art first, its faded foot behind the name. Learn more is
+    // under the logo row, where it stays put from slide to slide.
+    @media (max-width: 890px) {
+        .corporation-slide {
+            grid-template-columns: minmax(0, 1fr);
+            align-content: start;
+            gap: 0;
+        }
+
+        .is-mirrored .art {
+            order: 0;
+        }
+
+        .art-square {
+            width: min(100%, 44svh);
+        }
+
+        .words {
+            margin-block-start: calc(-1 * var(--space-3xl));
+            padding-inline: var(--space-2xs);
+            gap: var(--space-xs);
+        }
+
+        .logo,
+        .learn-more {
+            display: none;
+        }
+    }
+</style>

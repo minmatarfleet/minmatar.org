@@ -146,6 +146,52 @@ class FleetOnAltTestCase(TestCase):
         self.assertEqual(ALT_ID, detail["fleet_commander_alt_character_id"])
         self.assertEqual("Henri Gray", detail["fleet_commander_alt_name"])
 
+    def _start_on(self, fleet, character_id, responses):
+        boss_patch, models_patch = self._patch_esi(responses)
+        with (
+            models_patch,
+            patch("discord.outbox.DiscordClient"),
+            boss_patch as boss_esi,
+        ):
+            response = self.client.post(
+                f"{BASE_URL}/{fleet.id}/tracking",
+                {"fc_character_id": character_id},
+                "application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.token}",
+            )
+        return response, boss_esi
+
+    def test_start_tracking_on_a_picked_character_of_yours(self):
+        fleet = make_test_fleet("Alt fleet", self.user)
+        response, _ = self._start_on(fleet, ALT_ID, {ALT_ID: _boss_of(ALT_ID)})
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual(
+            ALT_ID, EveFleetInstance.objects.get(eve_fleet=fleet).boss_id
+        )
+
+    def test_start_tracking_only_on_your_own_character(self):
+        other = User.objects.create(username="other_fc")
+        EveCharacter.objects.create(
+            character_id=6789, character_name="Other FC", user=other
+        )
+        other_fleet = make_test_fleet("Their fleet", other)
+        EveFleetInstance.objects.create(
+            id=ESI_FLEET_ID, eve_fleet=other_fleet, boss_id=6789
+        )
+        fleet = make_test_fleet("My fleet", self.user)
+        # Known or not, a character that isn't theirs gets the same answer.
+        for character_id in (6789, 424242):
+            with self.subTest(character_id):
+                response, esi = self._start_on(
+                    fleet, character_id, {6789: _boss_of(6789)}
+                )
+                self.assertEqual(403, response.status_code)
+                esi.assert_not_called()
+        instance = EveFleetInstance.objects.get(id=ESI_FLEET_ID)
+        self.assertEqual(other_fleet.id, instance.eve_fleet_id)
+        fleet.refresh_from_db()
+        self.assertEqual("pending", fleet.status)
+
     def test_start_tracking_none_is_boss(self):
         fleet = make_test_fleet("Alt fleet", self.user)
         boss_patch, models_patch = self._patch_esi({})

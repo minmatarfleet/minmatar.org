@@ -172,6 +172,49 @@ class MintAndRevokeTestCase(TimerTokenTestCase):
         )
         self.assertEqual(self.submit(token).status_code, 200)
 
+    def test_a_campaign_the_pilot_may_not_know_reads_as_missing(self):
+        self.mint()
+        row = CampaignTimerToken.objects.get()
+        body = {"party_id": self.ally.id, "label": "x"}
+
+        def answers(base, user):
+            headers = auth_headers(user)
+            client = Client()
+            return [
+                client.get(f"{base}/timer-tokens", **headers),
+                client.post(
+                    f"{base}/timer-tokens",
+                    body,
+                    content_type="application/json",
+                    **headers,
+                ),
+                client.delete(f"{base}/timer-tokens/{row.id}", **headers),
+            ]
+
+        missing = [
+            (r.status_code, r.content)
+            for r in answers("/api/campaigns/no-such-campaign", self.pilot)
+        ]
+        for change in (
+            {"status": CampaignStatus.DRAFT, "undisclosed": False},
+            {"status": CampaignStatus.ACTIVE, "undisclosed": True},
+        ):
+            with self.subTest(**change):
+                type(self.campaign).objects.filter(pk=self.campaign.pk).update(
+                    **change
+                )
+                self.assertEqual(
+                    missing,
+                    [
+                        (r.status_code, r.content)
+                        for r in answers(self.url, self.pilot)
+                    ],
+                )
+                self.assertEqual({404}, {status for status, _ in missing})
+                self.assertEqual(
+                    200, answers(self.url, self.manager)[0].status_code
+                )
+
     def test_revoked_token_stops_working_and_keeps_its_timers(self):
         token = self.mint()
         self.assertEqual(self.submit(token).status_code, 200)

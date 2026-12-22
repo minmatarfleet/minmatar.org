@@ -45,7 +45,13 @@ from eveonline.helpers.characters import (
     user_primary_character,
 )
 from eveonline.constants import MINMATAR_FLEET_ALLIANCE_ID as ALLIANCE_ID
-from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from eveonline.models import (
+    EveAlliance,
+    EveCharacter,
+    EveCharacterTag,
+    EveCorporation,
+    EveTag,
+)
 from fittings.helpers.fitting_changes import (
     build_fitting_payload_from_instance,
 )
@@ -73,6 +79,17 @@ from tech import testdata
 from ._membership_review import seed_membership_review
 from users.jwt_auth import encode_jwt
 
+# EveTag description -> title, as in production.
+CHARACTER_ROLES = (
+    ("dps", "Damage"),
+    ("logistics", "Logistics"),
+    ("dread", "Dreadnought"),
+    ("fax", "FAX"),
+    ("carrier", "Carrier"),
+    ("hauler", "Hauler"),
+    ("industry", "Industry"),
+    ("support", "Support"),
+)
 MEMBER_ID = 2
 CAPITAL_ALLIANCE_ID = 99000901
 FC_ID = 5
@@ -236,6 +253,8 @@ class Command(BaseCommand):
         character.save()
         set_primary_character(member, character)
 
+        seed_character_roles(admin)
+
         outsider = User.objects.create(id=OUTSIDER_ID, username="Outsider")
 
         coordinator = User.objects.create(
@@ -264,6 +283,8 @@ class Command(BaseCommand):
         seed_tribe_group()
         seed_industry_product()
         seed_freight_route()
+        seed_lp_store()
+        seed_market_restock()
         seed_industry_structure()
         seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
@@ -541,6 +562,227 @@ def seed_freight_route():
     )
 
 
+def seed_lp_store():
+    """The LP store page's cases, with production prices of Dec 2026.
+
+    Tribal Liberation Force: three deep cap boosters (a large amount is
+    blended over them), deep ammo, a thin implant, and a deep offer that needs
+    tags. 24th Imperial Crusade: one deep datacore that needs nothing bought.
+    State Protectorate: an offer without a Jita price. The Federal Defense
+    Union has no offers.
+    """
+    # pylint: disable=import-outside-toplevel
+    from industry.helpers.plan_costing import plan_lp_offer_conversion
+    from industry.models import (
+        IndustryLoyaltyPoint,
+        IndustryLpStoreOffer,
+        IndustryLpStoreOfferEconomics,
+        IndustryLpStoreOfferRequiredItem,
+    )
+
+    tlf, imperial, state = 1000182, 1000179, 1000180
+    IndustryLoyaltyPoint.objects.filter(corporation_id=tlf).update(
+        default_isk_per_lp=700, allow_sell=True
+    )
+    # corporation, type, name, LP, ISK, quantity, required item (type, name, quantity,
+    # ISK), Jita buy, units sold in 7 and 30 days, needs tags
+    offers = (
+        (tlf, 32006, "Navy Cap Booster 400", 1000, 1_000_000, 20, (32005, "Cap Booster 400", 20, 126_720), 101_000, 248_502, 1_418_277, False),
+        (tlf, 32014, "Navy Cap Booster 800", 2000, 2_000_000, 20, (11289, "Cap Booster 800", 20, 143_500), 192_100, 144_227, 760_988, False),
+        (tlf, 41490, "Navy Cap Booster 3200", 8000, 8_000_000, 20, (41489, "Cap Booster 3200", 20, 183_580), 751_700, 76_624, 481_397, False),
+        (tlf, 21896, "Republic Fleet EMP M", 1600, 1_600_000, 5000, (193, "EMP M", 5000, 1_140_000), 853, 32_083_233, 115_222_431, False),
+        (tlf, 31977, "High-grade Jackal Epsilon", 30000, 30_000_000, 1, (9956, "Social Adaptation Chip - Basic", 1, 4_750_000), 72_000_000, 5, 36, False),
+        (tlf, 31900, "Republic Fleet 1600mm Steel Plates", 10000, 4_000_000, 1, (15656, "Amarr Navy Captain Insignia I", 2, 9_000_000), 34_920_000, 3493, 17_647, True),
+        (imperial, 20411, "Datacore - High Energy Physics", 250, 250_000, 5, None, 102_000, 240_502, 1_518_039, False),
+        (state, 31876, "Caldari Navy Wasp", 5000, 5_000_000, 5, None, None, 5731, 34_377, False),
+    )  # fmt: skip
+    for number, row in enumerate(offers, start=1):
+        corp, type_id, name, lp, isk, quantity, needs, price, *sold, tags = row
+        offer = IndustryLpStoreOffer.objects.create(
+            offer_id=number,
+            corporation_id=corp,
+            type_id=type_id,
+            lp_cost=lp,
+            isk_cost=isk,
+            quantity=quantity,
+        )
+        items_isk = needs[3] if needs else 0
+        if needs:
+            seed_eve_type(needs[0], needs[1])
+            IndustryLpStoreOfferRequiredItem.objects.create(
+                offer=offer, type_id=needs[0], quantity=needs[2]
+            )
+        net = plan_lp_offer_conversion(
+            lp_cost=lp,
+            isk_cost=isk,
+            quantity=quantity,
+            market_price_isk=price,
+            required_items_isk=items_isk,
+            build_plan=None,
+            market_side="buy",
+        )
+        IndustryLpStoreOfferEconomics.objects.create(
+            offer=offer,
+            esi_offer_id=number,
+            corporation_id=corp,
+            type_id=type_id,
+            type_name=name,
+            kind="input",
+            lp_cost=lp,
+            isk_cost=isk,
+            quantity=quantity,
+            required_items_summary=f"{needs[1]} x{needs[2]}" if needs else "",
+            other_cost=items_isk,
+            input_cost_isk=net.input_isk,
+            input_freight_isk=net.input_freight.isk,
+            jita_buy=price,
+            conversion_isk_per_lp_buy=net.net_isk_per_lp,
+            volume_7d=sold[0],
+            volume_30d=sold[1],
+            involves_tag=tags,
+            offer_updated_at=timezone.now(),
+        )
+
+
+def seed_market_restock():
+    """Market ops at Amamake Freeport, with production amounts of Dec 2026.
+
+    Eleven modules sell every week and run out within one: ten show, the last
+    is folded. A twelfth is well stocked. Of the fits wanted on contract, one
+    is up, two sold this month, and one didn't sell.
+    """
+    # pylint: disable=import-outside-toplevel
+    from eveonline.models import EveLocation
+    from market.models import (
+        EveMarketContract,
+        EveMarketContractExpectation,
+        EveMarketFittingExpectation,
+        EveMarketInferredSale,
+        EveMarketItemHistory,
+        EveMarketItemOrder,
+        EveMarketOrderBookSync,
+    )
+
+    now = timezone.now()
+    # As in production, one market: the site restocks that one.
+    EveLocation.objects.update(market_active=False)
+    location = EveLocation.objects.get(location_id=1035000000002)
+    location.market_active = True
+    location.save()
+    EveMarketOrderBookSync.objects.create(
+        location=location, last_synced_at=now.replace(hour=3, minute=0)
+    )
+    # type, name, sold in the slowest week, in the busiest and this week,
+    # listed, cheapest listing, Jita average
+    items = (
+        (2048, "Damage Control II", 742, 1714, 742, 670, 480_000, 365_000),
+        (519, "Gyrostabilizer II", 370, 829, 370, 268, 850_000, 700_000),
+        (41490, "Navy Cap Booster 3200", 961, 5302, 3159, 1625, 950_000, 801_000),
+        (9944, "Magnetic Field Stabilizer II", 265, 696, 265, 75, 875_000, 760_000),
+        (5973, "5MN Y-T8 Compact Microwarpdrive", 404, 742, 410, 13, 3_000_000, 434_000),
+        (2364, "Heat Sink II", 220, 568, 220, 146, 2_470_000, 805_000),
+        (13001, "Small Energy Nosferatu II", 91, 189, 92, 54, 3_500_000, 1_640_000),
+        (3138, "Heavy Ion Blaster II", 65, 344, 76, 2, 2_630_000, 2_110_000),
+        (3057, "Heavy Pulse Laser II", 88, 267, 107, 93, 3_600_000, 1_550_000),
+        (3033, "Small Focused Beam Laser II", 81, 365, 99, 35, 1_100_000, 691_000),
+        (2281, "Multispectrum Coating II", 5, 5, 5, 0, None, 230_000),
+        (1952, "Sensor Booster II", 85, 448, 85, 900, 1_000_000, 847_000),
+    )  # fmt: skip
+    for type_id, name, slow, busy, week, listed, cheapest, jita in items:
+        seed_eve_type(type_id, name)
+        EveMarketInferredSale.objects.bulk_create(
+            EveMarketInferredSale(
+                location=location,
+                item_id=type_id,
+                quantity=quantity,
+                price=jita,
+                inferred_at=now - timedelta(days=7 * number + 1),
+                reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
+            )
+            for number, quantity in enumerate([week, busy, *[slow] * 10])
+        )
+        if listed:
+            EveMarketItemOrder.objects.create(
+                location=location,
+                item_id=type_id,
+                quantity=listed,
+                price=cheapest,
+            )
+        EveMarketItemHistory.objects.create(
+            region_id=10000002,
+            item_id=type_id,
+            date=now.date() - timedelta(days=1),
+            average=jita,
+            highest=jita,
+            lowest=jita,
+            order_count=1,
+            volume=1000,
+        )
+
+    def fit(name, ship_id, modules=()):
+        return EveFitting.objects.create(
+            name=f"[FL33T] {name}",
+            ship_id=ship_id,
+            description="Market ops e2e fit",
+            eft_format="\n".join([f"[Rifter, {name}]", *modules]),
+        )
+
+    EveMarketFittingExpectation.objects.create(
+        location=location,
+        fitting=fit("Archon", 23757, [item[1] for item in items]),
+    )
+    number = 9_000_000
+    for name, ship_id, sold, listed in (
+        ("Pointrunner Vexor", 626, 22, 0),
+        ("AC Wolf", 11371, 12, 0),
+        ("Bhaalgorn", 17920, 0, 0),
+        ("Tackle Slasher", 585, 9, 1),
+    ):
+        wanted = fit(name, ship_id)
+        EveMarketContractExpectation.objects.create(
+            location=location, fitting=wanted, quantity=1
+        )
+        for status, count in (("finished", sold), ("outstanding", listed)):
+            for _ in range(count):
+                number += 1
+                EveMarketContract.objects.create(
+                    id=number,
+                    status=status,
+                    title=wanted.name,
+                    price=1,
+                    issuer_external_id=1,
+                    location=location,
+                    fitting=wanted,
+                    match_score=1,
+                    completed_at=(
+                        now - timedelta(days=2)
+                        if status == "finished"
+                        else None
+                    ),
+                )
+
+
+def seed_eve_type(type_id: int, name: str):
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=8, defaults={"name": "Charge", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=76,
+        defaults={
+            "name": "Capacitor Booster Charge",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    EveType.objects.get_or_create(
+        id=type_id,
+        defaults={"name": name, "eve_group": group, "published": True},
+    )
+
+
 def seed_industry_product():
     """A produced Rifter, so the order form (/industry/orders/create) renders.
     bulk_create skips IndustryProduct.save(), which reads blueprints from the SDE.
@@ -585,6 +827,25 @@ def seed_industry_structure():
         is_structure=True,
         type_id=35836,  # Tatara
     )
+
+
+def seed_character_roles(admin):
+    """The site's roles, and an alt whose roles were filled in from skills."""
+    tags = {
+        name: EveTag.objects.create(title=title, description=name)
+        for name, title in CHARACTER_ROLES
+    }
+    main = user_primary_character(admin)
+    alt = EveCharacter.objects.filter(user=admin).exclude(pk=main.pk).first()
+    for character, name in (
+        (main, "dps"),
+        (main, "support"),
+        (alt, "logistics"),
+        (alt, "dread"),
+    ):
+        EveCharacterTag.objects.create(character=character, tag=tags[name])
+    alt.roles_set_by = EveCharacter.RolesSetBy.SKILLS
+    alt.save()
 
 
 def seed_industry_order(character):

@@ -3,6 +3,8 @@
 import type {
     BuybackContract,
     FreightContract,
+    LoyaltyCurrency,
+    LoyaltyOffer,
     Product,
     ProductBuild,
     ProductBuildMaterial,
@@ -724,4 +726,75 @@ export const order_fitting_one_module: OrderFitting = {
     fit_name: '',
     eft: '[Rifter]\nDamage Control II',
     volume_m3: 5,
+}
+
+// ---------------------------------------------------------------------------
+// LP store: Tribal Liberation Force offers with prices of December 2026
+// ---------------------------------------------------------------------------
+type LoyaltyOfferCase = Pick<LoyaltyOffer, 'offer_id' | 'type_id' | 'type_name' | 'lp_cost' | 'quantity' | 'jita_buy' | 'conversion_isk_per_lp_buy' | 'volume_7d' | 'volume_30d'>
+    & { items: LoyaltyOffer['required_items'], items_isk: number, tax: number, courier: number }
+
+function loyalty_offer({ items, items_isk, tax, courier, ...offer }: LoyaltyOfferCase): LoyaltyOffer {
+    const isk_cost = offer.lp_cost * 1000
+    return {
+        ...offer,
+        corporation_id: 1000182,
+        currency_name: 'Tribal Liberation Force',
+        isk_cost,
+        ak_cost: 0,
+        required_items_summary: items.map((item) => `${item.name} x${item.quantity}`).join(', '),
+        required_items: items,
+        other_cost: items_isk,
+        input_cost_isk: isk_cost + items_isk,
+        input_freight_isk: 0,
+        jita_sell: null,
+        jita_avg_7d: null,
+        conversion_isk_per_lp_sell: null,
+        conversion_isk_per_lp_avg_7d: null,
+        conversion_costs: offer.jita_buy == null ? {} : {
+            buy: { sales_tax_isk_per_lp: tax, input_freight_isk_per_lp: 0, output_freight_isk_per_lp: courier },
+        },
+        volume_1d: null,
+        kind: 'input',
+        updated_at: iso_from_now(-HOUR),
+    }
+}
+
+export const loyalty_offers: LoyaltyOffer[] = [
+    loyalty_offer({
+        offer_id: 1, type_id: 31977, type_name: 'High-grade Jackal Epsilon', lp_cost: 30_000, quantity: 1,
+        items: [{ type_id: 9956, name: 'Social Adaptation Chip - Basic', quantity: 1 }], items_isk: 4_750_000,
+        jita_buy: 72_000_000, conversion_isk_per_lp_buy: 1084, tax: 81, courier: 77, volume_7d: 5, volume_30d: 36,
+    }),
+    loyalty_offer({
+        offer_id: 2, type_id: 32006, type_name: 'Navy Cap Booster 400', lp_cost: 1000, quantity: 20,
+        items: [{ type_id: 32005, name: 'Cap Booster 400', quantity: 20 }], items_isk: 126_720,
+        jita_buy: 101_000, conversion_isk_per_lp_buy: 761, tax: 68, courier: 64, volume_7d: 248_502, volume_30d: 1_418_277,
+    }),
+    loyalty_offer({
+        offer_id: 3, type_id: 41490, type_name: 'Navy Cap Booster 3200', lp_cost: 8000, quantity: 20,
+        items: [{ type_id: 41489, name: 'Cap Booster 3200', quantity: 20 }], items_isk: 183_580,
+        jita_buy: 751_700, conversion_isk_per_lp_buy: 736, tax: 63, courier: 57, volume_7d: 76_624, volume_30d: 481_397,
+    }),
+    loyalty_offer({
+        offer_id: 4, type_id: 32014, type_name: 'Navy Cap Booster 800', lp_cost: 2000, quantity: 20,
+        items: [{ type_id: 11289, name: 'Cap Booster 800', quantity: 20 }], items_isk: 143_500,
+        jita_buy: 192_100, conversion_isk_per_lp_buy: 725, tax: 65, courier: 60, volume_7d: 144_227, volume_30d: 760_988,
+    }),
+    loyalty_offer({
+        offer_id: 5, type_id: 28213, type_name: 'Republic Fleet Berserker', lp_cost: 5000, quantity: 5,
+        items: [], items_isk: 0,
+        jita_buy: null, conversion_isk_per_lp_buy: null, tax: 0, courier: 0, volume_7d: 4300, volume_30d: null,
+    }),
+]
+
+export const loyalty_currency: LoyaltyCurrency = {
+    id: 1,
+    corporation_id: 1000182,
+    name: 'Tribal Liberation Force',
+    allow_sell: true,
+    allow_buy: false,
+    default_isk_per_lp: 700,
+    express_isk_per_lp: null,
+    is_active: true,
 }

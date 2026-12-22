@@ -1,0 +1,22 @@
+---
+/** Loading state of the Market ops lists: a column of rows. */
+---
+
+<div class="[ restock-skeleton ]" aria-hidden="true">
+    {Array.from({ length: 8 }).map(() => <div class="[ restock-skeleton__row ]"></div>)}
+</div>
+
+<style lang="scss">
+    @use '../../styles/mixins/skeleton';
+
+    .restock-skeleton {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .restock-skeleton__row {
+        height: var(--space-xl);
+        @include skeleton.pulse(color-mix(in srgb, var(--component-background) 70%, var(--foreground)));
+    }
+</style>

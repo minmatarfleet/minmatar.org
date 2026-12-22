@@ -6,10 +6,11 @@ from django.test import Client
 from esi.models import Token
 
 from app.test import TestCase
-from app.testing import make_token
+from app.testing import make_community_member, make_token
 from eveonline.helpers.characters import set_primary_character
 from eveonline.helpers.corporations.about import _tribe_groups
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 CORP_ID = 98726135
@@ -27,7 +28,9 @@ class AltLinksTestCase(TestCase):
             signals.post_save.disconnect(sender=EveCharacter, dispatch_uid=uid)
         self.client = Client()
         self.corporation = EveCorporation.objects.create(
-            corporation_id=CORP_ID, name="Scout Corp"
+            corporation_id=CORP_ID,
+            name="Scout Corp",
+            alliance=member_alliance(),
         )
         self.owner = User.objects.create(username="owner")
         self.main = self._character(self.owner, 5001, "Victim Main", 1)
@@ -51,14 +54,29 @@ class AltLinksTestCase(TestCase):
             url, HTTP_AUTHORIZATION=f"Bearer {make_token(user)}"
         )
 
-    def test_a_stranger_does_not_see_the_main_of_a_corp_character(self):
+    def test_a_login_outside_the_community_sees_no_roster(self):
         stranger = User.objects.create(username="stranger")
-        members = self._get(CORP_URL, stranger).json()["members"]
-        self.assertEqual(
-            ["Secret Scout Alt"], [m["character_name"] for m in members]
+        self.assertEqual([], self._get(CORP_URL, stranger).json()["members"])
+
+    def test_a_community_member_sees_names_only(self):
+        pilot = User.objects.create(username="pilot")
+        make_community_member(pilot)
+        self.alt.exempt = True
+        self.alt.save()
+        (row,) = self._get(CORP_URL, pilot).json()["members"]
+        self.assertEqual("Secret Scout Alt", row["character_name"])
+        self.assertFalse(row["registered"])
+        self.assertFalse(row["exempt"])
+        self.assertIsNone(row["primary_character_id"])
+        self.assertIsNone(row["primary_character_name"])
+
+    def test_a_recruiter_sees_who_signed_up(self):
+        recruiter = User.objects.create(username="recruiter")
+        self.corporation.recruiters.add(
+            self._character(recruiter, 5004, "Scout Recruiter", 1)
         )
-        self.assertIsNone(members[0]["primary_character_id"])
-        self.assertIsNone(members[0]["primary_character_name"])
+        (row,) = self._get(CORP_URL, recruiter).json()["members"]
+        self.assertTrue(row["registered"])
 
     def test_corp_leadership_sees_the_main(self):
         ceo = User.objects.create(username="ceo")

@@ -9,7 +9,6 @@ interface Props {
     ceo_image:              string;
     ceo_character_id:       number;
     corporation:            CorporationObject;
-    picture_placement:      'left' | 'right';
     mirror_slide?:          boolean;
 }
 
@@ -18,161 +17,67 @@ const {
     ceo_image,
     ceo_character_id,
     corporation,
-    picture_placement = 'left',
     mirror_slide = false,
 } = Astro.props
 
 // The heading links to this slide within the slider (Swiper hash navigation);
 // "Learn more" is the way into the corporation's own page, where pilots apply.
-const current_page = `${Astro.url.pathname}${Astro.url.search}`
-const slide_url = translatePath(`${current_page}#${corporation.corporation_name.replaceAll(' ', '_')}`)
 const corporation_url = translatePath(corporation_path(corporation.corporation_id, corporation.corporation_name))
 
-import FixedFluid from "@components/compositions/FixedFluid.astro";
-import Flexblock from "@components/compositions/Flexblock.astro";
-import Wrapper from '@components/compositions/Wrapper.astro';
-
-import TextBox from '@components/layout/TextBox.astro';
-
-import Button from '@components/blocks/Button.astro';
+import CorporationSlideLayout from '@components/blocks/CorporationSlideLayout.astro';
 import StylessButton from '@components/blocks/StylessButton.astro';
-import Tag from '@components/blocks/Tag.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
 
 import { get_corporation_logo } from '@helpers/eve_image';
 import { corporation_path } from '@helpers/corporations/detail';
-import { query_string } from '@helpers/string';
+import { query_string, slugify } from '@helpers/string';
 ---
 
-<FixedFluid
+<CorporationSlideLayout
     id={id}
-    class:list={[ 'corporation-intro',  'w-full items-center', { mirrorwed: mirror_slide } ]}
-    width='650px'
-    breakpoint='30%'
-    fluid_first={picture_placement === 'left'}
+    name={corporation.corporation_name}
+    logo={get_corporation_logo(corporation.corporation_id, 256)}
+    logo_alt={`${corporation.corporation_name} ${t('corporation_logo')}`}
+    href={corporation_url}
+    link_label={t('learn_more')}
+    slide_url={`#${slugify(corporation.corporation_name)}`}
+    tagline={corporation.tagline}
+    trial={corporation.trial}
+    mirror={mirror_slide}
 >
-    <Wrapper
-        padding_block='var(--space-s)'
-        padding_inline='var(--space-s)'
-    >
-        <Flexblock gap='var(--space-xl)' class="[ content ]">
-            <Flexblock>
-                <picture class="[ animated ][ h-[128px] animate-slide-up-fade ]">
-                    <img src={get_corporation_logo(corporation.corporation_id, 256)} width="128" height="128" alt={`${corporation.corporation_name} ${t('corporation_logo')}`} />
-                </picture>
-                <FlexInline gap='var(--space-3xs)' class="[ animated items-center animate-slide-up-fade animate-delay-150 ]">
-                    <h2>
-                        <a href={slide_url}>
-                            {corporation.corporation_name}
-                        </a>
-                    </h2>
-                    {corporation.trial &&
-                        <Tag text={t('trial')} color='fleet-yellow' />
-                    }
-                </FlexInline>
-            </Flexblock>
-            <TextBox class="[ animated ][ animate-fade-in animate-duration-250 animate-delay-300 ]">
-                <slot />
-            </TextBox>
-            <div class="[ animated ][ animate-fade-in animate-duration-250 animate-delay-450 ]">
-                <Button href={corporation_url}>
-                    {t('learn_more')}
-                </Button>
-            </div>
-        </Flexblock>
-    </Wrapper>
-    
-    <div class="[ corporation-identity ][ relative ]">
-        <img class="[ nebula ][ absolute w-full ]" src="/images/corporations/nebula.png"  />
-        <picture
-            class:list={[ { 'ceo-right': picture_placement === 'right' }, 'items-end']}
+    <slot />
+    <Fragment slot="art">
+        <StylessButton
+            class="[ ceo ]"
+            aria-label={t('corporations.list.meet_pilot').replace('~NAME', corporation.corporation_name)}
+            x-data={`{
+                show_character_modal() {
+                    show_modal({
+                        partial: '${translatePath('/partials/character_modal_component/')}?${query_string({
+                            character_id: ceo_character_id.toString(),
+                        })}',
+                    })
+                }
+            }`}
+            x-on:click="show_character_modal()"
         >
-            <StylessButton
-                class="[ ceo ]"
-                x-data={`{
-                    show_character_modal() {
-                        show_modal({
-                            partial: '${translatePath('/partials/character_modal_component/')}?${query_string({
-                                character_id: ceo_character_id.toString(),
-                            })}',
-                        })
-                    }
-                }`}
-                x-on:click="show_character_modal()"
-            >
-                <img src={ceo_image} />
-            </StylessButton>
-            <slot name="coceo" />
-            <slot name="ships" />
-        </picture>
-    </div>
-</FixedFluid>
+            <img src={ceo_image} alt="" />
+        </StylessButton>
+        <slot name="coceo" />
+        <slot name="ships" />
+    </Fragment>
+</CorporationSlideLayout>
 
 <style lang="scss" is:global>
-    .animated {
-        display: none !important;
-    }
-    
-    .mirrorwed {
-        transform: scaleX(-1);
-
-        .content > *:not(.co-ceo) {
-            transform: scaleX(-1);
-        }
-    }
-
-    .swiper-slide-active {
-        .animated {
-            display: flex !important;
-        }
-        
-        .ceo {
-            animation: ceo ease-out 3.2s;
-            animation-delay: 0.5s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
-        }
-
-        .nebula {
-            animation: 1s ease-in-out both blurred-fade-in;
-            animation-delay: 1s;
-        }
+    .swiper-slide-active .ceo {
+        animation: ceo ease-out 3.2s;
+        animation-delay: 0.5s;
+        animation-iteration-count: 1;
+        transform-origin: bottom;
+        animation-fill-mode: forwards;
     }
 </style>
 
 <style lang="scss">
-
-    .corporation-intro {
-        position: relative;
-    }
-
-    h2 {
-        font-size: var(--step-5);
-    }
-
-    .corporation-identity {
-        width: 100%;
-        justify-content: center;
-        display: flex;
-
-        @media screen and (max-width: 1279px) {
-            display: none;
-        }
-    }
-
-    picture {
-        aspect-ratio: 1 / 1;
-        max-width: 900px;
-        position: relative;
-        width: 100%;
-        display: flex;
-
-        &.ceo-right {
-            justify-content: flex-end;
-        }
-    }
-
     .ceo {
         z-index: 10;
         position: relative;
@@ -214,22 +119,5 @@ import { query_string } from '@helpers/string';
             transform: scale(1);
             opacity: 1;
         }
-    }
-
-    @keyframes blurred-fade-in {
-        0% {
-            filter: blur(40px);
-            opacity: 0
-        }
-
-        100% {
-            filter: blur();
-            opacity: 1
-        }
-    }
-
-    .content {
-        z-index: 4;
-        position: relative;
     }
 </style>

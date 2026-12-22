@@ -1,285 +1,147 @@
 ---
+/**
+ * The Advanced view's offers: ISK per LP, the LP Jita takes a week and how deep
+ * that is. A row opens to what a trade of the pilot's LP costs and makes.
+ */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { LoyaltyOffer } from '@dtypes/api.minmatar.org'
-import { conversion_ordering_key } from '@helpers/loyalty_offers_metrics'
-import {
-    bar_percent,
-    net_bar_scale,
-    offer_row_figures,
-} from '@helpers/loyalty_offers_rows'
-import { number_thousand_separator } from '@helpers/numbers'
+import type { LoyaltyConversionCostOptions } from '@helpers/loyalty_conversion_breakdown'
+import { conversion_ordering_key, type LoyaltyOffersSide } from '@helpers/loyalty_offers_metrics'
+import { WEEKLY_LP_ORDERING } from '@helpers/loyalty_offers_rows'
 import { query_string } from '@helpers/string'
 
-interface Props {
-    offers: LoyaltyOffer[]
-    filter_state: Record<string, string>
-    ordering: string
-    side: 'sell' | 'buy' | 'avg_7d'
-    include_freight?: boolean
-    include_sales_tax?: boolean
-    /** TLF standard buyback rate, drawn as a marker on every net bar. */
-    buyback_isk_per_lp?: number | null
-    [propName: string]: any
-}
-
-const {
-    offers,
-    filter_state,
-    ordering,
-    side,
-    include_freight = true,
-    include_sales_tax = true,
-    buyback_isk_per_lp = null,
-} = Astro.props
-
-const SLOT = '#loyalty-offers-slot'
-const PARTIAL = translatePath('/partials/loyalty_offers_component')
-const conversion_key = conversion_ordering_key(side)
-const default_ordering = `-${conversion_key}`
-
-function sort_url(column: string): string {
-    const next = { ...filter_state }
-    const current = ordering || default_ordering
-    if (current === column)
-        next.ordering = `-${column}`
-    else if (current === `-${column}`)
-        next.ordering = column
-    else
-        next.ordering = column === 'type_name' ? column : `-${column}`
-    return `${PARTIAL}?${query_string(next)}`
-}
-
-function sort_state(column: string): 'ascending' | 'descending' | undefined {
-    if (ordering === column)
-        return 'ascending'
-    if (ordering === `-${column}`)
-        return 'descending'
-    return undefined
-}
-
-interface Column {
-    key: string
-    label: string
-    tip?: string
-    sortable: boolean
-    numeric?: boolean
-}
-
-const columns: Column[] = [
-    { key: 'type_name', label: t('industry.loyalty.offers.col.item'), sortable: true },
-    {
-        key: conversion_key,
-        label: t('industry.loyalty.offers.col.net'),
-        tip: t('industry.loyalty.offers.col.net_tip'),
-        sortable: true,
-        numeric: true,
-    },
-    {
-        key: 'capital_per_100k',
-        label: t('industry.loyalty.offers.col.capital'),
-        tip: t('industry.loyalty.offers.col.capital_tip'),
-        sortable: true,
-        numeric: true,
-    },
-    {
-        key: 'weekly_lp',
-        label: t('industry.loyalty.offers.col.weekly_lp'),
-        tip: t('industry.loyalty.offers.col.weekly_lp_tip'),
-        sortable: true,
-        numeric: true,
-    },
-    {
-        key: 'depth',
-        label: t('industry.loyalty.offers.col.depth'),
-        tip: t('industry.loyalty.offers.col.depth_tip'),
-        sortable: false,
-    },
-]
-
-function sort_indicator(column: string): string {
-    const state = sort_state(column)
-    if (state === 'ascending')
-        return ' ↑'
-    if (state === 'descending')
-        return ' ↓'
-    return ''
-}
-
-const rows = offers.map((offer) => ({
-    offer,
-    figures: offer_row_figures(offer, side, include_freight, include_sales_tax),
-}))
-const bar_scale = net_bar_scale(
-    rows.map((row) => row.figures.net_isk_per_lp),
-    buyback_isk_per_lp,
-)
-const buyback_percent = buyback_isk_per_lp != null
-    ? bar_percent(buyback_isk_per_lp, bar_scale)
-    : null
-
-import Flexblock from '@components/compositions/Flexblock.astro'
-import LoyaltyOfferItem from '@components/blocks/LoyaltyOfferItem.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
+import LoyaltyOfferItem from '@components/blocks/LoyaltyOfferItem.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    offers:     LoyaltyOffer[]
+    ordering:   string
+    side:       LoyaltyOffersSide
+    costs:      LoyaltyConversionCostOptions
+    /** The pilot's LP; the opened rows are for the whole trades it pays for. */
+    lp:         number
+}
+
+const { offers, ordering, side, costs, lp } = Astro.props
+
+const PARTIAL = translatePath('/partials/loyalty_offers_component')
+
+// The militia, LP, search and filters come from the slot's hx-include.
+const sortable = [
+    { key: conversion_ordering_key(side), id: 'rate', label: t('industry.loyalty.offers.col.rate') },
+    { key: WEEKLY_LP_ORDERING, id: 'weekly', label: t('industry.loyalty.offers.col.weekly_lp') },
+].map((column) => {
+    const descending = ordering === `-${column.key}`
+    const ascending = ordering === column.key
+    return {
+        ...column,
+        arrow: descending ? '↓' : ascending ? '↑' : '',
+        aria_sort: descending ? 'descending' as const : ascending ? 'ascending' as const : 'none' as const,
+        url: `${PARTIAL}?${query_string({ ordering: descending ? column.key : `-${column.key}` })}`,
+    }
+})
 ---
 
-<Flexblock class="[ loyalty-offers-table ]" gap="var(--space-2xs)">
-    {buyback_isk_per_lp != null && (
-        <p class="[ loyalty-offers-table__legend ]">
-            <span class="[ loyalty-offers-table__legend-marker ]" aria-hidden="true"></span>
-            {t('industry.loyalty.offers.buyback_marker').replace(
-                '{value}',
-                number_thousand_separator(buyback_isk_per_lp),
-            )}
-        </p>
-    )}
+{/* The slot keeps the open row, so it stays open when new figures come in. */}
+<div
+    x-data="{ open_offer: Number($el.closest('#loyalty-offers-slot')?.dataset.openOffer || 0) }"
+    x-init="$watch('open_offer', (id) => { const slot = $el.closest('#loyalty-offers-slot'); if (slot) slot.dataset.openOffer = id })"
+>
     <DataGrid
-        class="[ loyalty-offers-table__grid ]"
-        aria-label={t('industry.loyalty.offers.page_title')}
+        class="[ loyalty-offers-table ]"
+        aria-label={t('industry.loyalty.offers.table_label')}
         columns={[]}
         template="var(--loyalty_offers_columns)"
-        min_width="var(--loyalty_offers_min_width)"
+        min_width="0"
     >
         <Fragment slot="header">
-            {columns.map((col) => (
+            <div role="columnheader" class="[ loyalty-offers-table__item ]">{t('industry.loyalty.offers.col.item')}</div>
+            {sortable.map((column) => (
                 <div
                     role="columnheader"
-                    aria-sort={col.sortable ? (sort_state(col.key) ?? 'none') : undefined}
-                    class:list={[
-                        { 'loyalty-offers-table__num': col.numeric },
-                    ]}
+                    aria-sort={column.aria_sort}
+                    class:list={['[ data-grid-numeric ]', { 'loyalty-offers-table__desktop': column.id !== 'rate' }]}
                 >
-                    {col.sortable ? (
-                        <StylessButton
-                            type="button"
-                            class="[ loyalty-offers-table__sort ]"
-                            hx-get={sort_url(col.key)}
-                            hx-target={SLOT}
-                            hx-swap="innerHTML"
-                            hx-indicator=".loader"
-                            data-tippy-content={col.tip}
-                            data-tippy-maxWidth="320"
-                        >
-                            {col.label}{sort_indicator(col.key)}
-                        </StylessButton>
-                    ) : (
-                        <span
-                            class="[ loyalty-offers-table__label ]"
-                            tabindex="0"
-                            data-tippy-content={col.tip}
-                            data-tippy-maxWidth="320"
-                        >{col.label}</span>
-                    )}
+                    <StylessButton
+                        type="button"
+                        id={`loyalty-sort-${column.id}`}
+                        class:list={['[ loyalty-offers-table__sort ]', { 'is-sorted': column.arrow }]}
+                        hx-get={column.url}
+                        hx-target="#loyalty-offers-slot"
+                        hx-swap="innerHTML"
+                        hx-indicator=".loader"
+                    >{column.label}{column.arrow && <span aria-hidden="true"> {column.arrow}</span>}</StylessButton>
                 </div>
             ))}
+            <div role="columnheader" class="[ data-grid-numeric loyalty-offers-table__desktop ]">{t('industry.loyalty.offers.col.depth')}</div>
         </Fragment>
 
-        <div id="loyalty-offers-tbody">
-            {rows.map((row) => (
-                <LoyaltyOfferItem
-                    offer={row.offer}
-                    figures={row.figures}
-                    side={side}
-                    include_freight={include_freight}
-                    include_sales_tax={include_sales_tax}
-                    bar_scale={bar_scale}
-                    buyback_isk_per_lp={buyback_isk_per_lp}
-                    buyback_percent={buyback_percent}
-                />
-            ))}
-        </div>
+        {offers.map((offer) => <LoyaltyOfferItem offer={offer} side={side} costs={costs} lp={lp} />)}
     </DataGrid>
-</Flexblock>
+</div>
 
 <style lang="scss">
-    .loyalty-offers-table__legend {
-        display: flex;
-        align-items: center;
-        gap: var(--space-2xs);
-        margin: 0;
-        font-size: var(--step--2);
-        color: var(--faded);
-    }
+    :global(.loyalty-offers-table) {
+        // Icon, name, ISK per LP, LP per week, depth.
+        --loyalty_offers_columns: var(--space-l) minmax(0, 1fr) 7rem 8rem 7rem;
 
-    .loyalty-offers-table__legend-marker {
-        display: inline-block;
-        width: 2px;
-        height: var(--step-0);
-        background-color: var(--highlight);
-    }
-
-    :global(.loyalty-offers-table__grid) {
-        --loyalty_offers_columns:
-            minmax(16rem, 3fr)
-            minmax(10rem, 1.4fr)
-            minmax(5rem, 0.55fr)
-            minmax(4.5rem, 0.55fr)
-            minmax(4rem, 0.45fr);
-        --loyalty_offers_min_width: 44rem;
-
-        // Phones: a narrower item column so the net bar shows before scrolling.
-        @media (max-width: 30rem) {
-            --loyalty_offers_columns:
-                minmax(12rem, 3fr)
-                minmax(8rem, 1.4fr)
-                minmax(4.5rem, 0.55fr)
-                minmax(4.5rem, 0.55fr)
-                minmax(4rem, 0.45fr);
-            --loyalty_offers_min_width: 38rem;
+        // Phones: depth and LP per week go under the name.
+        @media (max-width: 48rem) {
+            --loyalty_offers_columns: var(--space-l) max-content minmax(0, 1fr) max-content;
         }
 
         :global(.data-grid-head) {
             gap: var(--space-s);
-            align-items: end;
-            padding-block: var(--space-2xs);
-            padding-inline: var(--space-2xs);
+            padding-inline: var(--space-xs);
             font-family: inherit;
-            font-size: var(--step--2);
-            font-weight: 600;
-            letter-spacing: 0.04em;
-            color: var(--highlight);
+            font-size: var(--step--1);
+            text-transform: none;
+            letter-spacing: normal;
+
+            @media (max-width: 48rem) {
+                padding-inline: 0;
+            }
         }
     }
 
-    .loyalty-offers-table__num {
-        text-align: right;
+    .loyalty-offers-table__item {
+        grid-column: 1 / 3;
+        color: var(--faded);
+
+        @media (max-width: 48rem) {
+            grid-column: 1 / 4;
+            visibility: hidden;
+        }
     }
 
-    .loyalty-offers-table__label {
-        cursor: help;
+    .loyalty-offers-table__desktop {
+        color: var(--faded);
 
-        &:focus-visible {
-            outline: 1px solid var(--highlight);
-            outline-offset: 2px;
+        @media (max-width: 48rem) {
+            display: none;
         }
     }
 
     .loyalty-offers-table__sort {
-        appearance: none;
-        background: transparent;
-        border: 0;
-        color: inherit;
-        cursor: pointer;
-        font: inherit;
-        letter-spacing: inherit;
-        padding: 0;
-        text-align: inherit;
-        text-decoration: underline dotted color-mix(in srgb, currentColor var(--tint-medium), transparent);
-        text-transform: inherit;
-        text-underline-offset: 0.2em;
-        transition: var(--fast-transition);
+        color: var(--foreground);
+        white-space: nowrap;
+
+        &.is-sorted {
+            font-weight: 600;
+            color: var(--highlight);
+        }
 
         &:focus-visible {
-            outline: 1px solid var(--highlight);
+            outline: solid 1px var(--highlight);
             outline-offset: 2px;
         }
 
         @media (hover: hover) {
             &:hover {
-                color: var(--fleet-yellow);
-                text-decoration-color: currentColor;
+                color: var(--highlight);
             }
         }
     }

@@ -29,7 +29,7 @@ vi.mock("@helpers/api.minmatar.org/industry", async (original) => ({
 import { fetch_order_by_id } from "@helpers/fetching/industry";
 
 test("the order card marks the line whose fitting is included", async () => {
-  const order = await fetch_order_by_id(7);
+  const order = await fetch_order_by_id("token", 7);
   expect(order.items.map((item) => [item.eve_type_name, item.fitting_included])).toEqual([
     ["Typhoon", true],
     ["Rifter", false],

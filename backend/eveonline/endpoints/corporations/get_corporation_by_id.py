@@ -9,7 +9,9 @@ from eveonline.helpers.characters import user_primary_character
 from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     can_view_alt_links,
+    can_view_corporation_members,
 )
+from eveonline.helpers.corporations.prime_timezones import prime_timezones
 from eveonline.helpers.corporations.profile import (
     load_corporation,
     public_profile,
@@ -17,6 +19,7 @@ from eveonline.helpers.corporations.profile import (
     split_timezones,
 )
 from eveonline.models import EveAlliance, EveCharacter, EveCorporation
+from groups.helpers.feature_access import is_community_member
 
 router = Router(tags=["Corporations"])
 
@@ -34,6 +37,7 @@ def get_corporation_by_id(request, corporation_id: int):
     response = {
         "corporation_id": corporation.corporation_id,
         "corporation_name": corporation.name,
+        "tagline": corporation.tagline,
         "introduction": corporation.introduction,
         "biography": corporation.biography,
         # Leadership guidance, the same audience as the admin endpoint.
@@ -43,12 +47,12 @@ def get_corporation_by_id(request, corporation_id: int):
             else None
         ),
         "timezones": split_timezones(corporation.timezones),
+        "prime_timezones": prime_timezones([corporation])[corporation_id],
         "requirements": split_requirements(corporation.requirements),
         "type": corporation.type,
         "active": corporation.active,
         "trial": corporation.trial,
         **public_profile(corporation, request.user),
-        "members": [],
         "directors": [
             {
                 "character_id": c.character_id,
@@ -89,14 +93,35 @@ def get_corporation_by_id(request, corporation_id: int):
         faction = EveFaction.objects.get(id=corporation.faction_id)
         response["faction_id"] = faction.id
         response["faction_name"] = faction.name
-    show_mains = can_view_alt_links(request.user, corporation)
-    for character in EveCharacter.objects.filter(
-        corporation_id=corporation_id
-    ):
+    response["members"] = _roster(request.user, corporation)
+    return response
+
+
+def _roster(user, corporation: EveCorporation) -> list[dict]:
+    """The corporation's characters, for community members and whoever sees its
+    Members tab. Who signed up on
+    the site, and which alt is whose, is for its leadership, its recruiters
+    and holders of the alliance-wide member lists."""
+    show_mains = can_view_alt_links(user, corporation)
+    show_sign_up = show_mains or can_view_corporation_members(
+        user, corporation
+    )
+    if not show_sign_up and not is_community_member(user):
+        return []
+    characters = EveCharacter.objects.filter(
+        corporation_id=corporation.corporation_id
+    )
+    if show_sign_up:
+        characters = characters.select_related("token", "user")
+    rows = []
+    for character in characters:
         payload = {
             "character_id": character.character_id,
             "character_name": character.character_name,
         }
+        rows.append(payload)
+        if not show_sign_up:
+            continue
         if character.exempt:
             payload["exempt"] = True
         if character.token:
@@ -113,5 +138,4 @@ def get_corporation_by_id(request, corporation_id: int):
                 payload["primary_character_name"] = (
                     primary_character.character_name
                 )
-        response["members"].append(payload)
-    return response
+    return rows

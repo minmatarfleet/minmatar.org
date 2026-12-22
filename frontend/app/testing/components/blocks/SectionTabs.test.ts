@@ -118,3 +118,49 @@ test("link mode gets the More menu with real links", async () => {
   expect(result).toContain('href="/tribes/1/members/"');
   expect(result).not.toContain("select(");
 });
+
+/** The rendered Alpine state as an object, with its $nextTick held until `run_ticks()`. */
+async function tab_state() {
+  const container = await AstroContainer.create();
+  const result = await container.renderToString(SectionTabs, {
+    props: { tabs, aria_label: "Campaign", id_prefix: "campaign", sync_hash: false },
+  });
+  const x_data = result.match(/x-data="([^"]*)"/)?.[1] ?? "";
+  const source = x_data.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+  const body = { name: "body" };
+  const old_tab = { name: "systems tab" };
+  const page = { activeElement: old_tab as object, body };
+  const new_tab = { name: "fleets tab", focus: () => { page.activeElement = new_tab } };
+  const ticks: (() => void)[] = [];
+  const state = new Function("document", `return (${source})`)(page);
+  state.$refs = { tab_bar: { contains: (el: object) => el === old_tab || el === new_tab }, "tab-fleets": new_tab };
+  state.$nextTick = (callback: () => void) => ticks.push(callback);
+  state.more_fit = () => {};
+  return { state, page, body, new_tab, run_ticks: () => ticks.splice(0).forEach((tick) => tick()) };
+}
+
+test("picking a tab focuses it", async () => {
+  const { state, page, new_tab, run_ticks } = await tab_state();
+  state.select("fleets");
+  run_ticks();
+  expect(page.activeElement).toBe(new_tab);
+});
+
+test("a tab picked from the More menu is focused when its menu item disappears", async () => {
+  const { state, page, body, new_tab, run_ticks } = await tab_state();
+  page.activeElement = { name: "menu item" };
+  state.select("fleets");
+  page.activeElement = body;
+  run_ticks();
+  expect(page.activeElement).toBe(new_tab);
+});
+
+test("a late tick doesn't take focus back from the opened panel", async () => {
+  const { state, page, run_ticks } = await tab_state();
+  const field = { name: "a field in the panel" };
+  state.select("fleets");
+  page.activeElement = field;
+  run_ticks();
+  expect(page.activeElement).toBe(field);
+});

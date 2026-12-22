@@ -9,6 +9,7 @@ from django.test import Client
 from app.test import TestCase
 from app.testing import make_token
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from groups.helpers import PEOPLE_TEAM
 
 CORP_ID = 98726135
@@ -43,7 +44,9 @@ class MemberEconomicsTestCase(TestCase):
             signals.post_save.disconnect(sender=EveCharacter, dispatch_uid=uid)
         self.client = Client()
         self.corporation = EveCorporation.objects.create(
-            corporation_id=CORP_ID, name="Mining Corp"
+            corporation_id=CORP_ID,
+            name="Mining Corp",
+            alliance=member_alliance(),
         )
         self.ceo = self._user("ceo", 3001)
         self.corporation.ceo = self.ceo.character
@@ -55,7 +58,9 @@ class MemberEconomicsTestCase(TestCase):
         self.corporation.recruiters.add(self.recruiter.character)
         self.people = self._user("people", 3005)
         other = EveCorporation.objects.create(
-            corporation_id=98726136, name="Other Corp"
+            corporation_id=98726136,
+            name="Other Corp",
+            alliance=member_alliance(),
         )
         self.other_director = self._user("otherdirector", 3006)
         other.directors.add(self.other_director.character)

@@ -591,6 +591,38 @@ class ReconcileTest(unittest.TestCase):
         self.reconciler.tick()
         self.assertEqual(self.murmur.kicked, [(11, "bye")])
 
+    def _kick_from_fleet(self, branch, lease_id):
+        self.redis.rpush(
+            COMMANDS_KEY,
+            json.dumps(
+                {
+                    "action": "kick",
+                    "identity_id": 2,
+                    "message": "bye",
+                    "branch": branch,
+                    "lease_id": lease_id,
+                }
+            ),
+        )
+        self.reconciler.tick()
+
+    def test_a_fleet_kick_only_reaches_its_own_branch(self):
+        lease_id = self.store.leases()["1"]["lease_id"]
+        self.murmur.connect(11, 2, self.ids.subchannels[1][L.LOGISTICS])
+        self._kick_from_fleet(2, lease_id)
+        self._kick_from_fleet(1, lease_id + 1)
+        self.assertEqual(self.murmur.kicked, [])
+        self._kick_from_fleet(1, lease_id)
+        self.assertEqual(self.murmur.kicked, [(11, "bye")])
+
+    def test_a_fleet_kick_leaves_a_pilot_in_the_open_channels(self):
+        lease_id = self.store.leases()["1"]["lease_id"]
+        self.murmur.connect(11, 2, self.ids.root)
+        self.redis.hset(f"voice:placed:{lease_id}", "2", "1")
+        self.reconciler.sessions = {11}
+        self._kick_from_fleet(1, lease_id)
+        self.assertEqual(self.murmur.kicked, [])
+
     def test_one_failing_pilot_does_not_stop_the_others(self):
         self.murmur.connect(10, self.fc["identity_id"], self.ids.lobby)
         self.murmur.connect(11, 2, self.ids.lobby)

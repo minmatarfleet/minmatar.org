@@ -2,27 +2,17 @@
 import { i18n } from '@helpers/i18n'
 const { lang, translatePath } = i18n(Astro.url)
 
-import { get_request_user } from '@helpers/request_user'
-
-const { auth_token, user } = get_request_user(Astro)
-const user_id = user ? user.user_id : null
-
 import { get_corporations_list_data } from '@helpers/pages/corporations_list'
-import type { CorporationsListData } from '@helpers/pages/corporations_list'
+import type { CorporationObject } from '@dtypes/layout_components'
 
-let corporations_list_data:CorporationsListData = {}
+let corporations:CorporationObject[] = []
 let data_fetching_error: Error | false = false
 
 try {
-    corporations_list_data = await get_corporations_list_data(auth_token || null, lang, user_id)
+    corporations = await get_corporations_list_data(lang)
 } catch (error) {
     data_fetching_error = error
 }
-
-const {
-    corporations = [],
-    user_corporation_id = null,
-} = corporations_list_data
 
 const CORPORATIONS_SLIDER_PARTIAL_URL = translatePath('/partials/corporations_slider_component/')
 
@@ -41,8 +31,5 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
         }}
     />
     :
-    <CorporationsSlider
-        corporations={corporations}
-        user_corporation_id={user_corporation_id ?? 0}
-    />
+    <CorporationsSlider corporations={corporations} />
 }

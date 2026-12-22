@@ -1,61 +1,88 @@
 ---
-import { i18n } from '@helpers/i18n'
+import { i18n, sign_in_failed_message } from '@helpers/i18n'
 import { get_discord_oauth_start_url } from '@helpers/env'
 import { LOGIN_NOTICE_ACCEPTED_VALUE, LOGIN_NOTICE_STORAGE_KEY } from '@helpers/login_notice'
-import { get_site_origin, page_seo_for_path, pathname_from_return_target } from '@helpers/seo'
+import { get_site_origin, is_auth_init_redirect, page_seo_for_path, pathname_from_return_target } from '@helpers/seo'
 import Viewport from '@layouts/Viewport.astro'
 import PageCover from '@components/page/partials/PageCover.astro'
 import DiscordLoginNotice from '@components/blocks/DiscordLoginNotice.astro'
 import { site_return_path } from '@helpers/site_return'
+import { applying_to_corporation } from '@helpers/corporations/detail'
+import { get_corporation_id_by_slug, get_corporation_info } from '@helpers/api.minmatar.org/corporations'
 
 const { t } = i18n(Astro.url)
 
-// Where the pilot goes after signing in: only a page of this site.
-const redirect = site_return_path(Astro.url.searchParams.get('redirect_url'), Astro.url.origin)
+// Set when Discord sent the pilot back without signing them in (/auth/login).
+const failed = Astro.url.searchParams.get('failed')
+const error = failed ? sign_in_failed_message(t, failed, Astro.url.searchParams.get('id')) : null
+
+// Where the pilot goes after signing in: only a page of this site. The menu's sign-in link on this screen
+// names this screen: that, like a failed sign-in, keeps the page they first came from.
+const requested = site_return_path(Astro.url.searchParams.get('redirect_url'), Astro.url.origin)
+const from_here = Boolean(requested && is_auth_init_redirect(requested, Astro.url.origin))
+const redirect = failed || from_here
+    ? site_return_path(Astro.cookies.get('redirect_after_auth')?.value, Astro.url.origin)
+    : requested
 
 if (redirect)
     Astro.cookies.set('redirect_after_auth', redirect, { path: '/' })
 
 const return_path = redirect ? pathname_from_return_target(redirect, Astro.url.origin) : null
 const page_seo = return_path ? page_seo_for_path(return_path, t) : null
-const title = page_seo?.title ?? t('discord_login_notice_title')
-const meta_description = page_seo?.description ?? t('discord_login_notice_meta')
+const title = page_seo?.title ?? t('sign_in.title')
+const meta_description = page_seo?.description ?? t('sign_in.meta')
 const canonical_url = page_seo && return_path
     ? new URL(return_path, get_site_origin(Astro.url.origin)).href
     : undefined
 
+// Coming from a corporation's Apply button: the screen names it. Without it, the plain screen still signs them in.
+async function get_applied_corporation() {
+    const segment = applying_to_corporation(redirect)
+    if (!segment) return null
+    try {
+        const corporation_id = /^\d+$/.test(segment)
+            ? Number(segment)
+            : (await get_corporation_id_by_slug(segment))?.corporation_id
+        return corporation_id ? await get_corporation_info(corporation_id) : null
+    } catch (_) {
+        return null
+    }
+}
+const corporation = await get_applied_corporation()
+
 const AUTH_URL = get_discord_oauth_start_url()
-// A pilot who accepted an older version of the terms sees the notice again.
+// A pilot who accepted an older version of the terms sees the screen again.
 const DISCORD_LOGIN_NOTICE_STORAGE_KEY = LOGIN_NOTICE_STORAGE_KEY
 const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = LOGIN_NOTICE_ACCEPTED_VALUE
 ---
 
 <Viewport
     title={title}
-    neocom={false}
     meta_description={meta_description}
     canonical_url={canonical_url}
     robots="noindex, nofollow"
 >
-    <script is:inline define:vars={{ AUTH_URL, DISCORD_LOGIN_NOTICE_STORAGE_KEY, DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE }}>
+    {/* Pilots who accepted before go straight to Discord, except after a failure: that would loop. */}
+    {!error && <script is:inline define:vars={{ AUTH_URL, DISCORD_LOGIN_NOTICE_STORAGE_KEY, DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE }}>
         try {
             if (localStorage.getItem(DISCORD_LOGIN_NOTICE_STORAGE_KEY) === DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE) {
                 window.location.replace(AUTH_URL)
             }
         } catch (e) {}
-    </script>
+    </script>}
 
     <PageCover
         image="/images/account-cover.jpg"
         image_990="/images/account-cover-990.jpg"
-        overlay={true}
+        full_screen={true}
+        class="[ sign-in-cover ]"
     />
 
     <main
         id="content"
         class="[ auth-init ]"
     >
-        <DiscordLoginNotice />
+        <DiscordLoginNotice corporation={corporation} error={error} />
     </main>
 </Viewport>
 
@@ -67,5 +94,26 @@ const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = LOGIN_NOTICE_ACCEPTED_VALUE
         display: flex;
         align-items: center;
         justify-content: center;
+        padding: var(--space-l);
+        padding-inline-start: calc(var(--space-l) + var(--neocom-width));
+
+        // The phone top bar sits over the top.
+        @media (max-width: 890px) {
+            padding-inline-start: var(--space-l);
+            padding-block-start: calc(var(--phone-bar-height, 0px) + var(--space-l));
+        }
+
+        @media (max-width: 600px) {
+            align-items: flex-start;
+            padding-inline: 0;
+        }
+    }
+
+    // Phones: the picture sits behind the logo and fades out before the text.
+    @media (max-width: 600px) {
+        :global(.sign-in-cover picture.full-screen) {
+            inset-block-end: 55%;
+            mask-image: linear-gradient(to bottom, black, transparent);
+        }
     }
 </style>

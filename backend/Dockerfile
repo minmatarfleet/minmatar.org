@@ -11,7 +11,6 @@ RUN if [ "$INSTALL_FFMPEG" = "1" ]; then apt-get install -y --no-install-recomme
 # add user and set up repos
 WORKDIR /opt/minmatar
 COPY . /opt/minmatar/
-#TODO - what is the purpose of adding this user here? seems like root is what is actually used.
 WORKDIR /opt/minmatar
 RUN adduser --disabled-password --gecos '' minmatar && \
   cp /opt/minmatar/app/settings.py.example /opt/minmatar/app/settings.py && \
@@ -19,7 +18,13 @@ RUN adduser --disabled-password --gecos '' minmatar && \
   pip install pipenv==2025.0.4 && \
   pipenv requirements > requirements.txt && \
   pip3 install -r requirements.txt && \
-  python3 manage.py collectstatic --noinput
+  python3 manage.py collectstatic --noinput && \
+  chown -R minmatar:minmatar /opt/minmatar
+
+# The app and the Celery workers run as minmatar, not root: a flaw in them
+# can't write to the image's system files or packages. /opt/minmatar stays
+# writable to it (settings.py, collected static files).
+USER minmatar
 
 # keep open for debugging
 CMD ["tail", "-f", "/dev/null"]

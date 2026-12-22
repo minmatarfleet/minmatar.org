@@ -1,7 +1,14 @@
-"""Who can see corporation admin (roster, activity, Discord status)."""
+"""Who can see corporation admin (roster, activity, Discord status).
+
+A corporation role (CEO, director, recruiter) counts only while the
+corporation is in FL33T or BUILD: ESI says who leads a corporation, and
+anyone can found one. The site teams and superusers reach every
+corporation.
+"""
 
 from django.contrib.auth.models import User
 
+from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.helpers.alliances import (
     executor_corporations,
     member_corporations,
@@ -10,6 +17,12 @@ from eveonline.helpers.characters.identity import owned_by_q
 from eveonline.models import EveCharacter, EveCorporation
 from groups.helpers import PEOPLE_TEAM, TECH_TEAM, user_in_team
 from groups.helpers.feature_access import can_use_feature
+
+
+def is_member_corporation(corporation: EveCorporation) -> bool:
+    """In FL33T or BUILD now, as in alliances.member_corporations."""
+    alliance = corporation.alliance
+    return bool(alliance and alliance.alliance_id in FL33T_MEMBER_ALLIANCE_IDS)
 
 
 def _owns(user: User, character: EveCharacter | None) -> bool:
@@ -35,7 +48,15 @@ def ceo_user(corporation: EveCorporation) -> User | None:
 
 
 def user_is_ceo(user: User, corporation: EveCorporation) -> bool:
-    return _owns(user, corporation.ceo)
+    return is_member_corporation(corporation) and _owns(user, corporation.ceo)
+
+
+def user_is_tracked_ceo(user: User, corporation: EveCorporation) -> bool:
+    """Whose departures these are to answer: the CEO, also of a corporation
+    outside the alliance whose exits an admin has turned tracking on for."""
+    return user_is_ceo(user, corporation) or (
+        corporation.track_exits and _owns(user, corporation.ceo)
+    )
 
 
 def can_manage_corporation(user: User, corporation: EveCorporation) -> bool:
@@ -43,7 +64,9 @@ def can_manage_corporation(user: User, corporation: EveCorporation) -> bool:
         return False
     if user.is_superuser or user_is_ceo(user, corporation):
         return True
-    if any(_owns(user, director) for director in corporation.directors.all()):
+    if is_member_corporation(corporation) and any(
+        _owns(user, director) for director in corporation.directors.all()
+    ):
         return True
     if user_in_team(user, PEOPLE_TEAM) or user_in_team(user, TECH_TEAM):
         return True
@@ -64,16 +87,19 @@ def can_promote_corporation_trials(
     )
 
 
-def _holds_role(user: User, characters) -> bool:
-    return characters.filter(owned_by_q(user.id)).exists()
+def _holds_role(user: User, corporation: EveCorporation, characters) -> bool:
+    return (
+        is_member_corporation(corporation)
+        and characters.filter(owned_by_q(user.id)).exists()
+    )
 
 
 def user_is_recruiter(user: User, corporation: EveCorporation) -> bool:
-    return _holds_role(user, corporation.recruiters)
+    return _holds_role(user, corporation, corporation.recruiters)
 
 
 def user_is_director(user: User, corporation: EveCorporation) -> bool:
-    return _holds_role(user, corporation.directors)
+    return _holds_role(user, corporation, corporation.directors)
 
 
 def can_view_corporation_members(

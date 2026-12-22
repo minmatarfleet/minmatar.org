@@ -3,16 +3,13 @@
 
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404
-
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 
 from campaigns.endpoints import schemas
 from campaigns.endpoints.base import router
 from campaigns.endpoints.manage import _can_manage, _denied
-from campaigns.models import Campaign
-from campaigns.services import timer_tokens
+from campaigns.services import disclosure, timer_tokens
 
 
 @router.get(
@@ -25,7 +22,7 @@ from campaigns.services import timer_tokens
 )
 def get_timer_tokens(request, slug: str):
     """The campaign's timer API tokens, live ones first."""
-    campaign = get_object_or_404(Campaign, slug=slug)
+    campaign = disclosure.campaign_or_404(request.user, slug)
     if not _can_manage(request.user, campaign):
         return _denied(request.user)
     return timer_tokens.token_rows(campaign)

@@ -415,7 +415,7 @@ const { auth_token } = get_request_user(Astro)
        keeps the page's height so switching never pulls the page up. */
     .campaign-detail > :global(.section-tabs > .section-tabs-bar) {
         position: sticky;
-        top: 0;
+        top: var(--phone-bar-offset, 0px);
         z-index: var(--sticky-z-index);
         background: color-mix(in srgb, var(--background) var(--tint-dense), transparent);
         backdrop-filter: blur(6px);

@@ -4,6 +4,7 @@ import type {
     CharacterAsset,
     CharacterSummary,
     CharacterESITokens,
+    CharacterRoles,
     CharacterTag,
     PrimaryCharacter,
 } from '@dtypes/api.minmatar.org'
@@ -123,12 +124,28 @@ export async function get_tags(access_token:string) {
     })
 }
 
-export async function set_character_tags(access_token:string, character_id:number, tags:number[]) {
-    return await api_status_is(`${API_ENDPOINT}/${character_id}/tags`, {
-        method: 'PUT',
+/** The caller's characters, main first, with the roles each one has. */
+export async function get_characters_roles(access_token:string) {
+    return await api_request<CharacterRoles[]>(`${API_ENDPOINT}/roles`, {
         token: access_token,
-        body: tags,
-        error: 'Error setting character tags',
+        error: 'Error fetching character roles',
+    })
+}
+
+export async function add_character_role(access_token:string, character_id:number, role_id:number) {
+    return await api_status_is(`${API_ENDPOINT}/${character_id}/tags`, {
+        method: 'POST',
+        token: access_token,
+        body: [role_id],
+        error: 'Error adding a character role',
+    })
+}
+
+export async function remove_character_role(access_token:string, character_id:number, role_id:number) {
+    return await api_status_is(`${API_ENDPOINT}/${character_id}/tags/${role_id}`, {
+        method: 'DELETE',
+        token: access_token,
+        error: 'Error removing a character role',
     })
 }
 

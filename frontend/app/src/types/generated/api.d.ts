@@ -3266,6 +3266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/characters/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's characters, main first, with each one's roles */
+        get: operations["eveonline_endpoints_characters_get_roles_get_roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/characters/summary": {
         parameters: {
             query?: never;
@@ -10240,6 +10257,66 @@ export interface paths {
          * @description Day-bucketed inferred sell volume and velocity for a market location, derived from successive structure order-book snapshots.
          */
         get: operations["market_endpoints_get_inferred_sales_volume_get_inferred_sales_volume"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/restock/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restock Contracts
+         * @description Fits we want on contract that have none up, with how many sold in 30 days. Without location_id: the first market-active location.
+         */
+        get: operations["market_endpoints_restock_get_restock_contracts_get_restock_contracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/restock/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restock Count
+         * @description How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
+         */
+        get: operations["market_endpoints_restock_get_restock_count_get_restock_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/restock/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restock Items
+         * @description Items our fits use that are running out, and how many to bring. every_item=true adds the items that need no restock (bring 0). Without location_id: the first market-active location.
+         */
+        get: operations["market_endpoints_restock_get_restock_items_get_restock_items"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20095,6 +20172,19 @@ export interface components {
             /** Primary Character Name */
             primary_character_name?: string | null;
         };
+        /** CharacterRolesResponse */
+        CharacterRolesResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Filled From Skills */
+            filled_from_skills: boolean;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Role Ids */
+            role_ids: number[];
+        };
         /** CharacterSkillsetResponse */
         CharacterSkillsetResponse: {
             /** Missing Skills */
@@ -21114,9 +21204,19 @@ export interface components {
             media?: components["schemas"]["CorporationMediaResponse"][];
             /** Member Count */
             member_count?: number | null;
+            /**
+             * Prime Timezones
+             * @default []
+             */
+            prime_timezones?: string[];
             public_summary?: components["schemas"]["CorporationPublicSummary"] | null;
             /** Requirements */
             requirements?: string[] | null;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
             /** Ticker */
             ticker?: string | null;
             /** Timezones */
@@ -21524,7 +21624,7 @@ export interface components {
         /**
          * CorporationPageText
          * @description The words on the corporation page, as the CEO and directors edit
-         *     them. Markdown except the headline.
+         *     them. Markdown except the tagline and headline.
          */
         CorporationPageText: {
             /** Activity Summary */
@@ -21539,6 +21639,10 @@ export interface components {
             introduction: string;
             /** Introduction Max */
             introduction_max: number;
+            /** Tagline */
+            tagline: string;
+            /** Tagline Max */
+            tagline_max: number;
             /** Text Max */
             text_max: number;
         };
@@ -21564,6 +21668,8 @@ export interface components {
             highlights?: string | null;
             /** Introduction */
             introduction?: string | null;
+            /** Tagline */
+            tagline?: string | null;
         };
         /** CorporationPrimeWindow */
         CorporationPrimeWindow: {
@@ -21889,6 +21995,11 @@ export interface components {
              */
             members?: components["schemas"]["CorporationMemberResponse"][];
             /**
+             * Prime Timezones
+             * @default []
+             */
+            prime_timezones?: string[];
+            /**
              * Recruiters
              * @default []
              */
@@ -21900,6 +22011,11 @@ export interface components {
              * @default []
              */
             stewards?: components["schemas"]["CorporationRoleCharacterResponse"][];
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
             /** Ticker */
             ticker?: string | null;
             /** Timezones */
@@ -31761,6 +31877,18 @@ export interface components {
             /** Sales Tax Isk Per Lp */
             sales_tax_isk_per_lp?: number | null;
         };
+        /**
+         * LoyaltyOfferRequiredItem
+         * @description One item the store asks for, per trade.
+         */
+        LoyaltyOfferRequiredItem: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
         /** LoyaltyOfferResponse */
         LoyaltyOfferResponse: {
             /** Ak Cost */
@@ -31807,6 +31935,11 @@ export interface components {
             other_cost?: number | null;
             /** Quantity */
             quantity: number;
+            /**
+             * Required Items
+             * @default []
+             */
+            required_items?: components["schemas"]["LoyaltyOfferRequiredItem"][];
             /** Required Items Summary */
             required_items_summary: string;
             /** Type Id */
@@ -37772,6 +37905,11 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /** RedditApproveRequest */
+        RedditApproveRequest: {
+            /** Version */
+            version: string;
+        };
         /** RedditRejectRequest */
         RedditRejectRequest: {
             /**
@@ -37813,6 +37951,8 @@ export interface components {
             submitted_by?: string | null;
             /** Template Id */
             template_id: number;
+            /** Version */
+            version: string;
         };
         /** RedditReviewQueue */
         RedditReviewQueue: {
@@ -38347,6 +38487,75 @@ export interface components {
             /** Name */
             name: string;
             timezone?: components["schemas"]["TimezoneTag"] | null;
+        };
+        /** RestockContractsResponse */
+        RestockContractsResponse: {
+            /** Fits */
+            fits: components["schemas"]["RestockFit"][];
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+        };
+        /** RestockCountResponse */
+        RestockCountResponse: {
+            /** Items */
+            items: number;
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Ships */
+            ships: number;
+        };
+        /** RestockFit */
+        RestockFit: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Ship Id */
+            ship_id: number;
+            /** Sold 30D */
+            sold_30d: number;
+        };
+        /** RestockItem */
+        RestockItem: {
+            /** Bring */
+            bring: number;
+            /** Busy Week */
+            busy_week: number;
+            /** Days Left */
+            days_left?: number | null;
+            /** Item Name */
+            item_name: string;
+            /** Item Type */
+            item_type: string;
+            /** Listed */
+            listed: number;
+            /** Sells For */
+            sells_for: number;
+            /** Slow Week */
+            slow_week: number;
+            /** Sold 7D */
+            sold_7d: number;
+            /** Times Jita */
+            times_jita?: number | null;
+            /** Type Id */
+            type_id: number;
+            /** Used On */
+            used_on: string[];
+        };
+        /** RestockItemsResponse */
+        RestockItemsResponse: {
+            /** Items */
+            items: components["schemas"]["RestockItem"][];
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Synced At */
+            synced_at?: string | null;
         };
         /** RestoreBody */
         RestoreBody: {
@@ -52305,6 +52514,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    eveonline_endpoints_characters_get_roles_get_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterRolesResponse"][];
                 };
             };
         };
@@ -70329,6 +70558,73 @@ export interface operations {
             };
         };
     };
+    market_endpoints_restock_get_restock_contracts_get_restock_contracts: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockContractsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_restock_get_restock_count_get_restock_count: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockCountResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_restock_get_restock_items_get_restock_items: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+                every_item?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockItemsResponse"];
+                };
+            };
+        };
+    };
     market_endpoints_get_sell_order_supply_get_sell_order_supply_endpoint: {
         parameters: {
             query: {
@@ -72368,7 +72664,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedditApproveRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -72390,6 +72690,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -72599,7 +72908,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedditApproveRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -72621,6 +72934,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

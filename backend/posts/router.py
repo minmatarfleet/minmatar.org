@@ -189,6 +189,14 @@ def _update_denied(user, post: EvePost | None) -> tuple | None:
     return None
 
 
+def _may_publish_to_alliance(user, post: EvePost) -> bool:
+    """Whether the user may take a group's post and publish it as an
+    alliance post: what creating one takes, on a post of their own."""
+    return can_use_feature(user, "posts.create") and (
+        user.is_superuser or post.user_id == user.id
+    )
+
+
 def _apply_post_host(user, post: EvePost, payload) -> tuple | None:
     """Apply host_group_id / members_only from an update; None or error."""
     fields = payload.model_fields_set
@@ -200,6 +208,10 @@ def _apply_post_host(user, post: EvePost, payload) -> tuple | None:
             if isinstance(group, tuple):
                 return group
             post.host_group = group
+        elif not _may_publish_to_alliance(user, post):
+            return 403, {
+                "detail": "Only the author, with the right to post to the alliance, can move this out of the group."
+            }
         else:
             post.host_group = None
     if "members_only" in fields and payload.members_only is not None:
@@ -554,6 +566,9 @@ def update_post(request, post_id: int, payload: UpdateEvePostRequest):
             payload.tribe_group_ids,
             set(post.tribe_groups.values_list("id", flat=True)),
         )
+    if not error and "campaign_id" in payload.model_fields_set:
+        error = _assign_campaign(post, payload.campaign_id, request.user)
+    # Every check comes before the first write.
     if error:
         return error
 
@@ -575,11 +590,6 @@ def update_post(request, post_id: int, payload: UpdateEvePostRequest):
 
     if payload.tribe_group_ids is not None:
         _set_tribe_groups(post, payload.tribe_group_ids)
-
-    if "campaign_id" in payload.model_fields_set:
-        error = _assign_campaign(post, payload.campaign_id, request.user)
-        if error:
-            return error
 
     post.save()
     if payload.announce:

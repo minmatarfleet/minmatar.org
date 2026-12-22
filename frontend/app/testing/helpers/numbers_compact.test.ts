@@ -8,12 +8,12 @@ import {
     ISK_REPORT,
     ISK_REPORT_MILLIONS,
     ISK_REPORT_UNIT,
+    LP_STORE_AMOUNT,
     SHORT_AMOUNT,
     format_compact,
     format_isk,
     format_isk_full,
 } from '@helpers/numbers'
-import { format_short_amount } from '@helpers/loyalty_offers_rows'
 import { format_isk as report_format_isk, format_unit_isk } from '@/data/amamake-market/format'
 import { formatIsk as campaign_format_isk } from '@/data/campaigns'
 import { formatIskCompact, formatIskFull } from '@/data/industry/guide-order-summary'
@@ -207,8 +207,10 @@ const VARIANTS: Variant[] = [
     {
         name: 'loyalty format_short_amount',
         legacy: legacy_format_short_amount,
-        current: value => format_short_amount(value),
+        current: value => format_compact(value, SHORT_AMOUNT),
         intended: [[999.6, '1K']],
+        // The old rule showed "0" for anything below zero.
+        skip: value => value < 0,
     },
 ]
 
@@ -255,11 +257,16 @@ describe('null-safe wrappers', () => {
 })
 
 describe('named formats', () => {
+    it('LP_STORE_AMOUNT drops the decimal from two digits up', () => {
+        const shown = [508_300, 6_430_000, 113_200_000, 5_240_000_000, 12_345_000_000].map(value => format_compact(value, LP_STORE_AMOUNT))
+        expect(shown).toEqual(['508K', '6.4M', '113M', '5.2B', '12B'])
+    })
+
     it('cover the representative values', () => {
         const values = [0, -1_500, 999, 1e3, 1.5e6, 2.3e9, 1e12]
         const table = Object.fromEntries(Object.entries({
             ISK_COMPACT, ISK_COMPACT_ARCHIVE, ISK_REPORT, ISK_REPORT_MILLIONS, ISK_REPORT_UNIT,
-            ISK_COMPACT_PRECISE, ISK_CONTRACT, SHORT_AMOUNT,
+            ISK_COMPACT_PRECISE, ISK_CONTRACT, SHORT_AMOUNT, LP_STORE_AMOUNT,
         }).map(([name, format]) => [name, values.map(value => format_compact(value, format))]))
         expect(table).toEqual({
             ISK_COMPACT: ['0', '-2K', '999', '1K', '2M', '2.3B', '1.00T'],
@@ -270,6 +277,7 @@ describe('named formats', () => {
             ISK_COMPACT_PRECISE: ['0', '-2k', '999', '1k', '1.50M', '2.30B', '1000.00B'],
             ISK_CONTRACT: ['0', '−2k', '999', '1k', '1.5M', '2.30B', '1000.00B'],
             SHORT_AMOUNT: ['0', '-1.5K', '999', '1K', '1.5M', '2.3B', '1T'],
+            LP_STORE_AMOUNT: ['0', '−1.5K', '999', '1K', '1.5M', '2.3B', '1T'],
         })
     })
 })

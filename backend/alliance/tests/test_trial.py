@@ -27,6 +27,7 @@ from eveonline.models import (
     EveCharacterKillmailAttacker,
     EveCorporation,
 )
+from eveonline.tests.member_alliance import member_alliance
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
 from fleets.models import EveFleetInstance, EveFleetInstanceMember
 from fleets.tests import make_test_fleet
@@ -376,7 +377,10 @@ class PromoteFromTrialTestCase(TestCase):
     def setUp(self):
         super().setUp()
         self.corporation = EveCorporation.objects.create(
-            corporation_id=CORP_ID, name="Fosfo Test", ticker="FOSFO"
+            corporation_id=CORP_ID,
+            name="Fosfo Test",
+            ticker="FOSFO",
+            alliance=member_alliance(),
         )
         self.character = EveCharacter.objects.create(
             character_id=2001,

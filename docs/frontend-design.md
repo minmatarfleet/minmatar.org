@@ -73,8 +73,10 @@ Existing Alpine `fetch()` callers predate this rule and must be migrated to htmx
 Until then, a caller that acts as the signed-in pilot calls the same-origin route `/api/session/<path>`
 (`src/pages/api/session/[...path].ts`), never the API with a token. The route reads the httpOnly `auth_token` cookie
 and forwards only the calls it lists (`SESSION_CALLS`); add a call there before a script makes it. Components pass a
-`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component that
-renders `auth_token` into markup or client config.
+`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component, page or
+partial that renders `auth_token` into markup or client config. The one exception is the account page's Auth token row:
+its Get token button loads `frontend/app/src/pages/partials/auth_token_component.astro` with htmx, so the token is in the page only after the pilot
+asks for it.
 
 These render server records client-side from JSON embedded in `x-data` (`x-for` over assets/blueprints) and must move to server-rendered partials with htmx filtering:
 
@@ -159,6 +161,13 @@ Layered, additive chain. Never invent z-index values; derive from the chain:
 
 Transparency utilities are classes, not tokens: `.light-transparency`, `.light-transparency-heavier`, `.transparency`, `.dark-transparency`, `.darker-transparency`, `.solid-transparency`. On mobile they render a solid background; at `≥980px` they apply `backdrop-filter: blur(...)`. Prefer these over hand-rolled `rgba` + blur.
 
+### Phone top bar (`PhoneMenu.astro`)
+
+Below 890px the Neocom sidebar is replaced by a fixed top bar (logo, breadcrumbs, Menu) and a full-screen menu. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
+
+- `--phone-bar-height`: the bar's height, unset on desktop and on pages without the bar. Use it with a fallback: `var(--phone-bar-height, 0px)`.
+- `--phone-bar-offset`: the same height while the bar is over the scrolled page. An element that sticks to the top on phones uses `top: var(--phone-bar-offset, 0px)`, or the bar covers it.
+
 ## 4. Layout methodology
 
 Compose layout from the primitives in `src/components/compositions/` instead of hand-rolling flex/grid per component. Each accepts design-token props (snake_case) and passes through extra attributes.
@@ -216,7 +225,8 @@ Every page header follows one rule (#3619; design in `docs/design/page-header/`)
 - **Sibling pages are tabs** under the title (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so
   every page of the group shows the same tabs. Not buttons in the header.
 - **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
-- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`.
+- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`. A group's own
+  settings page is instead the gear at the end of the tabs (`icon: 'cog'` in its `tabs`), shown only to those who can use it.
 
 A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
 

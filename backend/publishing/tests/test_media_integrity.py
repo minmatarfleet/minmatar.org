@@ -214,6 +214,33 @@ class AgentFetchPinTests(PublishingTestMixin, TestCase):
                 )
         self.assertEqual("93.184.216.34", seen["pin"])
 
+    def test_the_bucket_upload_is_not_held_to_the_pin(self):
+        reply = mock.MagicMock(status_code=200)
+        reply.headers = {"Content-Type": "video/mp4"}
+        reply.__enter__.return_value = reply
+        bucket = mock.MagicMock()
+        pinned = []
+
+        def upload(*args):
+            pinned.append(safe_fetch.pinned_address("media.example"))
+
+        bucket.upload_stream.side_effect = upload
+        with (
+            mock.patch(
+                "app.safe_fetch.socket.getaddrinfo",
+                return_value=[(2, 1, 6, "", ("93.184.216.34", 0))],
+            ),
+            mock.patch("publishing.tasks.requests.get", return_value=reply),
+        ):
+            tasks.fetch_into_bucket(
+                "https://media.example/a.mp4",
+                "k",
+                {"video/mp4": "mp4"},
+                10,
+                bucket,
+            )
+        self.assertEqual([None], pinned)
+
     def test_a_host_that_resolves_to_a_private_address_is_refused(self):
         with (
             mock.patch(

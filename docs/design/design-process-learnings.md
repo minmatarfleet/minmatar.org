@@ -9,23 +9,37 @@ Each entry says what we do and, in a line under it, why.
 ## Before you share a board
 
 Run this list on every board, at desktop and 390px. Each line is something a reviewer had to ask for more than once,
-or that cost a whole redraw.
+or that cost a whole redraw. Reading down the list isn't enough: point at each thing you drew and say which line it
+passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
-1. **Purpose:** can you say in one sentence what the pilot came to do, and did the person asking agree to it?
-2. **Answer first:** does the page give the answer, or the material to work it out? Count the inputs, options and
-   numbers, and remove each one the pilot doesn't need to act.
+1. **Purpose:** can you say in one sentence what the pilot came to do, and did the person asking agree to it? Do you
+   know what people already like about the live page, and is it still there?
+2. **Answer first:** does the page give the answer, or the material to work it out? Can the pilot see it before they
+   save, plan or sign up for anything? Count the inputs, options and numbers, and remove each one they don't need to act.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. "Busy" means fewer
-   elements, not smaller ones.
-4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal. Caveats and
-   "how we work this out" go in a modal too.
-5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it.
+   elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
+   nothing, leave it out. Then look at what is left: bare rows need bigger pictures and full widths, not more words.
+4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
+   page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
+   now" on a page the pilot can simply leave.
+5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
+   shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones.
-7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width.
+7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. For each
+   amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached.
 11. **What it replaces:** name the live pages, and where each of their actions goes.
+12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
+    has just read.
+13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
+    top bar count as part of the screen.
+14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
+15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
+    sizes match. Icons, arrows and labels in a row share a centre line. Measure with a script, and again after moving or
+    resizing anything.
 
 ## How we run a design round
 
@@ -33,9 +47,25 @@ or that cost a whole redraw.
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
-- **Agree which flows to draw.** When asked to find what needs work, show the ranked list and the evidence, then draw
-  the ones the person picks.
-  *Why:* three flows were drawn in full, desktop and phone, and one was cut before it got a comment.
+- **Agree which flows to draw.** When asked to find what needs work, show the ranked list with the evidence and ask
+  which ones to draw. While you wait, finish the first one only, on desktop and phone. Don't draw the rest until the
+  person has picked.
+  *Why:* it has happened twice. One flow was cut before it got a comment. The next round posted the list, drew all five
+  without waiting, and one with 24 boards was scrapped after two rounds of changes.
+- **Ask what to keep before you redraw.** Low numbers show that a page has a problem, not that people dislike it. Ask
+  what the person is proud of, then add to that page before you think of replacing it.
+  *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
+  best-liked part of the site, and the whole row was drawn again.
+- **List every kind of the job before drawing.** Write down the variants the live tool and the game have, and what the
+  person values most in the tool today, and give each one a place in the first round.
+  *Why:* the build planner was first drawn for tech 1 ships. Invention, reactions, and choosing what to react with the
+  margins in view (one of the best-liked parts of the live tool) each had to be asked for.
+- **On the second comment about one element, try removing it.** Show the board without it before you restyle it again.
+  *Why:* one line of facts was restyled four times (its type, its separators, its greyed-out parts, its numbers) and
+  then removed. Checklist lines 3 and 5 would have caught it on the first board.
+- **Apply a comment everywhere it is true.** A correction to one label, separator or size covers every place that has the
+  same thing, on desktop and phone.
+  *Why:* a dot was asked for between timezones on one line, and asked for again on the row below.
 - **Finished-looking boards first, build after sign-off.** Draw every state on the canvas as it would look in
   production, next to a screenshot of production today. Take comments, and start the code only once the boards are
   signed off.
@@ -44,6 +74,14 @@ or that cost a whole redraw.
   portraits and ship renders, and the components the site already has. Never use a generic design system.
   *Why:* reviewers judge what they see. Placeholder art and foreign styles start debates that don't apply to the
   real page.
+- **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
+  arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
+  the fleet pages use.
+  *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
+  didn't help either: it was still "ugly" until it used the site's own status style.
+- **Say which part of the board you think a comment means.** A pin on a flat screenshot names the board, not the spot. Write
+  your reading in the reply, and look at the live page's boards too, since a comment there is about the new design.
+  *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
@@ -71,10 +109,38 @@ or that cost a whole redraw.
   The LP store asks for a militia and an amount of LP, then says what you make, what you need and three steps.
   *Why:* the version with an ISK field, a list of alternatives and a separate how-to page "made me think far too
   much".
+- **Show the result before asking for a commitment.** The pilot sees the profit first. Making a plan is an optional next
+  step.
+  *Why:* the first planner boards only showed a profit once a plan existed. Checking an item is a job of its own.
+- **Show the options side by side with what each one costs.** When a pilot has to choose, such as where to build, list
+  every option with the final result and the cost that differs (freight), best first.
+- **Suggest the better choice beside the number it changes.** One button with what they gain: "25 wastes less, +1.0M each".
+  It opens the comparison, and the pilot still decides. Show one suggestion at a time, and none when nothing is better.
+- **Work the example out before you draw it.** Run the real numbers for the case the person gave.
+  *Why:* the example was 24 instead of 20. The numbers showed 24 still wasted nearly as much, and 25 was better.
+- **Use the pilot's own numbers, and never flatter them.** Where we hold their skills or stock, use those. A default that
+  assumes the best case shows a profit they won't make.
+  *Why:* the live planner assumes maximum refining skills, and nearly half of our builders are well below that.
+- **When the pilot can't do it well, show who can help.** Put people with the skills under the pilot's own characters, with
+  what the pilot gains and a button that asks them. People choose to be listed.
 - **Split simple from complete.** When some pilots want the answer and others want everything, use two tabs, Basic and
-  Advanced. Basic makes the choices, and the safe one is the default. Advanced shows everything.
+  Advanced. Basic makes the choices, and the safe one is the default. Advanced shows everything. When the detail answers
+  separate questions, name the tabs after those instead (Where, Build or buy, Invention, Refining).
 - **Don't hand a hard choice back.** When the simple view needs a decision, such as splitting a large amount over
   several items, make it automatically and explain it in the `?` modal. Choosing belongs in Advanced.
+- **Guide with the next action, not with narration.** One step open at a time, with its button and the values to copy. If
+  the text explains what the interface is doing, cut the text or fix the interface.
+  *Why:* a walkthrough where each step explained itself read as "AI trying to over-explain everything".
+- **Walk a first-timer through it.** Find out how many people doing this are new to it. When it is most of them, the
+  first visit is a set of steps, with every value they must copy into EVE on one screen. Regulars get the short version.
+  *Why:* 63 of 101 sellers in 90 days were new, and the first boards only worked for someone who knew the process.
+- **Advice that costs ISK errs low.** Recommend from the slowest recent weeks, not the average, and count what is already
+  on the market. Leave out anything that doesn't sell steadily.
+  *Why:* a hauler who follows an optimistic number is left holding the stock.
+- **A shortcut finishes the job.** A quick-pick button fills in the whole usual answer, not one part of it. Take the list
+  from what pilots really use, keep it to about four, and put it in one row under the fields it fills.
+  *Why:* a freight calculator had one set of station buttons under From and another under To. One row of popular routes
+  replaced both.
 - **Say what it costs up front.** Next to the result, show what the pilot needs to start, in plain words ("ISK
   required", not "Pay first").
 
@@ -86,6 +152,10 @@ or that cost a whole redraw.
   were restored.
 - **Keep the row for what decides.** Three numbers at most. Amounts, quantities and costs go in the breakdown that
   opens on click.
+- **Decide who sees each amount.** Reward, collateral and similar figures go in the breakdown, and only the people who
+  work with them can open it. Everyone else gets no arrow. Write in the issue that the server leaves them out too.
+  *Why:* a contracts table was redrawn twice, first to move the details into the row's breakdown, then to move the ISK
+  there as well.
 - **Labels in a column are all one width.** Thin, Steady and Deep line up whatever their length.
 - **Use tabs, not a page that scrolls forever.** A review pane that grew past one screen became Qualifications /
   Background / History tabs.
@@ -95,6 +165,22 @@ or that cost a whole redraw.
   different filters, header buttons and tab names.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
+
+- **New information wears the page's own style.** On a page with a strong look, set additions in the type, sizes and
+  spacing it already has, with no panels or label-and-value rows from elsewhere.
+  *Why:* the right fonts and colours still looked "clunky" beside the slides, because the layout came from another page.
+- **A small fact goes inside the card it describes.** "Last updated" belongs in the small line of the stat card, where the
+  other cards have theirs, not on a line of its own.
+  *Why:* it was moved from under the title to above the table before it landed there.
+- **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
+  *Why:* a grid of labels and values, one per column, was "rough" to read.
+- **Resize a control when you move it.** Arrows drawn for the middle of a slide were far too big beside a row of logos.
+- **Leave out what doesn't apply.** Don't grey it out.
+  *Why:* a greyed-out timezone didn't read as "they don't fly then".
+
+- **Cutting words can leave a page looking unfinished.** Use large ship renders, picture cards and rows that fill their
+  width. A thin row with a small thumbnail looks like a placeholder.
+  *Why:* the simplified planner came back as "primitive", and its list of plans as "very low quality".
 
 ## Content
 
@@ -106,8 +192,14 @@ or that cost a whole redraw.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
-- **Show each fact once.** When a count appeared in a heading and again in a summary line, the reviewer asked for
-  one to go.
+- **Show each fact once, across the whole flow.** When a count appeared in a heading and again in a summary line, the
+  reviewer asked for one to go. The same goes for two pages in a row: the first gets the pilot to click, and the details
+  belong on the second.
+- **Check a new number against the live site.** Before you show a count, find where the site already shows it and use the
+  same source.
+  *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
+  they were shared.
+- **Keep warnings apart from small print.** The line about losing your account sits on its own, not among the terms.
 - **Put one fact on each line.** "Corp · tenure · applied date · waiting" on one line was "too much in one little
   line". Keep the line that drives the decision (how long they've waited) and move the rest to hover text.
 - **Show the evidence, not just the verdict.** "Has a dread" became an expandable list of every capital on every
@@ -131,6 +223,10 @@ or that cost a whole redraw.
   "· short", not in a new warning colour.
 - **Keep to the site's colours.** Green means yes, fleet-red means a destructive action, and the fleet-yellow chip
   means a warning. Buttons are solid fills, and transparent is the only quiet variant.
+
+- **Colour the number that ranks a list.** In a table of profits, colour the profit by how good it is, so the best and
+  worst stand out without reading. Colour only that number and its margin, and put the cut-offs in the `?` modal. The
+  build planner uses orange for a thin margin, which is an exception to the orange rule above.
 
 ## Messages to pilots
 

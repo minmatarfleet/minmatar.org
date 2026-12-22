@@ -1,7 +1,7 @@
 import { useTranslations } from '@i18n/utils';
 
 import type { CharacterSkillset, Character, CharacterAsset, UserProfile, EveCharacterProfile, SummaryCharacter, CharacterErrors } from '@dtypes/api.minmatar.org'
-import type { CharacterTagSummary, CharacterErrorUI } from '@dtypes/layout_components'
+import type { CharacterErrorUI } from '@dtypes/layout_components'
 import type {
     SkillsetsUI,
     Skillset,
@@ -199,20 +199,6 @@ export async function get_user_assets(access_token:string) {
     }))
 
     return characters_assets
-}
-
-export async function  get_tags_summary(auth_token: string) {
-    const character_summary = await get_characters_summary_sorted(auth_token)
-    
-    return await Promise.all(character_summary.characters.map(async character => {
-        const character_tags = (await get_character_tags(auth_token, character.character_id)).map(character_tag => character_tag.id)
-        
-        return {
-            character_id: character.character_id,
-            character_name: character.character_name,
-            tags: character_tags,
-        } as CharacterTagSummary
-    }))
 }
 
 export async function get_characters_summary_sorted(auth_token: string) {

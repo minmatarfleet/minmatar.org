@@ -163,6 +163,8 @@ weekday as `starts_at` (e.g. 2nd Saturday).
 - Group post visibility: not members_only, or host_group in
   `visible_group_ids`, or author.
 - Editing a group post: its author, or anyone who can manage the group.
+  Moving it out of the group makes it an alliance post, so that takes
+  `posts.create` and being its author (or a superuser).
 
 ## API
 

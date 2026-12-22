@@ -143,6 +143,13 @@ def _locked_application(corporation_id: int, application_id: int):
     )
 
 
+def _own_application(user, application) -> tuple | None:
+    """Nobody decides their own application; superusers can, to fix one."""
+    if application.user_id == user.id and not user.is_superuser:
+        return 403, {"detail": "Someone else has to review your application."}
+    return None
+
+
 @router.get(
     "/corporations/{corporation_id}/applications",
     summary="Get corporation applications",
@@ -354,6 +361,8 @@ def accept_corporation_application(
         application = _locked_application(corporation_id, application_id)
         if application is None:
             return 404, {"detail": "Application not found."}
+        if (denied := _own_application(request.user, application)) is not None:
+            return denied
         if application.status != "pending":
             return 400, {
                 "detail": f"This application is already {application.status}."
@@ -408,6 +417,8 @@ def reject_corporation_application(
         application = _locked_application(corporation_id, application_id)
         if application is None:
             return 404, {"detail": "Application not found."}
+        if (denied := _own_application(request.user, application)) is not None:
+            return denied
         if application.status != "pending":
             return 400, {
                 "detail": f"This application is already {application.status}."
@@ -454,33 +465,38 @@ def transfer_corporation_application(
             "detail": "You do not have permission to transfer applications."
         }
 
-    application = EveCorporationApplication.objects.filter(
-        corporation_id=corporation_id, id=application_id
-    ).first()
-    if not application:
-        return 404, {"detail": "Application not found."}
-
-    if application.status != "pending":
-        return 400, {"detail": "Only pending applications can be transferred."}
-
     target_corporation_id = payload.corporation_id
-    if target_corporation_id == application.corporation_id:
-        return 400, {"detail": "Application is already for this corporation."}
+    with transaction.atomic():
+        application = _locked_application(corporation_id, application_id)
+        if application is None:
+            return 404, {"detail": "Application not found."}
+        if (denied := _own_application(request.user, application)) is not None:
+            return denied
+        if application.status != "pending":
+            return 400, {
+                "detail": "Only pending applications can be transferred."
+            }
+        if target_corporation_id == application.corporation_id:
+            return 400, {
+                "detail": "Application is already for this corporation."
+            }
 
-    target_corporation = EveCorporation.objects.filter(
-        corporation_id=target_corporation_id
-    ).first()
-    if (
-        not target_corporation
-        or target_corporation.type not in RECRUITING_CORPORATION_TYPES
-    ):
-        return 404, {"detail": "Target corporation not found."}
+        target_corporation = EveCorporation.objects.filter(
+            corporation_id=target_corporation_id
+        ).first()
+        if (
+            not target_corporation
+            or target_corporation.type not in RECRUITING_CORPORATION_TYPES
+        ):
+            return 404, {"detail": "Target corporation not found."}
 
-    previous_corporation_id = application.corporation_id
-    application.corporation_id = target_corporation_id
-    # Restarts the recruiter clock for stall nudges (applications.nudges).
-    application.transferred_at = timezone.now()
-    application.save()
+        previous_corporation_id = application.corporation_id
+        application.corporation_id = target_corporation_id
+        # Restarts the recruiter clock for stall nudges (applications.nudges).
+        application.transferred_at = timezone.now()
+        application.save(
+            update_fields=["corporation_id", "transferred_at", "updated_at"]
+        )
     # A transfer is a new application for the receiving corporation's
     # recruiters: they get their own alliance history alert (#3198).
     transaction.on_commit(lambda: alert_application.delay(application.pk))

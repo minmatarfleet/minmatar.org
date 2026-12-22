@@ -14,6 +14,7 @@ from eveonline.endpoints.corporations.schemas import (
     CorporationResponse,
     CorporationType,
 )
+from eveonline.helpers.corporations.prime_timezones import prime_timezones
 from eveonline.models import EveCorporation
 
 logger = logging.getLogger(__name__)
@@ -46,6 +47,8 @@ def get_corporations(
             )
         case _:
             corporations = EveCorporation.objects.all()
+    corporations = list(corporations.select_related("alliance", "faction"))
+    timezones = prime_timezones(corporations)
     response = []
     for corporation in corporations:
         payload = {
@@ -63,6 +66,7 @@ def get_corporations(
         if corporation.faction:
             payload["faction_id"] = corporation.faction.id
             payload["faction_name"] = corporation.faction.name
+        payload["tagline"] = corporation.tagline
         payload["introduction"] = corporation.introduction
         payload["biography"] = corporation.biography
         payload["timezones"] = (
@@ -70,6 +74,7 @@ def get_corporations(
             if corporation.timezones
             else []
         )
+        payload["prime_timezones"] = timezones[corporation.corporation_id]
         payload["requirements"] = (
             corporation.requirements.strip().split("\n")
             if corporation.requirements

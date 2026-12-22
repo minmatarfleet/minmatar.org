@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.db import transaction
 from django.utils import timezone
 
-from eveonline.helpers.corporations.permissions import user_is_ceo
+from eveonline.helpers.corporations.permissions import user_is_tracked_ceo
 from eveonline.models import EveCorporation
 from exits.models import (
     KIND_ALLIANCE_MOVE,
@@ -32,7 +32,9 @@ class AnswerError(Exception):
 
 
 def can_answer(user: User, corporation: EveCorporation) -> bool:
-    return bool(user and (user.is_superuser or user_is_ceo(user, corporation)))
+    return bool(
+        user and (user.is_superuser or user_is_tracked_ceo(user, corporation))
+    )
 
 
 def _locked_ids(departure_ids) -> set[int]:

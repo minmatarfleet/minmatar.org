@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from django.utils import timezone
 
+from industry.helpers.delivery_location import shown_location_ids
 from industry.helpers.discord_summary_display import order_location_short_label
 from industry.helpers.facility_api import facility_system_name
 from industry.helpers.orders_profit_summary import (
@@ -284,9 +285,11 @@ def compose_orders_profit_summary_from_snapshots(
     needed_by_to: Optional[date] = None,
     open_only: bool = True,
     order_ids: Optional[str | Sequence[int]] = None,
+    viewer=None,
 ) -> OrdersProfitSummary:
     """
-    Build an OrdersProfitSummary from stored per-order snapshots.
+    Build an OrdersProfitSummary from stored per-order snapshots, naming only
+    the delivery locations ``viewer`` may see.
 
     Missing snapshots are skipped (no live planner on read). Use admin
     refresh or create-time ensure to populate them.
@@ -300,6 +303,9 @@ def compose_orders_profit_summary_from_snapshots(
         ).prefetch_related("items")
     )
 
+    shown = shown_location_ids(
+        viewer, (order.location_id for order in candidates)
+    )
     order_summaries: List[ProfitSummaryOrder] = []
     selected: List[IndustryOrder] = []
     for order in candidates:
@@ -316,7 +322,11 @@ def compose_orders_profit_summary_from_snapshots(
                 id=order.pk,
                 public_short_code=order.public_short_code,
                 needed_by=order.needed_by,
-                location_label=order_location_short_label(order),
+                location_label=(
+                    order_location_short_label(order)
+                    if order.location_id in shown
+                    else "Unknown"
+                ),
                 fulfilled_at=fulfilled,
                 item_count=len(items),
                 item_type_ids=item_type_ids,

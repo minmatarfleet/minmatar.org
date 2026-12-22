@@ -1,14 +1,10 @@
 ---
 import { is_disabled_ccpwgl } from '@helpers/env';
-import OpsContractsAlpine from '@components/partials/OpsContractsAlpine.astro';
-import SellOrderGapsAlpine from '@components/partials/SellOrderGapsAlpine.astro';
 import NotificationPreferencesAlpine from '@components/partials/NotificationPreferencesAlpine.astro';
 
 const DISABLED_CCPWGL = is_disabled_ccpwgl()
 ---
 
-<OpsContractsAlpine />
-<SellOrderGapsAlpine />
 <NotificationPreferencesAlpine />
 
 <script is:inline src="/js/analytics.js"></script>

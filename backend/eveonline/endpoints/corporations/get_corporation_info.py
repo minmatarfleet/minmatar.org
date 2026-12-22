@@ -6,6 +6,7 @@ from ninja import Router
 from app.errors import ErrorResponse
 from authentication import AuthLenient
 from eveonline.endpoints.corporations.schemas import CorporationInfoResponse
+from eveonline.helpers.corporations.prime_timezones import prime_timezones
 from eveonline.helpers.corporations.profile import (
     load_corporation,
     public_profile,
@@ -30,9 +31,11 @@ def get_corporation_info(request, corporation_id: int):
     response = {
         "corporation_id": corporation.corporation_id,
         "corporation_name": corporation.name,
+        "tagline": corporation.tagline,
         "introduction": corporation.introduction,
         "biography": corporation.biography,
         "timezones": split_timezones(corporation.timezones),
+        "prime_timezones": prime_timezones([corporation])[corporation_id],
         "requirements": split_requirements(corporation.requirements),
         "type": corporation.type,
         "active": corporation.active,

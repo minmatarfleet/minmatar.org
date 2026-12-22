@@ -118,6 +118,7 @@ class DeployOrderTests(SimpleTestCase):
                 "FAIL_PRUNE": "1" if fail_prune else "",
                 "KEEP_IMAGES": "" if clean_up else "1",
                 "DOPPLER_TOKEN_DIR": str(tokens),
+                "PROXY_SETTLE_SECONDS": "0",
             }
             subprocess.run(
                 ["bash", str(DEPLOY)],
@@ -159,6 +160,14 @@ class DeployOrderTests(SimpleTestCase):
     def test_every_service_is_started_once(self):
         calls, _ = self.deploy()
         self.assertCountEqual(self.started(calls), SERVICES)
+
+    def test_docker_proxy_is_up_before_edge_restarts(self):
+        # edge reads the Docker API only through docker-proxy: started after
+        # it, edge would route nothing until the end of the deploy.
+        calls, _ = self.deploy()
+        order = self.started(calls)
+        self.assertLess(order.index("docker-proxy"), order.index("edge"))
+        self.assertLess(order.index("edge"), order.index("app"))
 
     def test_beat_and_bot_still_wait_for_the_rollout(self):
         calls, _ = self.deploy()

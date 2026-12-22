@@ -112,7 +112,7 @@ const claim_disabled_reason_by_availability: Record<Exclude<PrimaryClaimAvailabi
 
 try {
     if (render_mode !== 'breakdown') {
-        order = await fetch_order_by_id(order_id)
+        order = await fetch_order_by_id(auth_token, order_id)
     }
 
     if (!fetch_breakdown)

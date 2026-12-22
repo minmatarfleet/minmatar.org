@@ -140,6 +140,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     <form {...decide}>
                         <input type="hidden" name="action" value={item.change_id ? 'approve_change' : 'approve_template'} />
                         <input type="hidden" name="id" value={item.change_id ?? item.template_id} />
+                        <input type="hidden" name="version" value={item.version} />
                         <input type="hidden" name="index" value={index} />
                         <Button type="submit" size="sm">{t('reddit_review.queue.approve')}</Button>
                     </form>

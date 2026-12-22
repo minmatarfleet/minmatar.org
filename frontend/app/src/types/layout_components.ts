@@ -293,10 +293,14 @@ export interface CorporationObject {
     corporation_type:       CorporationType;
     status?:                CorporationStatusType;
     application_updated?:   Date;
+    /** A few words under the name on its slide ("Casual PvP"). */
+    tagline?:               string;
     introduction?:          string | null;
     biography?:             string | null;
     executor_notes?:        string | null;
     timezones?:             string[] | null;
+    /** The regions named in timezones (US, EU, AU), most pilots first. */
+    prime_timezones?:       string[];
     requirements?:          string[] | null;
     open_application_corporation_name?: string;
     /** The viewer fails a required recruitment rule (they can still apply anyway). */
@@ -922,12 +926,6 @@ export interface ReferralLinkStatsUI {
     target?:    string;
 }
 
-export interface CharacterTagSummary {
-    character_id:       number;
-    character_name:     string;
-    tags:               number[];
-}
-
 export interface FleetTrackingTexts {
     fleet_end_eve_time_text:    string;
     fleet_duration_text:        string;
@@ -1234,3 +1232,13 @@ export interface StructureStep {
 
 /** A "how to get this from EVE" topic shown under a structure or timer dialog step (StructureHowTo). */
 export type StructureHowToTopic = 'name' | 'owner' | 'reinforce' | 'fitting' | 'selected_item' | 'timer_owner'
+
+/** One card of a landing page (LandingCards). */
+export interface LandingCardData {
+    title:      string;
+    line:       string;
+    href:       string;
+    picture:    string;
+    /** Dims the picture to match the others: about 0.35 for a bright one, 0.85 for a dark one. */
+    brightness: number;
+}

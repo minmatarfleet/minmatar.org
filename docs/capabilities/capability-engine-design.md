@@ -641,7 +641,8 @@ What the fit check found:
   are 8.7 MW short, so only 82 players can fit it exactly. Before the fit
   check, 348 met its item requirements.
 - **The Active Apostle needs Armor Rigging** to offset its rig's grid
-  drawback; 5 of 21 Proven pilots can't fit it.
+  drawback; 5 of 21 Proven pilots can't fit it. Since then its capacitor
+  booster became the F-RX Compact, which removes the need.
 - **The Farm Algos needs Shield Upgrades V**; 3 of its Proven pilots who
   meet the item requirements are short.
 

@@ -1,6 +1,8 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
+
+import { alliance_cards } from '@helpers/landing_cards'
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -11,10 +13,9 @@ import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
-import AllianceTiles from '@components/blocks/AllianceTiles.astro';
+import LandingCards from '@components/blocks/LandingCards.astro';
 
 const page_title = t('alliance.page_title');
-const leading_text = t('alliance.leading_text');
 ---
 
 <Viewport
@@ -26,23 +27,20 @@ const leading_text = t('alliance.leading_text');
 >
     <PageLanding
         cover={{
-            image: "/images/alliance-cover.jpg",
-            image_990: "/images/alliance-cover.jpg",
+            image: "/images/corporations-cover.webp",
+            image_990: "/images/corporations-cover-990.jpg",
             overlay: true,
             scrollable: true,
+            align: 'right',
         }}
         wide={true}
     >
-        <Flexblock gap='var(--space-2xl)'>
+        <Flexblock gap='var(--space-l)'>
             <TextBox>
                 <PageTitle is_landing={true}>{page_title}</PageTitle>
             </TextBox>
-            
-            <TextBox>
-                <p class="[ excerpt ]">{leading_text}</p>
-            </TextBox>
-            
-            <AllianceTiles />
+
+            <LandingCards cards={alliance_cards(t, translatePath)} />
         </Flexblock>
     </PageLanding>
 </Viewport>

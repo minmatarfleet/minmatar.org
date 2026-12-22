@@ -1,6 +1,6 @@
 /**
- * The sign-in notice (`DiscordLoginNotice`) is shown once per browser: accepting
- * it stores this value, and `/redirects/auth_init` skips the notice only while
+ * The sign-in screen (`DiscordLoginNotice`) is shown once per browser: continuing
+ * stores this value, and `/redirects/auth_init` skips the screen only while
  * the stored value matches.
  *
  * The value is the date of the Terms of Service the pilot accepted

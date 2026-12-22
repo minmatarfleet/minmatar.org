@@ -69,6 +69,21 @@ class PublisherTest(VoiceTestCase):
             {"action": "kick", "identity_id": 7, "message": "bye"},
         )
 
+    def test_a_fleet_kick_names_its_branch_and_lease(self):
+        lease = self.lease(self.fleet(), branch=2)
+        publisher.queue_kick(7, "bye", lease=lease)
+        (item,) = store.memory_store().lrange(store.COMMANDS_KEY, 0, -1)
+        self.assertEqual(
+            json.loads(item),
+            {
+                "action": "kick",
+                "identity_id": 7,
+                "message": "bye",
+                "branch": 2,
+                "lease_id": lease.id,
+            },
+        )
+
 
 class ContractTest(VoiceTestCase):
     """voice/tests/contracts/*.json: what the voice service parses.
