@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro'
 import { get_request_user } from '@helpers/request_user'
 import { get_app_url, get_internal_api_url } from '@helpers/env'
 import { allowed_origins } from '@helpers/same_origin'
+import { forwarded_for } from '@helpers/forwarded_for'
 
 /**
  * Same-origin API calls for client scripts that act as the signed-in pilot
@@ -108,6 +109,9 @@ export const ALL: APIRoute = async ({ request, cookies, locals }) => {
     const headers: Record<string, string> = {
         'Authorization': `Bearer ${auth_token}`,
         'Accept': 'application/json',
+        // The pilot's address, so the API and nginx limits count per visitor,
+        // not per website server.
+        ...forwarded_for(request),
     }
     if (body !== undefined) headers['Content-Type'] = 'application/json'
 
