@@ -173,9 +173,9 @@ def vitest_results(report: dict, root: Path) -> dict[tuple[str, str], str]:
                 test.get("status"), FAILED
             )
             title = test.get("title", "")
-            found[(rel, title)] = status
+            found[(rel, test_plan.straight(title))] = status
             joined = " > ".join([*test.get("ancestorTitles", []), title])
-            found[(rel, joined)] = status
+            found[(rel, test_plan.straight(joined))] = status
     return found
 
 
@@ -280,7 +280,7 @@ class Runner:
             results = vitest_results(json.loads(report.read_text()), self.root)
         except (OSError, ValueError):
             results = {}
-        return {r.cited: results.get((r.path, r.name), MISSING) for r in refs}
+        return {r.cited: results.get((r.path, test_plan.straight(r.name)), MISSING) for r in refs}
 
     def node(self, refs: list[test_plan.TestRef]) -> dict[str, str]:
         self.node_modules("desktop")
@@ -324,11 +324,13 @@ class Runner:
         done = _run(cmd, app, env)
         self._log("e2e", done.stdout)
         try:
-            results = {r["name"]: r["status"] for r in json.loads(report.read_text())["results"]}
+            results = {test_plan.straight(r["name"]): r["status"] for r in json.loads(report.read_text())["results"]}
         except (OSError, ValueError, KeyError):
             results = {}
         return {
-            r.cited: {"passed": PASSED, "skipped": SKIPPED, "failed": FAILED}.get(results.get(r.cited, ""), MISSING)
+            r.cited: {"passed": PASSED, "skipped": SKIPPED, "failed": FAILED}.get(
+                results.get(test_plan.straight(r.cited), ""), MISSING
+            )
             for r in refs
         }
 

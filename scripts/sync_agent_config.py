@@ -46,6 +46,7 @@ HOOK_EVENTS = {
     ("PreToolUse", "Bash"): ("beforeShellExecution", None),
     ("PostToolUse", "Edit|MultiEdit|Write"): ("postToolUse", "Write"),
     ("UserPromptSubmit", ""): ("beforeSubmitPrompt", None),
+    ("SessionStart", ""): ("sessionStart", None),
 }
 
 
