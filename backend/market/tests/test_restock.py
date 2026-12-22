@@ -2,6 +2,8 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
@@ -49,7 +51,7 @@ class RestockAmountTestCase(TestCase):
         self.assertIsNone(days_until_empty(10, 0))
 
 
-class RestockTestCase(TestCase):
+class RestockFixtures(TestCase):
     def setUp(self):
         super().setUp()
         cache.clear()
@@ -128,6 +130,24 @@ class RestockTestCase(TestCase):
         items = build_restock_items(self.loc)["items"]
         return {row["item_name"]: row for row in items}
 
+    def _contract(self, fit, number, **fields):
+        return EveMarketContract.objects.create(
+            id=number,
+            title=fit.name,
+            price=1,
+            issuer_external_id=1,
+            location=self.loc,
+            fitting=fit,
+            **fields,
+        )
+
+    def _expect(self, fit, quantity=1):
+        EveMarketContractExpectation.objects.create(
+            fitting=fit, location=self.loc, quantity=quantity
+        )
+
+
+class RestockTestCase(RestockFixtures):
     def test_row_shows_the_slowest_and_busiest_week(self):
         control = self.modules[0]
         self._sell(control, 70, *[50] * 10, 90)
@@ -232,22 +252,6 @@ class RestockTestCase(TestCase):
         EveLocation.objects.update(market_active=False)
         self.assertEqual(self.client.get(f"{BASE_URL}/items").status_code, 404)
 
-    def _contract(self, fit, number, **fields):
-        return EveMarketContract.objects.create(
-            id=number,
-            title=fit.name,
-            price=1,
-            issuer_external_id=1,
-            location=self.loc,
-            fitting=fit,
-            **fields,
-        )
-
-    def _expect(self, fit, quantity=1):
-        EveMarketContractExpectation.objects.create(
-            fitting=fit, location=self.loc, quantity=quantity
-        )
-
     def test_contracts_lists_fits_with_none_up_best_sellers_first(self):
         slasher = self._fit("Tackle Slasher", 585)
         vexor = self._fit("Pointrunner Vexor", 626)
@@ -302,3 +306,204 @@ class RestockTestCase(TestCase):
     def test_count_when_fully_stocked(self):
         count = self.client.get(f"{BASE_URL}/count").json()
         self.assertEqual((count["items"], count["ships"]), (0, 0))
+
+
+class RestockEdgeCaseTestCase(RestockFixtures):
+    """Edge cases from the spec, sharing the setup above."""
+
+    def _sale(self, ago, quantity, eve_type=None, location=None):
+        EveMarketInferredSale.objects.create(
+            location=location or self.loc,
+            item=eve_type or self.modules[0],
+            quantity=quantity,
+            price=1,
+            inferred_at=self.now - ago,
+            reason=EveMarketInferredSale.REASON_PARTIAL_FILL,
+        )
+
+    def _other_location(self, **fields):
+        return EveLocation.objects.create(
+            location_id=100,
+            location_name="Elsewhere - Fortizar",
+            short_name="Elsewhere - Fortizar",
+            solar_system_id=2,
+            solar_system_name="Elsewhere",
+            **fields,
+        )
+
+    def _get(self, path, **params):
+        response = self.client.get(f"{BASE_URL}/{path}", params)
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def test_edge_week_boundaries(self):
+        hour, week = timedelta(hours=1), timedelta(days=7)
+        # Both ends of every week; each week sums to 10.
+        for number in range(12):
+            self._sale(week * number + hour, 4)
+            self._sale(week * (number + 1) - hour, 6)
+        self._sale(week * 12 + hour, 500)
+        row = self._rows()["Damage Control II"]
+        self.assertEqual(
+            (row["slow_week"], row["busy_week"], row["sold_7d"]),
+            (10, 10, 10),
+        )
+        self.assertEqual(row["bring"], 10)
+
+    def test_edge_missing_newest_or_oldest_week(self):
+        control, gyro, _ = self.modules
+        self._sell(control, 0, *[50] * 11)
+        self._sell(gyro, *[50] * 11)
+        rows = self._rows()
+        for name in ("Damage Control II", "Gyrostabilizer II"):
+            self.assertEqual(rows[name]["bring"], 0, name)
+        self.assertEqual(self._get("count")["items"], 0)
+
+    def test_edge_other_location_and_buy_orders_ignored(self):
+        other = self._other_location(market_active=True)
+        control, gyro, _ = self.modules
+        self._sell(control, *[50] * 12)
+        self._sale(timedelta(days=1), 900, location=other)
+        for number in range(12):
+            self._sale(timedelta(days=7 * number + 1), 5, gyro, other)
+        EveMarketItemOrder.objects.create(
+            location=other, item=control, quantity=500, price=1
+        )
+        self._list(control, 500, 5000, is_buy_order=True)
+        self._list(control, 10, 2000)
+        rows = self._rows()
+        row = rows["Damage Control II"]
+        self.assertEqual(
+            (row["listed"], row["sold_7d"], row["busy_week"]), (10, 50, 50)
+        )
+        self.assertEqual((row["bring"], row["times_jita"]), (50, 2.0))
+        self.assertEqual(rows["Gyrostabilizer II"]["bring"], 0)
+
+    def test_edge_several_fits_charges_and_drones(self):
+        charge = self._type(10, "Test Charge")
+        drone = self._type(11, "Test Drone")
+        other_fit = self._fit(
+            "[FL33T] Blaster Wolf",
+            11371,
+            "Damage Control II, Test Charge",
+            "Test Drone x5",
+        )
+        EveMarketFittingExpectation.objects.create(
+            fitting=other_fit, location=self.loc
+        )
+        self.prices.update({10: 1, 11: 1})
+        for eve_type in (self.modules[0], charge, drone):
+            self._sell(eve_type, *[5] * 12)
+        items = self._get("items")["items"]
+        self.assertEqual(
+            sorted(row["item_name"] for row in items),
+            ["Damage Control II", "Test Charge", "Test Drone"],
+        )
+        used_on = {row["item_name"]: row["used_on"] for row in items}
+        self.assertEqual(
+            sorted(used_on["Damage Control II"]),
+            ["[FL33T] AC Wolf", "[FL33T] Blaster Wolf"],
+        )
+        self.assertEqual(used_on["Test Drone"], ["[FL33T] Blaster Wolf"])
+
+    def test_edge_expired_and_elsewhere_contracts_are_not_stock(self):
+        other = self._other_location(market_active=True)
+        expired = self._fit("Expired", 587)
+        lapsed = self._fit("Lapsed", 587)
+        away = self._fit("Away", 587)
+        double = self._fit("Double", 587)
+        for fit in (expired, lapsed, away, double):
+            self._expect(fit)
+        past = self.now - timedelta(hours=1)
+        self._contract(expired, 1, status="expired")
+        self._contract(lapsed, 2, status="outstanding", expires_at=past)
+        self._contract(away, 3, status="outstanding")
+        EveMarketContract.objects.filter(id=3).update(location=other)
+        self._contract(double, 4, status="outstanding")
+        self._contract(double, 5, status="outstanding")
+        names = sorted(
+            row["fitting_name"] for row in self._get("contracts")["fits"]
+        )
+        self.assertEqual(names, ["Away", "Expired", "Lapsed"])
+
+    def test_edge_count_ships_needs_a_wanted_fit_and_a_recent_sale(self):
+        other = self._other_location(market_active=True)
+        recent = self._fit("Recent", 587)
+        old = self._fit("Old", 587)
+        unwanted = self._fit("Unwanted", 587)
+        away = self._fit("Sold Away", 587)
+        for fit in (recent, old, away):
+            self._expect(fit)
+        day, hour = timedelta(days=1), timedelta(hours=1)
+        for number, fit, ago in (
+            (1, recent, day * 30 - hour),
+            (2, old, day * 30 + hour),
+            (3, unwanted, day),
+            (4, away, day),
+        ):
+            self._contract(
+                fit, number, status="finished", completed_at=self.now - ago
+            )
+        EveMarketContract.objects.filter(id=4).update(location=other)
+        sold = {
+            row["fitting_name"]: row["sold_30d"]
+            for row in self._get("contracts")["fits"]
+        }
+        self.assertEqual(sold, {"Recent": 1, "Old": 0, "Sold Away": 0})
+        self.assertEqual(self._get("count")["ships"], 1)
+
+    def test_edge_empty_market(self):
+        EveMarketFittingExpectation.objects.all().delete()
+        items = self._get("items", every_item="true")
+        self.assertEqual((items["items"], items["synced_at"]), ([], None))
+        self.assertEqual(self._get("contracts")["fits"], [])
+        count = self._get("count")
+        self.assertEqual((count["items"], count["ships"]), (0, 0))
+
+    def test_edge_default_market_is_an_active_one(self):
+        EveLocation.objects.update(market_active=False)
+        for path in ("items", "contracts", "count"):
+            response = self.client.get(f"{BASE_URL}/{path}")
+            self.assertEqual(response.status_code, 404, path)
+        self._other_location(market_active=True)
+        for path in ("items", "contracts", "count"):
+            self.assertEqual(self._get(path)["location_id"], 100, path)
+
+    def test_edge_no_listing_and_no_jita_price(self):
+        self.prices = {}
+        self._sell(self.modules[0], *[5] * 12)
+        row = self._get("items")["items"][0]
+        self.assertEqual((row["bring"], row["listed"]), (5, 0))
+        self.assertIsNone(row["times_jita"])
+
+    def test_edge_query_count_does_not_grow_with_rows(self):
+        def queries():
+            counts = {}
+            for path in ("items", "contracts", "count"):
+                cache.clear()
+                with CaptureQueriesContext(connection) as captured:
+                    self._get(path)
+                counts[path] = len(captured)
+            return counts
+
+        def add(number):
+            eve_type = self._type(100 + number, f"Extra {number}")
+            fit = self._fit(f"Extra fit {number}", 587, eve_type.name)
+            EveMarketFittingExpectation.objects.create(
+                fitting=fit, location=self.loc
+            )
+            self._expect(fit)
+            self._sell(eve_type, *[5] * 12)
+            self._list(eve_type, 1, 10)
+            self._contract(
+                fit,
+                1000 + number,
+                status="finished",
+                completed_at=self.now - timedelta(days=1),
+            )
+
+        add(0)
+        few = queries()
+        for number in range(1, 8):
+            add(number)
+        self.assertEqual(queries(), few)

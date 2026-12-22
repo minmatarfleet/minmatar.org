@@ -7,6 +7,7 @@ than takes the listed stock to two of those weeks.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import datetime, timedelta
 
 from django.db.models import (
@@ -15,6 +16,7 @@ from django.db.models import (
     IntegerField,
     Min,
     OuterRef,
+    Q,
     Subquery,
     Sum,
     When,
@@ -24,6 +26,8 @@ from django.utils import timezone
 from app.cache import CachedRollup
 from eveonline.helpers.universe import resolve_types_by_name
 from eveonline.models import EveLocation
+from eveuniverse.models import EveType
+from fittings.eft import item_quantities
 from market.helpers.contract_stock import outstanding_stock_q
 from market.helpers.contracts import finished_contract_volume_by_fitting
 from market.helpers.health_common import (
@@ -35,14 +39,14 @@ from market.helpers.item_classification import (
     ITEM_TYPE_OTHER,
     classify_items,
 )
-from market.helpers.item_ships import item_ships_by_location
 from market.models import (
     EveMarketContract,
     EveMarketContractExpectation,
+    EveMarketFittingExpectation,
     EveMarketInferredSale,
 )
 from market.models.inferred_sale import EveMarketOrderBookSync
-from market.models.item import EveMarketItemOrder
+from market.models.item import STRUCTURAL_CATEGORIES, EveMarketItemOrder
 
 # Inferred sales are kept for 90 days, so 12 weeks is the most we can ask.
 SALES_WEEKS = 12
@@ -130,14 +134,43 @@ def _listed_stock(
     }
 
 
+def _items_on_fits(
+    location: EveLocation,
+) -> tuple[dict[str, EveType], dict[str, set[str]]]:
+    """The items to keep on sell orders here, and the fits that use each.
+
+    A fit wanted as a module set needs everything on it; one wanted on
+    contract only what it burns through (charges, drones, paste).
+    """
+    whole = defaultdict(set)
+    for row in EveMarketFittingExpectation.objects.filter(
+        location=location
+    ).select_related("fitting"):
+        for name in row.get_item_quantities():
+            whole[name].add(row.fitting.name)
+    consumed = defaultdict(set)
+    for row in EveMarketContractExpectation.objects.filter(
+        location=location
+    ).select_related("fitting"):
+        for name in item_quantities(row.fitting.eft_format):
+            consumed[name].add(row.fitting.name)
+
+    types, fits = {}, {}
+    for name, eve_type in resolve_types_by_name({*whole, *consumed}).items():
+        if eve_type is None:
+            continue
+        category = eve_type.eve_group.eve_category.name
+        used_on = set(whole.get(name, ()))
+        if category not in STRUCTURAL_CATEGORIES:
+            used_on |= consumed.get(name, set())
+        if used_on:
+            types[name], fits[name] = eve_type, used_on
+    return types, fits
+
+
 def build_restock_items(location: EveLocation) -> dict:
     """Every item our fits use, the most valuable restocks first."""
-    fits_by_name = item_ships_by_location([location])[location.pk]
-    types = {
-        name: eve_type
-        for name, eve_type in resolve_types_by_name(fits_by_name).items()
-        if eve_type is not None
-    }
+    types, fits_by_name = _items_on_fits(location)
     type_ids = [eve_type.id for eve_type in types.values()]
     weekly = _weekly_sales(location, type_ids, timezone.now())
     stock = _listed_stock(location, type_ids)
@@ -172,7 +205,7 @@ def build_restock_items(location: EveLocation) -> dict:
                     else None
                 ),
                 "sells_for": round(bring * (cheapest or jita_price)),
-                "used_on": [fit["fitting_name"] for fit in fits_by_name[name]],
+                "used_on": sorted(fits_by_name[name], key=str.lower),
             }
         )
     # By Jita value: one overpriced listing must not push an item up the list.
@@ -202,6 +235,8 @@ def build_restock_contracts(location: EveLocation) -> dict:
     has_stock = (
         EveMarketContract.objects.filter(
             outstanding_stock_q(),
+            # ESI still says "outstanding" for a while after one runs out.
+            Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()),
             location=location,
             fitting_id=OuterRef("fitting_id"),
         )
