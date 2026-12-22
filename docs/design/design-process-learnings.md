@@ -14,11 +14,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 1. **Purpose:** can you say in one sentence what the pilot came to do, and did the person asking agree to it? Do you
    know what people already like about the live page, and is it still there?
-2. **Answer first:** does the page give the answer, or the material to work it out? Count the inputs, options and
-   numbers, and remove each one the pilot doesn't need to act.
+2. **Answer first:** does the page give the answer, or the material to work it out? Can the pilot see it before they
+   save, plan or sign up for anything? Count the inputs, options and numbers, and remove each one they don't need to act.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. "Busy" means fewer
    elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
-   nothing, leave it out.
+   nothing, leave it out. Then look at what is left: bare rows need bigger pictures and full widths, not more words.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
@@ -37,8 +37,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen.
 14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
-15. **Measured, not eyeballed:** icons, arrows and labels in a row share a centre line. Measure again after moving or
-    resizing any of them.
+15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
+    sizes match. Icons, arrows and labels in a row share a centre line. Measure with a script, and again after moving or
+    resizing anything.
 
 ## How we run a design round
 
@@ -55,6 +56,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   what the person is proud of, then add to that page before you think of replacing it.
   *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
   best-liked part of the site, and the whole row was drawn again.
+- **List every kind of the job before drawing.** Write down the variants the live tool and the game have, and what the
+  person values most in the tool today, and give each one a place in the first round.
+  *Why:* the build planner was first drawn for tech 1 ships. Invention, reactions, and choosing what to react with the
+  margins in view (one of the best-liked parts of the live tool) each had to be asked for.
 - **On the second comment about one element, try removing it.** Show the board without it before you restyle it again.
   *Why:* one line of facts was restyled four times (its type, its separators, its greyed-out parts, its numbers) and
   then removed. Checklist lines 3 and 5 would have caught it on the first board.
@@ -104,10 +109,28 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   The LP store asks for a militia and an amount of LP, then says what you make, what you need and three steps.
   *Why:* the version with an ISK field, a list of alternatives and a separate how-to page "made me think far too
   much".
+- **Show the result before asking for a commitment.** The pilot sees the profit first. Making a plan is an optional next
+  step.
+  *Why:* the first planner boards only showed a profit once a plan existed. Checking an item is a job of its own.
+- **Show the options side by side with what each one costs.** When a pilot has to choose, such as where to build, list
+  every option with the final result and the cost that differs (freight), best first.
+- **Suggest the better choice beside the number it changes.** One button with what they gain: "25 wastes less, +1.0M each".
+  It opens the comparison, and the pilot still decides. Show one suggestion at a time, and none when nothing is better.
+- **Work the example out before you draw it.** Run the real numbers for the case the person gave.
+  *Why:* the example was 24 instead of 20. The numbers showed 24 still wasted nearly as much, and 25 was better.
+- **Use the pilot's own numbers, and never flatter them.** Where we hold their skills or stock, use those. A default that
+  assumes the best case shows a profit they won't make.
+  *Why:* the live planner assumes maximum refining skills, and nearly half of our builders are well below that.
+- **When the pilot can't do it well, show who can help.** Put people with the skills under the pilot's own characters, with
+  what the pilot gains and a button that asks them. People choose to be listed.
 - **Split simple from complete.** When some pilots want the answer and others want everything, use two tabs, Basic and
-  Advanced. Basic makes the choices, and the safe one is the default. Advanced shows everything.
+  Advanced. Basic makes the choices, and the safe one is the default. Advanced shows everything. When the detail answers
+  separate questions, name the tabs after those instead (Where, Build or buy, Invention, Refining).
 - **Don't hand a hard choice back.** When the simple view needs a decision, such as splitting a large amount over
   several items, make it automatically and explain it in the `?` modal. Choosing belongs in Advanced.
+- **Guide with the next action, not with narration.** One step open at a time, with its button and the values to copy. If
+  the text explains what the interface is doing, cut the text or fix the interface.
+  *Why:* a walkthrough where each step explained itself read as "AI trying to over-explain everything".
 - **Walk a first-timer through it.** Find out how many people doing this are new to it. When it is most of them, the
   first visit is a set of steps, with every value they must copy into EVE on one screen. Regulars get the short version.
   *Why:* 63 of 101 sellers in 90 days were new, and the first boards only worked for someone who knew the process.
@@ -155,6 +178,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Leave out what doesn't apply.** Don't grey it out.
   *Why:* a greyed-out timezone didn't read as "they don't fly then".
 
+- **Cutting words can leave a page looking unfinished.** Use large ship renders, picture cards and rows that fill their
+  width. A thin row with a small thumbnail looks like a placeholder.
+  *Why:* the simplified planner came back as "primitive", and its list of plans as "very low quality".
+
 ## Content
 
 - **Drop a number nobody acts on.** "Share of weekly sales" was correct and helped no one. If a limit matters, apply it
@@ -196,6 +223,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   "· short", not in a new warning colour.
 - **Keep to the site's colours.** Green means yes, fleet-red means a destructive action, and the fleet-yellow chip
   means a warning. Buttons are solid fills, and transparent is the only quiet variant.
+
+- **Colour the number that ranks a list.** In a table of profits, colour the profit by how good it is, so the best and
+  worst stand out without reading. Colour only that number and its margin, and put the cut-offs in the `?` modal. The
+  build planner uses orange for a thin margin, which is an exception to the orange rule above.
 
 ## Messages to pilots
 
