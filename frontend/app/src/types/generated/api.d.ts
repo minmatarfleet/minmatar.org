@@ -14778,6 +14778,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/sign-out-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out of every browser, app and device
+         * @description Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, AI apps connected to the account are disconnected and Django admin sessions end. Signing in again issues a new token.
+         */
+        post: operations["users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/{user_id}/profile": {
         parameters: {
             query?: never;
@@ -82374,6 +82394,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
