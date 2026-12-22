@@ -10,6 +10,7 @@ from esi.models import Token
 from app.test import TestCase
 
 from eveonline.client import EsiResponse
+from eveonline.helpers.characters import set_roles_by_hand
 from eveonline.helpers.characters.public_data import (
     apply_character_public_data,
     update_character_public_data,
@@ -62,6 +63,23 @@ class CharacterPublicDataHelperTests(TestCase):
         )
 
         self.assertFalse(updated)
+
+    @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
+    @factory.django.mute_signals(signals.pre_save, signals.post_save)
+    @patch("eveonline.helpers.characters.public_data.esi_public")
+    def test_roles_set_while_esi_answers_are_kept(self, esi_public):
+        character = EveCharacter.objects.create(character_id=10009)
+
+        def answer(*_args):
+            set_roles_by_hand(character)
+            return EsiResponse(response_code=200, data={"name": "Bob"})
+
+        esi_public.return_value.get_character_public_data.side_effect = answer
+        update_character_public_data(10009)
+
+        character.refresh_from_db()
+        self.assertEqual("Bob", character.character_name)
+        self.assertEqual("person", character.roles_set_by)
 
     @override_settings(ALLOW_LIVE_ESI_IN_TESTS=True)
     @factory.django.mute_signals(signals.pre_save, signals.post_save)

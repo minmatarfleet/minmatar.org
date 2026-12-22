@@ -35,7 +35,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     ceo_image='/images/corporations/j2b/ceo.png'
     ceo_character_id={XXLOCALCHATBOTXX_ID}
     corporation={corporation}
-    picture_placement='left'
     mirror_slide={picture_placement === 'right'}
 >
     <StylessButton
@@ -61,6 +60,46 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 
     <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('jump_2_beacon_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #j2b-slide .ceo {
+        left: -8%;
+    }
+
+    .swiper-slide-active {
+        .redeemer {
+            animation: redeemer cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .absolution {
+            animation: absolution cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .cenotaph {
+            animation: cenotaph cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+
+        .co-ceo {
+            animation: coceo ease-out 1.5s;
+            animation-delay: 0.2s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     img {
@@ -176,46 +215,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         to {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #j2b-slide .ceo {
-        left: -8%;
-    }
-
-    .swiper-slide-active {
-        .redeemer {
-            animation: redeemer cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .absolution {
-            animation: absolution cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .cenotaph {
-            animation: cenotaph cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-
-        .co-ceo {
-            animation: coceo ease-out 1.5s;
-            animation-delay: 0.2s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

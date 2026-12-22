@@ -134,3 +134,107 @@ class MetabaseSecretsTestCase(SimpleTestCase):
         for name in environment:
             with self.subTest(name=name):
                 self.assertTrue(name.startswith("MB_"), name)
+
+
+class RedisPasswordTestCase(SimpleTestCase):
+    """Redis holds the Celery queues, the cache and the voice sign-in
+    records: only clients with its password may use it."""
+
+    @skipUnless(
+        (REPO / "docker-compose-prod.yml").exists(),
+        "compose files are outside the image",
+    )
+    def test_redis_requires_its_password_and_voice_auth_sends_it(self):
+        compose = yaml.safe_load(
+            (REPO / "docker-compose-prod.yml").read_text()
+        )
+        services = compose["services"]
+        command = services["redis"]["command"]
+        self.assertIn("--requirepass", command)
+        self.assertEqual(
+            command[command.index("--requirepass") + 1],
+            "${REDIS_PASSWORD:?}",
+        )
+        voice = services["voice-auth"]["environment"]
+        self.assertIn("VOICE_REDIS_URL=${VOICE_REDIS_URL:?}", voice)
+        for name, service in services.items():
+            for entry in service.get("environment") or []:
+                with self.subTest(service=name, entry=entry):
+                    self.assertNotIn("redis://redis", str(entry))
+
+
+class NonRootImagesTestCase(SimpleTestCase):
+    """The backend (app, Celery workers, beat) and bot images run as their own
+    user, not root, and no compose service switches them back."""
+
+    DOCKERFILES = {"backend": "minmatar", "bot": "bot"}
+
+    def test_backend_and_bot_images_run_as_their_own_user(self):
+        for folder, user in self.DOCKERFILES.items():
+            lines = (REPO / folder / "Dockerfile").read_text().splitlines()
+            users = [
+                line.split()[1] for line in lines if line.startswith("USER ")
+            ]
+            self.assertEqual(users[-1:], [user], f"{folder}/Dockerfile")
+            self.assertIn(f"chown -R {user}:{user}", "\n".join(lines))
+
+    def test_no_compose_service_runs_them_as_root(self):
+        for path in COMPOSE_FILES:
+            compose = yaml.safe_load(path.read_text())
+            for name, service in (compose.get("services") or {}).items():
+                self.assertNotIn(
+                    str(service.get("user", "")).split(":", maxsplit=1)[0],
+                    ("root", "0"),
+                    f"{path.name}: services.{name}",
+                )
+
+
+class DockerSocketProxyTestCase(SimpleTestCase):
+    """Traefik (edge) reads the Docker API through a read-only proxy; only the
+    proxy mounts the Docker socket."""
+
+    def setUp(self):
+        path = REPO / "docker-compose-prod.yml"
+        self.compose = yaml.safe_load(path.read_text())
+        self.services = self.compose["services"]
+
+    def test_only_the_proxy_mounts_the_docker_socket(self):
+        mounting = [
+            name
+            for name, service in self.services.items()
+            if any(
+                "docker.sock" in str(v) for v in service.get("volumes") or []
+            )
+        ]
+        self.assertEqual(mounting, ["docker-proxy"])
+
+    def test_edge_reads_docker_through_the_proxy(self):
+        edge = self.services["edge"]
+        self.assertIn(
+            "--providers.docker.endpoint=tcp://docker-proxy:2375",
+            edge["command"],
+        )
+        self.assertIn("docker_api", edge["networks"])
+
+    def test_the_proxy_only_reads_and_stays_internal(self):
+        proxy = self.services["docker-proxy"]
+        env = dict(entry.split("=", 1) for entry in proxy["environment"])
+        self.assertEqual(env.get("POST"), "0")
+        for grant in (
+            "EXEC",
+            "IMAGES",
+            "NETWORKS",
+            "VOLUMES",
+            "BUILD",
+            "SECRETS",
+        ):
+            self.assertNotEqual(env.get(grant), "1", grant)
+        self.assertEqual(proxy["networks"], ["docker_api"])
+        self.assertTrue(self.compose["networks"]["docker_api"]["internal"])
+        self.assertNotIn("ports", proxy)
+        on_api = [
+            name
+            for name, service in self.services.items()
+            if "docker_api" in (service.get("networks") or [])
+        ]
+        self.assertEqual(sorted(on_api), ["docker-proxy", "edge"])

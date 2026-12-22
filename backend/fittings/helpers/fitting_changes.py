@@ -12,12 +12,14 @@ from fittings.models import (
     EveFittingModuleSubstitution,
     EveFittingRefit,
     PROTECTION_TIER_NON_STRATEGIC,
+    RevisionSource,
     _eve_fitting_versioned_field_equal,
 )
 from fittings.helpers.permissions import (
     can_propose_fitting_change,
     effective_protection_tier,
 )
+from fittings.revisions import changing
 
 
 def fitting_change_request_tier(fitting: EveFitting) -> str:
@@ -223,6 +225,13 @@ def approve_fitting_change_request(
         pk=change_request.pk
     )
     _require_pending_change_request(change_request)
+    with changing(user, RevisionSource.REQUEST, change_request=change_request):
+        _apply_fitting_change_request(change_request, user, review_note)
+
+
+def _apply_fitting_change_request(
+    change_request: EveFittingChangeRequest, user, review_note: str
+):
     fitting = _load_fitting_for_change_request(change_request)
     kind = change_request.change_kind
     payload = change_request.payload

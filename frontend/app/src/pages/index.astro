@@ -1,11 +1,10 @@
 ---
-import { escape_html } from '@helpers/string'
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 // The homepage. (It was tried out at /landing-new, which now redirects here.)
 import type { LandingPulse, LandingMoment, LandingWeek } from '@dtypes/api.minmatar.org'
-import type { Alert, PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
+import type { PostListUI, ContentFeatureItem } from '@dtypes/layout_components'
 import { get_landing_pulse, get_landing_week } from '@helpers/api.minmatar.org/landing'
 import { fetch_latest_published_posts, fetch_published_posts_tagged } from '@helpers/fetching/posts'
 import { dedupe_posts, drop_shown_posts, format_number, pick_premium_posts, week_last_column, WEEK_GRID, WEEK_LAST_LABELS } from '@helpers/landing'
@@ -13,11 +12,6 @@ import { get_latest_issue as get_latest_market_issue } from '@/data/amamake-mark
 import { get_latest_issue as get_latest_warzone_issue } from '@/data/warzone'
 import { t_key } from '@helpers/i18n'
 import { post_page_path } from '@helpers/content_viewer'
-
-// A failed EVE SSO login comes back here with an auth_error cookie: show it once.
-const auth_error = Astro.cookies.get('auth_error')?.value ?? false
-if (auth_error) Astro.cookies.delete('auth_error', { path: '/' })
-const alert = auth_error ? { title: t('auth_error_dialog_title'), content: escape_html(auth_error) } as Alert : false
 
 // The pulse, the week's tab counts (the rows load through the partial) and
 // the news don't depend on each other, so fetch them together.
@@ -161,7 +155,6 @@ import ContentNewsGrid from '@components/blocks/ContentNewsGrid.astro'
 import ContentViewerLink from '@components/blocks/ContentViewerLink.astro'
 import DataGridSkeleton from '@components/blocks/DataGridSkeleton.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import ShowAlert from '@components/blocks/ShowAlert.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
@@ -178,7 +171,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         alert_dialog: true,
     }}
 >
-    {alert && <ShowAlert alert={alert} />}
     <ColorBlindPrompt />
     <div class="landing">
         <section class="landing-hero">
@@ -329,6 +321,62 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
     <ContentViewer />
 </Viewport>
 
+<style lang="scss" is:global>
+    // "The week in the alliance" table and its loading skeleton share this,
+    // so the skeleton is the same size as the table that replaces it.
+    .landing-week-grid {
+        // Rows sit in a glass panel, split by one hairline each.
+        .data-grid-row {
+            border-color: var(--border-color);
+            min-height: var(--space-xl);
+            padding: var(--space-xs) var(--space-l);
+            column-gap: var(--space-m);
+        }
+
+        // Every cell lines up with the first line of the entry, whose
+        // portrait is --space-m tall, so a wrapped entry doesn't push the
+        // time and the last column down to its middle.
+        .data-grid-row:not(.data-grid-head) {
+            align-items: start;
+
+            > [role="cell"] {
+                display: flex;
+                align-items: center;
+                min-height: var(--space-m);
+            }
+
+            > .data-grid-numeric {
+                justify-content: flex-end;
+            }
+        }
+
+        .data-grid-head {
+            min-height: auto;
+            padding-block: var(--space-s);
+            font-family: inherit;
+            font-size: var(--step--1);
+            font-weight: normal;
+            color: var(--faded);
+        }
+
+        // DataGrid's stack hides the header on phones; the time sits over
+        // the line, which gets the full width, and the last column (ISK, LP
+        // or region) sits beside the time.
+        @media (max-width: 48rem) {
+            .data-grid-row {
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas: "time last" "what what";
+                row-gap: var(--space-3xs);
+                padding: var(--space-s) var(--space-m);
+            }
+
+            .data-grid-row > :nth-child(1) { grid-area: time; }
+            .data-grid-row > :nth-child(2) { grid-area: what; }
+            .data-grid-row > :nth-child(3) { grid-area: last; }
+        }
+    }
+</style>
+
 <style lang="scss">
     // One gutter and one section rhythm for the whole page: the content sits
     // in a --max-col-width column (Wrapper; the gutters sit outside it, so wide
@@ -340,16 +388,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
         background: var(--background);
         color: var(--fleet-yellow);
 
-        a:not(:global(.button)) {
-            color: var(--highlight);
-            font-weight: 600;
-            text-decoration: none;
-            transition: var(--fast-transition);
-
-            &:hover {
-                color: var(--fleet-yellow);
-            }
-        }
     }
 
     .landing-title {
@@ -799,62 +837,6 @@ import LandingReel from '@components/blocks/landing/LandingReel.astro'
 
         .landing-join__chart {
             padding: var(--space-s);
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    // "The week in the alliance" table and its loading skeleton share this,
-    // so the skeleton is the same size as the table that replaces it.
-    .landing-week-grid {
-        // Rows sit in a glass panel, split by one hairline each.
-        .data-grid-row {
-            border-color: var(--border-color);
-            min-height: var(--space-xl);
-            padding: var(--space-xs) var(--space-l);
-            column-gap: var(--space-m);
-        }
-
-        // Every cell lines up with the first line of the entry, whose
-        // portrait is --space-m tall, so a wrapped entry doesn't push the
-        // time and the last column down to its middle.
-        .data-grid-row:not(.data-grid-head) {
-            align-items: start;
-
-            > [role="cell"] {
-                display: flex;
-                align-items: center;
-                min-height: var(--space-m);
-            }
-
-            > .data-grid-numeric {
-                justify-content: flex-end;
-            }
-        }
-
-        .data-grid-head {
-            min-height: auto;
-            padding-block: var(--space-s);
-            font-family: inherit;
-            font-size: var(--step--1);
-            font-weight: normal;
-            color: var(--faded);
-        }
-
-        // DataGrid's stack hides the header on phones; the time sits over
-        // the line, which gets the full width, and the last column (ISK, LP
-        // or region) sits beside the time.
-        @media (max-width: 48rem) {
-            .data-grid-row {
-                grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-areas: "time last" "what what";
-                row-gap: var(--space-3xs);
-                padding: var(--space-s) var(--space-m);
-            }
-
-            .data-grid-row > :nth-child(1) { grid-area: time; }
-            .data-grid-row > :nth-child(2) { grid-area: what; }
-            .data-grid-row > :nth-child(3) { grid-area: last; }
         }
     }
 </style>

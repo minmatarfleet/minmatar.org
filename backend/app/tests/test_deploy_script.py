@@ -13,6 +13,7 @@ answers the few queries the script makes.
 
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -26,6 +27,7 @@ from django.test import SimpleTestCase
 
 REPO = Path(settings.BASE_DIR).parent
 DEPLOY = REPO / "scripts" / "deploy.sh"
+WORKFLOW = REPO / ".github" / "workflows" / "deployment.yml"
 PROD_COMPOSE = REPO / "docker-compose-prod.yml"
 
 
@@ -55,6 +57,7 @@ case "$*" in
     "compose config --services") printf '%s\\n' $FAKE_SERVICES ;;
     "rollout "*) [ -z "$FAIL_ROLLOUT" ] || exit 1 ;;
     *"manage.py shell"*) [ -z "$FAIL_TASKS" ] || exit 1 ;;
+    "image prune "*) [ -z "$FAIL_PRUNE" ] || exit 1 ;;
 esac
 exit 0
 """
@@ -71,7 +74,12 @@ def _executable(path: Path, text: str) -> None:
 @skipUnless(shutil.which("bash"), "needs bash")
 class DeployOrderTests(SimpleTestCase):
     def deploy(
-        self, fail_rollout=False, fail_tasks=False, doppler_secrets=None
+        self,
+        fail_rollout=False,
+        fail_tasks=False,
+        clean_up=False,
+        fail_prune=False,
+        doppler_secrets=None,
     ) -> tuple[list[str], str]:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -107,8 +115,10 @@ class DeployOrderTests(SimpleTestCase):
                 "FAKE_SERVICES": " ".join(SERVICES),
                 "FAIL_ROLLOUT": "1" if fail_rollout else "",
                 "FAIL_TASKS": "1" if fail_tasks else "",
-                "KEEP_IMAGES": "1",
+                "FAIL_PRUNE": "1" if fail_prune else "",
+                "KEEP_IMAGES": "" if clean_up else "1",
                 "DOPPLER_TOKEN_DIR": str(tokens),
+                "PROXY_SETTLE_SECONDS": "0",
             }
             subprocess.run(
                 ["bash", str(DEPLOY)],
@@ -150,6 +160,14 @@ class DeployOrderTests(SimpleTestCase):
     def test_every_service_is_started_once(self):
         calls, _ = self.deploy()
         self.assertCountEqual(self.started(calls), SERVICES)
+
+    def test_docker_proxy_is_up_before_edge_restarts(self):
+        # edge reads the Docker API only through docker-proxy: started after
+        # it, edge would route nothing until the end of the deploy.
+        calls, _ = self.deploy()
+        order = self.started(calls)
+        self.assertLess(order.index("docker-proxy"), order.index("edge"))
+        self.assertLess(order.index("edge"), order.index("app"))
 
     def test_beat_and_bot_still_wait_for_the_rollout(self):
         calls, _ = self.deploy()
@@ -201,3 +219,49 @@ class DeployOrderTests(SimpleTestCase):
         calls, reason = self.deploy()
         self.assertIn("compose build", calls)
         self.assertEqual(reason, "")
+
+    @skipUnless(WORKFLOW.exists(), ".github/ is outside the image")
+    def test_failed_cleanup_is_not_announced_as_a_failed_release(self):
+        """The workflow picks the notice by how deploy.sh's reason starts."""
+        notify = _workflow_jobs()["notify-discord-failure"]["steps"][0]
+        live_prefix = re.search(
+            r"startsWith\(needs\.build\.outputs\.reason, '([^']+)'\)",
+            notify["with"]["args"],
+        )
+        self.assertIsNotNone(live_prefix)
+        _, cleanup = self.deploy(clean_up=True, fail_prune=True)
+        _, rollout = self.deploy(fail_rollout=True)
+        live = f"DEPLOY_REASON: {live_prefix.group(1)}"
+        self.assertTrue(cleanup.startswith(live), cleanup)
+        self.assertTrue(rollout.startswith("DEPLOY_REASON: "), rollout)
+        self.assertFalse(rollout.startswith(live), rollout)
+
+    def test_cleanup_caps_the_build_cache_after_the_release(self):
+        """A week of cache alone outgrew the disk in a busy week."""
+        calls, reason = self.deploy(clean_up=True)
+        self.assertEqual(reason, "")
+        cap = calls.index("builder prune -f --keep-storage 60GB")
+        last_start = max(
+            i
+            for i, c in enumerate(calls)
+            if c.startswith(("compose up", "rollout "))
+        )
+        self.assertGreater(cap, last_start)
+
+
+def _workflow_jobs() -> dict:
+    return yaml.safe_load(WORKFLOW.read_text())["jobs"]
+
+
+@skipUnless(WORKFLOW.exists(), ".github/ is outside the image")
+class DeployTimeLimitTests(SimpleTestCase):
+    def test_deploy_may_run_longer_than_the_action_default(self):
+        """The action's 10 minute default cut off a deploy on 2026-12-21."""
+        deploy = next(
+            step["with"]
+            for step in _workflow_jobs()["build"]["steps"]
+            if step.get("with", {}).get("script") == "deploy"
+        )
+        limit = re.fullmatch(r"(\d+)m", deploy.get("command_timeout", "10m"))
+        self.assertIsNotNone(limit)
+        self.assertGreaterEqual(int(limit.group(1)), 20)

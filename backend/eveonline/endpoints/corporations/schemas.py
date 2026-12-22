@@ -69,10 +69,14 @@ class CorporationResponse(Schema):
     faction_id: Optional[int] = None
     faction_name: Optional[str] = None
     type: CorporationType
+    # A few words under the name on the Our corporations slides.
+    tagline: str = ""
     introduction: Optional[str] = None
     biography: Optional[str] = None
     executor_notes: Optional[str] = None
     timezones: Optional[List[str]] = None
+    # The regions named in timezones (US, EU, AU), most pilots first.
+    prime_timezones: List[str] = []
     requirements: Optional[List[str]] = None
     members: List[CorporationMemberResponse] = []
     directors: List[CorporationRoleCharacterResponse] = []
@@ -201,9 +205,13 @@ class CorporationInfoResponse(Schema):
     faction_id: Optional[int] = None
     faction_name: Optional[str] = None
     type: CorporationType
+    # A few words under the name on the Our corporations slides.
+    tagline: str = ""
     introduction: Optional[str] = None
     biography: Optional[str] = None
     timezones: Optional[List[str]] = None
+    # The regions named in timezones (US, EU, AU), most pilots first.
+    prime_timezones: List[str] = []
     requirements: Optional[List[str]] = None
     active: bool
     trial: bool = False
@@ -577,9 +585,11 @@ class CorporationProjectsResponse(Schema):
 
 class CorporationPageText(Schema):
     """The words on the corporation page, as the CEO and directors edit
-    them. Markdown except the headline."""
+    them. Markdown except the tagline and headline."""
 
     corporation_id: int
+    # A few words under the name on the Our corporations slides.
+    tagline: str
     # The headline under the corp name; also its card and search snippet.
     introduction: str
     # About us.
@@ -588,12 +598,14 @@ class CorporationPageText(Schema):
     highlights: str
     # How we fly (the Activity tab).
     activity_summary: str
+    tagline_max: int
     introduction_max: int
     text_max: int
 
 
 class CorporationPageTextUpdate(Schema):
     # Fields left out stay as they are; "" clears one.
+    tagline: Optional[str] = None
     introduction: Optional[str] = None
     biography: Optional[str] = None
     highlights: Optional[str] = None

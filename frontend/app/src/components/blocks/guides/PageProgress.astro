@@ -40,7 +40,7 @@ const { t } = i18n(Astro.url)
 import PageProgressTracker from '@components/blocks/guides/PageProgressTracker.astro'
 
 import { get_request_user } from '@helpers/request_user'
-const auth_token = get_request_user(Astro).auth_token || ''
+const signed_in = Boolean(get_request_user(Astro).auth_token)
 
 const show = section_ids.length > 0
 ---
@@ -51,7 +51,7 @@ const show = section_ids.length > 0
         page_title={page_title}
         version={version}
         section_ids={section_ids}
-        auth_token={auth_token}
+        signed_in={signed_in}
         require_ack={require_ack}
         mark_read_label={t('page_progress.mark_as_read')}
         progress_label={progress_label ?? t('page_progress.progress')}

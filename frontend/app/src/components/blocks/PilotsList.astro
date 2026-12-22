@@ -263,7 +263,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         {t('set_primary_pilot')}
                                     </ActionMenuItem>
                                 }
-                                <ActionMenuItem href={translatePath(`/account/tags/${pilot.character_id}`)}>
+                                <ActionMenuItem href={translatePath(`/account/tags/?character_id=${pilot.character_id}`)}>
                                     {t('account.edit_roles')}
                                 </ActionMenuItem>
                                 <div class="[ action-menu-item-host ]">

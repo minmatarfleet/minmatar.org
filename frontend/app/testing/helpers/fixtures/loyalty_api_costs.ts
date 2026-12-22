@@ -25,9 +25,11 @@ export function api_side_costs(
 }
 
 /** The offer as the API returns it: conversion_costs for every priced side. */
-export function with_api_costs(offer: LoyaltyOffer): LoyaltyOffer {
+export function with_api_costs(
+    offer: Omit<LoyaltyOffer, 'conversion_costs'> & Partial<Pick<LoyaltyOffer, 'conversion_costs'>>,
+): LoyaltyOffer {
     if (offer.conversion_costs !== undefined)
-        return offer
+        return { ...offer, conversion_costs: offer.conversion_costs }
     const sides = { sell: offer.jita_sell, buy: offer.jita_buy, avg_7d: offer.jita_avg_7d } as const
     const conversion_costs: NonNullable<LoyaltyOffer['conversion_costs']> = {}
     for (const [side, price] of Object.entries(sides) as Array<[keyof typeof sides, number | null]>) {

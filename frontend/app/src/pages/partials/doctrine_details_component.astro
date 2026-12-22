@@ -19,12 +19,28 @@ import type { DoctrineType } from '@dtypes/layout_components'
 import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
 import type { FleetItem } from '@dtypes/layout_components'
 import { fetch_fleets_auth } from '@helpers/fetching/fleets'
+import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
+import { get_my_doctrine_skill_plans } from '@helpers/api.minmatar.org/skill_plans'
 let doctrine:DoctrineType | null = null
+let readiness:DoctrineSkillPlans | null = null
 let fetch_doctrine_error: Error | false = false
 let recently_fleets:FleetItem[] = []
 
+/** The viewer's own characters; the page reads fine without them, and doesn't wait long. */
+const load_readiness = async ():Promise<DoctrineSkillPlans | null> => {
+    if (!auth_token) return null
+    try {
+        return await get_my_doctrine_skill_plans(auth_token, parseInt(doctrine_id), AbortSignal.timeout(3000))
+    } catch {
+        return null
+    }
+}
+
 try {
-    doctrine = await fetch_doctrine_by_id(parseInt(doctrine_id))
+    [doctrine, readiness] = await Promise.all([
+        fetch_doctrine_by_id(parseInt(doctrine_id)),
+        load_readiness(),
+    ])
     if (auth_token && can_view_fleets) {
         recently_fleets = await fetch_fleets_auth(auth_token as string, false)
         recently_fleets = recently_fleets.filter((fleet) => fleet.doctrine_id === parseInt(doctrine_id))
@@ -53,6 +69,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
     <DoctrineDetails 
         doctrine={doctrine as DoctrineType} 
         recently_fleets={recently_fleets}
+        readiness={readiness}
     />
     
     <span x-data={`{

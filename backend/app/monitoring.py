@@ -52,6 +52,7 @@ CRON_MONITORED_SCHEDULES = (
     "[Campaigns] Generate daily orders",
     "[Market] Fetch Market Item History",
     "[Capabilities] Load new SDE builds",
+    "[Misc] Fitting and doctrine change history check",
     "[Publishing] Reconcile uploads and posts",
     "[Publishing] Send scheduled posts",
     "[Publishing] Delete leftover media files",

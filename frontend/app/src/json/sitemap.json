@@ -871,20 +871,6 @@
         }
     },
     {
-        "slug": "fleets.commanders",
-        "path": "/fleets/commanders/",
-        "publish": true,
-        "description": "page_finder.fleets.commanders.description",
-        "keywords": [
-            "commanders",
-            "fcs",
-            "fleet commanders"
-        ],
-        "permissions": {
-            "gate": "fleets.view"
-        }
-    },
-    {
         "slug": "fleets.add",
         "path": "/fleets/add/",
         "publish": true,
@@ -980,15 +966,15 @@
         ]
     },
     {
-        "slug": "staging_supply.ops.sell_orders",
-        "path": "/market/ops/sell_orders/",
+        "slug": "market_ops.history",
+        "path": "/market/ops/history/",
         "publish": true,
-        "description": "page_finder.staging_supply.ops.sell_orders.description",
+        "description": "page_finder.market_ops.history.description",
         "keywords": [
             "market",
             "ops",
-            "sell orders",
-            "stock"
+            "stock",
+            "charts"
         ]
     },
     {

@@ -10,7 +10,7 @@
 /* One slim bar that sticks to the top of the viewport while reading. */
 .guide-contents__nav {
     position: sticky;
-    top: var(--space-2xs);
+    top: calc(var(--phone-bar-offset, 0px) + var(--space-2xs));
     z-index: var(--sticky-z-index);
     min-width: 0;
     background: color-mix(in srgb, var(--component-background) var(--tint-dense), transparent);

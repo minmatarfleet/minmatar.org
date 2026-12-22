@@ -107,6 +107,8 @@ export const Wide = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         await expect(canvasElement.querySelector('.setting-row')).toHaveClass('setting-row--wide')
-        await expect(canvas.getByLabelText('Introduction')).toHaveValue('A cult of Minmatar pilots who worship the Rat.')
+        // Trimmed: a built story puts whitespace around slot text.
+        const field = canvas.getByLabelText('Introduction') as HTMLTextAreaElement
+        await expect(field.value.trim()).toBe('A cult of Minmatar pilots who worship the Rat.')
     },
 }

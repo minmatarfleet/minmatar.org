@@ -1,7 +1,7 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import Button from '@components/blocks/Button.astro'
 import Dropdown from '@components/blocks/Dropdown.astro'
-import { BUTTON_COLORS, BUTTON_SIZES, radio_control, select_control } from '../../_controls'
+import { BUTTON_COLORS, BUTTON_SIZES, radio_control, select_control, story_root } from '../../_controls'
 
 const panel_items = `
     <ul class="list-none">
@@ -48,11 +48,11 @@ export const Default = {
         await userEvent.click(trigger)
         await expect(trigger).toHaveAttribute('aria-expanded', 'true')
         await waitFor(() => expect(screen.getByRole('link', { name: 'Fleet history' })).toBeVisible())
-        await expect(canvasElement.firstElementChild).toHaveClass('is-open')
+        await expect(story_root(canvasElement)).toHaveClass('is-open')
 
         await userEvent.click(trigger)
         await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-        await expect(canvasElement.firstElementChild).not.toHaveClass('is-open')
+        await expect(story_root(canvasElement)).not.toHaveClass('is-open')
     },
 }
 

@@ -7,7 +7,7 @@ from django.shortcuts import redirect
 from ninja import Router
 
 from app.errors import ErrorResponse
-from authentication import AuthBearer
+from users import connect_codes
 from discord.guild_roles import tribe_bot_configured
 from eveonline.helpers.corporations.discord_bot import authorize_url
 from tribes.endpoints.tribe_discord.access import (
@@ -33,8 +33,8 @@ ROUTE_SPEC = {
 router = Router(tags=["Tribes"])
 
 
-def get_tribe_discord_bot_connect(request, tribe_id: int, token: str = ""):
-    user = AuthBearer().authenticate(request, token) if token else None
+def get_tribe_discord_bot_connect(request, tribe_id: int, code: str = ""):
+    user = connect_codes.consume(request, code)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")
     tribe = load_tribe(tribe_id)

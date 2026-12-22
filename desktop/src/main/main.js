@@ -1092,10 +1092,13 @@ on_command('intel:paste-text', (event, text) => {
 on_command('intel:focus', () => { if (intel.draft) intel_typing(true) })
 on_command('intel:kind', (event, kind) => intel.set_kind(kind))
 on_command('intel:edit', (event, change) => change && intel.edit_draft(change))
+async function copy_link(url) {
+    try { await clipboard.writeText(url) } catch (err) { diag({ t: 'copy-failed', reason: err.message }) }
+}
 on_command('intel:share', async () => {
     const url = await intel.share()
     if (!url) return   // failed: the draft stays open for another try
-    clipboard.writeText(url)
+    await copy_link(url)
     intel_typing(false)
 })
 on_command('intel:discard', () => { intel.discard(); intel_typing(false) })
@@ -1103,7 +1106,7 @@ on_command('intel:open-report', (event, report_id) => intel.open_report(report_i
 on_command('intel:close-report', () => intel.close_report())
 on_command('intel:copy-link', (event, report_id) => {
     const url = intel.url_for(report_id)
-    if (url) clipboard.writeText(url)
+    if (url) copy_link(url)
 })
 on_command('intel:open-site', (event, report_id) => {
     const url = intel.url_for(report_id)

@@ -369,9 +369,9 @@ export async function approve_corporation_discord_role_strip(access_token: strin
 }
 
 /** Browser URL that starts adding the bot (Discord's install page, then back to Settings). */
-export function corporation_discord_bot_connect_url(api_url: string, corporation_id: number, access_token: string) {
+export function corporation_discord_bot_connect_url(api_url: string, corporation_id: number, code: string) {
     return `${api_url}/api/eveonline/corporations/corporations/${corporation_id}/discord/bot/connect` +
-        `?token=${encodeURIComponent(access_token)}`
+        `?code=${encodeURIComponent(code)}`
 }
 
 /** Stop using the bot; the pasted link, if any, becomes the page's Discord again. */

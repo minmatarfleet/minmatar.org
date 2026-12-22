@@ -1,8 +1,9 @@
 """The Discord tools an agent may call, and the rules around them.
 
 Reads reach every server the bot is in, except what `AgentDiscordReadBlock`
-excludes. Writes are three: send a message (text, embeds or both), add a
-reaction, and close a #help ticket. They need a key that may write, writes
+excludes. Writes here are three: send a message (text, embeds or both), add a
+reaction, and close a #help ticket (`thread_tools.py` creates threads under
+the same rules, `dm_tools.py` sends direct messages). They need a key that may write, writes
 switched on, the per-key rate limits, and an `AgentDiscordPostTarget` for the
 channel; the ticket threads under `settings.DISCORD_HELP_CHANNEL_ID` count as
 one. A superuser's admin sign-in may post in any channel of a server that has

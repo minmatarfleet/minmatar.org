@@ -68,3 +68,10 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
         { id: 'records', label: t('page_tabs.records'), href: translatePath('/alliance/corporations/applications/records/') },
     ]
 }
+
+export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+    return [
+        { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },
+        { id: 'contracts', label: t('market_ops.tab.contracts'), href: translatePath('/market/ops/contracts/') },
+    ]
+}

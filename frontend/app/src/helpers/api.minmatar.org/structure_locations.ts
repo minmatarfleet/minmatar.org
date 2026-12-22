@@ -10,6 +10,8 @@ import type {
     StructureLocationRetired,
     StructureLocationHoldings,
     StructureLocationUsers,
+    StructureTaxRequest,
+    StructureTaxRequestBody,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
@@ -94,6 +96,21 @@ export async function retire_structure(access_token:string, location_id:number, 
         method: 'POST',
         token: access_token,
         body: { reason },
+    })
+}
+
+export async function suggest_structure_taxes(access_token:string, location_id:number, body:StructureTaxRequestBody) {
+    return await api_request<StructureTaxRequest>(`${API_ENDPOINT}/${location_id}/tax-requests`, {
+        method: 'POST',
+        token: access_token,
+        body,
+    })
+}
+
+export async function decide_structure_taxes(access_token:string, request_id:number, action:'approve' | 'decline') {
+    return await api_request<StructureTaxRequest>(`${API_ENDPOINT}/tax-requests/${request_id}/${action}`, {
+        method: 'POST',
+        token: access_token,
     })
 }
 

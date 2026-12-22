@@ -7,6 +7,10 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.links import is_safe_link
+from fittings.capital_order import CapitalClass, CapitalOrder
+from fittings.fleet_role import FleetRole
+
+from fleets.helpers.viewer_fit import ViewerFit
 
 from timezones.schemas import TimezoneTag
 from tribes.schemas import HostGroupRef
@@ -420,6 +424,18 @@ class EveFleetCompositionEntryResponse(BaseModel):
     refits: List[EveFleetFittingRefitOption]
     module_slots: Dict[str, str] = {}
     fit_roles: EveFleetFitRolesResponse = EveFleetFitRolesResponse()
+    # The Fleet Roles guide it is listed under; None for Capitals and Alts.
+    doctrine_role: Optional[FleetRole] = None
+    # What every pilot who can should bring.
+    main_ship: bool = False
+    # Dread, carrier or FAX. None for every other hull.
+    capital_class: Optional[CapitalClass] = None
+    # The one of its class to bring first, or next. None: no order.
+    capital_order: Optional[CapitalOrder] = None
+    # What SRP pays for the hull. 0: not covered, or the viewer can't see SRP.
+    srp_amount: int = 0
+    # Whether it is one for the viewer to bring.
+    viewer_fit: ViewerFit = "open"
 
 
 class CreateEveFleetFittingRequest(BaseModel):
@@ -649,6 +665,8 @@ class FleetWindowShip(BaseModel):
     role_label: str
     flying: int
     signed_up: int
+    # Changes when the fit is edited in place; empty for a hull with no fit.
+    fit_rev: str = ""
 
 
 class FleetWindowRole(BaseModel):

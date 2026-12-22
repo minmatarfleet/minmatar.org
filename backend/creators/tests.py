@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 
 from app.test import TestCase
+from app.testing import connect_code
 from creators.clients.reddit import normalize_reddit_username
 from creators.models import (
     CreatorAccount,
@@ -483,19 +484,19 @@ class CreatorAccountsTestCase(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertNotIn("Location", response)
 
-    def test_connect_accepts_token_query_param(self):
+    def test_connect_accepts_a_connect_code(self):
         self._grant_thinkspeak()
         response = self.client.get(
             "/api/creators/twitch/connect",
             {
                 "redirect_url": "https://my.minmatar.org/alliance/content/",
-                "token": self.token,
+                "code": connect_code(self.client, self.user),
             },
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("id.twitch.tv/oauth2/authorize", response["Location"])
 
-    def test_connect_prefers_token_over_session_user(self):
+    def test_connect_prefers_the_code_over_session_user(self):
         self._grant_thinkspeak()
         other = User.objects.create_user("not-thinkspeak")
         self.client.force_login(other)
@@ -503,7 +504,7 @@ class CreatorAccountsTestCase(TestCase):
             "/api/creators/twitch/connect",
             {
                 "redirect_url": "https://my.minmatar.org/alliance/content/",
-                "token": self.token,
+                "code": connect_code(self.client, self.user),
             },
         )
         self.assertEqual(response.status_code, 302)

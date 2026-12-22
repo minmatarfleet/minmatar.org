@@ -1,6 +1,7 @@
 ---
 import { login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { start_connect } from '@helpers/connect_code'
 
 import { get_public_api_url } from '@helpers/env'
 import { corporation_discord_bot_connect_url } from '@helpers/api.minmatar.org/corporations'
@@ -16,5 +17,5 @@ const corporation_id = parseInt(Astro.url.searchParams.get('corporation_id') ?? 
 if (!corporation_id)
     return Astro.redirect('/alliance/corporations/')
 
-return Astro.redirect(corporation_discord_bot_connect_url(get_public_api_url(), corporation_id, auth_token))
+return Astro.redirect(corporation_discord_bot_connect_url(get_public_api_url(), corporation_id, await start_connect(Astro, auth_token, get_public_api_url())))
 ---

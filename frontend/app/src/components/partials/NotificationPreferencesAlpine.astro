@@ -10,7 +10,7 @@
 
 <script is:inline>
 	if (!window.notification_preferences) {
-		window.notification_preferences = function (features, api_base, auth_token, save_error) {
+		window.notification_preferences = function (features, api_base, save_error) {
 			return {
 				features: Array.isArray(features) ? features : [],
 				saving: false,
@@ -24,7 +24,6 @@
 							method: 'PUT',
 							headers: {
 								'Content-Type': 'application/json',
-								'Authorization': 'Bearer ' + auth_token,
 							},
 							body: JSON.stringify({
 								preferences: [{
@@ -55,15 +54,10 @@
 							method: subscribed ? 'POST' : 'DELETE',
 							headers: {
 								'Content-Type': 'application/json',
-								'Authorization': 'Bearer ' + auth_token,
 							},
 						})
 						if (response.ok || response.status === 204) {
-							const pref_res = await fetch(api_base + '/preferences', {
-								headers: {
-									'Authorization': 'Bearer ' + auth_token,
-								},
-							})
+							const pref_res = await fetch(api_base + '/preferences')
 							if (pref_res.ok) {
 								this.features = await pref_res.json()
 								this.saved = true

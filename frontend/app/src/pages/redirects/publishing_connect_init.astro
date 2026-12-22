@@ -1,0 +1,23 @@
+---
+import { login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { start_connect } from '@helpers/connect_code'
+
+import { get_public_api_url } from '@helpers/env'
+import { publishing_connect_url, type PublishingPlatform } from '@helpers/api.minmatar.org/publishing'
+
+const PLATFORMS: readonly PublishingPlatform[] = ['youtube', 'instagram', 'tiktok']
+
+const { auth_token } = get_request_user(Astro)
+
+if (!auth_token)
+    return login_redirect(Astro)
+
+// The backend checks the media admin, sends them to the platform's sign-in,
+// and the platform sends them back to Media setup.
+const platform = Astro.url.searchParams.get('platform') as PublishingPlatform | null
+if (!platform || !PLATFORMS.includes(platform))
+    return Astro.redirect('/media/setup/')
+
+return Astro.redirect(publishing_connect_url(get_public_api_url(), platform, await start_connect(Astro, auth_token, get_public_api_url())))
+---

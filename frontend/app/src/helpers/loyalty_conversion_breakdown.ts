@@ -1,9 +1,9 @@
 /**
- * LP offer ISK/LP hover breakdown.
+ * LP offer ISK/LP breakdown.
  *
  * The backend owns the conversion (industry.helpers.plan_costing): the net and
  * the tax and freight inside it come from the API (`conversion_costs`). This
- * module only lines them up for the tooltip and the cost toggles.
+ * module only lines them up for the breakdown and the cost toggles.
  */
 
 import type { LoyaltyOfferConversionCosts } from '@dtypes/api.minmatar.org'
@@ -31,24 +31,10 @@ export interface LoyaltyConversionBreakdownInput {
     net_isk_per_lp: number | null | undefined
 }
 
-export interface LoyaltyConversionTipLabels {
-    finished_goods: string
-    other_cost: string
-    input_freight: string
-    sales_tax: string
-    output_freight: string
-    net: string
-}
-
 /** Which net-cost components are included in displayed ISK/LP. */
 export interface LoyaltyConversionCostOptions {
     include_freight: boolean
     include_sales_tax: boolean
-}
-
-export const DEFAULT_CONVERSION_COST_OPTIONS: LoyaltyConversionCostOptions = {
-    include_freight: true,
-    include_sales_tax: true,
 }
 
 function per_lp(amount: number | null | undefined, lp_cost: number): number | null {
@@ -93,31 +79,6 @@ export function loyalty_conversion_breakdown(
     }
 }
 
-export function format_isk_per_lp_rate(value: number | null | undefined): string {
-    if (value == null)
-        return '—'
-    return value.toLocaleString('en-US', {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-    })
-}
-
-type TipSign = 'plus' | 'minus' | 'eq'
-
-function tip_amount_line(
-    sign: TipSign,
-    value: number,
-    label: string,
-): string {
-    if (sign === 'eq') {
-        const amount = format_isk_per_lp_rate(value)
-        return `= ${amount} ISK/LP (${label})`
-    }
-    const amount = format_isk_per_lp_rate(Math.abs(value))
-    const prefix = sign === 'plus' ? '+' : '−'
-    return `${prefix} ${amount} ISK/LP (${label})`
-}
-
 /** Sum of input + output freight ISK/LP components (0 when missing). */
 export function freight_isk_per_lp_total(
     breakdown: Pick<
@@ -151,57 +112,4 @@ export function net_isk_per_lp_for_cost_options(
     if (!options.include_sales_tax)
         net += breakdown.sales_tax_isk_per_lp ?? 0
     return net
-}
-
-/**
- * Ledger-style tippy lines. Skips null/zero cost rows; keeps finished goods + net.
- * Omitted cost options skip their debit lines and are added back into net.
- */
-export function loyalty_conversion_tip_lines(
-    breakdown: LoyaltyConversionBreakdown,
-    labels: LoyaltyConversionTipLabels,
-    options: LoyaltyConversionCostOptions = DEFAULT_CONVERSION_COST_OPTIONS,
-): string[] {
-    const lines: string[] = []
-
-    if (breakdown.raw_isk_per_lp != null) {
-        lines.push(tip_amount_line(
-            'plus',
-            breakdown.raw_isk_per_lp,
-            labels.finished_goods,
-        ))
-    }
-
-    const debits: Array<[number | null, string]> = [
-        [breakdown.input_isk_per_lp, labels.other_cost],
-        ...(options.include_freight
-            ? [[breakdown.input_freight_isk_per_lp, labels.input_freight] as const]
-            : []),
-        ...(options.include_sales_tax
-            ? [[breakdown.sales_tax_isk_per_lp, labels.sales_tax] as const]
-            : []),
-        ...(options.include_freight
-            ? [[breakdown.output_freight_isk_per_lp, labels.output_freight] as const]
-            : []),
-    ]
-    for (const [value, label] of debits) {
-        if (value == null || value === 0)
-            continue
-        lines.push(tip_amount_line('minus', value, label))
-    }
-
-    const net = net_isk_per_lp_for_cost_options(
-        breakdown.net_isk_per_lp,
-        breakdown,
-        options,
-    )
-    if (net != null) {
-        lines.push(tip_amount_line(
-            'eq',
-            net,
-            labels.net,
-        ))
-    }
-
-    return lines
 }

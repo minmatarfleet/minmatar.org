@@ -8,6 +8,10 @@
       "admin": true,
       "gate": "admin_only"
     },
+    "add_thread_members": {
+      "admin": true,
+      "gate": "admin_only"
+    },
     "close_help_ticket": {
       "admin": true,
       "gate": "admin_only"
@@ -23,6 +27,10 @@
     "corp_trial_tasks": {
       "admin": false,
       "gate": "corporation_leader"
+    },
+    "create_thread": {
+      "admin": true,
+      "gate": "admin_only"
     },
     "draft_post": {
       "admin": true,
@@ -58,11 +66,11 @@
     },
     "get_doctrine": {
       "admin": false,
-      "gate": "readiness_chief"
+      "gate": "doctrine_reader"
     },
     "get_fitting": {
       "admin": false,
-      "gate": "readiness_chief"
+      "gate": "doctrine_reader"
     },
     "get_media": {
       "admin": true,
@@ -102,7 +110,7 @@
     },
     "list_change_requests": {
       "admin": false,
-      "gate": "readiness_chief"
+      "gate": "doctrine_reader"
     },
     "list_channels": {
       "admin": true,
@@ -122,7 +130,7 @@
     },
     "list_doctrines": {
       "admin": false,
-      "gate": "readiness_chief"
+      "gate": "doctrine_reader"
     },
     "list_industry_facilities": {
       "admin": false,
@@ -160,6 +168,34 @@
       "admin": false,
       "gate": "mcp_member"
     },
+    "post_stats": {
+      "admin": true,
+      "gate": "admin_only"
+    },
+    "propose_doctrine": {
+      "admin": false,
+      "gate": "doctrine_proposer"
+    },
+    "propose_doctrine_change": {
+      "admin": false,
+      "gate": "doctrine_proposer"
+    },
+    "propose_fitting": {
+      "admin": false,
+      "gate": "doctrine_proposer"
+    },
+    "propose_fitting_change": {
+      "admin": false,
+      "gate": "doctrine_proposer"
+    },
+    "propose_module_substitution": {
+      "admin": false,
+      "gate": "doctrine_proposer"
+    },
+    "propose_refit": {
+      "admin": false,
+      "gate": "doctrine_proposer"
+    },
     "quote_invention": {
       "admin": false,
       "gate": "mcp_member"
@@ -195,6 +231,10 @@
     "whoami": {
       "admin": false,
       "gate": "everyone"
+    },
+    "withdraw_proposal": {
+      "admin": false,
+      "gate": "doctrine_proposer"
     }
   }
 }

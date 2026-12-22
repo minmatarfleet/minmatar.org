@@ -3,7 +3,8 @@
 from app.errors import ErrorResponse
 from authentication import AuthBearer
 from eveonline.endpoints.characters._helpers import can_manage_tags
-from eveonline.models import EveCharacter, EveCharacterTag
+from eveonline.helpers.characters import set_roles_by_hand
+from eveonline.models import EveCharacter
 
 PATH = "{int:character_id}/tags/{int:tag_id}"
 METHOD = "delete"
@@ -18,5 +19,5 @@ def delete_character_tag(request, character_id: int, tag_id: int):
     character = EveCharacter.objects.get(character_id=character_id)
     if not can_manage_tags(request.user, character):
         return 403, ErrorResponse(detail="Cannot manage tags for this user")
-    EveCharacterTag.objects.filter(character=character, id=tag_id).delete()
+    set_roles_by_hand(character, remove=[tag_id])
     return 200

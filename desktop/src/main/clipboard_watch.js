@@ -36,30 +36,41 @@ class ClipboardWatch {
         this.timer = null
         this.seen = null       // fingerprint of the clipboard at the last check
         this.used = null       // fingerprint of the last text the window already has (Ctrl+V)
+        this.reading = null    // the read in progress: Electron answers clipboard reads later, not at once
     }
 
     // Starting takes the clipboard as it is without opening it: whatever was copied before the window came
     // up (an hour-old scan) is left alone. Only a new copy opens a report.
-    set_active(active) {
+    async set_active(active) {
         if (active === !!this.timer) return
+        this.reading = null    // a read still under way belongs to the last run: its answer is dropped
         if (!active) {
             this.timers.clearInterval(this.timer)
             this.timer = null
             this.seen = null
             return
         }
-        this.seen = this.current().sig
         this.timer = this.timers.setInterval(() => this.check(), this.check_ms)
+        const now = await this.current()
+        if (now) this.seen = now.sig
     }
 
-    current() {
+    // The clipboard as it is, or null when another read is under way or the watch stopped or restarted
+    // before the answer came.
+    async current() {
+        if (this.reading) return null
+        const reading = this.reading = {}
         let text = ''
-        try { text = this.read() || '' } catch { /* clipboard busy (another app holds it): try next tick */ }
+        try { text = await this.read() || '' } catch { /* clipboard busy (another app holds it): try next tick */ }
+        if (this.reading !== reading) return null
+        this.reading = null
         return { text, sig: fingerprint(text) }
     }
 
-    check() {
-        const { text, sig } = this.current()
+    async check() {
+        const now = await this.current()
+        if (!now) return
+        const { text, sig } = now
         if (sig === this.seen) return
         this.seen = sig
         if (sig === this.used) return

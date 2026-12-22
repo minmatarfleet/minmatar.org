@@ -62,6 +62,12 @@ from eveonline.endpoints.characters.get_primary import (
     get_primary_character,
     METHOD as get_primary_method,
 )
+from eveonline.endpoints.characters.get_roles import (
+    PATH as get_roles_path,
+    ROUTE_SPEC as get_roles_spec,
+    get_roles,
+    METHOD as get_roles_method,
+)
 from eveonline.endpoints.characters.get_skillsets_for_character import (
     PATH as get_skillsets_path,
     ROUTE_SPEC as get_skillsets_spec,
@@ -109,6 +115,7 @@ _ROUTES = (
         get_characters,
     ),
     (get_tags_method, get_tags_path, get_tags_spec, get_tags),
+    (get_roles_method, get_roles_path, get_roles_spec, get_roles),
     (
         get_character_by_id_method,
         get_character_by_id_path,

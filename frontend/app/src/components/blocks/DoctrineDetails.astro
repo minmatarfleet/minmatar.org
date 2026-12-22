@@ -1,91 +1,64 @@
 ---
-import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
 
-import type { DoctrineType } from '@dtypes/layout_components'
-import type { FleetItem } from '@dtypes/layout_components'
+import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
+import type { DoctrineType, FleetItem } from '@dtypes/layout_components'
+import { doctrine_groups, doctrine_viewer } from '@helpers/doctrine_groups'
+import { guidePath } from '@/data/guides/urls'
 
 interface Props {
     doctrine:           DoctrineType;
     recently_fleets:    FleetItem[];
+    /** The signed-in pilot's characters against each fit, and whether they fly with the academy. */
+    readiness?:         DoctrineSkillPlans | null;
 }
 
 const {
     doctrine,
     recently_fleets,
+    readiness = null,
 } = Astro.props
+
+const viewer = doctrine_viewer(readiness)
+const groups = doctrine_groups(doctrine).map((group) => ({
+    ...group,
+    title: group.name ?? t(t_key('doctrine.group_', group.key)),
+    hint: group.key === 'dread' || group.key === 'alts' ? t(t_key('doctrine.group_hint_', group.key)) : null,
+}))
 
 import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
-import FleetList from '@components/blocks/FleetList.astro';
 import DoctrineTier from '@components/blocks/DoctrineTier.astro';
-
+import FittingView from '@components/blocks/FittingView.astro';
+import FleetList from '@components/blocks/FleetList.astro';
+import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro';
 ---
 <Flexblock gap="var(--space-3xl)">
-    <Flexblock gap="var(--space-xl)">
-        <TextBox>
-            <p class="[ excerpt ]">{doctrine.description}</p>
-        </TextBox>
-        
-        <Flexblock role="list" gap='var(--space-xl)'>
-            <Flexblock gap='var(--space-m)'>
-                <h2>{doctrine.primary_fittings.length !== 1 ? t('primary_fittings') : t('primary_fitting')}</h2>
-                <DoctrineTier
-                    fittings={doctrine.primary_fittings}
-                />
-            </Flexblock>
-
-            {doctrine.support_fittings.length > 0 &&
-                <Flexblock gap='var(--space-m)'>
-                    <h2>{doctrine.support_fittings.length !== 1 ? t('support_fittings') : t('support_fitting')}</h2>
-                    <DoctrineTier
-                        fittings={doctrine.support_fittings}
-                    />
+    <Flexblock gap="var(--space-l)">
+        {groups.map(({ key, title, hint, guide_slug, fittings }) =>
+            <section aria-labelledby={`doctrine-group-${key}`}>
+                <Flexblock gap="var(--space-s)">
+                    <div class="[ doctrine-group__head ]">
+                        <h2 id={`doctrine-group-${key}`}>{title}</h2>
+                        {guide_slug &&
+                            <a
+                                class="[ doctrine-group__guide ]"
+                                href={translatePath(guidePath(guide_slug))}
+                                aria-label={t('doctrine.role_guide').replace('{role}', title)}
+                                title={t('doctrine.role_guide').replace('{role}', title)}
+                            >
+                                <ExternalPageIcon />
+                            </a>
+                        }
+                        {hint && <small>{hint}</small>}
+                    </div>
+                    <DoctrineTier fittings={fittings} viewer={viewer} />
                 </Flexblock>
-            }
-
-            {doctrine.utility_fittings.length > 0 &&
-                <Flexblock gap='var(--space-m)'>
-                    <h2>{doctrine.utility_fittings.length !== 1 ? t('utility_fittings') : t('utility_fitting')}</h2>
-                    <p>{t('utility_fittings_description')}</p>
-                    <DoctrineTier
-                        fittings={doctrine.utility_fittings}
-                    />
-                </Flexblock>
-            }
-
-            {(doctrine.alts_fittings?.length ?? 0) > 0 &&
-                <Flexblock gap='var(--space-m)'>
-                    <h2>{doctrine.alts_fittings!.length !== 1 ? t('alts_fittings') : t('alts_fitting')}</h2>
-                    <p>{t('alts_fittings_description')}</p>
-                    <DoctrineTier
-                        fittings={doctrine.alts_fittings!}
-                    />
-                </Flexblock>
-            }
-
-            {doctrine.capitals_fittings.length > 0 &&
-                <Flexblock gap='var(--space-m)'>
-                    <h2>{doctrine.capitals_fittings.length !== 1 ? t('capitals_fittings') : t('capitals_fitting')}</h2>
-                    <p>{t('capitals_fittings_description')}</p>
-                    <DoctrineTier
-                        fittings={doctrine.capitals_fittings}
-                    />
-                </Flexblock>
-            }
-
-            {doctrine.secondary_fittings.length > 0 &&
-                <Flexblock gap='var(--space-m)'>
-                    <h2>{doctrine.secondary_fittings.length !== 1 ? t('secondary_fittings') : t('secondary_fitting')}</h2>
-                    <p>{t('secondary _fittings_descriptions')}</p>
-                    <DoctrineTier
-                        fittings={doctrine.secondary_fittings}
-                    />
-                </Flexblock>
-            }
-        </Flexblock>
+            </section>
+        )}
     </Flexblock>
 
     {recently_fleets &&
@@ -112,3 +85,40 @@ import DoctrineTier from '@components/blocks/DoctrineTier.astro';
         </Flexblock>
     }
 </Flexblock>
+
+<FittingView />
+
+<style lang="scss">
+    .doctrine-group__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-2xs);
+
+        h2 {
+            font-size: var(--step-1);
+        }
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    // A small icon with room for a finger.
+    .doctrine-group__guide {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        // Only the icon counts for the gap.
+        margin: calc(-1 * var(--space-s)) calc(-1 * var(--space-2xs) - 2px);
+        color: var(--neutral-300);
+
+        @media (hover: hover) {
+            &:hover {
+                color: var(--fleet-yellow);
+            }
+        }
+    }
+</style>

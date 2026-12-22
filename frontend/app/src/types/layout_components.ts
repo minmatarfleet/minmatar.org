@@ -1,3 +1,6 @@
+import type { FleetRoleSlug } from '@/data/fleet-roles/types'
+import type { CapitalClass, CapitalOrder } from '@helpers/doctrine_groups'
+
 export type Locales = 'en'
 export type ButtonColors = 'fleet-red' | 'alliance-blue' | 'militia-purple' | 'green' | 'transparent'
 export type ButtonSizes = 'sm' | 'lg'
@@ -48,6 +51,14 @@ export interface FittingItem {
     eft_format:     string;
     ship_meta?:     string;
     is_structure?:  boolean;
+    /** In a doctrine: the Fleet Roles guide it is under; null for Capitals and Alts. */
+    doctrine_role?: FleetRoleSlug | null;
+    /** In a doctrine: dread, carrier or FAX, and the one of its class to bring first or next. */
+    capital_class?: CapitalClass | null;
+    capital_order?: CapitalOrder | null;
+    /** In a doctrine: one of the fits academy pilots fly, and whether nobody else does. */
+    academy?:       boolean;
+    academy_only?:  boolean;
 }
 
 export interface ShipFittings {
@@ -282,10 +293,14 @@ export interface CorporationObject {
     corporation_type:       CorporationType;
     status?:                CorporationStatusType;
     application_updated?:   Date;
+    /** A few words under the name on its slide ("Casual PvP"). */
+    tagline?:               string;
     introduction?:          string | null;
     biography?:             string | null;
     executor_notes?:        string | null;
     timezones?:             string[] | null;
+    /** The regions named in timezones (US, EU, AU), most pilots first. */
+    prime_timezones?:       string[];
     requirements?:          string[] | null;
     open_application_corporation_name?: string;
     /** The viewer fails a required recruitment rule (they can still apply anyway). */
@@ -560,7 +575,10 @@ export interface HeroFittings extends FittingItem {
     contracts_count?:   number;
 }
 
+export type FittingGroupKey = 'high' | 'mid' | 'low' | 'rigs' | 'subsystems' | 'services' | 'drones' | 'cargo' | 'minimum_pod' | 'recommended_pod'
+
 export interface FittingGroup {
+    key?:       FittingGroupKey;
     name:       string;
     modules:    CargoItem[];
 }
@@ -908,12 +926,6 @@ export interface ReferralLinkStatsUI {
     target?:    string;
 }
 
-export interface CharacterTagSummary {
-    character_id:       number;
-    character_name:     string;
-    tags:               number[];
-}
-
 export interface FleetTrackingTexts {
     fleet_end_eve_time_text:    string;
     fleet_duration_text:        string;
@@ -1220,3 +1232,13 @@ export interface StructureStep {
 
 /** A "how to get this from EVE" topic shown under a structure or timer dialog step (StructureHowTo). */
 export type StructureHowToTopic = 'name' | 'owner' | 'reinforce' | 'fitting' | 'selected_item' | 'timer_owner'
+
+/** One card of a landing page (LandingCards). */
+export interface LandingCardData {
+    title:      string;
+    line:       string;
+    href:       string;
+    picture:    string;
+    /** Dims the picture to match the others: about 0.35 for a bright one, 0.85 for a dark one. */
+    brightness: number;
+}

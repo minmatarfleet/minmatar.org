@@ -8,6 +8,7 @@
 //     node testing/e2e/run.mjs --shots ../../e2e-shots --json results.json
 //     node testing/e2e/run.mjs --root /path/to/other/checkout
 //     node testing/e2e/run.mjs --concurrency 4        # smoke pages 4 at a time
+//     node testing/e2e/run.mjs --shard 1/2            # the first of two parts, as CI runs them
 //     node testing/e2e/run.mjs --related specs/x.e2e.mjs   # x and the specs it could clash with
 //     node testing/e2e/run.mjs --keep-site            # leave the website running for the next run
 //     node testing/e2e/run.mjs --stop-site            # stop a kept website
@@ -34,7 +35,7 @@ import { parseArgs } from 'node:util'
 
 import { _load_into, _registered, make_fixture, warm_up } from './harness.mjs'
 import { native_module_problems } from './preflight.mjs'
-import { plan_steps, related_tests, run_limited } from './pool.mjs'
+import { parse_shard, plan_steps, related_tests, run_limited, shard_tests } from './pool.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '../../../..')
@@ -51,6 +52,7 @@ const { values: args } = parseArgs({
         list: { type: 'boolean', default: false },
         related: { type: 'string', multiple: true, default: [] },
         concurrency: { type: 'string', default: process.env.E2E_CONCURRENCY ?? '1' },
+        shard: { type: 'string' },
         'keep-site': { type: 'boolean', default: false },
         'stop-site': { type: 'boolean', default: false },
         'backend-port': { type: 'string', default: process.env.E2E_BACKEND_PORT ?? '8090' },
@@ -97,8 +99,17 @@ async function main() {
     if (args.related.length) {
         tests = related_tests(tests, args.related.map((file) => resolve(file)), read_spec)
     }
+    // What the shards must cover between them (scripts/ci_parity.py e2e-shards).
+    const discovered = tests.map(test_name)
+    const shard = parse_shard(args.shard)
+    if (shard) tests = shard_tests(tests, shard, read_spec)
     if (args.list) {
         for (const test of tests) console.log(test_name(test))
+        return 0
+    }
+    if (!tests.length && discovered.length) {
+        console.log(`e2e: shard ${args.shard} has no tests`)
+        if (args.json) writeFileSync(args.json, JSON.stringify({ root: args.root, discovered, results: [] }, null, 2) + '\n')
         return 0
     }
     if (!tests.length) {
@@ -165,7 +176,7 @@ async function main() {
         stack.stop()
     }
 
-    if (args.json) writeFileSync(args.json, JSON.stringify({ root: args.root, results }, null, 2) + '\n')
+    if (args.json) writeFileSync(args.json, JSON.stringify({ root: args.root, discovered, results }, null, 2) + '\n')
     const failed = results.filter((result) => result.status === 'failed')
     console.log(`e2e: ${results.length - failed.length} of ${results.length} passed`)
     if (failed.length) console.log(`e2e: server logs in ${work_dir}`)

@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
-import { space_control } from '../_controls'
+import { space_control, styles_with } from '../_controls'
 
 // The site defines `edge_fade` in FooterScripts, which Storybook's head does not load: register the same
 // component here so the fade works in the browser.
@@ -157,9 +157,8 @@ export const BelowBreakpoint = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const el = el_of(canvasElement)
         await expect(el).toHaveAttribute('data-below', '48rem')
-        const rule = canvasElement.querySelector('style')?.textContent ?? ''
-        await expect(rule).toContain('@media (min-width: 48rem)')
-        await expect(rule).toContain('overflow-x: visible')
+        const [rule] = styles_with(canvasElement, '@media (min-width: 48rem)')
+        await expect(rule?.textContent).toContain('overflow-x: visible')
     },
 }
 
@@ -169,7 +168,7 @@ export const BelowIgnoresBadWidth = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const el = el_of(canvasElement)
         await expect(el).not.toHaveAttribute('data-below')
-        await expect(canvasElement.querySelector('style')).toBeNull()
+        await expect(styles_with(canvasElement, '48rem)')).toHaveLength(0)
     },
 }
 

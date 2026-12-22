@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import TextGroup from '@components/blocks/TextGroup.astro'
-import { space_control } from '../../_controls'
+import { space_control, story_root } from '../../_controls'
 
 export default {
     title: 'Components/Data display/TextGroup',
@@ -75,7 +75,7 @@ export const PassthroughAttributes = {
 export const RootClass = {
     args: { root_class: 'badge', full: true },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const root = canvasElement.firstElementChild as HTMLElement
+        const root = story_root(canvasElement)
         await expect(root).toHaveClass('badge')
         await expect(root).toHaveClass('w-full')
     },

@@ -24,7 +24,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     ceo_image='/images/corporations/exitstrategy/ceo.png'
     ceo_character_id={SIN_ALARMA_ID}
     corporation={corporation}
-    picture_placement='right'
     mirror_slide={picture_placement === 'left'}
 >
     <img slot="ships" class="[ astero ]" src="/images/corporations/exitstrategy/astero.png" />
@@ -33,6 +32,38 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 
     <p>{corporation.introduction ? corporation.introduction : t('exitstrategy_description_fallback') }</p>
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #exitstrategy-slide .ceo {
+        right: 7%;
+    }
+
+    .swiper-slide-active {
+        .astero {
+            animation: astero cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .legion {
+            animation: legion cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .loki {
+            animation: loki cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     img {
@@ -108,38 +139,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
             transform: scale(1);
             top: 32%;
             right: 41%;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #exitstrategy-slide .ceo {
-        right: 7%;
-    }
-
-    .swiper-slide-active {
-        .astero {
-            animation: astero cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .legion {
-            animation: legion cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .loki {
-            animation: loki cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
         }
     }
 </style>

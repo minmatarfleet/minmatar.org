@@ -98,7 +98,7 @@ def set_primary_character(user: User, character: EveCharacter):
     character.save()
 
     player = user_player(user)
-    _release_character_from_other_players(character, player)
+    release_character_from_other_players(character, player)
     if player:
         player.primary_character = character
         player.nickname = character.character_name
@@ -111,7 +111,7 @@ def set_primary_character(user: User, character: EveCharacter):
         )
 
 
-def _release_character_from_other_players(
+def release_character_from_other_players(
     character: EveCharacter, player: EvePlayer | None
 ) -> None:
     """Free the character's name and primary slot from any other player.

@@ -408,9 +408,9 @@ once: one character per account.
 ## 8. How heavy is it, and when does it run
 
 **Readiness and requirement recomputation never run in a request**: they
-stay in Celery, and none of it is heavy. Two lightweight, read-only endpoints
-do read the SDE snapshot (`current_sde()`) on demand in web workers, and cache
-their results in Redis:
+stay in Celery, and none of it is heavy. Three lightweight reads
+do load the SDE snapshot (`current_sde()`) on demand in web workers. The first
+two cache their results in Redis:
 
 - `capabilities/skill_plan.py`, for `GET /api/fittings/{id}/skill-plan`.
 - `capabilities/engine/weapon.py`, for the FC Weapon Timer:
@@ -418,19 +418,25 @@ their results in Redis:
   `GET /api/fleets/window/weapon-fittings` and
   `/api/fleets/window/weapon-fittings/{fitting_id}`. Only the timer reads
   these: the desktop asks for a fleet's weapons once, when the FC turns the
-  timer on, and again only when the fleet's fits change, so the fleet window
+  timer on, and again only when the fleet's fits change (a fit added, dropped
+  or edited: the window's ships carry a `fit_rev`), so the fleet window
   poll never touches the SDE and a worker only loads it once an FC uses the
   timer. The fleet's weapons are cached per fleet against the SDE build and
   each fit's EFT, and a cached copy is checked against the build number
   alone (`current_sde_build()`), without loading the snapshot. Within a
   worker, the last 64 fits' weapons are kept on the snapshot, least recently
   used evicted first.
+- `fittings/helpers/fit_check.py`, for a proposed fit: when a reviewer opens a
+  change request (`GET /api/change-requests/{kind}/{id}`) and when a pilot's AI
+  assistant proposes one. A check takes 15 to 25 ms and isn't cached; a fit with
+  more than 50 modules isn't checked.
 
 The snapshot costs about 37 MB per web worker and about 135 ms to load, once
-per worker lifetime and again after a new SDE build; after that a read takes
-about 0.9 ms. Only workers that serve a timer read with a cold cache load it,
+per worker lifetime and again after a new SDE build; once loaded it stays in
+that worker until the worker restarts. After that a read takes about 0.9 ms.
+Only workers that serve a timer read with a cold cache or a fit check load it,
 so at most about 300 MB in all on the app container (8 Gunicorn workers),
-and nothing while no FC uses the timer.
+and nothing while neither is used.
 
 The background work below is measured on MySQL with prod-scale data (51 fittings, about 3,400 characters,
 530k skill rows, a year of fleet seats):
@@ -635,7 +641,8 @@ What the fit check found:
   are 8.7 MW short, so only 82 players can fit it exactly. Before the fit
   check, 348 met its item requirements.
 - **The Active Apostle needs Armor Rigging** to offset its rig's grid
-  drawback; 5 of 21 Proven pilots can't fit it.
+  drawback; 5 of 21 Proven pilots can't fit it. Since then its capacitor
+  booster became the F-RX Compact, which removes the need.
 - **The Farm Algos needs Shield Upgrades V**; 3 of its Proven pilots who
   meet the item requirements are short.
 

@@ -66,7 +66,7 @@ class VoiceTestCase(TestCase):
         self.mumble = FleetVoiceOption.objects.get(kind="mumble")
         self.mumble.is_active = True
         self.mumble.save()
-        self.discord = FleetVoiceOption.objects.get(kind="discord")
+        self.discord = FleetVoiceOption.objects.get(is_default=True)
 
     def tearDown(self):
         clear_feature_cache()

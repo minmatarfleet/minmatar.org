@@ -1,0 +1,97 @@
+---
+/**
+ * The box both Market ops lists share: a sentence, the table, "Show more" and
+ * a note. Rows carry `data-restock-row` and `data-name`; the page's
+ * `filter_rows` (MarketOpsPage) hides the ones the search leaves out and folds
+ * those past `visible`.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import DataGrid from '@components/blocks/DataGrid.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+interface Props {
+    label:          string
+    template:       string
+    /** Rows shown before "Show more". */
+    visible:        number
+    more_text:      string
+    empty_text:     string
+    note?:          string
+}
+
+const { label, template, visible, more_text, empty_text, note } = Astro.props
+---
+
+<Flexblock gap="var(--space-s)" id="restock-list" data-visible={visible} x-effect="filter_rows($el)">
+    <p class="[ restock-list__lead ]"><slot name="lead" /></p>
+
+    <div class="[ restock-list__box ]" x-show="matching > 0">
+        <DataGrid columns={[]} template={template} min_width="0" stack={true} aria-label={label}>
+            <slot name="header" slot="header" />
+            <slot />
+        </DataGrid>
+    </div>
+    <EmptyState title={empty_text} x-show="matching === 0" style="display: none" />
+
+    <FlexInline justification="space-between" gap="var(--space-s)">
+        <StylessButton
+            type="button"
+            class="[ restock-list__more ]"
+            x-show="folded > 0"
+            style="display: none"
+            x-on:click="expanded = true"
+        >{more_text}</StylessButton>
+        {note && <small class="[ restock-list__note ]">{note}</small>}
+    </FlexInline>
+</Flexblock>
+
+<style lang="scss" is:global>
+    .restock-list__lead {
+        margin: 0;
+        color: var(--highlight);
+    }
+
+    .restock-list__box {
+        border: solid 1px var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .restock-list__more {
+        font-weight: 600;
+        color: var(--highlight);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .restock-list__note {
+        margin-inline-start: auto;
+        color: var(--faded);
+    }
+
+    .restock-list__box .data-grid-head {
+        gap: var(--space-s);
+        padding: var(--space-xs) var(--space-s);
+        font-family: inherit;
+        text-transform: none;
+        letter-spacing: normal;
+        color: var(--faded);
+    }
+
+    .restock-list__icon {
+        width: var(--space-l);
+        height: var(--space-l);
+    }
+
+    /* Phones: the list runs edge to edge and each row carries its own words. */
+    @media (max-width: 48rem) {
+        .restock-list__box {
+            margin-inline: calc(-1 * var(--space-2xs));
+            border-inline: 0;
+        }
+    }
+</style>

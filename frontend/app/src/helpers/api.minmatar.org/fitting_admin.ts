@@ -47,8 +47,8 @@ export const set_protection = (token:string, id:number, type:string) =>
     post<Doctrine>(token, `doctrines/${id}/admin/protection`, { type }, 'Error setting protection level')
 
 // History and restore
-export const get_history = (token:string, kind:CatalogKind, id:number) =>
-    api_request<HistoryVersion[]>(`${API_URL}/api/${kind}/${id}/history`, { token, error: 'Error fetching history' })
+export const get_history = (token:string, kind:CatalogKind, id:number, before?:number) =>
+    api_request<HistoryVersion[]>(`${API_URL}/api/${kind}/${id}/history${before ? `?before=${before}` : ''}`, { token, error: 'Error fetching history' })
 export const restore_version = (token:string, kind:CatalogKind, id:number, history_id:number) =>
     post<DoctrineChangePreview>(token, `${kind}/${id}/history/${history_id}/restore`, {}, 'Error restoring version')
 

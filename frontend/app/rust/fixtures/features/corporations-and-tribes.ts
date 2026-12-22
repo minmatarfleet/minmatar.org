@@ -1,5 +1,6 @@
 // Fixtures for the Corporations and tribes feature stories. Names of pilots other than the
 // EVE.character_* one are invented; corporation and alliance ids are real.
+import { corporation_logo_items } from '@helpers/corporations/showcase'
 import type {
     ApplicationBasic,
     CorporationBasic,
@@ -40,6 +41,17 @@ const other_corps: CorporationObject[] = [
 ]
 
 export const corporations_typical: CorporationObject[] = [a_rat, ...other_corps]
+
+/** a_rat with what its slide on Our corporations shows. */
+export const a_rat_showcase: CorporationObject = {
+    ...a_rat,
+    tagline: 'Casual PvP',
+    introduction: 'A cult of Minmatar pilots who worship a fictional deity, the Rat, who they believe is the source of their strength.',
+    prime_timezones: ['EU', 'US', 'AU'],
+}
+
+/** The logo row: one corporation with timezones, the rest list none. */
+export const logo_row_items = corporation_logo_items([a_rat_showcase, ...other_corps], (path) => path)
 
 export const corporations_busy: CorporationObject[] = [
     ...corporations_typical,

@@ -24,7 +24,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     ceo_image={picture_placement === 'right' ? '/images/corporations/protean/ceo-flipped.png' : '/images/corporations/protean/ceo.png'}
     ceo_character_id={MOREPOWER_ID}
     corporation={corporation}
-    picture_placement={picture_placement}
 >
     <img slot="ships" class="[ nightmare ]" src="/images/corporations/protean/nightmare.png" />
     <img slot="ships" class="[ astrate ]" src="/images/corporations/protean/astrate.png" />
@@ -32,6 +31,38 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 
     <p>{corporation.introduction ? corporation.introduction : t('protean_description_fallback') }</p>
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #protean-slide .ceo {
+        left: 0%;
+    }
+
+    .swiper-slide-active {
+        .nightmare {
+            animation: nightmare cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .astrate {
+            animation: astrate cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .crow {
+            animation: crow cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     img {
@@ -104,38 +135,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
             transform: scale(-1, 1);
             top: 49%;
             right: 19%;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #protean-slide .ceo {
-        left: 0%;
-    }
-
-    .swiper-slide-active {
-        .nightmare {
-            animation: nightmare cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .astrate {
-            animation: astrate cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .crow {
-            animation: crow cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
         }
     }
 </style>

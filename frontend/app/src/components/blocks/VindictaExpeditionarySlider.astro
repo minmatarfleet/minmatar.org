@@ -24,7 +24,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     ceo_image='/images/corporations/vindicta/ceo.png'
     ceo_character_id={ROFLRAZZI_ID}
     corporation={corporation}
-    picture_placement={picture_placement}
 >
     <img slot="ships" class="[ firetail ]" src="/images/corporations/vindicta/firetail.png" />
     <img slot="ships" class="[ thrasher ]" src="/images/corporations/vindicta/thrasher.png" />
@@ -32,6 +31,38 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 
     <p>{corporation.introduction ? corporation.introduction : t('vindicta_expeditionary_description_fallback') }</p>
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #vindicta-slide .ceo {
+        right: 7%;
+    }
+
+    .swiper-slide-active {
+        .firetail {
+            animation: firetail cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .thrasher {
+            animation: thrasher cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .cyclone {
+            animation: cyclone cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     img {
@@ -107,38 +138,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
             transform: scale(1);
             top: 43%;
             right: 46%;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #vindicta-slide .ceo {
-        right: 7%;
-    }
-
-    .swiper-slide-active {
-        .firetail {
-            animation: firetail cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .thrasher {
-            animation: thrasher cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .cyclone {
-            animation: cyclone cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
         }
     }
 </style>

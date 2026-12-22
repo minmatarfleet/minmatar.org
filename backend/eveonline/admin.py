@@ -46,7 +46,7 @@ from .models import (
     EveCharacterSkill,
     EveUniverseSchematic,
 )
-from .helpers.characters import user_primary_character
+from .helpers.characters import character_changed_owner, user_primary_character
 from .helpers.corporations.discord_invite import (
     INVITE_FIELDS,
     recheck_discord_invite,
@@ -292,7 +292,11 @@ class EveCharacterAdmin(admin.ModelAdmin):
         "user",
         "esi_deleted",
     )
-    readonly_fields = ("esi_deleted_at", "corporation_history_synced_at")
+    readonly_fields = (
+        "esi_deleted_at",
+        "corporation_history_synced_at",
+        "roles_set_by",
+    )
     search_fields = (
         "character_name",
         "=character_id",
@@ -311,6 +315,30 @@ class EveCharacterAdmin(admin.ModelAdmin):
     )
     list_per_page = 50
     inlines = [EveCharacterTagInline]
+
+    def save_model(self, request, obj, form, change):
+        old_owner = None
+        if change:
+            old_owner = (
+                EveCharacter.objects.select_related("user").get(pk=obj.pk).user
+            )
+        super().save_model(request, obj, form, change)
+        if change and "user" in form.changed_data:
+            character_changed_owner(
+                obj,
+                old_owner,
+                obj.user,
+                actor=request.user,
+                how=f"changed in the admin by {request.user.username}",
+            )
+
+    def save_formset(self, request, form, formset, change):
+        super().save_formset(request, form, formset, change)
+        if formset.model is EveCharacterTag and formset.has_changed():
+            # Roles changed here are a person's: skills never refill them.
+            EveCharacter.objects.filter(pk=form.instance.pk).update(
+                roles_set_by=EveCharacter.RolesSetBy.PERSON
+            )
 
     @admin.display(description="Corporation")
     def corporation_display(self, obj):

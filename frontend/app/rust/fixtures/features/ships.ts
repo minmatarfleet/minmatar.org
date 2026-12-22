@@ -14,7 +14,7 @@ import type {
     CharacterBasic,
     SkillsetMissingSkillUI,
 } from '@dtypes/layout_components'
-import type { SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
+import type { DoctrineSkillPlans, SkillPlanSkill, SkillPlanTier as SkillPlanTierData, SummaryCharacter, TrainingBring, TrainingCharacterSummary, TrainingOverview } from '@dtypes/api.minmatar.org'
 
 // ---------------------------------------------------------------------------------------------------------------
 // Fittings
@@ -202,6 +202,20 @@ export const long_name_fitting: FittingItem = {
     eft_format: eft('Rifter', 'Rifter - Amamake Gate Camp Brawler', ['200mm AutoCannon II', '', '5MN Microwarpdrive II']),
 }
 
+const revelation = (id: number, ship_id: number, ship_name: string, capital_order: 'primary' | 'secondary'): FittingItem => ({
+    id,
+    fitting_name: `[FL33T] ${ship_name}`,
+    fitting_type: 'Capital',
+    ship_type: 'Dreadnought',
+    ship_name,
+    ship_id,
+    eft_format: eft(ship_name, ship_name, ['Siege Module II']),
+    capital_class: 'dread',
+    capital_order,
+})
+export const revelation_navy_issue_fitting = revelation(1292, 73790, 'Revelation Navy Issue', 'primary')
+export const revelation_fitting = revelation(1293, 19720, 'Revelation', 'secondary')
+
 /** A page's "ship fittings grid": every ship, every kind of meta group. */
 export const fittings_busy: FittingItem[] = [
     rifter_fitting, stabber_fitting, hurricane_fitting, vagabond_fitting, svipul_fitting, cynabal_fitting,
@@ -234,9 +248,15 @@ export const doctrine_hurricane_strategic: DoctrineType = doctrine({
     name: 'Hurricane Autocannon Fleet',
     type: 'strategic',
     description: 'Our standing strategic doctrine for Amamake defence: Hurricanes at the front, Scimitars behind them and a Vagabond screen for pursuit. Bring a spare Rifter for the gate.',
-    primary_fittings: [hurricane_fitting, hurricane_fleet_issue_fitting],
-    support_fittings: [scimitar_fitting, vagabond_fitting],
-    utility_fittings: [svipul_fitting],
+    primary_fittings: [
+        { ...hurricane_fitting, doctrine_role: 'damage' },
+        { ...hurricane_fleet_issue_fitting, doctrine_role: 'damage' },
+    ],
+    support_fittings: [
+        { ...scimitar_fitting, doctrine_role: 'remote-repair' },
+        { ...vagabond_fitting, doctrine_role: 'fleet-support' },
+    ],
+    utility_fittings: [{ ...svipul_fitting, doctrine_role: 'fleet-disruption' }],
     location_ids: [AMAMAKE_LOCATION_ID, 60004588],
 })
 
@@ -245,7 +265,7 @@ export const doctrine_rifter_nonstrategic: DoctrineType = doctrine({
     name: 'Rifter Frigate Roam',
     type: 'non_strategic',
     description: 'Cheap, fast and expendable. A roaming doctrine for new pilots; every fit is covered by SRP.',
-    primary_fittings: [rifter_fitting],
+    primary_fittings: [{ ...rifter_fitting, doctrine_role: 'damage' }],
     alts_fittings: [long_name_fitting],
 })
 
@@ -277,13 +297,48 @@ export const doctrine_svipul_experimental: DoctrineType = doctrine({
     location_ids: [AMAMAKE_LOCATION_ID, 60004588, 60008494],
 })
 
-/** A doctrine with every tier filled in. */
+/** A doctrine with every placement filled in. */
 export const doctrine_full: DoctrineType = {
     ...doctrine_hurricane_strategic,
-    secondary_fittings: [cynabal_fitting],
+    secondary_fittings: [
+        { ...stabber_fitting, doctrine_role: 'damage' },
+        { ...cynabal_fitting, doctrine_role: 'damage' },
+    ],
     alts_fittings: [long_name_fitting],
-    capitals_fittings: [vargur_fitting],
+    capitals_fittings: [revelation_fitting, revelation_navy_issue_fitting, vargur_fitting],
 }
+
+const PILOT = 'Hek Roamer'
+
+type Fly = DoctrineSkillPlans['fittings'][number]['characters'][number]
+
+const fly = (fitting: FittingItem, state: Partial<Fly>): DoctrineSkillPlans['fittings'][number] => ({
+    fitting_id: fitting.id,
+    name: fitting.fitting_name,
+    ship_id: fitting.ship_id,
+    plan: null,
+    srp_amount: 0,
+    characters: [{ character_id: 2112000001, name: PILOT, rated: true, ready: false, unlocked: false, missing: [], ...state }],
+})
+
+/** A full member's pilots against `doctrine_full`: ready, can fly and not yet. */
+export const doctrine_readiness: DoctrineSkillPlans = {
+    academy: false,
+    doctrine_id: 31,
+    name: 'Hurricane Autocannon Fleet',
+    plans: [],
+    fittings: [
+        { ...fly(hurricane_fitting, { ready: true, unlocked: true }), srp_amount: 90_000_000 },
+        fly(hurricane_fleet_issue_fitting, { unlocked: true }),
+        fly(stabber_fitting, { ready: true, unlocked: true }),
+        fly(cynabal_fitting, { unlocked: true }),
+        fly(scimitar_fitting, {}),
+        fly(svipul_fitting, { unlocked: true }),
+    ],
+}
+
+/** The same pilot flying with the academy. */
+export const doctrine_readiness_academy: DoctrineSkillPlans = { ...doctrine_readiness, academy: true }
 
 /** A doctrine whose lone primary ship is long-named, single-location. */
 export const doctrine_long_name: DoctrineType = doctrine({
@@ -749,31 +804,6 @@ export const damage_only_dealt: Damage = { ...damage_two_way, name: 'Stabber', i
 export const damage_only_taken: Damage = { ...damage_two_way, name: 'Rifter', item_type: 587, total_to: 0, dps_to: 0, volleys_to: 0, max_to: 0 }
 export const damage_none: Damage = { ...damage_two_way, name: 'Scimitar', item_type: 11978, total_to: 0, dps_to: 0, volleys_to: 0, max_to: 0, total_from: 0, dps_from: 0, volleys_from: 0, max_from: 0 }
 export const damage_big: Damage = { ...damage_two_way, name: 'Vargur', item_type: 28665, total_to: 18_204_113, dps_to: 4_820, volleys_to: 3_776, total_from: 9_118_402, dps_from: 2_405, volleys_from: 3_791 }
-
-// ---------------------------------------------------------------------------------------------------------------
-// Useful-for ships
-// ---------------------------------------------------------------------------------------------------------------
-
-export const useful_for_few = [
-    { ship_id: 587, fitting_name: 'Rifter - Amamake Brawler' },
-    { ship_id: 622, fitting_name: 'Stabber - Kite' },
-]
-
-export const useful_for_many = [
-    { ship_id: 587, fitting_name: 'Rifter - Amamake Brawler' },
-    { ship_id: 622, fitting_name: 'Stabber - Kite' },
-    { ship_id: 24702, fitting_name: 'Hurricane - Autocannon Fleet' },
-    { ship_id: 11999, fitting_name: 'Vagabond - Fast Pursuit' },
-    { ship_id: 34562, fitting_name: 'Svipul - Tackle Destroyer' },
-    { ship_id: 17720, fitting_name: 'Cynabal - Raiding Party' },
-    { ship_id: 11978, fitting_name: 'Scimitar - Shield Logistics' },
-    { ship_id: 16231, fitting_name: 'Cyclone - Missile Brawler' },
-    { ship_id: 16242, fitting_name: 'Thrasher - Alpha' },
-    { ship_id: 598, fitting_name: 'Breacher - Missile Skirmish' },
-    { ship_id: 629, fitting_name: 'Rupture - Armor Brawler' },
-    { ship_id: 639, fitting_name: 'Tempest - Long Range' },
-    { ship_id: 644, fitting_name: 'Typhoon - Mid-range Battleship' },
-]
 
 // ---------------------------------------------------------------------------------------------------------------
 // A busy grid of Tech I fittings (sixteen cards, no meta-group corner icons)

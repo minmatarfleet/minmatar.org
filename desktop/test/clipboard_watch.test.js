@@ -22,7 +22,7 @@ function harness(initial = '') {
     const copies = []
     let tick = null
     const watch = new ClipboardWatch({
-        read: () => text,
+        read: async () => text,
         on_copy: (copied, found) => copies.push([copied, found]),
         timers: { setInterval: fn => { tick = fn; return 1 }, clearInterval: () => { tick = null } },
     })
@@ -34,71 +34,115 @@ function harness(initial = '') {
     }
 }
 
-test('a new d-scan or Local copy opens; what was on the clipboard before the window came up does not', () => {
+test('a new d-scan or Local copy opens; what was on the clipboard before the window came up does not', async () => {
     const h = harness(DSCAN)
-    h.watch.set_active(true)
-    h.tick()
+    await h.watch.set_active(true)
+    await h.tick()
     assert.deepEqual(h.copies, [])
     h.copy(LOCAL)
-    h.tick()
-    h.tick()   // the same copy opens once
+    await h.tick()
+    await h.tick()   // the same copy opens once
     assert.deepEqual(h.copies, [[LOCAL, { kind: 'local', count: 3 }]])
     h.copy('just some text')
-    h.tick()
+    await h.tick()
     h.copy(DSCAN)
-    h.tick()
+    await h.tick()
     assert.deepEqual(h.copies.map(([, found]) => found.kind), ['local', 'dscan'])
 })
 
-test('text the window already got by Ctrl+V does not open again', () => {
+test('text the window already got by Ctrl+V does not open again', async () => {
     const h = harness()
-    h.watch.set_active(true)
+    await h.watch.set_active(true)
     h.watch.mark_used(DSCAN)
     h.copy(DSCAN)
-    h.tick()
+    await h.tick()
     assert.deepEqual(h.copies, [])
 })
 
-test('stopping stops reading, and starting again takes a fresh baseline', () => {
+test('stopping stops reading, and starting again takes a fresh baseline', async () => {
     const h = harness()
-    h.watch.set_active(true)
-    h.watch.set_active(false)
+    await h.watch.set_active(true)
+    await h.watch.set_active(false)
     assert.equal(h.running, false)
     h.copy(DSCAN)
-    h.watch.set_active(true)
-    h.tick()
+    await h.watch.set_active(true)
+    await h.tick()
     assert.deepEqual(h.copies, [])
 })
 
-test('only a hash of the clipboard is kept', () => {
+test('only a hash of the clipboard is kept', async () => {
     const h = harness()
-    h.watch.set_active(true)
+    await h.watch.set_active(true)
     h.copy(LOCAL)
-    h.tick()
+    await h.tick()
     assert.ok(!JSON.stringify(h.watch, (k, v) => (['read', 'on_copy'].includes(k) ? undefined : v)).includes('Kesra'))
 })
 
-test('a busy clipboard is skipped, not thrown', () => {
+test('a busy clipboard is skipped, not thrown', async () => {
     const watch = new ClipboardWatch({ read: () => { throw new Error('busy') }, on_copy: () => {}, timers: { setInterval: () => 1, clearInterval: () => {} } })
-    assert.doesNotThrow(() => { watch.set_active(true); watch.check() })
+    await assert.doesNotReject(async () => { await watch.set_active(true); await watch.check() })
+    const rejecting = new ClipboardWatch({ read: () => Promise.reject(new Error('busy')), on_copy: () => {}, timers: { setInterval: () => 1, clearInterval: () => {} } })
+    await assert.doesNotReject(async () => { await rejecting.set_active(true); await rejecting.check() })
 })
 
-test('a copy made while a report is sharing opens once the share is done', () => {
+test('a copy made while a report is sharing opens once the share is done', async () => {
     let busy = true
     const copies = []
     let text = '', tick = null
     const watch = new ClipboardWatch({
-        read: () => text,
+        read: async () => text,
         on_copy: copied => { if (busy) return false; copies.push(copied) },
         timers: { setInterval: fn => { tick = fn; return 1 }, clearInterval: () => { tick = null } },
     })
-    watch.set_active(true)
+    await watch.set_active(true)
     text = DSCAN
-    tick()
+    await tick()
     assert.equal(copies.length, 0)
     busy = false
-    tick()
+    await tick()
     assert.deepEqual(copies, [DSCAN])
-    tick()
+    await tick()
     assert.equal(copies.length, 1)
+})
+
+// A clipboard whose reads are answered by hand, as Electron's are: later, not at once.
+function slow_harness() {
+    const answers = []
+    const copies = []
+    const watch = new ClipboardWatch({
+        read: () => new Promise(resolve => answers.push(resolve)),
+        on_copy: copied => { copies.push(copied) },
+        timers: { setInterval: () => 1, clearInterval: () => {} },
+    })
+    return { watch, copies, answers }
+}
+
+test('a tick while a read is still under way does not start another', async () => {
+    const h = slow_harness()
+    const started = h.watch.set_active(true)
+    await h.watch.check()
+    assert.equal(h.answers.length, 1)
+    h.answers[0]('')
+    await started
+    const checked = h.watch.check()
+    h.answers[1](DSCAN)
+    await checked
+    assert.deepEqual(h.copies, [DSCAN])
+})
+
+test('a read answered after the window closed opens nothing', async () => {
+    const h = slow_harness()
+    const started = h.watch.set_active(true)
+    h.answers[0]('')
+    await started
+    const checked = h.watch.check()
+    await h.watch.set_active(false)
+    h.answers[1](DSCAN)
+    await checked
+    assert.deepEqual(h.copies, [])
+    // Reopened: that same scan is now an old copy, and a slow first read doesn't open it either.
+    const again = h.watch.set_active(true)
+    h.answers[2](DSCAN)
+    await again
+    assert.deepEqual(h.copies, [])
 })

@@ -4,7 +4,7 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import type { FleetShipVolunteer, FleetCompositionEntry, FleetRefit, FleetSupply } from '@helpers/api.minmatar.org/fleets'
-import { supply_for, refits_for, volunteers_for, ship_row_id, is_capital_entry, EMPTY_SUPPLY } from '@helpers/fleet_ships'
+import { supply_for, refits_for, volunteers_for, ship_row_id, composition_groups, listed_once, EMPTY_SUPPLY } from '@helpers/fleet_ships'
 
 interface Props {
     fleet_id:           number;
@@ -22,7 +22,7 @@ interface Props {
 
 const {
     fleet_id,
-    composition,
+    composition: all_entries,
     volunteers,
     refits,
     pilots,
@@ -33,18 +33,13 @@ const {
     show_volunteers = true,
 } = Astro.props
 
-// Capitals are listed last regardless of doctrine role: most pilots can skip them.
-const subcapitals = composition.filter(entry => !is_capital_entry(entry))
-const capitals = composition.filter(is_capital_entry)
+const composition = listed_once(all_entries)
+const groups = composition_groups(composition, t)
 
-const groups = [
-    { key: 'primary', title: t('primary_ships'), entries: subcapitals.filter(e => e.role === 'primary') },
-    { key: 'secondary', title: t('secondary_ships'), entries: subcapitals.filter(e => e.role === 'secondary') },
-    { key: 'support', title: t('support_ships'), entries: subcapitals.filter(e => e.role === 'support') },
-    { key: 'utility', title: t('utility_ships'), entries: subcapitals.filter(e => e.role === 'utility') },
-    { key: 'alts', title: t('alts_ships'), entries: subcapitals.filter(e => e.role === 'alts') },
-    { key: 'capital', title: t('capital_ships'), entries: capitals },
-].filter(group => group.entries.length > 0)
+// The columns, named once above the first ship. Phones name them under each number.
+const has_supply = supply.entries.some(({ contracts, market_fits }) => contracts !== null || market_fits !== null)
+const can_change = can_manage && !readonly
+const can_remove = can_change && composition.some((entry) => entry.fleet_fitting_id !== null)
 
 import { query_string } from '@helpers/string'
 const ADD_SHIPS_MODAL_URL = `${translatePath('/partials/fleet_add_ships_modal_component/')}?${query_string({
@@ -81,7 +76,11 @@ import AddIcon from '@components/icons/buttons/AddIcon.astro'
 import CogIcon from '@components/icons/buttons/CogIcon.astro'
 ---
 
-<section id="fleet-ships" aria-labelledby="fleet-ships-title">
+<section
+    id="fleet-ships"
+    class:list={['[ fleet-ships ]', { 'fleet-ships--no-pilots': !show_volunteers, 'fleet-ships--change': can_change, 'fleet-ships--remove': can_remove }]}
+    aria-labelledby="fleet-ships-title"
+>
     <Flexblock gap='var(--space-m)'>
         <FlexInline justification='space-between' gap='var(--space-s)' class="[ items-start ]">
             <Flexblock gap="var(--space-3xs)">
@@ -119,10 +118,21 @@ import CogIcon from '@components/icons/buttons/CogIcon.astro'
             </FlexInline>
         </FlexInline>
 
-        {groups.map(group =>
-            <Flexblock gap='var(--space-2xs)'>
-                <h3 class="[ fleet-ships__group ]">{group.title}</h3>
-                <BlockList gap='var(--space-3xs)' role="list">
+        {groups.map((group, index) =>
+            <Flexblock gap='var(--space-xs)'>
+                <div class="[ fleet-ships__head ]">
+                    <h3 class="[ fleet-ships__group ]">{group.title}</h3>
+                    {index === 0 &&
+                        <>
+                            {has_supply && <small class="[ fleet-ships__contracts ]" aria-hidden="true">{t('supply_contracts_short')}</small>}
+                            {has_supply && <small class="[ fleet-ships__market ]" aria-hidden="true">{t('supply_market_short')}</small>}
+                            {show_volunteers && <small class="[ fleet-ships__pilots ]" aria-hidden="true">{t('fleet_ships_pilots')}</small>}
+                            <small class="[ fleet-ships__copy ]" aria-hidden="true">{t('copy')}</small>
+                            {can_change && <small class="[ fleet-ships__refit ]" aria-hidden="true">{t('refit_label')}</small>}
+                        </>
+                    }
+                </div>
+                <BlockList gap='var(--space-xs)' role="list">
                     {group.entries.map(entry =>
                         <FleetShipRow
                             id={ship_row_id(entry)}
@@ -144,9 +154,66 @@ import CogIcon from '@components/icons/buttons/CogIcon.astro'
 </section>
 
 <style lang="scss">
+    // One set of columns for the headings and every row (FleetShipRow), so
+    // they line up. Phones: each row stacks instead.
+    .fleet-ships {
+        --fleet-ships-change: ;
+        --fleet-ships-pilots: [pilots] 4.25rem;
+        --fleet-ships-columns: [ship] minmax(0, 1fr) [contracts] 6.5rem [market] 6.5rem var(--fleet-ships-pilots) [copy] 2.75rem var(--fleet-ships-change);
+        --fleet-ships-gap: var(--space-2xs);
+        --fleet-ships-padding: var(--space-xs);
+    }
+
+    .fleet-ships--no-pilots { --fleet-ships-pilots: ; }
+    .fleet-ships--change { --fleet-ships-change: [change] 2.75rem; }
+    .fleet-ships--remove { --fleet-ships-change: [change] 5.5rem; }
+
     .fleet-ships__group {
-        font-size: var(--step--1);
-        letter-spacing: 0.08em;
-        opacity: 0.85;
+        font-size: var(--step-1);
+    }
+
+    .fleet-ships__head {
+        display: grid;
+        grid-template-columns: var(--fleet-ships-columns);
+        gap: var(--fleet-ships-gap);
+        align-items: center;
+        // The rows' padding and outline.
+        padding-inline-end: calc(var(--fleet-ships-padding) + 2px);
+
+        small {
+            color: var(--faded);
+        }
+    }
+
+    .fleet-ships__contracts { grid-column: contracts; }
+    .fleet-ships__market { grid-column: market; }
+    .fleet-ships__pilots { grid-column: pilots; }
+    .fleet-ships__copy { grid-column: copy; }
+    .fleet-ships__refit { grid-column: change; }
+
+    .fleet-ships__contracts,
+    .fleet-ships__market {
+        // Over the number, past its dot.
+        padding-inline-start: var(--space-2xs);
+    }
+
+    .fleet-ships__pilots,
+    .fleet-ships__copy,
+    .fleet-ships__refit {
+        text-align: center;
+    }
+
+    .fleet-ships__refit {
+        width: 2.75rem;
+    }
+
+    @media (max-width: 48rem) {
+        .fleet-ships__head {
+            display: block;
+
+            small {
+                display: none;
+            }
+        }
     }
 </style>

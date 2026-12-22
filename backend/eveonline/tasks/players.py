@@ -32,7 +32,10 @@ def fixup_character_tokens():
                 updated = True
 
         if updated:
-            character.save()
+            # The loop holds every character for a while: write only these.
+            character.save(
+                update_fields=["token", "esi_scope_groups", "updated_at"]
+            )
 
 
 @app.task

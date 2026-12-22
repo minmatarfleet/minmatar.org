@@ -2,7 +2,7 @@
 //
 // The fleet's own fits with a weapon (mainline first) come from GET /api/fleets/{id}/window/weapons, read
 // once when the timer is turned on for a fleet the pilot FCs, and again only when the fleet's fits change
-// (its `ships` keys and roles) or after a failed read. The fleet window poll does not carry them, so the server only
+// (its `ships` keys, roles and `fit_rev`, which an edit to the fit changes) or after a failed read. The fleet window poll does not carry them, so the server only
 // loads its static data for an FC who uses the timer. The fittings catalog adds every other fit: GET /api/fleets/window/weapon-fittings names them (read while the timer is
 // up, at most every ten minutes, with an ETag), and GET /api/fleets/window/weapon-fittings/{id} gives one
 // fit's weapon and ammo, read once when that fit is first shown. Older backends have neither: the picker
@@ -54,7 +54,7 @@ class WeaponFits extends EventEmitter {
         this.failed = new Map()       // fit key -> when the read failed (a fit with no weapon: Infinity)
         this.notice = null
         this.published = null
-        this.own = null               // the fleet's own weapons: { fleet_id, signature, weapons, loading, failed_at }
+        this.own = null               // the fleet's own weapons: { fleet_id, signature, weapons, loading, answered, failed_at }
     }
 
     // The FC moved the rack off EVE's high slots (main.js keeps that on the account, window.fc_weapon nudge):
@@ -94,10 +94,11 @@ class WeaponFits extends EventEmitter {
         return own && Array.isArray(own.weapons) ? own.weapons.filter(usable) : []
     }
 
-    // The fleet whose weapons we want, and what its fits are: a new key or a dropped one reads them again.
+    // What the fleet's fits are: a new key, a dropped one or an edited fit reads the weapons again.
+    // Older backends send no fit_rev.
     fleet_signature() {
         const ships = this.fleet && Array.isArray(this.fleet.ships) ? this.fleet.ships : []
-        return ships.filter(s => s && s.key).map(s => `${s.key}/${s.role || ''}`).sort().join(',')
+        return ships.filter(s => s && s.key).map(s => `${s.key}/${s.role || ''}/${s.fit_rev || ''}`).sort().join(',')
     }
 
     fleet_id() {
@@ -116,21 +117,23 @@ class WeaponFits extends EventEmitter {
         const signature = this.fleet_signature()
         const own = this.own_for_fleet()
         if (own && own.signature === signature && (own.loading || own.failed_at == null || this.now() - own.failed_at < RETRY_MS)) return
-        const keep = own ? own.weapons : []   // the old fits stay on show while the new ones load
-        this.own = { fleet_id, signature, weapons: keep, loading: true, failed_at: null }
+        // What is on show stays while this read runs: the old fits, and after a failed read whatever took
+        // their place. Only a fleet's first read (`answered` false) shows as loading.
+        const { weapons = [], answered = false, failed_at = null } = own || {}
+        this.own = { fleet_id, signature, weapons, loading: true, answered, failed_at }
         const epoch = this.epoch
         const mine = this.own
         this.api.fleet_weapons(fleet_id).then(result => {
             if (epoch !== this.epoch || this.own !== mine) return
             const body = result && result.body
-            this.own = { ...mine, weapons: body && Array.isArray(body.weapons) ? body.weapons : [], loading: false }
+            this.own = { ...mine, weapons: body && Array.isArray(body.weapons) ? body.weapons : [], loading: false, answered: true, failed_at: null }
             this.refresh()
         }, err => {
             if (epoch !== this.epoch || this.own !== mine) return
             if (is_unauthorized(err)) return void this.emit('unauthorized')
             // 403/404: no longer this pilot's fleet to FC, or an older backend. Anything else may come back.
             const gone = err instanceof ApiError && (err.status === 403 || err.status === 404)
-            this.own = { ...mine, loading: false, failed_at: gone ? null : this.now() }
+            this.own = { ...mine, loading: false, answered: true, failed_at: gone ? null : this.now() }
             this.refresh()
         })
     }
@@ -190,7 +193,7 @@ class WeaponFits extends EventEmitter {
         }
         // The fleet's fits are still on their way: show nothing yet rather than a catalog fit.
         const own = this.own_for_fleet()
-        if (!own || own.loading) return { weapon: null, source: null, loading: this.active }
+        if (!own || !own.answered) return { weapon: null, source: null, loading: this.active }
         // A fleet with no weapon fit: the first catalog fitting for the FC's own hull.
         const row = this.hull ? (this.catalog || []).find(r => r.ship_type_id === this.hull) : null
         const weapon = row ? this.detail(row.key) : null
@@ -198,8 +201,16 @@ class WeaponFits extends EventEmitter {
         return { weapon: null, source: null, loading: !!row && this.pending.has(row.key) }
     }
 
+    // For the picker while it has no fleet fit to list: 'loading', 'failed' (asked again within a minute)
+    // or 'ready' (the fleet has no weapon).
+    fleet_state() {
+        const own = this.own_for_fleet()
+        if (own && own.failed_at != null) return 'failed'
+        return own && own.answered ? 'ready' : 'loading'
+    }
+
     view() {
-        if (!this.fleet) return { active: false, weapon: null, selected: null, follow: !this.picked, source: null, loading: false, fleet_fits: [], catalog: [], notice: null, nudged: !!this.nudged }
+        if (!this.fleet) return { active: false, weapon: null, selected: null, follow: !this.picked, source: null, loading: false, fleet_fits: [], fleet_state: 'ready', catalog: [], notice: null, nudged: !!this.nudged }
         const { weapon, source, loading } = this.shown()
         return {
             active: true,
@@ -209,6 +220,7 @@ class WeaponFits extends EventEmitter {
             source,
             loading,
             fleet_fits: this.fleet_weapons().map(w => ({ key: w.key, ship_name: w.ship_name, ship_type_id: w.ship_type_id, name: w.name })),
+            fleet_state: this.fleet_state(),
             catalog: this.catalog || [],
             notice: this.notice,
             nudged: !!this.nudged,

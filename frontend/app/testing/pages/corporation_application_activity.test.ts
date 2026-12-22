@@ -702,7 +702,7 @@ test("corp history card: a main's name with quotes is escaped in the aria-label"
   const card = corp_card(await render());
 
   // The quotes are escaped, so the name can't close the attribute; a "<" inside a quoted attribute is inert.
-  expect(card).toContain('aria-label="Jo &#34;Q&#34; O\'Neil <b> — EveWho"');
+  expect(card).toContain('aria-label="Jo &quot;Q&quot; O\'Neil <b> — EveWho"');
   expect(card).not.toMatch(/>\s*<b>/);
 });
 
@@ -793,8 +793,8 @@ test("corp history card: the main's name with an ampersand reads once in the lab
   );
   const card = corp_card(await render());
 
-  // Astro writes "&" in attributes as "&#38;"; escaped once, not twice.
-  expect(card).toContain('aria-label="Tom &#38; Jerry — EveWho"');
+  // Astro writes "&" in attributes as "&amp;"; escaped once, not twice.
+  expect(card).toContain('aria-label="Tom &amp; Jerry — EveWho"');
   expect(card).not.toMatch(/&(amp;|#38;)(amp;|#38;)/);
 });
 

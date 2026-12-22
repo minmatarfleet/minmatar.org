@@ -4,6 +4,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { t, lang, translatePath } = i18n(Astro.url)
 
 import type { StructureLocationManage } from '@dtypes/api.minmatar.org'
+import { tax_change_text } from '@helpers/structure_taxes'
 import { get_request_user } from '@helpers/request_user'
 import { login_redirect, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_gates, can } from '@helpers/gates'
@@ -28,6 +29,7 @@ const breadcrumbs = [
     { page_title, accumulated_path: translatePath('/structures/manage/') },
 ]
 const REVIEW = translatePath('/partials/structures_review_component/')
+const TAX_REVIEW = translatePath('/partials/structures_tax_review_component/')
 const RETIRE = translatePath('/partials/structures_retire_component/')
 const tick = (on: boolean) => on ? t('structures.on') : '—'
 /** Why a row can't be retired, as the API would refuse it. */
@@ -51,37 +53,60 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
 <PageLanding wide={true} lang={lang}>
     <Flexblock gap="var(--space-xl)">
         <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} fact={overview ? t('structures.manage_fact').replace('~COUNT', String(overview.submissions.length)) : undefined} />
+            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+            <ManageHero title={page_title} fact={overview ? t('structures.manage_fact').replace('~COUNT', String(overview.submissions.length + overview.tax_requests.length)) : undefined} />
         </Flexblock>
 
         {overview_error && <EmptyState title={t('structures.load_error')} hint={overview_error.message} />}
 
         {overview &&
             <>
-                <section class="[ structures-manage__section ]" aria-labelledby="structures-waiting">
-                    <h2 id="structures-waiting">{t('structures.waiting')}</h2>
-                    {overview.submissions.length === 0
-                        ? <EmptyState title={t('structures.waiting_empty')} />
-                        : (
-                            <ul class="[ structures-manage__list ]">
-                                {overview.submissions.map((row) => (
-                                    <li id={`structure-submission-${row.id}`}>
-                                        <div>
-                                            <b>{row.name}</b>
-                                            {!row.location_id && <span class="[ structures-manage__warn ]">{t('structures.no_id_yet')}</span>}
-                                            <small>{[row.type_name, row.location_id ? `ID ${row.location_id}` : '', t('structures.rig_count').replace('~COUNT', String(row.rig_count)), t(t_key('structures.audience.', row.audience)), row.submitted_by].filter(Boolean).join(' · ')}</small>
-                                        </div>
-                                        <div class="[ manage-actions ]">
-                                            <Button type="button" size="sm" color="green" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML" disabled={!row.location_id}>{t('structures.approve')}</Button>
-                                            <Button type="button" size="sm" color="transparent" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML">{t('structures.decline')}</Button>
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        )
-                    }
-                </section>
+                {(overview.submissions.length > 0 || overview.tax_requests.length === 0) &&
+                    <section class="[ structures-manage__section ]" aria-labelledby="structures-waiting">
+                        <h2 id="structures-waiting">{t('structures.waiting')}</h2>
+                        {overview.submissions.length === 0
+                            ? <EmptyState title={t('structures.waiting_empty')} />
+                            : (
+                                <ul class="[ structures-manage__list ]">
+                                    {overview.submissions.map((row) => (
+                                        <li id={`structure-submission-${row.id}`}>
+                                            <div>
+                                                <b>{row.name}</b>
+                                                {!row.location_id && <span class="[ structures-manage__warn ]">{t('structures.no_id_yet')}</span>}
+                                                <small>{[row.type_name, row.location_id ? `ID ${row.location_id}` : '', t('structures.rig_count').replace('~COUNT', String(row.rig_count)), t(t_key('structures.audience.', row.audience)), row.submitted_by].filter(Boolean).join(' · ')}</small>
+                                            </div>
+                                            <div class="[ manage-actions ]">
+                                                <Button type="button" size="sm" color="green" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML" disabled={!row.location_id}>{t('structures.approve')}</Button>
+                                                <Button type="button" size="sm" color="transparent" hx-post={REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-submission-${row.id}`} hx-swap="outerHTML">{t('structures.decline')}</Button>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )
+                        }
+                    </section>
+                }
+
+                {overview.tax_requests.length > 0 &&
+                    <section class="[ structures-manage__section ]" aria-labelledby="structures-taxes">
+                        <h2 id="structures-taxes">{t('structures.tax.queue')}</h2>
+                        <ul class="[ structures-manage__list ]">
+                            {overview.tax_requests.map((row) => (
+                                <li id={`structure-tax-${row.id}`}>
+                                    <div>
+                                        <a href={translatePath(`/structures/${row.location_id}/`)}>{row.location_name}</a>
+                                        {row.changes.map((change) => <span class="[ structures-manage__change ]">{tax_change_text(t, change, row.solar_system_name)}</span>)}
+                                        <small>{[row.submitted_by, row.note].filter(Boolean).join(' · ')}</small>
+                                    </div>
+                                    <div class="[ manage-actions ]">
+                                        <Button type="button" size="sm" color="green" hx-post={TAX_REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'approve' })} hx-target={`#structure-tax-${row.id}`} hx-swap="outerHTML" hx-disabled-elt="this">{t('structures.approve')}</Button>
+                                        <Button type="button" size="sm" color="transparent" hx-post={TAX_REVIEW} hx-vals={JSON.stringify({ id: row.id, action: 'decline' })} hx-target={`#structure-tax-${row.id}`} hx-swap="outerHTML" hx-disabled-elt="this">{t('structures.decline')}</Button>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                }
 
                 {overview.attention.length > 0 &&
                     <section class="[ structures-manage__section ]" aria-labelledby="structures-attention">
@@ -179,6 +204,10 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
             display: block;
             color: var(--faded);
         }
+    }
+
+    .structures-manage__change {
+        display: block;
     }
 
     .structures-manage__warn {
