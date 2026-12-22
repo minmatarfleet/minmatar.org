@@ -73,7 +73,11 @@ test('terms limit liability for every volunteer and name the law and courts', as
     const disputes = section(html, '18. Disputes and governing law')
 
     expect(liability).toMatch(/EVERY VOLUNTEER, OFFICER, DIRECTOR, FLEET COMMANDER/)
-    expect(liability).toMatch(/ONE HUNDRED U\.S\. DOLLARS/)
+    // No liability first; a small cap only if a court won't accept none.
+    expect(liability).toMatch(/NO LIABILITY TO YOU FOR DAMAGES OF ANY KIND/)
+    expect(liability).toMatch(/IF A COURT DECIDES THAT SOME LIABILITY MUST REMAIN/)
+    expect(liability).toMatch(/TEN U\.S\. DOLLARS \(USD \$10\)/)
+    expect(liability).not.toMatch(/ONE HUNDRED/)
     expect(liability).toMatch(/Each FL33T Party may rely on sections 15 to 18/)
     expect(disputes).toMatch(/governed by the laws of the State of New York/)
     expect(disputes).toMatch(/state or federal courts located in the State of New York/)
