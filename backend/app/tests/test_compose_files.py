@@ -134,3 +134,30 @@ class MetabaseSecretsTestCase(SimpleTestCase):
         for name in environment:
             with self.subTest(name=name):
                 self.assertTrue(name.startswith("MB_"), name)
+
+
+class RedisPasswordTestCase(SimpleTestCase):
+    """Redis holds the Celery queues, the cache and the voice sign-in
+    records: only clients with its password may use it."""
+
+    @skipUnless(
+        (REPO / "docker-compose-prod.yml").exists(),
+        "compose files are outside the image",
+    )
+    def test_redis_requires_its_password_and_voice_auth_sends_it(self):
+        compose = yaml.safe_load(
+            (REPO / "docker-compose-prod.yml").read_text()
+        )
+        services = compose["services"]
+        command = services["redis"]["command"]
+        self.assertIn("--requirepass", command)
+        self.assertEqual(
+            command[command.index("--requirepass") + 1],
+            "${REDIS_PASSWORD:?}",
+        )
+        voice = services["voice-auth"]["environment"]
+        self.assertIn("VOICE_REDIS_URL=${VOICE_REDIS_URL:?}", voice)
+        for name, service in services.items():
+            for entry in service.get("environment") or []:
+                with self.subTest(service=name, entry=entry):
+                    self.assertNotIn("redis://redis", str(entry))
