@@ -2,10 +2,27 @@
 
 from app.errors import ErrorResponse
 
-from fittings.endpoints.doctrines.schemas import DoctrineResponse
+from fittings.capital_order import capital_classes
+from fittings.endpoints.doctrines.schemas import (
+    DoctrineResponse,
+    PlacedFittingResponse,
+)
 from fittings.endpoints.eve_fittings.serialization import make_fitting_response
 from fittings.helpers.doctrine_specs import never_approved
-from fittings.models import EveDoctrine, EveDoctrineFitting
+from fittings.helpers.fleet_roles import doctrine_role, is_main_ship
+from fittings.models import (
+    CAPITALS_ROLE,
+    DOCTRINE_FITTING_ROLES,
+    EveDoctrine,
+    EveDoctrineFitting,
+)
+
+# What a response reads, so a list costs the same queries as one doctrine.
+PREFETCH = (
+    "evedoctrinefitting_set__fitting__refits",
+    "evedoctrinefitting_set__fitting__tags",
+    "locations",
+)
 
 PATH = "{int:doctrine_id}"
 METHOD = "get"
@@ -16,7 +33,11 @@ ROUTE_SPEC = {
 
 def get_doctrine(request, doctrine_id: int):
     # Include soft-deleted doctrines: past fleets still open them by id.
-    doctrine = EveDoctrine.all_objects.filter(id=doctrine_id).first()
+    doctrine = (
+        EveDoctrine.all_objects.filter(id=doctrine_id)
+        .prefetch_related(*PREFETCH)
+        .first()
+    )
     # A proposed doctrine is not public until it is approved.
     if doctrine is None or (doctrine.retired and never_approved(doctrine)):
         return 404, ErrorResponse(
@@ -25,50 +46,55 @@ def get_doctrine(request, doctrine_id: int):
     return make_doctrine_response(doctrine)
 
 
-def make_doctrine_response(doctrine: EveDoctrine) -> DoctrineResponse:
-    primary_fittings = []
-    secondary_fittings = []
-    support_fittings = []
-    utility_fittings = []
-    alts_fittings = []
-    capitals_fittings = []
-    fittings = (
-        EveDoctrineFitting.objects.filter(doctrine=doctrine)
-        .select_related("fitting")
-        .prefetch_related("fitting__refits", "fitting__tags")
+def _placed_fitting(
+    placement: EveDoctrineFitting, classes: dict
+) -> PlacedFittingResponse:
+    role = doctrine_role(placement)
+    return PlacedFittingResponse(
+        **make_fitting_response(placement.fitting).model_dump(),
+        doctrine_role=role,
+        doctrine_role_set=bool(placement.fleet_role),
+        main_ship=is_main_ship(role, placement.role),
+        capital_class=classes.get(placement.fitting.ship_id),
+        capital_order=placement.capital_order or None,
     )
-    for doctrine_fitting in fittings:
-        fitting = doctrine_fitting.fitting
-        fitting_response = make_fitting_response(fitting)
-        if doctrine_fitting.role == "primary":
-            primary_fittings.append(fitting_response)
-        elif doctrine_fitting.role == "secondary":
-            secondary_fittings.append(fitting_response)
-        elif doctrine_fitting.role == "support":
-            support_fittings.append(fitting_response)
-        elif doctrine_fitting.role == "utility":
-            utility_fittings.append(fitting_response)
-        elif doctrine_fitting.role == "alts":
-            alts_fittings.append(fitting_response)
-        elif doctrine_fitting.role == "capitals":
-            capitals_fittings.append(fitting_response)
-    doctrine_response = DoctrineResponse(
+
+
+def make_doctrine_response(doctrine: EveDoctrine) -> DoctrineResponse:
+    return make_doctrine_responses([doctrine])[0]
+
+
+def make_doctrine_responses(doctrines) -> list[DoctrineResponse]:
+    doctrines = list(doctrines)
+    classes = capital_classes(
+        placement.fitting.ship_id
+        for doctrine in doctrines
+        for placement in doctrine.evedoctrinefitting_set.all()
+        if placement.role == CAPITALS_ROLE
+    )
+    return [_doctrine_response(doctrine, classes) for doctrine in doctrines]
+
+
+def _doctrine_response(
+    doctrine: EveDoctrine, classes: dict
+) -> DoctrineResponse:
+    fittings = {role: [] for role in DOCTRINE_FITTING_ROLES}
+    for placement in doctrine.evedoctrinefitting_set.all():
+        if placement.role in fittings:
+            fittings[placement.role].append(
+                _placed_fitting(placement, classes)
+            )
+    return DoctrineResponse(
         id=doctrine.id,
         name=doctrine.name,
         type=doctrine.type,
         created_at=doctrine.created_at,
         updated_at=doctrine.updated_at,
         description=doctrine.description,
-        primary_fittings=primary_fittings,
-        secondary_fittings=secondary_fittings,
-        support_fittings=support_fittings,
-        utility_fittings=utility_fittings,
-        alts_fittings=alts_fittings,
-        capitals_fittings=capitals_fittings,
+        **{f"{role}_fittings": rows for role, rows in fittings.items()},
         sig_ids=[],
         location_ids=[
             location.location_id for location in doctrine.locations.all()
         ],
         retired=doctrine.retired,
     )
-    return doctrine_response

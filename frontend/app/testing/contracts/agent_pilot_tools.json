@@ -8,6 +8,10 @@
       "admin": true,
       "gate": "admin_only"
     },
+    "add_thread_members": {
+      "admin": true,
+      "gate": "admin_only"
+    },
     "close_help_ticket": {
       "admin": true,
       "gate": "admin_only"
@@ -23,6 +27,10 @@
     "corp_trial_tasks": {
       "admin": false,
       "gate": "corporation_leader"
+    },
+    "create_thread": {
+      "admin": true,
+      "gate": "admin_only"
     },
     "draft_post": {
       "admin": true,

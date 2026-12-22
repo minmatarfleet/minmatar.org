@@ -1,0 +1,65 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { LoyaltyCurrency } from '@dtypes/api.minmatar.org'
+import { get_loyalty_currencies, get_loyalty_offers } from '@helpers/api.minmatar.org/loyalty'
+import { from_now_diff } from '@helpers/date'
+import { militia_from_param, parse_lp, plan_conversion, type ConvertResult } from '@helpers/loyalty_convert'
+import { query_string } from '@helpers/string'
+
+const params = Astro.url.searchParams
+const militia = militia_from_param(params.get('currency'))
+const lp = parse_lp(params.get('lp'))
+const delay = parseInt(params.get('delay') ?? '0')
+
+let result: ConvertResult | null = null
+let currency: LoyaltyCurrency | null = null
+let prices_from = ''
+let fetching_error: Error | false = false
+
+try {
+    const [offers, currencies] = await Promise.all([
+        get_loyalty_offers({
+            currency: militia.corporation_id,
+            exclude_tags: '1',
+            exclude_blueprints: '1',
+            side: 'buy',
+            ordering: '-conversion_buy',
+        }),
+        get_loyalty_currencies(),
+    ])
+    result = lp > 0 ? plan_conversion(offers.items, lp) : null
+    currency = currencies.find((row) => row.corporation_id === militia.corporation_id) ?? null
+    if (offers.rebuilt_at)
+        prices_from = t('industry.loyalty.offers.help.prices').replace('{time}', from_now_diff(lang, new Date(offers.rebuilt_at)))
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltyConvert from '@components/blocks/LoyaltyConvert.astro'
+import UpdateAlpineVariables from '@components/blocks/UpdateAlpineVariables.astro'
+---
+
+{fetching_error !== false ? (
+    <ErrorRefetch
+        args={{
+            partial: translatePath(`/partials/loyalty_convert_component?${query_string({
+                currency: String(militia.corporation_id),
+                lp: String(lp),
+            })}`),
+            error: fetching_error,
+            delay: delay,
+        }}
+    />
+) : (
+    <>
+        <UpdateAlpineVariables variables={{ prices_from }} />
+        {result ?
+            <LoyaltyConvert result={result} militia={militia} lp={lp} currency={currency} /> :
+            <EmptyState title={t('industry.loyalty.convert.no_lp')} />
+        }
+    </>
+)}

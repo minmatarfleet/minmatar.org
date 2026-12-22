@@ -22,7 +22,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | Document | Status | About |
 | --- | --- | --- |
 | [frontend-design.md](frontend-design.md) | current | Frontend source of truth: htmx/Alpine split, tokens, compositions, components |
-| [design/design-process-learnings.md](design/design-process-learnings.md) | current | Lessons from design reviews: how we run a wireframe round, layout, content, colour and messages to pilots |
+| [design/design-process-learnings.md](design/design-process-learnings.md) | current | The checklist to run before sharing a design, and lessons from design reviews: running a round, answers over tools, layout, content, colour and messages to pilots |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
@@ -34,6 +34,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [learning/skill-plans.md](learning/skill-plans.md) | current | Skill plans owned by Readiness: import from EVE, retire, delete, links to doctrines and fittings, and the pilot's readiness view |
 | [notifications/channel-forwarding.md](notifications/channel-forwarding.md) | current | Which Discord channel gets the fleet schedule, pings, timerboards and intel: one table of rules, boards, pings and who can see corporation channels |
 | [architecture/character-sync.md](architecture/character-sync.md) | current | Character ESI sync: per-section intervals and audiences, the paced scheduler, freshness tracking, the fanout/shadow/scheduled rollout |
+| [eveonline/character-roles.md](eveonline/character-roles.md) | current | Character roles: the grid pilots set them in, who set them, and which skills fill them in |
 | [architecture/celery-queues.md](architecture/celery-queues.md) | current | Celery queues and workers, task standards (dedupe, routing, fast lane), Sentry queue monitoring |
 | [architecture/cached-aggregates.md](architecture/cached-aggregates.md) | current | Heavy aggregates: computed by Celery, read from the cache (`CachedRollup`), Redis-tolerant |
 | [mumble-architecture.md](mumble-architecture.md) | current | Fleet voice on Mumble: access rules, leases, sign-in, the voice service and its Redis contract |

@@ -82,6 +82,38 @@ class CorporationPageTextTestCase(TestCase):
         self.assertEqual("## Roams\nDaily.", self.corporation.activity_summary)
         self.assertEqual("Old about", self.corporation.biography)
 
+    def test_tagline_is_one_short_line(self):
+        self.assertEqual(40, self.call("get").json()["tagline_max"])
+        response = self.call("put", body={"tagline": "  Casual\n PvP "})
+        self.assertEqual(200, response.status_code)
+        self.assertEqual("Casual PvP", response.json()["tagline"])
+        info = self.client.get(
+            "/api/eveonline/corporations/corporations/98726134/info"
+        )
+        self.assertEqual("Casual PvP", info.json()["tagline"])
+
+        self.assertEqual(
+            400, self.call("put", body={"tagline": "x" * 41}).status_code
+        )
+        self.assertEqual(
+            400, self.call("put", body={"tagline": "sh1t PvP"}).status_code
+        )
+        # Left out, it stays; empty clears it.
+        self.call("put", body={"biography": "New about"})
+        self.corporation.refresh_from_db()
+        self.assertEqual("Casual PvP", self.corporation.tagline)
+        self.call("put", body={"tagline": ""})
+        self.corporation.refresh_from_db()
+        self.assertEqual("", self.corporation.tagline)
+
+    def test_members_cannot_change_the_tagline(self):
+        response = self.call(
+            "put", user=self.member_user, body={"tagline": "Hacked"}
+        )
+        self.assertEqual(403, response.status_code)
+        self.corporation.refresh_from_db()
+        self.assertEqual("", self.corporation.tagline)
+
     def test_profanity_saves_nothing(self):
         response = self.call(
             "put",

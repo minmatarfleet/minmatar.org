@@ -100,7 +100,16 @@ def update_character_public_data(character_id: int) -> bool:
 
     updated = apply_character_public_data(character, response.data)
     if updated:
-        character.save()
+        # Only what ESI told us: the pilot may have changed something else
+        # on the character while we waited for it.
+        character.save(
+            update_fields=[
+                "character_name",
+                "corporation_id",
+                "security_status",
+                "updated_at",
+            ]
+        )
         logger.info(
             "Updated public data for character %s (%s)",
             character.character_name,

@@ -155,11 +155,11 @@ export type LearningImportServerResult = {
 
 /**
  * POST local pending progress to the Learning Center import API.
+ * `apiBase` is the same-origin session route (`/api/session/learning`), which adds the pilot's token.
  * On success clears completed slugs via clearCompletedAfterImport (preserves tip + persona).
  */
 export async function importPendingToServer(
     apiBase: string,
-    authToken: string,
     pending: {
         completed_learning_slugs: string[]
         persona: LearningPersona | null
@@ -169,7 +169,6 @@ export async function importPendingToServer(
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
             completed_learning_slugs: pending.completed_learning_slugs,

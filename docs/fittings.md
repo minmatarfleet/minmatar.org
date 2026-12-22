@@ -3,6 +3,51 @@
 How the site keeps the fittings and doctrines pilots fly. The fitting engine and fit check are in
 [capabilities/capability-engine-design.md](capabilities/capability-engine-design.md).
 
+## Roles on a doctrine
+
+A fitting has two roles in a doctrine:
+
+- Its **placement** (`EveDoctrineFitting.role`: primary, academy, support, utility, alts, capitals) says who brings it.
+  The website calls the primary list **Core**; "Primary" is a capital's place (below).
+- Its **fleet role** says what it does, as one of the [Fleet Roles guides](fleets/fleet-role-training-plan.md). Capitals
+  and Alts have none. The API gives it as `doctrine_role` on each fitting of a doctrine and each ship of a fleet's
+  composition. The doctrine page, a fleet's ships and the ship picker group by it.
+
+`backend/fittings/helpers/fleet_roles.py` works the fleet role out from the fitted modules, so a new fit needs no setup.
+The first rule that matches wins:
+
+| Fitted | Fleet role |
+| --- | --- |
+| 2 or more command bursts | Fleet Support |
+| An interdiction sphere launcher or a micro jump field generator | Fleet Disruption |
+| A warp disruption field generator | Fleet Support |
+| 3 or more ECM modules | Electronic Warfare |
+| 2 or more remote repairers or capacitor transmitters, or 1 mutadaptive repairer | Remote Repair |
+| 3 or more energy neutralizers | Capacitor Warfare |
+| 5 or more smartbombs, unless it is a primary ship | Fleet Disruption |
+| None of these, in primary or academy | Damage |
+| None of these, elsewhere | Fleet Support |
+
+When the modules don't tell the whole story, a doctrine change request can set the role (`fleet_roles`, by fitting id;
+left out, the roles stay as they are). `EveDoctrineFitting.fleet_role` keeps it, and blank means automatic. It is reviewed
+and recorded like any other doctrine change.
+
+A primary ship whose role is Damage is a **main ship** (`main_ship` in the API): what every pilot who can should bring.
+
+Capitals can have a **capital order**: in each class (dreads, carriers, FAX) one ship can be Primary,
+the one to bring first, and others Secondary. The API says the class as `capital_class`.
+`EveDoctrineFitting.capital_order` keeps the order, blank means none, and the API gives it as `capital_order`. A doctrine
+change request sets it (`capital_order`, by fitting id; left out, the order stays as it is). A fitting moved out
+of the capitals loses its place.
+
+`academy` in `GET /api/learning/skill-plans/doctrines/{id}` says whether the viewer flies with the academy.
+
+The doctrine page and a fleet's ships look the same to everyone, with the ships that aren't the viewer's to bring faded:
+the Academy's fits for members, and for academy pilots the ships none of their characters can fly yet. A ship nobody has
+been rated for stays open. The website works it out from the skill plan endpoint above (`viewer_fit` in
+`frontend/app/src/helpers/doctrine_groups.ts`); a fleet's composition carries it (`viewer_fit`, from
+`backend/fleets/helpers/viewer_fit.py`).
+
 ## Change history
 
 Every change to a fitting or doctrine is kept as a `ChangeRevision` (`backend/fittings/models.py`): the whole state
@@ -14,7 +59,7 @@ read it under "Change history" on the fitting and doctrine edit pages, and in th
 | Object | In each version |
 | --- | --- |
 | Fitting | name, ship, EFT, description, aliases, catalog key, fleet role guide, pods, fleet job, tags, refits, module swaps, skill corrections, and whether it is active, retired or deleted |
-| Doctrine | name, type, description, which fittings hold which role, staging locations, and its status |
+| Doctrine | name, type, description, which fittings hold which role, the fleet roles reviewers chose, the capital order, staging locations, and its status |
 
 Left out on purpose: a refit's "needs review" flag, who added a skill correction, and a pod's priority, description
 and escape frigates (they are the pod's own). A staging location being retired isn't a change to its doctrines. A test
@@ -32,7 +77,8 @@ its own, which isn't counted as a change.
 2. **Any other code** that saves, deletes or changes tags, pods and placements is seen by
    `backend/fittings/revision_signals.py` and recorded at once, as changed by the site.
 3. **What Django can't see** (raw SQL, `QuerySet.update`, a data migration) is recorded as "Changed outside the site"
-   before the next change to that object, or by the hourly check.
+   before the next change to that object, or by the hourly check. The exception is a migration that adds a field and
+   fills it in: the values join the history with the new field, not as a change.
 
 The version is written in the same transaction as the change. If it can't be recorded, the change isn't made.
 
@@ -63,8 +109,8 @@ names nobody, because who changed the other fields, or when, isn't known.
 
 Restoring applies the old values as a new version, so nothing is overwritten. Fitting admins restore directly; other
 proposers file a change request. A fitting gets its name, EFT, ship, description, aliases, pods, fleet job and tags
-back; a doctrine its name, type, description and fittings. Refits, module swaps and skill corrections are edited on
-their own. The page shows what a restore would change before the button.
+back; a doctrine its name, type, description, fittings, chosen fleet roles and capital order. Refits, module swaps and skill
+corrections are edited on their own. The page shows what a restore would change before the button.
 
 ### API
 

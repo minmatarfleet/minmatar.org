@@ -17,10 +17,12 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from eveuniverse.models import EveType, EveTypeDogmaAttribute
 
+from applications.l3arn import is_academy
 from capabilities.models import CapabilitySkill, CharacterFittingReadiness
 from eveonline.models import EveCharacter, EveCharacterSkill, EveSkillset
 from fittings.models import EveDoctrineFitting, EveFitting
 from learning.models import SkillPlanLink
+from srp.helpers import visible_srp_amounts
 
 SKILL_CATEGORY_ID = 16
 ATTR_SKILL_RANK = 275
@@ -321,6 +323,9 @@ def fitting_view(fitting: EveFitting, user) -> dict:
         "fitting_id": fitting.pk,
         "name": fitting.name,
         "ship_id": fitting.ship_id,
+        "srp_amount": visible_srp_amounts(user, [fitting.ship_id]).get(
+            fitting.ship_id, 0
+        ),
         "plan": (
             plan_progress(link.plan, link.kind, characters) if link else None
         ),
@@ -344,15 +349,18 @@ def doctrine_view(doctrine, user) -> dict:
         ).order_by("name")
     )
     fly = fly_status(fittings, characters)
+    srp = visible_srp_amounts(user, (f.ship_id for f in fittings))
     return {
         "doctrine_id": doctrine.pk,
         "name": doctrine.name,
+        "academy": is_academy(user),
         "plans": plans,
         "fittings": [
             {
                 "fitting_id": f.pk,
                 "name": f.name,
                 "ship_id": f.ship_id,
+                "srp_amount": srp.get(f.ship_id, 0),
                 "plan": None,
                 "characters": fly[f.pk],
             }

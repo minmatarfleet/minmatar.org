@@ -98,6 +98,7 @@ import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
 import FleetRoles from '@components/blocks/FleetRoles.astro'
 import FleetShips from '@components/blocks/FleetShips.astro'
+import FittingView from '@components/blocks/FittingView.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import PilotBadge from '@components/blocks/PilotBadge.astro'
 import FleetManageMenu from '@components/blocks/FleetManageMenu.astro'
@@ -181,6 +182,7 @@ const breadcrumbs = [
                     can_manage={can_manage_fleet}
                     doctrine_name={fleet?.doctrine?.name ?? null}
                 />
+                <FittingView />
             </Flexblock>
         }
     </PageDefault>

@@ -215,105 +215,6 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
     </Flexblock>
 </section>
 
-<style lang="scss">
-    .tribes-groups-catalog__toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-s);
-    }
-
-    .tribes-groups-catalog__search {
-        flex: 0 1 auto;
-        width: min(100%, 15.625rem);
-        margin-inline-start: auto;
-
-        @media (max-width: 48rem) {
-            flex: 1 1 100%;
-            width: 100%;
-            margin-inline-start: 0;
-        }
-    }
-
-    .tribes-groups-catalog__about {
-        align-self: flex-start;
-        color: var(--fleet-yellow);
-
-        &:focus-visible {
-            outline: 2px solid var(--fleet-yellow);
-            outline-offset: 2px;
-        }
-    }
-
-    .tribes-groups-catalog__item {
-        position: relative;
-        height: 100%;
-    }
-
-    .tribes-groups-catalog__member-badge {
-        position: absolute;
-        bottom: 0;
-        left: 50%;
-        z-index: 3;
-        transform: translate(-50%, 50%);
-        padding-inline: var(--space-2xs);
-        background: var(--background);
-        color: var(--green);
-        font-family: var(--button-font);
-        font-size: var(--step--2);
-        letter-spacing: 0.06em;
-        line-height: 1;
-        text-transform: uppercase;
-        pointer-events: none;
-        white-space: nowrap;
-    }
-
-    .tribes-groups-catalog__meta {
-        width: 100%;
-    }
-
-    .tribes-groups-catalog__tags {
-        min-height: var(--space-l);
-        display: flex;
-        align-items: center;
-    }
-
-    .tribes-groups-catalog__people {
-        width: 100%;
-        flex-wrap: nowrap;
-        padding-block-start: var(--space-xs);
-        border-block-start: 1px solid rgb(255 255 255 / 0.14);
-    }
-
-    .tribes-groups-catalog__interim {
-        color: var(--fleet-yellow);
-    }
-
-    .tribes-groups-catalog__no-chief {
-        color: var(--faded);
-    }
-
-    .tribes-groups-catalog__chief {
-        min-width: 0;
-        flex: 1 1 auto;
-
-        :global(.text-highlight) {
-            display: block;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-    }
-
-    .tribes-groups-catalog__count {
-        flex-shrink: 0;
-        font-variant-numeric: tabular-nums;
-        color: var(--highlight);
-        opacity: 0.9;
-        white-space: nowrap;
-    }
-</style>
-
 <style lang="scss" is:global>
     .tribes-groups-catalog__tile.wrapper {
         --tribes-tile-min-height: 26rem;
@@ -442,5 +343,104 @@ import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
                 text-shadow: none;
             }
         }
+    }
+</style>
+
+<style lang="scss">
+    .tribes-groups-catalog__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-s);
+    }
+
+    .tribes-groups-catalog__search {
+        flex: 0 1 auto;
+        width: min(100%, 15.625rem);
+        margin-inline-start: auto;
+
+        @media (max-width: 48rem) {
+            flex: 1 1 100%;
+            width: 100%;
+            margin-inline-start: 0;
+        }
+    }
+
+    .tribes-groups-catalog__about {
+        align-self: flex-start;
+        color: var(--fleet-yellow);
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    .tribes-groups-catalog__item {
+        position: relative;
+        height: 100%;
+    }
+
+    .tribes-groups-catalog__member-badge {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        z-index: 3;
+        transform: translate(-50%, 50%);
+        padding-inline: var(--space-2xs);
+        background: var(--background);
+        color: var(--green);
+        font-family: var(--button-font);
+        font-size: var(--step--2);
+        letter-spacing: 0.06em;
+        line-height: 1;
+        text-transform: uppercase;
+        pointer-events: none;
+        white-space: nowrap;
+    }
+
+    .tribes-groups-catalog__meta {
+        width: 100%;
+    }
+
+    .tribes-groups-catalog__tags {
+        min-height: var(--space-l);
+        display: flex;
+        align-items: center;
+    }
+
+    .tribes-groups-catalog__people {
+        width: 100%;
+        flex-wrap: nowrap;
+        padding-block-start: var(--space-xs);
+        border-block-start: 1px solid rgb(255 255 255 / 0.14);
+    }
+
+    .tribes-groups-catalog__interim {
+        color: var(--fleet-yellow);
+    }
+
+    .tribes-groups-catalog__no-chief {
+        color: var(--faded);
+    }
+
+    .tribes-groups-catalog__chief {
+        min-width: 0;
+        flex: 1 1 auto;
+
+        :global(.text-highlight) {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .tribes-groups-catalog__count {
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        color: var(--highlight);
+        opacity: 0.9;
+        white-space: nowrap;
     }
 </style>

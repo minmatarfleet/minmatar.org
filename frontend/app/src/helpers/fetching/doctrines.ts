@@ -4,7 +4,7 @@ const t = useTranslations('en');
 
 import type { DoctrineType, DoctrineTypes } from '@dtypes/layout_components'
 import { doctrine_types } from '@dtypes/layout_components'
-import type { Doctrine, Location } from '@dtypes/api.minmatar.org'
+import type { Doctrine, Location, PlacedFitting } from '@dtypes/api.minmatar.org'
 import { get_doctrines, get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
 import { get_fitting_item } from '@helpers/fetching/ships'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
@@ -19,6 +19,15 @@ function normalize_doctrine_type(type: string): DoctrineTypes {
     }
     return 'non_strategic'
 }
+
+/** A doctrine's list of fits, each with what it does there. */
+const placed_items = (fittings: PlacedFitting[] | undefined) =>
+    Promise.all((fittings ?? []).map(async (fitting) => ({
+        ...await get_fitting_item(fitting),
+        doctrine_role: fitting.doctrine_role ?? null,
+        capital_class: fitting.capital_class ?? null,
+        capital_order: fitting.capital_order ?? null,
+    })))
 
 /** Id/name only — fleet schedule form dropdown. Does not hydrate fittings or SDE. */
 export async function fetch_doctrine_options(): Promise<DoctrineType[]> {
@@ -80,12 +89,12 @@ export async function fetch_doctrines(auth_token?:ApiToken) {
             created_at: doctrine.created_at,
             updated_at: doctrine.updated_at,
             type: normalize_doctrine_type(doctrine.type),
-            primary_fittings: await Promise.all(doctrine.primary_fittings.map(async (fitting) => await get_fitting_item(fitting) )),
-            secondary_fittings: await Promise.all(doctrine.secondary_fittings.map(async (fitting) => await get_fitting_item(fitting) )),
-            support_fittings: await Promise.all(doctrine.support_fittings.map(async (fitting) => await get_fitting_item(fitting) )),
-            utility_fittings: await Promise.all((doctrine.utility_fittings ?? []).map(async (fitting) => await get_fitting_item(fitting) )),
-            alts_fittings: await Promise.all((doctrine.alts_fittings ?? []).map(async (fitting) => await get_fitting_item(fitting) )),
-            capitals_fittings: await Promise.all((doctrine.capitals_fittings ?? []).map(async (fitting) => await get_fitting_item(fitting) )),
+            primary_fittings: await placed_items(doctrine.primary_fittings),
+            secondary_fittings: await placed_items(doctrine.secondary_fittings),
+            support_fittings: await placed_items(doctrine.support_fittings),
+            utility_fittings: await placed_items(doctrine.utility_fittings),
+            alts_fittings: await placed_items(doctrine.alts_fittings),
+            capitals_fittings: await placed_items(doctrine.capitals_fittings),
             location_ids: doctrine.location_ids ?? []
         } as DoctrineType
     }))
@@ -103,12 +112,12 @@ export async function fetch_doctrine_by_id(id:number) {
         created_at: doctrine.created_at,
         updated_at: doctrine.updated_at,
         type: normalize_doctrine_type(doctrine.type),
-        primary_fittings: await Promise.all(doctrine.primary_fittings.map(async (fitting) => await get_fitting_item(fitting) )),
-        secondary_fittings: await Promise.all(doctrine.secondary_fittings.map(async (fitting) => await get_fitting_item(fitting) )),
-        support_fittings: await Promise.all(doctrine.support_fittings.map(async (fitting) => await get_fitting_item(fitting) )),
-        utility_fittings: await Promise.all((doctrine.utility_fittings ?? []).map(async (fitting) => await get_fitting_item(fitting) )),
-        alts_fittings: await Promise.all((doctrine.alts_fittings ?? []).map(async (fitting) => await get_fitting_item(fitting) )),
-        capitals_fittings: await Promise.all((doctrine.capitals_fittings ?? []).map(async (fitting) => await get_fitting_item(fitting) )),
+        primary_fittings: await placed_items(doctrine.primary_fittings),
+        secondary_fittings: await placed_items(doctrine.secondary_fittings),
+        support_fittings: await placed_items(doctrine.support_fittings),
+        utility_fittings: await placed_items(doctrine.utility_fittings),
+        alts_fittings: await placed_items(doctrine.alts_fittings),
+        capitals_fittings: await placed_items(doctrine.capitals_fittings),
         location_ids: doctrine.location_ids ?? [],
         retired: doctrine.retired ?? false,
     } as DoctrineType

@@ -76,7 +76,7 @@ function buyer_icon_src(buyer: BuybackStockpileSaleBuyer): string | null {
 
     <div class="[ buyback-stockpile-sale-item__buyers ]" role="cell" data-label={t("buyback.ledger.col.buyers")}>
         {row.buyers.length > 0 ? (
-            <!-- Every buyer reads the same way: its picture (when EVE has one) and its name. -->
+            /* Every buyer reads the same way: its picture (when EVE has one) and its name. */
             <Flexblock gap="var(--space-3xs)">
                 {row.buyers.map((buyer) => {
                     const icon = buyer.counterparty_kind === 'character' ? null : buyer_icon_src(buyer)

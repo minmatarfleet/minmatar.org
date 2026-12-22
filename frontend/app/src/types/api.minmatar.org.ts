@@ -902,6 +902,9 @@ export type SkillPlanSkill = ApiResponse<'SkillPlanSkill'>
 
 export type DoctrineTypes = 'shield' | 'armor' | 'armorshield'
 
+/** A fitting in a doctrine, with what it does there. */
+export type PlacedFitting = Fitting & Pick<ApiResponse<'PlacedFittingResponse'>, 'doctrine_role' | 'doctrine_role_set' | 'capital_class' | 'capital_order'>
+
 export interface Doctrine {
     id:                 number;
     name:               string;
@@ -909,12 +912,12 @@ export interface Doctrine {
     created_at:         Date;
     updated_at:         Date;
     description:        string;
-    primary_fittings:   Fitting[];
-    secondary_fittings: Fitting[];
-    support_fittings:   Fitting[];
-    utility_fittings?:  Fitting[];
-    alts_fittings?:     Fitting[];
-    capitals_fittings?: Fitting[];
+    primary_fittings:   PlacedFitting[];
+    secondary_fittings: PlacedFitting[];
+    support_fittings:   PlacedFitting[];
+    utility_fittings?:  PlacedFitting[];
+    alts_fittings?:     PlacedFitting[];
+    capitals_fittings?: PlacedFitting[];
     sig_ids:            number[];
     location_ids:       number[];
     retired?:           boolean;
@@ -1210,15 +1213,6 @@ export interface ContractSeller {
     quantity:           number;
 }
 
-export interface ContractMetrics {
-    fitting_id:             number;
-    volume_7d:              number;
-    volume_30d:             number;
-    volume_90d:             number;
-    volume_365d:            number;
-    unstocked_pct_30d:      number;
-}
-
 export interface Contract {
     expectation_id:             number | null;
     title:                      string;
@@ -1323,6 +1317,7 @@ export type SummaryCharacter = ApiResponse<'UserCharacter'> & {
 export type CharacterESITokens = ApiResponse<'CharacterTokenInfo'>
 
 export type CharacterTag = ApiResponse<'CharacterTagResponse'>
+export type CharacterRoles = ApiResponse<'CharacterRolesResponse'>
 
 export const esi_token_roles = [ 'Director', 'Public', 'Basic', 'Industry', 'Market', 'Executor', 'FleetCommander' ] as const
 export type ESITokenRoles = typeof esi_token_roles[number]
@@ -1803,34 +1798,6 @@ export interface Blueprint {
     activity_id:            number | null;
 }
 
-export interface SellOrderHealthGap {
-    location_id:        number;
-    location_name:      string;
-    short_name:         string;
-    type_id:            number;
-    item_name:          string;
-    current_quantity:   number;
-    viable_quantity:    number;
-    expected_quantity:  number;
-    shortfall:          number;
-    coverage_gap:       boolean;
-    viability_gap:      boolean;
-    item_type:          string;
-    item_variant:       string;
-    units_1d:           number;
-    units_3d:           number;
-    weekly_units:       number;
-    units_30d:          number;
-    units_90d:          number;
-    avg_markup_pct:     number | null;
-    days_of_stock:      number | null;
-    flags:              string[];
-    ships: {
-        ship_id:        number;
-        fitting_name:   string;
-    }[];
-}
-
 export interface KindHealthLatest {
     id:                 number;
     captured_at:        string;
@@ -1879,20 +1846,6 @@ export interface MarketHealthChartPoint {
     contracts_viability_pct:        number | null;
     sell_orders_health_pct:         number | null;
     sell_orders_viability_pct:      number | null;
-}
-
-export interface LiveSellOrderSupply {
-    location_id:        number;
-    synced_at:          string | null;
-    history_days:       number;
-    health_pct:         number | null;
-    viability_pct:      number | null;
-    targets:            number;
-    listed_targets:     number;
-    fulfilled:          number;
-    viable_fulfilled:   number;
-    isk:                number;
-    rows:               SellOrderHealthGap[];
 }
 
 export interface InferredSalesMonthlyVolumeClass {
@@ -2080,44 +2033,10 @@ export interface LoyaltyMarketOrdersList {
     offset: number;
 }
 
-export interface LoyaltyOffer {
-    offer_id:                       number;
-    corporation_id:                 number;
-    type_id:                        number;
-    type_name:                      string;
-    currency_name:                  string;
-    lp_cost:                        number;
-    isk_cost:                       number;
-    ak_cost:                        number;
-    quantity:                       number;
-    required_items_summary:         string;
-    other_cost:                     number | null;
-    input_cost_isk:                 number | null;
-    input_freight_isk:              number | null;
-    jita_sell:                      number | null;
-    jita_buy:                       number | null;
-    jita_avg_7d:                    number | null;
-    conversion_isk_per_lp_sell:     number | null;
-    conversion_isk_per_lp_buy:      number | null;
-    conversion_isk_per_lp_avg_7d:   number | null;
-    /** Per-LP tax and freight inside each side's net, keyed by side (backend plan_costing). */
-    conversion_costs?:              Partial<Record<'sell' | 'buy' | 'avg_7d', LoyaltyOfferConversionCosts>>;
-    volume_1d:                      number | null;
-    volume_7d:                      number | null;
-    volume_30d:                     number | null;
-    kind:                           string;
-    updated_at:                     Date | string;
-}
-
+export type LoyaltyOffer = ApiResponse<'LoyaltyOfferResponse'>
+export type LoyaltyOfferRequiredItem = ApiResponse<'LoyaltyOfferRequiredItem'>
 export type LoyaltyOfferConversionCosts = ApiResponse<'LoyaltyOfferConversionCosts'>
-
-export interface LoyaltyOffersList {
-    items:  LoyaltyOffer[];
-    total:  number;
-    limit:  number;
-    offset: number;
-    rebuilt_at?: Date | string | null;
-}
+export type LoyaltyOffersList = ApiResponse<'LoyaltyOffersListResponse'>
 
 export interface OrderBlueprintCoordinatorEveType {
     eve_type_id:    number;
@@ -3271,3 +3190,7 @@ export type DoctrineProposalBody = ApiRequest<'DoctrineProposalBody'>
 export type RefitProposalBody = ApiRequest<'RefitProposalBody'>
 export type SubstitutionProposalBody = ApiRequest<'SubstitutionProposalBody'>
 export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>
+export type RestockItems = ApiResponse<'RestockItemsResponse'>
+export type RestockItem = RestockItems['items'][number]
+export type RestockContracts = ApiResponse<'RestockContractsResponse'>
+export type RestockCount = ApiResponse<'RestockCountResponse'>

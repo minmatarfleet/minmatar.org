@@ -30,12 +30,12 @@ test('Open is a button without href/target so tip modal is not raced by native n
         props: {
             certificate,
             completed_slugs: [],
-            auth_token: '',
+            signed_in: false,
             percent: 0,
         },
     })
 
-    expect(result).toMatch(/x-on:click\.prevent="openLearning\(&#34;https:\/\/wiki\.minmatar\.org\/plexing&#34;\)"/)
+    expect(result).toMatch(/x-on:click\.prevent="openLearning\(&quot;https:\/\/wiki\.minmatar\.org\/plexing&quot;\)"/)
     expect(result).toMatch(/<button[^>]*class="\[ button \] \[ learning-card__open \]"/)
     expect(result).not.toMatch(/href="https:\/\/wiki\.minmatar\.org\/plexing"/)
     expect(result).not.toMatch(/learning-card__open[^>]*target="_blank"/)

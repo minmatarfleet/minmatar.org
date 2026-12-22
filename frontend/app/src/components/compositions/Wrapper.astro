@@ -24,6 +24,18 @@ delete attributes.class
     <slot />
 </div>
 
+<style lang="scss" is:global>
+    .wrapper {
+        display: block;
+        padding: 1em;
+
+        &[data-mod="centered"] {
+            margin-left: auto;
+            margin-right: auto;
+        }
+    }
+</style>
+
 <style lang="scss" define:vars={{
     wrapper_padding_inline: padding_inline,
     wrapper_padding_block: padding_block,
@@ -42,18 +54,6 @@ delete attributes.class
                 padding-inline-start: var(--space-2xs) !important;
                 padding-inline-end: var(--space-2xs) !important;
             }
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    .wrapper {
-        display: block;
-        padding: 1em;
-
-        &[data-mod="centered"] {
-            margin-left: auto;
-            margin-right: auto;
         }
     }
 </style>

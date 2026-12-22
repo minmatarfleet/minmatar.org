@@ -2,7 +2,7 @@ import { expect, within } from 'storybook/test'
 import Hero from '@components/blocks/Hero.astro'
 import Button from '@components/blocks/Button.astro'
 import Tag from '@components/blocks/Tag.astro'
-import { EVE, radio_control } from '../_controls'
+import { EVE, radio_control, story_root } from '../_controls'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -74,7 +74,7 @@ export const Default = {
 export const Compact = {
     args: { variant: 'compact' },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(canvasElement.firstElementChild).toHaveClass('hero--compact')
+        await expect(story_root(canvasElement)).toHaveClass('hero--compact')
         await expect(within(canvasElement).getByRole('heading', { level: 1 })).not.toHaveClass('is-landing')
     },
 }

@@ -23,7 +23,7 @@ if (isNaN(fleet_id) || !/^[fm]:\d+$/.test(key))
 import type { Alert } from '@dtypes/layout_components'
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
 import { get_characters_summary_sorted } from '@helpers/fetching/characters'
-import { fetch_fleet_supply, supply_for, refits_for, volunteers_for, EMPTY_SUPPLY } from '@helpers/fleet_ships'
+import { fetch_fleet_supply, listed_once, supply_for, refits_for, volunteers_for, EMPTY_SUPPLY } from '@helpers/fleet_ships'
 import { parse_eft } from '@helpers/eft'
 import {
     get_fleet_composition,
@@ -49,7 +49,7 @@ let alert:Alert | false = false
 
 const find_entry = async () => {
     const composition = await get_fleet_composition(auth_token as string, fleet_id)
-    return composition.find(e => e.key === key)
+    return listed_once(composition).find(e => e.key === key)
 }
 
 /** Build a custom refit from the slot-swap form: swap_<index>=<cargo module>. */

@@ -83,7 +83,7 @@ import FixESITokenButton from '@components/blocks/FixESITokenButton.astro';
                         </ButtonAddPrimary> :
                     character_error.error === 'NO_TAGS' ?
                         <Button
-                            href={translatePath(`/account/tags/${character_error.character?.character_id ?? ''}`)}
+                            href={translatePath(`/account/tags/?character_id=${character_error.character?.character_id ?? ''}`)}
                             size='sm'
                         >
                             {t('set_character_roles')}

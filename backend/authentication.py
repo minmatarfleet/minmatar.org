@@ -44,7 +44,7 @@ class AuthBearer(HttpBearer):
             return None
 
         try:
-            user = User.objects.get(id=user_id)
+            user = User.objects.select_related("sign_out").get(id=user_id)
         except (User.DoesNotExist, ValueError, TypeError):
             logger.debug("Bearer token for unknown user %s", user_id)
             return None
@@ -53,8 +53,28 @@ class AuthBearer(HttpBearer):
             logger.debug("Bearer token for inactive user %s", user_id)
             return None
 
+        if signed_out(user, payload):
+            logger.debug("Bearer token for user %s predates sign-out", user_id)
+            return None
+
         request.user = user
         return user
+
+
+def signed_out(user, payload: dict) -> bool:
+    """True when the user signed out everywhere after this token was issued.
+
+    A token without an issue time can't show it came later, so it counts as
+    signed out once the user has used "sign out everywhere".
+    """
+    sign_out = getattr(user, "sign_out", None)
+    if sign_out is None:
+        return False
+    try:
+        issued = int(payload.get("iat"))
+    except (TypeError, ValueError):
+        return True
+    return issued <= int(sign_out.tokens_valid_after.timestamp())
 
 
 def has_service_account_permission(user) -> bool:

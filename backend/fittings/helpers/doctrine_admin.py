@@ -37,7 +37,17 @@ def admin_create_doctrine(user, body) -> EveDoctrine:
     for role, fitting_ids in payload["composition"].items():
         for fitting_id in fitting_ids:
             EveDoctrineFitting.objects.create(
-                doctrine=doctrine, fitting_id=fitting_id, role=role
+                doctrine=doctrine,
+                fitting_id=fitting_id,
+                role=role,
+                fleet_role=payload.get("fleet_roles", {}).get(
+                    str(fitting_id), ""
+                ),
+                capital_order=(
+                    payload.get("capital_order", {}).get(str(fitting_id), "")
+                    if role == "capitals"
+                    else ""
+                ),
             )
     record_change(user, f"Created doctrine {doctrine.name} (#{doctrine.pk})")
     return doctrine

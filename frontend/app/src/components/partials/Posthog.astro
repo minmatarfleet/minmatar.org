@@ -11,7 +11,7 @@
  *
  * Named events go through `window.capture_event` (public/js/analytics.js),
  * which is a no-op when PostHog isn't loaded: fitting_copied,
- * fleet_signed_up, login_continued, login_cancelled. They carry ids and
+ * fleet_signed_up, login_continued. They carry ids and
  * sources only, never fit text or character names.
  *
  * Every event passes through `before_send` (public/js/analytics_redact.js),

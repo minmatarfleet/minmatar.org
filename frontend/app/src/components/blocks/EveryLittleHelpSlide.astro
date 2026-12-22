@@ -35,7 +35,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     ceo_image='/images/corporations/littlehelp/ceo.webp'
     ceo_character_id={BLUEBRICK_ID}
     corporation={corporation}
-    picture_placement='left'
     mirror_slide={picture_placement === 'right'}
 >
     <StylessButton
@@ -66,6 +65,61 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 
     <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('littlehelp_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #littlehelp-slide .ceo {
+        left: -13%;
+    }
+
+    .swiper-slide-active {
+        .marshall {
+            animation: marshall cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
+            animation-delay: 1.5s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .prospect {
+            animation: prospect cubic-bezier(0.390, 0.575, 0.565, 1.000) both 3.6s;
+            animation-delay: 0.6s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .widow {
+            animation: widow cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
+            animation-delay: 1.6s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        .cyno-entrance {
+            animation: cyno_entrance 1s ease-out 0.5s 1 forwards;
+            animation-delay: 1.3s;
+        }
+
+        .cyno-rotation {
+            animation: cyno_rotation 1s ease-out;
+            animation-delay: 1.3s;
+            animation-iteration-count: 1;
+        }
+
+        .cyno {
+            animation: cyno_bounce 1s ease-in-out infinite;
+        }
+
+        #littlehelp-slide .co-ceo {
+            animation: coceo ease-out 3.2s;
+            animation-delay: 0.25s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     .co-ceo {
@@ -239,61 +293,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         100% {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #littlehelp-slide .ceo {
-        left: -13%;
-    }
-
-    .swiper-slide-active {
-        .marshall {
-            animation: marshall cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
-            animation-delay: 1.5s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .prospect {
-            animation: prospect cubic-bezier(0.390, 0.575, 0.565, 1.000) both 3.6s;
-            animation-delay: 0.6s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .widow {
-            animation: widow cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
-            animation-delay: 1.6s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-
-        .cyno-entrance {
-            animation: cyno_entrance 1s ease-out 0.5s 1 forwards;
-            animation-delay: 1.3s;
-        }
-
-        .cyno-rotation {
-            animation: cyno_rotation 1s ease-out;
-            animation-delay: 1.3s;
-            animation-iteration-count: 1;
-        }
-
-        .cyno {
-            animation: cyno_bounce 1s ease-in-out infinite;
-        }
-
-        #littlehelp-slide .co-ceo {
-            animation: coceo ease-out 3.2s;
-            animation-delay: 0.25s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

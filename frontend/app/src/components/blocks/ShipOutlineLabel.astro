@@ -1,0 +1,59 @@
+---
+/**
+ * The words set into the top left of a ship's outline: Primary, Secondary, or
+ * the Academy's logo and name. The outlined parent is `position: relative`
+ * and has this background.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { get_corporation_logo } from '@helpers/eve_image'
+import { ACADEMY_CORPORATION_ID, type ShipLook } from '@helpers/doctrine_groups'
+
+interface Props {
+    look:   ShipLook;
+}
+
+const { look } = Astro.props
+---
+
+{look.label &&
+    <span class:list={['[ ship-outline-label ]', { 'ship-outline-label--faded': look.faded }]}>
+        {look.label === 'academy' &&
+            <img src={get_corporation_logo(ACADEMY_CORPORATION_ID, 64)} alt="" width="18" height="18" loading="lazy" />
+        }
+        {t(t_key('doctrine.label_', look.label))}
+    </span>
+}
+
+<style lang="scss">
+    .ship-outline-label {
+        position: absolute;
+        // Centred on a 2px outline.
+        top: -1px;
+        left: var(--space-3xs);
+        transform: translateY(-50%);
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        padding-inline: var(--space-3xs);
+        background: var(--background);
+        color: var(--highlight);
+        font-size: var(--step--2);
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: nowrap;
+
+        img {
+            display: block;
+        }
+    }
+
+    .ship-outline-label--faded {
+        color: var(--neutral-400);
+
+        img {
+            opacity: 0.55;
+        }
+    }
+</style>

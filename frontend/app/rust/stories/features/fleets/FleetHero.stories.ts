@@ -16,7 +16,7 @@ export default {
             description: {
                 component: [
                     'The big FC introduction at the top of the fleets hub (`/fleets/upcoming`, for the next or running fleet): the FC portrait, name and corporation, fleets led, staging system and station, doctrine, campaign, the objective and the briefing, and a scrolling strip of the doctrine\'s fittings. The default slot adds fact rows such as the countdown.',
-                    'With `supply_contracts` the strip shows how many of each fit are on contract (red when none), plus a copy button; otherwise it labels the primary fittings. The scenarios cover a strategic fleet with a campaign, supply counts, a training doctrine, an FC running on an alt, long text, and a fleet with only the required fields.',
+                    'With `supply_contracts` the strip shows how many of each fit are on contract (red when none), plus a copy button; otherwise it says what each ship does, as on the doctrine page. The scenarios cover a strategic fleet with a campaign, supply counts, a training doctrine, an FC running on an alt, long text, and a fleet with only the required fields.',
                 ].join('\n\n'),
             },
         },
@@ -57,7 +57,8 @@ export const FittingsStripWithoutContracts = {
         await expect(links.length).toBeGreaterThanOrEqual(2)
         await expect(canvasElement.textContent).toContain('Hurricane - Rens Brawl')
         await expect(canvasElement.textContent).toContain('Scimitar - Logi')
-        await expect(canvasElement.textContent).toContain('Primary fitting')
+        await expect(links.find(link => link.textContent?.includes('Hurricane - Rens Brawl'))?.textContent).toContain('Damage')
+        await expect(links.find(link => link.textContent?.includes('Scimitar - Logi'))?.textContent).toContain('Remote Repair')
         await expect(canvasElement.querySelector('#supply-contracts')).toBeNull()
     },
 }
@@ -68,7 +69,7 @@ export const WithSupplyContracts = {
         const text = canvasElement.textContent ?? ''
         await expect(text).toContain('24 on contracts')
         await expect(text).toContain('0 on contracts')
-        await expect(text).not.toContain('Primary fitting')
+        await expect(text).not.toContain('Remote Repair')
         // The copy button carries the whole stock line list for the FC to paste.
         await expect(canvasElement.querySelector('#supply-contracts, [id*="supply-contracts"]')).not.toBeNull()
     },

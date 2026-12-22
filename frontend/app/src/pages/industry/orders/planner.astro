@@ -279,7 +279,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     }}
                 />
                 :
-                <>{product &&
+                <>{product && <>
                     <aside class="[ planner-beta ]" role="note">
                         <p class="[ planner-beta__title ]">{t('industry.orders.planner.beta_title')}</p>
                         <Markdown
@@ -1937,35 +1937,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                             </div>
                         </Flexblock>
                     </ComponentBlock>
-                }
+                }</>
             }
         </BlockList>
     </PageDefault>
 </Viewport>
-
-<style lang="scss" is:global>
-    .planner-search-results {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        a {
-            display: block;
-            padding: var(--space-3xs) var(--space-2xs);
-            color: var(--foreground);
-            text-decoration: none;
-            border-radius: var(--space-3xs);
-        }
-
-        a:hover,
-        a:focus-visible {
-            background-color: var(--surface-sunken);
-        }
-    }
-</style>
 
 <style lang="scss">
     .planner-beta {
@@ -2416,4 +2392,28 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
+</style>
+
+<style lang="scss" is:global>
+    .planner-search-results {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: block;
+            padding: var(--space-3xs) var(--space-2xs);
+            color: var(--foreground);
+            text-decoration: none;
+            border-radius: var(--space-3xs);
+        }
+
+        a:hover,
+        a:focus-visible {
+            background-color: var(--surface-sunken);
+        }
+    }
 </style>

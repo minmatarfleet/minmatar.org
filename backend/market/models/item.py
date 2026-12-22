@@ -221,7 +221,7 @@ class EveMarketFittingExpectation(models.Model):
         return {name: 1 for name in self.get_item_names()}
 
 
-_STRUCTURAL_CATEGORIES = frozenset({"Ship", "Module", "Subsystem"})
+STRUCTURAL_CATEGORIES = frozenset({"Ship", "Module", "Subsystem"})
 
 
 def _get_consumable_items(fitting):
@@ -247,7 +247,7 @@ def _get_consumable_items(fitting):
         name: qty
         for name, qty in all_items.items()
         if name in type_categories
-        and type_categories[name] not in _STRUCTURAL_CATEGORIES
+        and type_categories[name] not in STRUCTURAL_CATEGORIES
     }
 
 

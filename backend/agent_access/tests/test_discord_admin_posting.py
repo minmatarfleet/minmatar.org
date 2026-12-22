@@ -15,6 +15,7 @@ from agent_access.tests.test_mcp import (
     GUILD,
     OTHER_GUILD,
     THREAD,
+    USER,
     fake_get,
 )
 
@@ -81,6 +82,29 @@ class AdminSignInPostingTests(PilotTestCase):
             self.token, "get_channel_info", {"channel_id": CHAT}
         ).json()["result"]
         self.assertTrue(reply["structuredContent"]["can_post"])
+
+    def test_creates_a_thread_in_any_channel_of_an_allowed_server(self):
+        thread = "600000000000000001"
+        arguments = {"name": "Intro", "member_user_ids": [USER]}
+        with (
+            mock.patch.object(
+                tools.discord_api, "create_thread", return_value={"id": thread}
+            ) as create,
+            mock.patch.object(tools.discord_api, "add_thread_member") as add,
+        ):
+            results = [
+                self.call_tool(
+                    self.token,
+                    "create_thread",
+                    {"channel_id": channel_id, **arguments},
+                ).json()["result"]
+                for channel_id in (CHAT, ELSEWHERE)
+            ]
+        self.assertFalse(results[0]["isError"], results[0])
+        self.assertTrue(results[1]["isError"], "a server with no target")
+        self.assertEqual(create.call_args.args[0], CHAT)
+        create.assert_called_once()
+        add.assert_called_once_with(thread, USER)
 
     def test_not_in_a_server_without_post_targets(self):
         result = self.send(ELSEWHERE)

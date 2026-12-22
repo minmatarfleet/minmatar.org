@@ -1,5 +1,5 @@
 """The words on the corporation page that the CEO and directors edit:
-headline, About us, Notable participation and How we fly."""
+tagline, headline, About us, Notable participation and How we fly."""
 
 from __future__ import annotations
 
@@ -9,9 +9,18 @@ from eveonline.helpers.corporations.permissions import (
 )
 from eveonline.models import EveCorporation
 
-FIELDS = ("introduction", "biography", "highlights", "activity_summary")
+FIELDS = (
+    "tagline",
+    "introduction",
+    "biography",
+    "highlights",
+    "activity_summary",
+)
+ONE_LINE_FIELDS = ("tagline", "introduction")
 
-# The headline is one or two sentences; the rest are Markdown sections.
+# The tagline is a few words and the headline one or two sentences; the rest
+# are Markdown sections.
+TAGLINE_MAX = EveCorporation._meta.get_field("tagline").max_length
 INTRODUCTION_MAX = 500
 TEXT_MAX = 10000
 
@@ -41,13 +50,17 @@ def page_text(corporation: EveCorporation) -> dict:
     return {
         "corporation_id": corporation.corporation_id,
         **{field: getattr(corporation, field) or "" for field in FIELDS},
+        "tagline_max": TAGLINE_MAX,
         "introduction_max": INTRODUCTION_MAX,
         "text_max": TEXT_MAX,
     }
 
 
 def _limit(field: str) -> int:
-    return INTRODUCTION_MAX if field == "introduction" else TEXT_MAX
+    return {
+        "tagline": TAGLINE_MAX,
+        "introduction": INTRODUCTION_MAX,
+    }.get(field, TEXT_MAX)
 
 
 def save_page_text(corporation: EveCorporation, changes: dict) -> list[str]:
@@ -60,8 +73,7 @@ def save_page_text(corporation: EveCorporation, changes: dict) -> list[str]:
         if value is None:
             continue
         value = value.strip()
-        if field == "introduction":
-            # A headline is one line.
+        if field in ONE_LINE_FIELDS:
             value = " ".join(value.split())
         changed = value != (getattr(corporation, field) or "")
         # Text saved before the limit existed can stay as long as it is.

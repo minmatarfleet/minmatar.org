@@ -68,6 +68,19 @@ const optional_attributes = {
     </Wrapper>
 </FixedFluid>
 
+<style is:global lang="scss">
+    .thumb-card {
+        .countdown {
+            font-size: var(--step-2);
+            text-indent: 0;
+        }
+
+        .flex-inline {
+            width: 100%;
+        }
+    }
+</style>
+
 <style lang="scss">
     .wrapper {
         display: flex;
@@ -127,19 +140,6 @@ const optional_attributes = {
                     padding-inline: var(--space-s);
                 }
             }
-        }
-    }
-</style>
-
-<style is:global lang="scss">
-    .thumb-card {
-        .countdown {
-            font-size: var(--step-2);
-            text-indent: 0;
-        }
-
-        .flex-inline {
-            width: 100%;
         }
     }
 </style>

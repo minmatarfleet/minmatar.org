@@ -1,30 +1,14 @@
 import type {
-    Contract,
-    ContractMetrics,
     InferredSalesMonthlyVolumePage,
-    LiveSellOrderSupply,
     MarketHealth,
     MarketOperatorStatistics,
+    RestockContracts,
+    RestockCount,
+    RestockItems,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT =  `${import.meta.env.API_URL}/api/market`
-
-export async function get_market_contracts(location_id: number) {
-    const ENDPOINT = `${API_ENDPOINT}/contracts?location_id=${location_id}`
-
-    return await api_request<Contract[]>(ENDPOINT, {
-        error: 'Error fetching contracts',
-    })
-}
-
-export async function get_market_contracts_metrics(location_id: number) {
-    const ENDPOINT = `${API_ENDPOINT}/contracts/metrics?location_id=${location_id}`
-
-    return await api_request<ContractMetrics[]>(ENDPOINT, {
-        error: 'Error fetching contract metrics',
-    })
-}
 
 export async function get_market_health(
     location_id: number,
@@ -39,17 +23,6 @@ export async function get_market_health(
 
     return await api_request<MarketHealth>(ENDPOINT, {
         error: 'Error fetching market health',
-    })
-}
-
-export async function get_sell_order_supply(location_id: number) {
-    const params = new URLSearchParams()
-    params.set('location_id', String(location_id))
-
-    const ENDPOINT = `${API_ENDPOINT}/sell-order-supply?${params.toString()}`
-
-    return await api_request<LiveSellOrderSupply>(ENDPOINT, {
-        error: 'Error fetching sell-order supply',
     })
 }
 
@@ -87,5 +60,33 @@ export async function get_market_character_statistics() {
 
     return await api_request<MarketOperatorStatistics[]>(ENDPOINT, {
         error: 'Error fetching market character statistics',
+    })
+}
+
+/** What to bring to the staging market; `every_item` adds what needs no restock. */
+export async function get_restock_items(every_item: boolean = false) {
+    const ENDPOINT = `${API_ENDPOINT}/restock/items${every_item ? '?every_item=true' : ''}`
+
+    return await api_request<RestockItems>(ENDPOINT, {
+        error: 'Error fetching what to restock',
+    })
+}
+
+/** The fits nobody has on contract at the staging market. */
+export async function get_restock_contracts() {
+    const ENDPOINT = `${API_ENDPOINT}/restock/contracts`
+
+    return await api_request<RestockContracts>(ENDPOINT, {
+        error: 'Error fetching the fits to put on contract',
+    })
+}
+
+/** How many items and ships need restocking, for the /market/ card. Gives up quickly: the page waits for it. */
+export async function get_restock_count() {
+    const ENDPOINT = `${API_ENDPOINT}/restock/count`
+
+    return await api_request<RestockCount>(ENDPOINT, {
+        error: 'Error counting what to restock',
+        signal: AbortSignal.timeout(1500),
     })
 }

@@ -24,7 +24,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
     ceo_image='/images/corporations/rude/ceo.png'
     ceo_character_id={CYNRETH_FALKENWACHT_ID}
     corporation={corporation}
-    picture_placement='right'
     mirror_slide={picture_placement === 'left'}
 >
     <img slot="ships" class="[ zirnitra ]" src="/images/corporations/rude/zirnitra.png" />
@@ -33,6 +32,38 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
 
     <p>{corporation.introduction ? corporation.introduction : t('rapid_unscheduled_disassembly_description_fallback') }</p>
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #rude-slide .ceo {
+        right: 0%;
+    }
+
+    .swiper-slide-active {
+        .zirnitra {
+            animation: zirnitra cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .ikitursa {
+            animation: ikitursa cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .kikimora {
+            animation: kikimora cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     img {
@@ -108,38 +139,6 @@ import CorporationSlide from '@components/blocks/CorporationSlide.astro';
             transform: scale(1);
             top: 54%;
             right: 47%;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #rude-slide .ceo {
-        right: 0%;
-    }
-
-    .swiper-slide-active {
-        .zirnitra {
-            animation: zirnitra cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .ikitursa {
-            animation: ikitursa cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .kikimora {
-            animation: kikimora cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
         }
     }
 </style>

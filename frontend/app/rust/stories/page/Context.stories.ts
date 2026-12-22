@@ -1,7 +1,7 @@
 import { expect, within } from 'storybook/test'
 import Context from '@components/layout/Context.astro'
 import Badge from '@components/blocks/Badge.astro'
-import { demo_boxes } from '../_controls'
+import { demo_boxes, story_root } from '../_controls'
 
 export default {
     title: 'Page/Context',
@@ -31,7 +31,7 @@ export const Default = {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Rifter Armada')).toBeVisible()
         await expect(canvas.getByText(/30 pilots/)).toBeVisible()
-        const root = canvasElement.firstElementChild as HTMLElement
+        const root = story_root(canvasElement)
         await expect(root).toHaveClass('w-full')
     },
 }
@@ -39,7 +39,7 @@ export const Default = {
 export const GapBetween = {
     args: { gap: 'var(--space-l)', slots: { default: demo_boxes(3, 'Section') } },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const root = canvasElement.firstElementChild as HTMLElement
+        const root = story_root(canvasElement)
         await expect(root.getAttribute('style')).toContain('var(--space-l)')
         await expect(canvasElement.querySelectorAll('.rust-demo-box')).toHaveLength(3)
     },
@@ -47,7 +47,7 @@ export const GapBetween = {
 
 export const TightByDefault = {
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const root = canvasElement.firstElementChild as HTMLElement
+        const root = story_root(canvasElement)
         await expect(root.getAttribute('style')).toContain('var(--space-3xs)')
     },
 }

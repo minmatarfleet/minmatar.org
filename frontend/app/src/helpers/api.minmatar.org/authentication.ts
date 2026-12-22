@@ -62,3 +62,12 @@ export async function set_discord_nickname(access_token:string, body:DiscordNick
         error: 'Error setting Discord nickname',
     })
 }
+
+/** Ends every sign-in of this pilot, on every device, this one included. */
+export async function sign_out_everywhere(access_token:string) {
+    return await api_request<null>(`${API_ENDPOINT}/sign-out-everywhere`, {
+        method: 'POST',
+        token: access_token,
+        error: 'Error signing out everywhere',
+    })
+}

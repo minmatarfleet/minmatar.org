@@ -5,6 +5,7 @@ from unittest.mock import patch
 import jwt
 from django.contrib.auth.models import User
 from django.db import OperationalError
+from django.db.models import QuerySet
 from django.test import Client, RequestFactory, TestCase
 
 from authentication import AuthBearer
@@ -57,7 +58,7 @@ class AuthBearerTest(TestCase):
     def test_database_error_is_not_swallowed(self):
         token = encode_jwt({"user_id": self.user.id})
         with patch.object(
-            User.objects, "get", side_effect=OperationalError("db down")
+            QuerySet, "get", side_effect=OperationalError("db down")
         ):
             with self.assertRaises(OperationalError):
                 self.bearer.authenticate(self.request, token)
@@ -66,7 +67,7 @@ class AuthBearerTest(TestCase):
         token = encode_jwt({"user_id": self.user.id})
         client = Client(raise_request_exception=False)
         with patch.object(
-            User.objects, "get", side_effect=OperationalError("db down")
+            QuerySet, "get", side_effect=OperationalError("db down")
         ), self.assertLogs("django.request", level="ERROR"):
             response = client.post(
                 "/api/discord/guilds/sync",

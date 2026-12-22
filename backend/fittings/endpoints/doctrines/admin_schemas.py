@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field
 
 from fittings.endpoints.change_requests.schemas import (
     DoctrineCompositionRequest,
+    CapitalOrderChoices,
+    FleetRoleChoices,
 )
 from fittings.helpers.fitting_specs import (
     MAX_DESCRIPTION_LENGTH,
@@ -17,6 +19,8 @@ class DoctrineAdminBody(BaseModel):
     type: str = Field(max_length=32)
     description: str = Field(default="", max_length=MAX_DESCRIPTION_LENGTH)
     composition: DoctrineCompositionRequest = DoctrineCompositionRequest()
+    fleet_roles: FleetRoleChoices = None
+    capital_order: CapitalOrderChoices = None
 
 
 class DoctrineProposalBody(DoctrineAdminBody):

@@ -76,7 +76,7 @@ test("item actions are an ActionMenu: claim and blueprints as hosts, planner lin
   expect(result.match(/\[ action-menu-item-host \]/g)).toHaveLength(2);
   // An unclaimed item's Claim keeps the green of the old claim button.
   expect(result).toContain("action-menu-item-host--success");
-  expect(result).toContain("/industry/orders/planner?order_id=46&#38;item_id=141");
+  expect(result).toContain("/industry/orders/planner?order_id=46&amp;item_id=141");
   expect(result).not.toContain("delivery=false");
 });
 

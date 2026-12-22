@@ -1,0 +1,394 @@
+---
+/**
+ * The site menu below 890px, where the Neocom sidebar is hidden: a top bar
+ * (logo, room for the page's breadcrumbs, "Menu") and the full-screen menu it
+ * opens.
+ *
+ * - The bar scrolls away with the page and comes back, solid, on the way up.
+ *   While it is over the page it sets --phone-bar-offset on the root, so an
+ *   element that sticks to the top on phones can sit below it:
+ *   `top: var(--phone-bar-offset, 0px)`.
+ * - The menu is a native <dialog>: focus moves in and back, Escape closes it.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { GateContext } from '@helpers/gates'
+import { get_neocom_sections } from '@helpers/neocom'
+import { get_account_portrait } from '@helpers/account_portrait'
+import { get_player_icon } from '@helpers/eve_image'
+import { get_auth_url } from '@helpers/env'
+
+interface Props {
+    authenticated:      boolean;
+    gates:              GateContext;
+}
+
+const {
+    authenticated,
+    gates,
+} = Astro.props
+
+const page = Astro.url.pathname
+const sections = get_neocom_sections(gates, page, translatePath)
+const portrait = get_account_portrait(Astro.cookies)
+const on_tasks = page.startsWith(translatePath('/tasks')) || page.startsWith(translatePath('/manage'))
+const on_account = page.startsWith(translatePath('/account'))
+
+import Button from '@components/blocks/Button.astro';
+import LazyPartial from '@components/blocks/LazyPartial.astro';
+import NotificationBadge from '@components/blocks/NotificationBadge.astro';
+import StylessButton from '@components/blocks/StylessButton.astro';
+
+import CaretIcon from '@components/icons/CaretIcon.astro';
+import FleetLogo from '@components/icons/FleetLogo.astro';
+import ManageEvEIcon from '@components/icons/ManageEvEIcon.astro';
+import NeocomSectionIcon from '@components/blocks/NeocomSectionIcon.astro';
+import TutorialIcon from '@components/icons/TutorialIcon.astro';
+import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
+---
+
+<div
+    class="[ phone-menu-root ]"
+    x-data={`{
+        scrolled: false,
+        hidden: false,
+        last_scroll_y: 0,
+        on_scroll() {
+            const y = window.scrollY
+            this.scrolled = y > 0
+            if (y <= 0)
+                this.hidden = false
+            else if (Math.abs(y - this.last_scroll_y) > 8)
+                this.hidden = y > this.last_scroll_y
+            else
+                return
+            this.last_scroll_y = y
+        },
+        open_menu() {
+            if (!this.$refs.menu.open) this.$refs.menu.showModal()
+        },
+        close_menu() {
+            if (this.$refs.menu.open) this.$refs.menu.close()
+        },
+    }`}
+    x-init="last_scroll_y = window.scrollY; scrolled = last_scroll_y > 0"
+    x-on:scroll.window.throttle.100ms="on_scroll()"
+    x-on:scrollend.window="on_scroll()"
+    x-on:resize.window="window.innerWidth > 890 && close_menu()"
+>
+    <div class="[ phone-bar ]" x-bind:class="{ 'is-scrolled': scrolled, 'is-hidden': hidden }">
+        <a class="[ phone-bar__logo ]" href={translatePath('/')} aria-label={t('index.page_title')}>
+            <FleetLogo square={true} />
+        </a>
+        <StylessButton
+            type="button"
+            class="[ phone-bar__menu ]"
+            aria-haspopup="dialog"
+            x-on:click="open_menu()"
+        >
+            {t('neocom.menu')}
+            <span class="[ phone-bar__lines ]" aria-hidden="true" />
+        </StylessButton>
+    </div>
+
+    <dialog class="[ phone-menu ]" aria-label={t('neocom.toggle')} x-ref="menu">
+        <div class="[ phone-menu__top ]">
+            <a class="[ phone-bar__logo ]" href={translatePath('/')} aria-label={t('index.page_title')}>
+                <FleetLogo square={true} />
+            </a>
+            <StylessButton
+                type="button"
+                class="[ phone-menu__close ]"
+                aria-label={t('close')}
+                autofocus
+                x-on:click="close_menu()"
+            >
+                <TrashIcon />
+            </StylessButton>
+        </div>
+
+        <nav class="[ phone-menu__sections ]" aria-label={t('neocom.toggle')}>
+            {sections.map((section) =>
+                <a
+                    class="[ phone-menu__section ]"
+                    href={section.href}
+                    aria-current={section.active ? 'page' : undefined}
+                >
+                    <span class="[ phone-menu__icon ]" aria-hidden="true"><NeocomSectionIcon section={section.key} /></span>
+                    {t(t_key('neocom.', section.key))}
+                </a>
+            )}
+        </nav>
+
+        <div class="[ phone-menu__foot ]">
+            <div class="[ phone-menu__row ]">
+                <StylessButton
+                    type="button"
+                    class="[ phone-menu__item ]"
+                    x-on:click={`close_menu(); show_modal({ partial: '${translatePath('/partials/help_modal_component/')}' })`}
+                >
+                    <span class="[ phone-menu__icon ]" aria-hidden="true"><TutorialIcon /></span>
+                    {t('neocom.help')}
+                </StylessButton>
+                {authenticated &&
+                    <a
+                        class="[ phone-menu__item ]"
+                        href={translatePath('/tasks/')}
+                        aria-current={on_tasks ? 'page' : undefined}
+                    >
+                        <span class="[ phone-menu__icon ]" aria-hidden="true"><ManageEvEIcon /></span>
+                        {t('neocom.tasks')}
+                        {/* Fetched when the menu opens; the hidden sidebar's own count never is. */}
+                        <LazyPartial
+                            class="[ neocom-badge-slot ]"
+                            url={translatePath('/partials/tasks_neocom_badge_component/')}
+                            trigger="reveal"
+                            swap="outerHTML"
+                            indicator={false}
+                        />
+                    </a>
+                }
+            </div>
+            {authenticated ?
+                <a
+                    class="[ phone-menu__item phone-menu__account ]"
+                    href={translatePath('/account/')}
+                    aria-current={on_account ? 'page' : undefined}
+                >
+                    <img src={portrait.src ?? get_player_icon(1, 64)} width="44" height="44" alt="" loading="lazy" />
+                    {t('neocom.account')}
+                    <template x-if="character_errors_count > 0">
+                        <NotificationBadge number={1} x-text="character_errors_count" />
+                    </template>
+                    <CaretIcon class="[ phone-menu__caret ]" aria-hidden="true" />
+                </a> :
+                <div class="[ phone-menu__sign-in ]">
+                    <Button variant="primary" href={get_auth_url(Astro.url.toString())}>{t('neocom.sign_in')}</Button>
+                </div>
+            }
+        </div>
+    </dialog>
+</div>
+
+<style is:global lang="scss">
+    /* Pages lay their first line (breadcrumbs) out inside the bar, and sticky
+       elements below it, from these two. Without the bar neither is set. */
+    @media screen and (max-width: 890px) {
+        :root:has(.phone-bar) {
+            --phone-bar-height: calc(var(--neocom-width) + var(--space-2xs));
+        }
+
+        :root:has(.phone-bar.is-scrolled:not(.is-hidden)) {
+            --phone-bar-offset: var(--phone-bar-height);
+        }
+    }
+
+    /* The page behind the open menu stays put. */
+    :root:has(.phone-menu[open]) {
+        overflow: hidden;
+    }
+
+    /* The count sits in the row here, not over the icon's corner. */
+    .phone-menu .neocom-badge {
+        position: static;
+        display: block;
+        border-radius: 0;
+    }
+
+    .phone-menu .neocom-badge:not(.neocom-badge--quiet) {
+        background: var(--fleet-red);
+        color: var(--highlight);
+    }
+</style>
+
+<style lang="scss">
+    .phone-menu-root {
+        display: none;
+
+        @media screen and (max-width: 890px) {
+            display: block;
+        }
+    }
+
+    .phone-bar,
+    .phone-menu__top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-shrink: 0;
+        height: var(--phone-bar-height);
+        padding-inline: var(--space-2xs);
+    }
+
+    .phone-bar {
+        position: fixed;
+        z-index: var(--neocom-z-index);
+        inset-block-start: 0;
+        inset-inline: 0;
+        border-block-end: 1px solid transparent;
+        transition: translate var(--fast-transition);
+        /* The page's breadcrumbs show through the middle and stay clickable. */
+        pointer-events: none;
+
+        > :global(*) {
+            pointer-events: auto;
+        }
+
+        &.is-scrolled {
+            background-color: var(--background);
+            border-block-end-color: var(--border-color-hover);
+            pointer-events: auto;
+        }
+
+        &.is-hidden:not(:has(:focus-visible)) {
+            translate: 0 -100%;
+        }
+    }
+
+    .phone-bar__logo {
+        display: flex;
+        width: 34px;
+        height: 34px;
+    }
+
+    .phone-bar__menu,
+    .phone-menu__close {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-2xs);
+        height: 100%;
+        min-width: 44px;
+        color: var(--highlight);
+        font-family: var(--heading-font);
+        font-size: var(--step-0);
+        text-transform: uppercase;
+    }
+
+    .phone-bar__lines {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        width: 20px;
+
+        &::before,
+        &::after {
+            content: '';
+            width: 100%;
+            height: 2px;
+            background-color: currentColor;
+        }
+
+        &::after {
+            width: 70%;
+        }
+    }
+
+    .phone-menu {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        height: 100dvh;
+        max-height: none;
+        margin: 0;
+        padding: 0;
+        border: none;
+        background-color: var(--background);
+        color: var(--foreground);
+
+        &[open] {
+            display: flex;
+            flex-direction: column;
+        }
+    }
+
+    .phone-menu__close :global(svg) {
+        width: 16px;
+        height: 16px;
+    }
+
+    .phone-menu__sections {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        padding-block: var(--space-s);
+    }
+
+    .phone-menu__section,
+    .phone-menu__item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        padding-inline: var(--space-2xs);
+        color: var(--foreground);
+        text-decoration: none;
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: -2px;
+        }
+
+        &[aria-current] {
+            background-color: var(--component-background);
+            box-shadow: inset 3px 0 0 var(--fleet-red);
+            color: var(--highlight);
+        }
+    }
+
+    .phone-menu__section {
+        min-height: calc(var(--neocom-width) + var(--space-2xs));
+        font-family: var(--heading-font);
+        font-size: var(--step-2);
+        line-height: 1;
+        text-transform: uppercase;
+    }
+
+    .phone-menu__icon {
+        display: flex;
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+
+        :global(img) {
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    .phone-menu__foot {
+        flex-shrink: 0;
+        padding-block-end: env(safe-area-inset-bottom);
+    }
+
+    .phone-menu__row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-block: 1px solid var(--border-color-hover);
+    }
+
+    .phone-menu__item {
+        min-height: 64px;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+    }
+
+    .phone-menu__account {
+        min-height: 72px;
+        gap: var(--space-xs);
+    }
+
+    .phone-menu__item :global(.phone-menu__caret) {
+        margin-inline-start: auto;
+        rotate: -90deg;
+    }
+
+    .phone-menu__sign-in {
+        display: grid;
+        padding: var(--space-2xs);
+    }
+</style>

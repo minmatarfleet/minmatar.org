@@ -224,6 +224,47 @@ class FittingProposalsTest(PilotTestCase):
             "can't check this fit",
         )
 
+    def test_cargo_the_engine_does_not_know_does_not_stop_the_check(self):
+        category = EveCategory.objects.create(
+            id=22, name="Deployable", published=True
+        )
+        group = EveGroup.objects.create(
+            id=1246, name="Mobile Depot", published=True, eve_category=category
+        )
+        EveType.objects.create(
+            id=33474, name="Mobile Depot", published=True, eve_group=group
+        )
+        filed = self.filed(
+            "propose_fitting",
+            {
+                "eft_format": EFT.replace(NAME, "Depot Punisher")
+                + "\nMobile Depot x1",
+                "note": "why",
+            },
+        )
+        self.assertTrue(filed["fit_check"]["fits"])
+
+    def test_a_module_the_engine_does_not_know_is_refused(self):
+        group = EveGroup.objects.create(
+            id=999001,
+            name="New",
+            published=True,
+            eve_category=EveCategory.objects.get(id=7),
+        )
+        EveType.objects.create(
+            id=999002, name="Brand New Module", published=True, eve_group=group
+        )
+        self.refused(
+            "propose_fitting",
+            {
+                "eft_format": EFT.replace(NAME, "New Punisher").replace(
+                    "\n", "\nBrand New Module\n", 1
+                ),
+                "note": "why",
+            },
+            "can't check this fit",
+        )
+
     def test_missing_fits_and_wrong_tags_are_errors(self):
         self.refused(
             "propose_fitting_change",

@@ -9,6 +9,7 @@ from app.models import MinmatarSoftDeleteModel
 from eveonline.models import EveLocation
 from eveuniverse.models import EveType
 from fittings.eft import parse_eft_header
+from fittings.capital_order import CapitalOrder
 from fittings.fleet_role import FleetRole
 from fittings.known_fitting import KnownFitting
 
@@ -94,8 +95,9 @@ DOCTRINE_FITTING_ROLES = (
 # fly these fits. The stored key stays "secondary" (API field names and
 # released desktop apps read it).
 ACADEMY_ROLE = "secondary"
+CAPITALS_ROLE = "capitals"
 DOCTRINE_FITTING_ROLE_LABELS = {
-    "primary": "Primary",
+    "primary": "Core",
     ACADEMY_ROLE: "Academy",
     "support": "Support",
     "utility": "Utility",
@@ -116,6 +118,28 @@ def composition_snapshot_for_doctrine(doctrine) -> dict:
     for role, fitting_ids in composition.items():
         fitting_ids.sort()
     return composition
+
+
+def _choices_by_fitting(doctrine, column: str) -> dict:
+    """What reviewers set in one column, by fitting id: ``{"439": "damage"}``.
+    The ids are text because change requests store this as JSON."""
+    return {
+        str(fitting_id): choice
+        for fitting_id, choice in EveDoctrineFitting.objects.filter(
+            doctrine=doctrine
+        )
+        .exclude(**{column: ""})
+        .order_by("fitting_id", "role")
+        .values_list("fitting_id", column)
+    }
+
+
+def fleet_roles_for_doctrine(doctrine) -> dict:
+    return _choices_by_fitting(doctrine, "fleet_role")
+
+
+def capital_order_for_doctrine(doctrine) -> dict:
+    return _choices_by_fitting(doctrine, "capital_order")
 
 
 def location_ids_for_doctrine(doctrine) -> list:
@@ -255,7 +279,8 @@ class EveFitting(MinmatarSoftDeleteModel):
         """Sorted list of related EveFittingTag slugs."""
         if self.pk is None:
             return []
-        return sorted(self.tags.values_list("slug", flat=True))
+        # .all(), so a prefetched list of fittings needs no query each.
+        return sorted(tag.slug for tag in self.tags.all())
 
     @staticmethod
     def known_key_in_use(known_key: str, *, exclude_pk=None) -> bool:
@@ -878,6 +903,23 @@ class EveDoctrineFitting(RecordedSaveMixin, models.Model):
     doctrine = models.ForeignKey(EveDoctrine, on_delete=models.CASCADE)
     fitting = models.ForeignKey(EveFitting, on_delete=models.CASCADE)
     role = models.CharField(max_length=255, choices=role_choices)
+    # What the fit does here (the Fleet Roles guide), when a reviewer set it.
+    # Blank: worked out from its modules (fittings.helpers.fleet_roles).
+    fleet_role = models.CharField(
+        max_length=32,
+        choices=FleetRole.choices,
+        blank=True,
+        default="",
+        db_default="",
+    )
+    # Which capital of its class to bring first. Blank: no order.
+    capital_order = models.CharField(
+        max_length=16,
+        choices=CapitalOrder.choices,
+        blank=True,
+        default="",
+        db_default="",
+    )
 
     def __str__(self):
         return f"{self.doctrine.name} - {self.fitting.name}"

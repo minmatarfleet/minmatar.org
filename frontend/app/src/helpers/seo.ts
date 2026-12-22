@@ -25,6 +25,11 @@ export function get_site_origin(fallbackOrigin?: string): string {
     return (fallbackOrigin ?? get_prod_url()).replace(/\/$/, '')
 }
 
+/** A page's address as pilots see it: behind the proxy, `Astro.url` itself can say localhost. */
+export function public_url(url: URL): URL {
+    return new URL(`${url.pathname}${url.search}`, get_site_origin(url.origin))
+}
+
 // /fleets/rsvp/: one-time sign-up links from the fleet invite DM (the token is the key).
 export const NOINDEX_PATH_PREFIXES = ['/partials/', '/redirects/', '/go/', '/fleets/rsvp/'] as const
 
@@ -70,6 +75,11 @@ export function is_auth_init_redirect(location: string, base: string): boolean {
     } catch {
         return false
     }
+}
+
+/** The way back to the sign-in screen after Discord (or the site) refused a sign-in: `?failed=CODE`. */
+export function is_failed_sign_in(location: string, base: string): boolean {
+    return is_auth_init_redirect(location, base) && new URL(location, base).searchParams.has('failed')
 }
 
 function description_for_slug(

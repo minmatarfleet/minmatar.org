@@ -23,6 +23,7 @@ from eveonline.helpers.characters.identity import (
     primary_refs_for_users,
 )
 from eveonline.helpers.corporations.kills import ACTIVITY_DAYS
+from eveonline.helpers.corporations.prime_timezones import region_pilots
 from eveonline.helpers.corporations.summary import ship_bucket
 from eveonline.models import (
     EveCharacter,
@@ -34,7 +35,6 @@ from eveonline.models import (
 from fleets.helpers.metrics import fleets_led_by_user, led_fleets
 from fleets.helpers.private_visibility import private_hidden_q
 from fleets.models import EveFleetInstanceMember
-from timezones.brackets import BRACKETS_BY_CODE
 from tribes.models import TribeGroupMembership
 
 # Private fleets stay out of corp pages until declassified.
@@ -192,14 +192,7 @@ def prime_windows(
     USTZ+ for US, and so on; see timezones.brackets)."""
     if not text:
         return []
-    pilots = Counter()
-    for codes in brackets.values():
-        for region in {
-            BRACKETS_BY_CODE[code].region
-            for code in codes
-            if code in BRACKETS_BY_CODE
-        }:
-            pilots[region] += 1
+    pilots = region_pilots(brackets)
     windows = []
     seen = set()
     for match in _PRIME_WINDOW.finditer(text):

@@ -1,6 +1,7 @@
 """Serialize LP buyback domain objects to API schemas."""
 
 from dataclasses import dataclass, field
+from typing import Iterable
 
 from eveonline.helpers.characters import user_primary_character
 from eveonline.helpers.characters.identity import (
@@ -13,6 +14,7 @@ from industry.endpoints.loyalty.schemas import (
     LoyaltyMarketOrderClaimResponse,
     LoyaltyMarketOrderResponse,
     LoyaltyOfferConversionCosts,
+    LoyaltyOfferRequiredItem,
     LoyaltyOfferResponse,
 )
 from industry.helpers.lp_corporation_ids import corporation_ids
@@ -21,6 +23,7 @@ from industry.helpers.lp_market_orders import (
     express_due_at,
     remaining_quantity,
 )
+from industry.helpers.lp_store_offers_query import LpStoreRequiredItem
 from industry.helpers.plan_costing import lp_offer_side_costs
 from industry.models import (
     IndustryLoyaltyPoint,
@@ -233,6 +236,7 @@ def offer_conversion_costs(
 
 def offer_economics_row_response(
     row: IndustryLpStoreOfferEconomics,
+    required_items: Iterable[LpStoreRequiredItem] = (),
 ) -> LoyaltyOfferResponse:
     return LoyaltyOfferResponse(
         offer_id=int(row.esi_offer_id),
@@ -245,6 +249,12 @@ def offer_economics_row_response(
         ak_cost=int(row.ak_cost),
         quantity=int(row.quantity),
         required_items_summary=row.required_items_summary or "",
+        required_items=[
+            LoyaltyOfferRequiredItem(
+                type_id=item.type_id, name=item.name, quantity=item.quantity
+            )
+            for item in required_items
+        ],
         other_cost=row.other_cost,
         input_cost_isk=row.input_cost_isk,
         input_freight_isk=row.input_freight_isk,

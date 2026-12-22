@@ -93,7 +93,7 @@ const breadcrumbs = [
         <LearningCertificateDetail
             certificate={certificate}
             completed_slugs={completed_slugs}
-            auth_token={auth_token}
+            signed_in={Boolean(auth_token)}
             percent={percent}
         />
     </PageDefault>

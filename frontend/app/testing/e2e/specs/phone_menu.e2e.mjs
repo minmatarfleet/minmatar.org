@@ -1,0 +1,123 @@
+// The phone menu (components/blocks/PhoneMenu.astro): a top bar that scrolls
+// away and comes back, and a full-screen menu that names every section.
+
+import { assert, test } from '../harness.mjs'
+
+const menu_button = (page) => page.locator('.phone-bar').getByRole('button', { name: 'Menu' })
+const menu = (page) => page.locator('dialog.phone-menu')
+
+async function open_menu(page) {
+    await menu_button(page).click()
+    await menu(page).waitFor({ state: 'visible' })
+}
+
+const names = (page) => page.locator('.phone-menu__section').allInnerTexts().then((all) => all.map((name) => name.trim().toLowerCase()))
+
+const bar_top = (page) => page.locator('.phone-bar').evaluate((bar) => Math.round(bar.getBoundingClientRect().top))
+
+/** Scroll, then wait for the bar to settle where it should. */
+async function scroll_and_expect(page, y, visible) {
+    await page.evaluate((top) => window.scrollTo(0, top), y)
+    await page.waitForFunction((shown) => {
+        const top = document.querySelector('.phone-bar').getBoundingClientRect().bottom
+        return shown ? top > 40 : top <= 0
+    }, visible, { timeout: 5_000 })
+}
+
+test('signed out, the phone menu names every section and offers Sign in', async ({ visit }) => {
+    const { page } = await visit('anonymous', '/market/', { width: 'phone', expect_status: 200 })
+    assert.equal(await page.locator('.neocom nav').isVisible(), false, 'the icon strip still shows')
+    await open_menu(page)
+    assert.deepEqual(await names(page), ['alliance', 'ships', 'learning', 'market', 'industry', 'universe'])
+    assert.equal((await page.locator('.phone-menu__section[aria-current="page"]').innerText()).trim().toLowerCase(), 'market')
+    assert.equal(await menu(page).getByRole('link', { name: 'Tasks' }).count(), 0)
+    assert.equal(await menu(page).getByRole('link', { name: 'Your account' }).count(), 0)
+    const sign_in = await menu(page).getByRole('link', { name: 'Sign in' }).getAttribute('href')
+    assert.match(sign_in, /auth_init\?redirect_url=.*market/)
+})
+
+test('signed in, the phone menu has Tasks and Your account, and a leader has Your corporation', async ({ visit }) => {
+    const { page } = await visit('admin', '/ships/', { width: 'phone', expect_status: 200 })
+    await open_menu(page)
+    assert.deepEqual(await names(page), ['alliance', 'your corporation', 'fleets', 'ships', 'learning', 'market', 'industry', 'universe'])
+    assert.equal(await menu(page).getByRole('link', { name: 'Tasks' }).count(), 1)
+    assert.match(await menu(page).getByRole('link', { name: 'Your account' }).getAttribute('href'), /\/account\/$/)
+    assert.equal(await menu(page).getByRole('link', { name: 'Sign in' }).count(), 0)
+})
+
+test('the phone menu is a dialog: focus moves in and back, Escape closes it, the page does not scroll', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
+    await open_menu(page)
+    assert.ok(await menu(page).evaluate((dialog) => dialog.contains(document.activeElement)), 'focus stayed on the page')
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden')
+    await page.keyboard.press('Escape')
+    await menu(page).waitFor({ state: 'hidden' })
+    assert.ok(await menu_button(page).evaluate((button) => button === document.activeElement), 'focus did not return to Menu')
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY), 'hidden')
+
+    await open_menu(page)
+    await menu(page).getByRole('button', { name: 'Close' }).click()
+    await menu(page).waitFor({ state: 'hidden' })
+})
+
+test('a section in the phone menu opens its page with the menu closed', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
+    await open_menu(page)
+    await menu(page).getByRole('link', { name: 'Industry' }).click()
+    await page.waitForURL('**/industry/')
+    await menu(page).waitFor({ state: 'hidden' })
+    await open_menu(page)
+    assert.equal((await page.locator('.phone-menu__section[aria-current="page"]').innerText()).trim().toLowerCase(), 'industry')
+})
+
+test('Help in the phone menu closes it and opens the help dialog', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
+    await open_menu(page)
+    await menu(page).getByRole('button', { name: 'Help' }).click()
+    await menu(page).waitFor({ state: 'hidden' })
+    await page.locator('.modal .dialog.open').waitFor({ state: 'visible' })
+})
+
+test('the phone bar scrolls away going down and comes back solid going up', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/', { width: 'phone', expect_status: 200 })
+    const background = () => page.locator('.phone-bar').evaluate((bar) => getComputedStyle(bar).backgroundColor)
+    // Room to scroll, whatever the seeded page holds.
+    await page.evaluate(() => { document.querySelector('main').style.minHeight = '4000px' })
+    assert.equal(await bar_top(page), 0)
+    assert.equal(await background(), 'rgba(0, 0, 0, 0)')
+    await scroll_and_expect(page, 900, false)
+    await scroll_and_expect(page, 700, true)
+    assert.equal(await background(), 'rgb(13, 13, 13)')
+    await scroll_and_expect(page, 0, true)
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.phone-bar')).backgroundColor === 'rgba(0, 0, 0, 0)')
+})
+
+// Buyback lays them out above its header; Tasks inside its landing wrapper.
+for (const path of ['/market/buyback/', '/tasks/']) test(`breadcrumbs sit between the logo and Menu on ${path} @390px`, async ({ visit }) => {
+    const { page } = await visit('member', path, { width: 'phone', expect_status: 200 })
+    const crumbs = await page.locator('.breadcrumbs').first().boundingBox()
+    const scroller = await page.locator('.component .mobile-padding > *').first().boundingBox()
+    const logo = await page.locator('.phone-bar__logo').first().boundingBox()
+    const button = await menu_button(page).boundingBox()
+    assert.ok(crumbs.x >= logo.x + logo.width, 'the breadcrumbs run under the logo')
+    assert.ok(scroller.x + scroller.width <= button.x, 'the breadcrumbs run under Menu')
+    const middle = (box) => box.y + box.height / 2
+    assert.ok(Math.abs(middle(crumbs) - middle(logo)) <= 2, `the breadcrumbs sit ${middle(crumbs) - middle(logo)}px off the logo's centre`)
+})
+
+test('the campaign tabs stick below the phone bar, not under it', async ({ visit }) => {
+    const { page } = await visit('member', '/campaigns/e2e-push/', { width: 'phone', expect_status: 200 })
+    await page.evaluate(() => { document.querySelector('.campaign-detail > .section-tabs').style.minHeight = '4000px' })
+    await scroll_and_expect(page, 2000, false)
+    await scroll_and_expect(page, 1800, true)
+    const tabs = await page.locator('.campaign-detail > .section-tabs > .section-tabs-bar').boundingBox()
+    const bar = await page.locator('.phone-bar').boundingBox()
+    assert.ok(tabs.y >= bar.height - 2, `the tabs stick at ${tabs.y}px, under a ${bar.height}px bar`)
+})
+
+test('the desktop sidebar stays and the phone bar does not show', async ({ visit }) => {
+    const { page } = await visit('member', '/ships/', { expect_status: 200 })
+    assert.equal(await page.locator('.phone-bar').isVisible(), false)
+    assert.equal(await page.locator('.neocom nav').isVisible(), true)
+    assert.equal(await page.locator('.neocom nav a[href$="/market/"]').isVisible(), true)
+})

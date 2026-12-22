@@ -3266,6 +3266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eveonline/characters/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's characters, main first, with each one's roles */
+        get: operations["eveonline_endpoints_characters_get_roles_get_roles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/eveonline/characters/summary": {
         parameters: {
             query?: never;
@@ -10284,6 +10301,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/restock/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restock Contracts
+         * @description Fits we want on contract that have none up, with how many sold in 30 days. Without location_id: the first market-active location.
+         */
+        get: operations["market_endpoints_restock_get_restock_contracts_get_restock_contracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/restock/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restock Count
+         * @description How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
+         */
+        get: operations["market_endpoints_restock_get_restock_count_get_restock_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/restock/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Restock Items
+         * @description Items our fits use that are running out, and how many to bring. every_item=true adds the items that need no restock (bring 0). Without location_id: the first market-active location.
+         */
+        get: operations["market_endpoints_restock_get_restock_items_get_restock_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market/sell-order-supply": {
         parameters: {
             query?: never;
@@ -14595,6 +14672,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/connect-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a one-time code that starts a connect flow
+         * @description For the website's server: the browser then opens a connect URL with ?code=, carrying the connect_nonce cookie it was minted with. The code works once, for two minutes.
+         */
+        post: operations["users_endpoints_post_connect_code_post_connect_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/delete": {
         parameters: {
             query?: never;
@@ -14788,6 +14885,26 @@ export interface paths {
         get: operations["users_router_get_session"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/sign-out-everywhere": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out of every browser, app and device
+         * @description Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, AI apps connected to the account are disconnected and Django admin sessions end. Signing in again issues a new token.
+         */
+        post: operations["users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19716,6 +19833,17 @@ export interface components {
             type: string;
         };
         /**
+         * CapitalClass
+         * @description The capital classes with a guide of their own.
+         * @enum {string}
+         */
+        CapitalClass: "dread" | "carrier" | "fax";
+        /**
+         * CapitalOrder
+         * @enum {string}
+         */
+        CapitalOrder: "primary" | "secondary";
+        /**
          * CappedPilot
          * @description A pilot skipped because they had their fleet invite this week.
          */
@@ -20087,6 +20215,19 @@ export interface components {
             /** Primary Character Name */
             primary_character_name?: string | null;
         };
+        /** CharacterRolesResponse */
+        CharacterRolesResponse: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Filled From Skills */
+            filled_from_skills: boolean;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Role Ids */
+            role_ids: number[];
+        };
         /** CharacterSkillsetResponse */
         CharacterSkillsetResponse: {
             /** Missing Skills */
@@ -20404,6 +20545,18 @@ export interface components {
             changes: components["schemas"]["ConfigChangeSchema"][];
             /** Total */
             total: number;
+        };
+        /** ConnectCodeRequest */
+        ConnectCodeRequest: {
+            /** Nonce */
+            nonce: string;
+        };
+        /** ConnectCodeResponse */
+        ConnectCodeResponse: {
+            /** Code */
+            code: string;
+            /** Expires In */
+            expires_in: number;
         };
         /** ConnectedAppSchema */
         ConnectedAppSchema: {
@@ -21167,9 +21320,19 @@ export interface components {
             media?: components["schemas"]["CorporationMediaResponse"][];
             /** Member Count */
             member_count?: number | null;
+            /**
+             * Prime Timezones
+             * @default []
+             */
+            prime_timezones?: string[];
             public_summary?: components["schemas"]["CorporationPublicSummary"] | null;
             /** Requirements */
             requirements?: string[] | null;
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
             /** Ticker */
             ticker?: string | null;
             /** Timezones */
@@ -21577,7 +21740,7 @@ export interface components {
         /**
          * CorporationPageText
          * @description The words on the corporation page, as the CEO and directors edit
-         *     them. Markdown except the headline.
+         *     them. Markdown except the tagline and headline.
          */
         CorporationPageText: {
             /** Activity Summary */
@@ -21592,6 +21755,10 @@ export interface components {
             introduction: string;
             /** Introduction Max */
             introduction_max: number;
+            /** Tagline */
+            tagline: string;
+            /** Tagline Max */
+            tagline_max: number;
             /** Text Max */
             text_max: number;
         };
@@ -21617,6 +21784,8 @@ export interface components {
             highlights?: string | null;
             /** Introduction */
             introduction?: string | null;
+            /** Tagline */
+            tagline?: string | null;
         };
         /** CorporationPrimeWindow */
         CorporationPrimeWindow: {
@@ -21942,6 +22111,11 @@ export interface components {
              */
             members?: components["schemas"]["CorporationMemberResponse"][];
             /**
+             * Prime Timezones
+             * @default []
+             */
+            prime_timezones?: string[];
+            /**
              * Recruiters
              * @default []
              */
@@ -21953,6 +22127,11 @@ export interface components {
              * @default []
              */
             stewards?: components["schemas"]["CorporationRoleCharacterResponse"][];
+            /**
+             * Tagline
+             * @default
+             */
+            tagline?: string;
             /** Ticker */
             ticker?: string | null;
             /** Timezones */
@@ -23726,6 +23905,10 @@ export interface components {
         };
         /** DoctrineAdminBody */
         DoctrineAdminBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -23742,6 +23925,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /** Type */
@@ -23764,9 +23951,17 @@ export interface components {
         };
         /** DoctrineChangeRequestBody */
         DoctrineChangeRequestBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             composition: components["schemas"]["DoctrineCompositionRequest"];
             /** Description */
             description: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /**
@@ -23838,6 +24033,10 @@ export interface components {
         };
         /** DoctrineProposalBody */
         DoctrineProposalBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -23854,6 +24053,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /**
@@ -23878,9 +24081,9 @@ export interface components {
              * Alts Fittings
              * @default []
              */
-            alts_fittings?: components["schemas"]["FittingResponse"][];
+            alts_fittings?: components["schemas"]["PlacedFittingResponse"][];
             /** Capitals Fittings */
-            capitals_fittings: components["schemas"]["FittingResponse"][];
+            capitals_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
              * Created At
              * Format: date-time
@@ -23895,18 +24098,18 @@ export interface components {
             /** Name */
             name: string;
             /** Primary Fittings */
-            primary_fittings: components["schemas"]["FittingResponse"][];
+            primary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
              * Retired
              * @default false
              */
             retired?: boolean;
             /** Secondary Fittings */
-            secondary_fittings: components["schemas"]["FittingResponse"][];
+            secondary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Sig Ids */
             sig_ids: number[];
             /** Support Fittings */
-            support_fittings: components["schemas"]["FittingResponse"][];
+            support_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Type */
             type: string;
             /**
@@ -23915,7 +24118,7 @@ export interface components {
              */
             updated_at: string;
             /** Utility Fittings */
-            utility_fittings: components["schemas"]["FittingResponse"][];
+            utility_fittings: components["schemas"]["PlacedFittingResponse"][];
         };
         /** DoctrineSeatResponse */
         DoctrineSeatResponse: {
@@ -23952,6 +24155,8 @@ export interface components {
         };
         /** DoctrineSkillPlans */
         DoctrineSkillPlans: {
+            /** Academy */
+            academy: boolean;
             /** Doctrine Id */
             doctrine_id: number;
             /** Fittings */
@@ -24182,6 +24387,9 @@ export interface components {
          * @description One ship in the fleet's effective composition.
          */
         EveFleetCompositionEntryResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
+            doctrine_role?: components["schemas"]["FleetRole"] | null;
             /** Eft Format */
             eft_format: string;
             /**
@@ -24204,6 +24412,11 @@ export interface components {
             fleet_fitting_id?: number | null;
             /** Key */
             key: string;
+            /**
+             * Main Ship
+             * @default false
+             */
+            main_ship?: boolean;
             /**
              * Module Slots
              * @default {}
@@ -24228,6 +24441,17 @@ export interface components {
             ship_name: string;
             /** Source */
             source: string;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
+            /**
+             * Viewer Fit
+             * @default open
+             * @enum {string}
+             */
+            viewer_fit?: "open" | "cant_fly_yet" | "academy_only";
         };
         /**
          * EveFleetCopyResponse
@@ -26437,6 +26661,11 @@ export interface components {
             plan?: components["schemas"]["PlanProgress"] | null;
             /** Ship Id */
             ship_id: number;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * FittingProposalBody
@@ -31766,6 +31995,18 @@ export interface components {
             /** Sales Tax Isk Per Lp */
             sales_tax_isk_per_lp?: number | null;
         };
+        /**
+         * LoyaltyOfferRequiredItem
+         * @description One item the store asks for, per trade.
+         */
+        LoyaltyOfferRequiredItem: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
         /** LoyaltyOfferResponse */
         LoyaltyOfferResponse: {
             /** Ak Cost */
@@ -31812,6 +32053,11 @@ export interface components {
             other_cost?: number | null;
             /** Quantity */
             quantity: number;
+            /**
+             * Required Items
+             * @default []
+             */
+            required_items?: components["schemas"]["LoyaltyOfferRequiredItem"][];
             /** Required Items Summary */
             required_items_summary: string;
             /** Type Id */
@@ -35326,6 +35572,61 @@ export interface components {
             /** Time Zone */
             time_zone: string | null;
         };
+        /**
+         * PlacedFittingResponse
+         * @description A fitting in a doctrine, with what it does there.
+         *
+         *     ``fleet_role`` (inherited) is another thing: the guide card this fit is
+         *     the standard fit of.
+         */
+        PlacedFittingResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            doctrine_role?: components["schemas"]["FleetRole"] | null;
+            /**
+             * Doctrine Role Set
+             * @default false
+             */
+            doctrine_role_set?: boolean;
+            /** Eft Format */
+            eft_format: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
+            /** Id */
+            id: number;
+            /** Known Key */
+            known_key?: string | null;
+            /** Latest Version */
+            latest_version: string;
+            /**
+             * Main Ship
+             * @default false
+             */
+            main_ship?: boolean;
+            /** Minimum Pod */
+            minimum_pod: string;
+            /** Name */
+            name: string;
+            /** Recommended Pod */
+            recommended_pod: string;
+            /** Refits */
+            refits: components["schemas"]["RefitResponse"][];
+            /** Ship Id */
+            ship_id: number;
+            /** Tags */
+            tags: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** PlanCharacterProgress */
         PlanCharacterProgress: {
             /** Character Id */
@@ -38297,6 +38598,75 @@ export interface components {
             /** Name */
             name: string;
             timezone?: components["schemas"]["TimezoneTag"] | null;
+        };
+        /** RestockContractsResponse */
+        RestockContractsResponse: {
+            /** Fits */
+            fits: components["schemas"]["RestockFit"][];
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+        };
+        /** RestockCountResponse */
+        RestockCountResponse: {
+            /** Items */
+            items: number;
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Ships */
+            ships: number;
+        };
+        /** RestockFit */
+        RestockFit: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Ship Id */
+            ship_id: number;
+            /** Sold 30D */
+            sold_30d: number;
+        };
+        /** RestockItem */
+        RestockItem: {
+            /** Bring */
+            bring: number;
+            /** Busy Week */
+            busy_week: number;
+            /** Days Left */
+            days_left?: number | null;
+            /** Item Name */
+            item_name: string;
+            /** Item Type */
+            item_type: string;
+            /** Listed */
+            listed: number;
+            /** Sells For */
+            sells_for: number;
+            /** Slow Week */
+            slow_week: number;
+            /** Sold 7D */
+            sold_7d: number;
+            /** Times Jita */
+            times_jita?: number | null;
+            /** Type Id */
+            type_id: number;
+            /** Used On */
+            used_on: string[];
+        };
+        /** RestockItemsResponse */
+        RestockItemsResponse: {
+            /** Items */
+            items: components["schemas"]["RestockItem"][];
+            /** Location Id */
+            location_id: number;
+            /** Location Name */
+            location_name: string;
+            /** Synced At */
+            synced_at?: string | null;
         };
         /** RestoreBody */
         RestoreBody: {
@@ -51049,7 +51419,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
-                token?: string | null;
+                code?: string | null;
             };
             header?: never;
             path: {
@@ -52255,6 +52625,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    eveonline_endpoints_characters_get_roles_get_roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CharacterRolesResponse"][];
                 };
             };
         };
@@ -70467,6 +70857,73 @@ export interface operations {
             };
         };
     };
+    market_endpoints_restock_get_restock_contracts_get_restock_contracts: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockContractsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_restock_get_restock_count_get_restock_count: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockCountResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_restock_get_restock_items_get_restock_items: {
+        parameters: {
+            query?: {
+                location_id?: number | null;
+                every_item?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestockItemsResponse"];
+                };
+            };
+        };
+    };
     market_endpoints_get_sell_order_supply_get_sell_order_supply_endpoint: {
         parameters: {
             query: {
@@ -71046,7 +71503,7 @@ export interface operations {
     publishing_endpoints_get_connect_get_connect: {
         parameters: {
             query?: {
-                token?: string | null;
+                code?: string | null;
             };
             header?: never;
             path: {
@@ -72376,7 +72833,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
-                token?: string;
+                code?: string;
             };
             header?: never;
             path?: never;
@@ -82192,6 +82649,39 @@ export interface operations {
             };
         };
     };
+    users_endpoints_post_connect_code_post_connect_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectCodeResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     users_router_delete_account: {
         parameters: {
             query?: never;
@@ -82499,6 +82989,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

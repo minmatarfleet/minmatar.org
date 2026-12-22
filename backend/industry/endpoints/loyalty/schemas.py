@@ -165,6 +165,14 @@ class LoyaltyOfferConversionCosts(Schema):
     output_freight_isk_per_lp: Optional[float] = None
 
 
+class LoyaltyOfferRequiredItem(Schema):
+    """One item the store asks for, per trade."""
+
+    type_id: int
+    name: str
+    quantity: int
+
+
 class LoyaltyOfferResponse(Schema):
     offer_id: int
     corporation_id: int
@@ -176,6 +184,7 @@ class LoyaltyOfferResponse(Schema):
     ak_cost: int
     quantity: int
     required_items_summary: str
+    required_items: list[LoyaltyOfferRequiredItem] = []
     other_cost: Optional[int] = None
     input_cost_isk: Optional[int] = None
     input_freight_isk: Optional[int] = None

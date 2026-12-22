@@ -28,7 +28,7 @@ sequenceDiagram
 
     Browser->>FrontEnd: Click login (auth_init)
     alt First time on this browser
-        FrontEnd-->>Browser: Discord join notice page
+        FrontEnd-->>Browser: Sign-in screen
         Browser->>FrontEnd: Continue (localStorage)
     end
     FrontEnd->>BackEnd: /api/users/login?redirect_url=…
@@ -43,14 +43,17 @@ sequenceDiagram
         BackEnd->>Browser: Redirect to redirect_url?token=JWT
         Browser->>FrontEnd: /auth/login?token=JWT
         FrontEnd->>Browser: auth_token cookie, logged-in page
-    else Join fails
+    else Join fails, or the pilot declines
         Discord-->>BackEnd: Error
         BackEnd->>Browser: redirect_url?error=…, no account created
+        Browser->>FrontEnd: /auth/login?error=…
+        FrontEnd-->>Browser: Sign-in screen with the error
     end
 ```
 
 - **Guild membership.** `DiscordClient.complete_oauth_login` exchanges the code and calls Discord **Add Guild Member** before creating or linking a site account. "Already a member" (HTTP 204) counts as success. If the join fails, login stops and no account is created. Canceling Discord consent never reaches a successful callback.
-- **Join notice.** All website login links go through `/redirects/auth_init`, a one-time notice (remembered in `localStorage`) that login adds you to Discord and that leaving Discord deletes website data.
+- **Sign-in screen.** All website login links go through `/redirects/auth_init`: one sentence, one Continue with Discord button, and the line that leaving our Discord server deletes the account. A pilot who continued once on this browser (remembered in `localStorage`) goes straight to Discord. From a corporation's Apply button the screen names that corporation, and signing in lands back on its Apply tab.
+- **Failed sign-in.** `/auth/login` sends a declined or failed sign-in back to that screen with `?failed=CODE` (and the error ID), never straight to Discord again. The page the pilot came from stays in the `redirect_after_auth` cookie for the next try.
 - **Account matching is by Discord ID** (`users.helpers.make_user_objects`). An existing `DiscordUser` row with that ID picks the account, and the Django username follows the Discord username. Usernames never pick an account, because Discord releases changed usernames for others to claim. A Discord ID we haven't seen gets a new account.
 - **Lost Discord account.** See [Recovering from a lost Discord account](#recovering-from-a-lost-discord-account).
 - **Website.** `frontend/app/src/pages/auth/login.astro` reads `?token=`, checks it with one API call, and stores it in the `auth_token` cookie for 180 days.
@@ -104,7 +107,7 @@ All tokens are signed and read in **`backend/users/jwt_auth.py`**, and nowhere e
 
 - **No permissions or features** are in the token. They are evaluated server-side on each request. `is_superuser` is display-only: never use it for access.
 - **Lifetime: tokens never expire.** There is no `exp` claim, and the backend doesn't require one. The website cookie lasts 180 days, but the token inside it stays valid after that. The desktop and mobile apps keep theirs until the user signs out.
-- **Revoking.** You can't revoke a single token. A token stops working when its user is deleted (offboarding), because `AuthBearer` can no longer find the user. Rotating `SECRET_KEY` invalidates every token at once: it signs out every website, desktop and mobile session, and the bot.
+- **Revoking.** "Logout everywhere" on the account page (`POST /api/users/sign-out-everywhere`, behind a confirm dialog) ends every token a pilot holds: it records the time in `UserSignOut` (`backend/users/models.py`), and `AuthBearer`, voice sign-in and the mobile session check (`GET /api/users/session`) refuse any of their tokens issued (`iat`) at or before it, and any of theirs without an `iat`. The same request removes their push subscriptions, disconnects their AI apps (MCP grants) and ends their Django admin sessions. A Mumble client certificate already bound keeps working: remove it on `/voice` (or in Django admin) to keep a lost device out of voice. It works on tokens already handed out, with no client change, but clients notice differently: the desktop app clears its session on the next 401; the website's other tabs show errors until they reach `/account/`, which logs out on a 401; the mobile app gets a 401 from its session check. An admin can do the same for a pilot by adding a `UserSignOut` row in Django admin. A token also stops working when its user is deactivated or deleted. The bot's and the e2e tests' tokens carry no `iat`, so signing out their user ends them too. Rotating `SECRET_KEY` still invalidates every token at once: every website, desktop and mobile session, and the bot.
 - **Adding `exp` is a client change first.** The desktop app clears its stored session on any 401, and the website's account page logs out on one. Ship refresh-on-401 in the clients before any token carries `exp`. A desktop stored-session change is a major version (see `.claude/rules/desktop-release.md`).
 
 ## Website session cookie and cross-site requests
@@ -130,9 +133,10 @@ Requests with neither header don't come from a browser page and pass. Partials a
 | Bad signature, malformed token | 401 |
 | Valid token without `user_id` (character-only mobile token) | 401 |
 | `user_id` with no matching user (deleted or offboarded) | 401 |
+| Issued (`iat`) at or before the user's Logout everywhere, or no `iat` once they have one | 401 |
 | Database or other server error during the lookup | 500, never a 401, so clients don't sign people out during an outage |
 
-Rejections are logged at debug level on the `authentication` logger. Browser redirects can't send a header, so the Reddit and creator OAuth connect starts (`/api/reddit/connect`, `/api/creators/{provider}/connect`) take the token as a `?token=` query parameter and pass it to `AuthBearer().authenticate` directly.
+Rejections are logged at debug level on the `authentication` logger. Browser redirects can't send a header, and a session token in a URL ends up in history, logs and Referer headers, so the connect starts (`/api/reddit/connect`, `/api/creators/{provider}/connect`, `/api/publishing/connect/{platform}`, and the Discord bot installs for corporations, tribes and campaigns) take a one-time `?code=` instead (`backend/users/connect_codes.py`). The site's server mints it for the signed-in pilot with `POST /api/users/connect-codes` (bearer token, body `{nonce}`) and sets the same random nonce in an httpOnly cookie on the parent domain (`__Secure-connect_nonce` in production, which a plain-HTTP page can't set; `connect_nonce` in local development) (`frontend/app/src/helpers/connect_code.ts`). The code is kept in the cache for two minutes, works once, and only in a browser that sends the matching nonce cookie, so a forwarded connect link starts nothing. The pages under `src/pages/redirects/*_connect_init.astro` and `src/pages/alliance/content/connect/` do this and redirect on. A cache outage fails the connect, not sign-in. During a deploy the API rolls out before the website, so for a minute or two a connect started from the old website is refused; starting it again works.
 
 ## Sign-in state
 
