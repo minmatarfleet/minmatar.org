@@ -2,6 +2,9 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_request_user } from '@helpers/request_user'
+const { auth_token } = get_request_user(Astro)
+
 import type { OrderLocation } from '@dtypes/layout_components'
 import { fetch_orders_by_locations } from '@helpers/fetching/industry'
 
@@ -11,7 +14,7 @@ let fetching_error: Error | false = false
 let orders_locations:OrderLocation[] = []
 
 try {
-    orders_locations = await fetch_orders_by_locations(history)
+    orders_locations = await fetch_orders_by_locations(auth_token, t('industry.orders.no_location'), history)
 } catch (error) {
     fetching_error = error
 }

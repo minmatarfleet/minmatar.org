@@ -3136,6 +3136,7 @@ export const ui = {
         'industry.orders.manage.title': 'Manage order',
         'industry.orders.manage.description':
             'Change the deadline, delivery location, contract recipient, campaign or fulfilled state.',
+        'industry.orders.no_location': 'Undisclosed location',
         'industry.orders.manage.no_location': 'No location',
         'industry.orders.manage.fulfilled': 'Order is fulfilled',
         'industry.orders.manage.needed_by_required': 'Needed by is required.',

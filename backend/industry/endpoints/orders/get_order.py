@@ -1,6 +1,8 @@
 """GET /{order_id} - fetch one order with items and who committed to it (public)."""
 
 from app.errors import ErrorResponse
+from authentication import AuthLenient
+from campaigns.services import disclosure
 
 from industry.endpoints.orders.schemas import (
     OrderDetailResponse,
@@ -13,7 +15,11 @@ from industry.endpoints.orders.serialization import (
     order_mineral_coordinators_response,
     order_pi_coordinators_response,
 )
-from industry.helpers.delivery_location import order_location_fields
+from industry.helpers.delivery_location import (
+    order_location_fields,
+    shown_location,
+)
+from industry.helpers.order_manage import is_order_manager
 from industry.helpers.order_profit_breakdown import (
     can_refresh_order_profit_breakdown,
     stored_profit_per_unit_by_type,
@@ -24,6 +30,7 @@ PATH = "{int:order_id}"
 METHOD = "get"
 ROUTE_SPEC = {
     "summary": "Get a single order with items and who has committed to each item",
+    "auth": AuthLenient(),
     "response": {
         200: OrderDetailResponse,
         404: ErrorResponse,
@@ -51,6 +58,16 @@ def get_order(request, order_id: int):
     except IndustryOrder.DoesNotExist:
         return 404, ErrorResponse(detail=f"Order {order_id} not found.")
     profit_by_type = stored_profit_per_unit_by_type(order)
+    location = shown_location(request.user, order.location)
+    campaign = order.campaign
+    if campaign and not disclosure.is_known_to(request.user, campaign):
+        campaign = None
+    # Order managers edit the campaign by id, so theirs stays set.
+    campaign_id = (
+        order.campaign_id
+        if campaign or is_order_manager(request.user)
+        else None
+    )
     # Mineral/PI BOM options are expensive (plan_build per line). Load them
     # via GET /orders/{id}/material-options when the coordinators UI needs them.
     return 200, OrderDetailResponse(
@@ -66,11 +83,11 @@ def get_order(request, order_id: int):
         character_name=(
             order.character.character_name if order.character else ""
         ),
-        campaign_slug=order.campaign.slug if order.campaign_id else None,
-        campaign_id=order.campaign_id,
+        campaign_slug=campaign.slug if campaign else None,
+        campaign_id=campaign_id,
         location=(
-            OrderLocationResponse(**order_location_fields(order.location))
-            if order.location_id
+            OrderLocationResponse(**order_location_fields(location))
+            if location
             else None
         ),
         items=[

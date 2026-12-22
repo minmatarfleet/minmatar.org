@@ -55,7 +55,7 @@ try {
             quantity: !isNaN(quantity_param) && quantity_param > 0 ? quantity_param : 1,
         }
     } else if (has_order_item) {
-        order = await get_order_by_id(order_id)
+        order = await get_order_by_id(auth_token, order_id)
         item = order.items.find(row => row.id === item_id)
         if (!item)
             throw new Error(t('industry.orders.planner.invalid_params'), { cause: 400 })

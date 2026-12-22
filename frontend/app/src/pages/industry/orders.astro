@@ -23,7 +23,7 @@ const {
     orders_locations,
     fetching_error,
     manufacturers,
-} = await load_industry_orders_page()
+} = await load_industry_orders_page(auth_token, t('industry.orders.no_location'))
 
 const can_manage_orders = user ? can(await get_gates(Astro), 'industry.order.manage') : false
 const can_submit_order = user ? await fetch_can_submit_order(auth_token) : false

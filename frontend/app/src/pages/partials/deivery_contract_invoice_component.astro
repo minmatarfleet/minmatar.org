@@ -2,6 +2,9 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_request_user } from '@helpers/request_user'
+const { auth_token } = get_request_user(Astro)
+
 import { HTTP_400_Bad_Request } from '@helpers/http_responses'
 
 import { get_order_by_id } from '@helpers/api.minmatar.org/industry'
@@ -30,7 +33,7 @@ try {
     if (isNaN(assignment_id) || assignment_id < 0)
         throw new Error(t('invalid_assignment_id'), { cause: 400 })
 
-    order = await get_order_by_id(order_id)
+    order = await get_order_by_id(auth_token, order_id)
     item = order.items.find(item => item.id === item_id)
     assignment = item?.assignments.find(assignment => assignment.id === assignment_id)
 } catch (error) {

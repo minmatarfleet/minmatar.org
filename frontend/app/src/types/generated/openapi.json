@@ -101822,6 +101822,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "List all industry orders with location, items and assignees",
         "tags": [
           "Industry",
@@ -102170,6 +102175,11 @@
             "description": "Bad Request"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Profit summary for industry orders from stored snapshots (filterable by needed_by / order ids)",
         "tags": [
           "Industry",
@@ -102262,6 +102272,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get a single order with items and who has committed to each item",
         "tags": [
           "Industry",
@@ -103379,6 +103394,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Outstanding BUILD alliance BPC / material pack contracts matching an order line (title heuristic, informational)",
         "tags": [
           "Industry",

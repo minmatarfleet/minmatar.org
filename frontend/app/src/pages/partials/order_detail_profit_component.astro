@@ -2,6 +2,9 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_request_user } from '@helpers/request_user'
+const { auth_token } = get_request_user(Astro)
+
 import {
     get_order_by_id,
     get_orders_profit_summary,
@@ -26,13 +29,13 @@ try {
     if (isNaN(order_id) || order_id <= 0)
         throw new Error('Invalid order id', { cause: 400 })
 
-    const order = await get_order_by_id(order_id)
+    const order = await get_order_by_id(auth_token, order_id)
     if (!needed_by)
         needed_by = iso_date(order.needed_by)
     if (order.location && !order.location.costed)
         not_costed_for = order.location.short_name || order.location.location_name
 
-    summary = await get_orders_profit_summary({
+    summary = await get_orders_profit_summary(auth_token, {
         needed_by_from: needed_by,
         needed_by_to: needed_by,
         open_only: false,
