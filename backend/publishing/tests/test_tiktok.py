@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from django.test import TestCase
 from django.utils import timezone
 
-from app.testing import auth_headers
+from app.testing import auth_headers, connect_code
 from publishing import credentials, service, specs, tasks, tiktok
 from publishing.models import (
     Platform,
@@ -893,22 +893,20 @@ class TikTokSetupTests(PublishingTestMixin, TestCase):
         )
 
     def test_connect_goes_to_tiktok(self):
-        token = auth_headers(self.superuser)["HTTP_AUTHORIZATION"][7:]
-        response = self.client.get(f"{API}/connect/tiktok", {"token": token})
+        code = connect_code(self.client, self.superuser)
+        response = self.client.get(f"{API}/connect/tiktok", {"code": code})
         self.assertEqual(response.status_code, 302)
         self.assertIn("www.tiktok.com/v2/auth/authorize", response["Location"])
 
     def test_connect_without_the_app_keys_is_refused(self):
-        token = auth_headers(self.superuser)["HTTP_AUTHORIZATION"][7:]
+        code = connect_code(self.client, self.superuser)
         with self.settings(TIKTOK_CLIENT_KEY=""):
-            response = self.client.get(
-                f"{API}/connect/tiktok", {"token": token}
-            )
+            response = self.client.get(f"{API}/connect/tiktok", {"code": code})
         self.assertEqual(response.status_code, 400)
 
     def test_the_callback_links_the_account(self):
-        token = auth_headers(self.superuser)["HTTP_AUTHORIZATION"][7:]
-        self.client.get(f"{API}/connect/tiktok", {"token": token})
+        code = connect_code(self.client, self.superuser)
+        self.client.get(f"{API}/connect/tiktok", {"code": code})
         state = self.client.session["publishing_oauth_state"]
         self.patch_http(
             tiktok,

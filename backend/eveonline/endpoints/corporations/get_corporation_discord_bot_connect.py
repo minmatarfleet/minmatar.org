@@ -1,7 +1,7 @@
 """GET /corporations/{corporation_id}/discord/bot/connect - add the bot.
 
-A browser navigation from the Settings tab (so the JWT comes as a query
-param, as in the Reddit connect flow). Sends the CEO or director to
+A browser navigation from the Settings tab (so it carries a one-time
+connect code, users/connect_codes.py). Sends the CEO or director to
 Discord's page for adding the bot to a server they manage.
 """
 
@@ -10,7 +10,7 @@ import secrets
 from django.shortcuts import redirect
 
 from app.errors import ErrorResponse
-from authentication import AuthBearer
+from users import connect_codes
 from eveonline.helpers.corporations.discord_bot import (
     CORPORATION_INSTALL_PERMISSIONS,
     authorize_url,
@@ -40,9 +40,9 @@ ROUTE_SPEC = {
 
 
 def get_corporation_discord_bot_connect(
-    request, corporation_id: int, token: str = ""
+    request, corporation_id: int, code: str = ""
 ):
-    user = AuthBearer().authenticate(request, token) if token else None
+    user = connect_codes.consume(request, code)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")
     corporation = load_corporation(corporation_id)

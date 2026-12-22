@@ -6,7 +6,7 @@ from django.db.models import signals
 from django.test import Client, override_settings
 
 from app.test import TestCase
-from app.testing import make_token
+from app.testing import connect_code, make_token
 from discord.client import DiscordError
 from discord.models import DiscordGuild
 from eveonline.helpers.corporations.discord_bot import link_guild
@@ -58,9 +58,9 @@ class CorporationDiscordBotEndpointTestCase(TestCase):
         self.member_user = User.objects.create(username="member")
 
     def connect(self, user=None):
-        token = make_token(user or self.user)
+        code = connect_code(self.client, user or self.user)
         return self.client.get(
-            f"{BASE_URL}/98726134/discord/bot/connect", {"token": token}
+            f"{BASE_URL}/98726134/discord/bot/connect", {"code": code}
         )
 
     def callback(self, **params):
