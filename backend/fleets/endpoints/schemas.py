@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.links import is_safe_link
+from fittings.capital_order import CapitalClass, CapitalOrder
 from fittings.fleet_role import FleetRole
 
 from timezones.schemas import TimezoneTag
@@ -425,6 +426,12 @@ class EveFleetCompositionEntryResponse(BaseModel):
     doctrine_role: Optional[FleetRole] = None
     # What every pilot who can should bring.
     main_ship: bool = False
+    # Dread, carrier or FAX. None for every other hull.
+    capital_class: Optional[CapitalClass] = None
+    # The one of its class to bring first, or next. None: no order.
+    capital_order: Optional[CapitalOrder] = None
+    # What SRP pays for the hull. 0: not covered, or the viewer can't see SRP.
+    srp_amount: int = 0
 
 
 class CreateEveFleetFittingRequest(BaseModel):

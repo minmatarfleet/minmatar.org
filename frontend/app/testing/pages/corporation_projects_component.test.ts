@@ -42,7 +42,7 @@ test("a network failure renders ErrorRefetch that retries this partial", async (
   const html = await render(SLUG);
 
   expect(html).toContain("fetch failed");
-  expect(html).toMatch(/hx-get="[^"]*\/partials\/corporation_projects_component\/\?corporation_id=98000001[^"]*&delay=/);
+  expect(html).toMatch(/hx-get="[^"]*\/partials\/corporation_projects_component\/\?corporation_id=98000001[^"]*&amp;delay=/);
   expect(html).not.toContain('id="corporation-projects"');
 });
 

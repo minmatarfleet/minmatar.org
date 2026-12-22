@@ -7,6 +7,7 @@ import { get_request_user } from '@helpers/request_user'
 const { auth_token, user } = get_request_user(Astro)
 
 import { query_string } from '@helpers/string'
+import { public_url } from '@helpers/seo'
 import { fetch_post_access } from '@helpers/fetching/posts'
 import { get_group_apply_context } from '@helpers/fetching/group_apply_context'
 import { group_posts_href, host_group_ref_ui } from '@helpers/post_publishing'
@@ -91,7 +92,7 @@ import VisibilityTag from '@components/blocks/tribes/VisibilityTag.astro'
 const page_title = post?.title ?? gate_group?.name ?? t('new_post')
 const page_description = post?.excerpt ?? page_title
 
-const share_url = new URL(Astro.url.href)
+const share_url = public_url(Astro.url)
 if (user) share_url.searchParams.set('ref', user.user_id.toString())
 ---
 
@@ -193,7 +194,7 @@ if (user) share_url.searchParams.set('ref', user.user_id.toString())
                         >
                             {t('content.back_to_content')}
                         </Button>
-                    </Flexblock>
+                    </BlockList>
                 </TextBox>
             </Flexblock>
         </PageLanding>

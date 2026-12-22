@@ -43,6 +43,7 @@ from fittings.models import (
     EveFittingModuleSubstitution,
     EveFittingRefit,
     composition_snapshot_for_doctrine,
+    capital_order_for_doctrine,
     fleet_roles_for_doctrine,
     location_ids_for_doctrine,
 )
@@ -187,6 +188,7 @@ def doctrine_payload_from_instance(doctrine: EveDoctrine) -> dict:
         "retired": doctrine.retired,
         "composition": composition_snapshot_for_doctrine(doctrine),
         "fleet_roles": fleet_roles_for_doctrine(doctrine),
+        "capital_order": capital_order_for_doctrine(doctrine),
         "location_ids": location_ids_for_doctrine(doctrine),
     }
 

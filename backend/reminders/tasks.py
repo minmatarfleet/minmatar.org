@@ -17,9 +17,11 @@ logger = logging.getLogger(__name__)
 
 @app.task
 def get_rat_quote():
+    # Only our own server: the Rat Cave webhook was retired in December 2026.
     webhook_urls = [
-        settings.DISCORD_HOLY_RAT_WEBHOOK_MINMATAR_FLEET,
-        settings.DISCORD_HOLY_RAT_WEBHOOK_RAT_CAVE,
+        url
+        for url in [settings.DISCORD_HOLY_RAT_WEBHOOK_MINMATAR_FLEET]
+        if url
     ]
     # message is in format "book - quote"
     message = random.choice(rat_quotes)

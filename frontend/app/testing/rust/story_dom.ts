@@ -8,6 +8,7 @@ import focus from '@alpinejs/focus'
 import anchor from '@alpinejs/anchor'
 import mask from '@alpinejs/mask'
 import intersect from '@alpinejs/intersect'
+import * as page_progress_store from '@helpers/pageProgress/localStore'
 
 let started = false
 export const alpine_errors: string[] = []
@@ -73,6 +74,7 @@ function start_alpine() {
     // Globals the site's scripts define and components call from x-init.
     win.tippy = win.tippy ?? (() => ({ destroy() {}, setContent() {}, show() {}, hide() {} }))
     win.tippy_options = win.tippy_options ?? {}
+    win.__pageProgressLocal = win.__pageProgressLocal ?? page_progress_store
     win.htmx = win.htmx ?? { process() {}, ajax() { return Promise.resolve() }, trigger() {} }
 
     ;(Alpine as any).setErrorHandler?.((error: unknown, el: Element, expression?: string) => {

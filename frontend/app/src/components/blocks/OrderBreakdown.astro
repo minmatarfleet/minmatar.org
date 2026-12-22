@@ -147,7 +147,7 @@ import RefreshIcon from '@components/icons/buttons/RefreshIcon.astro';
 
                             <FlexInline gap='var(--space-3xs)'>
                                 {item.assignments.map(assignment => {
-                                    const items = []
+                                    const items: any[] = []
                                     const undelivered_quantity = assignment.quantity - assignment.delivered_quantity
 
                                     if (undelivered_quantity > 0) {

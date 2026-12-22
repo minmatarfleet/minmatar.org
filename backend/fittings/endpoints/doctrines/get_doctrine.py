@@ -2,6 +2,7 @@
 
 from app.errors import ErrorResponse
 
+from fittings.capital_order import capital_classes
 from fittings.endpoints.doctrines.schemas import (
     DoctrineResponse,
     PlacedFittingResponse,
@@ -10,6 +11,7 @@ from fittings.endpoints.eve_fittings.serialization import make_fitting_response
 from fittings.helpers.doctrine_specs import never_approved
 from fittings.helpers.fleet_roles import doctrine_role, is_main_ship
 from fittings.models import (
+    CAPITALS_ROLE,
     DOCTRINE_FITTING_ROLES,
     EveDoctrine,
     EveDoctrineFitting,
@@ -44,21 +46,44 @@ def get_doctrine(request, doctrine_id: int):
     return make_doctrine_response(doctrine)
 
 
-def _placed_fitting(placement: EveDoctrineFitting) -> PlacedFittingResponse:
+def _placed_fitting(
+    placement: EveDoctrineFitting, classes: dict
+) -> PlacedFittingResponse:
     role = doctrine_role(placement)
     return PlacedFittingResponse(
         **make_fitting_response(placement.fitting).model_dump(),
         doctrine_role=role,
         doctrine_role_set=bool(placement.fleet_role),
         main_ship=is_main_ship(role, placement.role),
+        capital_class=classes.get(placement.fitting.ship_id),
+        capital_order=placement.capital_order or None,
     )
 
 
 def make_doctrine_response(doctrine: EveDoctrine) -> DoctrineResponse:
+    return make_doctrine_responses([doctrine])[0]
+
+
+def make_doctrine_responses(doctrines) -> list[DoctrineResponse]:
+    doctrines = list(doctrines)
+    classes = capital_classes(
+        placement.fitting.ship_id
+        for doctrine in doctrines
+        for placement in doctrine.evedoctrinefitting_set.all()
+        if placement.role == CAPITALS_ROLE
+    )
+    return [_doctrine_response(doctrine, classes) for doctrine in doctrines]
+
+
+def _doctrine_response(
+    doctrine: EveDoctrine, classes: dict
+) -> DoctrineResponse:
     fittings = {role: [] for role in DOCTRINE_FITTING_ROLES}
     for placement in doctrine.evedoctrinefitting_set.all():
         if placement.role in fittings:
-            fittings[placement.role].append(_placed_fitting(placement))
+            fittings[placement.role].append(
+                _placed_fitting(placement, classes)
+            )
     return DoctrineResponse(
         id=doctrine.id,
         name=doctrine.name,

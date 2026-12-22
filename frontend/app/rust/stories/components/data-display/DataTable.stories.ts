@@ -1,6 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import DataTable from '@components/blocks/DataTable.astro'
-import { radio_control } from '../../_controls'
+import { radio_control, styles_with } from '../../_controls'
 
 // XFadeScroll's Alpine data (`edge_fade`) is defined by the site's footer scripts, which Storybook does not load.
 // A copy keeps the scroller working in the browser; the test environment has no ResizeObserver, so it is skipped there.
@@ -259,8 +259,8 @@ export const HideBelow = {
         ],
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const style = canvasElement.querySelector('style') as HTMLStyleElement
-        await expect(style.textContent).toContain('max-width: 48rem')
+        const [style] = styles_with(canvasElement, 'max-width: 48rem')
+        await expect(style).toBeDefined()
         await expect(style.textContent).toContain('nth-child(2)')
         await expect(canvasElement.querySelector('table')?.className).toMatch(/data-table-h\d+/)
     },

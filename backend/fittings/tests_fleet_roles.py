@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from django.apps import apps
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
 from fittings.helpers.change_request_api import doctrine_diffs
@@ -19,19 +20,25 @@ from fittings.helpers.history import (
     change_history,
     doctrine_payload_from_revision,
 )
+from fittings.helpers.doctrine_specs import clean_capital_order
 from fittings.helpers.proposals import doctrine_payload_from_instance
 from fittings.models import (
     ChangeRevision,
     EveDoctrine,
     EveDoctrineFitting,
     EveFitting,
+    RevisionSource,
+    capital_order_for_doctrine,
     fleet_roles_for_doctrine,
 )
-from fittings.revisions import DOCTRINE
+from fittings.revisions import DOCTRINE, changing
 from fittings.tests_change_request_api import ChangeRequestApiBase
 
 roles_migration = importlib.import_module(
     "fittings.migrations.0050_doctrine_roles"
+)
+order_migration = importlib.import_module(
+    "fittings.migrations.0052_capital_order"
 )
 
 
@@ -296,6 +303,202 @@ class DoctrineRoleTests(ChangeRequestApiBase):
             )
 
 
+class CapitalOrderTests(ChangeRequestApiBase):
+    def setUp(self):
+        super().setUp()
+        category = EveCategory.objects.create(
+            id=6, name="Ship", published=True
+        )
+        hulls = (
+            ("Navy Dread", "Dreadnought"),
+            ("Dread", "Dreadnought"),
+            ("Apostle", "Force Auxiliary"),
+        )
+        for number, (name, group) in enumerate(hulls, start=900):
+            EveType.objects.create(
+                id=number,
+                name=name,
+                published=True,
+                eve_group=EveGroup.objects.get_or_create(
+                    name=group,
+                    defaults={
+                        "id": number,
+                        "published": True,
+                        "eve_category": category,
+                    },
+                )[0],
+            )
+        self.navy, self.plain, self.fax = (
+            EveFitting.objects.create(
+                name=name,
+                eft_format=eft(name=name),
+                ship_id=number,
+                description="",
+            )
+            for number, (name, _) in enumerate(hulls, start=900)
+        )
+        for fitting in (self.navy, self.plain):
+            EveDoctrineFitting.objects.create(
+                doctrine=self.strategic, fitting=fitting, role="capitals"
+            )
+        self.order = {
+            str(self.navy.pk): "primary",
+            str(self.plain.pk): "secondary",
+        }
+
+    def _payload(self, **changes):
+        return {**doctrine_payload_from_instance(self.strategic), **changes}
+
+    def _capitals(self):
+        doctrine = self.client.get(
+            f"/api/doctrines/{self.strategic.id}"
+        ).json()
+        return {
+            fit["name"]: fit["capital_order"]
+            for fit in doctrine["capitals_fittings"]
+        }
+
+    def _change(self, **body):
+        return self._post(
+            f"doctrines/{self.strategic.id}/change-requests",
+            self._doctrine_body(
+                composition={
+                    "primary": [self.fitting.id],
+                    "capitals": [self.navy.pk, self.plain.pk],
+                },
+                **body,
+            ),
+        )
+
+    def test_an_edit_can_order_the_dreads_once_approved(self):
+        self._grant("change_doctrine_strategic", "approve_doctrine_strategic")
+        response = self._change(capital_order=self.order)
+        self.assertEqual(200, response.status_code, response.content)
+        (diff,) = response.json()["diffs"]
+        self.assertEqual("capital order", diff["label"])
+        self.assertEqual(
+            ["Dread: Secondary", "Navy Dread: Primary"],
+            [line["text"] for line in diff["lines"]],
+        )
+        self.assertEqual({"Navy Dread": None, "Dread": None}, self._capitals())
+        request = self.strategic.change_requests.get()
+        self._post(
+            f"change-requests/doctrine/{request.pk}/review",
+            {"action": "approve"},
+        )
+        self.assertEqual(
+            {"Navy Dread": "primary", "Dread": "secondary"}, self._capitals()
+        )
+
+    def test_an_unknown_place_is_refused(self):
+        self._grant("change_doctrine_strategic")
+        response = self._change(capital_order={str(self.navy.pk): "third"})
+        self.assertEqual(422, response.status_code)
+
+    def test_each_class_has_one_primary(self):
+        self._grant("change_doctrine_strategic")
+        response = self._change(
+            capital_order={key: "primary" for key in self.order}
+        )
+        self.assertEqual(400, response.status_code)
+        self.assertEqual(
+            "Dreads: only one can be primary.", response.json()["detail"]
+        )
+        both = {str(self.navy.pk): "primary", str(self.fax.pk): "primary"}
+        composition = {role: [] for role, _ in EveDoctrineFitting.role_choices}
+        composition["capitals"] = [self.navy.pk, self.fax.pk]
+        self.assertEqual(both, clean_capital_order(both, composition))
+
+    def test_the_api_gives_the_class(self):
+        self.strategic.evedoctrinefitting_set.create(
+            fitting=self.fax, role="capitals"
+        )
+        doctrine = self.client.get(
+            f"/api/doctrines/{self.strategic.id}"
+        ).json()
+        self.assertEqual(
+            {"Navy Dread": "dread", "Dread": "dread", "Apostle": "fax"},
+            {
+                fit["name"]: fit["capital_class"]
+                for fit in doctrine["capitals_fittings"]
+            },
+        )
+        self.assertIsNone(doctrine["primary_fittings"][0]["capital_class"])
+
+    def test_an_edit_that_leaves_the_order_out_keeps_it(self):
+        apply_doctrine_payload(
+            self.strategic, self._payload(capital_order=self.order)
+        )
+        self._grant("change_doctrine_strategic")
+        self.assertEqual("Nothing changed.", self._change().json()["detail"])
+        payload = self._payload(name="Renamed")
+        del payload["capital_order"]
+        apply_doctrine_payload(self.strategic, payload)
+        self.assertEqual(
+            self.order, capital_order_for_doctrine(self.strategic)
+        )
+
+    def test_only_capitals_have_an_order(self):
+        payload = self._payload(
+            capital_order={str(self.fitting.pk): "primary"}
+        )
+        self.assertFalse(doctrine_state_changed(self.strategic, payload))
+        apply_doctrine_payload(self.strategic, payload)
+        self.assertEqual({}, capital_order_for_doctrine(self.strategic))
+        # Moved out of the capitals, a dread loses its place.
+        apply_doctrine_payload(
+            self.strategic, self._payload(capital_order=self.order)
+        )
+        payload = self._payload()
+        payload["composition"]["capitals"].remove(self.navy.pk)
+        payload["composition"]["support"] = [self.navy.pk]
+        apply_doctrine_payload(self.strategic, payload)
+        self.assertEqual(
+            {str(self.plain.pk): "secondary"},
+            capital_order_for_doctrine(self.strategic),
+        )
+
+    def test_a_new_doctrine_can_come_with_an_order(self):
+        self.user.is_superuser = True
+        self.user.save()
+        response = self._post(
+            "doctrines/admin",
+            {
+                "name": "New",
+                "type": "non_strategic",
+                "composition": {"capitals": [self.navy.pk]},
+                "capital_order": {str(self.navy.pk): "primary"},
+            },
+        )
+        self.assertEqual(200, response.status_code, response.content)
+        fit = response.json()["capitals_fittings"][0]
+        self.assertEqual("primary", fit["capital_order"])
+
+    def test_the_history_keeps_and_restores_the_order(self):
+        with changing(self.user, RevisionSource.REQUEST):
+            apply_doctrine_payload(
+                self.strategic, self._payload(capital_order=self.order)
+            )
+        newest, *_ = change_history(DOCTRINE, self.strategic.pk)
+        self.assertEqual(
+            ["capital order"],
+            [change["label"] for change in newest["changes"]],
+        )
+        versions = ChangeRevision.objects.filter(
+            kind=DOCTRINE, object_id=self.strategic.pk
+        ).order_by("-number")
+        for version, expected in (
+            (versions[0], self.order),
+            (versions[1], {}),
+        ):
+            self.assertEqual(
+                expected,
+                doctrine_payload_from_revision(self.strategic, version)[
+                    "capital_order"
+                ],
+            )
+
+
 class RolesMigrationTests(TestCase):
     def _run(self):
         roles_migration.set_roles(apps, SimpleNamespace(connection=connection))
@@ -332,3 +535,30 @@ class RolesMigrationTests(TestCase):
         self.assertEqual("damage", dominix.fleet_role)
         self.assertEqual("fleet-support", harbinger.fleet_role)
         self.assertEqual("", elsewhere.fleet_role)
+
+    def test_it_orders_the_capitals_and_keeps_a_reviewers(self):
+        navy_name, plain_name, archon_name, _ = (
+            name for name, _ in order_migration.ORDER
+        )
+        navy = self._place("TFIs", navy_name, "capitals")
+        plain = self._place("TFIs", plain_name, "capitals")
+        chosen = self._place("Napocs", navy_name, "capitals")
+        EveDoctrineFitting.objects.filter(pk=chosen.pk).update(
+            capital_order="secondary"
+        )
+        archon = self._place("Napocs", archon_name, "capitals")
+        # Not one of the two doctrines this was decided for.
+        only = self._place("Typhoons", plain_name, "capitals")
+        for _ in range(2):
+            order_migration.set_order(
+                apps, SimpleNamespace(connection=connection)
+            )
+        for row, expected in (
+            (navy, "primary"),
+            (plain, "secondary"),
+            (archon, "primary"),
+            (chosen, "secondary"),
+            (only, ""),
+        ):
+            row.refresh_from_db()
+            self.assertEqual(expected, row.capital_order)

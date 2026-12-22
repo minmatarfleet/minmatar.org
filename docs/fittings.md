@@ -33,6 +33,11 @@ and recorded like any other doctrine change.
 
 A primary ship whose role is Damage is a **main ship** (`main_ship` in the API): what every pilot who can should bring.
 
+Capitals can have a **capital order**: in each class (dreads, carriers, FAX) one ship can be Primary,
+the one to bring first, and others Secondary. The API says the class as `capital_class`. `EveDoctrineFitting.capital_order` keeps it, blank means no order, and the API gives it as `capital_order`. A
+doctrine change request sets it (`capital_order`, by fitting id; left out, the order stays as it is). A fitting moved out
+of the capitals loses its place.
+
 `academy` in `GET /api/learning/skill-plans/doctrines/{id}` says whether the viewer flies with the academy.
 
 ## Change history
@@ -46,7 +51,7 @@ read it under "Change history" on the fitting and doctrine edit pages, and in th
 | Object | In each version |
 | --- | --- |
 | Fitting | name, ship, EFT, description, aliases, catalog key, fleet role guide, pods, fleet job, tags, refits, module swaps, skill corrections, and whether it is active, retired or deleted |
-| Doctrine | name, type, description, which fittings hold which role, the fleet roles reviewers chose, staging locations, and its status |
+| Doctrine | name, type, description, which fittings hold which role, the fleet roles reviewers chose, the capital order, staging locations, and its status |
 
 Left out on purpose: a refit's "needs review" flag, who added a skill correction, and a pod's priority, description
 and escape frigates (they are the pod's own). A staging location being retired isn't a change to its doctrines. A test
@@ -96,8 +101,8 @@ names nobody, because who changed the other fields, or when, isn't known.
 
 Restoring applies the old values as a new version, so nothing is overwritten. Fitting admins restore directly; other
 proposers file a change request. A fitting gets its name, EFT, ship, description, aliases, pods, fleet job and tags
-back; a doctrine its name, type, description, fittings and chosen fleet roles. Refits, module swaps and skill corrections are edited on
-their own. The page shows what a restore would change before the button.
+back; a doctrine its name, type, description, fittings, chosen fleet roles and capital order. Refits, module swaps and skill
+corrections are edited on their own. The page shows what a restore would change before the button.
 
 ### API
 

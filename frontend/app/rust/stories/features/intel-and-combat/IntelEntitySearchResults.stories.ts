@@ -1,6 +1,7 @@
 import { expect, within } from 'storybook/test'
 import IntelEntitySearchResults from '@components/blocks/IntelEntitySearchResults.astro'
 import { search_results } from '../../../fixtures/features/intel-and-combat'
+import { story_text } from '../../_controls'
 
 export default {
     title: 'Features/Intel and combat/IntelEntitySearchResults',
@@ -66,6 +67,6 @@ export const NoMatches = {
 export const QueryTooShort = {
     args: { results: [], query: 'sn' },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(canvasElement.textContent?.trim()).toBe('')
+        await expect(story_text(canvasElement)).toBe('')
     },
 }

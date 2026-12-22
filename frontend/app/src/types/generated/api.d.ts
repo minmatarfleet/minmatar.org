@@ -14559,6 +14559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/connect-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a one-time code that starts a connect flow
+         * @description For the website's server: the browser then opens a connect URL with ?code=, carrying the connect_nonce cookie it was minted with. The code works once, for two minutes.
+         */
+        post: operations["users_endpoints_post_connect_code_post_connect_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/delete": {
         parameters: {
             query?: never;
@@ -14769,7 +14789,7 @@ export interface paths {
         put?: never;
         /**
          * Sign out of every browser, app and device
-         * @description Every sign-in token issued until now stops working, including the one that made this call. Signing in again issues a new one.
+         * @description Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, and AI apps connected to the account are disconnected. Signing in again issues a new token.
          */
         post: operations["users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere"];
         delete?: never;
@@ -19693,6 +19713,17 @@ export interface components {
             type: string;
         };
         /**
+         * CapitalClass
+         * @description The capital classes with a guide of their own.
+         * @enum {string}
+         */
+        CapitalClass: "dread" | "carrier" | "fax";
+        /**
+         * CapitalOrder
+         * @enum {string}
+         */
+        CapitalOrder: "primary" | "secondary";
+        /**
          * CappedPilot
          * @description A pilot skipped because they had their fleet invite this week.
          */
@@ -20381,6 +20412,18 @@ export interface components {
             changes: components["schemas"]["ConfigChangeSchema"][];
             /** Total */
             total: number;
+        };
+        /** ConnectCodeRequest */
+        ConnectCodeRequest: {
+            /** Nonce */
+            nonce: string;
+        };
+        /** ConnectCodeResponse */
+        ConnectCodeResponse: {
+            /** Code */
+            code: string;
+            /** Expires In */
+            expires_in: number;
         };
         /** ConnectedAppSchema */
         ConnectedAppSchema: {
@@ -23630,6 +23673,10 @@ export interface components {
         };
         /** DoctrineAdminBody */
         DoctrineAdminBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -23672,6 +23719,10 @@ export interface components {
         };
         /** DoctrineChangeRequestBody */
         DoctrineChangeRequestBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             composition: components["schemas"]["DoctrineCompositionRequest"];
             /** Description */
             description: string;
@@ -23750,6 +23801,10 @@ export interface components {
         };
         /** DoctrineProposalBody */
         DoctrineProposalBody: {
+            /** Capital Order */
+            capital_order?: {
+                [key: string]: components["schemas"]["CapitalOrder"];
+            } | null;
             /**
              * @default {
              *       "alts": [],
@@ -24100,6 +24155,8 @@ export interface components {
          * @description One ship in the fleet's effective composition.
          */
         EveFleetCompositionEntryResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
             doctrine_role?: components["schemas"]["FleetRole"] | null;
             /** Eft Format */
             eft_format: string;
@@ -24152,6 +24209,11 @@ export interface components {
             ship_name: string;
             /** Source */
             source: string;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * EveFleetCopyResponse
@@ -26361,6 +26423,11 @@ export interface components {
             plan?: components["schemas"]["PlanProgress"] | null;
             /** Ship Id */
             ship_id: number;
+            /**
+             * Srp Amount
+             * @default 0
+             */
+            srp_amount?: number;
         };
         /**
          * FittingProposalBody
@@ -35256,6 +35323,8 @@ export interface components {
          *     the standard fit of.
          */
         PlacedFittingResponse: {
+            capital_class?: components["schemas"]["CapitalClass"] | null;
+            capital_order?: components["schemas"]["CapitalOrder"] | null;
             /**
              * Created At
              * Format: date-time
@@ -51024,7 +51093,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
-                token?: string | null;
+                code?: string | null;
             };
             header?: never;
             path: {
@@ -70833,7 +70902,7 @@ export interface operations {
     publishing_endpoints_get_connect_get_connect: {
         parameters: {
             query?: {
-                token?: string | null;
+                code?: string | null;
             };
             header?: never;
             path: {
@@ -72163,7 +72232,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
-                token?: string;
+                code?: string;
             };
             header?: never;
             path?: never;
@@ -81970,6 +82039,39 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_endpoints_post_connect_code_post_connect_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectCodeResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

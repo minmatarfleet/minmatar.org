@@ -20,13 +20,6 @@ delete attributes.class
     <slot />
 </div>
 
-<style lang="scss" define:vars={{
-    grid_row_gap: row_gap,
-    grid_column_gap: column_gap,
-    grid_min_item_width: min_item_width,
-}}>
-</style>
-
 <style lang="scss" is:global>
     .grid {
         display: grid;
@@ -43,4 +36,11 @@ delete attributes.class
             }
         }
     }
+</style>
+
+<style lang="scss" define:vars={{
+    grid_row_gap: row_gap,
+    grid_column_gap: column_gap,
+    grid_min_item_width: min_item_width,
+}}>
 </style>

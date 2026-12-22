@@ -259,8 +259,8 @@ export async function disconnect_tribe_discord(access_token: string, tribe_id: n
 }
 
 /** Browser URL that starts adding the bot, then returns to the tribe page. */
-export function tribe_discord_bot_connect_url(api_url: string, tribe_id: number, access_token: string) {
-    return `${api_url}/api/tribes/${tribe_id}/discord/bot/connect?token=${encodeURIComponent(access_token)}`
+export function tribe_discord_bot_connect_url(api_url: string, tribe_id: number, code: string) {
+    return `${api_url}/api/tribes/${tribe_id}/discord/bot/connect?code=${encodeURIComponent(code)}`
 }
 
 export async function get_tribe(id: number, access_token?: string | false | null): Promise<Tribe> {

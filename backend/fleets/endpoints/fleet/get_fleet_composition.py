@@ -11,6 +11,7 @@ from fleets.endpoints.helpers import (
 from fleets.endpoints.schemas import EveFleetCompositionEntryResponse
 from fleets.helpers.composition import fleet_composition
 from fleets.models import EveFleet
+from srp.helpers import visible_srp_amounts
 
 PATH = "/{fleet_id}/composition"
 METHOD = "get"
@@ -34,6 +35,9 @@ def get_fleet_composition(request, fleet_id: int):
         return 404, None
     if not _fleet_authorized(request, fleet):
         return 403, None
+    entries = fleet_composition(fleet)
+    srp = visible_srp_amounts(request.user, (e.ship_id for e in entries))
     return [
-        make_composition_entry_response(e) for e in fleet_composition(fleet)
+        make_composition_entry_response(e, srp.get(e.ship_id, 0))
+        for e in entries
     ]

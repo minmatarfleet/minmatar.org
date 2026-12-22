@@ -77,9 +77,9 @@ describe('publishing API helpers', () => {
         expect('body' in sent()[1]).toBe(false)
     })
 
-    test('the connect link carries the token, escaped', () => {
-        expect(publishing_connect_url('https://api', 'youtube', 'a b')).toBe('https://api/api/publishing/connect/youtube?token=a%20b')
-        expect(publishing_connect_url('https://api', 'tiktok', 't')).toBe('https://api/api/publishing/connect/tiktok?token=t')
+    test('the connect link carries the one-time code, escaped', () => {
+        expect(publishing_connect_url('https://api', 'youtube', 'a b')).toBe('https://api/api/publishing/connect/youtube?code=a%20b')
+        expect(publishing_connect_url('https://api', 'tiktok', 't')).toBe('https://api/api/publishing/connect/tiktok?code=t')
     })
 })
 

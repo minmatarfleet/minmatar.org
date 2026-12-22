@@ -56,6 +56,46 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <p>{corporation.introduction ? corporation.introduction : t('balls_deep_expeditionary_description_fallback') }</p>
 </CorporationSlide>
 
+<style lang="scss" is:global>
+    #ballsdeep-slide .ceo {
+        left: 7%;
+    }
+
+    .swiper-slide-active {
+        #ballsdeep-slide .ikitursa {
+            animation: ikitursa_ballsdep cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .tengu {
+            animation: tengu cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.2s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+        
+        .orthrus {
+            animation: orthrus cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
+            animation-delay: 2.4s;
+            animation-iteration-count: 1;
+            transform-origin: top right;
+            animation-fill-mode: forwards;
+        }
+
+        #ballsdeep-slide .co-ceo {
+            animation: coceo ease-out 1.5s;
+            animation-delay: 1s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
+
 <style lang="scss">
     img {
         image-rendering: pixelated;
@@ -170,46 +210,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         to {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #ballsdeep-slide .ceo {
-        left: 7%;
-    }
-
-    .swiper-slide-active {
-        #ballsdeep-slide .ikitursa {
-            animation: ikitursa_ballsdep cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .tengu {
-            animation: tengu cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.2s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-        
-        .orthrus {
-            animation: orthrus cubic-bezier(0.390, 0.575, 0.565, 1.000) both 0.45s;
-            animation-delay: 2.4s;
-            animation-iteration-count: 1;
-            transform-origin: top right;
-            animation-fill-mode: forwards;
-        }
-
-        #ballsdeep-slide .co-ceo {
-            animation: coceo ease-out 1.5s;
-            animation-delay: 1s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

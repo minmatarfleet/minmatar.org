@@ -197,13 +197,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <CaretIcon />
 </div>
 
-<style lang="scss" define:vars={{ width }}>
-    .select {
-        width: var(--width);
-        backdrop-filter: blur(var(--input-backdrop-blur));
-    }
-</style>
-
 <style lang="scss">
     .select-finder {
         z-index: var(--sticky-z-index);
@@ -307,5 +300,12 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     :global(select option:focus),
     :global(select option:hover) {
         background-color: var(--fleet-red);
+    }
+</style>
+
+<style lang="scss" define:vars={{ width }}>
+    .select {
+        width: var(--width);
+        backdrop-filter: blur(var(--input-backdrop-blur));
     }
 </style>

@@ -108,6 +108,39 @@ import { query_string } from '@helpers/string';
     </div>
 </FixedFluid>
 
+<style lang="scss" is:global>
+    .animated {
+        display: none !important;
+    }
+    
+    .mirrorwed {
+        transform: scaleX(-1);
+
+        .content > *:not(.co-ceo) {
+            transform: scaleX(-1);
+        }
+    }
+
+    .swiper-slide-active {
+        .animated {
+            display: flex !important;
+        }
+        
+        .ceo {
+            animation: ceo ease-out 3.2s;
+            animation-delay: 0.5s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+
+        .nebula {
+            animation: 1s ease-in-out both blurred-fade-in;
+            animation-delay: 1s;
+        }
+    }
+</style>
+
 <style lang="scss">
 
     .corporation-intro {
@@ -198,38 +231,5 @@ import { query_string } from '@helpers/string';
     .content {
         z-index: 4;
         position: relative;
-    }
-</style>
-
-<style lang="scss" is:global>
-    .animated {
-        display: none !important;
-    }
-    
-    .mirrorwed {
-        transform: scaleX(-1);
-
-        .content > *:not(.co-ceo) {
-            transform: scaleX(-1);
-        }
-    }
-
-    .swiper-slide-active {
-        .animated {
-            display: flex !important;
-        }
-        
-        .ceo {
-            animation: ceo ease-out 3.2s;
-            animation-delay: 0.5s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
-        }
-
-        .nebula {
-            animation: 1s ease-in-out both blurred-fade-in;
-            animation-delay: 1s;
-        }
     }
 </style>

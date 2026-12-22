@@ -10614,6 +10614,24 @@
         "title": "CandidateFleetResponse",
         "type": "object"
       },
+      "CapitalClass": {
+        "description": "The capital classes with a guide of their own.",
+        "enum": [
+          "dread",
+          "carrier",
+          "fax"
+        ],
+        "title": "CapitalClass",
+        "type": "string"
+      },
+      "CapitalOrder": {
+        "enum": [
+          "primary",
+          "secondary"
+        ],
+        "title": "CapitalOrder",
+        "type": "string"
+      },
       "CappedPilot": {
         "description": "A pilot skipped because they had their fleet invite this week.",
         "properties": {
@@ -12173,6 +12191,39 @@
           "changes"
         ],
         "title": "ConfigLogSchema",
+        "type": "object"
+      },
+      "ConnectCodeRequest": {
+        "properties": {
+          "nonce": {
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Nonce",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce"
+        ],
+        "title": "ConnectCodeRequest",
+        "type": "object"
+      },
+      "ConnectCodeResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "expires_in"
+        ],
+        "title": "ConnectCodeResponse",
         "type": "object"
       },
       "ConnectedAppSchema": {
@@ -20368,6 +20419,20 @@
       },
       "DoctrineAdminBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "allOf": [
               {
@@ -20467,6 +20532,20 @@
       },
       "DoctrineChangeRequestBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
@@ -20629,6 +20708,20 @@
       },
       "DoctrineProposalBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "allOf": [
               {
@@ -21594,6 +21687,26 @@
       "EveFleetCompositionEntryResponse": {
         "description": "One ship in the fleet's effective composition.",
         "properties": {
+          "capital_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capital_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "doctrine_role": {
             "anyOf": [
               {
@@ -21696,6 +21809,11 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "srp_amount": {
+            "default": 0,
+            "title": "Srp Amount",
+            "type": "integer"
           }
         },
         "required": [
@@ -27454,6 +27572,11 @@
           },
           "ship_id": {
             "title": "Ship Id",
+            "type": "integer"
+          },
+          "srp_amount": {
+            "default": 0,
+            "title": "Srp Amount",
             "type": "integer"
           }
         },
@@ -50751,6 +50874,26 @@
       "PlacedFittingResponse": {
         "description": "A fitting in a doctrine, with what it does there.\n\n``fleet_role`` (inherited) is another thing: the guide card this fit is\nthe standard fit of.",
         "properties": {
+          "capital_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capital_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -83482,7 +83625,7 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "anyOf": [
@@ -83493,7 +83636,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Token"
+              "title": "Code"
             }
           }
         ],
@@ -112885,7 +113028,7 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "anyOf": [
@@ -112896,7 +113039,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Token"
+              "title": "Code"
             }
           }
         ],
@@ -114744,11 +114887,11 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "default": "",
-              "title": "Token",
+              "title": "Code",
               "type": "string"
             }
           }
@@ -129797,6 +129940,55 @@
         ]
       }
     },
+    "/api/users/connect-codes": {
+      "post": {
+        "description": "For the website's server: the browser then opens a connect URL with ?code=, carrying the connect_nonce cookie it was minted with. The code works once, for two minutes.",
+        "operationId": "users_endpoints_post_connect_code_post_connect_code",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectCodeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Mint a one-time code that starts a connect flow",
+        "tags": [
+          "Authentication",
+          "Authentication"
+        ]
+      }
+    },
     "/api/users/delete": {
       "delete": {
         "description": "Deletes the user account, its ESI tokens and Discord link at once; characters are unlinked and SRP requests are kept. This action is irreversible. `confirm_name` must be the main character's name (case-insensitive), as GET /me/deletion gives it.",
@@ -130253,7 +130445,7 @@
     },
     "/api/users/sign-out-everywhere": {
       "post": {
-        "description": "Every sign-in token issued until now stops working, including the one that made this call. Signing in again issues a new one.",
+        "description": "Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, and AI apps connected to the account are disconnected. Signing in again issues a new token.",
         "operationId": "users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere",
         "parameters": [],
         "responses": {

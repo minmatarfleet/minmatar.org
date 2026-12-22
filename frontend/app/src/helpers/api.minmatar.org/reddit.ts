@@ -53,10 +53,10 @@ export async function disconnect_reddit_account(access_token: string) {
 }
 
 /** Browser-navigation URL that starts the Reddit OAuth link. */
-export function reddit_connect_url(api_url: string, return_url: string, access_token: string) {
+export function reddit_connect_url(api_url: string, return_url: string, code: string) {
     return `${api_url}/api/reddit/connect` +
         `?redirect_url=${encodeURIComponent(return_url)}` +
-        `&token=${encodeURIComponent(access_token)}`
+        `&code=${encodeURIComponent(code)}`
 }
 
 // The approver's screens. Every endpoint answers 403 without reddit.approvals.manage.

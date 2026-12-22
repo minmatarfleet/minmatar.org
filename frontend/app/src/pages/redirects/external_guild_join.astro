@@ -4,6 +4,7 @@ const { translatePath } = i18n(Astro.url)
 
 import { HTTP_400_Bad_Request, login_redirect } from '@helpers/http_responses'
 import { get_external_guild_join } from '@helpers/api.minmatar.org/tribes'
+import { get_site_origin } from '@helpers/seo'
 import { local_return_url, with_external_guild_result } from '@helpers/external_guild_join'
 
 import { get_request_user } from '@helpers/request_user'
@@ -17,7 +18,7 @@ const group_id = parseInt(Astro.url.searchParams.get('group_id') ?? '')
 if (isNaN(group_id))
     return HTTP_400_Bad_Request()
 
-const origin = Astro.url.origin
+const origin = get_site_origin(Astro.url.origin)
 // Without one, the backend returns the pilot to the group page.
 const redirect_url = local_return_url(Astro.url.searchParams.get('redirect_url'), origin)
 
