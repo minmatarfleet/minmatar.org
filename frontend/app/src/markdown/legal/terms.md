@@ -6,7 +6,7 @@ excerpt: >
 
 **Last updated: 22 December 2026**
 
-These Terms of Service (“**Terms**”) govern your use of [minmatar.org](https://minmatar.org/) and the related Minmatar Fleet Alliance websites, desktop and mobile apps, voice server, API and AI-assistant connection (together, the “**Site**”). By signing in or otherwise using the Site, you agree to these Terms and our [Privacy Policy](/legal/privacy/).
+These Terms of Service (“**Terms**”) govern your use of [minmatar.org](https://minmatar.org/) and the related Minmatar Fleet Alliance websites, apps, voice server, API and AI-assistant connection (together, the “**Site**”). By signing in or otherwise using the Site, you agree to these Terms and our [Privacy Policy](/legal/privacy/).
 
 If you do not agree, do not use the Site.
 
@@ -25,9 +25,9 @@ The volunteers who build, host and administer the Site do so unpaid, in their fr
 - **The Site is free.** We charge no fees, subscriptions or paid features, and nothing on the Site depends on paying anyone.
 - **No service is owed.** There is no paid staff, no support guarantee and no uptime commitment. We may change, limit, break or shut down any part of the Site at any time, without notice. Data may be lost. Keep your own copy of anything you need.
 - **Support is optional.** Members who want to can support the alliance through Patreon or by buying from our print-on-demand store. That money goes toward what it costs to run the alliance: servers, software and AI subscriptions, tools, PLEX for alliance use, and community activities such as events and prizes. Nobody is paid to run the Site, and nobody is owed an account of how the money is spent.
-- **Support buys nothing on the Site or in the game.** It is a gift. Supporters may get a thank-you such as a Discord role, but never Site access or features, ISK, items, reimbursement, in-game advantage, or special treatment in any alliance decision. We may change or end what supporters get at any time.
+- **Support buys nothing on the Site or in the game.** It is a gift to the alliance: not a payment for the Site, not an investment, and not a tax-deductible charitable donation. It gives you no ownership, vote or claim on the alliance or its funds. Supporters may get a thank-you such as a Discord role, but never Site access or features, ISK, items, reimbursement, in-game advantage, or special treatment in any alliance decision. We may change or end what supporters get at any time.
 - **Patreon and the store run on other companies’ platforms.** Those platforms take the payment and handle billing, cancellation, refunds, taxes and, for the store, making and shipping the product, under their own terms. Manage a pledge or an order with them. We never see your card details, and we do not give refunds ourselves.
-- **Store products are fan-made.** They are not official EVE Online merchandise and are not made, licensed or endorsed by CCP.
+- **Store products are fan-made.** They are not official EVE Online merchandise and are not endorsed by CCP.
 - **Sponsor and affiliate links.** Some links (for example to Markee Dragon) are sponsor or affiliate links, and the alliance may receive a benefit when you use them. Anything you buy from another seller is between you and that seller, under its terms.
 - **No real-money trading.** We do not sell ISK, items, characters, accounts or in-game services for real money, and we do not let anyone use the Site to do so.
 
@@ -63,7 +63,7 @@ You must also comply with Discord’s and CCP’s account rules. You may not use
 
 ## 6. Accounts
 
-Site accounts are tied to **Discord**. Logging in adds you to the Minmatar Fleet Discord server. **Leaving that server deletes your Site account and associated data.** You are responsible for your Discord account security.
+Site accounts are tied to **Discord**. Logging in adds you to the Minmatar Fleet Discord server. **Leaving that server deletes your Site account**, as the [Privacy Policy](/legal/privacy/) describes. You are responsible for your Discord account security.
 
 Linking EVE characters uses CCP SSO. You must only link characters you are authorized to use. You must not share login credentials, ESI tokens, or session cookies.
 
@@ -93,9 +93,9 @@ Alliance [values](/alliance/values/) and in-game/Discord rules also apply to mem
 
 ## 8. Apps, API and AI assistants
 
-The desktop app, mobile app, voice server, API and AI-assistant connection are part of the Site and are covered by these Terms. The source code we publish is offered under the open-source licence in its repository, which also disclaims all warranties.
+Our apps, voice server, API and AI-assistant connection are part of the Site and are covered by these Terms. The source code we publish is offered under the open-source licence in its repository, which also disclaims all warranties.
 
-- **Your EVE account is your risk.** CCP does not approve third-party software and says players use it at their own risk. We design our tools to follow CCP’s rules, but we cannot promise CCP will agree, and we are not responsible for any warning, suspension or ban of your game account.
+- **Your EVE account is your risk.** CCP does not approve third-party software and says players use it at their own risk. We cannot promise that CCP accepts any tool we offer, and we are not responsible for any warning, suspension or ban of your game account.
 - **AI assistants act as you.** An assistant you connect signs in as you. You choose the assistant and its provider, and you are responsible for what it does, what it reads and what it sends to that provider. Their terms and privacy policy apply to it, not ours.
 - **Output can be wrong.** Anything an assistant or automated tool produces may be inaccurate or incomplete. Check it before you rely on it.
 
@@ -106,6 +106,8 @@ Fleet tools, ship reimbursement, freight, buyback, manufacturing orders, and sim
 EVE Online ISK, items, and similar game assets belong to CCP, are not money, and have **no real-world value**. We do not warrant that SRP, contracts, or market tools will pay, fill, or complete, and a missed payout, lost contract or wrong price gives you no claim against us. Leadership may change or end any program at any time.
 
 Some features show their own short terms before you use them (for example SRP, manufacturing orders and media submissions). Those apply as well. If they differ from these Terms, they control for that feature only.
+
+ISK or items you send to the alliance, a corporation or another pilot (for example for freight, buyback, orders or a doctrine ship) are not held in trust or escrow for you.
 
 You remain responsible for in-game actions, including contracts you accept in EVE Online.
 
@@ -157,11 +159,13 @@ We do not warrant that ESI data is complete or current, that fleets, timers, pri
 
 ## 16. Limitation of liability
 
-IN THIS SECTION AND SECTION 17, “**FL33T PARTIES**” MEANS MINMATAR FLEET ALLIANCE, ITS MEMBER CORPORATIONS, AND EVERY VOLUNTEER, OFFICER, DIRECTOR, FLEET COMMANDER, MODERATOR, DEVELOPER AND CONTRIBUTOR WHO HELPS RUN THE SITE OR THE ALLIANCE.
+IN THIS SECTION AND SECTION 17, “**FL33T PARTIES**” MEANS MINMATAR FLEET ALLIANCE, ITS MEMBER CORPORATIONS, AND EVERY VOLUNTEER, OFFICER, DIRECTOR, FLEET COMMANDER, MODERATOR, DEVELOPER AND CONTRIBUTOR WHO HELPS RUN, HOST OR PAY FOR THE SITE OR THE ALLIANCE, EACH PERSONALLY.
 
 TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE FL33T PARTIES WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, EXEMPLARY, OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF ISK, ITEMS, GAME ACCOUNTS, DATA, PROFITS, OR GOODWILL, ARISING FROM OR RELATED TO THE SITE OR THESE TERMS, WHATEVER THE LEGAL THEORY (CONTRACT, NEGLIGENCE OR OTHER TORT, STATUTE, OR OTHERWISE), AND EVEN IF WE WERE TOLD THE LOSS WAS POSSIBLE.
 
 THE TOTAL LIABILITY OF ALL FL33T PARTIES TOGETHER, FOR ALL CLAIMS ARISING FROM OR RELATED TO THE SITE OR THESE TERMS, WILL NOT EXCEED **ONE HUNDRED U.S. DOLLARS (USD $100)** OR THE MINIMUM AMOUNT REQUIRED BY LAW, WHICHEVER IS GREATER.
+
+IF YOU ARE UNHAPPY WITH THE SITE, YOUR ONLY REMEDY IS TO STOP USING IT.
 
 NOTHING IN THESE TERMS LIMITS LIABILITY THAT THE LAW DOES NOT ALLOW TO BE LIMITED, SUCH AS LIABILITY FOR FRAUD OR FOR INTENTIONAL HARM. SOME JURISDICTIONS DO NOT ALLOW CERTAIN LIMITATIONS. IN THOSE JURISDICTIONS, OUR LIABILITY IS LIMITED TO THE FULLEST EXTENT PERMITTED.
 

@@ -7381,6 +7381,7 @@ export const ui = {
         'legal.terms': 'Terms of Service',
         'legal.privacy.page_title': 'Privacy Policy',
         'legal.terms.page_title': 'Terms of Service',
+        'legal.sign_in_agreement': 'By continuing you confirm you are 18 or older and agree to the [Terms of Service](/legal/terms/) and [Privacy Policy](/legal/privacy/).',
         'page_finder.teams.description': 'Teams landing page.',
         'page_finder.groups.description': 'Special Interest Groups landing page.',
         'page_finder.market.description': 'Freight, buyback, market ops, and fitting orders.',
