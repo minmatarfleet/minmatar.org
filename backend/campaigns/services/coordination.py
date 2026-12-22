@@ -106,7 +106,7 @@ def authorize_url(state: str) -> str:
 
 def connect_path(campaign: Campaign, purpose: str) -> str:
     """The API path that starts a bot install for this campaign; the page
-    adds the viewer's token."""
+    adds a one-time connect code."""
     if not bot_configured():
         return ""
     return (

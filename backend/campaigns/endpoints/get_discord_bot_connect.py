@@ -7,7 +7,7 @@ import secrets
 from django.shortcuts import redirect
 
 from app.errors import ErrorResponse
-from authentication import AuthBearer
+from users import connect_codes
 from campaigns.services import disclosure
 from campaigns.endpoints.base import router
 from campaigns.endpoints.discord_link_helpers import (
@@ -28,12 +28,12 @@ from campaigns.services import coordination
     },
     include_in_schema=False,
 )
-def connect_bot(request, slug: str, purpose: str = "link", token: str = ""):
+def connect_bot(request, slug: str, purpose: str = "link", code: str = ""):
     """Start adding the bot to a server for this campaign (redirect)."""
-    user = AuthBearer().authenticate(request, token) if token else None
+    user = connect_codes.consume(request, code)
     if user is None:
         return 401, {"detail": "Unauthorized"}
-    campaign = disclosure.campaign_or_404(request.user, slug)
+    campaign = disclosure.campaign_or_404(user, slug)
     if purpose not in PURPOSES or not _may_link(user, campaign, purpose):
         return 403, {"detail": "Not authorised"}
     if not coordination.bot_configured():

@@ -12,6 +12,7 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
+from app.testing import connect_code
 from campaigns.models import (
     CampaignCoordinator,
     CampaignDiscordLink,
@@ -376,10 +377,10 @@ class DiscordConnectTestCase(TestCase):
         )
 
     def _connect(self, user, purpose):
-        token = auth_headers(user)["HTTP_AUTHORIZATION"].split()[-1]
+        code = connect_code(self.client, user)
         return self.client.get(
             f"{BASE}/{self.campaign.slug}/discord/bot/connect",
-            {"purpose": purpose, "token": token},
+            {"purpose": purpose, "code": code},
         )
 
     def test_connect_asks_discord_for_a_code(self):
@@ -472,10 +473,10 @@ class DiscordConnectByRoleTestCase(TestCase):
         return user
 
     def _connect(self, user):
-        token = auth_headers(user)["HTTP_AUTHORIZATION"].split()[-1]
+        code = connect_code(self.client, user)
         return self.client.get(
             f"{BASE}/{self.campaign.slug}/discord/bot/connect",
-            {"purpose": "link", "token": token},
+            {"purpose": "link", "code": code},
         )
 
     def test_it_links_their_server_and_sees_nothing_of_the_plan(self):

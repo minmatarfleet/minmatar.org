@@ -1,6 +1,7 @@
 ---
 import { login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { start_connect } from '@helpers/connect_code'
 
 import { get_public_api_url } from '@helpers/env'
 import { campaign_discord_bot_connect_url } from '@helpers/api.minmatar.org/campaigns' // pragma: allowlist secret
@@ -17,5 +18,5 @@ const purpose = Astro.url.searchParams.get('purpose') === 'ours' ? 'ours' : 'lin
 if (!/^[a-z0-9-]+$/.test(slug))
     return Astro.redirect('/campaigns/')
 
-return Astro.redirect(campaign_discord_bot_connect_url(get_public_api_url(), slug, purpose, auth_token))
+return Astro.redirect(campaign_discord_bot_connect_url(get_public_api_url(), slug, purpose, await start_connect(Astro, auth_token, get_public_api_url())))
 ---
