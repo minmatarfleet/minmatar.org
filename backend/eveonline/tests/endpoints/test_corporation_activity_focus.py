@@ -9,6 +9,7 @@ from django.test import Client
 from app.test import TestCase
 from app.testing import make_token
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 
 BASE = "/api/eveonline/corporations/corporations/98726134"
 
@@ -23,7 +24,9 @@ class CorporationActivityFocusTestCase(TestCase):
             signals.post_save.disconnect(sender=EveCharacter, dispatch_uid=uid)
         self.client = Client()
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98726134, name="Rattini Tribe"
+            corporation_id=98726134,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
         )
         self.director_user = User.objects.create(username="director")
         director = EveCharacter.objects.create(

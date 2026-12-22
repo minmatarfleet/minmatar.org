@@ -18,7 +18,7 @@ from django.db.models import Q
 from eveonline.helpers.corporations.applications import can_review_applications
 from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
-    user_is_ceo,
+    user_is_tracked_ceo,
 )
 from eveonline.helpers.alliances import member_corporations
 from eveonline.models import EveCharacter, EveCorporation
@@ -69,14 +69,14 @@ class Membership:
 
     def _corporation(self, corporation_id: Optional[int], role: str) -> bool:
         if role == "ceo":
-            # Only the CEO, superuser or not, and for any corporation, tracked
-            # ones outside the alliance included (#3198).
+            # Only the CEO, superuser or not, tracked corporations outside
+            # the alliance included (#3198).
             corporation = (
                 EveCorporation.objects.select_related("ceo__token")
                 .filter(corporation_id=corporation_id)
                 .first()
             )
-            return corporation is not None and user_is_ceo(
+            return corporation is not None and user_is_tracked_ceo(
                 self.user, corporation
             )
         if self.user.is_superuser:

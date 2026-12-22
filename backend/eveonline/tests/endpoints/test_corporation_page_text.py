@@ -5,6 +5,7 @@ from django.test import Client
 from app.test import TestCase
 from app.testing import make_token
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 
 URL = "/api/eveonline/corporations/corporations/98726134/page_text"
 
@@ -24,6 +25,7 @@ class CorporationPageTextTestCase(TestCase):
         self.corporation = EveCorporation.objects.create(
             corporation_id=98726134,
             name="Rattini Tribe",
+            alliance=member_alliance(),
             ceo=ceo,
             introduction="Old headline",
             biography="Old about",

@@ -12,7 +12,10 @@ from applications.models import EveCorporationApplication
 from eveonline.helpers.characters.identity import (
     primary_characters_for_users,
 )
-from eveonline.helpers.corporations.permissions import can_manage_corporation
+from eveonline.helpers.corporations.permissions import (
+    can_manage_corporation,
+    user_is_recruiter,
+)
 from eveonline.models import EveCharacterSkill, EveCorporation, EvePlayer
 
 DAYS_PER_MONTH = 30.4375
@@ -61,9 +64,7 @@ def can_review_applications(user: User, corporation: EveCorporation) -> bool:
         return True
     if can_manage_corporation(user, corporation):
         return True
-    if corporation.recruiters.filter(user_id=user.id).exists():
-        return True
-    if corporation.recruiters.filter(token__user_id=user.id).exists():
+    if user_is_recruiter(user, corporation):
         return True
     return user_holds_application_review_permission(user)
 
@@ -74,9 +75,11 @@ def can_review_corporation_applications(
     """can_review_applications by corporation id. A staff permission still
     decides an application whose corporation row has not been synced;
     alliance membership does not."""
-    corporation = EveCorporation.objects.filter(
-        corporation_id=corporation_id
-    ).first()
+    corporation = (
+        EveCorporation.objects.select_related("alliance")
+        .filter(corporation_id=corporation_id)
+        .first()
+    )
     if corporation is None:
         return user_holds_application_review_permission(user)
     return can_review_applications(user, corporation)

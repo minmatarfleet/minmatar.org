@@ -30,6 +30,7 @@ from discord.guild_roles import (
 from discord.models import DiscordGuild, DiscordRoleMapping, DiscordUser
 from eveonline.constants import FL33T_MEMBER_ALLIANCE_IDS
 from eveonline.models import EveCharacter, EveCorporation, EvePlayer
+from eveonline.tests.member_alliance import member_alliance
 from groups.helpers import CORPORATION_GROUP_SUFFIXES
 from groups.models import EveCorporationGroup
 from tribes.models import (
@@ -97,6 +98,7 @@ class GuildRoleFixture(TestCase):
         self.corporation = EveCorporation.objects.create(
             corporation_id=98726134,
             name="Rattini Tribe",
+            alliance=member_alliance(),
             ceo=self.ceo,
             discord_guild=self.guild,
         )

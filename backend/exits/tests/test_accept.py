@@ -6,6 +6,7 @@ from app.test import TestCase
 from app.testing import auth_headers
 from applications.models import EveCorporationApplication
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from exits.helpers.answers import answer
 from exits.models import Departure, FlagAcceptance, RejoinFlag
 
@@ -41,7 +42,9 @@ class AcceptFlaggedTest(TestCase):
         self.old_corp = old_corp
         self.recruiter = User.objects.create(username="recruiter")
         corporation = EveCorporation.objects.create(
-            corporation_id=98000002, name="Other Corp"
+            corporation_id=98000002,
+            name="Other Corp",
+            alliance=member_alliance(),
         )
         corporation.recruiters.add(
             EveCharacter.objects.create(

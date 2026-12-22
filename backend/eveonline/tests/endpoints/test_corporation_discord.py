@@ -7,6 +7,7 @@ from django.test import Client
 from app.test import TestCase
 from app.testing import make_token
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 
 BASE_URL = "/api/eveonline/corporations/corporations/98726134"
 GET_INVITE = (
@@ -32,7 +33,10 @@ class CorporationDiscordEndpointTestCase(TestCase):
             character_id=2001, character_name="Ceo", user=self.user
         )
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98726134, name="Rattini Tribe", ceo=self.ceo
+            corporation_id=98726134,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
+            ceo=self.ceo,
         )
         self.director_user = User.objects.create(username="director")
         director = EveCharacter.objects.create(
