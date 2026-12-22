@@ -1,6 +1,6 @@
 # Doctrines: what changed, and what it builds on
 
-Status: approved design, not built yet ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)). The screens are
+Status: approved design, not built yet ([#3806](https://github.com/minmatarfleet/minmatar.org/issues/3806)). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 "Forward base" stands in for the deployment's name. The pilot, their ships and the pilots in the viewer are made up.
