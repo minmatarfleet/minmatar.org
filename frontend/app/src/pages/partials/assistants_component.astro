@@ -72,7 +72,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
         <Flexblock gap="var(--space-l)">
             <h2>{t('account.tab.assistants')}</h2>
             <SettingsGroup title={t('assistants.setup_title')}>
-                <p class="[ assistants__text ]">{t('assistants.setup_intro')}</p>
+                <small class="[ assistants__text ]">{t('assistants.setup_intro')}</small>
                 <SettingRow title={t('assistants.mcp_url')} description={t('assistants.mcp_url_hint')}>
                     <ClipboardButton id="copy-mcp-url">{assistants.mcp_url}</ClipboardButton>
                 </SettingRow>
@@ -130,6 +130,7 @@ import SettingRow from '@components/blocks/SettingRow.astro'
 
 <style lang="scss">
     .assistants__text {
+        display: block;
         padding-block: var(--space-s);
     }
 
