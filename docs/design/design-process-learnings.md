@@ -16,8 +16,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    know what people already like about the live page, and is it still there?
 2. **Answer first:** does the page give the answer, or the material to work it out? Can the pilot see it before they
    save, plan or sign up for anything? Count the inputs, options and numbers, and remove each one they don't need to act.
-3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. "Busy" means fewer
-   elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
+3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
+   starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
    nothing, leave it out. Then look at what is left: bare rows need bigger pictures and full widths, not more words.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
@@ -56,12 +56,20 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Agree which flows to draw.** When asked to find what needs work, show the ranked list with the evidence and ask
   which ones to draw. While you wait, finish the first one only, on desktop and phone. Don't draw the rest until the
   person has picked.
-  *Why:* it has happened twice. One flow was cut before it got a comment. The next round posted the list, drew all five
-  without waiting, and one with 24 boards was scrapped after two rounds of changes.
+  *Why:* it has happened three times. One flow was cut before it got a comment. The next round posted the list, drew all five
+  without waiting, and one with 24 boards was scrapped after two rounds of changes. In the third, three of five fully
+  drawn flows were cut.
+- **One canvas for each design that is signed off on its own.** Flows of one design share a canvas, one per row. Unrelated
+  designs don't, even when they were asked for together.
+  *Why:* two designs on one canvas had to be split into two before either could be reviewed to the end.
 - **Ask what to keep before you redraw.** Low numbers show that a page has a problem, not that people dislike it. Ask
   what the person is proud of, then add to that page before you think of replacing it.
   *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
   best-liked part of the site, and the whole row was drawn again.
+- **Ask what is left over from an old idea.** Before you improve a step on the live page, find out whether anyone still wants
+  it. Look for what its answer changes in the code: when it changes nothing, propose removing it.
+  *Why:* the Learning Center asked "Who are you flying as?" before showing anything. The answer no longer changed the page,
+  and the question came from a concept that was never used.
 - **List every kind of the job before drawing.** Write down the variants the live tool and the game have, and what the
   person values most in the tool today, and give each one a place in the first round.
   *Why:* the build planner was first drawn for tech 1 ships. Invention, reactions, and choosing what to react with the
