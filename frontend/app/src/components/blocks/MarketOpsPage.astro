@@ -147,21 +147,23 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
                 </Button>
             }
 
-            {is_items &&
-                <Select slot="toolbar" size="sm" width="12rem" aria-label={t('market_ops.type_label')} x-model="type">
-                    <option value="">{t('market_ops.all_types')}</option>
-                    {item_types.map((type) => <option value={type}>{t(dynamic_key(`market_ops.type.${type}`))}</option>)}
-                </Select>
-            }
-            <Input
-                slot="toolbar"
-                type="search"
-                size="sm"
-                width="15rem"
-                placeholder={t('search')}
-                aria-label={t(is_items ? 'market_ops.search_items' : 'market_ops.search_fits')}
-                x-model="search"
-            />
+            <div slot="toolbar" class="[ market-ops-filters ]">
+                {is_items &&
+                    <Select size="sm" width="12rem" aria-label={t('market_ops.type_label')} x-model="type">
+                        <option value="">{t('market_ops.all_types')}</option>
+                        {item_types.map((type) => <option value={type}>{t(dynamic_key(`market_ops.type.${type}`))}</option>)}
+                    </Select>
+                }
+                <Input
+               
+                    type="search"
+                    size="sm"
+                    width="15rem"
+                    placeholder={t('search')}
+                    aria-label={t(is_items ? 'market_ops.search_items' : 'market_ops.search_fits')}
+                    x-model="search"
+                />
+            </div>
         </PageHeading>
 
         <div class="[ compensate-bottom-bar ]">
@@ -178,6 +180,26 @@ const help = (is_items ? ['items', 'bring', 'sells', 'listed'] : ['fits', 'sold'
 </Viewport>
 
 <style lang="scss">
+    .market-ops-filters {
+        display: flex;
+        gap: var(--space-2xs);
+
+        /* Phones: the search first and wide, the types beside it. */
+        @media (max-width: 48rem) {
+            > :global(:has(select)) {
+                order: 1;
+                flex: none;
+                width: 9rem;
+            }
+
+            > :global(input) {
+                flex: 1;
+                min-width: 0;
+                max-width: none;
+            }
+        }
+    }
+
     .market-ops-help__title {
         margin: 0;
         font-size: var(--step-2);

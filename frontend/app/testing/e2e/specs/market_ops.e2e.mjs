@@ -9,8 +9,7 @@ const shot = async (page, name) => {
 }
 const no_sideways_scroll = async (page) => {
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    const wide = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.tagName + '.' + e.className).slice(0, 15).join(' | '))
-    assert.ok(extra <= 1, `the page scrolls ${extra}px sideways ${wide}`)
+    assert.ok(extra <= 1, `the page scrolls ${extra}px sideways`)
 }
 /** The headless browser has no clipboard permission, so keep what the page copies. */
 const catch_copies = (page) => page.evaluate(() => {
@@ -36,8 +35,8 @@ for (const width of ['desktop', 'phone']) {
 
         const first = rows(page).first()
         assert.match(await first.innerText(), /Damage Control II[\s\S]*742/)
-        await no_sideways_scroll(page)
         await shot(page, `items-${width}`)
+        await no_sideways_scroll(page)
 
         const booster = rows(page).filter({ hasText: 'Navy Cap Booster 3200' })
         assert.match(await booster.innerText(), /297/)
@@ -47,8 +46,8 @@ for (const width of ['desktop', 'phone']) {
         assert.equal(await name.getAttribute('aria-expanded'), 'true')
         await booster.getByText('282M ISK').waitFor()
         await booster.getByText('Archon').waitFor()
-        await no_sideways_scroll(page)
         await shot(page, `opened-${width}`)
+        await no_sideways_scroll(page)
 
         await page.getByRole('button', { name: 'Show 1 more' }).click()
         await rows(page).filter({ hasText: 'Multispectrum Coating II' }).getByText('sold out').filter({ visible: true }).waitFor()
@@ -60,8 +59,8 @@ for (const width of ['desktop', 'phone']) {
         await page.getByText("Pilots can't buy these in Amamake. Fit one and put it on contract.").waitFor()
         await has_rows(page, 2)
         assert.match(await rows(page).first().innerText(), /Pointrunner Vexor[\s\S]*22/)
-        await no_sideways_scroll(page)
         await shot(page, `contracts-${width}`)
+        await no_sideways_scroll(page)
 
         await page.getByRole('button', { name: "Show 1 more that didn't sell this month" }).click()
         await page.getByRole('link', { name: 'Bhaalgorn' }).waitFor()

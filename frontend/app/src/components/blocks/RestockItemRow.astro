@@ -223,7 +223,7 @@ const toggle = `open_item = ${is_open} ? 0 : ${item.type_id}`
         .restock-item__row {
             grid-template-columns: var(--space-l) minmax(0, 1fr) max-content;
             gap: var(--space-xs);
-            padding-block: var(--space-xs);
+            padding: var(--space-xs) var(--space-2xs);
         }
 
         .restock-item__words :global(.restock-item__caret),
@@ -250,7 +250,7 @@ const toggle = `open_item = ${is_open} ? 0 : ${item.type_id}`
         }
 
         .restock-item__detail {
-            padding-inline: calc(var(--space-s) + var(--space-l) + var(--space-xs)) var(--space-s);
+            padding-inline: calc(var(--space-2xs) + var(--space-l) + var(--space-xs)) var(--space-2xs);
         }
 
         .restock-item__facts {

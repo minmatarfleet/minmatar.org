@@ -307,22 +307,6 @@
     "batch": "w7-empty-1"
   },
   {
-    "file": "src/components/blocks/MarketContractsTable.astro",
-    "selector": ".empty-state",
-    "path": "converge",
-    "pattern": "empty-state",
-    "note": "Was --faded with margin 0 at the inherited size; now the library's --step--1 line. x-show and style pass through.",
-    "batch": "w7-empty-1"
-  },
-  {
-    "file": "src/components/blocks/SellOrderGapsList.astro",
-    "selector": ".empty-state",
-    "path": "converge",
-    "pattern": "empty-state",
-    "note": "Was --faded at --step--1 with padding-block --space-m; now the library's line with no block padding. x-show and style pass through.",
-    "batch": "w7-empty-1"
-  },
-  {
     "file": "src/components/blocks/BuybackStockpileSales.astro",
     "selector": ".buyback-stockpile-sales__empty",
     "path": "converge",
