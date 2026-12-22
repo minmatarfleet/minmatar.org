@@ -28,7 +28,7 @@ sequenceDiagram
 
     Browser->>FrontEnd: Click login (auth_init)
     alt First time on this browser
-        FrontEnd-->>Browser: Discord join notice page
+        FrontEnd-->>Browser: Sign-in screen
         Browser->>FrontEnd: Continue (localStorage)
     end
     FrontEnd->>BackEnd: /api/users/login?redirect_url=…
@@ -43,14 +43,17 @@ sequenceDiagram
         BackEnd->>Browser: Redirect to redirect_url?token=JWT
         Browser->>FrontEnd: /auth/login?token=JWT
         FrontEnd->>Browser: auth_token cookie, logged-in page
-    else Join fails
+    else Join fails, or the pilot declines
         Discord-->>BackEnd: Error
         BackEnd->>Browser: redirect_url?error=…, no account created
+        Browser->>FrontEnd: /auth/login?error=…
+        FrontEnd-->>Browser: Sign-in screen with the error
     end
 ```
 
 - **Guild membership.** `DiscordClient.complete_oauth_login` exchanges the code and calls Discord **Add Guild Member** before creating or linking a site account. "Already a member" (HTTP 204) counts as success. If the join fails, login stops and no account is created. Canceling Discord consent never reaches a successful callback.
-- **Join notice.** All website login links go through `/redirects/auth_init`, a one-time notice (remembered in `localStorage`) that login adds you to Discord and that leaving Discord deletes website data.
+- **Sign-in screen.** All website login links go through `/redirects/auth_init`: one sentence, one Continue with Discord button, and the line that leaving our Discord server deletes the account. A pilot who continued once on this browser (remembered in `localStorage`) goes straight to Discord. From a corporation's Apply button the screen names that corporation, and signing in lands back on its Apply tab.
+- **Failed sign-in.** `/auth/login` sends a declined or failed sign-in back to that screen with `?failed=CODE` (and the error ID), never straight to Discord again. The page the pilot came from stays in the `redirect_after_auth` cookie for the next try.
 - **Account matching is by Discord ID** (`users.helpers.make_user_objects`). An existing `DiscordUser` row with that ID picks the account, and the Django username follows the Discord username. Usernames never pick an account, because Discord releases changed usernames for others to claim. A Discord ID we haven't seen gets a new account.
 - **Lost Discord account.** See [Recovering from a lost Discord account](#recovering-from-a-lost-discord-account).
 - **Website.** `frontend/app/src/pages/auth/login.astro` reads `?token=`, checks it with one API call, and stores it in the `auth_token` cookie for 180 days.

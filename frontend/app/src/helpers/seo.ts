@@ -77,6 +77,11 @@ export function is_auth_init_redirect(location: string, base: string): boolean {
     }
 }
 
+/** The way back to the sign-in screen after Discord (or the site) refused a sign-in: `?failed=CODE`. */
+export function is_failed_sign_in(location: string, base: string): boolean {
+    return is_auth_init_redirect(location, base) && new URL(location, base).searchParams.has('failed')
+}
+
 function description_for_slug(
     slug: string,
     t: Translate,

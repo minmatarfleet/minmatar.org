@@ -1,7 +1,8 @@
 ---
 import { open_application_elsewhere_message } from '@helpers/corporations/open_application'
 import { i18n } from '@helpers/i18n'
-const { lang, t } = i18n(Astro.url)
+import { corporation_apply_path } from '@helpers/corporations/detail'
+const { lang, t, translatePath } = i18n(Astro.url)
 
 import type { Alert, CorporationObject } from '@dtypes/layout_components'
 
@@ -101,6 +102,7 @@ import Markdown from '@components/blocks/Markdown.astro';
     corporation?.status == 'unauth' ?
         <ButtonAuth
             color='green'
+            return_url={translatePath(corporation_apply_path(corporation.corporation_id, corporation.corporation_name))}
             dialog_title={t('corporation_join_request_dialog_title')}
         >
             {t('enlist_today')}
