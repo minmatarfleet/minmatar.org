@@ -57,6 +57,9 @@ const unavailable_reason = is_user_corporation
                         ? t('corporations.apply.needs_main')
                         : null
 
+// Where it is pressable, the corporation page keeps it in reach on phones (CorporationDetailHero).
+const can_apply = corporation.active && !unavailable_reason
+
 import Button from '@components/blocks/Button.astro';
 import ButtonCorpApply from '@components/blocks/ButtonCorpApply.astro';
 import ButtonAuth from '@components/blocks/ButtonAuth.astro';
@@ -67,7 +70,7 @@ import Markdown from '@components/blocks/Markdown.astro';
 ---
 
 <div
-    class="[ apply-status ]"
+    class:list={['[ apply-status ]', { 'can-apply': can_apply }]}
     id={`corporation-status-${corporation.corporation_id}`}
     x-data={`{
         init() {
@@ -85,7 +88,6 @@ import Markdown from '@components/blocks/Markdown.astro';
     :
     (!is_user_corporation && corporation?.status == 'available' && !primary_character_id) ?
         <ButtonAddPrimary
-            color='green'
             dialog_title={t('corporation_join_request_dialog_title')}
         >
             {t('enlist_today')}
@@ -100,7 +102,7 @@ import Markdown from '@components/blocks/Markdown.astro';
     :
     corporation?.status == 'unauth' ?
         <ButtonAuth
-            color='green'
+            variant="primary"
             dialog_title={t('corporation_join_request_dialog_title')}
         >
             {t('enlist_today')}
@@ -111,7 +113,7 @@ import Markdown from '@components/blocks/Markdown.astro';
             data-tippy-content={unavailable_reason ?? undefined}
             tabindex={unavailable_reason ? '0' : undefined}
         >
-            <Button color="green" disabled={true} type="button">
+            <Button variant="primary" disabled={true} type="button">
                 {t('enlist_today')}
             </Button>
         </span>

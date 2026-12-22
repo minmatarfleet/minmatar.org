@@ -10,6 +10,7 @@ from eveonline.helpers.corporations.permissions import (
     can_manage_corporation,
     can_view_alt_links,
 )
+from eveonline.helpers.corporations.prime_timezones import prime_timezones
 from eveonline.helpers.corporations.profile import (
     load_corporation,
     public_profile,
@@ -34,6 +35,7 @@ def get_corporation_by_id(request, corporation_id: int):
     response = {
         "corporation_id": corporation.corporation_id,
         "corporation_name": corporation.name,
+        "tagline": corporation.tagline,
         "introduction": corporation.introduction,
         "biography": corporation.biography,
         # Leadership guidance, the same audience as the admin endpoint.
@@ -43,6 +45,7 @@ def get_corporation_by_id(request, corporation_id: int):
             else None
         ),
         "timezones": split_timezones(corporation.timezones),
+        "prime_timezones": prime_timezones([corporation])[corporation_id],
         "requirements": split_requirements(corporation.requirements),
         "type": corporation.type,
         "active": corporation.active,

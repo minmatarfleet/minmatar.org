@@ -71,11 +71,18 @@ if (!data) return HTTP_403_Forbidden()
 
 const value = (field: PageTextField) => draft?.[field] ?? data[field]
 const help: Record<PageTextField, string> = {
+    tagline: t('corporations.page_text.tagline_help'),
     introduction: t('corporations.page_text.introduction_help'),
     biography: t('corporations.page_text.biography_help'),
     highlights: t('corporations.page_text.highlights_help'),
     activity_summary: t('corporations.page_text.activity_summary_help'),
 }
+// The one-line fields and their limits; the others are Markdown sections.
+const max_length: Partial<Record<PageTextField, number>> = {
+    tagline: data.tagline_max,
+    introduction: data.introduction_max,
+}
+
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
@@ -93,10 +100,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             {PAGE_TEXT_FIELDS.map((field) => {
                 const id = `corp-page-text-${field}`
                 const invalid = error?.field === field
-                const max = field === 'introduction' ? data.introduction_max : data.text_max
+                const max = max_length[field] ?? data.text_max
                 return (
                     <SettingRow title={t(page_text_label_key(field))} description={help[field]} for={id} wide={true}>
-                        {field === 'introduction'
+                        {max_length[field]
                             ? <Input
                                 id={id}
                                 name={field}

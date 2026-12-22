@@ -1,6 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { translatePath } = i18n(Astro.url)
 
 import type { CorporationObject } from '@dtypes/layout_components'
 
@@ -35,7 +35,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     ceo_image='/images/corporations/wandw/ceo.webp'
     ceo_character_id={WARLOCK_INDUSTRIES_ID}
     corporation={corporation}
-    picture_placement='left'
     mirror_slide={picture_placement === 'right'}
 >
     <StylessButton
@@ -59,7 +58,7 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     <img slot="ships" class="[ sarathiel ]" src="/images/corporations/wandw/sarathiel.webp" />
     <img slot="ships" class="[ moros ]" src="/images/corporations/wandw/moros.webp" />
 
-    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('soltech_armada_description_fallback'), { renderer }) as string)} />
+    <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ?? '', { renderer }) as string)} />
 </CorporationSlide>
 
 <style lang="scss" is:global>

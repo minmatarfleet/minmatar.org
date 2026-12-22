@@ -14031,6 +14031,14 @@
             ],
             "title": "Member Count"
           },
+          "prime_timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Prime Timezones",
+            "type": "array"
+          },
           "public_summary": {
             "anyOf": [
               {
@@ -14054,6 +14062,11 @@
               }
             ],
             "title": "Requirements"
+          },
+          "tagline": {
+            "default": "",
+            "title": "Tagline",
+            "type": "string"
           },
           "ticker": {
             "anyOf": [
@@ -15015,7 +15028,7 @@
         "type": "object"
       },
       "CorporationPageText": {
-        "description": "The words on the corporation page, as the CEO and directors edit\nthem. Markdown except the headline.",
+        "description": "The words on the corporation page, as the CEO and directors edit\nthem. Markdown except the tagline and headline.",
         "properties": {
           "activity_summary": {
             "title": "Activity Summary",
@@ -15041,6 +15054,14 @@
             "title": "Introduction Max",
             "type": "integer"
           },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          },
+          "tagline_max": {
+            "title": "Tagline Max",
+            "type": "integer"
+          },
           "text_max": {
             "title": "Text Max",
             "type": "integer"
@@ -15048,10 +15069,12 @@
         },
         "required": [
           "corporation_id",
+          "tagline",
           "introduction",
           "biography",
           "highlights",
           "activity_summary",
+          "tagline_max",
           "introduction_max",
           "text_max"
         ],
@@ -15135,6 +15158,17 @@
               }
             ],
             "title": "Introduction"
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline"
           }
         },
         "title": "CorporationPageTextUpdate",
@@ -16023,6 +16057,14 @@
             "title": "Members",
             "type": "array"
           },
+          "prime_timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Prime Timezones",
+            "type": "array"
+          },
           "recruiters": {
             "default": [],
             "items": {
@@ -16052,6 +16094,11 @@
             },
             "title": "Stewards",
             "type": "array"
+          },
+          "tagline": {
+            "default": "",
+            "title": "Tagline",
+            "type": "string"
           },
           "ticker": {
             "anyOf": [
