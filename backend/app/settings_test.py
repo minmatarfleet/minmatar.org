@@ -96,7 +96,6 @@ DISCORD_CAMPAIGN_BOT_REDIRECT_URL = (
     "http://localhost:8000/api/campaigns/discord/bot/callback"
 )
 DISCORD_HOLY_RAT_WEBHOOK_MINMATAR_FLEET = ""
-DISCORD_HOLY_RAT_WEBHOOK_RAT_CAVE = ""
 # Non-production placeholder; live verify must use app.settings + test guild.
 DISCORD_GUILD_ID = 1
 ALLOW_LIVE_DISCORD_IN_TESTS = False
