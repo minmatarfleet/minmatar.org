@@ -97,6 +97,15 @@ class OrderVisibilityTestCase(TestCase):
         detail = self.get(f"/{self.order.id}").json()
         self.assertEqual(HIDDEN, detail["location"]["location_name"])
 
+    def test_a_deleted_location_keeps_its_name_and_audience(self):
+        self.location.delete()
+        for path in ("", f"/{self.order.id}"):
+            with self.subTest(path=path):
+                self.assertNotIn(HIDDEN, self.get(path).content.decode())
+                self.assertIn(
+                    HIDDEN, self.get(path, self.member).content.decode()
+                )
+
     def test_an_expired_sign_in_still_reads_the_public_list(self):
         response = self.client.get(ORDERS, HTTP_AUTHORIZATION="Bearer stale")
         self.assertEqual(200, response.status_code)

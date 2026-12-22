@@ -13,7 +13,9 @@ def shown_location_ids(user, location_ids) -> set[int]:
     if not ids:
         return ids
     return set(
-        visible_locations(user).filter(pk__in=ids).values_list("pk", flat=True)
+        visible_locations(user, include_deleted=True)
+        .filter(pk__in=ids)
+        .values_list("pk", flat=True)
     )
 
 
