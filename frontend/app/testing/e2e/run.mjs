@@ -34,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { _load_into, _registered, make_fixture, warm_up } from './harness.mjs'
+import { closest_names, collapse } from './report.mjs'
 import { native_module_problems } from './preflight.mjs'
 import { parse_shard, plan_steps, related_tests, run_limited, shard_tests } from './pool.mjs'
 
@@ -65,10 +66,14 @@ export function test_name(test) {
     return `${relative(REPO, test.file)} > ${test.title}`
 }
 
+// A name cited with a typographic apostrophe (’) still matches.
+const straight = (text) => text.replaceAll('\u2019', "'")
+
 function wanted(test) {
     if (!args.grep.length) return true
-    const name = test_name(test)
-    return args.grep.some((pattern) => pattern === name || pattern === test.title)
+    const name = straight(test_name(test))
+    const title = straight(test.title)
+    return args.grep.map(straight).some((pattern) => pattern === name || pattern === title)
 }
 
 async function load_specs() {
@@ -82,7 +87,29 @@ async function load_specs() {
         _load_into(file)
         await import(pathToFileURL(file).href)
     }
-    return _registered().filter(wanted)
+    return _registered()
+}
+
+/** Each persona's /me/gates answer, which the site's can(gates, …) reads. */
+async function write_personas(stack, path) {
+    const gates = {}
+    for (const [name, persona] of Object.entries(stack.personas)) {
+        try {
+            const response = await fetch(`${stack.api_url}/api/users/me/gates`, {
+                headers: { Authorization: `Bearer ${persona.token}` },
+            })
+            const body = await response.json()
+            gates[name] = {
+                is_superuser: body.legacy?.is_superuser,
+                permissions: body.legacy?.permissions,
+                features: body.features,
+                gate_source: body.gate_source,
+            }
+        } catch (error) {
+            gates[name] = { error: String(error) }
+        }
+    }
+    writeFileSync(path, JSON.stringify(gates, null, 2) + '\n')
 }
 
 function read_spec(file) {
@@ -95,7 +122,8 @@ async function main() {
         console.log(stop_kept_site(Number(args['frontend-port'])) ? 'e2e: stopped the kept website' : 'e2e: no kept website')
         return 0
     }
-    let tests = await load_specs()
+    const all = await load_specs()
+    let tests = all.filter(wanted)
     if (args.related.length) {
         tests = related_tests(tests, args.related.map((file) => resolve(file)), read_spec)
     }
@@ -113,7 +141,12 @@ async function main() {
         return 0
     }
     if (!tests.length) {
-        console.error(`No e2e test matches ${args.grep.join(', ') || 'anything'}.`)
+        console.error(`No e2e test matches ${args.grep.join(', ') || 'anything'}. --grep takes a whole name or title.`)
+        const names = all.map(test_name)
+        for (const pattern of args.grep) {
+            const near = closest_names(pattern, names)
+            if (near.length) console.error(`Closest to "${pattern}":\n${near.map((name) => `  ${name}`).join('\n')}`)
+        }
         return 1
     }
 
@@ -136,6 +169,8 @@ async function main() {
         frontend_port: Number(args['frontend-port']),
         keep_site: args['keep-site'],
     })
+    stack.personas_file = join(work_dir, 'personas.json')
+    await write_personas(stack, stack.personas_file)
     if (stack.reused_site) console.log('e2e: reusing the kept website')
     const browser = await chromium.launch()
     await warm_up(browser, stack)
@@ -165,7 +200,7 @@ async function main() {
             return
         }
         console.log(`${result.status === 'passed' ? 'ok' : 'not ok'} - ${result.name}`)
-        for (const problem of result.problems) console.log(`    # ${problem}`)
+        for (const problem of collapse(result.problems)) console.log(`    # ${problem}`)
     }
     try {
         for (const step of plan_steps(tests, concurrency)) {
@@ -179,7 +214,7 @@ async function main() {
     if (args.json) writeFileSync(args.json, JSON.stringify({ root: args.root, discovered, results }, null, 2) + '\n')
     const failed = results.filter((result) => result.status === 'failed')
     console.log(`e2e: ${results.length - failed.length} of ${results.length} passed`)
-    if (failed.length) console.log(`e2e: server logs in ${work_dir}`)
+    if (failed.length) console.log(`e2e: server logs in ${work_dir}; each persona's gates in ${stack.personas_file}`)
     return failed.length ? 1 : 0
 }
 

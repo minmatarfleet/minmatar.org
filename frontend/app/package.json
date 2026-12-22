@@ -21,6 +21,7 @@
     "sde:check": "node scripts/sde_check.mjs",
     "astro": "astro",
     "test": "export $(cat .env.BUILDONLY) && vitest",
+    "test:agent": "vitest run --reporter=dot --maxWorkers=4",
     "coverage": "export $(cat .env.BUILDONLY) && vitest run --coverage",
     "test-ui": "export $(cat .env.BUILDONLY) && vitest --ui --coverage.enabled=true",
     "test-ci": "export $(cat .env.BUILDONLY) && vitest run --coverage --coverage.reporter=json --coverage.reportsDirectory=/artifacts/coverage --reporter=json --reporter=default --outputFile=/artifacts/front-end-unit",
@@ -110,5 +111,8 @@
     "parse5": "^8.1.1",
     "sharp": "^0.35.6",
     "vite": "^8.4.5"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
