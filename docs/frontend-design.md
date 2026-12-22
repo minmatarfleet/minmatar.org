@@ -329,7 +329,7 @@ Conventions:
 
 ### Content-Security-Policy
 
-The middleware adds `Content-Security-Policy-Report-Only` to every page (`src/helpers/csp.ts`). Browsers block nothing yet; they post what the policy would block to `/api/csp-report`, which logs one line per kind of violation an hour (`CSP report-only: <directive> would block <address> on <page>`). A new third-party script, frame or API host goes into the lists in `csp.ts` in the same pull request. Once the reports are quiet the header switches to enforcing; later steps are nonces for inline scripts and Alpine's CSP build, which drop `'unsafe-inline'` and `'unsafe-eval'`. The e2e test `csp.e2e.mjs` checks the header, and the smoke tests fail on the console error a would-be violation raises.
+The middleware adds `Content-Security-Policy-Report-Only` to every page (`src/helpers/csp.ts`). Browsers block nothing yet; they post what the policy would block to `/api/csp-report`, which logs one line per kind of violation an hour (`CSP report-only: <directive> would block <address> on <page>`). A new third-party script, frame or API host goes into the lists in `csp.ts` in the same pull request. Once the reports are quiet the header switches to enforcing; later steps are nonces for inline scripts and Alpine's CSP build, which drop `'unsafe-inline'` and `'unsafe-eval'`. The e2e test `csp.e2e.mjs` checks the header, and every e2e test fails when its page posts a report (`testing/e2e/harness.mjs`).
 
 ## 6.1 Usability
 

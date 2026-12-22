@@ -32,7 +32,7 @@ describe('content security policy', () => {
     })
 
     it('keeps a broken API URL out of the policy', () => {
-        expect(content_security_policy('not a url')).toContain("connect-src 'self' https://us.i.posthog.com")
+        expect(content_security_policy('not a url')).toContain("connect-src 'self' blob: https://us.i.posthog.com")
     })
 })
 
@@ -73,6 +73,32 @@ describe('CSP reports', () => {
         now = 61 * 60 * 1000
         expect(log(violation)).toBe(true)
         expect(lines).toHaveLength(2)
+    })
+
+    it('keeps made-up reports on one printable line', () => {
+        const v = summarise_report({ 'csp-report': { 'effective-directive': 'img-src\nFAKE', 'blocked-uri': 'inline\r\nCSP report-only: forged', 'document-uri': 'x' } })!
+        expect(v.directive).not.toMatch(/[\r\n]/)
+        expect(v.blocked).not.toMatch(/[\r\n]/)
+    })
+
+    it('logs at most 200 lines an hour however varied the reports', () => {
+        const lines: string[] = []
+        const log = new_report_logger(() => 0, (line) => lines.push(line))
+        for (let i = 0; i < 500; i++) log({ directive: 'img-src', blocked: `https://x${i}.example/`, page: '/' })
+        expect(lines).toHaveLength(200)
+    })
+
+    it('skips htmx partials', () => {
+        const request = new Request('https://my.minmatar.org/partials/x', { headers: { 'hx-request': 'true' } })
+        const partial = add_csp(new Response('<p>', { headers: { 'content-type': 'text/html' } }), API, request)
+        expect(partial.headers.has(CSP_HEADER)).toBe(false)
+    })
+
+    it('allows the frames and uploads the site uses', () => {
+        const policy = content_security_policy(API)
+        expect(policy).toContain('https://embed.reddit.com')
+        expect(policy).toContain('https://*.backblazeb2.com')
+        expect(policy).toContain('https://estamelgg.github.io')
     })
 
     it('answers every post with 204, even junk', async () => {

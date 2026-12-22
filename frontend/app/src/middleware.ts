@@ -82,7 +82,7 @@ const handle_request = async ({ locals, cookies, request, rewrite }, next) => {
         response.headers.set('X-Robots-Tag', 'noindex, nofollow')
     }
 
-    return add_csp(response, get_public_api_url())
+    return add_csp(response, get_public_api_url(), request)
 };
 
 /**
