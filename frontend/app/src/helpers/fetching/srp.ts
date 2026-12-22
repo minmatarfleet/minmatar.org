@@ -113,6 +113,8 @@ export async function fetch_my_losses(access_token:string, user_id:number):Promi
         get_fleet_srp(access_token, { status: 'pending', user_id }),
         get_fleet_srp(access_token, { status: 'rejected', user_id }),
     ])
-    const recent = (claim:SRP) => Boolean(claim.denied_at) && Date.now() - new Date(claim.denied_at ?? 0).getTime() < REJECTED_SHOWN_FOR
+    // Submitted again: only the claim that waits counts.
+    const again = new Set(pending.map(({ killmail_id }) => killmail_id))
+    const recent = (claim:SRP) => !again.has(claim.killmail_id) && Boolean(claim.denied_at) && Date.now() - new Date(claim.denied_at ?? 0).getTime() < REJECTED_SHOWN_FOR
     return [...open, ...[...pending, ...rejected.filter(recent)].map(claim_as_loss)]
 }

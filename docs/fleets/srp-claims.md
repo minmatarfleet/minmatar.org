@@ -6,7 +6,7 @@ A pilot who lost a ship on a fleet submits the killmail from that fleet's page o
 
 - **The finished fleet** shows their losses above the tabs: "You lost a Guardian. This ship is available for reimbursement. Expires in 7 days." with Submit killmail (in the bottom bar on phones). Once one is submitted it lists what became of each.
 - **The dialog** (`/partials/srp_claim_component/`) asks which ship when there are several, or takes a zKillboard or EVE link. The form shows whether they were in the fleet when it died and how the fit differs from the fleet's. "What happened?" is required; a combat log is optional.
-- **`/ships/srp/`** lists the losses they can still submit from any fleet, claims the SRP team has, claims rejected in the last 30 days, the three rules and what each ship pays. "View killmails" is every claim they made, where one is withdrawn.
+- **`/ships/srp/`** lists the losses they can still submit from any fleet, claims the SRP team has, claims rejected in the last 30 days, the three rules and what each ship pays. "View killmails" lists the claims still waiting, where one is withdrawn. A paid claim shows on its fleet.
 
 ## Rules
 
@@ -26,4 +26,4 @@ A pilot who lost a ship on a fleet submits the killmail from that fleet's page o
 
 ## What the SRP team sees
 
-The fleet's SRP tab lists its claims, waiting ones first with their total. A claim opens with the checks, what the pilot wrote, the killmail and combat log, and buttons to copy the pilot's name and the amount for the payment. The SRP team (`srp.process`) approves or rejects; the FC who created the fleet can only reject. Rejecting needs a reason of at least 10 characters, which goes in the pilot's mail and beside the loss. `/ships/srp/` keeps the team's queue of every fleet.
+The fleet's SRP tab lists its claims, waiting ones first with their total. A claim opens with the checks, what the pilot wrote, the killmail and combat log, and buttons to copy the pilot's name and the amount for the payment. The SRP team (`srp.process`) approves or rejects; the FC who created the fleet can only reject. Rejecting needs a reason of at least 10 characters, which goes in the pilot's mail and beside the loss. A rejected claim can still be approved, unless the pilot submitted the loss again: then only the new claim can (`backend/srp/endpoints/requests/patch_request.py`), so one ship is never paid twice. `/ships/srp/` keeps the team's queue of every fleet.

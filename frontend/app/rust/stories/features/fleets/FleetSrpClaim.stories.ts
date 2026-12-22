@@ -25,7 +25,7 @@ export const SrpTeam = {
         await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
         const reason = await canvas.findByRole('textbox', { name: /Reason/ })
         await waitFor(() => expect(reason).toBeVisible())
-        await expect(canvas.getByRole('button', { name: 'Reject' })).toBeDisabled()
+        await waitFor(() => expect(canvas.getByRole('button', { name: 'Reject' })).toBeDisabled())
         await userEvent.type(reason, 'Wrong refit for this fleet.')
         await waitFor(() => expect(canvas.getByRole('button', { name: 'Reject' })).toBeEnabled())
     },

@@ -123,6 +123,24 @@ def _own_request_denied(user, reimbursement, payload):
     return None
 
 
+def _replaced(reimbursement, status: str):
+    """The 400 when approving a claim the pilot has submitted again, or None.
+
+    A rejected loss can be claimed again; approving both would pay it twice.
+    """
+    if (
+        status == "approved"
+        and EveFleetShipReimbursement.objects.filter(
+            killmail_id=reimbursement.killmail_id,
+            status__in=("pending", "approved"),
+        )
+        .exclude(id=reimbursement.id)
+        .exists()
+    ):
+        return 400, {"detail": "This killmail has another claim"}
+    return None
+
+
 def _apply_decision(user, reimbursement, status: str, reason: str) -> None:
     """A processor's or owner's status change, with the denial record."""
     old_status = reimbursement.status
@@ -197,6 +215,10 @@ def _decide(request, request_id: int, payload: UpdateSrpRequest):
             False,
             "",
         )
+
+    replaced = _replaced(reimbursement, payload.status)
+    if replaced:
+        return replaced, None, False, ""
 
     if fleet_denial:
         # Conditional update: two decisions at once cannot both win.

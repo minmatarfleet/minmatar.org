@@ -75,6 +75,7 @@ try {
 }
 
 const request = shows_claim ? requests.find(({ id }) => id === reimbursement_id) : undefined
+const replaced = requests.some(({ id, killmail_id, status }) => id !== request?.id && killmail_id === request?.killmail_id && ['pending', 'approved'].includes(status))
 const PARTIAL_URL = translatePath(`/partials/fleet_srp_review_component?fleet_id=${fleet_id}${shows_claim ? `&reimbursement_id=${reimbursement_id}` : ''}`)
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
@@ -98,7 +99,7 @@ import ShowAlert from '@components/blocks/ShowAlert.astro'
     /> :
 shows_claim ?
     (request ?
-        <FleetSrpClaim fleet_id={fleet_id} request={request} can_approve={can_approve} /> :
+        <FleetSrpClaim fleet_id={fleet_id} request={request} can_approve={can_approve} replaced={replaced} /> :
         <EmptyState title={t('srp.fleet_review.claim_gone')} />
     ) :
     <FleetSrpReview fleet_id={fleet_id} requests={requests} />

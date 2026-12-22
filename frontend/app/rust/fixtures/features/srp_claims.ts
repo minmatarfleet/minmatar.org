@@ -85,6 +85,6 @@ export const guardian_claim = {
 
 export const claims: SRP[] = [
     guardian_claim,
-    { ...guardian_claim, id: 2, character_name: 'Hek Roamer', ship_type_id: 17726, ship_name: 'Tempest Fleet Issue', amount: 325_000_000, fit_check: null },
-    { ...guardian_claim, id: 3, character_name: 'Dal Hauler', status: 'rejected', denial_reason: 'Wrong refit for this fleet.', denied_by_name: 'An FC', denied_at: '2026-12-21T10:00:00Z' },
+    { ...guardian_claim, id: 2, killmail_id: 131000002, character_name: 'Hek Roamer', ship_type_id: 17726, ship_name: 'Tempest Fleet Issue', amount: 325_000_000, fit_check: null },
+    { ...guardian_claim, id: 3, killmail_id: 131000003, character_name: 'Dal Hauler', status: 'rejected', denial_reason: 'Wrong refit for this fleet.', denied_by_name: 'An FC', denied_at: '2026-12-21T10:00:00Z' },
 ]

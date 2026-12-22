@@ -20,9 +20,11 @@ interface Props {
     request:            SRP;
     /** The viewer is on the SRP team; an FC can only reject. */
     can_approve?:       boolean;
+    /** The pilot submitted this loss again: that claim is the one to decide. */
+    replaced?:          boolean;
 }
 
-const { fleet_id, request, can_approve = false } = Astro.props
+const { fleet_id, request, can_approve = false, replaced = false } = Astro.props
 
 const decide_url = (status:'approved' | 'rejected') => `${translatePath('/partials/fleet_srp_review_component/')}?${query_string({ fleet_id, reimbursement_id: request.id, status })}`
 const decides = (status:'approved' | 'rejected') => ({
@@ -34,7 +36,9 @@ const decides = (status:'approved' | 'rejected') => ({
 })
 
 const amount = format_isk(request.amount)
-const approvable = can_approve && ['pending', 'rejected'].includes(request.status)
+const approvable = can_approve && !replaced && ['pending', 'rejected'].includes(request.status)
+// Paying in game happens before or after Approve.
+const payable = approvable || (can_approve && request.status === 'approved')
 const history = [
     request.status === 'rejected' && request.denial_reason ? t('srp.fleet_review.reason').replace('{reason}', () => request.denial_reason ?? '') : null,
     request.status === 'rejected' && request.denied_by_name ?
@@ -81,7 +85,7 @@ import Textarea from '@components/blocks/Textarea.astro'
 
         {history.map((text) => <p>{text}</p>)}
 
-        {approvable &&
+        {payable &&
             <div class="[ srp-review__pay ]">
                 <span>{t('srp.fleet_review.pay').replace('{name}', request.primary_character_name)}</span>
                 <ClipboardButton id="srp-review-name" type="button" iconed={false} narrow={true} text={t('copy_name')} copied_text={t('name_copied')}>{request.primary_character_name}</ClipboardButton>

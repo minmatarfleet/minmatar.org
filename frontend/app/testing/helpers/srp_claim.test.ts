@@ -96,6 +96,7 @@ describe("fetch_my_losses", () => {
         [{ ...guardian_claim, killmail_id: 2 }] :
         [
           { ...guardian_claim, killmail_id: 3, status, denied_at: ago(3), denial_reason: "Wrong refit." },
+          { ...guardian_claim, killmail_id: 2, status, denied_at: ago(3) },
           { ...guardian_claim, killmail_id: 4, status, denied_at: ago(31) },
           { ...guardian_claim, killmail_id: 5, status, denied_at: null },
         ]);

@@ -81,3 +81,22 @@ it("keeps the dialog open and says so when the decision isn't saved", async () =
 it("says the claim is gone when the pilot withdrew it meanwhile", async () => {
   expect((await render("&reimbursement_id=99")).html).toContain("This claim is gone.");
 });
+
+it("leaves only Reject's history on a claim the pilot submitted again", async () => {
+  viewer.processes = true;
+  const [first] = claims;
+  vi.mocked(get_fleet_srp_review).mockResolvedValue({
+    can_review_fleet: true,
+    items: [{ ...first, id: 9 }, { ...first, status: "rejected", denial_reason: "Wrong refit." }],
+  } as never);
+  expect((await render("&reimbursement_id=1")).html).not.toContain("Approve");
+  expect((await render("&reimbursement_id=9")).html).toContain("Approve 300M ISK");
+});
+
+it("keeps the name and amount to copy after approving", async () => {
+  viewer.processes = true;
+  vi.mocked(get_fleet_srp_review).mockResolvedValue({ can_review_fleet: true, items: [{ ...claims[0], status: "approved" }] } as never);
+  const { html } = await render("&reimbursement_id=1");
+  expect(html).toContain("Pay Rens Runner");
+  expect(html).not.toContain("Approve 300M ISK");
+});

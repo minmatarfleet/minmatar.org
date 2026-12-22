@@ -130,7 +130,7 @@ if (fleet?.tracking) {
     if (fights_result.status === 'fulfilled') fights = fights_result.value
     else console.log(fights_result.reason)
 
-    if (fleet_kills && can(gates, 'srp.resolve')) {
+    if (can(gates, 'srp.resolve')) {
         try {
             srp_losses = await get_fleet_my_srp(auth_token as string, fleet_id)
         } catch (error) {

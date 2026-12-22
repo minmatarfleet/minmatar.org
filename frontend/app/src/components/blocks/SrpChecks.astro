@@ -13,7 +13,7 @@ import { fit_text, lost_at_text, module_pairs } from '@helpers/srp_claim'
  */
 interface Props {
     ship_name:          string;
-    /** False when only another character on the account was tracked in the fleet. */
+    /** False when the fleet wasn't tracked, or only another character on the account was. */
     in_fleet:           boolean;
     killmail_time?:     string | null;
     solar_system_name?: string;
@@ -36,7 +36,7 @@ const sides = (pair:typeof pairs[number]) => [
     <li>
         <span class="[ srp-checks__mark ]" aria-hidden="true">{in_fleet ? '✓' : '!'}</span>
         <span>
-            <b>{t(in_fleet ? 'srp.check.in_fleet' : 'srp.check.other_character')}</b>
+            <b>{t(in_fleet ? 'srp.check.in_fleet' : 'srp.check.not_tracked')}</b>
             {killmail_time && <small>{lost_at_text(t, killmail_time, solar_system_name)}</small>}
         </span>
     </li>

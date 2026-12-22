@@ -722,6 +722,40 @@ class BreakTheClaimTestCase(ClaimTestCase):
                 (loss,) = self.my_srp()
                 self.assertEqual("pending", loss["status"])
 
+    def test_a_loss_submitted_again_is_approved_once(self):
+        self.lose()
+        first = self.submit().json()["id"]
+        EveFleetShipReimbursement.objects.update(status="rejected")
+        second = self.submit(comments="Second try.").json()["id"]
+        srp_team = User.objects.create_superuser("srp-team")
+        program = OnboardingProgram.objects.get(pk=OnboardingProgramType.SRP)
+        UserOnboardingAcknowledgment.objects.create(
+            user=srp_team,
+            program=program,
+            acknowledged_version=program.version,
+        )
+        self.token = make_token(srp_team)
+        claims = EveFleetShipReimbursement.objects
+
+        def approve():
+            with patch(
+                "srp.endpoints.requests.patch_request."
+                "send_decision_notification"
+            ):
+                return self.request(
+                    "patch", f"srp/{first}", {"status": "approved"}
+                )
+
+        for waiting in ("pending", "approved"):
+            claims.filter(id=second).update(status=waiting)
+            with self.subTest(other_claim=waiting):
+                self.assertEqual(400, approve().status_code)
+        # Without another claim, a rejection can be undone.
+        claims.filter(id=second).update(status="withdrawn")
+        response = approve()
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertEqual("approved", claims.get(id=first).status)
+
     def test_a_killmail_without_items_can_be_claimed(self):
         self.ask_for()
         killmail = self.lose(items=[])
