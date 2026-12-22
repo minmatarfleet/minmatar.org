@@ -182,9 +182,9 @@ const slide_for = (name: string) => SLIDES[name as keyof typeof SLIDES] ?? Corpo
     }
 
     @media (max-width: 890px) {
-        // The art starts behind the bar at the top; its heads start under it.
+        // The art starts below the bar at the top of a phone.
         .swiper {
-            padding-block-start: 0;
+            padding-block-start: var(--phone-bar-height, var(--space-m));
 
             :global(.swiper-slide) {
                 align-self: flex-start;
