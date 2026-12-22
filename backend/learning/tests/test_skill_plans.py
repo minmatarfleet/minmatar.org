@@ -12,16 +12,19 @@ from eveuniverse.models import EveCategory, EveGroup, EveType
 
 from app.test import TestCase
 from app.testing import auth_headers
+from applications.l3arn import L3ARN_CORPORATION_NAME
 from audit.models import AuditEntry
 from capabilities.models import (
     CapabilitySkill,
     CharacterFittingReadiness,
     FittingRequirementSet,
 )
+from eveonline.helpers.characters import set_primary_character
 from eveonline.models import (
     EveCharacter,
     EveCharacterSkill,
     EveCharacterSkillset,
+    EveCorporation,
     EveSkillset,
 )
 from fittings.models import EveDoctrine, EveDoctrineFitting, EveFitting
@@ -531,6 +534,17 @@ class PilotViewTests(SkillPlanTestCase):
             flyer["missing"],
             [{"name": "Spaceship Command", "have": 1, "need": 3}],
         )
+
+    def test_the_doctrine_view_knows_academy_pilots(self):
+        url = f"{VIEW}/doctrines/{self.doctrine.pk}"
+        self.assertFalse(self._call("get", url).json()["academy"])
+        EveCorporation.objects.create(
+            corporation_id=98000001, name=L3ARN_CORPORATION_NAME
+        )
+        self.char.corporation_id = 98000001
+        self.char.save()
+        set_primary_character(self.user, self.char)
+        self.assertTrue(self._call("get", url).json()["academy"])
 
     def test_ready_character_has_nothing_missing(self):
         CharacterFittingReadiness.objects.update(doctrine_ready=True)

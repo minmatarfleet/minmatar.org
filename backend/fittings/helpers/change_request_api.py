@@ -5,6 +5,7 @@ import difflib
 from eveuniverse.models import EveType
 
 from fittings.eft import item_quantities, parse_eft_header
+from fittings.fleet_role import FleetRole
 from fittings.helpers.permissions import (
     can_approve_doctrine_request,
     can_approve_fitting_request,
@@ -18,6 +19,7 @@ from fittings.models import (
     EveFitting,
     EveFittingChangeRequest,
     composition_snapshot_for_doctrine,
+    fleet_roles_for_doctrine,
 )
 from groups.helpers.feature_access import can_use_feature
 
@@ -31,6 +33,8 @@ TIER_PERMISSIONS = (
     "fittings.approve_doctrine_fitting_non_strategic",
     "fittings.approve_doctrine_fitting_strategic",
 )
+
+FLEET_ROLES_LABEL = "fleet role"
 
 REQUEST_MODELS = {
     "fitting": EveFittingChangeRequest,
@@ -117,6 +121,31 @@ def _doctrine_status_text(retired: bool) -> str:
     return "Retired" if retired else "Active"
 
 
+def fleet_roles_text(fleet_roles: dict, names: dict) -> str:
+    """One line per fit whose role a reviewer set."""
+    return "\n".join(
+        sorted(
+            f"{names.get(int(fitting_id), fitting_id)}: "
+            f"{FleetRole(role).label}"
+            for fitting_id, role in fleet_roles.items()
+        )
+    )
+
+
+def _fleet_roles_diff(before: dict, after: dict) -> dict | None:
+    names = dict(
+        EveFitting.all_objects.filter(
+            pk__in={int(i) for i in (*before, *after)}
+        ).values_list("pk", "name")
+    )
+    return field_diff(
+        "fleet_roles",
+        FLEET_ROLES_LABEL,
+        fleet_roles_text(before, names),
+        fleet_roles_text(after, names),
+    )
+
+
 def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
     diffs = []
     for field in ("name", "type", "description"):
@@ -154,6 +183,12 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
             _as_text(
                 sorted(names.get(i, str(i)) for i in proposed.get(role) or [])
             ),
+        )
+        if row:
+            diffs.append(row)
+    if payload.get("fleet_roles") is not None:
+        row = _fleet_roles_diff(
+            fleet_roles_for_doctrine(doctrine), payload["fleet_roles"]
         )
         if row:
             diffs.append(row)
@@ -256,6 +291,9 @@ def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
         )
         if row:
             diffs.append(row)
+    row = _fleet_roles_diff({}, payload.get("fleet_roles") or {})
+    if row:
+        diffs.append(row)
     return diffs
 
 

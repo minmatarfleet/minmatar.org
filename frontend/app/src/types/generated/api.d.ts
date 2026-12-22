@@ -23626,6 +23626,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /** Type */
@@ -23651,6 +23655,10 @@ export interface components {
             composition: components["schemas"]["DoctrineCompositionRequest"];
             /** Description */
             description: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /**
@@ -23738,6 +23746,10 @@ export interface components {
              * @default
              */
             description?: string;
+            /** Fleet Roles */
+            fleet_roles?: {
+                [key: string]: components["schemas"]["FleetRole"];
+            } | null;
             /** Name */
             name: string;
             /**
@@ -23762,9 +23774,9 @@ export interface components {
              * Alts Fittings
              * @default []
              */
-            alts_fittings?: components["schemas"]["FittingResponse"][];
+            alts_fittings?: components["schemas"]["PlacedFittingResponse"][];
             /** Capitals Fittings */
-            capitals_fittings: components["schemas"]["FittingResponse"][];
+            capitals_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
              * Created At
              * Format: date-time
@@ -23779,18 +23791,18 @@ export interface components {
             /** Name */
             name: string;
             /** Primary Fittings */
-            primary_fittings: components["schemas"]["FittingResponse"][];
+            primary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /**
              * Retired
              * @default false
              */
             retired?: boolean;
             /** Secondary Fittings */
-            secondary_fittings: components["schemas"]["FittingResponse"][];
+            secondary_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Sig Ids */
             sig_ids: number[];
             /** Support Fittings */
-            support_fittings: components["schemas"]["FittingResponse"][];
+            support_fittings: components["schemas"]["PlacedFittingResponse"][];
             /** Type */
             type: string;
             /**
@@ -23799,7 +23811,7 @@ export interface components {
              */
             updated_at: string;
             /** Utility Fittings */
-            utility_fittings: components["schemas"]["FittingResponse"][];
+            utility_fittings: components["schemas"]["PlacedFittingResponse"][];
         };
         /** DoctrineSeatResponse */
         DoctrineSeatResponse: {
@@ -23836,6 +23848,8 @@ export interface components {
         };
         /** DoctrineSkillPlans */
         DoctrineSkillPlans: {
+            /** Academy */
+            academy: boolean;
             /** Doctrine Id */
             doctrine_id: number;
             /** Fittings */
@@ -24066,6 +24080,7 @@ export interface components {
          * @description One ship in the fleet's effective composition.
          */
         EveFleetCompositionEntryResponse: {
+            doctrine_role?: components["schemas"]["FleetRole"] | null;
             /** Eft Format */
             eft_format: string;
             /**
@@ -24088,6 +24103,11 @@ export interface components {
             fleet_fitting_id?: number | null;
             /** Key */
             key: string;
+            /**
+             * Main Ship
+             * @default false
+             */
+            main_ship?: boolean;
             /**
              * Module Slots
              * @default {}
@@ -35207,6 +35227,59 @@ export interface components {
             status: string;
             /** Time Zone */
             time_zone: string | null;
+        };
+        /**
+         * PlacedFittingResponse
+         * @description A fitting in a doctrine, with what it does there.
+         *
+         *     ``fleet_role`` (inherited) is another thing: the guide card this fit is
+         *     the standard fit of.
+         */
+        PlacedFittingResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            doctrine_role?: components["schemas"]["FleetRole"] | null;
+            /**
+             * Doctrine Role Set
+             * @default false
+             */
+            doctrine_role_set?: boolean;
+            /** Eft Format */
+            eft_format: string;
+            fleet_role?: components["schemas"]["FleetRole"] | null;
+            /** Id */
+            id: number;
+            /** Known Key */
+            known_key?: string | null;
+            /** Latest Version */
+            latest_version: string;
+            /**
+             * Main Ship
+             * @default false
+             */
+            main_ship?: boolean;
+            /** Minimum Pod */
+            minimum_pod: string;
+            /** Name */
+            name: string;
+            /** Recommended Pod */
+            recommended_pod: string;
+            /** Refits */
+            refits: components["schemas"]["RefitResponse"][];
+            /** Ship Id */
+            ship_id: number;
+            /** Tags */
+            tags: string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** PlanCharacterProgress */
         PlanCharacterProgress: {

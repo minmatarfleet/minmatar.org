@@ -14,6 +14,7 @@ from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     RevisionSource,
     composition_snapshot_for_doctrine,
+    fleet_roles_for_doctrine,
     location_ids_for_doctrine,
 )
 from fittings.helpers.permissions import (
@@ -55,6 +56,20 @@ def _retired_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     return bool(payload["retired"]) != doctrine.retired
 
 
+def _payload_fleet_roles(payload: dict) -> dict | None:
+    """The roles a payload sets. None when it has no say in them: it is
+    older than the roles, or its sender doesn't know them."""
+    if payload.get("fleet_roles") is None:
+        return None
+    composition = _normalized_composition(payload.get("composition") or {})
+    listed = {str(i) for ids in composition.values() for i in ids}
+    return {
+        fitting_id: role
+        for fitting_id, role in payload["fleet_roles"].items()
+        if role and fitting_id in listed
+    }
+
+
 def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     if (doctrine.name, doctrine.type, doctrine.description) != (
         payload["name"],
@@ -67,6 +82,11 @@ def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     if _normalized_composition(
         composition_snapshot_for_doctrine(doctrine)
     ) != _normalized_composition(payload.get("composition") or {}):
+        return True
+    fleet_roles = _payload_fleet_roles(payload)
+    if fleet_roles is not None and fleet_roles != fleet_roles_for_doctrine(
+        doctrine
+    ):
         return True
     if location_ids_for_doctrine(doctrine) != sorted(
         payload.get("location_ids") or []
@@ -155,6 +175,11 @@ def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
         elif doctrine.deleted is not None:
             doctrine.undelete()
 
+    # Read before the placements change, so a fit moved to another list keeps
+    # its role.
+    fleet_roles = _payload_fleet_roles(payload)
+    if fleet_roles is None:
+        fleet_roles = fleet_roles_for_doctrine(doctrine)
     composition = _normalized_composition(payload.get("composition") or {})
     for role, fitting_ids in composition.items():
         for fitting_id in fitting_ids:
@@ -168,8 +193,12 @@ def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
         )
         allowed = set(composition.get(role) or [])
         for link in existing:
+            fleet_role = fleet_roles.get(str(link.fitting_id), "")
             if link.fitting_id not in allowed:
                 link.delete()
+            elif link.fleet_role != fleet_role:
+                link.fleet_role = fleet_role
+                link.save(update_fields=["fleet_role"])
 
     doctrine.locations.set(payload.get("location_ids") or [])
 

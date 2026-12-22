@@ -252,7 +252,11 @@ class CaptureTests(RevisionBase):
                 {"skill", "action", "tier", "level", "note"},
                 {"fitting", "updated_by"},
             ),
-            (EveDoctrineFitting, {"fitting", "role"}, {"doctrine"}),
+            (
+                EveDoctrineFitting,
+                {"fitting", "role", "fleet_role"},
+                {"doctrine"},
+            ),
         ):
             with self.subTest(model.__name__):
                 columns = {f.name for f in model._meta.fields} - housekeeping

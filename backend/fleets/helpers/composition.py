@@ -7,6 +7,12 @@ from dataclasses import dataclass, field
 
 from eveuniverse.models import EveType
 from fittings.eft import eft_item_names
+from fittings.fleet_role import FleetRole
+from fittings.helpers.fleet_roles import (
+    doctrine_role,
+    is_main_ship,
+    role_from_fit,
+)
 from fittings.models import ACADEMY_ROLE, EveDoctrineFitting, EveFitting
 
 from fleets.helpers.eft_items import module_slots_for
@@ -41,6 +47,12 @@ class CompositionEntry:
     refits: list = field(default_factory=list)  # [(id, name)]
     # Links / cyno / logi this fit fills (fleets.helpers.fit_roles).
     roles: FitRoles = field(default_factory=FitRoles)
+    # The Fleet Roles guide it is listed under; None for Capitals and Alts.
+    doctrine_role: FleetRole | None = None
+
+    @property
+    def main_ship(self) -> bool:
+        return is_main_ship(self.doctrine_role, self.role)
 
     @property
     def key(self) -> str:
@@ -89,6 +101,7 @@ def fleet_composition(eve_fleet) -> list[CompositionEntry]:
                     eft_format=fitting.eft_format,
                     fitting_id=fitting.id,
                     refits=[(r.id, r.name) for r in fitting.refits.all()],
+                    doctrine_role=doctrine_role(doctrine_fitting),
                 )
             )
 
@@ -149,6 +162,8 @@ def fleet_composition(eve_fleet) -> list[CompositionEntry]:
         )
         entry.ship_group = group_name
         entry.roles = fit_roles(entry.eft_format, group_name)
+        if entry.source != "doctrine":
+            entry.doctrine_role = role_from_fit(entry.eft_format, entry.role)
 
     names_by_entry = {
         entry.key: eft_item_names(entry.eft_format) for entry in entries
