@@ -1,0 +1,76 @@
+---
+/**
+ * "Popular routes" at the foot of the checkout's Route card: the routes with
+ * the most finished contracts lately (`/api/freight/popular-routes`), as
+ * chips. Picking one fills both From and To
+ * (`/partials/freight_route_component` re-renders both rows, which then
+ * re-quote). The quote partial re-renders the row out of band after every
+ * change, so the picked route stays the selected chip. Renders an empty slot
+ * when there is nothing to offer.
+ */
+import type { FreightPopularRoute } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    routes:         FreightPopularRoute[];
+    /** The picked stations: the route between them is the selected chip. */
+    from:           number | null;
+    to:             number | null;
+    /** Render as an htmx out-of-band swap (from the quote partial). */
+    oob?:           boolean;
+}
+
+const {
+    routes,
+    from,
+    to,
+    oob = false,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { freight_route_label, freight_route_query } from '@helpers/fetching/freights'
+
+import ChipGroup from '@components/blocks/ChipGroup.astro'
+import FilterChip from '@components/blocks/FilterChip.astro'
+---
+
+<div id="freight-popular-routes" class="[ freight-popular ]" hx-swap-oob={oob ? 'true' : undefined}>
+    {routes.length > 0 &&
+        <Fragment>
+            <p class="[ freight-popular__title ]" aria-hidden="true">{t('freight.calculator.popular_routes')}</p>
+            <ChipGroup aria_label={t('freight.calculator.popular_routes')} wrap={true}>
+                {routes.map((route) =>
+                    <FilterChip
+                        active={route.origin.location_id === from && route.destination.location_id === to}
+                        title={freight_route_label(route.origin.name, route.destination.name)}
+                        hx-get={translatePath(`/partials/freight_route_component?${freight_route_query(route)}`)}
+                        hx-target="#freight-route-ends"
+                        hx-swap="outerHTML"
+                    >{freight_route_label(route.origin.solar_system_name, route.destination.solar_system_name)}</FilterChip>
+                )}
+            </ChipGroup>
+        </Fragment>
+    }
+</div>
+
+<style lang="scss">
+    .freight-popular {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+        padding-block-start: var(--space-s);
+        border-block-start: 1px solid var(--border-color);
+
+        &:not(:has(*)) {
+            display: none;
+        }
+    }
+
+    .freight-popular__title {
+        margin: 0;
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+</style>

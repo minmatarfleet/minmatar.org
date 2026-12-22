@@ -26,8 +26,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { number_thousand_separator } from '@helpers/numbers'
-import { query_string } from '@helpers/string'
-import { freight_standard_route_groups } from '@helpers/fetching/freights'
+import { freight_route_query, freight_standard_route_groups } from '@helpers/fetching/freights'
 
 import Dropdown from '@components/blocks/Dropdown.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -38,14 +37,7 @@ import CargoIcon from '@components/icons/CargoIcon.astro'
 const groups = freight_standard_route_groups(routes)
 const group_title = (group: 'from' | 'into', system_name: string) =>
     t(group === 'from' ? 'freight.calculator.routes_from' : 'freight.calculator.routes_into').replace('~SYSTEM', system_name)
-const route_url = (route: FreightStandardRoute) => translatePath(`/partials/freight_route_component?${query_string({
-    from_system: String(route.origin.solar_system_id),
-    from_system_name: route.origin.solar_system_name,
-    from_location: String(route.origin.location_id),
-    to_system: String(route.destination.solar_system_id),
-    to_system_name: route.destination.solar_system_name,
-    to_location: String(route.destination.location_id),
-})}`)
+const route_url = (route: FreightStandardRoute) => translatePath(`/partials/freight_route_component?${freight_route_query(route)}`)
 const short_place = (name: string, system_name: string) => {
     // "Huola - Bombeldo's Freeport Factory" reads "Huola · Bombeldo's Freeport Factory".
     const rest = name.startsWith(`${system_name} - `) ? name.slice(system_name.length + 3) : name

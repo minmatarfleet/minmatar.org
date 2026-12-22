@@ -1,9 +1,8 @@
 // @vitest-environment node
 /**
- * The freight calculator's preset stations: chips under From and To. Every
- * quote refreshes both rows out of band, leaving out the stations in the
- * other end's system (a haul inside one system can't be quoted). Picking one
- * re-renders that end's row alone with the station picked, then re-quotes.
+ * The freight calculator's popular routes: one row of chips. Every quote
+ * refreshes it out of band, with the route between the picked stations as the
+ * selected chip. Picking one re-renders From and To filled in, then re-quotes.
  */
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -19,7 +18,7 @@ vi.mock("@helpers/api.minmatar.org/freights", async (original) => ({
   ...(await original<typeof import("@helpers/api.minmatar.org/freights")>()),
   get_freight_quote: vi.fn(),
   get_freight_standard_routes: vi.fn(async () => []),
-  get_freight_presets: vi.fn(),
+  get_freight_popular_routes: vi.fn(),
   get_freight_destinations: vi.fn(),
 }));
 
@@ -27,16 +26,17 @@ import QuotePartial from "../../src/pages/partials/freight_quote_component.astro
 import RoutePartial from "../../src/pages/partials/freight_route_component.astro";
 import {
   get_freight_destinations,
-  get_freight_presets,
+  get_freight_popular_routes,
   get_freight_quote,
 } from "@helpers/api.minmatar.org/freights";
 import {
   amamake_destinations,
   core_freight_quote,
-  freight_presets,
+  jita_destinations,
+  freight_popular_routes,
 } from "../../rust/fixtures/features/freight";
 
-const presets = vi.mocked(get_freight_presets);
+const popular = vi.mocked(get_freight_popular_routes);
 const JITA = "30000142";
 const AMAMAKE = "30002537";
 const JITA_44 = "60003760";
@@ -49,47 +49,48 @@ async function render(component: typeof QuotePartial, url: string) {
 
 const quote_url = `http://localhost/partials/freight_quote_component/?from_location=${JITA_44}&to_location=${AMAMAKE_KEEPSTAR}&from_system=${JITA}&to_system=${AMAMAKE}&m3=20000&collateral=1b&volume_locked=0`;
 
-/** The chip labels inside one preset row. */
-function chips(html: string, side: "from" | "to"): string[] {
-  const row = html.match(new RegExp(`<div[^>]*id="freight-presets-${side}"[\\s\\S]*?</div>\\s*</div>`))?.[0] ?? "";
-  return [...row.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((match) => match[1].trim());
+/** The chips of the popular routes row: label and whether it is selected. */
+function chips(html: string): [string, string][] {
+  const row = html.match(/<div[^>]*id="freight-popular-routes"[\s\S]*?<\/div>\s*<\/div>/)?.[0] ?? "";
+  return [...row.matchAll(/<button[^>]*aria-pressed="(\w+)"[^>]*>([^<]*)<\/button>/g)].map((match) => [match[2].trim(), match[1]]);
 }
 
 beforeEach(() => {
-  presets.mockReset();
-  presets.mockResolvedValue(freight_presets);
+  popular.mockReset();
+  popular.mockResolvedValue(freight_popular_routes);
   vi.mocked(get_freight_quote).mockResolvedValue({ quote: core_freight_quote });
   vi.mocked(get_freight_destinations).mockResolvedValue(amamake_destinations);
 });
 
-describe("freight presets", () => {
-  test("each quote refreshes both rows, without the other end's system", async () => {
+const route_url = `http://localhost/partials/freight_route_component/?from_system=${JITA}&from_system_name=Jita&from_location=${JITA_44}&to_system=${AMAMAKE}&to_system_name=Amamake&to_location=${AMAMAKE_KEEPSTAR}`;
+
+describe("freight popular routes", () => {
+  test("each quote refreshes the row, with the picked route selected", async () => {
     const html = await render(QuotePartial, quote_url);
-    expect(html).toMatch(/id="freight-presets-from"[^>]*hx-swap-oob="true"/);
-    expect(chips(html, "from")).toEqual(["Jita 4-4", "Huola Freeport", "Auner Guru Forge"]);
-    expect(chips(html, "to")).toEqual(["Amamake Keepstar", "Huola Freeport", "Auner Guru Forge"]);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>\s*Jita 4-4/);
+    expect(html).toMatch(/id="freight-popular-routes"[^>]*hx-swap-oob="true"/);
+    expect(chips(html)).toEqual([
+      ["Jita → Amamake", "true"],
+      ["Amamake → Jita", "false"],
+      ["Huola → Amamake", "false"],
+      ["Jita → Auner", "false"],
+    ]);
   });
 
-  test("the quote still renders when the presets fail", async () => {
-    presets.mockRejectedValue(new Error("down"));
+  test("the quote still renders when the popular routes fail", async () => {
+    popular.mockRejectedValue(new Error("down"));
     const html = await render(QuotePartial, quote_url);
     expect(html).toContain("24,000,000");
-    expect(chips(html, "from")).toEqual([]);
-    expect(html).toContain('id="freight-presets-from"');
+    expect(chips(html)).toEqual([]);
+    expect(html).toContain('id="freight-popular-routes"');
   });
 
-  test("picking a preset re-renders only that end, picked, and re-quotes", async () => {
-    const html = await render(
-      RoutePartial,
-      `http://localhost/partials/freight_route_component/?side=to&to_system=${AMAMAKE}&to_system_name=Amamake&to_location=${AMAMAKE_KEEPSTAR}`,
-    );
-    expect(html).toContain('id="freight-to-end"');
-    expect(html).not.toContain('id="freight-from-end"');
-    expect(html).not.toContain('id="freight-route-ends"');
+  test("picking a route fills in both ends and re-quotes", async () => {
+    vi.mocked(get_freight_destinations).mockImplementation(async (system_id) =>
+      String(system_id) === JITA ? jita_destinations : amamake_destinations);
+    const html = await render(RoutePartial, route_url);
+    expect(html).toMatch(new RegExp(`name="from_location"[^>]*value="${JITA_44}"`));
     expect(html).toMatch(new RegExp(`name="to_location"[^>]*value="${AMAMAKE_KEEPSTAR}"`));
     expect(html).toMatch(/hx-get="[^"]*freight_quote_component"[^>]*hx-trigger="load"/);
-    expect(vi.mocked(get_freight_destinations)).toHaveBeenCalledWith(30002537, "token");
   });
 });
 
@@ -99,7 +100,7 @@ describe("freight route rows", () => {
   test("a row is a labelled group, so Safari keeps its label in the grid", async () => {
     const html = await render(
       RoutePartial,
-      `http://localhost/partials/freight_route_component/?side=to&to_system=${AMAMAKE}&to_system_name=Amamake&to_location=${AMAMAKE_KEEPSTAR}`,
+      route_url,
     );
     expect(html).not.toMatch(/<(fieldset|legend)[\s>]/);
     expect(html).toMatch(/id="freight-to-end"[^>]*role="group"[^>]*aria-labelledby="freight-to-label"/);

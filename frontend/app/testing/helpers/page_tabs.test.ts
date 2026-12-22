@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
     applications_tabs,
     blueprints_tabs,
+    freight_tabs,
     orders_tabs,
     posts_tabs,
     products_tabs,
@@ -22,6 +23,7 @@ describe('page tab groups', () => {
             propaganda: propaganda_tabs(t, translatePath),
             blueprints: blueprints_tabs(t, translatePath),
             products: products_tabs(t, translatePath),
+            freight: freight_tabs(t, translatePath, true),
             applications: applications_tabs(t, translatePath),
         }
         for (const tabs of Object.values(groups)) {
@@ -35,6 +37,13 @@ describe('page tab groups', () => {
         expect(groups.timers.map((tab) => tab.href)).toEqual(['/en/intel/timers/active/', '/en/intel/timers/history/'])
         expect(groups.propaganda[0].href).toBe('/en/alliance/content/')
         expect(groups.applications[1].href).toBe('/en/alliance/corporations/applications/records/')
+    })
+
+    it('freight settings is a gear at the end, for freight managers only', () => {
+        expect(freight_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['calculator', 'contracts', 'history'])
+        expect(freight_tabs(t, translatePath, true).at(-1)).toEqual({
+            id: 'settings', label: 't:freight.routes.link', href: '/en/market/freight/routes/', icon: 'cog',
+        })
     })
 
     it('products tabs show their counts, and none when the products could not be loaded', () => {

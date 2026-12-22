@@ -11,7 +11,13 @@ vi.mock('@helpers/api.minmatar.org/freights', () => ({
     get_freight_systems: vi.fn(),
 }))
 
-const { fetch_freight_contracts, freight_contract_expiry } = await import('@helpers/fetching/freights')
+const {
+    fetch_freight_contracts,
+    filter_freight_contracts_by_location,
+    freight_contract_expiry,
+    freight_contract_search_text,
+    freight_contracts_updated_at,
+} = await import('@helpers/fetching/freights')
 
 const HOUR = 60 * 60 * 1000
 const NOW = new Date('2026-12-06T12:00:00Z')
@@ -56,15 +62,42 @@ describe('fetch_freight_contracts', () => {
         expect(ids).toEqual([3, 1, 2])
     })
 
-    it('still lists history newest first', async () => {
+    it('keeps the backend order for history, with or without the delivery date', async () => {
         api.contracts = [
-            contract(1, { status: 'finished', date_completed: '2026-12-01T00:00:00Z' }),
-            contract(2, { status: 'finished', date_completed: '2026-12-02T00:00:00Z' }),
+            contract(1, { status: 'finished', date_issued: '2026-12-01T00:00:00Z', date_completed: null }),
+            contract(2, { status: 'finished', date_issued: '2026-12-02T00:00:00Z', date_completed: null }),
         ]
 
         const ids = (await fetch_freight_contracts(true)).map(row => row.contract_id)
 
-        expect(ids).toEqual([2, 1])
+        expect(ids).toEqual([1, 2])
+    })
+})
+
+describe('contracts whose details the API left out', () => {
+    const hidden = contract(1, { status: 'finished', start_location_name: null, end_location_name: null, reward: null, collateral: null })
+
+    it('match no location', () => {
+        expect(filter_freight_contracts_by_location([hidden, contract(2)], 'jita').map(row => row.contract_id)).toEqual([2])
+        expect(filter_freight_contracts_by_location([hidden], null)).toEqual([hidden])
+    })
+
+    it('are searched by pilot, hauler, date and size', () => {
+        const text = freight_contract_search_text({ ...hidden, completed_by_character_name: 'Auga Hauler' }, 'Dec 1, 2026')
+        expect(text).toBe('dec 1, 2026 pilot auga hauler 1,000')
+        expect(freight_contract_search_text(contract(2), 'Dec 1, 2026')).toContain('jita amamake')
+    })
+})
+
+describe('freight_contracts_updated_at', () => {
+    it('is the newest sync, or null when none says', () => {
+        expect(freight_contracts_updated_at([
+            { updated_at: '2026-12-01T00:00:00Z' },
+            { updated_at: null },
+            { updated_at: '2026-12-02T00:00:00Z' },
+        ])).toEqual(new Date('2026-12-02T00:00:00Z'))
+        expect(freight_contracts_updated_at([{ updated_at: null }])).toBeNull()
+        expect(freight_contracts_updated_at([])).toBeNull()
     })
 })
 

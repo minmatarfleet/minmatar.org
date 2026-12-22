@@ -5,7 +5,7 @@ import type {
     FreightQuote,
     FreightQuoteError,
     FreightQuoteOptions,
-    FreightPreset,
+    FreightPopularRoute,
     FreightStandardRoute,
     FreightSystem,
     SpaceTruckerStatistics,
@@ -74,14 +74,13 @@ export async function get_freight_standard_routes(origin_system_id: number | nul
 }
 
 /**
- * The alliance's usual stations, offered as one-click From and To: the ends
- * of the standard routes, busiest first, each one a stop the calculator can
- * price from anywhere.
+ * The routes with the most finished contracts in the last 90 days, busiest
+ * first, each between two stops the calculator can price.
  */
-export async function get_freight_presets(token?: ApiToken) {
-    return await api_request<FreightPreset[]>(`${API_ENDPOINT}/presets`, {
+export async function get_freight_popular_routes(token?: ApiToken) {
+    return await api_request<FreightPopularRoute[]>(`${API_ENDPOINT}/popular-routes`, {
         token,
-        error: 'Error fetching freight presets',
+        error: 'Error fetching popular freight routes',
     })
 }
 

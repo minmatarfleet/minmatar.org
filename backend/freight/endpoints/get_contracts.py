@@ -24,7 +24,6 @@ from freight.helpers.contract_kind import (
 )
 from freight.helpers.permissions import (
     can_view_all_contracts,
-    can_view_reward_check,
 )
 from freight.helpers.reward_check import checks_for, verdict
 from freight.models import freight_corporation_id, FreightContract
@@ -121,11 +120,32 @@ def _build_contract_response(
     )
 
 
+# What only the people who see every contract get (#3784): the amounts on any
+# contract, and on a finished one everything its History row opens to.
+AMOUNTS = ("reward", "collateral")
+FINISHED_DETAILS = (
+    "start_location_name",
+    "end_location_name",
+    "date_completed",
+    # The sync time can give the delivery away, and History doesn't show it.
+    "updated_at",
+)
+
+
+def _without_details(response):
+    hidden = AMOUNTS
+    if response.status == "finished":
+        hidden += FINISHED_DETAILS
+    return response.model_copy(update=dict.fromkeys(hidden))
+
+
 def prepare_contract_responses(contracts, user=None):
     """Bulk-resolve related data and build FreightContractResponse list.
 
-    The reward checks are loaded only when ``user`` may see them.
+    The amounts, a finished contract's details and the reward checks are
+    there only when ``user`` may see every contract.
     """
+    can_view_details = can_view_all_contracts(user)
     location_ids = set()
     character_ids = set()
     has_freight_corp_acceptor = False
@@ -149,16 +169,19 @@ def prepare_contract_responses(contracts, user=None):
     context = kind_context(contracts)
     checks = (
         checks_for(c.contract_id for c in contracts)
-        if can_view_reward_check(user)
+        if can_view_details
         else None
     )
 
-    return [
+    responses = [
         _build_contract_response(
             c, location_names, char_lookup, freight_corp_name, context, checks
         )
         for c in contracts
     ]
+    if can_view_details:
+        return responses
+    return [_without_details(response) for response in responses]
 
 
 def own_contracts(contracts, user):
@@ -197,7 +220,7 @@ def queue_order(responses):
     description=(
         "Fetch outstanding and in-progress freight contracts, in queue "
         "order. Haulers see every contract; anyone else sees only their "
-        "own."
+        "own, without reward and collateral."
     ),
     response=List[FreightContractResponse],
 )

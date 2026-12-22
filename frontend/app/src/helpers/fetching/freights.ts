@@ -3,25 +3,52 @@ import type {
     FreightDestination,
     FreightDestinations,
     FreightQuote,
-    FreightPreset,
+    FreightPopularRoute,
     FreightQuoteOptions,
     FreightStandardRoute,
     FreightSystem,
 } from '@dtypes/api.minmatar.org'
 
-import { get_contracts, get_freight_destinations, get_freight_presets, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
+import { get_contracts, get_freight_destinations, get_freight_popular_routes, get_freight_quote_options, get_freight_systems, type FreightQuoteChoices, type FreightQuoteResult } from '@helpers/api.minmatar.org/freights'
 import { get_locations_by_ids } from '@helpers/api.minmatar.org/locations'
 import type { ApiToken } from '@helpers/api.minmatar.org/client'
+import { query_string } from '@helpers/string'
 import { get_system_security } from '@helpers/sde/map'
-
-const STATUS_SORT_ORDER: Record<string, number> = {
-    outstanding: 0,
-    in_progress: 1,
-    finished: 2,
-}
 
 export function freight_route_label(start: string, end: string): string {
     return `${start} → ${end}`
+}
+
+/** The query of `/partials/freight_route_component` that fills in both ends of a route. */
+export function freight_route_query(route: Pick<FreightStandardRoute, 'origin' | 'destination'>): string {
+    return query_string({
+        from_system: String(route.origin.solar_system_id),
+        from_system_name: route.origin.solar_system_name,
+        from_location: String(route.origin.location_id),
+        to_system: String(route.destination.solar_system_id),
+        to_system_name: route.destination.solar_system_name,
+        to_location: String(route.destination.location_id),
+    })
+}
+
+/** What History's search box looks through: lower case, with whatever the viewer's row can show. */
+export function freight_contract_search_text(contract: FreightContract, issued_date: string): string {
+    return [
+        issued_date,
+        contract.issuer_character_name ?? contract.issuer_name,
+        contract.completed_by_character_name,
+        contract.start_location_name,
+        contract.end_location_name,
+        contract.volume.toLocaleString(),
+    ].filter(Boolean).join(' ').toLowerCase()
+}
+
+/** When the newest contract last synced, or null when none says. */
+export function freight_contracts_updated_at(contracts: Pick<FreightContract, 'updated_at'>[]): Date | null {
+    const times = contracts
+        .map(({ updated_at }) => updated_at ? new Date(updated_at).getTime() : NaN)
+        .filter((time) => !Number.isNaN(time))
+    return times.length > 0 ? new Date(Math.max(...times)) : null
 }
 
 /** Jita 4-4, where most hauls start. */
@@ -54,8 +81,8 @@ export interface FreightCalculatorData {
     to:         FreightCalculatorEnd;
     /** Corporation service, Urgent and Express for this pilot. */
     options:    FreightQuoteOptions;
-    /** The alliance's usual stations, one click from From and To. */
-    presets:    FreightPreset[];
+    /** The routes pilots use most, each one click that fills From and To. */
+    popular:    FreightPopularRoute[];
 }
 
 /**
@@ -298,7 +325,7 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
     }
     const from_system = in_bank(FREIGHT_DEFAULT_ORIGIN.system_id) ? FREIGHT_DEFAULT_ORIGIN.system_id : null
 
-    const [from, to, options, presets] = await Promise.all([
+    const [from, to, options, popular] = await Promise.all([
         freight_calculator_end(from_system, bank_name(from_system), FREIGHT_DEFAULT_ORIGIN.location_id, token),
         freight_calculator_end(to_system, to_system_name, to_location_id, token),
         // Without options the calculator still quotes standard service.
@@ -307,35 +334,23 @@ export async function fetch_freight_calculator(token: ApiToken, to_location_id: 
             return FREIGHT_NO_OPTIONS
         }),
         // A suggestion: the calculator works without it.
-        get_freight_presets(token).catch((error) => {
+        get_freight_popular_routes(token).catch((error) => {
             console.log(error)
             return []
         }),
     ])
-    return { systems, from, to, options, presets }
+    return { systems, from, to, options, popular }
 }
 
 /**
  * Freight contracts for the list. The open list keeps the backend's queue
  * order (waiting before in progress, Express and Urgent first, then oldest
- * first) so haulers take contracts from the top; history is newest first.
+ * first) so haulers take contracts from the top; history keeps its order too,
+ * newest delivery first (most pilots don't get the delivery date to sort by).
  */
 export async function fetch_freight_contracts(history: boolean = false, token?: ApiToken): Promise<FreightContract[]> {
     const contracts = await get_contracts(history, token)
-    const valid_contracts = contracts.filter(contract => (contract.issuer_id ?? 0) > 0)
-
-    if (!history)
-        return valid_contracts
-
-    return valid_contracts.sort((a, b) => {
-        const status_diff = (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99)
-        if (status_diff !== 0)
-            return status_diff
-
-        const a_date = new Date(a.status === 'finished' ? (a.date_completed ?? a.date_issued) : a.date_issued).getTime()
-        const b_date = new Date(b.status === 'finished' ? (b.date_completed ?? b.date_issued) : b.date_issued).getTime()
-        return b_date - a_date
-    })
+    return contracts.filter(contract => (contract.issuer_id ?? 0) > 0)
 }
 
 /** An outstanding contract this close to expiring turns red. */
@@ -377,14 +392,8 @@ export function filter_freight_contracts_by_location(
     const needle = location_name.toLowerCase()
 
     return contracts.filter(contract => {
-        const start = contract.start_location_name.toLowerCase()
-        const end = contract.end_location_name.toLowerCase()
-
-        return (
-            needle.includes(start)
-            || needle.includes(end)
-            || start.includes(needle)
-            || end.includes(needle)
-        )
+        // A finished contract has no route for most pilots, so nothing to match.
+        return [contract.start_location_name, contract.end_location_name].some((name) =>
+            !!name && (needle.includes(name.toLowerCase()) || name.toLowerCase().includes(needle)))
     })
 }

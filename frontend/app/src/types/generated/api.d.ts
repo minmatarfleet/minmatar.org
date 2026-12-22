@@ -6521,7 +6521,7 @@ export interface paths {
         };
         /**
          * Get Contracts
-         * @description Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.
+         * @description Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own, without reward and collateral.
          */
         get: operations["freight_endpoints_get_contracts_get_contracts"];
         put?: never;
@@ -6541,7 +6541,7 @@ export interface paths {
         };
         /**
          * Get Contracts History
-         * @description Fetch finished (completed) freight contracts.
+         * @description Fetch finished (completed) freight contracts, newest first. Only haulers and freight managers get the route, reward, collateral, delivery date and quote check.
          */
         get: operations["freight_endpoints_get_contracts_history_get_contracts_history"];
         put?: never;
@@ -6890,15 +6890,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/freight/presets": {
+    "/api/freight/popular-routes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The alliance's usual pickup and drop-off stations */
-        get: operations["freight_endpoints_get_freight_presets_get_freight_presets"];
+        /** The routes with the most finished contracts in the last 90 days */
+        get: operations["freight_endpoints_get_freight_popular_routes_get_freight_popular_routes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23699,7 +23699,7 @@ export interface components {
         /** DiscountContract */
         DiscountContract: {
             /** Collateral */
-            collateral: number;
+            collateral?: number | null;
             /** Completed By Character Name */
             completed_by_character_name?: string | null;
             /** Completed By Id */
@@ -23718,7 +23718,7 @@ export interface components {
              */
             discount?: number;
             /** End Location Name */
-            end_location_name: string;
+            end_location_name?: string | null;
             /** Expected Reward */
             expected_reward?: number | null;
             /** Issuer Character Name */
@@ -23733,11 +23733,11 @@ export interface components {
              */
             kind?: string;
             /** Reward */
-            reward: number;
+            reward?: number | null;
             /** Reward Check */
             reward_check?: string | null;
             /** Start Location Name */
-            start_location_name: string;
+            start_location_name?: string | null;
             /** Status */
             status: string;
             /** Updated At */
@@ -28627,10 +28627,14 @@ export interface components {
         /**
          * FreightContractResponse
          * @description Single freight contract for list/views.
+         *
+         *     Reward and collateral are null for anyone who can't see every contract.
+         *     So are the other details a History row opens to (the route, the delivery
+         *     date and the quote check) on finished contracts.
          */
         FreightContractResponse: {
             /** Collateral */
-            collateral: number;
+            collateral?: number | null;
             /** Completed By Character Name */
             completed_by_character_name?: string | null;
             /** Completed By Id */
@@ -28644,7 +28648,7 @@ export interface components {
             /** Date Issued */
             date_issued: string;
             /** End Location Name */
-            end_location_name: string;
+            end_location_name?: string | null;
             /** Expected Reward */
             expected_reward?: number | null;
             /** Issuer Character Name */
@@ -28659,11 +28663,11 @@ export interface components {
              */
             kind?: string;
             /** Reward */
-            reward: number;
+            reward?: number | null;
             /** Reward Check */
             reward_check?: string | null;
             /** Start Location Name */
-            start_location_name: string;
+            start_location_name?: string | null;
             /** Status */
             status: string;
             /** Updated At */
@@ -28718,20 +28722,12 @@ export interface components {
             solar_system_id: number;
         };
         /**
-         * FreightPresetResponse
-         * @description A station offered as a one-click From or To on the calculator.
+         * FreightPopularRouteResponse
+         * @description A route the calculator offers as one click: both ends filled in.
          */
-        FreightPresetResponse: {
-            /** Location Id */
-            location_id: number;
-            /** Name */
-            name: string;
-            /** Short Name */
-            short_name: string;
-            /** Solar System Id */
-            solar_system_id: number;
-            /** Solar System Name */
-            solar_system_name: string;
+        FreightPopularRouteResponse: {
+            destination: components["schemas"]["FreightQuotePlace"];
+            origin: components["schemas"]["FreightQuotePlace"];
         };
         /** FreightQuoteBreakdown */
         FreightQuoteBreakdown: {
@@ -61615,7 +61611,7 @@ export interface operations {
             };
         };
     };
-    freight_endpoints_get_freight_presets_get_freight_presets: {
+    freight_endpoints_get_freight_popular_routes_get_freight_popular_routes: {
         parameters: {
             query?: never;
             header?: never;
@@ -61630,7 +61626,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FreightPresetResponse"][];
+                    "application/json": components["schemas"]["FreightPopularRouteResponse"][];
                 };
             };
         };

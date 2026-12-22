@@ -20244,8 +20244,15 @@
       "DiscountContract": {
         "properties": {
           "collateral": {
-            "title": "Collateral",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateral"
           },
           "completed_by_character_name": {
             "anyOf": [
@@ -20305,8 +20312,15 @@
             "type": "integer"
           },
           "end_location_name": {
-            "title": "End Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location Name"
           },
           "expected_reward": {
             "anyOf": [
@@ -20358,8 +20372,15 @@
             "type": "string"
           },
           "reward": {
-            "title": "Reward",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
           },
           "reward_check": {
             "anyOf": [
@@ -20373,8 +20394,15 @@
             "title": "Reward Check"
           },
           "start_location_name": {
-            "title": "Start Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Location Name"
           },
           "status": {
             "title": "Status",
@@ -20399,11 +20427,7 @@
         "required": [
           "contract_id",
           "status",
-          "start_location_name",
-          "end_location_name",
           "volume",
-          "collateral",
-          "reward",
           "date_issued"
         ],
         "title": "DiscountContract",
@@ -32952,11 +32976,18 @@
         "type": "object"
       },
       "FreightContractResponse": {
-        "description": "Single freight contract for list/views.",
+        "description": "Single freight contract for list/views.\n\nReward and collateral are null for anyone who can't see every contract.\nSo are the other details a History row opens to (the route, the delivery\ndate and the quote check) on finished contracts.",
         "properties": {
           "collateral": {
-            "title": "Collateral",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collateral"
           },
           "completed_by_character_name": {
             "anyOf": [
@@ -33011,8 +33042,15 @@
             "type": "string"
           },
           "end_location_name": {
-            "title": "End Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Location Name"
           },
           "expected_reward": {
             "anyOf": [
@@ -33064,8 +33102,15 @@
             "type": "string"
           },
           "reward": {
-            "title": "Reward",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward"
           },
           "reward_check": {
             "anyOf": [
@@ -33079,8 +33124,15 @@
             "title": "Reward Check"
           },
           "start_location_name": {
-            "title": "Start Location Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Location Name"
           },
           "status": {
             "title": "Status",
@@ -33105,11 +33157,7 @@
         "required": [
           "contract_id",
           "status",
-          "start_location_name",
-          "end_location_name",
           "volume",
-          "collateral",
-          "reward",
           "date_issued"
         ],
         "title": "FreightContractResponse",
@@ -33232,38 +33280,21 @@
         "title": "FreightDestinationsResponse",
         "type": "object"
       },
-      "FreightPresetResponse": {
-        "description": "A station offered as a one-click From or To on the calculator.",
+      "FreightPopularRouteResponse": {
+        "description": "A route the calculator offers as one click: both ends filled in.",
         "properties": {
-          "location_id": {
-            "title": "Location Id",
-            "type": "integer"
+          "destination": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
           },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "short_name": {
-            "title": "Short Name",
-            "type": "string"
-          },
-          "solar_system_id": {
-            "title": "Solar System Id",
-            "type": "integer"
-          },
-          "solar_system_name": {
-            "title": "Solar System Name",
-            "type": "string"
+          "origin": {
+            "$ref": "#/components/schemas/FreightQuotePlace"
           }
         },
         "required": [
-          "location_id",
-          "name",
-          "short_name",
-          "solar_system_id",
-          "solar_system_name"
+          "origin",
+          "destination"
         ],
-        "title": "FreightPresetResponse",
+        "title": "FreightPopularRouteResponse",
         "type": "object"
       },
       "FreightQuoteBreakdown": {
@@ -97292,7 +97323,7 @@
     },
     "/api/freight/contracts": {
       "get": {
-        "description": "Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own.",
+        "description": "Fetch outstanding and in-progress freight contracts, in queue order. Haulers see every contract; anyone else sees only their own, without reward and collateral.",
         "operationId": "freight_endpoints_get_contracts_get_contracts",
         "parameters": [],
         "responses": {
@@ -97325,7 +97356,7 @@
     },
     "/api/freight/contracts/history": {
       "get": {
-        "description": "Fetch finished (completed) freight contracts.",
+        "description": "Fetch finished (completed) freight contracts, newest first. Only haulers and freight managers get the route, reward, collateral, delivery date and quote check.",
         "operationId": "freight_endpoints_get_contracts_history_get_contracts_history",
         "parameters": [],
         "responses": {
@@ -98829,9 +98860,9 @@
         ]
       }
     },
-    "/api/freight/presets": {
+    "/api/freight/popular-routes": {
       "get": {
-        "operationId": "freight_endpoints_get_freight_presets_get_freight_presets",
+        "operationId": "freight_endpoints_get_freight_popular_routes_get_freight_popular_routes",
         "parameters": [],
         "responses": {
           "200": {
@@ -98839,7 +98870,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/FreightPresetResponse"
+                    "$ref": "#/components/schemas/FreightPopularRouteResponse"
                   },
                   "title": "Response",
                   "type": "array"
@@ -98854,7 +98885,7 @@
             "AuthLenient": []
           }
         ],
-        "summary": "The alliance's usual pickup and drop-off stations",
+        "summary": "The routes with the most finished contracts in the last 90 days",
         "tags": [
           "Freight",
           "Freight"

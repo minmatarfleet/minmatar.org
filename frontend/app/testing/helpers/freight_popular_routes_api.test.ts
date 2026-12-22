@@ -7,11 +7,11 @@ vi.mock('@helpers/api.minmatar.org/client', async (original) => ({
     api_request: client.api_request,
 }))
 
-import { get_freight_presets } from '@helpers/api.minmatar.org/freights'
+import { get_freight_popular_routes } from '@helpers/api.minmatar.org/freights'
 
-test('the presets are asked as the viewer, so shadow route ends follow their access', async () => {
-    await get_freight_presets('token')
+test('the popular routes are asked for as the viewer', async () => {
+    await get_freight_popular_routes('token')
     const [url, options] = client.api_request.mock.calls[0] as unknown as [string, { token: string }]
-    expect(url.endsWith('/api/freight/presets')).toBe(true)
+    expect(url.endsWith('/api/freight/popular-routes')).toBe(true)
     expect(options.token).toBe('token')
 })
