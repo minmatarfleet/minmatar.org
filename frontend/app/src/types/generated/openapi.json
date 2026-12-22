@@ -17310,6 +17310,7 @@
           "comments": {
             "anyOf": [
               {
+                "maxLength": 255,
                 "type": "string"
               },
               {
@@ -24098,7 +24099,7 @@
         "type": "object"
       },
       "EveFleetSrpLossResponse": {
-        "description": "A ship the caller lost in a fleet, on a hull SRP covers.",
+        "description": "A ship the caller lost in a fleet, and where its SRP claim stands.",
         "properties": {
           "amount": {
             "title": "Amount",
@@ -24112,6 +24113,30 @@
             "title": "Character Name",
             "type": "string"
           },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
           "filed": {
             "title": "Filed",
             "type": "boolean"
@@ -24121,8 +24146,20 @@
             "type": "integer"
           },
           "killmail_time": {
-            "format": "date-time",
-            "title": "Killmail Time",
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Time"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
             "type": "string"
           },
           "ship_name": {
@@ -24132,6 +24169,15 @@
           "ship_type_id": {
             "title": "Ship Type Id",
             "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
@@ -24142,7 +24188,8 @@
           "ship_type_id",
           "ship_name",
           "amount",
-          "filed"
+          "filed",
+          "status"
         ],
         "title": "EveFleetSrpLossResponse",
         "type": "object"
@@ -28739,6 +28786,41 @@
           "slug"
         ],
         "title": "FleetCampaignHostResponse",
+        "type": "object"
+      },
+      "FleetCheckResponse": {
+        "description": "A loss beside the fleet it is claimed from.",
+        "properties": {
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SrpFitCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "in_fleet": {
+            "title": "In Fleet",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "in_fleet"
+        ],
+        "title": "FleetCheckResponse",
         "type": "object"
       },
       "FleetComingCharacter": {
@@ -58364,6 +58446,17 @@
           "external_killmail_link": {
             "title": "External Killmail Link",
             "type": "string"
+          },
+          "fleet_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Id"
           }
         },
         "required": [
@@ -58374,12 +58467,42 @@
       },
       "ResolveKillmailResponse": {
         "properties": {
+          "amount": {
+            "default": 0,
+            "title": "Amount",
+            "type": "integer"
+          },
           "candidate_fleets": {
             "items": {
               "$ref": "#/components/schemas/CandidateFleetResponse"
             },
             "title": "Candidate Fleets",
             "type": "array"
+          },
+          "expired": {
+            "default": false,
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "filed": {
+            "default": false,
+            "title": "Filed",
+            "type": "boolean"
+          },
+          "fleet_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetCheckResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "killmail_id": {
             "title": "Killmail Id",
@@ -58398,6 +58521,11 @@
             "title": "Ship Type Id",
             "type": "integer"
           },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
           "victim_character_id": {
             "title": "Victim Character Id",
             "type": "integer"
@@ -58414,7 +58542,8 @@
           "victim_character_name",
           "ship_type_id",
           "ship_name",
-          "candidate_fleets"
+          "candidate_fleets",
+          "expires_at"
         ],
         "title": "ResolveKillmailResponse",
         "type": "object"
@@ -63325,6 +63454,180 @@
         "title": "SrpCategory",
         "type": "string"
       },
+      "SrpClaimableLossResponse": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "filed": {
+            "title": "Filed",
+            "type": "boolean"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "fleet_objective": {
+            "title": "Fleet Objective",
+            "type": "string"
+          },
+          "killmail_id": {
+            "title": "Killmail Id",
+            "type": "integer"
+          },
+          "killmail_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Time"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "ship_name": {
+            "title": "Ship Name",
+            "type": "string"
+          },
+          "ship_type_id": {
+            "title": "Ship Type Id",
+            "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "killmail_id",
+          "killmail_time",
+          "character_id",
+          "character_name",
+          "ship_type_id",
+          "ship_name",
+          "amount",
+          "filed",
+          "status",
+          "fleet_id",
+          "fleet_objective"
+        ],
+        "title": "SrpClaimableLossResponse",
+        "type": "object"
+      },
+      "SrpFitCheck": {
+        "description": "The lost fit beside the closest fit the fleet asked for.",
+        "properties": {
+          "extra": {
+            "items": {
+              "$ref": "#/components/schemas/SrpFitModule"
+            },
+            "title": "Extra",
+            "type": "array"
+          },
+          "fit_name": {
+            "title": "Fit Name",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/SrpFitModule"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "match",
+              "different",
+              "not_listed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "fit_name",
+          "missing",
+          "extra"
+        ],
+        "title": "SrpFitCheck",
+        "type": "object"
+      },
+      "SrpFitModule": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "SrpFitModule",
+        "type": "object"
+      },
       "SrpPatchResult": {
         "properties": {
           "database_update_status": {
@@ -63503,6 +63806,16 @@
             "title": "External Killmail Link",
             "type": "string"
           },
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SrpFitCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "fleet_id": {
             "anyOf": [
               {
@@ -63538,6 +63851,18 @@
             "title": "Killmail Id",
             "type": "integer"
           },
+          "killmail_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Killmail Time"
+          },
           "not_tracked_in_fleet": {
             "default": false,
             "title": "Not Tracked In Fleet",
@@ -63558,6 +63883,11 @@
           "ship_type_id": {
             "title": "Ship Type Id",
             "type": "integer"
+          },
+          "solar_system_name": {
+            "default": "",
+            "title": "Solar System Name",
+            "type": "string"
           },
           "status": {
             "title": "Status",
@@ -96218,7 +96548,7 @@
     },
     "/api/fleets/{fleet_id}/my-srp": {
       "get": {
-        "description": "Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.",
+        "description": "Ships the caller's characters lost while in this fleet, and what became of each: still claimable, waiting, approved, rejected with the reason, not submitted in time, or not covered. Capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md).",
         "operationId": "fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp",
         "parameters": [
           {
@@ -116812,6 +117142,48 @@
         ]
       }
     },
+    "/api/srp/losses": {
+      "get": {
+        "description": "Ships the caller's characters lost in a fleet in the last 7 days that SRP covers and nobody claimed yet, first to expire first.",
+        "operationId": "srp_endpoints_losses_get_losses_get_srp_losses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SrpClaimableLossResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Srp Losses",
+        "tags": [
+          "SRP"
+        ]
+      }
+    },
     "/api/srp/programs": {
       "get": {
         "operationId": "srp_endpoints_programs_get_programs_get_srp_programs",
@@ -117474,7 +117846,7 @@
         ]
       },
       "post": {
-        "description": "Create an SRP request (fleet or non-fleet killmail).",
+        "description": "Create an SRP request (fleet or non-fleet killmail) within 7 days of the loss (403 after). comments says what happened and is required (400 when blank).",
         "operationId": "srp_endpoints_requests_post_request_create_srp_request",
         "parameters": [],
         "requestBody": {

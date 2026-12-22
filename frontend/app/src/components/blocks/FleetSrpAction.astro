@@ -1,0 +1,59 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { opens_modal } from '@helpers/fleet_coming'
+import { claim_url, is_available, type SrpLoss } from '@helpers/srp_claim'
+
+/**
+ * Submit killmail in the phone's bottom bar, while every loss on the fleet can
+ * still be claimed. Wider screens have it on the card (FleetSrpLosses).
+ */
+interface Props {
+    losses:             SrpLoss[];
+    fleet_id:           number;
+    [propName: string]: any;
+}
+
+const { losses, fleet_id, ...attributes } = Astro.props
+
+delete attributes.class
+
+const open = losses.length > 0 && losses.every(is_available)
+
+import Button from '@components/blocks/Button.astro'
+---
+
+{/* `hidden` lets the bottom bar drop when there is nothing in it. */}
+<div id="fleet-srp-action" class="[ fleet-srp-action ]" hidden={!open} {...attributes}>
+    {open &&
+        <Button
+            type="button"
+            variant="primary"
+            {...opens_modal(claim_url(translatePath, { fleet_id, ...(losses.length === 1 && { killmail_id: losses[0].killmail_id }) }))}
+        >{t('srp.loss.submit')}</Button>
+    }
+</div>
+
+<style lang="scss">
+    @media (min-width: 1280px) {
+        .fleet-srp-action {
+            display: none;
+        }
+    }
+
+    // The bottom bar holds this alone while there is a loss to claim.
+    @media (max-width: 1279px) {
+        .fleet-srp-action:not([hidden]) {
+            flex: 1;
+
+            :global(.button) {
+                width: 100%;
+            }
+
+            ~ :global(a[href].button) {
+                display: none;
+            }
+        }
+    }
+</style>

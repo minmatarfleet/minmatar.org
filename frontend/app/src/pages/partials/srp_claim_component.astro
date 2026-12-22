@@ -1,0 +1,249 @@
+---
+/**
+ * The SRP claim dialog, one step at a time: which ship (`fleet_id`), a
+ * killmail link (`view=link`), which fleet (a link without a fleet), and the
+ * form (`killmail_id` or a link, with a fleet). POST saves the claim; a
+ * refused one leaves the form as it is and says why.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, partial_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+const gates = await get_gates(Astro)
+
+if (!user || !can(gates, 'srp.resolve'))
+    return HTTP_403_Forbidden()
+
+import type { KillmailResolve } from '@dtypes/api.minmatar.org'
+import type { FleetUI } from '@dtypes/layout_components'
+import { get_fleet_my_srp } from '@helpers/api.minmatar.org/fleets'
+import { is_srp_onboarding_required_error } from '@helpers/api.minmatar.org/onboarding'
+import { create_fleet_srp, resolve_killmail } from '@helpers/api.minmatar.org/srp'
+import { eve_clock, eve_day_short } from '@helpers/date'
+import { get_player_icon } from '@helpers/eve_image'
+import { fetch_combatlog_analysis } from '@helpers/fetching/combatlog'
+import { fetch_fleet_by_id } from '@helpers/fetching/fleets'
+import { turns_modal } from '@helpers/fleet_coming'
+import { forwarded_for } from '@helpers/forwarded_for'
+import { format_isk } from '@helpers/numbers'
+import { should_redirect_to_srp_onboarding } from '@helpers/onboarding/srpRedirect'
+import { claim_error, claim_url, is_available, killmail_link, SRP_CLAIMED, type SrpLoss } from '@helpers/srp_claim'
+import { b64_to_Uint8Array, query_string } from '@helpers/string'
+
+const token = auth_token as string
+const posted = Astro.request.method === 'POST'
+const data = posted ? await Astro.request.formData() : Astro.url.searchParams
+const field = (name:string) => String(data.get(name) ?? '').trim()
+
+const fleet_id = parseInt(field('fleet_id')) || 0
+const killmail_id = parseInt(field('killmail_id')) || 0
+const link = field('external_killmail_link') || (killmail_id > 0 ? killmail_link(killmail_id) : '')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let killmail:KillmailResolve | null = null
+let fleet:FleetUI | null = null
+let losses:SrpLoss[] = []
+let link_error = ''
+let fetch_error:Error | false = false
+let sent = false
+
+try {
+    if (await should_redirect_to_srp_onboarding(token, can(gates, 'srp.process#strict')))
+        return partial_redirect(Astro.request, translatePath('/ships/srp/onboarding/'))
+
+    if (!posted && !link && fleet_id > 0 && field('view') !== 'link') {
+        ;[ fleet, losses ] = await Promise.all([fetch_fleet_by_id(token, fleet_id), get_fleet_my_srp(token, fleet_id)])
+        losses = losses.filter(is_available)
+    }
+} catch (error) {
+    fetch_error = error
+}
+
+if (!posted && link && !fetch_error) {
+    try {
+        killmail = await resolve_killmail(token, link, fleet_id || undefined)
+    } catch (error) {
+        // The loss came from our own list: try again. A pasted link: fix it.
+        if (killmail_id > 0) fetch_error = error
+        else link_error = claim_error(t, error)
+    }
+}
+
+if (posted) {
+    try {
+        if (fetch_error) throw fetch_error
+        const comments = field('comments')
+        if (!comments) throw new Error(t('srp.claim.say_what_happened'))
+
+        const log = field('gziped_combatlog')
+        const analysis = log ?
+            await fetch_combatlog_analysis(b64_to_Uint8Array(log), true, { access_token: token, fleet_id }, forwarded_for(Astro.request)) :
+            null
+
+        await create_fleet_srp(token, {
+            fleet_id,
+            external_killmail_link: link,
+            comments,
+            ...(analysis?.id && { combat_log_id: analysis.id }),
+        })
+        sent = true
+        Astro.response.headers.set('HX-Trigger', SRP_CLAIMED)
+        // Only for the words on the next screen: the claim is saved either way.
+        killmail = await resolve_killmail(token, link).catch(() => null)
+    } catch (error) {
+        if (!sent) {
+            // Keep what they wrote: only the error line changes.
+            Astro.response.headers.set('HX-Retarget', '#srp-claim-error')
+            Astro.response.headers.set('HX-Reswap', 'innerHTML')
+            link_error = is_srp_onboarding_required_error(error) ? t('srp_onboarding_required_after_submit') : claim_error(t, error)
+        }
+    }
+}
+
+// Fleets the pilot was in when it died come first.
+const candidates = [...(killmail?.candidate_fleets ?? [])].sort((a, b) => Number(b.in_fleet) - Number(a.in_fleet))
+const fleet_time = fleet?.tracking?.start_time && fleet.tracking.end_time ?
+    t('srp.claim.lost_between').replace('{from}', eve_clock(fleet.tracking.start_time)).replace('{to}', eve_clock(fleet.tracking.end_time)) :
+    undefined
+
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import Input from '@components/blocks/Input.astro'
+import SrpClaimForm from '@components/blocks/SrpClaimForm.astro'
+import SrpClaimSent from '@components/blocks/SrpClaimSent.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import SrpRow from '@components/blocks/SrpRow.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+{posted && !sent ?
+    link_error :
+fetch_error ?
+    <ErrorRefetch args={{ partial: `${claim_url(translatePath)}?${query_string(Object.fromEntries(Astro.url.searchParams))}`, error: fetch_error, delay }} /> :
+sent ?
+    (killmail ? <SrpClaimSent killmail={killmail} /> : <SrpDialog title={t('srp.sent.title')} line={t('srp.loss.pending')} />) :
+killmail && fleet_id > 0 ?
+    <SrpClaimForm killmail={killmail} fleet_id={fleet_id} external_killmail_link={link} /> :
+killmail ?
+    <SrpDialog title={t('srp.claim.which_fleet')}>
+        {candidates.length > 0 ?
+            <ul class="[ srp-claim-fleets ]" role="list">
+                {candidates.map((candidate) =>
+                    <li>
+                        <Button type="button" centered={false} size="sm" {...turns_modal(`${claim_url(translatePath)}?${query_string({ fleet_id: candidate.id, external_killmail_link: link })}`)}>
+                            <span class="[ srp-claim-fleets__fleet ]">
+                                <b>{candidate.objective || t('fleet')}</b>
+                                <small>{eve_day_short(lang, candidate.start_time)}, {eve_clock(candidate.start_time)} · {candidate.fleet_commander.character_name}</small>
+                            </span>
+                        </Button>
+                    </li>
+                )}
+            </ul> :
+            <p>{t('srp.claim.no_fleet').replace('{ship}', killmail.ship_name)}</p>
+        }
+        <StylessButton type="button" class="[ srp-dialog__other ]" {...turns_modal(claim_url(translatePath, { view: 'link' }))}>{t('srp.claim.other_link')}</StylessButton>
+    </SrpDialog> :
+fleet && losses.length > 0 ?
+    <SrpDialog title={t('srp.claim.which_ship')} line={fleet_time}>
+        <ul class="[ srp-claim-ships ]" role="list">
+            {losses.map((loss) =>
+                <li>
+                    <SrpRow
+                        ship_id={loss.ship_type_id}
+                        title={loss.ship_name}
+                        line={loss.killmail_time ? t('srp.claim.lost_in').replace('{time}', eve_clock(loss.killmail_time)).replace('{system}', loss.solar_system_name || '—') : undefined}
+                        amount={format_isk(loss.amount)}
+                        pressable={true}
+                        compact={true}
+                        {...turns_modal(claim_url(translatePath, { fleet_id, killmail_id: loss.killmail_id }))}
+                    >
+                        <small class="[ srp-claim-ships__pilot ]">
+                            <img src={get_player_icon(loss.character_id, 64)} alt="" width="16" height="16" loading="lazy" />
+                            {loss.character_name}
+                        </small>
+                    </SrpRow>
+                </li>
+            )}
+        </ul>
+        <StylessButton type="button" class="[ srp-dialog__other ]" {...turns_modal(claim_url(translatePath, { fleet_id, view: 'link' }))}>{t('srp.claim.use_link')}</StylessButton>
+    </SrpDialog> :
+    <SrpDialog title={t('srp.claim.link_title')}>
+        <form
+            class="[ srp-claim-link ]"
+            {...turns_modal(claim_url(translatePath))}
+            hx-indicator=".loader"
+            hx-disabled-elt="find button[type='submit']"
+        >
+            {fleet_id > 0 && <input type="hidden" name="fleet_id" value={fleet_id} />}
+            <label for="srp-claim-link">{t('srp.claim.link_label')}</label>
+            <Input
+                id="srp-claim-link"
+                type="url"
+                name="external_killmail_link"
+                value={link}
+                placeholder="https://zkillboard.com/kill/…"
+                required
+                aria-invalid={link_error ? 'true' : undefined}
+                aria-describedby={link_error ? 'srp-claim-link-error' : undefined}
+            />
+            {link_error && <p id="srp-claim-link-error" role="alert">{link_error}</p>}
+            <Button type="submit" variant="primary">{t('srp.claim.continue')}</Button>
+        </form>
+        {fleet_id > 0 &&
+            <StylessButton type="button" class="[ srp-dialog__other ]" {...turns_modal(claim_url(translatePath, { fleet_id }))}>{t('srp.claim.pick_loss')}</StylessButton>
+        }
+    </SrpDialog>
+}
+
+<style lang="scss">
+    .srp-claim-ships,
+    .srp-claim-fleets {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        :global(.button) {
+            width: 100%;
+        }
+    }
+
+    .srp-claim-ships__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--foreground);
+    }
+
+    .srp-claim-fleets__fleet {
+        display: flex;
+        flex-direction: column;
+
+        small {
+            color: var(--fleet-yellow);
+            font-weight: 400;
+        }
+    }
+
+    .srp-claim-link {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        label {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+
+        p {
+            color: var(--fleet-red-text);
+        }
+    }
+</style>

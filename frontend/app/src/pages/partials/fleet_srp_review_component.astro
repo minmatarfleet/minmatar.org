@@ -17,7 +17,8 @@ import { get_gates, can, can_custom } from '@helpers/gates'
 // processor); this gate only keeps the partial from being asked for by pilots
 // who can never review anything.
 const gates = await get_gates(Astro)
-if (!(await can_custom(gates, 'srp.fleet_deny', () => false)) && !can(gates, 'srp.process'))
+const can_approve = can(gates, 'srp.process')
+if (!(await can_custom(gates, 'srp.fleet_deny', () => false)) && !can_approve)
     return HTTP_403_Forbidden()
 
 const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0')
@@ -27,26 +28,39 @@ if (!(fleet_id > 0))
 import type { Alert } from '@dtypes/layout_components'
 import type { SRP } from '@dtypes/api.minmatar.org'
 import { get_fleet_srp_review, update_fleet_srp } from '@helpers/api.minmatar.org/srp'
+import { SRP_DECIDED } from '@helpers/srp_claim'
+
+// GET with a claim shows it in the modal; without one, the fleet's list.
+const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
+const shows_claim = Astro.request.method === 'GET' && reimbursement_id > 0
 
 let alert:Alert | false = false
 let fetch_error:Error | false = false
 let requests:SRP[] = []
 
 if (Astro.request.method === 'PATCH') {
-    const reimbursement_id = parseInt(Astro.url.searchParams.get('reimbursement_id') ?? '0')
-
     try {
         if (!(reimbursement_id > 0))
             throw new Error(t('invalid_reimbursement_id'))
 
-        // An FC can only reject: the status is not read from the request.
+        // An FC can only reject: Approve is read for the SRP team alone.
+        const status = can_approve && Astro.url.searchParams.get('status') === 'approved' ? 'approved' : 'rejected'
         const form = await Astro.request.formData().catch(() => null)
         const reason = String(form?.get('reason') ?? '').trim()
 
-        await update_fleet_srp(auth_token as string, 'rejected', reimbursement_id, reason)
+        const result = await update_fleet_srp(auth_token as string, status, reimbursement_id, status === 'rejected' ? reason : undefined)
+        Astro.response.headers.set('HX-Trigger', SRP_DECIDED)
+        // The decision saved but the pilot's mail didn't go: say so, or the reviewer thinks they were told.
+        const mail_status = result?.evemail_status
+        if (mail_status && mail_status !== 'Success' && mail_status !== 'N/A') {
+            alert = {
+                title: t('srp.decision_mail_failed_title'),
+                content: t('srp.decision_mail_failed').replace('{error}', mail_status),
+            }
+        }
     } catch (error) {
         alert = {
-            title: t('srp.fleet_review.reject_failed_title'),
+            title: t('srp.fleet_review.decision_failed_title'),
             content: error instanceof Error ? error.message : String(error),
         }
     }
@@ -60,10 +74,13 @@ try {
     fetch_error = error instanceof Error ? error : new Error(String(error))
 }
 
-const PARTIAL_URL = translatePath(`/partials/fleet_srp_review_component?fleet_id=${fleet_id}`)
+const request = shows_claim ? requests.find(({ id }) => id === reimbursement_id) : undefined
+const PARTIAL_URL = translatePath(`/partials/fleet_srp_review_component?fleet_id=${fleet_id}${shows_claim ? `&reimbursement_id=${reimbursement_id}` : ''}`)
 const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import FleetSrpClaim from '@components/blocks/FleetSrpClaim.astro'
 import FleetSrpReview from '@components/blocks/FleetSrpReview.astro'
 import ShowAlert from '@components/blocks/ShowAlert.astro'
 ---
@@ -76,8 +93,13 @@ import ShowAlert from '@components/blocks/ShowAlert.astro'
             partial: PARTIAL_URL,
             error: fetch_error,
             delay: delay,
-            target: '#fleet-srp-review',
+            ...(!shows_claim && { target: '#fleet-srp-review' }),
         }}
     /> :
+shows_claim ?
+    (request ?
+        <FleetSrpClaim fleet_id={fleet_id} request={request} can_approve={can_approve} /> :
+        <EmptyState title={t('srp.fleet_review.claim_gone')} />
+    ) :
     <FleetSrpReview fleet_id={fleet_id} requests={requests} />
 }

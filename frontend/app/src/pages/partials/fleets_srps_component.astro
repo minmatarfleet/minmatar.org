@@ -12,7 +12,6 @@ import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
 
 const can_view_srp = can(gates, 'srp.view')
-const can_add_srp = can(gates, 'srp.resolve')
 const can_view_all_srp = can(gates, 'srp.process')
 
 if (!can_view_srp)
@@ -102,7 +101,6 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                 fleet_srps={fleet_srps.srps}
                 readonly={!can_view_all_srp}
                 fleet_title={true}
-                can_add_srp={can_add_srp}
                 filterable={true}
             />
         )}

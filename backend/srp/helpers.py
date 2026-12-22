@@ -7,13 +7,16 @@ from typing import Optional
 from django.contrib.auth.models import User
 from django.utils import timezone
 
-from eveuniverse.models import EveType
-from pydantic import BaseModel
+from eveuniverse.models import EveSolarSystem, EveType
+from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from eveonline.client import EsiClient
 from eveonline.models import EveCharacter
 from eveonline.helpers.characters import user_primary_character
+from feed.helpers.zkill_client import zkill_get
+from feed.helpers.zkill_fetch import ZKILL_KILL_URL
+from feed.models import FeedKillmail
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.helpers.feature_access import can_use_feature
 from reminders.messages.rat_quotes import rat_quotes
@@ -33,6 +36,10 @@ class KillmailDetails(BaseModel):
     victim_character: EveCharacter
     victim_primary_character: EveCharacter
     ship: EveType
+    # The ESI link, also when the pilot pasted a zKillboard one.
+    link: str = ""
+    solar_system_id: Optional[int] = None
+    items: list[dict] = Field(default_factory=list)
 
     class Config:
         arbitrary_types_allowed = True
@@ -70,16 +77,60 @@ KILLMAIL_REGEX = re.compile(
 )
 
 
-def get_killmail_details(external_link: str, user: User):
+ZKILL_REGEX = re.compile(r"https?:\/\/(?:www\.)?zkillboard\.com\/kill\/(\d+)")
+ZKILL_TIMEOUT_SECONDS = 10
+
+
+def esi_killmail_link(external_link: str) -> str:
+    """The ESI link of a pasted killmail link; a zKillboard one is looked up.
+
+    zKillboard's address has the killmail id but not its hash. The feed holds
+    almost every fleet loss; zKillboard is asked only for the rest.
     """
-    Get details of a killmail
-    """
-    # https://esi.evetech.net/killmails/133322837/02b813342e1bdb00e68a78e375b7b1547d7a9096
-    killmail = KILLMAIL_REGEX.match(external_link)
-    if not killmail:
-        raise InvalidKillmailLink()
-    killmail_id = int(killmail.group("id"))
-    killmail_hash = killmail.group("hash")
+    external_link = external_link.strip()
+    zkill = ZKILL_REGEX.match(external_link)
+    if not zkill:
+        return external_link
+    killmail_id = int(zkill.group(1))
+    killmail_hash = (
+        FeedKillmail.objects.filter(killmail_id=killmail_id)
+        .values_list("hash", flat=True)
+        .first()
+    )
+    if not killmail_hash:
+        try:
+            response = zkill_get(
+                ZKILL_KILL_URL.format(killmail_id=killmail_id),
+                timeout=ZKILL_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            entries = response.json()
+        except (OSError, ValueError) as error:
+            raise KillmailServiceUnavailable(str(error)) from error
+        if not entries:
+            raise InvalidKillmailLink()
+        killmail_hash = (entries[0].get("zkb") or {}).get("hash")
+        if not killmail_hash:
+            raise InvalidKillmailLink()
+    return f"https://esi.evetech.net/killmails/{killmail_id}/{killmail_hash}"
+
+
+def _killmail(killmail_id: int, killmail_hash: str) -> dict:
+    """The killmail as ESI returns it: from our feed, which keeps ESI's body,
+    or from ESI when the feed doesn't have it."""
+    stored = (
+        FeedKillmail.objects.filter(
+            killmail_id=killmail_id, hash=killmail_hash
+        )
+        .values("raw_killmail", "killmail_time", "solar_system_id")
+        .first()
+    )
+    if stored and (stored["raw_killmail"] or {}).get("victim"):
+        return {
+            "victim": stored["raw_killmail"]["victim"],
+            "killmail_time": stored["killmail_time"],
+            "solar_system_id": stored["solar_system_id"],
+        }
     try:
         response = EsiClient(None).get_character_killmail(
             killmail_id, killmail_hash
@@ -90,11 +141,27 @@ def get_killmail_details(external_link: str, user: User):
         raise InvalidKillmailLink()
     if not response.success():
         raise KillmailServiceUnavailable(response.error_text())
-    result = response.data
+    return response.data
+
+
+def get_killmail_details(external_link: str, user: User):
+    """
+    Get details of a killmail
+    """
+    external_link = esi_killmail_link(external_link)
+    # https://esi.evetech.net/killmails/133322837/02b813342e1bdb00e68a78e375b7b1547d7a9096
+    killmail = KILLMAIL_REGEX.match(external_link)
+    if not killmail:
+        raise InvalidKillmailLink()
+    killmail_id = int(killmail.group("id"))
+    killmail_hash = killmail.group("hash")
+    result = _killmail(killmail_id, killmail_hash)
     character_id = result["victim"]["character_id"]
     ship_type_id = result["victim"]["ship_type_id"]
     try:
-        ship_type = EsiClient(None).get_eve_type(ship_type_id)
+        ship_type = EveType.objects.filter(
+            id=ship_type_id
+        ).first() or EsiClient(None).get_eve_type(ship_type_id)
     except OSError as error:
         # bravado's HTTPError and requests' errors are both OSErrors.
         raise KillmailServiceUnavailable(str(error)) from error
@@ -116,6 +183,18 @@ def get_killmail_details(external_link: str, user: User):
         victim_primary_character=primary_character,
         ship=ship_type,
         timestamp=result["killmail_time"],
+        link=external_link,
+        solar_system_id=result.get("solar_system_id"),
+        items=result["victim"].get("items") or [],
+    )
+
+
+def killmail_system_name(details: KillmailDetails) -> str:
+    return (
+        EveSolarSystem.objects.filter(id=details.solar_system_id)
+        .values_list("name", flat=True)
+        .first()
+        or ""
     )
 
 

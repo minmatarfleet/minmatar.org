@@ -77,6 +77,7 @@ from groups.management.commands.sync_pilot_features import (
 from tech import testdata
 
 from ._membership_review import seed_membership_review
+from ._srp_losses import seed_srp_losses
 from users.jwt_auth import encode_jwt
 
 # EveTag description -> title, as in production.
@@ -295,6 +296,7 @@ class Command(BaseCommand):
             update_affiliation(user.id)
         join_fleet_commanders(fc, admin)
         review_personas = seed_membership_review(admin)
+        seed_srp_losses(admin, member, others=[fc, coordinator])
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

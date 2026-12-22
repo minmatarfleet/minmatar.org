@@ -9,7 +9,7 @@ export default {
         docs: {
             description: {
                 component: [
-                    'The queue of pending ship reimbursement (SRP) requests: the SRP page for reviewers (`/fleets/srp`, with an Add button) and the same list under each fleet in the history view (`fleet_title`). Each card shows the pilot, hull and ISK amount; click it (reviewers) for the Process SRP dialog with Approve and Reject, or Remove it (a pilot\'s own request, `readonly`).',
+                    'The queue of pending ship reimbursement (SRP) requests: the SRP page for reviewers and the same list under each fleet in the history view (`fleet_title`). Each card shows the pilot, hull and ISK amount; click it (reviewers) for the Process SRP dialog with Approve and Reject, or Remove it (a pilot\'s own request, `readonly`).',
                     'The scenarios are the empty queue, one request, a typical queue with a zero-amount request and an alt, a busy queue of 16, reviewer and pilot permissions, the per-fleet (with the fleet date) and fleetless titles, and corp ship and long name edge cases.',
                 ].join('\n\n'),
             },
@@ -20,10 +20,9 @@ export default {
         fleet_srps: { control: 'object', description: 'The pending requests (SRPUI).' },
         readonly: { control: 'boolean', description: 'The viewer owns these requests: cards show Remove instead of opening the review dialog.' },
         fleet_title: { control: 'boolean', description: 'Heading is the fleet link (or "No fleet") and the table is scoped to the fleet.' },
-        can_add_srp: { control: 'boolean', description: 'Show the Add SRP button (not with `fleet_title`).' },
         filterable: { control: 'boolean', description: 'Cards filter by category, ship type and name (needs the SRP page filters).' },
     },
-    args: { fleet_id: 0, fleet_srps: srp_typical, readonly: false, fleet_title: false, can_add_srp: true, filterable: false },
+    args: { fleet_id: 0, fleet_srps: srp_typical, readonly: false, fleet_title: false, filterable: false },
 }
 
 const cards = (canvasElement: HTMLElement) => canvasElement.querySelectorAll('.srp-item')
@@ -92,7 +91,7 @@ export const OpeningTheReviewDialog = {
 }
 
 export const MyOwnRequests = {
-    args: { readonly: true, can_add_srp: true },
+    args: { readonly: true },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)
         // Pilots can withdraw their own pending requests but not open the review dialog.
@@ -105,7 +104,6 @@ export const UnderAFleet = {
         fleet_id: 9390,
         fleet_title: true,
         fleet_srps: srp_typical.slice(0, 3).map(srp => ({ ...srp, fleet_start_time: '2026-12-05T19:00:00Z' })),
-        can_add_srp: true,
     },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
         const canvas = within(canvasElement)

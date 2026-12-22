@@ -1,0 +1,156 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { SrpFitCheck } from '@dtypes/api.minmatar.org'
+import { get_item_icon } from '@helpers/eve_image'
+import { fit_text, lost_at_text, module_pairs } from '@helpers/srp_claim'
+
+/**
+ * What the site checked about a loss: whether the pilot was in the fleet when
+ * it died, and how the fit differs from the fleet's. The pilot sees it before
+ * they submit, the SRP team before they decide.
+ */
+interface Props {
+    ship_name:          string;
+    /** False when only another character on the account was tracked in the fleet. */
+    in_fleet:           boolean;
+    killmail_time?:     string | null;
+    solar_system_name?: string;
+    /** Null when there was nothing to compare: the row is left out. */
+    fit_check?:         SrpFitCheck | null;
+    /** Names the pilot's modules "Your fit" to the pilot, "Their fit" to the team. */
+    own?:               boolean;
+}
+
+const { ship_name, in_fleet, killmail_time = null, solar_system_name = '', fit_check = null, own = false } = Astro.props
+
+const pairs = fit_check?.status === 'different' ? module_pairs(fit_check) : []
+const sides = (pair:typeof pairs[number]) => [
+    { label: t('srp.check.fleet_fit'), module: pair.asked },
+    { label: t(own ? 'srp.check.your_fit' : 'srp.check.their_fit'), module: pair.flown },
+]
+---
+
+<ul class="[ srp-checks ]" role="list">
+    <li>
+        <span class="[ srp-checks__mark ]" aria-hidden="true">{in_fleet ? '✓' : '!'}</span>
+        <span>
+            <b>{t(in_fleet ? 'srp.check.in_fleet' : 'srp.check.other_character')}</b>
+            {killmail_time && <small>{lost_at_text(t, killmail_time, solar_system_name)}</small>}
+        </span>
+    </li>
+    {fit_check &&
+        <li>
+            <span class="[ srp-checks__mark ]" aria-hidden="true">{fit_check.status === 'match' ? '✓' : '!'}</span>
+            <span>
+                <b>{fit_text(t, fit_check, ship_name)}</b>
+                {pairs.length > 0 &&
+                    <span class="[ srp-checks__modules ]">
+                        {pairs.flatMap(sides).map(({ label, module }) => module ?
+                            <span class="[ srp-checks__module ]">
+                                {module.type_id && <img src={get_item_icon(module.type_id, 64)} alt="" width="32" height="32" loading="lazy" />}
+                                <span>
+                                    <small>{label}</small>
+                                    <span>{module.quantity > 1 ? `${module.quantity}× ` : ''}{module.name}</span>
+                                </span>
+                            </span> :
+                            <span class="[ srp-checks__module srp-checks__module--none ]" aria-hidden="true" />
+                        )}
+                    </span>
+                }
+            </span>
+        </li>
+    }
+</ul>
+
+<style lang="scss">
+    .srp-checks {
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--1);
+
+        li {
+            display: flex;
+            gap: var(--space-s);
+            padding-block: var(--space-s);
+            border-bottom: 1px solid var(--border-color);
+
+            &:first-child {
+                padding-block-start: 0;
+            }
+
+            > span:last-child {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-3xs);
+                min-width: 0;
+            }
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .srp-checks__mark {
+        flex: none;
+        width: 1em;
+        color: var(--fleet-yellow);
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .srp-checks__modules {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2xs);
+        margin-block-start: var(--space-2xs);
+    }
+
+    .srp-checks__module {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+        min-width: 0;
+        padding: var(--space-2xs);
+        background-color: var(--surface-sunken);
+
+        > span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--faded);
+        }
+
+        img {
+            flex: none;
+        }
+    }
+
+    .srp-checks__module--none {
+        background: none;
+    }
+
+    @media (max-width: 48rem) {
+        .srp-checks__modules {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .srp-checks__module--none {
+            display: none;
+        }
+    }
+</style>

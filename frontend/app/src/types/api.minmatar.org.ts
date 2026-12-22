@@ -1245,6 +1245,12 @@ export type SRPList = ApiResponse<'SrpRequestListSchema'>
 /** PATCH /api/srp/{id}: the decision saved; `evemail_status` is "Success", "N/A" or why the pilot's mail failed. */
 export type SRPPatchResult = ApiResponse<'SrpPatchResult'>
 
+/** One of the pilot's ships lost in a fleet, and where its SRP claim stands. */
+export type FleetSrpLoss = ApiResponse<'EveFleetSrpLossResponse'>
+/** A loss that can still be claimed, with the fleet it died in. */
+export type SrpClaimableLoss = ApiResponse<'SrpClaimableLossResponse'>
+export type SrpFitCheck = ApiResponse<'SrpFitCheck'>
+
 export interface SRPFilter {
     fleet_id?:  number;
     status?:    SRPStatus;
@@ -1324,16 +1330,14 @@ export type PrimeTime = typeof prime_times[number]
 
 export type Player = ApiResponse<'EvePlayerResponse'>
 
-export const srp_categories = [ 'logistics', 'support', 'dps', 'capital' ] as const
-export type SRPCategory = typeof srp_categories[number]
+export type SRPCategory = 'logistics' | 'support' | 'dps' | 'capital'
 
 export interface SRPRequest {
     external_killmail_link:     string;
-    fleet_id?:                  number;
+    fleet_id:                   number;
     combat_log_id?:             number;
-    is_corp_ship:               boolean;
-    category?:                  SRPCategory;
-    comments?:                  string;
+    /** What happened, in the pilot's words. */
+    comments:                   string;
 }
 
 export interface BaseIndustryOrder {
@@ -2097,52 +2101,9 @@ export type DoctrineChangeDiff = ApiResponse<'FieldDiffResponse'>
 export type FittingChangeBody = ApiRequest<'FittingChangeRequest'>
 export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
 
-export interface KillmailResolve {
-    killmail_time:                  Date;
-    killmail_id:                    number;
-    victim_character_id:            number;
-    victim_character_name:          string;
-    ship_type_id:                   number;
-    ship_name:                      string;
-    candidate_fleets:               CandidateFleet[];
-}
+export type KillmailResolve = ApiResponse<'ResolveKillmailResponse'>
 
 export type SRPStatsOverview = ApiResponse<'SrpStatsOverviewResponse'>
-
-export interface SRPStatsHistoryRequests {
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
-
-export interface SRPStatsHistoryAmounts {
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
-
-export interface SRPStatsHistoryGroup {
-    group_name:     string,
-    group_id:       number;
-    total:          number;
-    approved:       number;
-    rejected:       number;
-}
-
-export interface SRPStatsHistoryType {
-    type_name:  string,
-    type_id:    number;
-    total:      number;
-    approved:   number;
-    rejected:   number;
-}
-
-export interface SRPStatsHistory {
-    requests:   SRPStatsHistoryRequests;
-    amounts:    SRPStatsHistoryAmounts;
-    groups:     SRPStatsHistoryGroup[];
-    types:      SRPStatsHistoryType[];
-}
 
 export interface OnboardingStatusResponse {
     program_type:           string;

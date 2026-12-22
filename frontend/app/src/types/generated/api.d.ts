@@ -6073,7 +6073,7 @@ export interface paths {
         };
         /**
          * Get Fleet My Srp
-         * @description Ship losses by the caller's characters while in this fleet, on hulls that have an SRP program. Uncovered hulls and capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md). filed is true once a reimbursement exists for the killmail.
+         * @description Ships the caller's characters lost while in this fleet, and what became of each: still claimable, waiting, approved, rejected with the reason, not submitted in time, or not covered. Capsules are left out, and so is an allied FC's fleet its campaign doesn't cover (docs/campaigns/ally-fleets.md).
          */
         get: operations["fleets_endpoints_fleet_get_fleet_my_srp_get_fleet_my_srp"];
         put?: never;
@@ -11404,6 +11404,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/srp/losses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Srp Losses
+         * @description Ships the caller's characters lost in a fleet in the last 7 days that SRP covers and nobody claimed yet, first to expire first.
+         */
+        get: operations["srp_endpoints_losses_get_losses_get_srp_losses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/srp/programs": {
         parameters: {
             query?: never;
@@ -11566,7 +11586,7 @@ export interface paths {
         put?: never;
         /**
          * Create Srp Request
-         * @description Create an SRP request (fleet or non-fleet killmail).
+         * @description Create an SRP request (fleet or non-fleet killmail) within 7 days of the loss (403 after). comments says what happened and is required (400 when blank).
          */
         post: operations["srp_endpoints_requests_post_request_create_srp_request"];
         delete?: never;
@@ -25180,7 +25200,7 @@ export interface components {
         };
         /**
          * EveFleetSrpLossResponse
-         * @description A ship the caller lost in a fleet, on a hull SRP covers.
+         * @description A ship the caller lost in a fleet, and where its SRP claim stands.
          */
         EveFleetSrpLossResponse: {
             /** Amount */
@@ -25189,19 +25209,32 @@ export interface components {
             character_id: number;
             /** Character Name */
             character_name: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
             /** Filed */
             filed: boolean;
             /** Killmail Id */
             killmail_id: number;
+            /** Killmail Time */
+            killmail_time: string | null;
             /**
-             * Killmail Time
-             * Format: date-time
+             * Reason
+             * @default
              */
-            killmail_time: string;
+            reason?: string;
             /** Ship Name */
             ship_name: string;
             /** Ship Type Id */
             ship_type_id: number;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
+            /** Status */
+            status: string;
         };
         /**
          * EveFleetSupplyEntryResponse
@@ -27001,6 +27034,17 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /**
+         * FleetCheckResponse
+         * @description A loss beside the fleet it is claimed from.
+         */
+        FleetCheckResponse: {
+            fit_check?: components["schemas"]["SrpFitCheck"] | null;
+            /** In Fleet */
+            in_fleet: boolean;
+            /** Problem */
+            problem?: string | null;
         };
         /** FleetComingCharacter */
         FleetComingCharacter: {
@@ -38517,11 +38561,34 @@ export interface components {
         ResolveKillmailRequest: {
             /** External Killmail Link */
             external_killmail_link: string;
+            /** Fleet Id */
+            fleet_id?: number | null;
         };
         /** ResolveKillmailResponse */
         ResolveKillmailResponse: {
+            /**
+             * Amount
+             * @default 0
+             */
+            amount?: number;
             /** Candidate Fleets */
             candidate_fleets: components["schemas"]["CandidateFleetResponse"][];
+            /**
+             * Expired
+             * @default false
+             */
+            expired?: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Filed
+             * @default false
+             */
+            filed?: boolean;
+            fleet_check?: components["schemas"]["FleetCheckResponse"] | null;
             /** Killmail Id */
             killmail_id: number;
             /**
@@ -38533,6 +38600,11 @@ export interface components {
             ship_name: string;
             /** Ship Type Id */
             ship_type_id: number;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
             /** Victim Character Id */
             victim_character_id: number;
             /** Victim Character Name */
@@ -40539,6 +40611,71 @@ export interface components {
          * @enum {string}
          */
         SrpCategory: "logistics" | "support" | "dps" | "capital";
+        /** SrpClaimableLossResponse */
+        SrpClaimableLossResponse: {
+            /** Amount */
+            amount: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Decided At */
+            decided_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Filed */
+            filed: boolean;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Fleet Objective */
+            fleet_objective: string;
+            /** Killmail Id */
+            killmail_id: number;
+            /** Killmail Time */
+            killmail_time: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * SrpFitCheck
+         * @description The lost fit beside the closest fit the fleet asked for.
+         */
+        SrpFitCheck: {
+            /** Extra */
+            extra: components["schemas"]["SrpFitModule"][];
+            /** Fit Name */
+            fit_name: string;
+            /** Missing */
+            missing: components["schemas"]["SrpFitModule"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "match" | "different" | "not_listed";
+        };
+        /** SrpFitModule */
+        SrpFitModule: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id?: number | null;
+        };
         /** SrpPatchResult */
         SrpPatchResult: {
             /** Database Update Status */
@@ -40597,6 +40734,7 @@ export interface components {
             denied_by_name?: string | null;
             /** External Killmail Link */
             external_killmail_link: string;
+            fit_check?: components["schemas"]["SrpFitCheck"] | null;
             /** Fleet Id */
             fleet_id?: number | null;
             /** Fleet Start Time */
@@ -40607,6 +40745,8 @@ export interface components {
             is_corp_ship: boolean;
             /** Killmail Id */
             killmail_id: number;
+            /** Killmail Time */
+            killmail_time?: string | null;
             /**
              * Not Tracked In Fleet
              * @default false
@@ -40620,6 +40760,11 @@ export interface components {
             ship_name: string;
             /** Ship Type Id */
             ship_type_id: number;
+            /**
+             * Solar System Name
+             * @default
+             */
+            solar_system_name?: string;
             /** Status */
             status: string;
         };
@@ -73450,6 +73595,35 @@ export interface operations {
             };
             /** @description Service Unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    srp_endpoints_losses_get_losses_get_srp_losses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SrpClaimableLossResponse"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

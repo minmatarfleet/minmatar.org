@@ -917,6 +917,27 @@ class FleetWindowTestCase(TestCase):
         self.assertFalse(loss["srp_covered"])
         self.assertEqual(0, body["srp_owed"])
 
+    def test_recent_does_not_owe_srp_after_seven_days(self):
+        cover_with_srp(GUARDIAN_ID, "Guardian")
+        self._live_fleet()
+        EveFleetInstance.objects.filter(pk=self.instance.pk).update(
+            end_time=timezone.now()
+        )
+        old = loss_row(77, 1001)
+        old["killmail_time"] = (
+            timezone.now() - timedelta(days=8)
+        ).isoformat()
+        report = no_kills(self.fleet)
+        report["killmails"] = [old]
+        with patch(
+            "fleets.helpers.my_fleets.fleet_kill_report",
+            lambda fleet: report,
+        ):
+            body = self._mine()
+
+        self.assertFalse(body["fleets"][0]["my_losses"][0]["srp_covered"])
+        self.assertEqual(0, body["srp_owed"])
+
     def test_recent_is_empty_for_someone_who_never_flew(self):
         body = self._mine()
 

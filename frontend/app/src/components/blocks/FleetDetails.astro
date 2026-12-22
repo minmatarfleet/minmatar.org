@@ -4,9 +4,9 @@ const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetUI, FleetCompositionUI, FleetRadarUI } from '@dtypes/layout_components'
 
-import type { FleetMetrics, FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
-import type { FleetCompositionEntry, FleetKills as FleetKillsData, FleetSrpLoss, FleetFights as FleetFightsData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
-import type { SRP } from '@dtypes/api.minmatar.org'
+import type { FleetMetrics } from '@dtypes/api.minmatar.org'
+import type { FleetCompositionEntry, FleetKills as FleetKillsData, FleetFights as FleetFightsData, FleetParticipants } from '@helpers/api.minmatar.org/fleets'
+import type { FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 
 import { RESULT_ID, type FleetShipsView } from '@helpers/fleet_coming'
 import { filter_systems_by_name } from '@helpers/sde/map'
@@ -21,14 +21,15 @@ interface Props {
     fleet_composition?:         FleetCompositionUI[];
     fleet_radar?:               FleetRadarUI[];
     update_cover:               boolean;
-    fleet_metrics:              FleetMetrics | undefined;
-    fleet_commander_metrics:    FleetCommanderMetrics | undefined;
+    /** A running fleet's head count. */
+    fleet_metrics?:             FleetMetrics;
     /** The ships of an upcoming or running fleet and who is coming; null once it is over. */
     ships?:                     FleetShipsView | null;
     /** What a finished fleet asked for. */
     composition?:               FleetCompositionEntry[];
     /** A completed fleet's killmails, fetched by the page; null loads them through the partial. */
     fleet_kills?:               FleetKillsData | null;
+    /** What the viewer lost on a finished fleet; null when they can't claim SRP. */
     srp_losses?:                FleetSrpLoss[] | null;
     /** Every SRP request on a finished fleet, only for its FC or an SRP processor. */
     srp_review?:                SRP[] | null;
@@ -48,7 +49,6 @@ const {
     fleet_radar,
     update_cover,
     fleet_metrics,
-    fleet_commander_metrics,
     ships = null,
     composition: finished_composition = [],
     fleet_kills = null,
@@ -71,7 +71,6 @@ import BlockList from '@components/compositions/BlockList.astro';
 
 import FleetCompositionBlock from '@components/blocks/FleetCompositionBlock.astro';
 // import RemoveFleetButton from '@components/blocks/RemoveFleetButton.astro';
-import FleetFacts from '@components/blocks/FleetFacts.astro';
 import SectionTabs from '@components/blocks/SectionTabs.astro';
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro';
 import FleetMissingSignups from '@components/blocks/FleetMissingSignups.astro';
@@ -96,6 +95,7 @@ import FleetDoctrineFlown from '@components/blocks/FleetDoctrineFlown.astro';
 import FleetPrivateBanner from '@components/blocks/FleetPrivateBanner.astro';
 import FleetInviteBanner from '@components/blocks/FleetInviteBanner.astro';
 import LazyPartial from '@components/blocks/LazyPartial.astro';
+import FleetSrpLosses from '@components/blocks/FleetSrpLosses.astro';
 import FleetSrpReview from '@components/blocks/FleetSrpReview.astro';
 
 // A finished fleet with no kills or losses has no Fights tab.
@@ -257,23 +257,20 @@ const staging_id = !history && system_name ?
     @tracking_started="tracking_started = true"
     @is_fleet_time="document.getElementById('preping-button')?.remove()"
 >
-    {history ?
-        <FleetFacts
-            fleet={fleet}
-            history={true}
-            corporation_id={fleet_commander_metrics?.corporation_id ?? 0}
-            corporation_name={fleet_commander_metrics?.corporation_name ?? ''}
-            fleet_count={fleet_commander_metrics?.fleet_count}
-            characters_count={participants?.characters ?? fleet_metrics?.characters}
-        />
-        :
-        <div class="[ fleet-top ]">
-            <FleetMasthead fleet={fleet} staging_id={staging_id} />
-            {ships && <FleetComing view={ships} />}
-            {/* A failed change to the ships leaves its alert here; the pieces it changes swap out of band. */}
-            <div id={RESULT_ID} hidden></div>
-        </div>
-    }
+    <div class="[ fleet-top ]">
+        {history ?
+            <>
+                <FleetMasthead fleet={fleet} history={true} characters_count={participants?.characters} />
+                {srp_losses && <FleetSrpLosses losses={srp_losses} fleet_id={fleet.id} />}
+            </> :
+            <>
+                <FleetMasthead fleet={fleet} staging_id={staging_id} />
+                {ships && <FleetComing view={ships} />}
+                {/* A failed change to the ships leaves its alert here; the pieces it changes swap out of band. */}
+                <div id={RESULT_ID} hidden></div>
+            </>
+        }
+    </div>
 
     {still_private && <FleetPrivateBanner fleet={fleet} />}
     {show_invite_banner && <FleetInviteBanner fleet={fleet} />}
@@ -290,7 +287,6 @@ const staging_id = !history && system_name ?
                     fleet={fleet}
                     composition={composition}
                     fleet_kills={fleet_kills}
-                    srp_losses={srp_losses}
                     fights={fights}
                     flown_doctrines={[...new Set((participants?.doctrine_flown ?? []).flatMap(segment => segment.doctrine_name ? [segment.doctrine_name] : []))]}
                 />
@@ -579,12 +575,12 @@ const staging_id = !history && system_name ?
         max-width: var(--max-col-width);
     }
 
-    // Phones: what you're bringing comes first.
+    // Phones: what you're bringing, or lost, comes first.
     @media (max-width: 48rem) {
         .fleet-top {
             gap: var(--space-m);
 
-            > :global(#fleet-coming) {
+            > :global(:is(#fleet-coming, #srp-losses)) {
                 order: -1;
             }
         }

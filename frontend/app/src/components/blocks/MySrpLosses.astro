@@ -1,0 +1,57 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { opens_modal } from '@helpers/fleet_coming'
+import { claim_url, losses_url, LOSSES_ID, SRP_CLAIMED, type SrpLoss } from '@helpers/srp_claim'
+
+/** Your losses on the SRP page: what can be claimed, what the team has and what it turned down. */
+interface Props {
+    losses:             SrpLoss[];
+    [propName: string]: any;
+}
+
+const { losses, ...attributes } = Astro.props
+
+delete attributes.class
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import SrpLosses from '@components/blocks/SrpLosses.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<section
+    id={LOSSES_ID}
+    class="[ my-srp-losses ]"
+    aria-labelledby="srp-losses-title"
+    hx-get={losses_url(translatePath)}
+    hx-trigger={`${SRP_CLAIMED} from:body`}
+    hx-swap="outerHTML"
+    {...attributes}
+>
+    <h2 id="srp-losses-title">{t('srp.loss.title')}</h2>
+    {losses.length > 0 ? <SrpLosses losses={losses} /> : <EmptyState title={t('srp.loss.none')} />}
+    <StylessButton type="button" {...opens_modal(claim_url(translatePath, { view: 'link' }))}>{t('srp.claim.use_link')}</StylessButton>
+</section>
+
+<style lang="scss">
+    .my-srp-losses {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-xs);
+
+        h2 {
+            font-size: var(--step-2);
+        }
+
+        > :global(.styless-button) {
+            align-self: flex-start;
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+</style>

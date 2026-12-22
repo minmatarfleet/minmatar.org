@@ -20,10 +20,10 @@ describe('create_fleet_srp', () => {
             external_killmail_link: 'https://esi.evetech.net/killmails/1/abc/',
             fleet_id: 7,
             combat_log_id: 42,
-            is_corp_ship: false,
+            comments: 'Primary.',
         })
 
-        expect(body()).toMatchObject({ fleet_id: 7, combat_log_id: 42 })
+        expect(body()).toMatchObject({ fleet_id: 7, combat_log_id: 42, comments: 'Primary.' })
         expect(body()).not.toHaveProperty('combatlog_id')
     })
 
@@ -32,10 +32,10 @@ describe('create_fleet_srp', () => {
 
         await create_fleet_srp('token', {
             external_killmail_link: 'https://esi.evetech.net/killmails/1/abc/',
-            is_corp_ship: true,
+            fleet_id: 7,
+            comments: 'Primary.',
         })
 
         expect(body()).not.toHaveProperty('combat_log_id')
-        expect(body()).not.toHaveProperty('fleet_id')
     })
 })

@@ -973,16 +973,25 @@ class EveFleetResultResponse(BaseModel):
 
 
 class EveFleetSrpLossResponse(BaseModel):
-    """A ship the caller lost in a fleet, on a hull SRP covers."""
+    """A ship the caller lost in a fleet, and where its SRP claim stands."""
 
     killmail_id: int
-    killmail_time: datetime
+    # Null on a claim from before December 2026 the feed has no killmail for.
+    killmail_time: datetime | None
     character_id: int
     character_name: str
     ship_type_id: int
     ship_name: str
+    # What was claimed, or what SRP pays now; 0 when the hull isn't covered.
     amount: int
     filed: bool
+    # available, pending, approved, rejected, expired or not_covered.
+    status: str
+    # Why it was rejected; empty otherwise.
+    reason: str = ""
+    decided_at: datetime | None = None
+    expires_at: datetime | None = None
+    solar_system_name: str = ""
 
 
 class FleetFightSystem(BaseModel):

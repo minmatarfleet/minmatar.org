@@ -30,15 +30,13 @@ if (isNaN(fleet_id))
     return HTTP_404_Not_Found()
 
 import type { FleetUI, FleetCombatLog } from '@dtypes/layout_components'
-import type { EveCharacterProfile, FleetMetrics, FleetCommanderMetrics, RestrictedResponse, TribeGroup, SRP } from '@dtypes/api.minmatar.org'
+import type { EveCharacterProfile, RestrictedResponse, TribeGroup, FleetSrpLoss, SRP } from '@dtypes/api.minmatar.org'
 import { fetch_fleet_access } from '@helpers/fetching/fleets'
 import { get_tribe_group } from '@helpers/api.minmatar.org/tribes'
 import { get_user_character } from '@helpers/fetching/characters'
 import { get_fleet_combatlogs } from '@helpers/fetching/combatlog'
-import type { FleetKills, FleetSrpLoss, FleetFights } from '@helpers/api.minmatar.org/fleets'
+import type { FleetKills, FleetFights } from '@helpers/api.minmatar.org/fleets'
 import {
-    get_fleets_metrics,
-    get_fleet_commander_metrics,
     get_fleet_kills,
     get_fleet_my_srp,
     get_fleet_fights,
@@ -54,8 +52,6 @@ let fetch_fleets_error: Error | false = false
 let fleet:FleetUI | null = null
 let user_character:EveCharacterProfile | null = null
 let saved_logs:FleetCombatLog[] = []
-let fleet_metrics: FleetMetrics | undefined
-let fleet_commander_metrics: FleetCommanderMetrics | undefined
 // A members-only tribe group fleet the viewer can't see: only its group.
 let restricted:RestrictedResponse | null = null
 let host_group_details:TribeGroup | null = null
@@ -66,23 +62,14 @@ try {
     const [
         fleet_result,
         user_character_result,
-        fleets_metrics_result,
-        fleet_commanders_metrics_result,
     ] = await Promise.allSettled([
         fetch_fleet_access(auth_token as string, fleet_id),
         get_user_character(user.user_id),
-        get_fleets_metrics(auth_token as string, fleet_id),
-        get_fleet_commander_metrics(auth_token as string),
     ])
     const access = settled_value(fleet_result)
     restricted = access.restricted
     fleet = access.fleet
     user_character = settled_value(user_character_result)
-
-    const fleets_metrics = settled_value(fleets_metrics_result)
-    fleet_metrics = fleets_metrics.find(metric => metric.fleet_id === fleet_id)
-    const fleet_commanders_metrics = settled_value(fleet_commanders_metrics_result)
-    fleet_commander_metrics = fleet_commanders_metrics.find(metric => metric.primary_character_id === fleet?.fleet_commander_id)
 } catch (error) {
     if (error?.cause === 403)
         return HTTP_403_Forbidden()
@@ -193,10 +180,12 @@ import Button from '@components/blocks/Button.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 
 import AddIcon from '@components/icons/buttons/AddIcon.astro';
+import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
+
+import FleetSrpAction from '@components/blocks/FleetSrpAction.astro';
 import FleetHostStrip from '@components/blocks/FleetHostStrip.astro';
 import FleetMembersOnlyGate from '@components/blocks/FleetMembersOnlyGate.astro';
 import Flexblock from '@components/compositions/Flexblock.astro';
-import FleetIcon from '@components/icons/buttons/FleetIcon.astro';
 
 // The gate names neither the fleet nor its number.
 const page_title = restricted ? t('fleets.host.gate_breadcrumb') : fleet?.objective ? fleet.objective : `${t('fleet')} ${fleet_id}`;
@@ -245,12 +234,13 @@ const breadcrumbs = [
                 }
             </Flexblock>
             <PageActions>
+                {srp_losses && <FleetSrpAction losses={srp_losses} fleet_id={fleet_id} />}
                 <Button href={translatePath('/fleets/history/')}>
                     <FleetIcon slot="icon" />
                     {t('fleet_history')}
                 </Button>
                 {can_schedule &&
-                    <Button variant="primary" href={translatePath('/fleets/add/')}>
+                    <Button href={translatePath('/fleets/add/')}>
                         <AddIcon slot="icon" />
                         {t('schedule_fleet')}
                     </Button>
@@ -275,8 +265,6 @@ const breadcrumbs = [
                 can_remove_fleet={can_remove_fleet}
                 saved_logs={saved_logs}
                 update_cover={false}
-                fleet_metrics={fleet_metrics}
-                fleet_commander_metrics={fleet_commander_metrics}  
                 fleet_kills={fleet_kills}
                 srp_losses={srp_losses}
                 srp_review={srp_review}

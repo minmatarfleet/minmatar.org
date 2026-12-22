@@ -2,7 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
-import type { FleetKills, FleetKillmail, FleetSrpLoss } from '@helpers/api.minmatar.org/fleets'
+import type { FleetKills, FleetKillmail } from '@helpers/api.minmatar.org/fleets'
 import { format_isk } from '@helpers/numbers'
 import { format_date_time } from '@helpers/date'
 import { get_item_icon } from '@helpers/eve_image'
@@ -16,10 +16,8 @@ import { eve_clock } from '@helpers/fetching/fleet_schedule'
 interface Props {
     fleet_kills:        FleetKills;
     fleet_id:           number;
-    /** The viewer's losses here on hulls SRP covers; null when they cannot file SRP. */
-    srp_losses?:        FleetSrpLoss[] | null;
     /**
-     * Result and SRP only. A fleet with a Fights tab shows its minute-by-minute
+     * Result only. A fleet with a Fights tab shows its minute-by-minute
      * chart and its ships there, so the Overview keeps just the outcome.
      */
     summary_only?:      boolean;
@@ -29,7 +27,6 @@ interface Props {
 const {
     fleet_kills,
     fleet_id,
-    srp_losses = null,
     summary_only = false,
     ...attributes
 } = Astro.props
@@ -78,7 +75,6 @@ const sides = [
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import XFadeScroll from '@components/compositions/XFadeScroll.astro'
-import FleetSrpLosses from '@components/blocks/FleetSrpLosses.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
@@ -125,10 +121,6 @@ import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
                     </div>
                 }
             </dl>
-
-            {srp_losses && srp_losses.length > 0 &&
-                <FleetSrpLosses srp_losses={srp_losses} fleet_id={fleet_id} />
-            }
 
             {!summary_only && buckets.length > 1 &&
                 <section class="[ fleet-kills__timeline ]" aria-labelledby="fleet-timeline-title">

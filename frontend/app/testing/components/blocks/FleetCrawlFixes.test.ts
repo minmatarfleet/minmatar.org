@@ -3,7 +3,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { describe, expect, test } from 'vitest'
 import FleetForm from '@components/blocks/FleetForm.astro'
-import FleetFacts from '@components/blocks/FleetFacts.astro'
+import FleetMasthead from '@components/blocks/FleetMasthead.astro'
 import FleetInviteDialog from '@components/blocks/FleetInviteDialog.astro'
 
 async function render(component: any, props: Record<string, unknown>) {
@@ -75,13 +75,13 @@ describe('fleet header', () => {
     }
 
     test('a pending fleet past its form-up says it is late instead of counting up', async () => {
-        const html = await render(FleetFacts, { fleet })
+        const html = await render(FleetMasthead, { fleet })
         expect(html).toContain('Late · form-up was 18:00')
         expect(html).not.toContain('Starts in')
     })
 
     test('an upcoming fleet still counts down', async () => {
-        const html = await render(FleetFacts, { fleet: { ...fleet, start_time: new Date(Date.now() + 3_600_000).toISOString() } })
+        const html = await render(FleetMasthead, { fleet: { ...fleet, start_time: new Date(Date.now() + 3_600_000).toISOString() } })
         expect(html).toContain('Starts in')
     })
 })

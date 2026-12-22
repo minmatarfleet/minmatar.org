@@ -22,6 +22,7 @@ import type {
     RestrictedResponse,
     ApiResponse,
     ApiRequest,
+    FleetSrpLoss,
 } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, api_status_is } from '@helpers/api.minmatar.org/client'
 
@@ -698,18 +699,7 @@ export async function get_fleet_results(access_token: string, fleet_ids: number[
     })
 }
 
-export interface FleetSrpLoss {
-    killmail_id:        number;
-    killmail_time:      string;
-    character_id:       number;
-    character_name:     string;
-    ship_type_id:       number;
-    ship_name:          string;
-    amount:             number;
-    filed:              boolean;
-}
-
-// The caller's ship losses in a fleet on hulls SRP covers.
+// Every ship the caller lost in a fleet, and what became of its SRP claim.
 export async function get_fleet_my_srp(access_token: string, fleet_id: number): Promise<FleetSrpLoss[]> {
     return await api_request<FleetSrpLoss[]>(`${API_ENDPOINT}/${fleet_id}/my-srp`, {
         token: access_token,

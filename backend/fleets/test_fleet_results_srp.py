@@ -145,7 +145,7 @@ class FleetResultsSrpTestCase(TestCase):
             program=program, srp_value=amount
         )
 
-    def test_my_srp_lists_only_covered_ship_losses_of_my_characters(self):
+    def test_my_srp_lists_my_ship_losses_covered_or_not(self):
         EveCharacter.objects.create(
             character_id=PILOT, character_name="Pilot", user=self.user
         )
@@ -167,10 +167,13 @@ class FleetResultsSrpTestCase(TestCase):
 
         self.assertEqual(200, response.status_code)
         body = response.json()
-        self.assertEqual([1], [loss["killmail_id"] for loss in body])
-        self.assertEqual(2_000_000_000, body[0]["amount"])
-        self.assertEqual("Revelation", body[0]["ship_name"])
-        self.assertFalse(body[0]["filed"])
+        by_id = {loss["killmail_id"]: loss for loss in body}
+        self.assertEqual({1, 2}, set(by_id))
+        self.assertEqual(2_000_000_000, by_id[1]["amount"])
+        self.assertEqual("Revelation", by_id[1]["ship_name"])
+        self.assertFalse(by_id[1]["filed"])
+        self.assertEqual("not_covered", by_id[2]["status"])
+        self.assertEqual(0, by_id[2]["amount"])
 
     def test_my_srp_marks_filed_claims(self):
         EveCharacter.objects.create(
