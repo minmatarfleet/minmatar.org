@@ -22,6 +22,9 @@ const BASE_PATH = is_history ? '/industry/orders/history' : '/industry/orders'
 
 const REEL_GAP = 80
 
+// A station with no orders shows the same block without a search to name.
+const no_orders = is_history ? t('industry.orders.history.empty') : t('industry.orders.empty')
+
 import Flexblock from '@components/compositions/Flexblock.astro';
 import Wrapper from '@components/compositions/Wrapper.astro';
 
@@ -70,8 +73,8 @@ import RowList from '@components/blocks/RowList.astro';
         <div class="[ no-result-text ]">
             <EmptyState hint={t('no_results')}>
                 <img slot="picture" {...sneak_picture('capacitor')} />
-                <span x-text={`${JSON.stringify(t('industry.orders.no_match'))}.replace('{query}', () => item_name_filter.trim())`} />
-                <Button slot="action" type="button" size="sm" x-on:click="item_name_filter = ''; $nextTick(() => { orders_count = countVisibleElements('.order-item') })">
+                <span x-text={`item_name_filter.trim() ? ${JSON.stringify(t('industry.orders.no_match'))}.replace('{query}', () => item_name_filter.trim()) : ${JSON.stringify(no_orders)}`} />
+                <Button slot="action" type="button" size="sm" x-show="item_name_filter.trim()" x-on:click="item_name_filter = ''; $nextTick(() => { orders_count = countVisibleElements('.order-item') })">
                     {t('empty.clear_search')}
                 </Button>
             </EmptyState>

@@ -245,6 +245,14 @@ describe('a search with no match', () => {
         expect(block).toContain('Clear search')
     })
 
+    test('Orders: a station with no orders has no search to name or clear', async () => {
+        const html = await render(OrdersTable, '/', {
+            props: { active_orders_locations: { location_name: 'Homebase', orders: [] }, non_active_orders_locations: [], is_history: false },
+        })
+        expect(html).toContain('No open orders.')
+        expect(html).toMatch(/x-show="item_name_filter\.trim\(\)"/)
+    })
+
     test('Fittings: clears the name, tag and ship filters', async () => {
         const block = empty(await render(FittingsPage, '/ships/fittings/'), 'capacitor')
         expect(block).toContain('No fits match those filters.')
