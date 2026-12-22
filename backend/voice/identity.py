@@ -3,9 +3,11 @@
 Guests sign in with EVE (``publicData`` only) and get a voice JWT: it names
 a ``VoiceIdentity``, never a Django user, and carries ``aud: voice`` so it
 can't be used anywhere else (``AuthBearer`` rejects tokens with an
-audience). Members already signed in to the site use their own token and connect
-as their main. Voice is main-only: ``voice.access`` refuses any other
-character on a site account, so an alt signing in as a guest gets nowhere.
+audience). It is good for as long as the character keeps its owner.
+
+Members already signed in to the site use their own token and connect as
+their main. Voice is main-only: ``voice.access`` refuses any other character
+on a site account, so an alt signing in as a guest gets nowhere.
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ from datetime import timedelta
 import jwt
 from django.contrib.auth.models import AnonymousUser, User
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 from ninja.security import HttpBearer
 
 from eveonline.helpers.characters import user_primary_character
@@ -30,6 +33,11 @@ VOICE_AUDIENCE = "voice"
 VOICE_SESSION_DAYS = 30
 
 
+def owner_claim(identity: VoiceIdentity) -> str:
+    """Names the character's owner in the token without giving EVE's hash."""
+    return salted_hmac("voice.owner", identity.owner_hash).hexdigest()
+
+
 def issue_voice_jwt(identity: VoiceIdentity) -> str:
     now = timezone.now()
     return encode_jwt(
@@ -38,6 +46,7 @@ def issue_voice_jwt(identity: VoiceIdentity) -> str:
             "voice_identity_id": identity.id,
             "character_id": identity.character_id,
             "character_name": identity.character_name,
+            "owner": owner_claim(identity),
             "iat": int(now.timestamp()),
             "exp": int((now + timedelta(days=VOICE_SESSION_DAYS)).timestamp()),
         }
@@ -154,7 +163,9 @@ class VoiceAuth(HttpBearer):
                 id=payload.get("voice_identity_id"),
                 character_id=payload.get("character_id"),
             ).first()
-            if identity is None:
+            if identity is None or not constant_time_compare(
+                payload.get("owner") or "", owner_claim(identity)
+            ):
                 return None
             request.voice_identity = identity
             request.user = AnonymousUser()
