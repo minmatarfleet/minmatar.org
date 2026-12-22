@@ -53,7 +53,7 @@ import ManageTable from '@components/blocks/manage/ManageTable.astro'
 <PageLanding wide={true} lang={lang}>
     <Flexblock gap="var(--space-xl)">
         <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs links_only={true} breadcrumbs={breadcrumbs} />
+            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
             <ManageHero title={page_title} fact={overview ? t('structures.manage_fact').replace('~COUNT', String(overview.submissions.length + overview.tax_requests.length)) : undefined} />
         </Flexblock>
 
