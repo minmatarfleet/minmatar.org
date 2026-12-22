@@ -115,6 +115,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   same things.
   *Why:* a fitting page showed the deployment station in every state, signed out too. It was found while exporting the
   screens, after the design was approved.
+- **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
+  from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
+  what they lack. `docs/design/fittings-page/README.md` is the example.
+  *Why:* pictures don't say why a card has one button or which component already does the job. It was asked for after the
+  retrospective had been written.
 - **A number nobody has decided is a question.** A price, a fee or a deadline we made up for the boards goes under "To settle"
   in the issue, and the person is asked for it when the board is shared. Look in the database first, since it may already be
   a setting. If it is one, or should be, say in the issue where it is changed.
@@ -197,6 +202,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Label a group once.** When neighbours share a highlight, put one outline and one label around all of them. The highlight is
   for telling items apart, so it goes away on the item's own page.
 - **Fold what only some pilots need.** Cargo, refits and missing skills are closed rows with a count, not blocks of text.
+- **Give the thing its room and the answers a fixed column.** On a detail page, the long list goes on the left and the panels
+  that answer questions go in one fixed column on the right, in the order a pilot asks them.
+- **Separate with one thing.** A fill, a line or a gap, not all three. Cards are a fill with no border, and plain rows are a line
+  with no fill. Leave a bigger gap between rows when a label sits on an outline, so it never touches the card above.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
 - **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
 
