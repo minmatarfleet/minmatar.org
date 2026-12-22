@@ -3262,7 +3262,7 @@ export const ui = {
         'industry.loyalty.convert.buyback': 'Sell {lp} to us for {isk}',
         'industry.loyalty.convert.no_lp': 'Enter your LP to see what to trade it for.',
         'industry.loyalty.convert.too_little': 'You need at least {lp} to make a trade.',
-        'industry.loyalty.convert.nothing_sells': 'Nothing in this store sells well enough this week',
+        'industry.loyalty.convert.nothing_sells': 'Nothing sells well enough this week',
         'industry.loyalty.convert.nothing_sells_hint': 'Advanced lists every offer.',
         'industry.loyalty.convert.no_prices': 'No Jita prices for this store yet',
         'industry.loyalty.convert.no_prices_hint': 'Check back in an hour.',

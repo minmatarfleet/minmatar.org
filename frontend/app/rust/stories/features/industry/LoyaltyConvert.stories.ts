@@ -80,7 +80,7 @@ export const TooLittleLp = {
 export const NothingSells = {
     args: { result: { status: 'nothing_sells' } },
     play: async ({ canvasElement }: Ctx) => {
-        await expect(within(canvasElement).getByText('Nothing in this store sells well enough this week')).toBeVisible()
+        await expect(within(canvasElement).getByText('Nothing sells well enough this week')).toBeVisible()
     },
 }
 

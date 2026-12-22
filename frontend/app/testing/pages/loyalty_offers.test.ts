@@ -85,7 +85,7 @@ describe('Basic view', () => {
     test.each([
         ['', [booster], 'Enter your LP'],
         ['999', [booster], 'You need at least 1,000 LP to make a trade.'],
-        ['100000', [{ ...booster, volume_7d: 10 }], 'Nothing in this store sells well enough'],
+        ['100000', [{ ...booster, volume_7d: 10 }], 'Nothing sells well enough'],
         ['100000', [], 'No Jita prices for this store yet'],
     ])('says why there is no plan (%s LP)', async (lp, items, message) => {
         serve(items)
