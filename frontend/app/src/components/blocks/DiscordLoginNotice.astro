@@ -42,7 +42,7 @@ const title = corporation
 >
     <Flexblock class="[ sign-in-body ]" gap="var(--space-m)">
         <img
-            class:list={['[ sign-in-logo ]', { 'is-corporation': corporation }]}
+            class="[ sign-in-logo ]"
             src={corporation ? get_corporation_logo(corporation.corporation_id, 128) : '/images/fleet-logo.svg'}
             width="128"
             height="128"
@@ -88,10 +88,6 @@ const title = corporation
     .sign-in-logo {
         width: var(--space-2xl);
         height: auto;
-
-        &.is-corporation {
-            width: var(--space-3xl);
-        }
     }
 
     .sign-in-title {

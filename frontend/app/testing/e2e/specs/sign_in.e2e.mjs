@@ -34,6 +34,8 @@ test('Apply on a corporation page asks to sign in to apply to it', async ({ visi
     await page.waitForURL(/\/redirects\/auth_init/)
     const title = await page.locator('main h1').innerText()
     assert.equal(title.toLowerCase(), `sign in to apply to ${name}`.toLowerCase())
+    const logo = await page.locator('.sign-in-logo').boundingBox()
+    assert.ok(logo.width <= 84, `the corporation logo is ${logo.width}px wide and pushes the button down`)
     const saved = (await page.context().cookies()).find((cookie) => cookie.name === 'redirect_after_auth')
     assert.match(decodeURIComponent(saved.value), /^\/alliance\/corporations\/[a-z0-9-]+\/#apply$/)
 
