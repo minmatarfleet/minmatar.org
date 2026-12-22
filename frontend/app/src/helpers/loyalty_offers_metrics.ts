@@ -18,71 +18,6 @@ export const DEFAULT_INCLUDE_FREIGHT = true
 /** Default: net conversion includes Accounting V sales tax. */
 export const DEFAULT_INCLUDE_SALES_TAX = true
 
-/** Default query params for /industry/loyalty/offers/ and filter reset. */
-export const DEFAULT_LOYALTY_OFFERS_PARAMS: Record<string, string> = {
-    currency: String(TLIB_CORP_ID),
-    exclude_tags: '1',
-    exclude_blueprints: '1',
-    exclude_useless_offers: '1',
-    include_freight: '1',
-    include_sales_tax: '1',
-    side: DEFAULT_LOYALTY_OFFERS_SIDE,
-    ordering: `-conversion_${DEFAULT_LOYALTY_OFFERS_SIDE}`,
-}
-
-/**
- * Categories folded into the "Exclude useless offers" chip (packages, chips,
- * skins). When that chip is on, these API flags are also set.
- */
-export const USELESS_OFFER_EXCLUDE_BUNDLE = [
-    'exclude_supply_packages',
-    'exclude_chips',
-    'exclude_skins',
-] as const
-
-/** Expand exclude_useless_offers into its bundled category excludes. */
-export function expand_useless_offer_excludes(
-    exclude_useless_offers: string | undefined,
-): Record<string, string> {
-    if (exclude_useless_offers !== '1')
-        return {}
-    const out: Record<string, string> = { exclude_useless_offers: '1' }
-    for (const key of USELESS_OFFER_EXCLUDE_BUNDLE)
-        out[key] = '1'
-    return out
-}
-
-/**
- * Toggle overrides for the useless chip (clears or sets the full bundle).
- * Undefined values delete keys from the current filter URL.
- */
-export function useless_offer_exclude_toggle(
-    enable: boolean,
-): Record<string, string | undefined> {
-    if (enable)
-        return expand_useless_offer_excludes('1')
-    const out: Record<string, string | undefined> = {
-        exclude_useless_offers: undefined,
-    }
-    for (const key of USELESS_OFFER_EXCLUDE_BUNDLE)
-        out[key] = undefined
-    return out
-}
-
-/**
- * Share of weekly LP volume a single actor can typically take across the
- * filtered catalog without owning each item's book (~15–25% rule of thumb).
- */
-export const STABLE_WEEKLY_CAPTURE_SHARE = 0.2
-
-export interface LoyaltyOffersMetrics {
-    average_isk_per_lp: number | null
-    /** Sum of LP-equivalent 7d market volume across filtered offers. */
-    weekly_total_volume: number
-    /** Reasonable cash-out size: {@link STABLE_WEEKLY_CAPTURE_SHARE} of total. */
-    weekly_stable_volume: number
-}
-
 export function resolve_conversion_cost_options(
     include_freight: boolean = DEFAULT_INCLUDE_FREIGHT,
     include_sales_tax: boolean = DEFAULT_INCLUDE_SALES_TAX,
@@ -189,39 +124,4 @@ export function offer_lp_for_volume(
         return 0
     const qty = offer.quantity || 1
     return Math.ceil(volume / qty) * offer.lp_cost
-}
-
-export function compute_loyalty_offers_metrics(
-    offers: LoyaltyOffer[],
-    side: LoyaltyOffersSide,
-    include_freight: boolean = DEFAULT_INCLUDE_FREIGHT,
-    include_sales_tax: boolean = DEFAULT_INCLUDE_SALES_TAX,
-): LoyaltyOffersMetrics {
-    let weekly_total_volume = 0
-    let weighted_conversion = 0
-    let weight_sum = 0
-
-    for (const offer of offers) {
-        const weekly_lp = offer_lp_for_volume(offer, offer.volume_7d)
-        weekly_total_volume += weekly_lp
-
-        const conversion = conversion_for_side(
-            offer,
-            side,
-            include_freight,
-            include_sales_tax,
-        )
-        if (conversion == null || weekly_lp <= 0)
-            continue
-        weighted_conversion += conversion * weekly_lp
-        weight_sum += weekly_lp
-    }
-
-    return {
-        average_isk_per_lp: weight_sum > 0
-            ? weighted_conversion / weight_sum
-            : null,
-        weekly_total_volume,
-        weekly_stable_volume: weekly_total_volume * STABLE_WEEKLY_CAPTURE_SHARE,
-    }
 }

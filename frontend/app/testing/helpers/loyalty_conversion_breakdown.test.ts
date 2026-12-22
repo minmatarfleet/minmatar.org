@@ -2,24 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import {
     loyalty_conversion_breakdown,
-    loyalty_conversion_tip_lines,
     net_isk_per_lp_for_cost_options,
     type LoyaltyConversionBreakdown,
 } from '@helpers/loyalty_conversion_breakdown'
 import { api_side_costs } from './fixtures/loyalty_api_costs'
 import backend_fixture from './fixtures/loyalty_offer_costs_backend.json'
 
-const tip_labels = {
-    finished_goods: 'finished goods',
-    other_cost: 'other cost',
-    input_freight: 'input freight',
-    sales_tax: 'sales tax',
-    output_freight: 'output freight',
-    net: 'net',
-}
-
 describe('loyalty_conversion_breakdown', () => {
-    it('builds tippy components from market + stored input fields', () => {
+    it('splits ISK per LP into parts from market + stored input fields', () => {
         const result = loyalty_conversion_breakdown({
             lp_cost: 100_000,
             quantity: 1,
@@ -87,65 +77,6 @@ describe('loyalty_conversion_breakdown', () => {
         expect(result.input_isk_per_lp).toBe(0)
         expect(result.input_freight_isk_per_lp).toBeNull()
     })
-
-    it('formats a signed ledger and skips zero costs', () => {
-        const breakdown = loyalty_conversion_breakdown({
-            lp_cost: 100_000,
-            quantity: 1,
-            market_price: 200_000_000,
-            input_cost_isk: 50_000_000,
-            costs: api_side_costs(100_000, 1, 200_000_000, 0),
-            net_isk_per_lp: 1200,
-        })
-        expect(loyalty_conversion_tip_lines(breakdown, tip_labels)).toEqual([
-            '+ 2,000.0 ISK/LP (finished goods)',
-            '− 500.0 ISK/LP (other cost)',
-            '− 67.4 ISK/LP (sales tax)',
-            '− 60.0 ISK/LP (output freight)',
-            '= 1,200.0 ISK/LP (net)',
-        ])
-    })
-
-    it('omits freight lines and adds freight back into net when excluded', () => {
-        const breakdown = loyalty_conversion_breakdown({
-            lp_cost: 100_000,
-            quantity: 1,
-            market_price: 200_000_000,
-            input_cost_isk: 50_000_000,
-            costs: api_side_costs(100_000, 1, 200_000_000, 1_500_000),
-            net_isk_per_lp: 1200,
-        })
-        expect(loyalty_conversion_tip_lines(breakdown, tip_labels, {
-            include_freight: false,
-            include_sales_tax: true,
-        })).toEqual([
-            '+ 2,000.0 ISK/LP (finished goods)',
-            '− 500.0 ISK/LP (other cost)',
-            '− 67.4 ISK/LP (sales tax)',
-            '= 1,275.0 ISK/LP (net)',
-        ])
-    })
-
-    it('omits sales tax and adds it back into net when excluded', () => {
-        const breakdown = loyalty_conversion_breakdown({
-            lp_cost: 100_000,
-            quantity: 1,
-            market_price: 200_000_000,
-            input_cost_isk: 50_000_000,
-            costs: api_side_costs(100_000, 1, 200_000_000, 1_500_000),
-            net_isk_per_lp: 1200,
-        })
-        expect(loyalty_conversion_tip_lines(breakdown, tip_labels, {
-            include_freight: true,
-            include_sales_tax: false,
-        })).toEqual([
-            '+ 2,000.0 ISK/LP (finished goods)',
-            '− 500.0 ISK/LP (other cost)',
-            '− 15.0 ISK/LP (input freight)',
-            '− 60.0 ISK/LP (output freight)',
-            '= 1,267.4 ISK/LP (net)',
-        ])
-    })
 })
 
 describe('net_isk_per_lp_for_cost_options', () => {
@@ -175,7 +106,7 @@ describe('net_isk_per_lp_for_cost_options', () => {
 })
 
 // The frontend's former re-derivation (rates copied from the backend), kept to
-// prove the API-served costs give the same tooltip and toggle numbers today.
+// prove the API-served costs give the same toggle numbers today.
 function legacy_breakdown(input: {
     lp_cost: number, quantity: number, market_price: number | null,
     input_cost_isk: number | null, input_freight_isk: number | null,
@@ -219,7 +150,7 @@ describe('API-served conversion costs', () => {
         }
     })
 
-    it('give the same tooltip lines and toggled nets as the old frontend math', () => {
+    it('give the same toggled nets as the old frontend math', () => {
         for (const row of backend_fixture.offers) {
             for (const [side, price_key] of sides) {
                 const price = row[price_key]
@@ -241,8 +172,6 @@ describe('API-served conversion costs', () => {
                     costs: (row.conversion_costs as Record<string, any>)[side],
                 })
                 for (const options of option_sets) {
-                    expect(loyalty_conversion_tip_lines(current, tip_labels, options))
-                        .toEqual(loyalty_conversion_tip_lines(legacy, tip_labels, options))
                     expect(net_isk_per_lp_for_cost_options(1234.5, current, options))
                         .toBeCloseTo(net_isk_per_lp_for_cost_options(1234.5, legacy, options) as number, 9)
                 }

@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from django.db.models import F, Q, QuerySet
+from eveuniverse.models import EveType
 
-from industry.models import IndustryLpStoreOfferEconomics
+from industry.models import (
+    IndustryLpStoreOfferEconomics,
+    IndustryLpStoreOfferRequiredItem,
+)
 
 # Public API ordering aliases → IndustryLpStoreOfferEconomics field names.
 API_ORDERING_MAP = {
@@ -51,6 +55,41 @@ class LpStoreOffersPage:
     total: int
     limit: int
     offset: int
+
+
+@dataclass(frozen=True)
+class LpStoreRequiredItem:
+    type_id: int
+    name: str
+    quantity: int
+
+
+def required_items_by_offer(
+    offer_pks: Iterable[int],
+) -> Dict[int, List[LpStoreRequiredItem]]:
+    """What each offer asks for besides LP and ISK, keyed by offer pk."""
+    rows = list(
+        IndustryLpStoreOfferRequiredItem.objects.filter(
+            offer_id__in=list(offer_pks)
+        )
+        .order_by("pk")
+        .values_list("offer_id", "type_id", "quantity")
+    )
+    names = dict(
+        EveType.objects.filter(
+            id__in={type_id for _, type_id, _ in rows}
+        ).values_list("id", "name")
+    )
+    items: Dict[int, List[LpStoreRequiredItem]] = {}
+    for offer_pk, type_id, quantity in rows:
+        items.setdefault(offer_pk, []).append(
+            LpStoreRequiredItem(
+                type_id=type_id,
+                name=names.get(type_id) or str(type_id),
+                quantity=quantity,
+            )
+        )
+    return items
 
 
 def normalize_offers_side(side: Optional[str]) -> str:
@@ -187,8 +226,10 @@ __all__ = [
     "API_ORDERING_MAP",
     "DEFAULT_API_ORDERING",
     "LpStoreOffersPage",
+    "LpStoreRequiredItem",
     "normalize_offers_ordering",
     "normalize_offers_side",
     "parse_api_ordering",
     "query_lp_store_offers",
+    "required_items_by_offer",
 ]
