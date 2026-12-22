@@ -3,8 +3,9 @@
 /**
  * The account page's "Auth token" row asks for this with htmx when the pilot
  * presses Get token, so the session token is in the page only after they ask
- * (`docs/frontend-design.md`, session token). Same-origin htmx GETs only,
- * never cached.
+ * (`docs/frontend-design.md`, session token). Only htmx GETs: a link, a frame
+ * or a form can't send HX-Request, and another site's script can't without a
+ * CORS preflight, which this site never answers. Never cached.
  */
 import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
