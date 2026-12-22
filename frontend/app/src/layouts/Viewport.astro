@@ -30,6 +30,7 @@ const token_fix_url = should_check_tokens(Boolean(user), Astro.url.searchParams,
 
 import { ClientRouter } from 'astro:transitions';
 import Neocom from '@components/blocks/Neocom.astro';
+import PhoneMenu from '@components/blocks/PhoneMenu.astro';
 import CharacterFinder from '@components/blocks/CharacterFinder.astro';
 
 import SkipToContent from '@components/blocks/SkipToContent.astro';
@@ -200,12 +201,16 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 		<div class="[ viewport-layout-inner ]">
 			<SkipToContent />
 
-			{neocom &&
+			{neocom && <>
+				<PhoneMenu
+					authenticated={user !== false}
+					gates={gates}
+				/>
 				<Neocom
 					authenticated={user !== false}
 					gates={gates}
 				/>
-			}
+			</>}
 			<slot />
 			<canvas id="confetti-canvas" transition:persist></canvas>
 		</div>

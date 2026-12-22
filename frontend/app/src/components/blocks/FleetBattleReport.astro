@@ -1773,7 +1773,7 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 
         .br--ready .br__switch {
             position: sticky;
-            top: 0;
+            top: var(--phone-bar-offset, 0px);
             z-index: 1;
             display: flex;
             gap: var(--space-3xs);
