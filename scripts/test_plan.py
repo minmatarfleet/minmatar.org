@@ -218,8 +218,27 @@ def python_test_exists(source: str, name: str) -> bool:
     return False
 
 
+def straight(text: str) -> str:
+    """text with typographic apostrophes (’) made straight ('), so a test
+    name cited as an editor or Markdown wrote it matches the source."""
+    return text.replace("\u2019", "'")
+
+
 def _quoted(source: str, text: str) -> bool:
-    return any(f"{quote}{text}{quote}" in source for quote in ("'", '"', "`"))
+    """Whether text is a string literal in source.
+
+    A title cited with a typographic apostrophe (’, as some editors and
+    Markdown write it) matches a straight one in the source, and a quote
+    inside the title may be escaped (`'doesn\\'t'`).
+    """
+    for title in {text, straight(text)}:
+        for quote in ("'", '"', "`"):
+            escaped = title.replace(quote, "\\" + quote)
+            if f"{quote}{title}{quote}" in source or (
+                f"{quote}{escaped}{quote}" in source
+            ):
+                return True
+    return False
 
 
 def js_test_exists(source: str, title: str) -> bool:
@@ -258,7 +277,7 @@ def exists(ref: TestRef, read, e2e: set[str] | None = None) -> bool | None:
     if ref.kind == "e2e":
         if e2e is None:
             return None
-        return ref.cited in e2e
+        return straight(ref.cited) in {straight(name) for name in e2e}
     source = read(ref.path)
     if source is None:
         return False

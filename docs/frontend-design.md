@@ -224,7 +224,8 @@ Every page header follows one rule (#3619; design in `docs/design/page-header/`)
 - **Sibling pages are tabs** under the title (`tabs`), defined once per group in `src/helpers/page_tabs.ts` so
   every page of the group shows the same tabs. Not buttons in the header.
 - **Search, filters, sort, view toggles and copy utilities** go right of the tabs (`toolbar` slot; inputs `size="sm"`).
-- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`.
+- **Admin and chief tools** (View all, rename, archive) are quiet links at the foot of the page, in `PageFoot`. A group's own
+  settings page is instead the gear at the end of the tabs (`icon: 'cog'` in its `tabs`), shown only to those who can use it.
 
 A bare `PageActions` row is for pages not yet moved over; new pages use `PageHeading`. (`PageSubheader` is retired.)
 

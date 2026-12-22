@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 import { get_discord_oauth_start_url } from '@helpers/env'
 import { get_corporation_logo } from '@helpers/eve_image'
+import { LOGIN_NOTICE_ACCEPTED_VALUE, LOGIN_NOTICE_STORAGE_KEY } from '@helpers/login_notice'
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
@@ -22,9 +23,7 @@ const {
 
 const { t, translatePath } = i18n(Astro.url)
 
-const DISCORD_LOGIN_NOTICE_STORAGE_KEY = 'discord_login_notice_accepted'
-const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = '1'
-const remember_acceptance = `try{localStorage.setItem(${JSON.stringify(DISCORD_LOGIN_NOTICE_STORAGE_KEY)},${JSON.stringify(DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE)})}catch(e){}`
+const remember_acceptance = `try{localStorage.setItem(${JSON.stringify(LOGIN_NOTICE_STORAGE_KEY)},${JSON.stringify(LOGIN_NOTICE_ACCEPTED_VALUE)})}catch(e){}`
 // Continuing leaves the page, so the event goes out by beacon.
 const capture_continued = `window.capture_event&&window.capture_event('login_continued',{},{transport:'sendBeacon'})`
 const login_action = get_discord_oauth_start_url()
