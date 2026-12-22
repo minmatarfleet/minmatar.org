@@ -17,8 +17,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 2. **Answer first:** does the page give the answer, or the material to work it out? Can the pilot see it before they
    save, plan or sign up for anything? Count the inputs, options and numbers, and remove each one they don't need to act.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
-   starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
-   nothing, leave it out. Then look at what is left: bare rows need bigger pictures and full widths, not more words.
+   starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
+   you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
+   rows need bigger pictures and full widths, not more words.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.

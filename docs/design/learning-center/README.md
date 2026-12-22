@@ -1,7 +1,7 @@
 # Learning Center: what changed, and what it builds on
 
-Status: approved design, not built yet. The issue is linked from the pull request that added this folder. The screens are the
-images here. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
+Status: approved design, not built yet ([#3804](https://github.com/minmatarfleet/minmatar.org/issues/3804)). The screens are
+the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 ## What changes from the live page
 
