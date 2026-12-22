@@ -30,6 +30,7 @@ services:
         command:
             - --providers.docker=true
             - --providers.docker.exposedByDefault=false
+            - --providers.docker.endpoint=tcp://docker-proxy:2375
             - --entryPoints.api.address=:8000
             - --entryPoints.api.forwardedHeaders.trustedIPs=127.0.0.1/32,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
             - --entryPoints.web.address=:4321
@@ -41,11 +42,10 @@ services:
         ports:
             - "127.0.0.1:8020:8000"
             - "127.0.0.1:4321:4321"
-        volumes:
-            - /var/run/docker.sock:/var/run/docker.sock:ro
         # On the first deploy, app and frontend must give up the host ports
         # before edge can bind them.
         depends_on:
+            - docker-proxy
             - app
             - frontend
         networks:
@@ -53,6 +53,25 @@ services:
             web:
                 aliases:
                     - app
+            docker_api: {}
+
+    # edge reads the containers it routes to (their labels and health) through
+    # this proxy, not the Docker socket: it answers only read requests for
+    # containers, events, version and ping, so a flaw in Traefik can't start,
+    # stop or exec into containers. Only edge is on its network.
+    docker-proxy:
+        image: tecnativa/docker-socket-proxy:3.4@sha256:c515059ceacd2c91caae8c89476d2bdd16d5380cd87fd408dabc11a1ba106c78
+        restart: always
+        environment:
+            - CONTAINERS=1
+            - EVENTS=1
+            - PING=1
+            - VERSION=1
+            - POST=0
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        networks:
+            - docker_api
 
     app:
         # Come back after a Docker restart or a reboot.
@@ -371,6 +390,9 @@ secrets:
 
 networks:
     web: {}
+    # edge and docker-proxy only: the read-only Docker API.
+    docker_api:
+        internal: true
     # Ice between Murmur and the voice service, nothing else.
     voice:
         internal: true

@@ -10,6 +10,7 @@ Host-specific values (addresses, accounts, keys, firewall rules, bucket names) a
 | --- | --- | --- | --- |
 | nginx | Host system package | Ports 80 and 443 for every site below | Host config (`/etc/nginx/sites-enabled/`); routing summary in `proxy/reverse_proxy.conf` |
 | `edge` (Traefik) | Compose service | `127.0.0.1:8020` (API), `127.0.0.1:4321` (website) | `docker-compose-prod.yml`, [deploys.md](../architecture/deploys.md) |
+| `docker-proxy` | Compose service | Internal only (`docker_api` network, edge alone) | `docker-compose-prod.yml`: edge reads the Docker API through it, read-only; nothing else mounts the Docker socket |
 | `app`, `frontend`, `rust` | Compose services, behind `edge` | `api.minmatar.org`, `my.minmatar.org`, `my.minmatar.org/rust` | `docker-compose-prod.yml` |
 | Celery workers, `beat` | Compose services | Internal only | [celery-queues.md](../architecture/celery-queues.md) |
 | `bot` | Compose service | Discord | [bot/README.md](../../bot/README.md) |
