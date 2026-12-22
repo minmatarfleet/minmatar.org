@@ -1,0 +1,109 @@
+---
+/**
+ * A fitting's slots side by side: high, mid and rigs, then low and the rest,
+ * with the cargo and pods across both. Phones stack them.
+ */
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FittingGroup } from '@dtypes/layout_components'
+import { get_item_icon } from '@helpers/eve_image'
+
+interface Props {
+    fitting_groups: FittingGroup[];
+}
+
+const { fitting_groups } = Astro.props
+
+const FIRST = ['high', 'mid', 'rigs']
+const SHORT = ['high', 'mid', 'low', 'rigs']
+const ACROSS = ['cargo', 'minimum_pod', 'recommended_pod']
+
+const filled = fitting_groups.filter(({ modules }) => modules.length > 0)
+const columns = [
+    { place: 'column', groups: filled.filter(({ key = '' }) => FIRST.includes(key)) },
+    { place: 'column', groups: filled.filter(({ key = '' }) => !FIRST.includes(key) && !ACROSS.includes(key)) },
+    { place: 'across', groups: filled.filter(({ key = '' }) => ACROSS.includes(key)) },
+].filter(({ groups }) => groups.length > 0)
+---
+
+<div class="[ fitting-slots ]">
+    {columns.map(({ place, groups }) =>
+        <div class={`fitting-slots__${place}`}>
+            {groups.map(({ key = '', name, modules }) =>
+                <section class="[ fitting-slots__group ]">
+                    <h3>{SHORT.includes(key) ? t(t_key('fitting_view.slots_', key)) : name}</h3>
+                    <ul role="list">
+                        {modules.map((module) =>
+                            <li>
+                                <img src={get_item_icon(module.id, 64)} alt="" width="36" height="36" loading="lazy" />
+                                <span>{(module.amount ?? 1) > 1 && <b>{module.amount} x </b>}{module.name}</span>
+                            </li>
+                        )}
+                    </ul>
+                </section>
+            )}
+        </div>
+    )}
+</div>
+
+<style lang="scss">
+    .fitting-slots {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-xs);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    .fitting-slots__column,
+    .fitting-slots__across {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        min-width: 0;
+    }
+
+    .fitting-slots__across {
+        grid-column: 1 / -1;
+
+        ul {
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+        }
+    }
+
+    .fitting-slots__group {
+        padding: var(--space-xs);
+        border: 2px solid var(--neutral-800);
+
+        h3 {
+            margin-bottom: var(--space-2xs);
+            font-size: var(--step-0);
+        }
+
+        ul {
+            display: grid;
+            gap: var(--space-3xs) var(--space-s);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            color: var(--highlight);
+        }
+
+        img {
+            flex: none;
+        }
+
+        b {
+            color: var(--fleet-yellow);
+        }
+    }
+</style>

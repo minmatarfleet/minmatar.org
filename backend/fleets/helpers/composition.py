@@ -58,6 +58,10 @@ class CompositionEntry:
         return CLASS_OF_GROUP.get(self.ship_group)
 
     @property
+    def is_academy(self) -> bool:
+        return self.role == ACADEMY_ROLE
+
+    @property
     def main_ship(self) -> bool:
         return is_main_ship(self.doctrine_role, self.role)
 
@@ -189,7 +193,7 @@ def fleet_composition(eve_fleet) -> list[CompositionEntry]:
 
 def academy_keys(composition: list[CompositionEntry]) -> set[str]:
     """Keys of the Academy fits: only Academy pilots may bring them."""
-    return {entry.key for entry in composition if entry.role == ACADEMY_ROLE}
+    return {entry.key for entry in composition if entry.is_academy}
 
 
 def composition_catalog_fitting_ids(eve_fleet) -> set[int]:

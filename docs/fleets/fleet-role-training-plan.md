@@ -13,7 +13,7 @@ the role most.
 | Remote Repair | `/learning/guides/remote-repair-guide/` | Zarmazd, Guardian, Augoror, Exequror | Doctrines (logistics slots) |
 | Fleet Support | `/learning/guides/fleet-support-guide/` | Devoter, Huginn, Loki, Vindicator | Listed in the guide |
 | Capacitor Warfare | `/learning/guides/capacitor-warfare-guide/` | Armageddon, Ashimmu, Bhaalgorn (a ladder) | Listed in the guide |
-| Electronic Warfare | `/learning/guides/electronic-warfare-guide/` | Griffin, Kitsune, Scorpion, Tengu | Listed in the guide |
+| Electronic Warfare | `/learning/guides/electronic-warfare-guide/` | Griffin, Kitsune, Scorpion | Listed in the guide |
 | Fleet Disruption | `/learning/guides/fleet-disruption-guide/` | Exequror Navy Issue, Bifrost, Magus, Heretic, Nestor | Listed in the guide |
 
 Only Damage and Remote Repair are tied to doctrines: their ship cards show the doctrines that fly each hull and the

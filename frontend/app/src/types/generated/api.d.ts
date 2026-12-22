@@ -24162,6 +24162,12 @@ export interface components {
              * @default 0
              */
             srp_amount?: number;
+            /**
+             * Viewer Fit
+             * @default open
+             * @enum {string}
+             */
+            viewer_fit?: "open" | "cant_fly_yet" | "academy_only";
         };
         /**
          * EveFleetCopyResponse

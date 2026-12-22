@@ -37,6 +37,9 @@ from fittings.tests_change_request_api import ChangeRequestApiBase
 roles_migration = importlib.import_module(
     "fittings.migrations.0050_doctrine_roles"
 )
+tackle_migration = importlib.import_module(
+    "fittings.migrations.0053_tackle_is_support"
+)
 order_migration = importlib.import_module(
     "fittings.migrations.0052_capital_order"
 )
@@ -562,3 +565,27 @@ class RolesMigrationTests(TestCase):
         ):
             row.refresh_from_db()
             self.assertEqual(expected, row.capital_order)
+
+    def test_it_moves_tackle_to_support_once(self):
+        moved = self._place("Assfrigs", "[FL33T] Tackle Punisher", "secondary")
+        elsewhere = self._place(
+            "Other", "[FL33T] Tackle Punisher", "secondary"
+        )
+        for role in ("secondary", "support"):
+            self._place("Torpfields", "[FL33T] Tackle Maller", role)
+        for _ in range(2):
+            tackle_migration.move_tackle(
+                apps, SimpleNamespace(connection=connection)
+            )
+        moved.refresh_from_db()
+        elsewhere.refresh_from_db()
+        self.assertEqual("support", moved.role)
+        self.assertEqual("secondary", elsewhere.role)
+        self.assertEqual(
+            ["support"],
+            list(
+                EveDoctrineFitting.objects.filter(
+                    doctrine__name="Torpfields"
+                ).values_list("role", flat=True)
+            ),
+        )

@@ -21781,6 +21781,16 @@
             "default": 0,
             "title": "Srp Amount",
             "type": "integer"
+          },
+          "viewer_fit": {
+            "default": "open",
+            "enum": [
+              "open",
+              "cant_fly_yet",
+              "academy_only"
+            ],
+            "title": "Viewer Fit",
+            "type": "string"
           }
         },
         "required": [

@@ -899,6 +899,9 @@ export type SkillPlanSkill = ApiResponse<'SkillPlanSkill'>
 
 export type DoctrineTypes = 'shield' | 'armor' | 'armorshield'
 
+/** A fitting in a doctrine, with what it does there. */
+export type PlacedFitting = Fitting & Pick<ApiResponse<'PlacedFittingResponse'>, 'doctrine_role' | 'doctrine_role_set' | 'capital_class' | 'capital_order'>
+
 export interface Doctrine {
     id:                 number;
     name:               string;
@@ -906,12 +909,12 @@ export interface Doctrine {
     created_at:         Date;
     updated_at:         Date;
     description:        string;
-    primary_fittings:   Fitting[];
-    secondary_fittings: Fitting[];
-    support_fittings:   Fitting[];
-    utility_fittings?:  Fitting[];
-    alts_fittings?:     Fitting[];
-    capitals_fittings?: Fitting[];
+    primary_fittings:   PlacedFitting[];
+    secondary_fittings: PlacedFitting[];
+    support_fittings:   PlacedFitting[];
+    utility_fittings?:  PlacedFitting[];
+    alts_fittings?:     PlacedFitting[];
+    capitals_fittings?: PlacedFitting[];
     sig_ids:            number[];
     location_ids:       number[];
     retired?:           boolean;

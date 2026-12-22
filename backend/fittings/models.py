@@ -97,7 +97,7 @@ DOCTRINE_FITTING_ROLES = (
 ACADEMY_ROLE = "secondary"
 CAPITALS_ROLE = "capitals"
 DOCTRINE_FITTING_ROLE_LABELS = {
-    "primary": "Primary",
+    "primary": "Core",
     ACADEMY_ROLE: "Academy",
     "support": "Support",
     "utility": "Utility",

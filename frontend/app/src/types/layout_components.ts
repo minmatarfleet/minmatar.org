@@ -1,3 +1,6 @@
+import type { FleetRoleSlug } from '@/data/fleet-roles/types'
+import type { CapitalClass, CapitalOrder } from '@helpers/doctrine_groups'
+
 export type Locales = 'en'
 export type ButtonColors = 'fleet-red' | 'alliance-blue' | 'militia-purple' | 'green' | 'transparent'
 export type ButtonSizes = 'sm' | 'lg'
@@ -48,6 +51,14 @@ export interface FittingItem {
     eft_format:     string;
     ship_meta?:     string;
     is_structure?:  boolean;
+    /** In a doctrine: the Fleet Roles guide it is under; null for Capitals and Alts. */
+    doctrine_role?: FleetRoleSlug | null;
+    /** In a doctrine: dread, carrier or FAX, and the one of its class to bring first or next. */
+    capital_class?: CapitalClass | null;
+    capital_order?: CapitalOrder | null;
+    /** In a doctrine: one of the fits academy pilots fly, and whether nobody else does. */
+    academy?:       boolean;
+    academy_only?:  boolean;
 }
 
 export interface ShipFittings {
@@ -560,7 +571,10 @@ export interface HeroFittings extends FittingItem {
     contracts_count?:   number;
 }
 
+export type FittingGroupKey = 'high' | 'mid' | 'low' | 'rigs' | 'subsystems' | 'services' | 'drones' | 'cargo' | 'minimum_pod' | 'recommended_pod'
+
 export interface FittingGroup {
+    key?:       FittingGroupKey;
     name:       string;
     modules:    CargoItem[];
 }

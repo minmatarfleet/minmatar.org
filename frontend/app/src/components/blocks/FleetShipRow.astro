@@ -1,7 +1,8 @@
 ---
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
 import { i18n, t_key } from '@helpers/i18n'
-import { fitting_path } from '@helpers/ship_paths'
+import { short_fit_name } from '@helpers/doctrine_groups'
+import { fitting_view_attributes } from '@helpers/fitting_view'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { SummaryCharacter } from '@dtypes/api.minmatar.org'
@@ -36,10 +37,14 @@ const {
     show_volunteers = true,
 } = Astro.props
 
+const look = entry_look(entry)
+const name = short_fit_name(entry.name)
+
 import { query_string } from '@helpers/string';
 import { get_item_icon } from '@helpers/eve_image'
 import { parse_eft, swappable_cargo } from '@helpers/eft'
 import { BURST_KINDS, bursts_summary } from '@helpers/fleet_roles'
+import { entry_look } from '@helpers/fleet_ships'
 import type { BurstKind } from '@helpers/api.minmatar.org/fleets'
 
 const burst_labels = Object.fromEntries(
@@ -60,7 +65,9 @@ const remove_url = (volunteer_id:number) => `${FLEET_SHIP_VOLUNTEER_ITEM_PARTIAL
     ...partial_params,
 })}`
 
-const fitting_href = entry.fitting_id ? translatePath(fitting_path(entry.fitting_id)) : undefined
+const fitting_view = entry.fitting_id
+    ? fitting_view_attributes({ fitting_id: entry.fitting_id, fitting_name: entry.name, translatePath })
+    : null
 const contracts = supply?.contracts ?? null
 const market_fits = supply?.market_fits ?? null
 const market_title = market_fits === 0 && supply?.market_missing?.length
@@ -97,7 +104,9 @@ const refit_text = (refit:FleetRefit) => {
 
 import CharacterPicture from '@components/blocks/CharacterPicture.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
-import Badge from '@components/blocks/Badge.astro'
+import ShipOutlineLabel from '@components/blocks/ShipOutlineLabel.astro'
+import ShipState from '@components/blocks/ShipState.astro'
+import Tag from '@components/blocks/Tag.astro'
 import FleetRowAction from '@components/blocks/FleetRowAction.astro'
 
 import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
@@ -108,68 +117,66 @@ import CaretIcon from '@components/icons/CaretIcon.astro';
 import Textarea from '@components/blocks/Textarea.astro'
 ---
 
-<div id={id} class:list={[ '[ fleet-ship-row ][ light-transparency ]', { 'fleet-ship-row--no-volunteers': !show_volunteers } ]} role="listitem" x-data="{ open: false }">
-    {fitting_href ?
-        <StylessButton href={fitting_href} class="[ fleet-ship-row__ship ]">
-            <Badge title={entry.name} image={get_item_icon(entry.ship_id, 64)} size={40}>
-                <small>{entry.ship_name}{entry.source === 'manual' && ` · ${t('composition_source_manual')}`}</small>
-            </Badge>
-        </StylessButton>
-        :
-        <div class="[ fleet-ship-row__ship ]">
-            <Badge title={entry.name} image={get_item_icon(entry.ship_id, 64)} size={40}>
-                <small>{entry.ship_name}{entry.source === 'manual' && ` · ${t('composition_source_manual')}`}</small>
-            </Badge>
+<div id={id} class:list={[ '[ fleet-ship-row ]', `fleet-ship-row--${look.tone}`, { 'fleet-ship-row--faded': look.faded } ]} role="listitem" x-data="{ open: false }">
+    <ShipOutlineLabel look={look} />
+    <div class="[ fleet-ship-row__ship ]">
+        <img src={get_item_icon(entry.ship_id, 64)} alt={entry.ship_name} title={entry.ship_name} width="40" height="40" loading="lazy" />
+        <div class="[ fleet-ship-row__text ]">
+            <div class="[ fleet-ship-row__title ]">
+                {fitting_view ?
+                    <a class="[ fleet-ship-row__name ]" {...fitting_view}>{name}</a>
+                    :
+                    <span class="[ fleet-ship-row__name ]">{name}</span>
+                }
+                {Boolean(entry.srp_amount) && <Tag class="[ fleet-ship-row__srp ]" text={t('doctrine.srp')} title={t('doctrine.srp_title')} variant="outline" narrow={true} />}
+            </div>
+            {entry.source === 'manual' && <small class="[ fleet-ship-row__note ]">{t('composition_source_manual')}</small>}
+            {entry.viewer_fit === 'cant_fly_yet' && <ShipState state={null} fit={entry.viewer_fit} />}
+            {refits.map(refit =>
+                <small class="[ fleet-ship-row__refit ]" title={`${t('refit_label')}: ${refit_text(refit)}${refit.notes ? ` — ${refit.notes}` : ''}`}>
+                    <span class="[ fleet-ship-row__refit-text ]">{t('refit_label')}: {refit_text(refit)}</span>
+                    {can_manage && !readonly &&
+                        <StylessButton
+                            type="button"
+                            class="[ fleet-ship-row__inline-remove ]"
+                            title={t('remove')}
+                            hx-delete={remove_refit_url(refit.id)}
+                            hx-target={`#${id}`}
+                            hx-indicator=".loader"
+                            hx-swap='outerHTML transition:true'
+                        >✕</StylessButton>
+                    }
+                </small>
+            )}
         </div>
+    </div>
+
+    {(contracts !== null || market_fits !== null) &&
+        <>
+            {contracts !== null ?
+                <span class:list={[ 'supply-stat supply-stat--contracts', contracts > 0 ? 'supply-stat--ok' : 'supply-stat--none' ]} title={t('supply_contracts_title')}>
+                    <span class="[ supply-stat__value ]"><i class="[ supply-stat__dot ]"></i>{contracts}</span>
+                    <small class="[ supply-stat__label ]">{t('supply_contracts_short')}</small>
+                </span>
+                :
+                <span class="[ supply-stat supply-stat--contracts supply-stat--na ]" title={t('supply_contracts_untracked')}>
+                    <span class="[ supply-stat__value ]">—</span>
+                    <small class="[ supply-stat__label ]">{t('supply_contracts_short')}</small>
+                </span>
+            }
+            {market_fits !== null ?
+                <span class:list={[ 'supply-stat supply-stat--market', market_fits > 0 ? 'supply-stat--ok' : 'supply-stat--none' ]} title={market_title ?? t('supply_market_title')}>
+                    <span class="[ supply-stat__value ]"><i class="[ supply-stat__dot ]"></i>{market_fits}</span>
+                    <small class="[ supply-stat__label ]">{t('supply_market_short')}</small>
+                </span>
+                :
+                <span class="[ supply-stat supply-stat--market supply-stat--na ]" title={t('supply_market_unknown')}>
+                    <span class="[ supply-stat__value ]">—</span>
+                    <small class="[ supply-stat__label ]">{t('supply_market_short')}</small>
+                </span>
+            }
+        </>
     }
-
-    <div class="[ fleet-ship-row__meta ]">
-        {refits.map(refit =>
-            <small class="[ fleet-ship-row__refit ]" title={`${t('refit_label')}: ${refit_text(refit)}${refit.notes ? ` — ${refit.notes}` : ''}`}>
-                <span class="[ fleet-ship-row__refit-text ]">{t('refit_label')}: {refit_text(refit)}</span>
-                {can_manage && !readonly &&
-                    <StylessButton
-                        type="button"
-                        class="[ fleet-ship-row__inline-remove ]"
-                        title={t('remove')}
-                        hx-delete={remove_refit_url(refit.id)}
-                        hx-target={`#${id}`}
-                        hx-indicator=".loader"
-                        hx-swap='outerHTML transition:true'
-                    >✕</StylessButton>
-                }
-            </small>
-        )}
-    </div>
-
-    <div class="[ fleet-ship-row__availability ]">
-        {(contracts !== null || market_fits !== null) &&
-            <span class="[ fleet-ship-row__supply ]">
-                {contracts !== null ?
-                    <span class:list={[ 'supply-stat', contracts > 0 ? 'supply-stat--ok' : 'supply-stat--none' ]} title={t('supply_contracts_title')}>
-                        <span class="[ supply-stat__value ]"><i class="[ supply-stat__dot ]"></i>{contracts}</span>
-                        <small class="[ supply-stat__label ]">{t('supply_contracts_short')}</small>
-                    </span>
-                    :
-                    <span class="[ supply-stat supply-stat--na ]" title={t('supply_contracts_untracked')}>
-                        <span class="[ supply-stat__value ]">—</span>
-                        <small class="[ supply-stat__label ]">{t('supply_contracts_short')}</small>
-                    </span>
-                }
-                {market_fits !== null ?
-                    <span class:list={[ 'supply-stat', market_fits > 0 ? 'supply-stat--ok' : 'supply-stat--none' ]} title={market_title ?? t('supply_market_title')}>
-                        <span class="[ supply-stat__value ]"><i class="[ supply-stat__dot ]"></i>{market_fits}</span>
-                        <small class="[ supply-stat__label ]">{t('supply_market_short')}</small>
-                    </span>
-                    :
-                    <span class="[ supply-stat supply-stat--na ]" title={t('supply_market_unknown')}>
-                        <span class="[ supply-stat__value ]">—</span>
-                        <small class="[ supply-stat__label ]">{t('supply_market_short')}</small>
-                    </span>
-                }
-            </span>
-        }
-    </div>
 
     {show_volunteers &&
     <div class="[ fleet-ship-row__count-cell ]">
@@ -191,45 +198,44 @@ import Textarea from '@components/blocks/Textarea.astro'
     </div>
     }
 
-    <div class="[ fleet-ship-row__tools ]">
-        {(can_refit || can_remove_ship || (entry.source === 'manual' && entry.eft_format)) &&
-            <span class="[ fleet-ship-row__tools-inner ]">
-                {entry.source === 'manual' && entry.eft_format &&
-                    <>
-                        <FleetRowAction
-                            title={t('copy_eft')}
-                            x-on:click.stop.prevent={`copyFitToClipboard('${id}-eft', null, 'fitting')`}
-                        >
-                            <ClipboardIcon />
-                        </FleetRowAction>
-                        <Textarea class="[ hidden ]" id={`${id}-eft`} readonly>{entry.eft_format}</Textarea>
-                    </>
-                }
-                {can_refit &&
-                    <FleetRowAction
-                        title={t('refit_label')}
-                        x-on:click={`show_modal({ partial: '${REFIT_MODAL_URL}' })`}
-                    >
-                        <CogIcon />
-                    </FleetRowAction>
-                }
-                {can_remove_ship &&
-                    <FleetRowAction
-                        title={t('remove_ship')}
-                        danger={true}
-                        hx-delete={SHIPS_PARTIAL_URL}
-                        hx-target="#fleet-ships"
-                        hx-indicator=".loader"
-                        hx-swap='outerHTML transition:true'
-                        {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: entry.ship_name, consequence: t('remove_fitting_confirm') })}
-                    >
-                        <TrashIcon />
-                    </FleetRowAction>
-                }
-            </span>
-        }
+    {entry.eft_format &&
+        <div class="[ fleet-ship-row__copy ]">
+            <FleetRowAction
+                title={t('doctrine.copy_named').replace('{name}', name)}
+                x-on:click.stop.prevent={`copyFitToClipboard('${id}-eft', null, 'fitting')`}
+            >
+                <ClipboardIcon />
+            </FleetRowAction>
+            <Textarea class="[ hidden ]" id={`${id}-eft`} readonly>{entry.eft_format}</Textarea>
+        </div>
+    }
 
-    </div>
+    {(can_refit || can_remove_ship) &&
+        <div class="[ fleet-ship-row__change ]">
+            {can_refit &&
+                <FleetRowAction
+                    title={t('refit_label')}
+                    x-on:click={`show_modal({ partial: '${REFIT_MODAL_URL}' })`}
+                >
+                    <CogIcon />
+                </FleetRowAction>
+            }
+            {can_remove_ship &&
+                <FleetRowAction
+                    class="[ fleet-ship-row__remove ]"
+                    title={t('remove_ship')}
+                    danger={true}
+                    hx-delete={SHIPS_PARTIAL_URL}
+                    hx-target="#fleet-ships"
+                    hx-indicator=".loader"
+                    hx-swap='outerHTML transition:true'
+                    {...destructive_confirm_attributes({ action_label: t('remove_ship'), target: entry.ship_name, consequence: t('remove_fitting_confirm') })}
+                >
+                    <TrashIcon />
+                </FleetRowAction>
+            }
+        </div>
+    }
 
     {show_volunteers && volunteers.length > 0 &&
         <div
@@ -272,67 +278,94 @@ import Textarea from '@components/blocks/Textarea.astro'
 </div>
 
 <style lang="scss">
-    /*
-     * Columns: ship | refit notes | availability | pilot count | tools.
-     * Everything right of the ship has a fixed width so rows line up.
-     */
+    // The columns are FleetShips', which names them above the first ship.
     .fleet-ship-row {
+        position: relative;
         display: grid;
-        // Name and refit share the flexible space; the refit text truncates
-        // (full text in the tooltip) instead of crushing the ship name.
-        grid-template-columns: minmax(220px, 1fr) minmax(0, 1fr) 240px 68px 72px;
-        gap: var(--space-2xs) var(--space-s);
+        grid-template-columns: var(--fleet-ships-columns);
+        gap: var(--space-2xs) var(--fleet-ships-gap);
         align-items: center;
-        padding: var(--space-2xs) var(--space-xs);
-        border: solid 1px var(--border-color);
-
-        @media screen and (max-width: 1100px) {
-            grid-template-columns: minmax(0, 1fr) 68px 72px;
-
-            .fleet-ship-row__ship { grid-column: 1; grid-row: 1; }
-            .fleet-ship-row__count-cell { grid-column: 2; grid-row: 1; }
-            .fleet-ship-row__tools { grid-column: 3; grid-row: 1; }
-            .fleet-ship-row__availability { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
-            .fleet-ship-row__meta { grid-column: 1 / -1; grid-row: 3; }
-            .fleet-ship-row__meta:empty { display: none; }
-        }
+        padding: var(--space-2xs) var(--fleet-ships-padding);
+        border: 2px solid var(--neutral-800);
+        background: var(--background);
     }
 
-    // No pilot count column.
-    .fleet-ship-row--no-volunteers {
-        grid-template-columns: minmax(220px, 1fr) minmax(0, 1fr) 240px 72px;
-
-        @media screen and (max-width: 1100px) {
-            grid-template-columns: minmax(0, 1fr) 72px;
-
-            .fleet-ship-row__tools { grid-column: 2; }
-        }
-    }
+    .fleet-ship-row--primary { border-color: var(--fleet-red); }
+    .fleet-ship-row--academy { border-color: var(--green); }
+    .fleet-ship-row--academy-faded { border-color: var(--neutral-600); }
 
     .fleet-ship-row__ship {
-        display: block;
+        grid-column: ship;
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
         min-width: 0;
+
+        img {
+            flex: none;
+            display: block;
+        }
     }
 
-    .fleet-ship-row__meta {
+    .fleet-ship-row__text {
         display: flex;
         flex-direction: column;
         gap: var(--space-3xs);
         min-width: 0;
     }
 
-    .fleet-ship-row__availability {
+    .fleet-ship-row__title {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-3xs) var(--space-2xs);
         min-width: 0;
+
+        :global(.fleet-ship-row__srp) {
+            font-weight: 600;
+        }
     }
 
-    // Two fixed columns so the numbers line up down the list; quiet by
-    // default, the colour dot carries the in-stock / out-of-stock signal.
-    .fleet-ship-row__supply {
-        display: grid;
-        grid-template-columns: repeat(2, 104px);
-        gap: var(--space-s);
-        justify-content: end;
+    .fleet-ship-row__name {
+        min-width: 0;
+        color: var(--highlight);
+        overflow-wrap: anywhere;
     }
+
+    a.fleet-ship-row__name {
+        text-decoration: underline;
+        text-decoration-color: var(--neutral-600);
+        text-underline-offset: 0.3em;
+
+        @media (hover: hover) {
+            &:hover {
+                text-decoration-color: currentColor;
+            }
+        }
+    }
+
+    .fleet-ship-row__note {
+        color: var(--faded);
+    }
+
+    .fleet-ship-row--faded {
+        .fleet-ship-row__ship img {
+            filter: grayscale(0.8);
+            opacity: 0.4;
+        }
+
+        .fleet-ship-row__name {
+            color: var(--neutral-400);
+        }
+
+        .fleet-ship-row__title :global(.fleet-ship-row__srp) {
+            opacity: 0.6;
+        }
+    }
+
+    // Quiet by default: the dot carries in stock and out of stock.
+    .supply-stat--contracts { grid-column: contracts; }
+    .supply-stat--market { grid-column: market; }
 
     .supply-stat {
         display: flex;
@@ -374,9 +407,18 @@ import Textarea from '@components/blocks/Textarea.astro'
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--foreground);
-        opacity: 0.6;
+        opacity: 0.75;
         line-height: 1.2;
         padding-left: calc(6px + var(--space-3xs));
+
+        // Named above the first ship; still read out.
+        @media (min-width: 48.0625rem) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
     }
 
     .supply-stat--na {
@@ -389,10 +431,6 @@ import Textarea from '@components/blocks/Textarea.astro'
         .supply-stat__label {
             padding-left: 0;
         }
-    }
-
-    .fleet-ship-row__meta {
-        min-width: 0;
     }
 
     .fleet-ship-row__refit {
@@ -421,20 +459,25 @@ import Textarea from '@components/blocks/Textarea.astro'
     }
 
     .fleet-ship-row__count-cell {
-        display: flex;
-        justify-content: flex-end;
+        grid-column: pilots;
     }
 
-    .fleet-ship-row__tools {
+    .fleet-ship-row__copy {
+        grid-column: copy;
         display: flex;
-        justify-content: flex-end;
-        min-height: 32px;
+        justify-content: center;
     }
 
-    .fleet-ship-row__tools-inner {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
+    .fleet-ship-row__change {
+        grid-column: change;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 2.75rem);
+        justify-items: center;
+
+        // Under its own half of the column, also with nothing to refit.
+        :global(.fleet-ship-row__remove) {
+            grid-column: 2;
+        }
     }
 
     [x-cloak] {
@@ -529,5 +572,30 @@ import Textarea from '@components/blocks/Textarea.astro'
     .fleet-ship-row__volunteer:hover :global(.fleet-ship-row__volunteer-remove),
     .fleet-ship-row__volunteer:focus-within :global(.fleet-ship-row__volunteer-remove) {
         opacity: 1;
+    }
+
+    // Phones: the ship and Copy, then the numbers, pilots and Refit.
+    @media (max-width: 48rem) {
+        .fleet-ship-row {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+            padding: var(--space-xs) var(--space-2xs) var(--space-2xs);
+        }
+
+        .fleet-ship-row__ship { grid-column: 1 / 4; }
+        .fleet-ship-row__copy { grid-area: 1 / 4; }
+        .supply-stat--contracts { grid-area: 2 / 1; }
+        .supply-stat--market { grid-area: 2 / 2; }
+        .fleet-ship-row__count-cell { grid-area: 2 / 3; }
+        .fleet-ship-row__change { grid-area: 2 / 4; display: flex; }
+
+        .fleet-ship-row__count {
+            height: 2.75rem;
+        }
+
+        .fleet-ship-row :global(.row-action) {
+            width: 2.75rem;
+            height: 2.75rem;
+            flex-basis: 2.75rem;
+        }
     }
 </style>

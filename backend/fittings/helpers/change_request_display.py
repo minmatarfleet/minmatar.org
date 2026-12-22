@@ -29,7 +29,7 @@ DOCTRINE_TYPE_LABELS = {
 }
 
 COMPOSITION_ROLE_LABELS = {
-    "primary": "Primary",
+    "primary": "Core",
     "secondary": "Academy",
     "support": "Support",
     "utility": "Utility",
