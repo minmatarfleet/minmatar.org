@@ -13,7 +13,7 @@ or that cost a whole redraw. Reading down the list isn't enough: point at each t
 passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 1. **Purpose:** can you say in one sentence what the pilot came to do, and did the person asking agree to it? Do you
-   know what people already like about the live page, and is it still there?
+   know what people already like about the live page and the last round of boards, and is it still there?
 2. **Answer first:** does the page give the answer, or the material to work it out? Can the pilot see it before they
    save, plan or sign up for anything? Count the inputs, options and numbers, and remove each one they don't need to act.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
@@ -65,6 +65,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **One canvas for each design that is signed off on its own.** Flows of one design share a canvas, one per row. Unrelated
   designs don't, even when they were asked for together.
   *Why:* two designs on one canvas had to be split into two before either could be reviewed to the end.
+- **Draw the ask before the reward.** When a feature asks pilots for something and pays them for it, draw the asking and the doing
+  first, without the pay. Rates, caps, balances and review queues come after someone has decided the reward is needed.
+  *Why:* a full round went into SRP credit for sharing videos (rules, a balance, a review queue). The reward was then dropped,
+  and a card on every fleet that simply asks was what got approved.
 - **Ask what to keep before you redraw.** Low numbers show that a page has a problem, not that people dislike it. Ask
   what the person is proud of, then add to that page before you think of replacing it.
   *Why:* a slideshow was replaced with a list because half its visitors went no further. The slides were the
@@ -83,6 +87,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Apply a comment everywhere it is true.** A correction to one label, separator or size covers every place that has the
   same thing, on desktop and phone.
   *Why:* a dot was asked for between timezones on one line, and asked for again on the row below.
+- **When something has to move, move it as it is.** A comment about where a block sits isn't about how it looks. Keep its
+  pictures and layout in the new place, and only change what no longer fits.
+  *Why:* picture cards asked to move above the tabs came back as a banner with three buttons. The buttons were "ugly", and the
+  cards were what had been liked.
 - **Finished-looking boards first, build after sign-off.** Draw every state on the canvas as it would look in
   production, next to a screenshot of production today. Take comments, and start the code only once the boards are
   signed off.
@@ -122,6 +130,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   them, and the reviewer had to ask what happened to those.
 - **Update boards in place.** Never fork a v2.
   *Why:* comments are anchored to boards, and a second copy splits the discussion.
+- **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
+  for its words and numbers, on phones and behind dialogs too.
+  *Why:* a reward's amount stayed on later boards after the reward was gone.
 - **Answer each comment in its thread.** Leave the thread open when the answer contains a question, a judgment
   call or a warning. Resolve it only when the fix is exactly what was asked.
 
@@ -138,7 +149,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens, after the design was approved.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
-  what they lack. `docs/design/fittings-page/README.md` is the example.
+  what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
   *Why:* pictures don't say why a card has one button or which component already does the job. It was asked for after the
   retrospective had been written.
 - **A number nobody has decided is a question.** A price, a fee or a deadline we made up for the boards goes under "To settle"
@@ -213,6 +224,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Background / History tabs.
   *Why:* chiefs read one question at a time ("do they qualify?", "who are they?", "have we seen them before?").
 - **Hide a tab that would be empty.** With no earlier decisions, there is no History tab, not one that says "none".
+- **A call to action sits above the tabs.** It is about the whole page, so it doesn't belong inside Overview. Use one card, tick off
+  what is done, and take the card away when nothing is left to do. What people hand in gets a tab of its own.
+  *Why:* the ask was drawn as part of Overview, and had to be moved.
 - **Keep the same layout for the same job.** Members uses the same queue-and-review layout as Requests, with
   different filters, header buttons and tab names.
   *Why:* a chief learns one screen. Two layouts for "look at a pilot and act" doubled what they had to learn.
@@ -364,6 +378,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the first boards for selling LP assumed we always knew the balance.
 - **Finish the walkthrough for them.** When the last step is asking staff for something, the site opens the ticket with
   everything already checked and filled in.
+- **Teach the part that happens outside the site.** When we ask for something made in another program, draw the guide with it:
+  the program, the exact settings to copy, the file size, the folder it lands in, and a short test. Say so when nobody has tried
+  the steps yet.
+  *Why:* the first boards asked for a video and never said how to record one. That had to be asked for.
+- **Follow the file all the way to the person who uses it.** Draw where it starts, how it gets to us, and how our own team gets it
+  out again. Check the outside service's terms for that last step, not only for the upload.
+  *Why:* "how do they upload it?" and "how do we get the video out of YouTube?" were both asked after the screens looked finished.
+- **When other people are in it, tell them first and give them a way out.** Put the notice where they join (the ping, the voice
+  page), and a link to ask for removal on the thing itself.
 - **Ask for support after the good moment.** A pilot who has just submitted a loss sees what pays for it and how to help. It
   never stands between them and the claim.
 
