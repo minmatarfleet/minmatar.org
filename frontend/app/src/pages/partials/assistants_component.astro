@@ -1,5 +1,5 @@
 ---
-// The Account tab's "AI assistants" section: how to connect Claude, ChatGPT or Gemini
+// The Settings tab's "AI assistants" section on the account page: how to connect Claude, ChatGPT or Gemini
 // (the MCP URL), the member's own connected apps (OAuth sign-ins) with Disconnect, and the
 // recent calls their assistants made.
 // GET renders it all. POST acts on the member's own rows only (the backend answers 404
@@ -56,79 +56,87 @@ const when = (iso: string | null) => iso ? iso.slice(0, 16).replace('T', ' ') + 
 import Button from '@components/blocks/Button.astro'
 import ButtonConfirm from '@components/blocks/ButtonConfirm.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
-import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import SettingsGroup from '@components/blocks/SettingsGroup.astro'
 import SettingRow from '@components/blocks/SettingRow.astro'
 ---
 
 <div id={ROOT_ID}>
     {assistants === null ?
-        <p role="alert">{t('assistants.unavailable')}</p>
+        <Flexblock gap="var(--space-l)">
+            <h2>{t('account.tab.assistants')}</h2>
+            <p role="alert">{t('assistants.unavailable')}</p>
+        </Flexblock>
         :
         <Flexblock gap="var(--space-l)">
-            <ComponentBlock>
-                <Flexblock gap="var(--space-s)">
-                    <h3>{t('assistants.setup_title')}</h3>
-                    <p>{t('assistants.setup_intro')}</p>
-                    <SettingRow title={t('assistants.mcp_url')} description={t('assistants.mcp_url_hint')}>
-                        <ClipboardButton id="copy-mcp-url">{assistants.mcp_url}</ClipboardButton>
-                    </SettingRow>
-                    <ol>
-                        <li><strong>Claude</strong>: {t('assistants.step_claude')}</li>
-                        <li><strong>ChatGPT</strong>: {t('assistants.step_chatgpt')}</li>
-                        <li><strong>Gemini</strong>: {t('assistants.step_gemini')}</li>
-                    </ol>
-                    {!assistants.enabled && <small role="status">{t('assistants.switched_off')}</small>}
-                </Flexblock>
-            </ComponentBlock>
+            <h2>{t('account.tab.assistants')}</h2>
+            <SettingsGroup title={t('assistants.setup_title')}>
+                <p class="[ assistants__text ]">{t('assistants.setup_intro')}</p>
+                <SettingRow title={t('assistants.mcp_url')} description={t('assistants.mcp_url_hint')}>
+                    <ClipboardButton id="copy-mcp-url">{assistants.mcp_url}</ClipboardButton>
+                </SettingRow>
+                <ol class="[ assistants__text assistants__steps ]">
+                    <li><strong>Claude</strong>: {t('assistants.step_claude')}</li>
+                    <li><strong>ChatGPT</strong>: {t('assistants.step_chatgpt')}</li>
+                    <li><strong>Gemini</strong>: {t('assistants.step_gemini')}</li>
+                </ol>
+                {!assistants.enabled && <small class="[ assistants__text ]" role="status">{t('assistants.switched_off')}</small>}
+            </SettingsGroup>
 
-            <ComponentBlock>
-                <Flexblock gap="var(--space-s)">
-                    <h3>{t('assistants.apps_title')}</h3>
-                    {action_error && <p role="alert">{action_error}</p>}
-                    {assistants.apps.length === 0 ?
-                        <EmptyState title={t('assistants.apps_empty')} />
-                        :
-                        assistants.apps.map(app =>
-                            <SettingRow
-                                title={app.name}
-                                description={`${app.host} · ${t('assistants.connected')} ${when(app.created_at)} · ${t('assistants.last_used')} ${when(app.last_used_at)}${app.is_admin ? ` · ${t('assistants.admin_tools')}` : ''}`}
-                            >
-                                <ButtonConfirm label={t('assistants.disconnect')} size="sm">
-                                    <Button
-                                        size="sm"
-                                        color="fleet-red"
-                                        hx-post={`${PARTIAL_URL}?action=disconnect_app&id=${app.id}`}
-                                        hx-target={`#${ROOT_ID}`}
-                                        hx-swap="outerHTML"
-                                    >
-                                        {t('assistants.disconnect_confirm')}
-                                    </Button>
-                                </ButtonConfirm>
-                            </SettingRow>
-                        )
-                    }
-                </Flexblock>
-            </ComponentBlock>
+            <SettingsGroup title={t('assistants.apps_title')}>
+                {action_error && <p class="[ assistants__text ]" role="alert">{action_error}</p>}
+                {assistants.apps.length === 0 ?
+                    <EmptyState title={t('assistants.apps_empty')} />
+                    :
+                    assistants.apps.map(app =>
+                        <SettingRow
+                            title={app.name}
+                            description={`${app.host} · ${t('assistants.connected')} ${when(app.created_at)} · ${t('assistants.last_used')} ${when(app.last_used_at)}${app.is_admin ? ` · ${t('assistants.admin_tools')}` : ''}`}
+                        >
+                            <ButtonConfirm label={t('assistants.disconnect')} size="sm">
+                                <Button
+                                    size="sm"
+                                    color="fleet-red"
+                                    hx-post={`${PARTIAL_URL}?action=disconnect_app&id=${app.id}`}
+                                    hx-target={`#${ROOT_ID}`}
+                                    hx-swap="outerHTML"
+                                >
+                                    {t('assistants.disconnect_confirm')}
+                                </Button>
+                            </ButtonConfirm>
+                        </SettingRow>
+                    )
+                }
+            </SettingsGroup>
 
-            <ComponentBlock>
-                <Flexblock gap="var(--space-s)">
-                    <h3>{t('assistants.calls_title')}</h3>
-                    {calls.length === 0 ?
-                        <EmptyState title={t('assistants.calls_empty')} />
-                        :
-                        calls.map(call =>
-                            <SettingRow
-                                title={call.tool}
-                                description={`${call.via} · ${when(call.created_at)}`}
-                            >
-                                <small>{call.refused ? t('assistants.call_refused') : call.ok ? t('assistants.call_ok') : t('assistants.call_error')}</small>
-                            </SettingRow>
-                        )
-                    }
-                </Flexblock>
-            </ComponentBlock>
+            <SettingsGroup title={t('assistants.calls_title')}>
+                {calls.length === 0 ?
+                    <EmptyState title={t('assistants.calls_empty')} />
+                    :
+                    calls.map(call =>
+                        <SettingRow
+                            title={call.tool}
+                            description={`${call.via} · ${when(call.created_at)}`}
+                        >
+                            <small>{call.refused ? t('assistants.call_refused') : call.ok ? t('assistants.call_ok') : t('assistants.call_error')}</small>
+                        </SettingRow>
+                    )
+                }
+            </SettingsGroup>
         </Flexblock>
     }
 </div>
+
+<style lang="scss">
+    .assistants__text {
+        padding-block: var(--space-s);
+    }
+
+    .assistants__steps {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        border-block-start: 1px solid var(--border-color);
+    }
+</style>

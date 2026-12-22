@@ -67,7 +67,6 @@ Existing Alpine `fetch()` callers predate this rule and must be migrated to htmx
 - `src/components/blocks/PushNotifications.astro`
 - `src/components/partials/LearningAlpine.astro` (with `src/helpers/learning/localStore.ts`)
 - `src/components/partials/NotificationPreferencesAlpine.astro`
-- `src/pages/account.astro`
 - `src/pages/industry/orders/planner.astro`
 
 Until then, a caller that acts as the signed-in pilot calls the same-origin route `/api/session/<path>`
@@ -232,8 +231,8 @@ A bare `PageActions` row is for pages not yet moved over; new pages use `PageHea
 ### Settings pages
 
 Settings follow one standard, the one GitHub, Discord and Linear use, so a corporation's settings, a campaign's and
-the mentor program look and save the same way. The corporation, campaign, tribe group and fleet Settings tabs and the mentor pages are built
-on it; a new settings surface starts from it rather than a stack of collapsible sections.
+the mentor program look and save the same way. The corporation, campaign, tribe group, fleet and account Settings tabs and the mentor pages are
+built on it; a new settings surface starts from it rather than a stack of collapsible sections.
 
 - **`SettingsLayout`**: the sections in groups on the left, one section on the right. Each item is a link
   (`?section=<id>`, so a section can be linked to); an item with `url` loads its partial into the content area

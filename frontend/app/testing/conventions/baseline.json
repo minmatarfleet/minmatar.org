@@ -5,7 +5,6 @@
         "src/components/blocks/PushNotifications.astro": 1,
         "src/components/partials/LearningAlpine.astro": 4,
         "src/components/partials/NotificationPreferencesAlpine.astro": 3,
-        "src/pages/account.astro": 1,
         "src/pages/industry/orders/planner.astro": 3
     },
     "z_index_layer": {
