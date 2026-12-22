@@ -283,6 +283,7 @@ class Command(BaseCommand):
         seed_tribe_group()
         seed_industry_product()
         seed_freight_route()
+        seed_lp_store()
         seed_industry_structure()
         seed_industry_order(user_primary_character(admin))
         seed_capital_intel()
@@ -557,6 +558,109 @@ def seed_freight_route():
         origin_location=ends[0],
         destination_location=ends[1],
         isk_per_m3=500,
+    )
+
+
+def seed_lp_store():
+    """The LP store page's cases, with production prices of Dec 2026.
+
+    Tribal Liberation Force: three deep cap boosters (a large amount is
+    blended over them), deep ammo, a thin implant, and a deep offer that needs
+    tags. 24th Imperial Crusade: one deep datacore that needs nothing bought.
+    State Protectorate: an offer without a Jita price. The Federal Defense
+    Union has no offers.
+    """
+    # pylint: disable=import-outside-toplevel
+    from industry.helpers.plan_costing import plan_lp_offer_conversion
+    from industry.models import (
+        IndustryLoyaltyPoint,
+        IndustryLpStoreOffer,
+        IndustryLpStoreOfferEconomics,
+        IndustryLpStoreOfferRequiredItem,
+    )
+
+    tlf, imperial, state = 1000182, 1000179, 1000180
+    IndustryLoyaltyPoint.objects.filter(corporation_id=tlf).update(
+        default_isk_per_lp=700, allow_sell=True
+    )
+    # corporation, type, name, LP, ISK, quantity, required item (type, name, quantity,
+    # ISK), Jita buy, units sold in 7 and 30 days, needs tags
+    offers = (
+        (tlf, 32006, "Navy Cap Booster 400", 1000, 1_000_000, 20, (32005, "Cap Booster 400", 20, 126_720), 101_000, 248_502, 1_418_277, False),
+        (tlf, 32014, "Navy Cap Booster 800", 2000, 2_000_000, 20, (11289, "Cap Booster 800", 20, 143_500), 192_100, 144_227, 760_988, False),
+        (tlf, 41490, "Navy Cap Booster 3200", 8000, 8_000_000, 20, (41489, "Cap Booster 3200", 20, 183_580), 751_700, 76_624, 481_397, False),
+        (tlf, 21896, "Republic Fleet EMP M", 1600, 1_600_000, 5000, (193, "EMP M", 5000, 1_140_000), 853, 32_083_233, 115_222_431, False),
+        (tlf, 31977, "High-grade Jackal Epsilon", 30000, 30_000_000, 1, (9956, "Social Adaptation Chip - Basic", 1, 4_750_000), 72_000_000, 5, 36, False),
+        (tlf, 31900, "Republic Fleet 1600mm Steel Plates", 10000, 4_000_000, 1, (15656, "Amarr Navy Captain Insignia I", 2, 9_000_000), 34_920_000, 3493, 17_647, True),
+        (imperial, 20411, "Datacore - High Energy Physics", 250, 250_000, 5, None, 102_000, 240_502, 1_518_039, False),
+        (state, 31876, "Caldari Navy Wasp", 5000, 5_000_000, 5, None, None, 5731, 34_377, False),
+    )  # fmt: skip
+    for number, row in enumerate(offers, start=1):
+        corp, type_id, name, lp, isk, quantity, needs, price, *sold, tags = row
+        offer = IndustryLpStoreOffer.objects.create(
+            offer_id=number,
+            corporation_id=corp,
+            type_id=type_id,
+            lp_cost=lp,
+            isk_cost=isk,
+            quantity=quantity,
+        )
+        items_isk = needs[3] if needs else 0
+        if needs:
+            seed_eve_type(needs[0], needs[1])
+            IndustryLpStoreOfferRequiredItem.objects.create(
+                offer=offer, type_id=needs[0], quantity=needs[2]
+            )
+        net = plan_lp_offer_conversion(
+            lp_cost=lp,
+            isk_cost=isk,
+            quantity=quantity,
+            market_price_isk=price,
+            required_items_isk=items_isk,
+            build_plan=None,
+            market_side="buy",
+        )
+        IndustryLpStoreOfferEconomics.objects.create(
+            offer=offer,
+            esi_offer_id=number,
+            corporation_id=corp,
+            type_id=type_id,
+            type_name=name,
+            kind="input",
+            lp_cost=lp,
+            isk_cost=isk,
+            quantity=quantity,
+            required_items_summary=f"{needs[1]} x{needs[2]}" if needs else "",
+            other_cost=items_isk,
+            input_cost_isk=net.input_isk,
+            input_freight_isk=net.input_freight.isk,
+            jita_buy=price,
+            conversion_isk_per_lp_buy=net.net_isk_per_lp,
+            volume_7d=sold[0],
+            volume_30d=sold[1],
+            involves_tag=tags,
+            offer_updated_at=timezone.now(),
+        )
+
+
+def seed_eve_type(type_id: int, name: str):
+    # pylint: disable=import-outside-toplevel
+    from eveuniverse.models import EveCategory, EveGroup, EveType
+
+    category, _ = EveCategory.objects.get_or_create(
+        id=8, defaults={"name": "Charge", "published": True}
+    )
+    group, _ = EveGroup.objects.get_or_create(
+        id=76,
+        defaults={
+            "name": "Capacitor Booster Charge",
+            "published": True,
+            "eve_category": category,
+        },
+    )
+    EveType.objects.get_or_create(
+        id=type_id,
+        defaults={"name": name, "eve_group": group, "published": True},
     )
 
 

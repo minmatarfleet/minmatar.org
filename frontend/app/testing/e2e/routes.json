@@ -20,6 +20,7 @@
         { "path": "/market/buyback/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/market/fitting_orders/", "expect": { "anonymous": 200, "member": 200 } },
         { "path": "/industry/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
+        { "path": "/industry/loyalty/offers/", "expect": { "anonymous": 200, "member": 200 }, "phone": "anonymous" },
         { "path": "/universe/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },
         { "path": "/structures/", "expect": { "member": 200 } },
         { "path": "/intel/", "expect": { "anonymous": 200, "member": 200, "admin": 200 } },

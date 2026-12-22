@@ -19,6 +19,7 @@ from django.utils import timezone
 from ninja.security import HttpBearer
 
 from eveonline.helpers.characters import user_primary_character
+from authentication import signed_out
 from users.jwt_auth import decode_audience_jwt, decode_user_jwt, encode_jwt
 from voice.models import VoiceAuditEvent, VoiceGrant, VoiceIdentity
 from voice.tickers import refresh_identity_tickers
@@ -162,8 +163,12 @@ class VoiceAuth(HttpBearer):
             payload = decode_user_jwt(token)
         except jwt.InvalidTokenError:
             return None
-        user = User.objects.filter(id=payload.get("user_id")).first()
-        if user is None or not user.is_active:
+        user = (
+            User.objects.select_related("sign_out")
+            .filter(id=payload.get("user_id"))
+            .first()
+        )
+        if user is None or not user.is_active or signed_out(user, payload):
             return None
         request.user = user
         request.voice_identity = None

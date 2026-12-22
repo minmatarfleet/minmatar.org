@@ -27,7 +27,6 @@
     "src/data/warzone/yc128-08.ts": 1,
     "src/data/warzone/yc128-09.ts": 1,
     "src/helpers/buyback_stockpile_sales.ts": 1,
-    "src/helpers/loyalty_conversion_breakdown.ts": 3,
     "src/helpers/main_db.ts": 1,
     "src/models/sde/types.ts": 29,
     "src/pages/fleets/history/[fleet_id].astro": 1,

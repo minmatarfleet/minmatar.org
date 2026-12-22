@@ -144,6 +144,8 @@ import CharacterErrors from '@components/blocks/CharacterErrors.astro'
 import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 
 import LogoutIcon from '@components/icons/buttons/LogoutIcon.astro';
+import LockIcon from '@components/icons/LockIcon.astro';
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog';
 import RifterIcon from '@components/icons/RifterIcon.astro';
 
 const page_title = t('account.page_title');
@@ -433,6 +435,30 @@ const page_title = t('account.page_title');
                                         <LogoutIcon slot="icon" />
                                         {t('logout')}
                                     </Button>
+                                </SettingRow>
+                                <SettingRow
+                                    title={t('account.sign_out_everywhere')}
+                                    description={t('account.sign_out_everywhere_description')}
+                                >
+                                    <!-- The form posts without JavaScript; with it, htmx asks first and follows HX-Redirect. -->
+                                    <form
+                                        method="post"
+                                        action={translatePath('/auth/sign_out_everywhere')}
+                                        hx-post={translatePath('/auth/sign_out_everywhere')}
+                                        hx-swap="none"
+                                        hx-disabled-elt="find button"
+                                        {...destructive_confirm_attributes({
+                                            action_label: t('account.sign_out_everywhere'),
+                                            target: t('account.sign_out_everywhere_target'),
+                                            consequence: t('account.sign_out_everywhere_consequence'),
+                                            cancel_label: t('account.sign_out_everywhere_cancel'),
+                                        })}
+                                    >
+                                        <Button size='sm' type="submit" variant="danger">
+                                            <LockIcon slot="icon" />
+                                            {t('account.sign_out_everywhere')}
+                                        </Button>
+                                    </form>
                                 </SettingRow>
                             </Flexblock>
                         </ComponentBlock>

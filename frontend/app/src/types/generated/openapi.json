@@ -41307,6 +41307,30 @@
         "title": "LoyaltyOfferConversionCosts",
         "type": "object"
       },
+      "LoyaltyOfferRequiredItem": {
+        "description": "One item the store asks for, per trade.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "LoyaltyOfferRequiredItem",
+        "type": "object"
+      },
       "LoyaltyOfferResponse": {
         "properties": {
           "ak_cost": {
@@ -41448,6 +41472,14 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "required_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyOfferRequiredItem"
+            },
+            "title": "Required Items",
+            "type": "array"
           },
           "required_items_summary": {
             "title": "Required Items Summary",
@@ -130517,6 +130549,28 @@
         },
         "summary": "Resolve a mobile session JWT",
         "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/users/sign-out-everywhere": {
+      "post": {
+        "description": "Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, AI apps connected to the account are disconnected and Django admin sessions end. Signing in again issues a new token.",
+        "operationId": "users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sign out of every browser, app and device",
+        "tags": [
+          "Authentication",
           "Authentication"
         ]
       }

@@ -85,14 +85,14 @@ If you insist on moving things yourself, we recommend sticking to low volumes (u
 Once you get to a store, you'll need to purchase an item so that you can sell it on the market. This is where those online tools come in handy.
 
 1. Go to [our loyalty point store tool](/industry/loyalty/offers/)
-2. Select your currency
-3. Select **Buy** for your first conversions
+2. Pick your militia and type how much LP you have
+3. Follow the steps: what to buy in Jita, where to trade it, and what to sell
 
-From here, you'll see a table of offers that you can convert. There's a few things you want to look out for.
+The **Basic** view picks items that sell well every week, so you can stop there. **Advanced** lists every offer. Look at three things:
 
-1. **Volume.** The most common pitfall people hit is buying something that looks like it converts at a great price, but only a few sell every single week. You'll be stuck selling the same thing for months, and it won't move.
-2. **ISK/LP.** This is the rate that you get by converting this item.
-3. **Other cost.** This is the other tricky part — some items require other items, and ISK, to convert them. If you don't have capital, you can't take advantage of some offers.
+1. **Depth.** The most common pitfall people hit is buying something that looks like it converts at a great price, but only a few sell every single week. You'll be stuck selling the same thing for months, and it won't move. Stay away from **Thin**.
+2. **ISK per LP.** This is what each LP makes you, after every cost.
+3. **ISK required.** Click an offer to see it. This is the other tricky part — some items require other items, and ISK, to convert them. If you don't have capital, you can't take advantage of some offers.
 
 We recommend various sized cap boosters, datacores, and small (frigate, destroyer, etc) blueprints for players to start with. You can sell the blueprints on public contract — just undercut people until you get the hang of it.
 

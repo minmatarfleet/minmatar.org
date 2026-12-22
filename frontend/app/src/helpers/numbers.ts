@@ -166,6 +166,23 @@ export const SHORT_AMOUNT: CompactFormat = {
     trim_zeros: true,
 }
 
+/** LP store amounts, short enough to read at a glance: 5.2B, 113M, 6.4M, 508K, 950, with a true minus sign. */
+export const LP_STORE_AMOUNT: CompactFormat = {
+    tiers: [
+        tier(1e13, 1e12, 0, 'T'),
+        tier(1e12, 1e12, 1, 'T'),
+        tier(1e10, 1e9, 0, 'B'),
+        tier(1e9, 1e9, 1, 'B'),
+        tier(1e7, 1e6, 0, 'M'),
+        tier(1e6, 1e6, 1, 'M'),
+        tier(1e4, 1e3, 0, 'K'),
+        tier(1e3, 1e3, 1, 'K'),
+    ],
+    small: 'plain',
+    trim_zeros: true,
+    minus: '\u2212',
+}
+
 const PLAIN_TIER: CompactTier = tier(0, 1, 0, '')
 
 function tier_text(abs: number, step: CompactTier, trim_zeros: boolean): string {

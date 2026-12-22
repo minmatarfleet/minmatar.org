@@ -2,29 +2,56 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { DEFAULT_LOYALTY_OFFERS_PARAMS, TLIB_CORP_ID } from '@helpers/loyalty_offers_metrics'
-import { get_corporation_logo } from '@helpers/eve_image'
-import { query_string } from '@helpers/string'
-
-const LOYALTY_OFFERS_PARTIAL_URL = translatePath(
-    `/partials/loyalty_offers_component?${query_string(DEFAULT_LOYALTY_OFFERS_PARAMS)}`,
-)
-
 import Viewport from '@layouts/Viewport.astro'
 import PageWide from '@components/page/PageWide.astro'
-import PageTitle from '@components/page/PageTitle.astro'
+import PageHeading from '@components/page/PageHeading.astro'
+import PageHelp from '@components/page/PageHelp.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
-import LoyaltyOffersSkeleton from '@components/blocks/LoyaltyOffersSkeleton.astro'
+import Button from '@components/blocks/Button.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
+import LoyaltyControls from '@components/blocks/LoyaltyControls.astro'
+import LoyaltyConvertSkeleton from '@components/blocks/LoyaltyConvertSkeleton.astro'
+import LoyaltyOffersSkeleton from '@components/blocks/LoyaltyOffersSkeleton.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 
 const page_title = t('industry.loyalty.offers.page_title')
 const breadcrumbs = [
     { page_title: t('industry.page_title'), accumulated_path: '/industry/' },
     { page_title: t('industry.loyalty.page_title'), accumulated_path: '/industry/loyalty/' },
-    { page_title: page_title, accumulated_path: Astro.url.pathname },
+    { page_title: t('industry.loyalty.offers.breadcrumb'), accumulated_path: Astro.url.pathname },
 ]
-const offers_count_text = t('industry.loyalty.offers.showing_plural').replace('{count}', '0')
+const help = [
+    t('industry.loyalty.offers.help.earns'),
+    t('industry.loyalty.offers.help.buy_orders'),
+    t('industry.loyalty.offers.help.costs'),
+    t('industry.loyalty.offers.help.share'),
+]
+
+// Both views: the slot loads once, and a hidden element refetches it when
+// LoyaltyControls or the filters dispatch the view's event.
+const views = {
+    basic: {
+        slot: 'loyalty-convert-slot',
+        url: translatePath('/partials/loyalty_convert_component'),
+        include: '#loyalty-controls',
+    },
+    advanced: {
+        slot: 'loyalty-offers-slot',
+        url: translatePath('/partials/loyalty_offers_component'),
+        include: '#loyalty-controls, #loyalty-filters, #loyalty-ordering',
+    },
+}
+const refresher = (tab: keyof typeof views) => ({
+    'hx-get': views[tab].url,
+    'hx-trigger': `loyalty-${tab} from:body`,
+    'hx-target': `#${views[tab].slot}`,
+    'hx-include': views[tab].include,
+    'hx-sync': `#${views[tab].slot}:replace`,
+    'hx-indicator': '.loader',
+    'hidden': true,
+})
 ---
 
 <Viewport
@@ -41,72 +68,76 @@ const offers_count_text = t('industry.loyalty.offers.showing_plural').replace('{
             overlay: true,
             scrollable: true,
         }}
-        sticky={true}
         breadcrumbs={breadcrumbs}
-        x-data={`{
-            offers_count: 0,
-            last_updated_text: '',
-            offers_plural: '${t('industry.loyalty.offers.showing_plural')}',
-            offers_singular: '${t('industry.loyalty.offers.showing_singular')}',
-        }`}
+        padding_block="var(--space-s)"
+        x-data="{ prices_from: '', set_rate: 0 }"
     >
-        <FlexInline slot="header" justification="space-between" class="[ w-full ]">
-            <Flexblock gap="var(--space-2xs)" class="[ loyalty-offers-header ]">
-                <FlexInline gap="var(--space-2xs)" class="[ !items-center ]">
-                    <img
-                        class="[ loyalty-offers-header__logo ]"
-                        src={get_corporation_logo(TLIB_CORP_ID, 64)}
-                        width="64"
-                        height="64"
-                        alt={t('industry.loyalty.offers.corp_logo_alt')}
-                    />
-                    <span class="[ loyalty-offers-header__eyebrow ]">{t('industry.loyalty.offers.eyebrow')}</span>
+        <PageHeading slot="header" title={page_title} class="[ loyalty-heading ]">
+            <PageHelp slot="help" label={t('industry.loyalty.offers.help.title')} max_width="40rem" transparent={false}>
+                <Flexblock slot="dialog" gap="var(--space-s)">
+                    <h2 class="[ loyalty-help__title ]">{t('industry.loyalty.offers.help.title')}</h2>
+                    <ul class="[ loyalty-help__list ]">
+                        {help.map((line) => <li>{line}</li>)}
+                    </ul>
+                    <p class="[ loyalty-help__prices ]" x-show="prices_from" x-text="prices_from"></p>
+                </Flexblock>
+                <FlexInline slot="footer" justification="flex-end">
+                    <Button type="button" size="sm" variant="secondary" x-on:click="close_dialog()">{t('industry.loyalty.offers.help.done')}</Button>
                 </FlexInline>
-                <PageTitle>{page_title}</PageTitle>
-                <p class="[ loyalty-offers-header__lede ]">{t('industry.loyalty.offers.lede')}</p>
-                <FlexInline gap="var(--space-xs)">
-                    <small
-                        class="[ loyalty-offers-header__meta ]"
-                        x-text="(offers_count != 1 ? offers_plural : offers_singular).replace('{count}', String(offers_count))"
-                    >{offers_count_text}</small>
-                    <small class="[ loyalty-offers-header__meta ]" x-show="last_updated_text" x-text="last_updated_text"></small>
-                </FlexInline>
-            </Flexblock>
-        </FlexInline>
+            </PageHelp>
+        </PageHeading>
 
-        <LazyPartial
-            id="loyalty-offers-slot"
-            data-loyalty-offers-deferred="1"
-            url={LOYALTY_OFFERS_PARTIAL_URL}
+        <SectionTabs
+            aria_label={t('industry.loyalty.offers.views')}
+            id_prefix="loyalty"
+            tabs={[
+                { id: 'basic', label: t('industry.loyalty.offers.view.basic') },
+                { id: 'advanced', label: t('industry.loyalty.offers.view.advanced') },
+            ]}
         >
-            <LoyaltyOffersSkeleton />
-        </LazyPartial>
+            <LoyaltyControls />
+
+            <SectionTabPanel id="basic" id_prefix="loyalty" is_default={true}>
+                <div {...refresher('basic')}></div>
+                <LazyPartial id={views.basic.slot} url={views.basic.url} hx-include={views.basic.include}>
+                    <LoyaltyConvertSkeleton />
+                </LazyPartial>
+            </SectionTabPanel>
+
+            <SectionTabPanel id="advanced" id_prefix="loyalty">
+                <div {...refresher('advanced')}></div>
+                <LazyPartial id={views.advanced.slot} url={views.advanced.url} trigger="reveal" hx-include={views.advanced.include}>
+                    <LoyaltyOffersSkeleton />
+                </LazyPartial>
+            </SectionTabPanel>
+        </SectionTabs>
     </PageWide>
 </Viewport>
 
 <style lang="scss">
-    .loyalty-offers-header__eyebrow {
-        font-size: var(--step--1);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--fleet-yellow);
+    // Phones: the title and its ? stay on one line.
+    @media (max-width: 30rem) {
+        :global(.loyalty-heading .page-heading__title h1) {
+            font-size: var(--step-3) !important; // PageHeader sets its size with !important
+        }
     }
 
-    .loyalty-offers-header__logo {
-        width: var(--space-l);
-        height: var(--space-l);
-        border-radius: 2px;
-        background-color: var(--background);
-    }
-
-    .loyalty-offers-header__lede {
+    .loyalty-help__title {
         margin: 0;
-        max-width: var(--max-text-width);
-        font-size: var(--step-0);
+        font-size: var(--step-2);
+    }
+
+    .loyalty-help__list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding-inline-start: var(--space-s);
         color: var(--highlight);
     }
 
-    .loyalty-offers-header__meta {
-        color: var(--faded);
+    .loyalty-help__prices {
+        margin: 0;
+        color: var(--foreground);
     }
 </style>

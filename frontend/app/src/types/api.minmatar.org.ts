@@ -2081,44 +2081,10 @@ export interface LoyaltyMarketOrdersList {
     offset: number;
 }
 
-export interface LoyaltyOffer {
-    offer_id:                       number;
-    corporation_id:                 number;
-    type_id:                        number;
-    type_name:                      string;
-    currency_name:                  string;
-    lp_cost:                        number;
-    isk_cost:                       number;
-    ak_cost:                        number;
-    quantity:                       number;
-    required_items_summary:         string;
-    other_cost:                     number | null;
-    input_cost_isk:                 number | null;
-    input_freight_isk:              number | null;
-    jita_sell:                      number | null;
-    jita_buy:                       number | null;
-    jita_avg_7d:                    number | null;
-    conversion_isk_per_lp_sell:     number | null;
-    conversion_isk_per_lp_buy:      number | null;
-    conversion_isk_per_lp_avg_7d:   number | null;
-    /** Per-LP tax and freight inside each side's net, keyed by side (backend plan_costing). */
-    conversion_costs?:              Partial<Record<'sell' | 'buy' | 'avg_7d', LoyaltyOfferConversionCosts>>;
-    volume_1d:                      number | null;
-    volume_7d:                      number | null;
-    volume_30d:                     number | null;
-    kind:                           string;
-    updated_at:                     Date | string;
-}
-
+export type LoyaltyOffer = ApiResponse<'LoyaltyOfferResponse'>
+export type LoyaltyOfferRequiredItem = ApiResponse<'LoyaltyOfferRequiredItem'>
 export type LoyaltyOfferConversionCosts = ApiResponse<'LoyaltyOfferConversionCosts'>
-
-export interface LoyaltyOffersList {
-    items:  LoyaltyOffer[];
-    total:  number;
-    limit:  number;
-    offset: number;
-    rebuilt_at?: Date | string | null;
-}
+export type LoyaltyOffersList = ApiResponse<'LoyaltyOffersListResponse'>
 
 export interface OrderBlueprintCoordinatorEveType {
     eve_type_id:    number;

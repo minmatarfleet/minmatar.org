@@ -13,7 +13,7 @@ from ratelimit import RateLimitException
 
 from app.dev_switches import fake_login_user_id
 from app.errors import ErrorResponse, create_error_id
-from authentication import AuthBearer, AuthLenient
+from authentication import AuthBearer, AuthLenient, signed_out
 from discord.client import DiscordClient, DiscordError, discord_authorize_url
 from discord.exceptions import DiscordRoleAssignmentError
 
@@ -233,6 +233,15 @@ def get_session(request):
     character_id = payload.get("character_id")
     if not character_id:
         return 401, ErrorResponse(detail="Token missing character_id.")
+
+    user_id = payload.get("user_id")
+    if user_id:
+        # Logout everywhere ends this session too (authentication.signed_out).
+        user = (
+            User.objects.select_related("sign_out").filter(id=user_id).first()
+        )
+        if user is not None and signed_out(user, payload):
+            return 401, ErrorResponse(detail="Signed out.")
 
     return SessionSchema(
         character_id=int(character_id),

@@ -163,8 +163,6 @@
       "LoyaltyOrderStatsConverter": "closest backend schema LoyaltyOrderStatsConverter, no field or null drift found; alias it when its domain is next changed",
       "LoyaltyOrderStats": "no matching backend schema: an untyped (dict) response, a request or query shape, or a client-side type",
       "LoyaltyMarketOrdersList": "closest backend schema LoyaltyMarketOrdersListResponse, no field or null drift found; alias it when its domain is next changed",
-      "LoyaltyOffer": "closest backend schema LoyaltyOfferResponse, no field or null drift found; alias it when its domain is next changed",
-      "LoyaltyOffersList": "closest backend schema LoyaltyOffersListResponse, no field or null drift found; alias it when its domain is next changed",
       "OrderBlueprintCoordinatorEveType": "closest backend schema BlueprintCoordinatorEveTypeResponse, no field or null drift found; alias it when its domain is next changed",
       "OrderBlueprintCoordinator": "closest backend schema BlueprintCoordinatorResponse, no field or null drift found; alias it when its domain is next changed",
       "CandidateFleetCommander": "closest backend schema CandidateFleetCommanderResponse, no field or null drift found; alias it when its domain is next changed",
