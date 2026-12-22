@@ -58,6 +58,7 @@ vi.mock('@helpers/doctrine_editor', async (original) => ({
 
 import DetailsPartial from '@/pages/partials/doctrine_details_component.astro'
 import ChangeForm from '@/pages/partials/doctrine_change_form_component.astro'
+import DoctrinePage from '@/pages/ships/doctrines/[doctrine_id].astro'
 import EditPage from '@/pages/ships/doctrines/edit/[doctrine_id].astro'
 
 const FIT = { id: 11, name: 'Rifter', ship_id: 587, doctrine_role: 'damage', doctrine_role_set: false }
@@ -131,6 +132,23 @@ describe('the doctrine page body', () => {
         const { html } = await render(DetailsPartial, PATH, { signed_in: false })
         expect(api.plans).not.toHaveBeenCalled()
         expect(html).toMatch(/Damage<\/h2>/)
+    })
+})
+
+describe('the doctrine page', () => {
+    test('it ends with the ships: no recent fleets and no list of characters', async () => {
+        const container = await AstroContainer.create()
+        const response = await container.renderToResponse(DoctrinePage, {
+            params: { doctrine_id: '5-rifters' },
+            request: new Request('http://localhost:4321/ships/doctrines/5-rifters/', { headers: { cookie: `auth_token=${AUTH_TOKEN}` } }),
+        })
+        expect(response.status).toBe(200)
+        const html = await response.text()
+        expect(html).toMatch(/Fleet Support<\/h2>/)
+        // Each card still says whether the viewer can fly it.
+        expect(html.match(/Skills short/g)).toHaveLength(1)
+        expect(html).not.toContain('Recent fleets')
+        expect(html).not.toContain('skill_readiness_component')
     })
 })
 
