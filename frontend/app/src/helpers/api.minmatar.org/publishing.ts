@@ -146,6 +146,6 @@ export async function unlink_platform(access_token: string, platform: Publishing
 }
 
 /** Browser-navigation URL that starts signing in to YouTube, Instagram or TikTok. */
-export function publishing_connect_url(api_url: string, platform: PublishingPlatform, access_token: string) {
-    return `${api_url}/api/publishing/connect/${platform}?token=${encodeURIComponent(access_token)}`
+export function publishing_connect_url(api_url: string, platform: PublishingPlatform, code: string) {
+    return `${api_url}/api/publishing/connect/${platform}?code=${encodeURIComponent(code)}`
 }

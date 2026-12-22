@@ -1,5 +1,6 @@
 """GET "/connect/{platform}" - start linking YouTube, Instagram or TikTok. The
-browser opens it with ?token= (the pilot's JWT), like the creators connect."""
+browser opens it with ?code= (a one-time connect code, users/connect_codes.py),
+like the creators connect."""
 
 from typing import Optional
 
@@ -20,8 +21,8 @@ ROUTE_SPEC = {
 }
 
 
-def get_connect(request, platform: str, token: Optional[str] = None):
-    user = _connect_user(request, token)
+def get_connect(request, platform: str, code: Optional[str] = None):
+    user = _connect_user(request, code)
     if user is None:
         return 401, ErrorResponse(detail="Unauthorized")
     denied = require_feature(user, oauth_flow.SETUP)

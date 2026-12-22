@@ -14,6 +14,8 @@
  * before the deferred htmx/tippy run and before FooterScripts defines
  * neocom_clock/edge_fade, so x-init throws "... is not defined". Hold the core
  * until DOMContentLoaded, which is when a `defer` Alpine would have started.
+ * readyState alone can't tell: it is already "interactive" while the deferred
+ * scripts are still running, and an x-init calling htmx failed in that gap.
  */
 ---
 
@@ -33,10 +35,15 @@
 			'https://cdn.jsdelivr.net/npm/alpinejs@3.16.0/dist/cdn.min.js',
 		]
 
+		let content_loaded = document.readyState !== 'loading'
+		document.addEventListener('DOMContentLoaded', function () {
+			content_loaded = true
+		}, { once: true })
+
 		function load_next(index) {
 			if (index >= urls.length)
 				return
-			if (index === urls.length - 1 && document.readyState === 'loading') {
+			if (index === urls.length - 1 && !content_loaded) {
 				document.addEventListener('DOMContentLoaded', function () {
 					load_next(index)
 				}, { once: true })

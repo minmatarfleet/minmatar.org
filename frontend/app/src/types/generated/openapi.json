@@ -12193,6 +12193,39 @@
         "title": "ConfigLogSchema",
         "type": "object"
       },
+      "ConnectCodeRequest": {
+        "properties": {
+          "nonce": {
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Nonce",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce"
+        ],
+        "title": "ConnectCodeRequest",
+        "type": "object"
+      },
+      "ConnectCodeResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "expires_in"
+        ],
+        "title": "ConnectCodeResponse",
+        "type": "object"
+      },
       "ConnectedAppSchema": {
         "properties": {
           "created_at": {
@@ -83602,7 +83635,7 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "anyOf": [
@@ -83613,7 +83646,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Token"
+              "title": "Code"
             }
           }
         ],
@@ -113005,7 +113038,7 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "anyOf": [
@@ -113016,7 +113049,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Token"
+              "title": "Code"
             }
           }
         ],
@@ -114864,11 +114897,11 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "default": "",
-              "title": "Token",
+              "title": "Code",
               "type": "string"
             }
           }
@@ -129913,6 +129946,55 @@
         ],
         "summary": "Search for user profiles",
         "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/users/connect-codes": {
+      "post": {
+        "description": "For the website's server: the browser then opens a connect URL with ?code=, carrying the connect_nonce cookie it was minted with. The code works once, for two minutes.",
+        "operationId": "users_endpoints_post_connect_code_post_connect_code",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectCodeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Mint a one-time code that starts a connect flow",
+        "tags": [
+          "Authentication",
           "Authentication"
         ]
       }

@@ -14559,6 +14559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/users/connect-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mint a one-time code that starts a connect flow
+         * @description For the website's server: the browser then opens a connect URL with ?code=, carrying the connect_nonce cookie it was minted with. The code works once, for two minutes.
+         */
+        post: operations["users_endpoints_post_connect_code_post_connect_code"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/users/delete": {
         parameters: {
             query?: never;
@@ -20372,6 +20392,18 @@ export interface components {
             changes: components["schemas"]["ConfigChangeSchema"][];
             /** Total */
             total: number;
+        };
+        /** ConnectCodeRequest */
+        ConnectCodeRequest: {
+            /** Nonce */
+            nonce: string;
+        };
+        /** ConnectCodeResponse */
+        ConnectCodeResponse: {
+            /** Code */
+            code: string;
+            /** Expires In */
+            expires_in: number;
         };
         /** ConnectedAppSchema */
         ConnectedAppSchema: {
@@ -51047,7 +51079,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
-                token?: string | null;
+                code?: string | null;
             };
             header?: never;
             path: {
@@ -70856,7 +70888,7 @@ export interface operations {
     publishing_endpoints_get_connect_get_connect: {
         parameters: {
             query?: {
-                token?: string | null;
+                code?: string | null;
             };
             header?: never;
             path: {
@@ -72186,7 +72218,7 @@ export interface operations {
         parameters: {
             query: {
                 redirect_url: string;
-                token?: string;
+                code?: string;
             };
             header?: never;
             path?: never;
@@ -81993,6 +82025,39 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    users_endpoints_post_connect_code_post_connect_code: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectCodeResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
