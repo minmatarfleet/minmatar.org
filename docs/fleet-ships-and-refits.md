@@ -15,10 +15,10 @@ out, and `partials/fleet_ship_volunteers_component` saves every change and swaps
 1. The pilot's last fleet on this doctrine within `HISTORY_DAYS`, else their last fleet of any kind: every character
    that flew there in a hull this fleet asks for, in that hull. The ship before a pod counts, not the capsule. When
    the list has two fits of the hull, the one they picked last time.
-2. No such fleet: their main, in the doctrine's main ship they can fly (an Academy pilot, an Academy ship). Never a
+2. No such fleet: their main, in the doctrine's main ship they can fly (an Academy pilot, an Academy ship), else a ship the FC added. Never a
    capital or an alt's ship.
 3. No ships on the fleet yet: only that they're coming (`EveFleetComing`). When the FC sets a doctrine or adds a fit,
-   `fleets.tasks.notify_ships_picked` sends one Discord DM (`fleets.ships_picked`) to whoever still has no ship.
+   `fleets.tasks.notify_ships_picked` sends one Discord DM (`fleets.ships_picked`) to whoever still has no ship, and the page asks them to pick one.
 
 A second press changes nothing. **I can't make it** (`DELETE`) removes every ship and answers an invite with Sitting
 out. The FC of the fleet has no I'm coming: they're there anyway, and can still press Fly this on a ship.
