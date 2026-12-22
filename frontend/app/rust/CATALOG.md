@@ -979,6 +979,7 @@ A full-width vertical stack with a tight `--space-3xs` gap, used to group a head
 
 Not reusable components: the site's feature blocks rendered from typed fixtures, one story per scenario. Reuse the fixtures for realistic data.
 
+- **Account/CharacterRolesGrid**: `frontend/app/rust/stories/features/account/CharacterRolesGrid.stories.ts`, fixtures `frontend/app/rust/fixtures/features/account`. Scenarios: Default, Filled In From Skills, Role Added In The Admin, No Characters
 - **Campaigns/CampaignBattleCard**: `frontend/app/rust/stories/features/campaigns/CampaignBattleCard.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Found In Feed, Added Report, Needs Link
 - **Campaigns/CampaignBattleHeadliners**: `frontend/app/rust/stories/features/campaigns/CampaignBattleHeadliners.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: Three Battles, One Major, Report On First Open
 - **Campaigns/CampaignBattleList**: `frontend/app/rust/stories/features/campaigns/CampaignBattleList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/campaigns`. Scenarios: By Day, Rows Like The Board, Open Systems, Battle Reports, Compact, Third Party Next To Ours, More Pages

@@ -1,0 +1,363 @@
+---
+/**
+ * Every character's roles in one grid (#3748): characters are rows, roles are columns, and a
+ * click saves straight away. On a phone each character is a line with its roles underneath,
+ * and tapping it opens the roles.
+ *
+ * A saved click dispatches `character-roles-saved`, which the page shows by its title.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { CharacterRoles, CharacterTag } from '@dtypes/api.minmatar.org'
+import { character_roles } from '@helpers/character_roles'
+
+interface Props {
+    characters:         CharacterRoles[];
+    tags:               CharacterTag[];
+    /** The character whose roles start open on a phone. */
+    open_character?:    number;
+}
+
+const { characters, tags, open_character = 0 } = Astro.props
+
+const roles = character_roles(tags)
+const role_names = Object.fromEntries(roles.map(({ id, label }) => [ id, label ]))
+const chosen_names = (ids: number[]) => roles.filter(({ id }) => ids.includes(id)).map(({ label }) => label).join(', ')
+
+const PARTIAL_URL = translatePath('/partials/character_roles_component')
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+{characters.length === 0
+    ? (
+        <EmptyState title={t('account.tags.empty')} prominent={true}>
+            <Button slot="action" href={translatePath('/account/')}>{t('account.tags.add_character')}</Button>
+        </EmptyState>
+    )
+    : (
+        <div class="[ character-roles ]" style={`--role-count: ${roles.length}`}>
+            <div class="[ character-roles__head ]" aria-hidden="true">
+                <span />
+                <div class="[ character-roles__cells ]">
+                    {roles.map(({ label, icon }) => (
+                        <span class="[ character-roles__column ]">
+                            {icon && <img src={icon} width="32" height="32" alt="" />}
+                            <span>{label}</span>
+                        </span>
+                    ))}
+                </div>
+            </div>
+
+            {characters.map(({ character_id, character_name, is_primary, role_ids, filled_from_skills }) => {
+                const starts_open = character_id === open_character || filled_from_skills
+                return (
+                    <section
+                        class:list={['[ character-roles__row ]', { 'is-filled': filled_from_skills, 'is-open': starts_open }]}
+                        aria-labelledby={`character-${character_id}`}
+                        data-character-id={character_id}
+                        x-data={`{
+                            chosen: ${JSON.stringify(role_ids)},
+                            names: ${JSON.stringify(role_names)},
+                            order: ${JSON.stringify(roles.map(({ id }) => id))},
+                            open: ${starts_open},
+                            filled: ${filled_from_skills},
+                            failed: false,
+                            summary() {
+                                return this.order.filter(id => this.chosen.includes(id)).map(id => this.names[id]).join(', ')
+                            },
+                            saved(event, id) {
+                                this.failed = !event.detail.successful
+                                if (this.failed) {
+                                    this.chosen = this.chosen.includes(id) ? this.chosen.filter(other => other !== id) : [...this.chosen, id]
+                                    return
+                                }
+                                this.filled = false
+                                this.$dispatch('character-roles-saved')
+                            },
+                        }`}
+                        x-bind:class="{ 'is-filled': filled, 'is-open': open }"
+                    >
+                        <div class="[ character-roles__character ]">
+                            <CharacterPicture character_id={character_id} character_name={character_name} size={64} inert={true} />
+                            <div class="[ character-roles__name ]">
+                                <h2 id={`character-${character_id}`}>{character_name}</h2>
+                                <small
+                                    class="[ character-roles__failed ]"
+                                    role="alert"
+                                    x-text={`failed ? ${JSON.stringify(t('account.tags.save_failed'))} : ''`}
+                                />
+                                <small
+                                    class="[ character-roles__filled ]"
+                                    x-show="filled && !failed"
+                                    style={filled_from_skills ? undefined : 'display: none'}
+                                >
+                                    {t('account.tags.filled_from_skills')}
+                                </small>
+                                <small
+                                    class="[ character-roles__summary ]"
+                                    x-show="!open && !filled && !failed"
+                                    x-text="summary()"
+                                    style={starts_open ? 'display: none' : undefined}
+                                >{chosen_names(role_ids)}</small>
+                                {is_primary &&
+                                    <small class="[ character-roles__main ]" x-show="!filled && !failed">{t('account.main_tag')}</small>
+                                }
+                            </div>
+                            <StylessButton
+                                type="button"
+                                class="[ character-roles__toggle ]"
+                                aria-label={t('account.tags.roles_of').replace('~NAME', character_name)}
+                                aria-controls={`character-roles-${character_id}`}
+                                aria-expanded={starts_open ? 'true' : 'false'}
+                                x-bind:aria-expanded="open"
+                                x-on:click="open = !open"
+                            >
+                                <CaretIcon />
+                            </StylessButton>
+                        </div>
+
+                        <div
+                            id={`character-roles-${character_id}`}
+                            class="[ character-roles__cells ]"
+                            role="group"
+                            aria-labelledby={`character-${character_id}`}
+                        >
+                            {roles.map(({ id, label, icon }) => (
+                                <div class="[ character-roles__cell ]">
+                                    <RadioCheckInput
+                                        type="checkbox"
+                                        bare={true}
+                                        name="selected"
+                                        value={id}
+                                        checked={role_ids.includes(id)}
+                                        x-model.number="chosen"
+                                        hx-post={PARTIAL_URL}
+                                        hx-trigger="change"
+                                        hx-vals={JSON.stringify({ character_id, role_id: id })}
+                                        hx-swap="none"
+                                        hx-sync="this:queue last"
+                                        {...{ 'x-on:htmx:after-request': `saved($event, ${id})` }}
+                                    >
+                                        {icon && <img class="[ character-roles__icon ]" src={icon} width="32" height="32" alt="" />}
+                                        <span class="[ character-roles__label ]">{label}</span>
+                                        <svg class="[ character-roles__tick ]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true"><path d="m5 13 5 5L20 7"></path></svg>
+                                    </RadioCheckInput>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )
+            })}
+        </div>
+    )
+}
+
+<style lang="scss">
+    .character-roles__head,
+    .character-roles__row {
+        display: grid;
+        grid-template-columns: minmax(12rem, 3fr) minmax(0, 7fr);
+        align-items: center;
+        gap: var(--space-s);
+        padding: var(--space-2xs);
+        border-block-end: 1px solid var(--border-color-hover);
+    }
+
+    .character-roles__cells {
+        display: grid;
+        grid-template-columns: repeat(var(--role-count), minmax(0, 1fr));
+        gap: var(--space-3xs);
+    }
+
+    .character-roles__column {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-3xs);
+        color: var(--highlight);
+        font-size: var(--step--2);
+        text-align: center;
+    }
+
+    .character-roles__row.is-filled {
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
+    }
+
+    .character-roles__character {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .character-roles__name {
+        display: grid;
+        flex: 1;
+        min-width: 0;
+
+        h2 {
+            overflow: hidden;
+            color: var(--highlight);
+            font-family: var(--default-font);
+            font-size: var(--step-0);
+            font-weight: 600;
+            text-overflow: ellipsis;
+            text-transform: none;
+            white-space: nowrap;
+        }
+    }
+
+    .character-roles__main {
+        color: var(--faded);
+    }
+
+    .character-roles__failed {
+        color: var(--highlight);
+    }
+
+    .character-roles__failed:empty,
+    .character-roles__summary,
+    .character-roles__row :global(.character-roles__toggle) {
+        display: none;
+    }
+
+    .character-roles__cell :global(label) {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        min-height: calc(var(--space-xl) + var(--space-3xs));
+        border: 1px solid var(--border-color-hover);
+        color: var(--fleet-yellow);
+        transition: background-color var(--fast-transition), border-color var(--fast-transition);
+    }
+
+    .character-roles__cell :global(label:focus-within) {
+        text-decoration: none;
+    }
+
+    .character-roles__cell :global(label:has(:focus-visible)) {
+        outline: 2px solid var(--highlight);
+        outline-offset: 2px;
+    }
+
+    .character-roles__cell :global(label:has(:checked)) {
+        border-color: var(--fleet-yellow);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+    }
+
+    @media (hover: hover) {
+        .character-roles__cell :global(label:hover) {
+            border-color: var(--fleet-yellow);
+        }
+    }
+
+    .character-roles__tick {
+        visibility: hidden;
+    }
+
+    .character-roles__cell :global(:checked) ~ .character-roles__tick {
+        visibility: visible;
+    }
+
+    .character-roles__cell .character-roles__icon {
+        display: none;
+    }
+
+    /* The column header names the role; each box still says it to a screen reader. */
+    .character-roles__cell .character-roles__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* A list on phones: the roles sit under the name until the character is opened. */
+    @media (max-width: 64rem) {
+        .character-roles__head,
+        .character-roles__main {
+            display: none;
+        }
+
+        .character-roles__row {
+            grid-template-columns: minmax(0, 1fr);
+            padding: var(--space-2xs) 0;
+        }
+
+        .character-roles__row.is-filled {
+            background-color: transparent;
+        }
+
+        .character-roles__summary {
+            display: block;
+            color: var(--fleet-yellow);
+        }
+
+        /* The whole line opens the character. */
+        .character-roles__row :global(.character-roles__toggle) {
+            display: block;
+            flex: none;
+            padding: var(--space-2xs);
+            color: var(--highlight);
+        }
+
+        .character-roles__row :global(.character-roles__toggle)::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+        }
+
+        .character-roles__row :global(.character-roles__toggle svg) {
+            transition: rotate var(--fast-transition);
+        }
+
+        .character-roles__row.is-open :global(.character-roles__toggle svg) {
+            rotate: 180deg;
+        }
+
+        .character-roles__row:not(.is-open) .character-roles__cells {
+            display: none;
+        }
+
+        .character-roles__cells {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-2xs);
+        }
+
+        .character-roles__cell :global(label) {
+            align-content: center;
+            gap: var(--space-3xs);
+            min-height: var(--space-3xl);
+        }
+
+        .character-roles__cell .character-roles__icon {
+            display: block;
+        }
+
+        .character-roles__tick {
+            display: none;
+        }
+
+        .character-roles__cell .character-roles__label {
+            position: static;
+            width: auto;
+            height: auto;
+            clip-path: none;
+            font-size: var(--step--2);
+        }
+
+        .character-roles__cell :global(:checked) ~ .character-roles__label {
+            color: var(--highlight);
+        }
+    }
+</style>

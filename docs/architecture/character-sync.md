@@ -25,7 +25,7 @@ Until November 2026, `update_alliance_characters` queued `update_character` for 
 | Industry jobs | 4 h | **1 h** for characters with an undelivered assignment on an open order, and their user's other characters | Replaces `sync_industry_jobs_for_order_assignees` in scheduled mode |
 | Killmails | 24 h | **15 min** while on an active fleet, plus 30 min after it ends | Fleet fights use the zKill feed, not this |
 | Mining ledger | 24 h | Tiered by how likely new rows are (below) | Fixed per-pilot slot instead of jitter |
-| Skills (+ readiness re-rate) | 24 h | — | The tribes refresh button refreshes on demand; a corp application blocked by a requirement queues `refresh_character_skills_now` for characters whose skills are over 6 h old |
+| Skills (+ readiness re-rate) | 24 h | — | Also fills in the roles of a character nobody has set roles for ([character-roles.md](../eveonline/character-roles.md)). The tribes refresh button refreshes on demand; a corp application blocked by a requirement queues `refresh_character_skills_now` for characters whose skills are over 6 h old |
 | Clones and implants | 24 h | — | Fleets poll implants live separately |
 | Blueprints | 24 h | — | |
 | Standings | 24 h | — | Stores the Minmatar Republic standing for Corporation Health; skipped for tokens without `esi-characters.read_standings.v1` |

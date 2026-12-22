@@ -11420,6 +11420,42 @@
         "title": "CharacterResponse",
         "type": "object"
       },
+      "CharacterRolesResponse": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "filled_from_skills": {
+            "title": "Filled From Skills",
+            "type": "boolean"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "role_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Role Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_primary",
+          "role_ids",
+          "filled_from_skills"
+        ],
+        "title": "CharacterRolesResponse",
+        "type": "object"
+      },
       "CharacterSkillsetResponse": {
         "properties": {
           "missing_skills": {
@@ -85419,6 +85455,38 @@
           }
         ],
         "summary": "Set primary character",
+        "tags": [
+          "Eve Online",
+          "Characters"
+        ]
+      }
+    },
+    "/api/eveonline/characters/roles": {
+      "get": {
+        "operationId": "eveonline_endpoints_characters_get_roles_get_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CharacterRolesResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The caller's characters, main first, with each one's roles",
         "tags": [
           "Eve Online",
           "Characters"
