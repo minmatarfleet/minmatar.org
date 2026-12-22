@@ -75,7 +75,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 <Viewport title={page_title} meta_description={t('structures.description')}>
 <PageLanding wide={true} lang={lang}>
     <Flexblock gap="var(--space-l)">
-        <PageBreadcrumbs links_only={true} breadcrumbs={breadcrumbs} />
+        <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
 
         <header class="[ structure-hero ]">
             {art && <img class="[ structure-hero__art ]" src={art} alt="" width="512" height="512" />}

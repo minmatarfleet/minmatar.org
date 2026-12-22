@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_account_portrait } from '@helpers/account_portrait'
 import { get_player_icon } from '@helpers/eve_image'
 import { get_auth_url } from '@helpers/env'
 interface Props {
@@ -16,12 +17,7 @@ const is_auth = Astro.cookies.has('auth_token')
 const href = is_auth
     ? translatePath('/account/')
     : get_auth_url(Astro.url.toString())
-const primary_pilot = Astro.cookies.has('primary_pilot') ? JSON.parse(Astro.cookies.get('primary_pilot')?.value as string) : null
-const primary_pilot_avatar = primary_pilot ? get_player_icon(primary_pilot.character_id) : null
-const primary_pilot_name = primary_pilot ? primary_pilot.character_name : null
-const discord_avatar = Astro.cookies.has('avatar') ? (Astro.cookies.get('avatar')?.value as string) : null
-const no_pilot_avatar = discord_avatar && discord_avatar.endsWith('None.png') ? '/images/no_pilot.jpg' : discord_avatar
-const portrait = primary_pilot_avatar ?? no_pilot_avatar
+const { src: portrait, name: portrait_name } = get_account_portrait(Astro.cookies)
 
 const title = is_auth ? 'account.page_title' : 'authentication'
 const description = is_auth ? 'account.description' : 'authentication_description'
@@ -45,7 +41,7 @@ import Tippy from '@components/blocks/Tippy.astro';
             src={is_auth && portrait ? portrait : get_player_icon(1, 64)}
             width="48"
             height="48"
-            alt={primary_pilot_name ? primary_pilot_name : t('unknown_pilot')}
+            alt={portrait_name ?? t('unknown_pilot')}
         />
     </Tippy>
 
