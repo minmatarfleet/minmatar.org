@@ -115,7 +115,7 @@ describe('/redirects/auth_init', () => {
         expect(remembered(cookies)).toBe(APPLY)
     })
 
-    test('the menu\'s sign-in link on this screen keeps the page the pilot came from', async () => {
+    test('the sign-in link in the menu here keeps the page the pilot came from', async () => {
         const { html, cookies } = await screen(returning_to('/redirects/auth_init?failed=DENIED'), saved(APPLY))
         expect(html).toContain('Sign in to apply to Rattini Tribe')
         expect(cookies.some(c => c.includes('auth_init'))).toBe(false)
