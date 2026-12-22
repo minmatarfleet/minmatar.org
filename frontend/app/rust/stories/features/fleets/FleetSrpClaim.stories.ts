@@ -23,7 +23,7 @@ export const SrpTeam = {
         const canvas = within(canvasElement)
         await expect(canvas.getByRole('button', { name: 'Approve 300M ISK' })).toBeVisible()
         await userEvent.click(canvas.getByRole('button', { name: 'Reject' }))
-        const reason = await canvas.findByRole('textbox')
+        const reason = await canvas.findByRole('textbox', { name: /Reason/ })
         await waitFor(() => expect(reason).toBeVisible())
         await expect(canvas.getByRole('button', { name: 'Reject' })).toBeDisabled()
         await userEvent.type(reason, 'Wrong refit for this fleet.')

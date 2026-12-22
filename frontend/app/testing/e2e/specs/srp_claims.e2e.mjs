@@ -11,8 +11,10 @@ const dialog = (page) => page.locator('#modal-description')
 
 /** For the pull request: `E2E_SHOTS=/tmp/shots`. */
 const shot = async (page, name) => {
-    if (process.env.E2E_SHOTS)
-        await page.screenshot({ path: `${process.env.E2E_SHOTS}/srp-claims-${name}.png` })
+    if (process.env.E2E_SHOTS) {
+        await page.waitForTimeout(600)
+        await page.screenshot({ path: `${process.env.E2E_SHOTS}/srp-claims-${name}.png`, animations: 'disabled' })
+    }
 }
 
 /** Nothing on the page is wider than the screen. */
@@ -78,6 +80,11 @@ test('SRP: every loss on the fleet says what became of it', async ({ visit }) =>
     for (const answer of ['Available for reimbursement.', 'The SRP team has it.', 'Paid', 'Wrong refit for this fleet.', 'SRP doesn\'t cover it.'])
         await losses.getByText(answer).first().waitFor()
     await shot(page, 'answers')
+
+    const { page: phone } = await visit('member', EVERY_ANSWER, { width: 'phone' })
+    await phone.locator('#srp-losses').getByRole('button', { name: 'Submit killmail: Damnation' }).waitFor()
+    await assert_no_sideways_scroll(phone)
+    await shot(phone, 'answers-phone')
 }, SDE)
 
 test('SRP: the SRP page lists your losses, the rules and what each ship pays', async ({ visit }) => {
@@ -92,10 +99,8 @@ test('SRP: the SRP page lists your losses, the rules and what each ship pays', a
 })
 
 test('SRP: the team reads a claim, approves one and rejects one with a reason', async ({ visit }) => {
-    const { page } = await visit('admin', `${ONE_LOSS}?tab=srp`, { width: 'desktop' })
+    const { page } = await visit('admin', `${ONE_LOSS}#srp`, { width: 'desktop' })
     const claims = page.locator('#fleet-srp-review')
-    if (!await claims.isVisible())
-        await page.getByRole('tab', { name: /SRP/ }).click()
     await claims.getByRole('button', { name: /Fleet Commander/ }).waitFor()
     await shot(page, 'team')
 
@@ -116,4 +121,12 @@ test('SRP: the team reads a claim, approves one and rejects one with a reason', 
     await claims.getByRole('button', { name: /Tempest Fleet Issue/ }).click()
     await dialog(page).getByRole('button', { name: 'Approve 325M ISK' }).click()
     await claims.getByText(/Approved/).first().waitFor()
+}, SDE)
+
+test('SRP on a phone: the team opens a claim', async ({ visit }) => {
+    const { page } = await visit('admin', `${ONE_LOSS}#srp`, { width: 'phone' })
+    await page.locator('#fleet-srp-review').getByRole('button', { name: /Front Coordinator/ }).click()
+    await dialog(page).getByText('Held the gate too long.').waitFor()
+    await shot(page, 'team-claim-phone')
+    await assert_no_sideways_scroll(page)
 }, SDE)

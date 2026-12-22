@@ -18,3 +18,10 @@ export const Sent = {
         await expect(within(canvasElement).getByRole('link', { name: 'Buy PLEX' })).toBeVisible()
     },
 }
+
+export const LongShipName = {
+    args: { killmail: { ...guardian_killmail, ship_type_id: 17726, ship_name: 'Tempest Fleet Issue', amount: 325_000_000 } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(within(canvasElement).getByText('325M ISK for your Tempest Fleet Issue. The SRP team has it.')).toBeVisible()
+    },
+}
