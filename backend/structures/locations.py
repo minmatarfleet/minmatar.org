@@ -282,9 +282,14 @@ def user_tribe_group_ids(user) -> set:
     )
 
 
-def visible_locations(user):
-    """EveLocations this user may see on the structure browser."""
-    queryset = EveLocation.objects.all()
+def visible_locations(user, include_deleted: bool = False):
+    """EveLocations this user may see on the structure browser. With
+    ``include_deleted``, also those since taken off it, for records that
+    still name them."""
+    manager = (
+        EveLocation.all_objects if include_deleted else EveLocation.objects
+    )
+    queryset = manager.all()
     if user is not None and user.is_authenticated and can_manage(user):
         return queryset
     if (

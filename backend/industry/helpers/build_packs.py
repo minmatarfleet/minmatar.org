@@ -87,7 +87,7 @@ def match_build_packs_for_item(order_item, viewer=None) -> list[BuildPack]:
         if contract.start_location_id
     }
     location_names = dict(
-        visible_locations(viewer)
+        visible_locations(viewer, include_deleted=True)
         .filter(location_id__in=location_ids)
         .values_list("location_id", "location_name")
     )
