@@ -1,7 +1,8 @@
 ---
 import { change_review_query } from '@helpers/doctrine_change_review'
-import { get_type_icon } from '@helpers/eve_image'
-import { i18n } from '@helpers/i18n'
+import { get_corporation_logo, get_type_icon } from '@helpers/eve_image'
+import { ACADEMY_CORPORATION_ID } from '@helpers/doctrine_groups'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
@@ -15,11 +16,15 @@ import { get_gates } from '@helpers/gates'
 import {
     can_admin_fittings,
     can_edit_doctrines,
+    CAPITAL_ORDERS,
+    capital_class_of,
     DOCTRINE_ROLES,
+    EDITOR_SECTIONS,
     HULL_FILTERS,
     hull_filters_for,
     type DoctrineComposition,
     type DoctrineRole,
+    type EditorSection,
 } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
@@ -27,13 +32,15 @@ const gates = await get_gates(Astro)
 if (!can_admin_fittings(gates) && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
-import type { Doctrine, DoctrineChangeRequestRow, Fitting } from '@dtypes/api.minmatar.org'
+import type { Doctrine, DoctrineChangeRequestRow, Fitting, PlacedFitting } from '@dtypes/api.minmatar.org'
 import { get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
 import { get_change_requests } from '@helpers/api.minmatar.org/doctrine_changes'
 import { get_ships_type } from '@helpers/sde/ships'
 import { get_type_names } from '@helpers/sde/items'
 import { is_capital_group } from '@helpers/ship_groups'
+import type { CapitalClass } from '@helpers/doctrine_groups'
+import { fleet_role_guides, get_fleet_role } from '@/data/fleet-roles'
 import { doctrine_types } from '@dtypes/layout_components'
 
 const doctrine_id = parseInt(Astro.params.doctrine_id ?? '0')
@@ -73,6 +80,7 @@ interface EditorFitting {
     hull:    string
     search:  string
     filters: string
+    capital_class: CapitalClass | null
 }
 
 const editor_fittings:EditorFitting[] = fittings.map((fitting) => {
@@ -85,6 +93,7 @@ const editor_fittings:EditorFitting[] = fittings.map((fitting) => {
         hull,
         search: `${fitting.name} ${hull}`.toLowerCase(),
         filters: hull_filters_for(group, is_capital_group).join(' '),
+        capital_class: capital_class_of(group),
     }
 })
 
@@ -115,6 +124,13 @@ const ROLE_EMPTY:Record<DoctrineRole, string> = {
 const ROLE_HINTS:Partial<Record<DoctrineRole, string>> = {
     secondary: t('doctrine_changes.academy_hint'),
 }
+// The capitals have a list per class; the last one, for the rest, only shows when it holds a ship.
+const section_title = ({ key, role, capital_class }:EditorSection) =>
+    role === 'capitals' && capital_class ? t(t_key('doctrine.group_', capital_class)) : ROLE_LABELS[key as DoctrineRole]
+const section_empty = ({ role, capital_class }:EditorSection) =>
+    role === 'capitals' && capital_class ? t(t_key('doctrine_changes.empty_', capital_class)) : ROLE_EMPTY[role]
+const in_section = ({ role, capital_class }:EditorSection) => (fitting:EditorFitting) =>
+    role !== 'capitals' || fitting.capital_class === capital_class
 const FILTER_LABELS:Record<string, string> = {
     all: t('doctrine_changes.filter_all'),
     capitals: t('doctrine_changes.filter_capitals'),
@@ -126,10 +142,27 @@ const role_ids = (role:DoctrineRole) =>
     ((doctrine?.[ROLE_FIELDS[role]] as Fitting[] | undefined) ?? []).map((fitting) => fitting.id)
 const initial = Object.fromEntries(DOCTRINE_ROLES.map((role) => [role, role_ids(role)])) as DoctrineComposition
 const fitting_by_id = new Map(editor_fittings.map((fitting) => [fitting.id, fitting]))
+// The heading a fit is under on the doctrine page. '' leaves it to the fit's
+// modules; Capitals and Alts are headings of their own.
+const has_page_role = (role:DoctrineRole) => role !== 'capitals' && role !== 'alts'
+const placed = new Map(DOCTRINE_ROLES.filter(has_page_role).flatMap((role) =>
+    ((doctrine?.[ROLE_FIELDS[role]] as PlacedFitting[] | undefined) ?? []).map((fitting) => [fitting.id, fitting] as const)))
+const page_roles0 = Object.fromEntries(fittings.map(({ id }) => {
+    const fitting = placed.get(id)
+    return [id, fitting?.doctrine_role_set ? fitting.doctrine_role ?? '' : '']
+}))
+// Which capital of its class to bring first. '' is no order.
+const orders0 = Object.fromEntries(((doctrine?.capitals_fittings as PlacedFitting[] | undefined) ?? [])
+    .map(({ id, capital_order }) => [id, capital_order ?? '']))
+const automatic_label = (id:number) => {
+    const fitting = placed.get(id)
+    const role = fitting?.doctrine_role_set ? undefined : get_fleet_role(fitting?.doctrine_role ?? '')
+    return role ? t('doctrine_changes.page_role_auto_now').replace('{role}', role.name) : t('doctrine_changes.page_role_auto')
+}
 // Live fittings in each role, for the read-only view while a request waits.
-const live_rows = (role:DoctrineRole) => initial[role]
+const live_rows = (section:EditorSection) => initial[section.role]
     .map((id) => fitting_by_id.get(id))
-    .filter((fitting):fitting is EditorFitting => !!fitting)
+    .filter((fitting):fitting is EditorFitting => !!fitting && in_section(section)(fitting))
 
 const TOOLS_PARTIAL_URL = translatePath(`/partials/doctrine_tools_component/?doctrine_id=${doctrine_id}`)
 const FORM_PARTIAL_URL = translatePath(`/partials/doctrine_change_form_component/?doctrine_id=${doctrine_id}`)
@@ -141,6 +174,11 @@ const editor_state = {
     labels: ROLE_LABELS,
     initial,
     picks: structuredClone(initial),
+    page_roles0,
+    page_roles: { ...page_roles0 },
+    capital_class: Object.fromEntries(editor_fittings.filter(({ capital_class }) => capital_class).map(({ id, capital_class }) => [id, capital_class])),
+    orders0,
+    orders: { ...orders0 },
     name0: doctrine?.name ?? '',
     description0: doctrine?.description ?? '',
     type0: doctrine?.type ?? '',
@@ -174,9 +212,23 @@ const editor_methods = `
         const role = this.roles.find((other) => this.has(other, id))
         return role ? this.labels[role] : ''
     },
-    is_empty(role) {
-        return this.picks[role].length === 0 && !this.initial[role].some((id) => this.removed(role, id))
+    in_section(role, capital_class) {
+        return (id) => role !== 'capitals' || (this.capital_class[id] ?? null) === capital_class
     },
+    section_count(role, capital_class) { return this.picks[role].filter(this.in_section(role, capital_class)).length },
+    is_empty(role, capital_class) {
+        const here = this.in_section(role, capital_class)
+        return !this.section_count(role, capital_class) && !this.initial[role].some((id) => here(id) && this.removed(role, id))
+    },
+    // One of each class is Primary: the one it replaces comes next.
+    set_order(id, order) {
+        if (order === 'primary')
+            for (const other of this.picks.capitals)
+                if (other !== id && this.capital_class[other] === this.capital_class[id] && this.orders[other] === 'primary')
+                    this.orders[other] = 'secondary'
+        this.orders[id] = order
+    },
+    order_changed(id) { return this.has('capitals', id) && (this.orders[id] ?? '') !== (this.orders0[id] ?? '') },
     set_role(role, id, to) {
         this.picks[role] = this.picks[role].filter((other) => other !== id)
         if (!this.picks[to].includes(id)) this.picks[to].push(id)
@@ -196,12 +248,13 @@ const editor_methods = `
         if (query && !el.dataset.search.includes(query)) return false
         return this.filter === 'all' || el.dataset.filters.split(' ').includes(this.filter)
     },
+    page_role_changed(id) { return this.anywhere(id) && this.page_roles[id] !== this.page_roles0[id] },
     ship_count() { return new Set(this.roles.flatMap((role) => this.picks[role])).size },
     change_count() {
         const ids = new Set(this.roles.flatMap((role) => [...this.picks[role], ...this.initial[role]]))
         let count = 0
         for (const id of ids)
-            if (this.roles.some((role) => this.has(role, id) !== this.was(role, id))) count += 1
+            if (this.roles.some((role) => this.has(role, id) !== this.was(role, id)) || this.page_role_changed(id) || this.order_changed(id)) count += 1
         if (this.name.trim() !== this.name0) count += 1
         if (this.description !== this.description0) count += 1
         if (this.type !== this.type0) count += 1
@@ -210,6 +263,8 @@ const editor_methods = `
     },
     discard() {
         this.picks = JSON.parse(JSON.stringify(this.initial))
+        this.page_roles = { ...this.page_roles0 }
+        this.orders = { ...this.orders0 }
         this.name = this.name0
         this.description = this.description0
         this.type = this.type0
@@ -223,6 +278,7 @@ const editor_methods = `
 `
 const x_data = `{ ...${JSON.stringify(editor_state)}, ${editor_methods} }`
 // Alpine expressions put these inside single quotes.
+const js_string = (text:string | null | undefined) => text ? `'${text}'` : 'null'
 const js = (text:string) => text.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 
 import Viewport from '@layouts/Viewport.astro'
@@ -316,17 +372,17 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                     </Flexblock>
                 </ComponentBlock>
 
-                <ComponentBlock>
+                <ComponentBlock class="[ doctrine-box ]">
                     <Flexblock gap="var(--space-xs)">
                         <h2>{t('doctrine_changes.ships_live')}</h2>
-                        {DOCTRINE_ROLES.map((role) =>
+                        {EDITOR_SECTIONS.filter((section) => section.capital_class !== null || live_rows(section).length > 0).map((section) =>
                             <Flexblock gap="0">
-                                <h3 class="[ doctrine-role ]">{ROLE_LABELS[role]} <span>{live_rows(role).length}</span></h3>
-                                {live_rows(role).length === 0 ?
-                                    <EmptyState title={ROLE_EMPTY[role]} />
+                                <h3 class="[ doctrine-role ]">{section_title(section)} <span>{live_rows(section).length}</span></h3>
+                                {live_rows(section).length === 0 ?
+                                    <EmptyState title={section_empty(section)} />
                                     :
                                     <ul class="[ doctrine-rows ]">
-                                        {live_rows(role).map((fitting) =>
+                                        {live_rows(section).map((fitting) =>
                                             <li class="[ doctrine-row ]">
                                                 <img src={icon(fitting.ship_id)} alt="" width="36" height="36" loading="lazy" />
                                                 <span class="[ doctrine-row__text ]">
@@ -345,9 +401,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             :
             <form id="doctrine-form" x-data={x_data} x-on:submit.prevent>
                 <Flexblock gap="var(--space-m)">
+                    <input type="hidden" name="page_roles" value="true" />
                     <input type="hidden" name="retired" x-bind:value="retired ? 'true' : 'false'" />
 
-                    <ComponentBlock>
+                    <ComponentBlock class="[ doctrine-box ]">
                         <Flexblock gap="var(--space-s)">
                             <h2>{t('doctrine_changes.details')}</h2>
                             <Flexblock gap="var(--space-3xs)">
@@ -376,7 +433,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         </Flexblock>
                     </ComponentBlock>
 
-                    <ComponentBlock>
+                    <ComponentBlock class="[ doctrine-box ]">
                         <Flexblock gap="var(--space-xs)">
                             <FlexInline justification="space-between" class="[ doctrine-ships-head ]">
                                 <h2>{t('doctrine_changes.ships')} <span class="[ doctrine-muted ]" x-text="ship_count()"></span></h2>
@@ -452,14 +509,15 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 </div>
                             </FlexInline>
 
-                            {DOCTRINE_ROLES.map((role) =>
-                                <Flexblock gap="0">
+                            {EDITOR_SECTIONS.map((section) => ({ section, role: section.role, args: `'${section.role}', ${js_string(section.capital_class)}` })).map(({ section, role, args }) =>
+                                <div x-show={section.capital_class === null ? `!is_empty(${args})` : undefined}>
                                     <h3 class="[ doctrine-role ]">
-                                        {ROLE_LABELS[role]} <span x-text={`picks.${role}.length`}>{initial[role].length}</span>
+                                        {role === 'secondary' && <img src={get_corporation_logo(ACADEMY_CORPORATION_ID, 64)} alt="" width="24" height="24" />}
+                                        {section_title(section)} <span x-text={`section_count(${args})`}>{live_rows(section).length}</span>
                                         {ROLE_HINTS[role] && <small>{ROLE_HINTS[role]}</small>}
                                     </h3>
                                     <ul class="[ doctrine-rows ]">
-                                        {editor_fittings.map((fitting) =>
+                                        {editor_fittings.filter(in_section(section)).map((fitting) =>
                                             <template x-if={`shown('${role}', ${fitting.id})`}>
                                                 <li class="[ doctrine-row ]" x-bind:class={`{ 'doctrine-row--removed': removed('${role}', ${fitting.id}) }`}>
                                                     <input type="hidden" name={role} value={fitting.id} x-bind:disabled={`!has('${role}', ${fitting.id})`} />
@@ -482,6 +540,41 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                     </template>
                                                     <template x-if={`!removed('${role}', ${fitting.id})`}>
                                                         <span class="[ doctrine-row__actions ]">
+                                                            {has_page_role(role) &&
+                                                                <span class="[ doctrine-row__heading ]">
+                                                                    <label class="[ visually-hidden ]" for={`page-role-${role}-${fitting.id}`}>{t('doctrine_changes.page_role_for').replace('{name}', fitting.name)}</label>
+                                                                    <Select
+                                                                        id={`page-role-${role}-${fitting.id}`}
+                                                                        name={`page_role_${fitting.id}`}
+                                                                        size="sm"
+                                                                        width="100%"
+                                                                        x-model={`page_roles[${fitting.id}]`}
+                                                                    >
+                                                                        <option value="">{automatic_label(fitting.id)}</option>
+                                                                        {fleet_role_guides.map((guide) =>
+                                                                            <option value={guide.slug} selected={guide.slug === page_roles0[fitting.id]}>{guide.name}</option>
+                                                                        )}
+                                                                    </Select>
+                                                                </span>
+                                                            }
+                                                            {role === 'capitals' && fitting.capital_class &&
+                                                                <span class="[ doctrine-row__heading ]">
+                                                                    <label class="[ visually-hidden ]" for={`capital-order-${fitting.id}`}>{t('doctrine_changes.order_for').replace('{name}', fitting.name)}</label>
+                                                                    <Select
+                                                                        id={`capital-order-${fitting.id}`}
+                                                                        name={`capital_order_${fitting.id}`}
+                                                                        size="sm"
+                                                                        width="100%"
+                                                                        x-bind:value={`orders[${fitting.id}] ?? ''`}
+                                                                        x-on:change={`set_order(${fitting.id}, $event.target.value)`}
+                                                                    >
+                                                                        <option value="">{t('doctrine_changes.order_none')}</option>
+                                                                        {CAPITAL_ORDERS.map((order) =>
+                                                                            <option value={order} selected={order === orders0[fitting.id]}>{t(t_key('doctrine.label_', order))}</option>
+                                                                        )}
+                                                                    </Select>
+                                                                </span>
+                                                            }
                                                             <label class="[ visually-hidden ]" for={`role-${role}-${fitting.id}`}>{t('doctrine_changes.role_for').replace('{name}', fitting.name)}</label>
                                                             <Select
                                                                 id={`role-${role}-${fitting.id}`}
@@ -507,10 +600,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             </template>
                                         )}
                                     </ul>
-                                    <div x-show={`is_empty('${role}')`}>
-                                        <EmptyState title={ROLE_EMPTY[role]} />
+                                    <div x-show={`is_empty(${args})`}>
+                                        <EmptyState title={section_empty(section)} />
                                     </div>
-                                </Flexblock>
+                                </div>
                             )}
                         </Flexblock>
                     </ComponentBlock>
@@ -563,6 +656,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
 <style lang="scss">
     [x-cloak] {
         display: none;
+    }
+
+    // The outlines of the doctrine page's cards.
+    .doctrine-box {
+        border: 2px solid var(--neutral-800);
+        background: var(--background);
     }
 
     .doctrine-muted {
@@ -655,15 +754,21 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         align-items: baseline;
         gap: var(--space-2xs);
         padding-block: var(--space-s) var(--space-3xs);
-        font-size: var(--step--1);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
+        font-size: var(--step-0);
+
+        img {
+            align-self: center;
+        }
 
         span,
         small {
             color: var(--faded);
+        }
+
+        small {
+            font-family: var(--default-font);
+            font-weight: normal;
             text-transform: none;
-            letter-spacing: 0;
         }
     }
 
@@ -710,6 +815,10 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
+    .doctrine-row__heading {
+        width: 17rem;
+    }
+
     .doctrine-row__actions {
         display: flex;
         flex: none;
@@ -727,7 +836,13 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             flex-basis: calc(100% - 2.25rem - var(--space-xs));
         }
 
+        // A role's name needs the whole line.
+        .doctrine-row__heading {
+            width: 100%;
+        }
+
         .doctrine-row__actions {
+            flex-wrap: wrap;
             flex: 1 1 100%;
             justify-content: flex-end;
         }

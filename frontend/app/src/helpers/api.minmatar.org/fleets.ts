@@ -1,3 +1,5 @@
+import type { CapitalClass, CapitalOrder, ViewerFit } from '@helpers/doctrine_groups'
+import type { FleetRoleSlug } from '@/data/fleet-roles/types'
 import type { BattleScope } from '@helpers/fleet_fights'
 import type {
     FleetMember,
@@ -393,6 +395,15 @@ export interface FleetCompositionEntry {
     module_slots: Record<string, ModuleSlot>
     /** Links / cyno / logi / interdiction / ECM / neuts this fit fills. */
     fit_roles: FleetFitRoles
+    /** The Fleet Roles guide it is listed under; null for Capitals and Alts. */
+    doctrine_role?: FleetRoleSlug | null
+    /** Dread, carrier or FAX, and the one of its class to bring first or next. */
+    capital_class?: CapitalClass | null
+    capital_order?: CapitalOrder | null
+    /** What SRP pays for the hull; 0 when it isn't covered or the viewer can't see SRP. */
+    srp_amount?: number
+    /** Whether it is one for the viewer to bring. */
+    viewer_fit?: ViewerFit
 }
 
 export interface FleetFitRoles {

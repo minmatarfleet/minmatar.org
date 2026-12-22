@@ -21,14 +21,30 @@ import type { DoctrineType } from '@dtypes/layout_components'
 import { fetch_doctrine_by_id } from '@helpers/fetching/doctrines'
 import type { FleetItem } from '@dtypes/layout_components'
 import { fetch_fleets_auth } from '@helpers/fetching/fleets'
+import type { DoctrineSkillPlans } from '@dtypes/api.minmatar.org'
+import { get_my_doctrine_skill_plans } from '@helpers/api.minmatar.org/skill_plans'
 let doctrine:DoctrineType | null = null
+let readiness:DoctrineSkillPlans | null = null
 let fetch_doctrine_error: Error | false = false
 let recently_fleets:FleetItem[] | null = null
 
 const active_location_id = parseInt(Astro.url.searchParams.get('location_id') ?? '0')
 
+/** The viewer's own characters; the page reads fine without them, and doesn't wait long. */
+const load_readiness = async ():Promise<DoctrineSkillPlans | null> => {
+    if (!auth_token) return null
+    try {
+        return await get_my_doctrine_skill_plans(auth_token, parseInt(doctrine_id), AbortSignal.timeout(3000))
+    } catch {
+        return null
+    }
+}
+
 try {
-    doctrine = await fetch_doctrine_by_id(parseInt(doctrine_id))
+    [doctrine, readiness] = await Promise.all([
+        fetch_doctrine_by_id(parseInt(doctrine_id)),
+        load_readiness(),
+    ])
 
     if (auth_token && can_view_fleets) {
         recently_fleets = await fetch_fleets_auth(auth_token as string, false)
@@ -93,22 +109,22 @@ const page_description = doctrine?.description
     >
         <FlexInline slot="header" justification='space-between' class="[ w-full ]">
             <Flexblock gap='var(--space-3xs)'>
-                <PageTitle>
-                    {page_title}
-                </PageTitle>
-            </Flexblock>
-            <PageActions>
-                {can_edit && doctrine &&
-                    <Button href={translatePath(`/ships/doctrines/edit/${doctrine.id}/`)}>
-                        {t('doctrine_changes.edit')}
-                    </Button>
-                }
-                <Button
+                <a
+                    class="[ doctrine-back ]"
                     href={translatePath(`/ships/doctrines${active_location_id ? `?location_id=${active_location_id}` : '/'}`)}
                 >
                     {t('all_doctrines')}
-                </Button>
-            </PageActions>
+                </a>
+                <PageTitle style="font-size: var(--step-4)">{doctrine?.name ?? t('doctrine')}</PageTitle>
+                {doctrine?.description && <p class="[ doctrine-description ]">{doctrine.description}</p>}
+            </Flexblock>
+            {can_edit && doctrine &&
+                <PageActions>
+                    <Button href={translatePath(`/ships/doctrines/edit/${doctrine.id}/`)}>
+                        {t('doctrine_changes.edit')}
+                    </Button>
+                </PageActions>
+            }
         </FlexInline>
 
         {fetch_doctrine_error ?
@@ -123,7 +139,7 @@ const page_description = doctrine?.description
             <DoctrineDetails 
                 doctrine={doctrine as DoctrineType} 
                 recently_fleets={recently_fleets as FleetItem[]}
-                location_id={active_location_id}
+                readiness={readiness}
             />
         }
 
@@ -132,3 +148,17 @@ const page_description = doctrine?.description
         }
     </PageWide>
 </Viewport>
+
+<style lang="scss">
+    .doctrine-back {
+        align-self: flex-start;
+        padding-block: var(--space-3xs);
+        color: var(--faded);
+        font-size: var(--step--1);
+    }
+
+    .doctrine-description {
+        max-width: 39rem;
+        color: var(--fleet-yellow);
+    }
+</style>

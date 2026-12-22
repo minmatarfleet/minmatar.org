@@ -1,7 +1,7 @@
 ---
 import { get_type_icon } from '@helpers/eve_image'
 // no-error-refetch: a mutation partial that shows the API error inline in the dialog
-import { i18n } from '@helpers/i18n'
+import { i18n, t_key } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_403_Forbidden } from '@helpers/http_responses'
@@ -18,6 +18,7 @@ import {
     can_edit_doctrines,
     composition_changes,
     DOCTRINE_ROLES,
+    is_capital_order,
     type CompositionChange,
     type DoctrineComposition,
     type DoctrineRole,
@@ -31,6 +32,9 @@ if (!is_admin && !await can_edit_doctrines(gates))
     return HTTP_403_Forbidden()
 
 import type { Doctrine, Fitting } from '@dtypes/api.minmatar.org'
+import { FLEET_ROLE_SLUGS, get_fleet_role } from '@/data/fleet-roles'
+import type { CapitalOrder } from '@helpers/doctrine_groups'
+import type { FleetRoleSlug } from '@/data/fleet-roles/types'
 import { get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
 import { get_fittings } from '@helpers/api.minmatar.org/ships'
 import { update_doctrine } from '@helpers/api.minmatar.org/fitting_admin'
@@ -75,6 +79,13 @@ if (Astro.request.method === 'POST') {
         const form = await Astro.request.formData()
         const ids = (key:string) => form.getAll(key).map((value) => parseInt(String(value))).filter((id) => !isNaN(id))
         const composition = Object.fromEntries(DOCTRINE_ROLES.map((role) => [role, ids(role)])) as DoctrineComposition
+        // Only the fits whose heading a reviewer chose; the rest follow their modules.
+        const fleet_roles = Object.fromEntries([...form.entries()]
+            .filter(([key, value]) => /^page_role_\d+$/.test(key) && FLEET_ROLE_SLUGS.includes(value as FleetRoleSlug))
+            .map(([key, value]) => [key.replace('page_role_', ''), value as FleetRoleSlug]))
+        const capital_order = Object.fromEntries([...form.entries()]
+            .filter(([key, value]) => /^capital_order_\d+$/.test(key) && is_capital_order(value))
+            .map(([key, value]) => [key.replace('capital_order_', ''), value as CapitalOrder]))
         const body = {
             name: String(form.get('name') ?? ''),
             type: String(form.get('type') ?? ''),
@@ -82,6 +93,8 @@ if (Astro.request.method === 'POST') {
             // Absent (an older page) keeps the doctrine's current state.
             ...(form.has('retired') ? { retired: form.get('retired') === 'true' } : {}),
             composition,
+            // Absent (an older page) keeps the headings and the capitals' order as they are.
+            ...(form.has('page_roles') ? { fleet_roles, capital_order } : {}),
             note: String(form.get('note') ?? ''),
         }
 
@@ -94,6 +107,7 @@ if (Astro.request.method === 'POST') {
                 type: body.type,
                 description: body.description,
                 composition,
+                ...('fleet_roles' in body ? { fleet_roles: body.fleet_roles, capital_order: body.capital_order } : {}),
             })
             return new Response(null, { status: 200, headers: { 'HX-Refresh': 'true' } })
         }
@@ -140,6 +154,39 @@ if (Astro.request.method === 'POST') {
                 ? t('doctrine_changes.moved_to').replace('{role}', ROLE_LABELS[change.to!])
                 : t('doctrine_changes.removed_from').replace('{role}', ROLE_LABELS[change.from!])
             rows.push({ ship_id: fitting?.ship_id ?? null, name: fitting?.name ?? `#${change.fitting_id}`, what, kind: change.kind })
+        }
+
+        if (body.fleet_roles) {
+            const placed = [live.primary_fittings, live.secondary_fittings, live.support_fittings, live.utility_fittings ?? []].flat()
+            const chosen = new Map(placed.filter((fitting) => fitting.doctrine_role_set).map((fitting) => [fitting.id, fitting.doctrine_role]))
+            const listed = new Set(DOCTRINE_ROLES.flatMap((role) => composition[role]))
+            for (const id of listed) {
+                const role = body.fleet_roles[id]
+                if (role === (chosen.get(id) ?? undefined)) continue
+                rows.push({
+                    ship_id: by_id.get(id)?.ship_id ?? null,
+                    name: by_id.get(id)?.name ?? `#${id}`,
+                    what: role
+                        ? t('doctrine_changes.page_role_set').replace('{role}', get_fleet_role(role)?.name ?? role)
+                        : t('doctrine_changes.page_role_cleared'),
+                    kind: 'detail',
+                })
+            }
+        }
+        if (body.capital_order) {
+            const orders = new Map((live.capitals_fittings ?? []).map((fitting) => [fitting.id, fitting.capital_order ?? undefined]))
+            for (const id of composition.capitals) {
+                const order = body.capital_order[id]
+                if (order === orders.get(id)) continue
+                rows.push({
+                    ship_id: by_id.get(id)?.ship_id ?? null,
+                    name: by_id.get(id)?.name ?? `#${id}`,
+                    what: order
+                        ? t('doctrine_changes.order_set').replace('{order}', t(t_key('doctrine.label_', order)))
+                        : t('doctrine_changes.order_cleared'),
+                    kind: 'detail',
+                })
+            }
         }
     } catch (error) {
         error_message = error instanceof Error ? error.message : t('doctrine_changes.action_failed')

@@ -8,9 +8,10 @@ How the site keeps the fittings and doctrines pilots fly. The fitting engine and
 A fitting has two roles in a doctrine:
 
 - Its **placement** (`EveDoctrineFitting.role`: primary, academy, support, utility, alts, capitals) says who brings it.
+  The website calls the primary list **Core**; "Primary" is a capital's place (below).
 - Its **fleet role** says what it does, as one of the [Fleet Roles guides](fleets/fleet-role-training-plan.md). Capitals
   and Alts have none. The API gives it as `doctrine_role` on each fitting of a doctrine and each ship of a fleet's
-  composition. The website doesn't group ships by it yet.
+  composition. The doctrine page, a fleet's ships and the ship picker group by it.
 
 `backend/fittings/helpers/fleet_roles.py` works the fleet role out from the fitted modules, so a new fit needs no setup.
 The first rule that matches wins:
@@ -34,11 +35,18 @@ and recorded like any other doctrine change.
 A primary ship whose role is Damage is a **main ship** (`main_ship` in the API): what every pilot who can should bring.
 
 Capitals can have a **capital order**: in each class (dreads, carriers, FAX) one ship can be Primary,
-the one to bring first, and others Secondary. The API says the class as `capital_class`. `EveDoctrineFitting.capital_order` keeps it, blank means no order, and the API gives it as `capital_order`. A
-doctrine change request sets it (`capital_order`, by fitting id; left out, the order stays as it is). A fitting moved out
+the one to bring first, and others Secondary. The API says the class as `capital_class`.
+`EveDoctrineFitting.capital_order` keeps the order, blank means none, and the API gives it as `capital_order`. A doctrine
+change request sets it (`capital_order`, by fitting id; left out, the order stays as it is). A fitting moved out
 of the capitals loses its place.
 
 `academy` in `GET /api/learning/skill-plans/doctrines/{id}` says whether the viewer flies with the academy.
+
+The doctrine page and a fleet's ships look the same to everyone, with the ships that aren't the viewer's to bring faded:
+the Academy's fits for members, and for academy pilots the ships none of their characters can fly yet. A ship nobody has
+been rated for stays open. The website works it out from the skill plan endpoint above (`viewer_fit` in
+`frontend/app/src/helpers/doctrine_groups.ts`); a fleet's composition carries it (`viewer_fit`, from
+`backend/fleets/helpers/viewer_fit.py`).
 
 ## Change history
 

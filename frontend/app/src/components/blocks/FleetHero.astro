@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 import { doctrine_path, fitting_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_fleet_role } from '@/data/fleet-roles'
 import type { Contract } from '@dtypes/api.minmatar.org'
 import type { FleetItem, DoctrineType, HeroFittings } from '@dtypes/layout_components'
 
@@ -22,6 +23,10 @@ const {
 } = Astro.props
 
 const [ system, station ] = fleet?.location?.split(' - ') ?? []
+
+// The heading the fit is under on the doctrine page.
+const group_name = (fitting:HeroFittings) => get_fleet_role(fitting.doctrine_role ?? '')?.name ??
+    t(doctrine?.alts_fittings?.some(({ id }) => id === fitting.id) ? 'doctrine.group_alts' : 'doctrine.group_capitals')
 
 let hero_fittings:HeroFittings[] = [
     ...doctrine?.primary_fittings ?? [],
@@ -193,7 +198,7 @@ import TextBox from '@components/layout/TextBox.astro';
                                             {t('in_contracts_template').replace('{count}', (fitting.contracts_count ?? 0).toString())}
                                         </small>
                                     </FlexInline> :
-                                    <small class="[ text-foreground ]">{t('primary_fitting')}</small>
+                                    <small class="[ text-foreground ]">{group_name(fitting)}</small>
                                 }
                             </ItemBadge>
                         </StylessButton>

@@ -4,16 +4,24 @@ const { t, translatePath } = i18n(Astro.url)
 
 /**
  * FittingView's body: one fitting's slots (Fitting tab) and its Minimum /
- * Optimal skill plans (Skill plan tab). Asked for by a FittingViewLink as
+ * Optimal skill plans (Skill plan tab), with Copy and Share over them and,
+ * signed in, whether one of the pilot's characters can fly it. Asked for by a FittingViewLink as
  * `?fitting_id=<id>&view=fitting|skills`; `view` picks the open tab. Public,
  * like the fitting pages.
  */
-import type { Fitting, FittingSkillPlan } from '@dtypes/api.minmatar.org'
+import type { Fitting, FittingSkillPlan, SkillPlanFittingStatus } from '@dtypes/api.minmatar.org'
 import type { FittingGroup } from '@dtypes/layout_components'
 import { get_fitting_by_id, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
+import { get_my_fitting_skill_plan } from '@helpers/api.minmatar.org/skill_plans'
+import { best_state } from '@helpers/doctrine_groups'
+import { get_item_icon } from '@helpers/eve_image'
 import { fitting_render_groups } from '@helpers/fitting_render_groups'
+import { format_isk_shorthand } from '@helpers/isk_shorthand'
+import { get_request_user } from '@helpers/request_user'
 import { get_ship_info } from '@helpers/sde/ships'
 import { query_string } from '@helpers/string'
+
+const { auth_token } = get_request_user(Astro)
 
 const fitting_id = parseInt(Astro.url.searchParams.get('fitting_id') ?? '0') || 0
 const view = Astro.url.searchParams.get('view') === 'skills' ? 'skills' : 'fitting'
@@ -21,15 +29,19 @@ const PARTIAL = `${translatePath('/partials/fitting_view_component/')}?${query_s
 
 let fitting: Fitting | null = null
 let plan: FittingSkillPlan | null = null
+let mine: SkillPlanFittingStatus | null = null
 let fetch_error: Error | null = null
 let fitting_groups: FittingGroup[] = []
 let is_structure = false
 
 if (fitting_id > 0) {
-    const [fitting_result, plan_result] = await Promise.allSettled([
+    const [fitting_result, plan_result, mine_result] = await Promise.allSettled([
         get_fitting_by_id(fitting_id),
         get_fitting_skill_plan(fitting_id),
+        auth_token ? get_my_fitting_skill_plan(auth_token, fitting_id) : null,
     ])
+    // The fit reads fine without it.
+    if (mine_result.status === 'fulfilled') mine = mine_result.value
     if (fitting_result.status === 'fulfilled') {
         fitting = fitting_result.value
         fitting_groups = await fitting_render_groups(fitting, t)
@@ -48,6 +60,9 @@ if (fitting_id > 0) {
     }
 }
 
+const mine_state = best_state(mine?.characters ?? [])
+const srp_amount = mine?.srp_amount ?? 0
+
 const id_prefix = `fitting-view-${fitting_id}`
 const tabs = [
     { id: 'fitting', label: t('fitting_view.tab_fitting') },
@@ -60,7 +75,10 @@ const plan_tabs = [
 
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
-import Fit from '@components/blocks/Fit.astro'
+import FittingSlots from '@components/blocks/FittingSlots.astro'
+import FittingShareButton from '@components/blocks/FittingShareButton.astro'
+import ShipState from '@components/blocks/ShipState.astro'
+import Tag from '@components/blocks/Tag.astro'
 import ClipboardButton from '@components/blocks/ClipboardButton.astro'
 import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
@@ -73,14 +91,25 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
     ) : !fitting ? (
         <EmptyState title={t('fitting_view.not_found')} />
     ) : (
+        <>
+        <div class="[ fitting-view-content__top ]">
+            <img src={get_item_icon(fitting.ship_id, 256)} alt="" width="96" height="96" />
+            <div class="[ fitting-view-content__about ]">
+                {(mine_state || srp_amount > 0) &&
+                    <div class="[ fitting-view-content__line ]">
+                        <ShipState state={mine_state} />
+                        {srp_amount > 0 && <Tag text={t('doctrine.srp_amount').replace('{amount}', format_isk_shorthand(srp_amount))} variant="outline" narrow={true} />}
+                    </div>
+                }
+                <div class="[ fitting-view-content__line ]">
+                    <ClipboardButton id={`${id_prefix}-eft`} text={t('fitting_view.copy_fit')} source="fitting-view" variant="primary">{fitting.eft_format}</ClipboardButton>
+                    <FittingShareButton fitting_id={fitting_id} fitting_name={fitting.name} />
+                </div>
+            </div>
+        </div>
         <SectionTabs tabs={tabs} aria_label={t('fitting_view.tabs')} id_prefix={id_prefix} default_tab={view} sync_hash={false}>
             <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
-                <div class="[ fitting-view-content__fit ]">
-                    <div class="[ fitting-view-content__actions ]">
-                        <ClipboardButton id={`${id_prefix}-eft`} text={t('fitting_view.copy_fit')} source="fitting-view">{fitting.eft_format}</ClipboardButton>
-                    </div>
-                    <Fit fitting_groups={fitting_groups} />
-                </div>
+                <FittingSlots fitting_groups={fitting_groups} />
             </SectionTabPanel>
             <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
                 {plan ? (
@@ -99,18 +128,34 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
                 )}
             </SectionTabPanel>
         </SectionTabs>
+        </>
     )}
 </div>
 
 <style lang="scss">
-    .fitting-view-content__fit {
+    .fitting-view-content__top {
         display: flex;
-        flex-direction: column;
+        align-items: center;
         gap: var(--space-s);
+        margin-bottom: var(--space-s);
+
+        img {
+            flex: none;
+            display: block;
+        }
     }
 
-    .fitting-view-content__actions {
+    .fitting-view-content__about {
         display: flex;
-        justify-content: flex-end;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .fitting-view-content__line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs);
     }
 </style>

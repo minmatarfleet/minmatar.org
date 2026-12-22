@@ -1,7 +1,7 @@
 import { expect, within } from 'storybook/test'
 import DoctrineTier from '@components/blocks/DoctrineTier.astro'
 import type { PlayArgs } from './_helpers'
-import { rifter_fitting, fittings_t1_busy, hurricane_fitting, stabber_fitting, long_name_fitting, vagabond_fitting, fittings_busy } from '../../../fixtures/features/ships'
+import { rifter_fitting, fittings_t1_busy, hurricane_fitting, stabber_fitting, long_name_fitting, revelation_fitting, revelation_navy_issue_fitting } from '../../../fixtures/features/ships'
 
 export default {
     title: 'Features/Ships/DoctrineTier',
@@ -9,69 +9,98 @@ export default {
     parameters: {
         docs: {
             description: {
-                component: 'A grid of fitting cards for one tier of a doctrine (primary, support, utility, alts, capitals), each linking to its fitting page. It is the building block of the doctrine page, `/ships/doctrines/<id>-<name>/`. The scenarios show a lone fitting, a small tier, a busy tier that wraps over several rows and a fit with no tags and a very long name.',
+                component: 'The ships of one group of a doctrine page, `/ships/doctrines/<id>-<name>/`: a role, a capital class or Alts, up to five in a row and stacked on phones. A card opens the fit in the page\'s FittingView and copies it. Its outline is gray; red marks the capital the FC wants first, green an academy pilot\'s own ships. Words set into the outline say Primary, Secondary or Minmatar Fleet Academy. Ships that aren\'t the viewer\'s to bring are faded and say why. The scenarios show a signed-out viewer, the three readiness states with SRP, capitals in order, Academy ships for a member and for an academy pilot, a hull listed twice and a busy group.',
             },
         },
     },
     argTypes: {
-        fittings: { control: 'object', description: 'The fittings in the tier. Each card is titled by ship name and subtitled by the fitting type.' },
+        fittings: { control: 'object', description: 'The fittings in the group. A card is titled by its hull, or by its fit where the hull is there twice.' },
+        viewer: { control: false, description: 'What the page knows about the viewer (`doctrine_viewer`): academy pilot or not, their closest pilot per fit and the hulls SRP covers.' },
     },
     args: { fittings: [rifter_fitting] },
 }
 
-const links = (canvasElement: HTMLElement) => within(canvasElement).getAllByRole('listitem')
+const cards = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole('listitem')
+const titles = (canvasElement: HTMLElement) => within(canvasElement).queryAllByRole('heading', { level: 3 }).map(h => h.textContent)
+const viewer = (academy: boolean, states: [number, string][] = [], srp: [number, number][] = []) =>
+    ({ academy, states: Object.fromEntries(states), srp: Object.fromEntries(srp) })
 
-export const SingleFitting = {
+export const SignedOut = {
+    args: { fittings: [hurricane_fitting, stabber_fitting, rifter_fitting] },
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(links(canvasElement)).toHaveLength(1)
-        await expect(within(canvasElement).getByRole('heading', { level: 3 })).toHaveTextContent('Rifter')
-        await expect(links(canvasElement)[0].getAttribute('href')).toBe('/ships/fittings/normal/1201-rifter-amamake-brawler/')
+        await expect(titles(canvasElement)).toEqual(['Hurricane', 'Stabber', 'Rifter'])
+        const [card] = cards(canvasElement)
+        await expect(within(card).getByRole('link').getAttribute('href')).toBe('/ships/fittings/normal/1203-hurricane-autocannon-fleet/')
+        await expect(within(card).getByRole('button', { name: 'Copy fit: Hurricane' })).toBeVisible()
+        await expect(canvasElement.querySelector('.ship-state')).toBeNull()
     },
 }
 
-export const SmallTier = {
-    args: { fittings: [hurricane_fitting, stabber_fitting, rifter_fitting] },
+export const ReadinessAndSrp = {
+    args: {
+        fittings: [hurricane_fitting, stabber_fitting, rifter_fitting],
+        viewer: viewer(false, [[hurricane_fitting.id, 'ready'], [stabber_fitting.id, 'can_fly'], [rifter_fitting.id, 'not_yet']], [[hurricane_fitting.id, 90_000_000]]),
+    },
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(links(canvasElement).map(a => a.getAttribute('href'))).toEqual([
-            '/ships/fittings/normal/1203-hurricane-autocannon-fleet/',
-            '/ships/fittings/normal/1202-stabber-kite/',
-            '/ships/fittings/normal/1201-rifter-amamake-brawler/',
-        ])
-        await expect(within(canvasElement).getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Hurricane', 'Stabber', 'Rifter'])
+        const [ready, can_fly, not_yet] = cards(canvasElement)
+        await expect(within(ready).getByText('Ready')).toBeVisible()
+        await expect(within(ready).getByText('SRP')).toBeVisible()
+        await expect(within(can_fly).getByText('Skills short')).toBeVisible()
+        await expect(within(can_fly).queryByText('SRP')).toBeNull()
+        await expect(within(not_yet).getByText('Not yet')).toBeVisible()
+        await expect(canvasElement.querySelector('.doctrine-ship--faded')).toBeNull()
+    },
+}
+
+export const CapitalsInOrder = {
+    args: { fittings: [revelation_navy_issue_fitting, revelation_fitting] },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const [first, next] = cards(canvasElement)
+        await expect(within(first).getByText('Primary')).toBeVisible()
+        await expect(first).toHaveClass('doctrine-ship--primary')
+        await expect(within(next).getByText('Secondary')).toBeVisible()
+        await expect(next).toHaveClass('doctrine-ship--plain')
+    },
+}
+
+export const AcademyShipForMembers = {
+    args: { fittings: [hurricane_fitting, { ...stabber_fitting, academy: true, academy_only: true }] },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const [own, academy] = cards(canvasElement)
+        await expect(own).not.toHaveClass('doctrine-ship--faded')
+        await expect(academy).toHaveClass('doctrine-ship--faded')
+        await expect(within(academy).getByText('Minmatar Fleet Academy')).toBeVisible()
+        await expect(within(academy).getByText('For Academy pilots')).toBeVisible()
+        // Still theirs to look at and copy.
+        await expect(within(academy).getByRole('button', { name: 'Copy fit: Stabber' })).toBeVisible()
+    },
+}
+
+export const AcademyPilot = {
+    args: {
+        fittings: [hurricane_fitting, rifter_fitting, { ...stabber_fitting, academy: true, academy_only: true }],
+        viewer: viewer(true, [[hurricane_fitting.id, 'not_yet'], [rifter_fitting.id, 'can_fly'], [stabber_fitting.id, 'ready']]),
+    },
+    play: async ({ canvasElement }: PlayArgs) => {
+        const [out_of_reach, open, academy] = cards(canvasElement)
+        await expect(within(out_of_reach).getByText('Can’t fly yet')).toBeVisible()
+        await expect(out_of_reach).toHaveClass('doctrine-ship--faded')
+        await expect(open).toHaveClass('doctrine-ship--plain')
+        await expect(academy).toHaveClass('doctrine-ship--academy')
+        await expect(within(academy).getByText('Ready')).toBeVisible()
+    },
+}
+
+export const SameHullTwice = {
+    args: { fittings: [{ ...rifter_fitting, fitting_name: '[FL33T] Buffer Rifter' }, { ...rifter_fitting, id: 1299, fitting_name: '[FL33T] Active Rifter' }, long_name_fitting, stabber_fitting] },
+    play: async ({ canvasElement }: PlayArgs) => {
+        await expect(titles(canvasElement)).toEqual(['Buffer Rifter', 'Active Rifter', long_name_fitting.fitting_name, 'Stabber'])
     },
 }
 
 export const BusyTier = {
     args: { fittings: fittings_t1_busy },
     play: async ({ canvasElement }: PlayArgs) => {
-        await expect(links(canvasElement)).toHaveLength(16)
-    },
-}
-
-export const MixedMetaGroups = {
-    // Tech II, Tech III and Faction cards carry an inline <style>; happy-dom (the vitest DOM) drops the rest of the grid after the first.
-    tags: ['browser'],
-    args: { fittings: fittings_busy },
-    play: async ({ canvasElement }: PlayArgs) => {
-        await expect(links(canvasElement)).toHaveLength(10)
-        await expect(canvasElement.querySelectorAll('.ship-type-icon svg').length).toBeGreaterThanOrEqual(5)
-        await expect(links(canvasElement)).toContain(links(canvasElement).find(a => a.getAttribute('href')?.includes(`${vagabond_fitting.id}`)))
-    },
-}
-
-export const LongNamesNoTags = {
-    args: { fittings: [long_name_fitting, { ...rifter_fitting, id: 1291, tags: [] }] },
-    play: async ({ canvasElement }: PlayArgs) => {
-        await expect(links(canvasElement)).toHaveLength(2)
-        // The card hides the fitting name in a filter list the search reads.
-        await expect(canvasElement.textContent).toContain(long_name_fitting.fitting_name)
-    },
-}
-
-export const Empty = {
-    args: { fittings: [] },
-    play: async ({ canvasElement }: PlayArgs) => {
-        await expect(canvasElement.querySelectorAll('[role="listitem"]')).toHaveLength(0)
-        await expect(canvasElement.querySelector('[role="list"]')).not.toBeNull()
+        await expect(cards(canvasElement)).toHaveLength(16)
     },
 }

@@ -1,0 +1,60 @@
+---
+/** One line on whether the viewer can fly a ship. Filled, half and empty: it never rests on color alone. */
+import { i18n, t_key } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { FlyState, ViewerFit } from '@helpers/doctrine_groups'
+
+interface Props {
+    state:  FlyState | null;
+    fit?:   ViewerFit;
+}
+
+const { state, fit = 'open' } = Astro.props
+---
+
+{fit !== 'open' ?
+    <span class="[ ship-state ]">{t(t_key('doctrine.fit_', fit))}</span>
+    : state &&
+    <span class:list={['[ ship-state ]', `ship-state--${state}`]}>{t(t_key('doctrine.fly_', state))}</span>
+}
+
+<style lang="scss">
+    .ship-state {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        color: var(--neutral-400);
+        font-size: var(--step--1);
+        white-space: nowrap;
+    }
+
+    .ship-state--ready,
+    .ship-state--can_fly,
+    .ship-state--not_yet {
+        &::before {
+            content: '';
+            flex: none;
+            width: 0.75em;
+            height: 0.75em;
+            border: 2px solid currentColor;
+            border-radius: 50%;
+        }
+    }
+
+    .ship-state--ready {
+        color: var(--green-300);
+
+        &::before {
+            background: currentColor;
+        }
+    }
+
+    .ship-state--can_fly {
+        color: var(--neutral-200);
+
+        &::before {
+            background: linear-gradient(90deg, transparent 50%, currentColor 50%);
+        }
+    }
+</style>

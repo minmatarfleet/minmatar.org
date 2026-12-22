@@ -85,6 +85,7 @@ import FleetFights from '@components/blocks/FleetFights.astro';
 import FleetOverview from '@components/blocks/FleetOverview.astro';
 import FleetSignups from '@components/blocks/FleetSignups.astro';
 import FleetShipsSetup from '@components/blocks/FleetShipsSetup.astro';
+import FittingView from '@components/blocks/FittingView.astro';
 import FleetCommand from '@components/blocks/FleetCommand.astro';
 import FleetSettings, { type FleetSettingsSection } from '@components/blocks/FleetSettings.astro';
 import SettingsLayout from '@components/blocks/SettingsLayout.astro';
@@ -636,6 +637,9 @@ const PICK_SHIPS_URL = `${translatePath('/partials/fleet_pick_ships_modal_compon
     }
 
 </BlockList>
+
+<FittingView />
+
 <style lang="scss">
     /* The Ships tab's own picker carries the pick-ships button; one is enough. */
     :global(body:has(#fleet-ships-picker) .fleet-ships-pick) {

@@ -12,6 +12,10 @@ from django.utils import timezone
 from app.test import TestCase
 from app.testing import make_token
 from applications.l3arn import L3ARN_CORPORATION_NAME
+from capabilities.models import (
+    CharacterFittingReadiness,
+    FittingRequirementSet,
+)
 from discord.models import DiscordUser
 from esi.models import Scope, Token
 
@@ -634,6 +638,59 @@ class FleetShipVolunteerRefitRouterTestCase(TestCase):
         self.assertTrue(self._my_pilots()[1001]["can_fly_academy"])
         response = self._volunteer(self.other_fitting.id)
         self.assertEqual(200, response.status_code, response.content)
+
+    def _viewer_fits(self):
+        entries = self.client.get(
+            f"{BASE_URL}/{self.fleet.id}/composition", **self._auth()
+        ).json()
+        return {e["fitting_id"]: e["viewer_fit"] for e in entries}
+
+    def _rate(self, character, fitting, unlocked):
+        requirements, _ = FittingRequirementSet.objects.get_or_create(
+            fitting=fitting,
+            defaults={
+                "sde_build": 1,
+                "rules_version": 1,
+                "input_key": "k",
+                "capability": "dps",
+            },
+        )
+        CharacterFittingReadiness.objects.create(
+            character=character,
+            fitting=fitting,
+            requirement_set=requirements,
+            unlocked=unlocked,
+        )
+
+    def test_members_leave_academy_fits_to_the_academy(self):
+        self._academy_fit()
+        self._rate(self.character, self.fitting, False)
+        self.assertEqual(
+            {self.fitting.id: "open", self.other_fitting.id: "academy_only"},
+            self._viewer_fits(),
+        )
+        # Listed for everyone too: anyone's to bring.
+        EveDoctrineFitting.objects.create(
+            doctrine=self.doctrine, fitting=self.other_fitting, role="support"
+        )
+        self.assertEqual({"open"}, set(self._viewer_fits().values()))
+
+    def test_academy_pilots_leave_what_none_of_their_characters_can_fly(self):
+        self._academy_fit()
+        self._join_academy()
+        # Nobody rated yet: nothing is ruled out.
+        self.assertEqual({"open"}, set(self._viewer_fits().values()))
+        for fitting in (self.fitting, self.other_fitting):
+            self._rate(self.character, fitting, False)
+        self.assertEqual(
+            {self.fitting.id: "cant_fly_yet", self.other_fitting.id: "open"},
+            self._viewer_fits(),
+        )
+        alt = EveCharacter.objects.create(
+            character_id=1777, character_name="Alt", user=self.user
+        )
+        self._rate(alt, self.fitting, True)
+        self.assertEqual({"open"}, set(self._viewer_fits().values()))
 
     def test_academy_fits_are_never_suggested_outside_the_academy(self):
         self._academy_fit()

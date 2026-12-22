@@ -10,6 +10,8 @@ from app.links import is_safe_link
 from fittings.capital_order import CapitalClass, CapitalOrder
 from fittings.fleet_role import FleetRole
 
+from fleets.helpers.viewer_fit import ViewerFit
+
 from timezones.schemas import TimezoneTag
 from tribes.schemas import HostGroupRef
 
@@ -432,6 +434,8 @@ class EveFleetCompositionEntryResponse(BaseModel):
     capital_order: Optional[CapitalOrder] = None
     # What SRP pays for the hull. 0: not covered, or the viewer can't see SRP.
     srp_amount: int = 0
+    # Whether it is one for the viewer to bring.
+    viewer_fit: ViewerFit = "open"
 
 
 class CreateEveFleetFittingRequest(BaseModel):
