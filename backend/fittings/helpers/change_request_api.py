@@ -246,7 +246,10 @@ def _fitting_request_diffs(target: EveFitting, change_request) -> list[dict]:
         return [_lines_diff("status", "status", ["Active"], ["Retired"])]
     if kind in ("refit_create", "refit_update", "refit_delete"):
         refit = change_request.refit
-        current = refit.eft_format if refit else ""
+        # A new refit is a variant of its fit: show what it swaps, not the
+        # whole fit as added.
+        base = target if kind == "refit_create" else refit
+        current = base.eft_format if base else ""
         proposed = "" if kind == "refit_delete" else payload["eft_format"]
         label = f"refit {payload.get('name') or (refit.name if refit else '')}"
         row = field_diff("refit", label, current, proposed)
