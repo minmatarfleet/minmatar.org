@@ -212,3 +212,72 @@ class GroupPostTests(TestCase):
         self.call("patch", f"/posts/{post.id}", self.author, {"content": "X"})
         post.refresh_from_db()
         self.assertTrue(post.members_only)
+
+    def test_moving_a_post_out_of_its_group_needs_the_alliance_right(self):
+        alliance_author = make_user("poster", perms=("add_evepost",))
+        chief_poster = make_user("chief poster", perms=("add_evepost",))
+        TribeGroupChief.objects.create(
+            tribe_group=self.group, region="EU", user=chief_poster
+        )
+        for user, writer in (
+            # Without the right to post to the alliance.
+            (self.author, self.author),
+            (self.chief, self.author),
+            # With it, but the post is someone else's.
+            (chief_poster, self.author),
+        ):
+            with self.subTest(user=user.username):
+                post = self.post(
+                    f"Hidden {user.username}",
+                    user=writer,
+                    host_group=self.group,
+                    members_only=True,
+                )
+                response = self.call(
+                    "patch",
+                    f"/posts/{post.id}",
+                    user,
+                    {
+                        "host_group_id": None,
+                        "content": "Changed",
+                        "tribe_group_ids": [self.group.id],
+                    },
+                )
+                self.assertEqual(response.status_code, 403)
+                post.refresh_from_db()
+                self.assertEqual(post.host_group_id, self.group.id)
+                self.assertTrue(post.members_only)
+                self.assertEqual(post.content, "Body")
+                self.assertFalse(post.tribe_groups.exists())
+                self.assertNotIn(post.id, self.listed())
+
+        superuser = make_user("super")
+        superuser.is_superuser = True
+        superuser.save()
+        for user in (alliance_author, superuser):
+            with self.subTest(user=user.username):
+                post = self.post(
+                    f"Moved by {user.username}",
+                    user=alliance_author,
+                    host_group=self.group,
+                    members_only=True,
+                )
+                response = self.call(
+                    "patch",
+                    f"/posts/{post.id}",
+                    user,
+                    {"host_group_id": None},
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                self.assertIn(post.id, self.listed())
+
+    def test_a_refused_campaign_leaves_the_post_unchanged(self):
+        post = self.post("Group post", host_group=self.group)
+        response = self.call(
+            "patch",
+            f"/posts/{post.id}",
+            self.author,
+            {"campaign_id": 999999, "tribe_group_ids": [self.group.id]},
+        )
+        self.assertGreaterEqual(response.status_code, 400)
+        self.assertFalse(post.tribe_groups.exists())
