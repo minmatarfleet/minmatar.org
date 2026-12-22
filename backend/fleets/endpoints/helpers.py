@@ -516,6 +516,8 @@ def make_composition_entry_response(entry):
         ],
         module_slots=entry.module_slots,
         fit_roles=make_fit_roles_response(entry.roles),
+        doctrine_role=entry.doctrine_role,
+        main_ship=entry.main_ship,
     )
 
 

@@ -20389,6 +20389,20 @@
             "title": "Description",
             "type": "string"
           },
+          "fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Roles"
+          },
           "name": {
             "maxLength": 120,
             "title": "Name",
@@ -20460,6 +20474,20 @@
             "maxLength": 50000,
             "title": "Description",
             "type": "string"
+          },
+          "fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Roles"
           },
           "name": {
             "maxLength": 255,
@@ -20622,6 +20650,20 @@
             "title": "Description",
             "type": "string"
           },
+          "fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Roles"
+          },
           "name": {
             "maxLength": 120,
             "title": "Name",
@@ -20657,14 +20699,14 @@
           "alts_fittings": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Alts Fittings",
             "type": "array"
           },
           "capitals_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Capitals Fittings",
             "type": "array"
@@ -20695,7 +20737,7 @@
           },
           "primary_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Primary Fittings",
             "type": "array"
@@ -20707,7 +20749,7 @@
           },
           "secondary_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Secondary Fittings",
             "type": "array"
@@ -20721,7 +20763,7 @@
           },
           "support_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Support Fittings",
             "type": "array"
@@ -20737,7 +20779,7 @@
           },
           "utility_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Utility Fittings",
             "type": "array"
@@ -20875,6 +20917,10 @@
       },
       "DoctrineSkillPlans": {
         "properties": {
+          "academy": {
+            "title": "Academy",
+            "type": "boolean"
+          },
           "doctrine_id": {
             "title": "Doctrine Id",
             "type": "integer"
@@ -20901,6 +20947,7 @@
         "required": [
           "doctrine_id",
           "name",
+          "academy",
           "plans",
           "fittings"
         ],
@@ -21547,6 +21594,16 @@
       "EveFleetCompositionEntryResponse": {
         "description": "One ship in the fleet's effective composition.",
         "properties": {
+          "doctrine_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "eft_format": {
             "title": "Eft Format",
             "type": "string"
@@ -21594,6 +21651,11 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "main_ship": {
+            "default": false,
+            "title": "Main Ship",
+            "type": "boolean"
           },
           "module_slots": {
             "additionalProperties": {
@@ -50684,6 +50746,124 @@
           "time_zone"
         ],
         "title": "PilotSchema",
+        "type": "object"
+      },
+      "PlacedFittingResponse": {
+        "description": "A fitting in a doctrine, with what it does there.\n\n``fleet_role`` (inherited) is another thing: the guide card this fit is\nthe standard fit of.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "doctrine_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doctrine_role_set": {
+            "default": false,
+            "title": "Doctrine Role Set",
+            "type": "boolean"
+          },
+          "eft_format": {
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "fleet_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "known_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Key"
+          },
+          "latest_version": {
+            "title": "Latest Version",
+            "type": "string"
+          },
+          "main_ship": {
+            "default": false,
+            "title": "Main Ship",
+            "type": "boolean"
+          },
+          "minimum_pod": {
+            "title": "Minimum Pod",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recommended_pod": {
+            "title": "Recommended Pod",
+            "type": "string"
+          },
+          "refits": {
+            "items": {
+              "$ref": "#/components/schemas/RefitResponse"
+            },
+            "title": "Refits",
+            "type": "array"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ship_id",
+          "description",
+          "created_at",
+          "updated_at",
+          "eft_format",
+          "minimum_pod",
+          "recommended_pod",
+          "latest_version",
+          "tags",
+          "refits"
+        ],
+        "title": "PlacedFittingResponse",
         "type": "object"
       },
       "PlanCharacterProgress": {

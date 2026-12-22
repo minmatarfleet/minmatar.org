@@ -30,7 +30,7 @@
     // Always reassign so FooterScripts / HMR pick up method changes (do not guard).
     window.learningCenterHub = function learningCenterHub(needsPersonaInitially) {
         return {
-            authToken: '',
+            signedIn: false,
             apiBase: '',
             catalogPath: '',
             persona: null,
@@ -79,13 +79,12 @@
                 })
             },
             async syncPersonaToServer(persona) {
-                if (!this.authToken || !persona) return
+                if (!this.signedIn || !persona) return
                 try {
                     const response = await fetch(this.apiBase + '/persona', {
                         method: 'PUT',
                         headers: {
                             'Content-Type': 'application/json',
-                            Authorization: 'Bearer ' + this.authToken,
                         },
                         body: JSON.stringify({ persona: persona }),
                     })
@@ -97,9 +96,9 @@
             async init() {
                 this.hubRoot = this.$el
                 const cfg = JSON.parse(this.$el.getAttribute('data-config') || '{}')
-                const apiUrl = this.$el.getAttribute('data-api-url') || ''
-                this.authToken = cfg.authToken || ''
-                this.apiBase = apiUrl + '/api/learning'
+                this.signedIn = !!cfg.signedIn
+                // Same-origin: the route adds the session cookie's token server-side (pages/api/session).
+                this.apiBase = '/api/session/learning'
                 this.catalogPath = cfg.catalogPath || '/learning/'
                 this.persona = cfg.initialPersona || null
                 this.needsPersona = !!cfg.needsPersona
@@ -134,16 +133,16 @@
                     this.completedSlugs = Array.from(new Set(this.completedSlugs.concat(localCompleted)))
                 }
 
-                if (this.authToken && pending.completed_learning_slugs.length) {
+                if (this.signedIn && pending.completed_learning_slugs.length) {
                     await this.importPending(pending)
-                } else if (this.authToken && pending.persona && this.needsPersona) {
+                } else if (this.signedIn && pending.persona && this.needsPersona) {
                     await this.importPending(pending)
                 }
 
                 // Cookie/query persona counts as confirmed for the gate, but server may
                 // still lack persona_confirmed_at — sync even with no pending completions.
                 if (
-                    this.authToken &&
+                    this.signedIn &&
                     this.persona &&
                     !this.personaConfirmedOnServer &&
                     !this.needsPersona
@@ -157,7 +156,6 @@
                     if (local && local.importPendingToServer) {
                         const data = await local.importPendingToServer(
                             this.apiBase,
-                            this.authToken,
                             pending,
                         )
                         if (!data) return
@@ -173,7 +171,6 @@
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            Authorization: 'Bearer ' + this.authToken,
                         },
                         body: JSON.stringify({
                             completed_learning_slugs: pending.completed_learning_slugs,
@@ -200,7 +197,7 @@
                 const local = this.localApi()
                 if (local) local.setLocalPersona(persona)
                 this.setPersonaCookie(persona)
-                if (this.authToken) {
+                if (this.signedIn) {
                     await this.syncPersonaToServer(persona)
                 }
                 window.location.href = this.catalogPath + '?persona=' + encodeURIComponent(persona)
@@ -222,7 +219,7 @@
 
     window.learningCertificateDetail = function learningCertificateDetail() {
         return {
-            authToken: '',
+            signedIn: false,
             apiBase: '',
             completed: {},
             saving: {},
@@ -295,9 +292,9 @@
             },
             async init() {
                 const cfg = JSON.parse(this.$el.getAttribute('data-config') || '{}')
-                const apiUrl = this.$el.getAttribute('data-api-url') || ''
-                this.authToken = cfg.authToken || ''
-                this.apiBase = apiUrl + '/api/learning'
+                this.signedIn = !!cfg.signedIn
+                // Same-origin: the route adds the session cookie's token server-side (pages/api/session).
+                this.apiBase = '/api/session/learning'
                 this.learningSlugs = cfg.learningSlugs || []
                 this.percent = cfg.percent || 0
                 this.openedDialogTitle = cfg.openedDialogTitle || ''
@@ -312,7 +309,7 @@
                 const local = this.localApi()
                 if (local) {
                     for (const slug of local.getCompletedSlugs()) completed[slug] = true
-                    if (this.authToken) {
+                    if (this.signedIn) {
                         const pending = local.takePendingForImport()
                         if (pending.completed_learning_slugs.length) {
                             try {
@@ -320,7 +317,6 @@
                                 if (local.importPendingToServer) {
                                     data = await local.importPendingToServer(
                                         this.apiBase,
-                                        this.authToken,
                                         pending,
                                     )
                                 } else {
@@ -328,7 +324,6 @@
                                         method: 'POST',
                                         headers: {
                                             'Content-Type': 'application/json',
-                                            Authorization: 'Bearer ' + this.authToken,
                                         },
                                         body: JSON.stringify({
                                             completed_learning_slugs: pending.completed_learning_slugs,
@@ -359,7 +354,7 @@
                 this.saving[slug] = true
                 const local = this.localApi()
 
-                if (!this.authToken) {
+                if (!this.signedIn) {
                     if (local) local.markLearningCompleteLocal(slug)
                     this.completed[slug] = true
                     this.saving[slug] = false
@@ -374,7 +369,6 @@
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                Authorization: 'Bearer ' + this.authToken,
                             },
                         },
                     )

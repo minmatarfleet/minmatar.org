@@ -5,6 +5,7 @@ from capabilities.engine.fit import parse_fit
 from capabilities.engine.sde import CAT_SKILL
 from capabilities.engine.slots import slot_problems
 from capabilities.services import current_sde
+from fittings.eft import parse_eft_items
 from fittings.models import EveFitting
 
 # More than any hull holds: a text this long is no fit, and slow to check.
@@ -17,14 +18,26 @@ def check_eft(
     """Slots, hardpoints, CPU, power grid, calibration and drones with every
     skill at V.
 
-    None when the engine can't check it: no static data loaded yet, a hull
-    or item it doesn't know (Upwell structures), or far too many modules.
+    None when the engine can't check it: no static data loaded yet, a hull,
+    module or charge it doesn't know (Upwell structures), or far too many
+    modules. Cargo it doesn't know (a Mobile Depot, Liquid Ozone) takes no
+    slot, CPU or power grid, so it doesn't stop the check.
     """
     sde = current_sde()
     if sde is None:
         return None
     fit = parse_fit(sde, eft, pod)
-    if fit.hull is None or fit.unknown or len(fit.modules) > MAX_MODULES:
+    fitted = {
+        name
+        for item in parse_eft_items(eft)
+        if not item.stacked
+        for name in (item.name, item.charge)
+    }
+    if (
+        fit.hull is None
+        or not fitted.isdisjoint(fit.unknown)
+        or len(fit.modules) > MAX_MODULES
+    ):
         return None
     skills = {
         type_id: 5

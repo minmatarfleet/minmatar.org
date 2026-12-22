@@ -139,8 +139,17 @@ def _fitting_snapshot(fitting: EveFitting) -> dict:
 
 def _doctrine_snapshot(doctrine: EveDoctrine) -> dict:
     composition = {role: [] for role in DOCTRINE_FITTING_ROLES}
+    fleet_roles = []
     for placement in doctrine.evedoctrinefitting_set.all():
         composition.setdefault(placement.role, []).append(placement.fitting_id)
+        if placement.fleet_role:
+            fleet_roles.append(
+                {
+                    "fitting_id": placement.fitting_id,
+                    "list": placement.role,
+                    "fleet_role": placement.fleet_role,
+                }
+            )
     return {
         "name": doctrine.name,
         "status": _status(doctrine),
@@ -149,6 +158,7 @@ def _doctrine_snapshot(doctrine: EveDoctrine) -> dict:
         "composition": {
             role: sorted(ids) for role, ids in composition.items()
         },
+        "fleet_roles": _sorted(fleet_roles),
         "location_ids": sorted(
             location.pk for location in doctrine.all_locations
         ),

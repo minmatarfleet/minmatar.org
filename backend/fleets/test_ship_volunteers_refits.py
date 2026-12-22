@@ -1642,6 +1642,56 @@ class FleetCompositionRouterTestCase(TestCase):
         # With a doctrine the MOTD keeps the doctrine link, no Fits section
         self.assertEqual([], _motd_composition(self.fleet))
 
+    def test_the_composition_says_what_each_ship_does(self):
+        doctrine = EveDoctrine.objects.create(
+            name="Doc", type="non_strategic", description=""
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=doctrine, fitting=self.catalog_fitting, role="primary"
+        )
+        chosen = EveFitting.objects.create(
+            name="Scythe [FL33T]",
+            ship_id=631,
+            description="",
+            eft_format="[Scythe, Scythe [FL33T]]\nDamage Control II\n",
+        )
+        # The reviewers' choice shows on the fleet page too.
+        EveDoctrineFitting.objects.create(
+            doctrine=doctrine,
+            fitting=chosen,
+            role="support",
+            fleet_role="remote-repair",
+        )
+        self.fleet.doctrine = doctrine
+        self.fleet.save()
+        # A fit the FC added follows its modules.
+        EveFleetFitting.objects.create(
+            eve_fleet=self.fleet,
+            name="Jammer",
+            ship_id=631,
+            role="support",
+            eft_format="[Scythe, Jammer]\n" + "Radar ECM II\n" * 3,
+        )
+        EveFleetFitting.objects.create(
+            eve_fleet=self.fleet,
+            name="Dread",
+            ship_id=631,
+            role="capitals",
+            eft_format="[Scythe, Dread]\n",
+        )
+        response = self.client.get(
+            f"{BASE_URL}/{self.fleet.id}/composition", **self._auth()
+        )
+        self.assertEqual(
+            [
+                ("damage", True),
+                ("remote-repair", False),
+                ("electronic-warfare", False),
+                (None, False),
+            ],
+            [(e["doctrine_role"], e["main_ship"]) for e in response.json()],
+        )
+
     def test_utility_fits_sort_after_support(self):
         doctrine = EveDoctrine.objects.create(
             name="Doc", type="non_strategic", description=""
