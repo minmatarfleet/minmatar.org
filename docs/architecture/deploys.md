@@ -23,7 +23,9 @@ The runner only connects when the server presents the ECDSA host key pinned in `
 8. Recreates the other services (beat, bot, Redis, Metabase) with `docker compose up`, as before.
 9. Prunes unused images and build cache older than a week. `docker image prune` alone never removed build cache, which had grown to 310 GB by October 2026.
 
-When a step fails, the script writes one line saying what failed and whether the site is still on the previous release to `~/.minmatar-deploy-status`. The workflow reads it back and adds it to the Discord failure notice, with a link to the run.
+When a step fails, the script writes one line saying what failed and whether the site is still on the previous release to `~/.minmatar-deploy-status`. The workflow reads it back and adds it to the Discord failure notice, with a link to the run. When only the cleanup (step 9) failed, the notice says the release was deployed.
+
+The SSH command may run for 30 minutes (`command_timeout` in the workflow). The action's default is 10, and a deploy that rebuilds the website takes 9 to 10: on 2026-12-21 one was cut off during the image cleanup, and a slower one would have been cut off halfway through replacing containers.
 
 ## The pieces in `docker-compose-prod.yml`
 

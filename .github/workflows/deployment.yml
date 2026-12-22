@@ -29,6 +29,9 @@ jobs:
           fingerprint: ${{ env.DEPLOY_HOST_FINGERPRINT }}
           # /usr/local/sbin/minmatar-deploy-gate on the server runs: cd, clear status, df, git pull, scripts/deploy.sh
           script: deploy
+          # The action stops after 10 minutes by default, partway through whatever deploy.sh is doing. Deploys that
+          # rebuild the website take 9 to 10 (docs/architecture/deploys.md).
+          command_timeout: 30m
       # scripts/deploy.sh leaves a "DEPLOY_REASON: ..." line when it fails.
       - name: Read the failure reason
         id: status_file
@@ -60,4 +63,5 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         uses: Ilshidur/action-discord@d2594079a10f1d6739ee50a2471f0ca57418b554 # 0.4.0 (was master)
         with:
-          args: "New release has failed to deploy! 😢 ${{ needs.build.outputs.reason }} ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # A failure after everything is replaced (the image cleanup in scripts/deploy.sh) is not a failed release.
+          args: "${{ startsWith(needs.build.outputs.reason, 'The new release is live') && 'New release deployed, but the cleanup after it failed. ⚠️' || 'New release has failed to deploy! 😢' }} ${{ needs.build.outputs.reason }} ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
