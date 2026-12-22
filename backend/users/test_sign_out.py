@@ -106,6 +106,17 @@ class SignOutEverywhereTests(TestCase):
         revoke.assert_called_once_with(self.user, "signed out everywhere")
 
     def test_django_sessions_end_for_a_discord_pilot(self):
+        # Discord sign-in creates pilots with User.objects.create(): an
+        # empty password, which Django counts as usable.
+        pilot = User.objects.create(username="discord-pilot")
+        self.assertEqual(pilot.password, "")
+        before = pilot.get_session_auth_hash()
+        self.sign_out(encode_jwt({"user_id": pilot.pk, "iat": timezone.now()}))
+        pilot.refresh_from_db()
+        self.assertNotEqual(pilot.get_session_auth_hash(), before)
+        self.assertFalse(pilot.has_usable_password())
+
+    def test_django_sessions_end_for_an_unusable_password(self):
         self.user.set_unusable_password()
         self.user.save()
         before = self.user.get_session_auth_hash()
@@ -123,6 +134,20 @@ class SignOutEverywhereTests(TestCase):
             self.sign_out(self.token)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password("not-a-real-one-123"))
+
+    def test_the_mobile_session_check_refuses_a_signed_out_token(self):
+        token = encode_jwt(
+            {
+                "user_id": self.user.pk,
+                "character_id": 1234,
+                "iat": timezone.now() - timedelta(minutes=1),
+            }
+        )
+        session = "/api/users/session"
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+        self.assertEqual(self.client.get(session, **auth).status_code, 200)
+        self.sign_out(self.token)
+        self.assertEqual(self.client.get(session, **auth).status_code, 401)
 
     def test_a_double_submit_still_signs_out(self):
         UserSignOut.objects.create(

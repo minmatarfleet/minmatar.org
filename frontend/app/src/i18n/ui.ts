@@ -4368,7 +4368,7 @@ export const ui = {
         'account.sign_out_everywhere': 'Logout everywhere',
         'account.sign_out_everywhere_description': 'Log out of every browser and app, this one included.',
         'account.sign_out_everywhere_target': 'Every browser and app signed in to your account',
-        'account.sign_out_everywhere_consequence': 'Each one, this browser too, needs a new Discord sign-in. Voice, push alerts and AI apps disconnect.',
+        'account.sign_out_everywhere_consequence': 'Each one needs a new sign-in. Push alerts and connected AI apps stop. Use this if a device is lost.',
         'account.sign_out_everywhere_cancel': 'Stay signed in',
         'account.sign_out_everywhere_error': 'Couldn\'t log out everywhere. Try again in a minute.',
         'account.third_party_description': 'See and revoke the apps your characters have authorized, on the EVE developers site.',

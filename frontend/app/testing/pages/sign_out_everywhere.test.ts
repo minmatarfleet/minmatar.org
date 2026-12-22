@@ -47,12 +47,12 @@ describe('sign out everywhere', () => {
         expect((init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`)
     })
 
-    it('removes this browser\'s push subscription first, while the token works', async () => {
+    it('forgets this browser\'s push subscription; the API deletes it', async () => {
         const fetch = stub_api()
         const { response, deleted } = post({ auth_token: TOKEN, subscription_id: '7' })
         await response
-        expect(fetch.mock.calls[0][0]).toMatch(/\/api\/subscriptions\/7$/)
-        expect(fetch.mock.calls[1][0]).toMatch(/sign-out-everywhere$/)
+        expect(fetch).toHaveBeenCalledTimes(1)
+        expect(fetch.mock.calls[0][0]).toMatch(/sign-out-everywhere$/)
         expect(deleted).toContain('subscription_id')
     })
 

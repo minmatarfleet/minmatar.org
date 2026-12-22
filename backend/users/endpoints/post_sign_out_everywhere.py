@@ -30,9 +30,10 @@ def _set_cutoff(user) -> None:
 
 def _end_django_sessions(user) -> None:
     """Django sessions (admin, the AI-app consent page) end when the
-    password hash changes. Pilots sign in with Discord and have no usable
-    password, so a fresh unusable one changes nothing else."""
-    if user.has_usable_password():
+    password hash changes. Pilots sign in with Discord and have no password
+    (an empty one, or an unusable one), so a fresh unusable one changes
+    nothing else. Django counts an empty password as usable."""
+    if user.password and user.has_usable_password():
         logger.warning(
             "Sign out everywhere left the Django sessions of user %s: "
             "they have a password",
@@ -51,7 +52,8 @@ def _end_django_sessions(user) -> None:
     description=(
         "Every sign-in token issued until now stops working, including the "
         "one that made this call. Push notifications to every browser stop, "
-        "and AI apps connected to the account are disconnected. Signing in "
+        "AI apps connected to the account are disconnected and Django admin "
+        "sessions end. Signing in "
         "again issues a new token."
     ),
 )

@@ -2,7 +2,6 @@ import type { APIRoute } from 'astro'
 import { i18n } from '@helpers/i18n'
 import { get_request_user } from '@helpers/request_user'
 import { sign_out_everywhere } from '@helpers/api.minmatar.org/authentication'
-import { remove_subscription } from '@helpers/api.minmatar.org/notifications'
 
 /**
  * The account page's "Logout everywhere" form posts here (after a confirm
@@ -21,16 +20,8 @@ export const POST: APIRoute = async ({ request, cookies, locals, redirect }) => 
     if (!auth_token)
         return go(translatePath('/'))
 
-    // This browser's push subscription goes while the token still works.
-    const subscription_id = parseInt(cookies.get('subscription_id')?.value ?? '')
-    if (subscription_id > 0) {
-        try {
-            await remove_subscription(auth_token, subscription_id)
-            cookies.delete('subscription_id', { path: '/' })
-        } catch (error) {
-            console.log(error.message)
-        }
-    }
+    // The API deletes every push subscription of the pilot; this browser's id goes with it.
+    cookies.delete('subscription_id', { path: '/' })
 
     try {
         await sign_out_everywhere(auth_token)
