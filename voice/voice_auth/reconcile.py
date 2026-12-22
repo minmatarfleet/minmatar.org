@@ -239,7 +239,20 @@ class Reconciler:
                 ended = True
         return self.ice.users() if ended else users
 
-    def _run_commands(self, users):
+    def _in_reach(self, command, user, current) -> bool:
+        """Whether a kick covers this session. One that names a branch only
+        does so inside it, and only while its lease still holds it."""
+        branch = command.get("branch")
+        if branch is None:
+            return True
+        lease_id = current.get(branch)
+        return (
+            lease_id is not None
+            and lease_id == command.get("lease_id")
+            and self.ids.branch_of(user.channel) == branch
+        )
+
+    def _run_commands(self, users, current):
         by_identity: dict[int, list] = {}
         for user in users.values():
             by_identity.setdefault(user.userid, []).append(user)
@@ -248,6 +261,8 @@ class Reconciler:
                 continue
             message = command.get("message") or MSG_NO_ACCESS
             for user in by_identity.get(int(command.get("identity_id", -1)), []):
+                if not self._in_reach(command, user, current):
+                    continue
                 self.ice.kick(user.session, message)
                 users.pop(user.session, None)
 
@@ -276,7 +291,7 @@ class Reconciler:
         current = {b: v.get("lease_id") for b, v in leases.items()}
         users = self._end_changed_leases(current, self.ice.users())
         self.known_leases = current
-        self._run_commands(users)
+        self._run_commands(users, current)
 
         live = set(users)
         for key in [k for k in self.applied if k[0] not in live]:
