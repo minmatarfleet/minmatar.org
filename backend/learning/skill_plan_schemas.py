@@ -82,6 +82,8 @@ class FittingFlyStatus(Schema):
     fitting_id: int
     name: str
     ship_id: int
+    # What SRP pays for the hull. 0: not covered, or the viewer can't see SRP.
+    srp_amount: int = 0
     plan: PlanProgress | None = None
     characters: list[FlyCharacter]
 

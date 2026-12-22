@@ -10614,6 +10614,24 @@
         "title": "CandidateFleetResponse",
         "type": "object"
       },
+      "CapitalClass": {
+        "description": "The capital classes with a guide of their own.",
+        "enum": [
+          "dread",
+          "carrier",
+          "fax"
+        ],
+        "title": "CapitalClass",
+        "type": "string"
+      },
+      "CapitalOrder": {
+        "enum": [
+          "primary",
+          "secondary"
+        ],
+        "title": "CapitalOrder",
+        "type": "string"
+      },
       "CappedPilot": {
         "description": "A pilot skipped because they had their fleet invite this week.",
         "properties": {
@@ -20368,6 +20386,20 @@
       },
       "DoctrineAdminBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "allOf": [
               {
@@ -20467,6 +20499,20 @@
       },
       "DoctrineChangeRequestBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
@@ -20629,6 +20675,20 @@
       },
       "DoctrineProposalBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "allOf": [
               {
@@ -21594,6 +21654,26 @@
       "EveFleetCompositionEntryResponse": {
         "description": "One ship in the fleet's effective composition.",
         "properties": {
+          "capital_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capital_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "doctrine_role": {
             "anyOf": [
               {
@@ -21696,6 +21776,11 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "srp_amount": {
+            "default": 0,
+            "title": "Srp Amount",
+            "type": "integer"
           }
         },
         "required": [
@@ -27454,6 +27539,11 @@
           },
           "ship_id": {
             "title": "Ship Id",
+            "type": "integer"
+          },
+          "srp_amount": {
+            "default": 0,
+            "title": "Srp Amount",
             "type": "integer"
           }
         },
@@ -50751,6 +50841,26 @@
       "PlacedFittingResponse": {
         "description": "A fitting in a doctrine, with what it does there.\n\n``fleet_role`` (inherited) is another thing: the guide card this fit is\nthe standard fit of.",
         "properties": {
+          "capital_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capital_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",

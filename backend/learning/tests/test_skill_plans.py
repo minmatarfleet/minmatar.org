@@ -39,7 +39,9 @@ from groups.management.commands.sync_pilot_features import (
 from groups.models import PilotFeature
 from learning.models import SkillPlanLink
 from learning.skill_plans import parse_plan_text
+from srp.models import ShipReimbursementProgram
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+from users.helpers import add_user_permission
 
 BASE = "/api/learning/manage"
 VIEW = "/api/learning/skill-plans"
@@ -545,6 +547,30 @@ class PilotViewTests(SkillPlanTestCase):
         self.char.save()
         set_primary_character(self.user, self.char)
         self.assertTrue(self._call("get", url).json()["academy"])
+
+    def test_srp_shows_to_those_who_may_see_it(self):
+        EveType.objects.create(
+            id=self.fitting.ship_id,
+            name="Rifter",
+            published=True,
+            eve_group=next(iter(self.skills.values())).eve_group,
+        )
+        ShipReimbursementProgram.objects.create(
+            eve_type_id=self.fitting.ship_id
+        ).amounts.create(srp_value=5_000_000)
+
+        def amounts():
+            doctrine = self._call(
+                "get", f"{VIEW}/doctrines/{self.doctrine.pk}"
+            ).json()
+            fitting = self._call(
+                "get", f"{VIEW}/fittings/{self.fitting.pk}"
+            ).json()
+            return doctrine["fittings"][0]["srp_amount"], fitting["srp_amount"]
+
+        self.assertEqual((0, 0), amounts())
+        add_user_permission(self.user, "view_evefleetshipreimbursement")
+        self.assertEqual((5_000_000, 5_000_000), amounts())
 
     def test_ready_character_has_nothing_missing(self):
         CharacterFittingReadiness.objects.update(doctrine_ready=True)

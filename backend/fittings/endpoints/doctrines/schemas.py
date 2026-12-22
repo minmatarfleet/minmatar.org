@@ -3,6 +3,7 @@ from typing import List
 
 from pydantic import BaseModel
 
+from fittings.capital_order import CapitalClass, CapitalOrder
 from fittings.endpoints.eve_fittings.schemas import FittingResponse
 from fittings.fleet_role import FleetRole
 
@@ -21,6 +22,10 @@ class PlacedFittingResponse(FittingResponse):
     doctrine_role_set: bool = False
     # The doctrine's own ship: what every pilot who can should bring.
     main_ship: bool = False
+    # Dread, carrier or FAX. None for every other hull.
+    capital_class: CapitalClass | None = None
+    # The one of its class to bring first, or next. None: no order.
+    capital_order: CapitalOrder | None = None
 
 
 class DoctrineResponse(BaseModel):

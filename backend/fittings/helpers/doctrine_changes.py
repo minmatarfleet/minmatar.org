@@ -14,6 +14,7 @@ from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     RevisionSource,
     composition_snapshot_for_doctrine,
+    capital_order_for_doctrine,
     fleet_roles_for_doctrine,
     location_ids_for_doctrine,
 )
@@ -70,6 +71,19 @@ def _payload_fleet_roles(payload: dict) -> dict | None:
     }
 
 
+def _payload_capital_order(payload: dict) -> dict | None:
+    """The same for the capitals' order."""
+    if payload.get("capital_order") is None:
+        return None
+    composition = _normalized_composition(payload.get("composition") or {})
+    listed = {str(i) for i in composition.get("capitals") or []}
+    return {
+        fitting_id: place
+        for fitting_id, place in payload["capital_order"].items()
+        if place and fitting_id in listed
+    }
+
+
 def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     if (doctrine.name, doctrine.type, doctrine.description) != (
         payload["name"],
@@ -86,6 +100,12 @@ def doctrine_state_changed(doctrine: EveDoctrine, payload: dict) -> bool:
     fleet_roles = _payload_fleet_roles(payload)
     if fleet_roles is not None and fleet_roles != fleet_roles_for_doctrine(
         doctrine
+    ):
+        return True
+    capital_order = _payload_capital_order(payload)
+    if (
+        capital_order is not None
+        and capital_order != capital_order_for_doctrine(doctrine)
     ):
         return True
     if location_ids_for_doctrine(doctrine) != sorted(
@@ -156,6 +176,40 @@ def _require_pending_change_request(change_request) -> None:
         )
 
 
+def _place_fittings(doctrine: EveDoctrine, payload: dict) -> None:
+    """The payload's fits in their lists, with what reviewers set on them."""
+    # Read before the placements change, so a fit moved to another list keeps
+    # its role.
+    fleet_roles = _payload_fleet_roles(payload)
+    if fleet_roles is None:
+        fleet_roles = fleet_roles_for_doctrine(doctrine)
+    capital_order = _payload_capital_order(payload)
+    if capital_order is None:
+        capital_order = capital_order_for_doctrine(doctrine)
+    composition = _normalized_composition(payload.get("composition") or {})
+    for role, fitting_ids in composition.items():
+        for fitting_id in fitting_ids:
+            EveDoctrineFitting.objects.get_or_create(
+                doctrine=doctrine, fitting_id=fitting_id, role=role
+            )
+
+    for role in DOCTRINE_FITTING_ROLES:
+        existing = EveDoctrineFitting.objects.filter(
+            doctrine=doctrine, role=role
+        )
+        allowed = set(composition.get(role) or [])
+        for link in existing:
+            if link.fitting_id not in allowed:
+                link.delete()
+                continue
+            key = str(link.fitting_id)
+            place = capital_order.get(key, "") if role == "capitals" else ""
+            chosen = (fleet_roles.get(key, ""), place)
+            if (link.fleet_role, link.capital_order) != chosen:
+                link.fleet_role, link.capital_order = chosen
+                link.save(update_fields=["fleet_role", "capital_order"])
+
+
 @transaction.atomic
 def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
     _write_doctrine_history_if_needed(doctrine, payload)
@@ -175,31 +229,7 @@ def apply_doctrine_payload(doctrine: EveDoctrine, payload: dict):
         elif doctrine.deleted is not None:
             doctrine.undelete()
 
-    # Read before the placements change, so a fit moved to another list keeps
-    # its role.
-    fleet_roles = _payload_fleet_roles(payload)
-    if fleet_roles is None:
-        fleet_roles = fleet_roles_for_doctrine(doctrine)
-    composition = _normalized_composition(payload.get("composition") or {})
-    for role, fitting_ids in composition.items():
-        for fitting_id in fitting_ids:
-            EveDoctrineFitting.objects.get_or_create(
-                doctrine=doctrine, fitting_id=fitting_id, role=role
-            )
-
-    for role in DOCTRINE_FITTING_ROLES:
-        existing = EveDoctrineFitting.objects.filter(
-            doctrine=doctrine, role=role
-        )
-        allowed = set(composition.get(role) or [])
-        for link in existing:
-            fleet_role = fleet_roles.get(str(link.fitting_id), "")
-            if link.fitting_id not in allowed:
-                link.delete()
-            elif link.fleet_role != fleet_role:
-                link.fleet_role = fleet_role
-                link.save(update_fields=["fleet_role"])
-
+    _place_fittings(doctrine, payload)
     doctrine.locations.set(payload.get("location_ids") or [])
 
 

@@ -17,8 +17,12 @@ from fittings.helpers.doctrine_changes import (
     pending_doctrine_request_exists,
     submit_doctrine_change_request,
 )
-from fittings.helpers.doctrine_specs import clean_fleet_roles
+from fittings.helpers.doctrine_specs import (
+    clean_capital_order,
+    clean_fleet_roles,
+)
 from fittings.helpers.proposals import submit_doctrine_request
+from fittings.helpers.fitting_specs import SpecError
 from fittings.models import (
     DOCTRINE_FITTING_ROLES,
     EveDoctrine,
@@ -58,6 +62,10 @@ def _doctrine_payload(doctrine: EveDoctrine, body: DoctrineChangeRequestBody):
     if body.fleet_roles is not None:
         proposed["fleet_roles"] = clean_fleet_roles(
             body.fleet_roles, composition
+        )
+    if body.capital_order is not None:
+        proposed["capital_order"] = clean_capital_order(
+            body.capital_order, composition
         )
     return proposed
 
@@ -100,7 +108,10 @@ def doctrine_change_request(
     if not doctrine:
         return 404, {"detail": "Doctrine not found"}
 
-    proposed = _doctrine_payload(doctrine, payload)
+    try:
+        proposed = _doctrine_payload(doctrine, payload)
+    except SpecError as exc:
+        return 400, {"detail": str(exc)}
     problem = _validation_problem(doctrine, proposed)
     if problem:
         return 400, {"detail": problem}

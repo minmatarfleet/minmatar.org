@@ -493,7 +493,7 @@ def make_ship_volunteer_response(volunteer, reveal_system: bool = False):
     )
 
 
-def make_composition_entry_response(entry):
+def make_composition_entry_response(entry, srp_amount: int = 0):
     from fleets.endpoints.schemas import (  # pylint: disable=import-outside-toplevel
         EveFleetCompositionEntryResponse,
         EveFleetFittingRefitOption,
@@ -518,6 +518,9 @@ def make_composition_entry_response(entry):
         fit_roles=make_fit_roles_response(entry.roles),
         doctrine_role=entry.doctrine_role,
         main_ship=entry.main_ship,
+        capital_class=entry.capital_class,
+        capital_order=entry.capital_order,
+        srp_amount=srp_amount,
     )
 
 

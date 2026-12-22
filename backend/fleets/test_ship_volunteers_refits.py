@@ -61,6 +61,7 @@ from fleets.tests import (
     make_test_fleet,
     setup_fleet_reference_data,
 )
+from srp.models import ShipReimbursementProgram
 from users.helpers import add_user_permission
 
 
@@ -1662,6 +1663,18 @@ class FleetCompositionRouterTestCase(TestCase):
             role="support",
             fleet_role="remote-repair",
         )
+        dread = EveFitting.objects.create(
+            name="Doctrine Dread",
+            ship_id=631,
+            description="",
+            eft_format="[Scythe, Doctrine Dread]\n",
+        )
+        EveDoctrineFitting.objects.create(
+            doctrine=doctrine,
+            fitting=dread,
+            role="capitals",
+            capital_order="primary",
+        )
         self.fleet.doctrine = doctrine
         self.fleet.save()
         # A fit the FC added follows its modules.
@@ -1684,13 +1697,40 @@ class FleetCompositionRouterTestCase(TestCase):
         )
         self.assertEqual(
             [
-                ("damage", True),
-                ("remote-repair", False),
-                ("electronic-warfare", False),
-                (None, False),
+                ("damage", True, None),
+                ("remote-repair", False, None),
+                (None, False, "primary"),
+                ("electronic-warfare", False, None),
+                (None, False, None),
             ],
-            [(e["doctrine_role"], e["main_ship"]) for e in response.json()],
+            [
+                (e["doctrine_role"], e["main_ship"], e["capital_order"])
+                for e in response.json()
+            ],
         )
+
+    def test_the_composition_gives_srp_to_those_who_may_see_it(self):
+        self.fleet.doctrine = EveDoctrine.objects.create(
+            name="Doc", type="non_strategic", description=""
+        )
+        self.fleet.save()
+        EveDoctrineFitting.objects.create(
+            doctrine=self.fleet.doctrine,
+            fitting=self.catalog_fitting,
+            role="primary",
+        )
+        ShipReimbursementProgram.objects.create(
+            eve_type_id=self.catalog_fitting.ship_id
+        ).amounts.create(srp_value=90_000_000)
+        url = f"{BASE_URL}/{self.fleet.id}/composition"
+
+        def amounts():
+            entries = self.client.get(url, **self._auth()).json()
+            return {e["ship_id"]: e["srp_amount"] for e in entries}
+
+        self.assertEqual({0}, set(amounts().values()))
+        add_user_permission(self.user, "view_evefleetshipreimbursement")
+        self.assertEqual(90_000_000, amounts()[self.catalog_fitting.ship_id])
 
     def test_utility_fits_sort_after_support(self):
         doctrine = EveDoctrine.objects.create(

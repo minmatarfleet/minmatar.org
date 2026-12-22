@@ -15,6 +15,7 @@ from eveonline.client import EsiClient
 from eveonline.models import EveCharacter
 from eveonline.helpers.characters import user_primary_character
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
+from groups.helpers.feature_access import can_use_feature
 from reminders.messages.rat_quotes import rat_quotes
 
 from .models import (
@@ -182,6 +183,13 @@ def srp_program_amounts(type_ids) -> dict[int, int]:
         if latest and latest.srp_value > 0:
             amounts[program.eve_type_id] = latest.srp_value
     return amounts
+
+
+def visible_srp_amounts(user, type_ids) -> dict[int, int]:
+    """The same, for what a page shows this viewer: empty without SRP access."""
+    if not can_use_feature(user, "srp.view"):
+        return {}
+    return srp_program_amounts(type_ids)
 
 
 def average_payout_seconds_approved_last_days(days: int = 90):
