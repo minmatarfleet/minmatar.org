@@ -1,12 +1,11 @@
 ---
-import { get_public_api_url } from '@helpers/env'
 interface Props {
     page_key: string
     page_title: string
     version: string
     section_ids: string[]
-    /** Empty string when anonymous. */
-    auth_token?: string
+    /** Whether the visitor has a session; progress is kept in localStorage when not. */
+    signed_in?: boolean
     require_ack?: boolean
     mark_read_label?: string
     progress_label?: string
@@ -17,7 +16,7 @@ const {
     page_title,
     version,
     section_ids,
-    auth_token = '',
+    signed_in = false,
     require_ack = false,
     mark_read_label = 'Mark as read',
     progress_label = 'Progress',
@@ -31,9 +30,10 @@ const config_json = JSON.stringify({
     pageTitle: page_title,
     version,
     sectionIds: section_ids,
-    authToken: auth_token || '',
+    signedIn: signed_in,
     requireAck: require_ack,
-    apiBase: `${get_public_api_url()}/api/page-progress`,
+    // Same-origin: the route adds the session cookie's token server-side (pages/api/session).
+    apiBase: '/api/session/page-progress',
     visibleRatio: VISIBLE_RATIO,
     dwellMs: DWELL_MS,
 })
@@ -59,7 +59,7 @@ const config_json = JSON.stringify({
         pageTitle: '',
         version: '',
         sectionIds: [],
-        authToken: '',
+        signedIn: false,
         requireAck: false,
         apiBase: '',
         visibleRatio: 0.5,
@@ -73,7 +73,7 @@ const config_json = JSON.stringify({
         timerBag: {},
         observer: null,
         get isAuthenticated() {
-            return !!this.authToken
+            return !!this.signedIn
         },
         localApi() {
             return window.__pageProgressLocal || null
@@ -94,7 +94,7 @@ const config_json = JSON.stringify({
             this.pageTitle = cfg.pageTitle || ''
             this.version = cfg.version || ''
             this.sectionIds = cfg.sectionIds || []
-            this.authToken = cfg.authToken || ''
+            this.signedIn = !!cfg.signedIn
             this.requireAck = !!cfg.requireAck
             this.apiBase = cfg.apiBase || ''
             this.visibleRatio = cfg.visibleRatio ?? 0.5
@@ -141,7 +141,6 @@ const config_json = JSON.stringify({
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            Authorization: 'Bearer ' + this.authToken,
                         },
                         body: JSON.stringify({ pages: pending }),
                     })
@@ -205,7 +204,6 @@ const config_json = JSON.stringify({
                 const response = await fetch(this.pageUrl('?' + params.toString()), {
                     headers: {
                         'Content-Type': 'application/json',
-                        Authorization: 'Bearer ' + this.authToken,
                     },
                 })
                 if (!response.ok) return
@@ -293,7 +291,6 @@ const config_json = JSON.stringify({
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
-                            Authorization: 'Bearer ' + this.authToken,
                         },
                         body: JSON.stringify({
                             version: this.version,
@@ -343,7 +340,6 @@ const config_json = JSON.stringify({
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        Authorization: 'Bearer ' + this.authToken,
                     },
                     body: JSON.stringify({
                         version: this.version,

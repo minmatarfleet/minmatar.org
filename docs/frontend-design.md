@@ -70,6 +70,12 @@ Existing Alpine `fetch()` callers predate this rule and must be migrated to htmx
 - `src/pages/account.astro`
 - `src/pages/industry/orders/planner.astro`
 
+Until then, a caller that acts as the signed-in pilot calls the same-origin route `/api/session/<path>`
+(`src/pages/api/session/[...path].ts`), never the API with a token. The route reads the httpOnly `auth_token` cookie
+and forwards only the calls it lists (`SESSION_CALLS`); add a call there before a script makes it. Components pass a
+`signed_in` boolean, never the token: `testing/conventions/session_token_markup.test.ts` fails on a component that
+renders `auth_token` into markup or client config.
+
 These render server records client-side from JSON embedded in `x-data` (`x-for` over assets/blueprints) and must move to server-rendered partials with htmx filtering:
 
 - `src/pages/character/assets.astro` with `AssetsListAlpine`, `AssetsBlockAlpine`, `AssetLocationItemAlpine`, `AssetItemAlpine` (render through `src/pages/partials/assets_list_component.astro`)
