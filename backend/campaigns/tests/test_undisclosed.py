@@ -332,7 +332,7 @@ class DoctrineTestCase(TestCase):
         self.assertTrue(all(row["enabled"] for row in body["fittings"]))
         self.assertEqual(
             {row["role_label"] for row in body["fittings"]},
-            {"Primary", "Support"},
+            {"Core", "Support"},
         )
 
     def test_switched_off_fittings_leave_the_campaign_page(self):
