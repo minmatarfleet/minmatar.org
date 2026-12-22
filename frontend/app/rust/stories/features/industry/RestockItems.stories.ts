@@ -1,4 +1,4 @@
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, within } from 'storybook/test'
 import RestockItems from '@components/blocks/RestockItems.astro'
 import { restock_every_item, restock_low } from '../../../fixtures/features/market'
 
@@ -30,10 +30,18 @@ export const RunningLow = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('Amamake is running low on 3 items. Bring what sells in a slow week.')).toBeVisible()
-        const name = canvas.getByRole('button', { name: 'Navy Cap Booster 3200' })
-        await userEvent.click(name)
-        await waitFor(() => expect(name).toHaveAttribute('aria-expanded', 'true'))
+        await expect(canvas.getByRole('button', { name: 'Navy Cap Booster 3200' })).toHaveAttribute('aria-expanded', 'false')
+        await expect(canvas.getByText('282M ISK')).not.toBeVisible()
+    },
+}
+
+export const Opened = {
+    decorators: [(Story: () => string) => `<div x-data="{ open_item: 41490 }">${Story()}</div>`],
+    play: async ({ canvasElement }: PlayArgs) => {
+        const canvas = within(canvasElement)
+        await expect(canvas.getByRole('button', { name: 'Navy Cap Booster 3200' })).toHaveAttribute('aria-expanded', 'true')
         await expect(canvas.getByText('282M ISK')).toBeVisible()
+        await expect(canvas.getByText('Archon')).toBeVisible()
     },
 }
 

@@ -230,9 +230,7 @@ class RestockTestCase(TestCase):
             )
             self.assertEqual(response.status_code, 404)
         EveLocation.objects.update(market_active=False)
-        self.assertEqual(
-            self.client.get(f"{BASE_URL}/items").status_code, 404
-        )
+        self.assertEqual(self.client.get(f"{BASE_URL}/items").status_code, 404)
 
     def _contract(self, fit, number, **fields):
         return EveMarketContract.objects.create(

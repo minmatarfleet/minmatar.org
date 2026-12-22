@@ -172,9 +172,7 @@ def build_restock_items(location: EveLocation) -> dict:
                     else None
                 ),
                 "sells_for": round(bring * (cheapest or jita_price)),
-                "used_on": [
-                    fit["fitting_name"] for fit in fits_by_name[name]
-                ],
+                "used_on": [fit["fitting_name"] for fit in fits_by_name[name]],
             }
         )
     # By Jita value: one overpriced listing must not push an item up the list.
