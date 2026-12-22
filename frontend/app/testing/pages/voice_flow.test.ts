@@ -192,6 +192,13 @@ describe('the signed-out page', () => {
         expect(html).not.toContain('then=connect')
     })
 
+    test('a first-time visitor agrees to the terms by signing in', async () => {
+        const html = await (await render(Page, 'http://localhost:4321/voice', { cookie: '' })).text()
+        expect(html).toContain('By continuing you confirm you are 18 or older and agree to the')
+        expect(html).toMatch(/<a[^>]*href="\/legal\/terms\/"[^>]*>Terms of Service<\/a>/)
+        expect(html).toMatch(/<a[^>]*href="\/legal\/privacy\/"[^>]*>Privacy Policy<\/a>/)
+    })
+
     test('a browser that connected before gets "Sign in and connect"', async () => {
         const html = await (await render(Page, 'http://localhost:4321/voice', { cookie: 'voice_returning=1' })).text()
         expect(html).toContain('/voice/sign-in?then=connect')

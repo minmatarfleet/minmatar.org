@@ -36,4 +36,13 @@ describe('friend pages', () => {
         expect(response.status).toBe(302)
         expect(response.headers.get('location')).toMatch(/\/friend\/?$/)
     })
+
+    test('a guest agrees to the terms by signing in', async () => {
+        const container = await AstroContainer.create()
+        const html = await container.renderToString(WelcomePage, { request: new Request('http://localhost/friend/welcome') })
+
+        expect(html).toContain('By continuing you confirm you are 18 or older and agree to the')
+        expect(html).toMatch(/<a[^>]*href="\/legal\/terms\/"[^>]*>Terms of Service<\/a>/)
+        expect(html).toMatch(/<a[^>]*href="\/legal\/privacy\/"[^>]*>Privacy Policy<\/a>/)
+    })
 })
