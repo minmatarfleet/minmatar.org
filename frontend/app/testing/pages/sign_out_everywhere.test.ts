@@ -72,7 +72,7 @@ describe('sign out everywhere', () => {
         expect(fetch).not.toHaveBeenCalled()
     })
 
-    it('answers the confirm dialog\'s htmx request with HX-Redirect', async () => {
+    it('answers an htmx request with HX-Redirect', async () => {
         stub_api()
         const result = await post({ auth_token: TOKEN }, { 'HX-Request': 'true' }).response
         expect(result.status).toBe(204)
