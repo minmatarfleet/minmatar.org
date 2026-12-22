@@ -80,8 +80,19 @@ Hook output goes into the agent's context, so it is kept short: nothing on succe
 
 Cursor documents hooks for cloud agents too, from the repo's `.cursor/hooks.json`. Its `afterFileEdit` event can't send anything back to the agent, so the edit hook uses `postToolUse`.
 
+### Where the hooks don't run
+
+A cloud thread in a Claude project runs none of the hooks in `.claude/settings.json`, and neither does a cloud session with several repositories ([Claude Code docs](https://code.claude.com/docs/en/settings#settings-in-cloud-sessions)). Cloud threads also can't use `gh pr`, only `gh api`. There, open and edit pull requests with `scripts/open_pull_request.py`. It lints the files the branch changed (black, flake8, the frontend conventions) and runs `scripts/check_pull_request.py` on the description, and sends nothing to GitHub until both pass:
+
+```bash
+python3 scripts/open_pull_request.py --title "Fix it" --body-file body.md
+python3 scripts/open_pull_request.py --edit 123 --body-file body.md
+```
+
+`--check-only` runs the checks and stops. It doesn't look up issue claims, so check those by hand (`.claude/rules/issues.md`).
+
 ## Not hooks
 
 The `backend-review`, `frontend-review`, `usability-review` and `architecture-review` skills need judgment, so they stay skills. The hook only checks that their results are in the description; for the architecture review, `scripts/check_pull_request.py` decides whether one is needed from the paths, new files and added lines of the diff. The Rust component library and new-pattern justifications have to come from a person (`.claude/rules/pull-requests.md`), so the hook blocks without them rather than letting an agent write them.
 
-`backend/app/tests/test_agent_hooks.py` tests the command parsing, the client replies and the check selection.
+`backend/app/tests/test_agent_hooks.py` tests the command parsing, the client replies and the check selection; `backend/app/tests/test_open_pull_request.py` tests `scripts/open_pull_request.py`.
