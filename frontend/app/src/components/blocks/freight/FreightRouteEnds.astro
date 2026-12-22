@@ -1,12 +1,10 @@
 ---
 /**
- * The checkout's From and To rows (FreightRouteEnd), each with the
- * alliance's usual stations under it (FreightPresets). Picking a standard
- * route re-renders both rows from `/partials/freight_route_component`
+ * The checkout's From and To rows (FreightRouteEnd). Picking a standard or
+ * popular route re-renders both rows from `/partials/freight_route_component`
  * (`refresh_quote` then asks for the new quote). Quote errors about the To end
  * (same system, no jump route) show in the `#freight-error-to` slot.
  */
-import type { FreightPreset } from '@dtypes/api.minmatar.org'
 import type { FreightCalculatorEnd } from '@helpers/fetching/freights'
 
 interface Props {
@@ -14,34 +12,21 @@ interface Props {
     to:             FreightCalculatorEnd;
     /** Ask for a new quote once these rows are in the page (after a swap). */
     refresh_quote?: string | null;
-    /** The preset stations offered under each row (each quote refills them). */
-    presets?:       FreightPreset[];
 }
 
 const {
     from,
     to,
     refresh_quote = null,
-    presets = [],
 } = Astro.props
 
 import FreightRouteEnd from '@components/blocks/freight/FreightRouteEnd.astro'
 import FreightFieldError from '@components/blocks/freight/FreightFieldError.astro'
-import FreightPresets from '@components/blocks/freight/FreightPresets.astro'
-
-const sides = [
-    { side: 'from' as const, end: from, other: to },
-    { side: 'to' as const, end: to, other: from },
-]
 ---
 
 <div id="freight-route-ends" class="[ freight-route-ends ]">
-    {sides.map(({ side, end, other }) =>
-        <div class="[ freight-route-ends__side ]">
-            <FreightRouteEnd side={side} end={end} />
-            <FreightPresets side={side} presets={presets} other_system_id={other.system_id} selected={end.location_id} />
-        </div>
-    )}
+    <FreightRouteEnd side="from" end={from} />
+    <FreightRouteEnd side="to" end={to} />
     <FreightFieldError id="freight-error-to" />
     {refresh_quote &&
         <div
@@ -60,12 +45,5 @@ const sides = [
         display: flex;
         flex-direction: column;
         gap: var(--space-xs);
-    }
-
-    .freight-route-ends__side {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        min-width: 0;
     }
 </style>

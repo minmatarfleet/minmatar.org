@@ -26,20 +26,13 @@ FREIGHT_MANAGE_FEATURE = "freight.manage"
 def can_view_all_contracts(user) -> bool:
     """Haulers and freight managers see every open contract.
 
-    Everyone else sees only the contracts their own characters issued.
+    Everyone else sees only the contracts their own characters issued. The
+    same people get each contract's reward, collateral and quote check, and
+    the full details of a finished one.
     """
     return can_use_feature(
         user, VIEW_ALL_CONTRACTS_FEATURE
     ) or can_use_feature(user, FREIGHT_MANAGE_FEATURE)
-
-
-def can_view_reward_check(user) -> bool:
-    """Whether each contract's reward-vs-quote check is shown.
-
-    The people who see every contract: the Freighters group, freight
-    managers (``freight.manage``) and superusers.
-    """
-    return can_view_all_contracts(user)
 
 
 def user_has_perm(user, perm: str) -> bool:

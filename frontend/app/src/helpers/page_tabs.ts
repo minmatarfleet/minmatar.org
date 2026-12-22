@@ -69,6 +69,16 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
     ]
 }
 
+/** Freight settings is the gear at the end, for freight managers (`freight.manage`) only. */
+export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+    return [
+        { id: 'calculator', label: t('page_tabs.calculator'), href: translatePath('/market/freight/calculator/') },
+        { id: 'contracts', label: t('page_tabs.contracts'), href: translatePath('/market/freight/contracts/') },
+        { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
+        ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
+    ]
+}
+
 export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },

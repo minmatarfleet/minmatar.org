@@ -23,6 +23,7 @@ from groups.management.commands.sync_pilot_features import (
 from tribes.models import Tribe, TribeGroup, TribeGroupMembership
 
 CONTRACTS_URL = "/api/freight/contracts"
+HISTORY_URL = "/api/freight/contracts/history"
 
 
 def make_hauler(user):
@@ -146,3 +147,60 @@ class FreightContractQueueTestCase(TestCase):
         }
         self.assertEqual(rows[1]["date_expired"], expires.isoformat())
         self.assertIsNone(rows[2]["date_expired"])
+
+    def _row(self, url=CONTRACTS_URL, **headers):
+        response = self.client.get(url, **headers)
+        self.assertEqual(response.status_code, 200)
+        (row,) = response.json()
+        return row
+
+    def test_requesters_get_no_amounts_on_their_open_contract(self):
+        self._contract(1, issuer_id=81001, collateral=900, volume=50)
+        row = self._row(**auth_headers(self.requester))
+        self.assertIsNone(row["reward"])
+        self.assertIsNone(row["collateral"])
+        self.assertEqual(row["volume"], 50)
+        # Where it goes stays: the queue row shows it to everyone.
+        self.assertEqual(row["start_location_name"], "Structure")
+        self.assertEqual(row["end_location_name"], "Structure")
+
+        row = self._row(**auth_headers(self.hauler))
+        self.assertEqual((row["reward"], row["collateral"]), (10_000_000, 900))
+
+    def test_history_keeps_its_details_for_those_who_see_every_contract(self):
+        self._contract(
+            1,
+            issuer_id=81001,
+            status="finished",
+            title="EXPRESS",
+            reward=200_000_000,
+            collateral=900,
+            volume=50,
+            date_completed=self.now,
+        )
+        details = (
+            "start_location_name",
+            "end_location_name",
+            "reward",
+            "collateral",
+            "date_completed",
+            "updated_at",
+        )
+        # Not even for the pilot who issued it.
+        for headers in (
+            {},
+            auth_headers(self.user),
+            auth_headers(self.requester),
+        ):
+            row = self._row(HISTORY_URL, **headers)
+            self.assertEqual({row[key] for key in details}, {None})
+            self.assertEqual(row["volume"], 50)
+            self.assertEqual(row["issuer_character_name"], "Main")
+            self.assertEqual(row["status"], "finished")
+            # Express would give the reward away.
+            self.assertEqual(row["kind"], "standard")
+
+        row = self._row(HISTORY_URL, **auth_headers(self.hauler))
+        self.assertEqual(row["kind"], "express")
+        for key in details:
+            self.assertIsNotNone(row[key], key)

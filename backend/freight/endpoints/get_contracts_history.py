@@ -15,7 +15,11 @@ router = Router(tags=["Freight"])
 @router.get(
     "/history",
     auth=AuthLenient(),
-    description="Fetch finished (completed) freight contracts.",
+    description=(
+        "Fetch finished (completed) freight contracts, newest first. Only "
+        "haulers and freight managers get the route, reward, collateral, "
+        "delivery date and quote check."
+    ),
     response=List[FreightContractResponse],
 )
 def get_contracts_history(request):

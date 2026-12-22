@@ -3,15 +3,15 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import { query_string } from '@helpers/string';
+import { freight_tabs } from '@helpers/page_tabs';
 import { get_gates, can } from '@helpers/gates'
+import { get_request_user } from '@helpers/request_user'
 
-let can_manage_routes = false
-// Haulers see every open contract, so they get the note on taking them in order.
-let can_view_all = false
+const { auth_token } = get_request_user(Astro)
+
+let can_manage = false
 try {
-    const gates = await get_gates(Astro)
-    can_manage_routes = can(gates, 'freight.manage')
-    can_view_all = can(gates, 'freight.contracts.view_all') || can_manage_routes
+    can_manage = can(await get_gates(Astro), 'freight.manage')
 } catch (error) {
     console.log(error)
 }
@@ -24,11 +24,8 @@ const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts
 import Viewport from '@layouts/Viewport.astro';
 
 import PageWide from '@components/page/PageWide.astro';
-import PageTitle from '@components/page/PageTitle.astro';
+import PageHeading from '@components/page/PageHeading.astro';
 
-import Flexblock from '@components/compositions/Flexblock.astro';
-import FlexInline from '@components/compositions/FlexInline.astro';
-import Button from '@components/blocks/Button.astro';
 
 import FreightContractsSkeleton from '@components/blocks/FreightContractsSkeleton.astro'
 import LazyPartial from '@components/blocks/LazyPartial.astro'
@@ -36,10 +33,8 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 const page_title = t('freight_contracts.page_title');
 const breadcrumbs = [
     { page_title: t('market.page_title'), accumulated_path: '/market/' },
-    { page_title: t('freight.calculator.page_title'), accumulated_path: '/market/freight/calculator/' },
-    { page_title: t('freight_contracts.page_title'), accumulated_path: Astro.url.pathname },
+    { page_title: t('freight.title'), accumulated_path: Astro.url.pathname },
 ]
-const contracts_count_text = t('showing_contracts_plural').replace('{count}', '0')
 ---
 
 <Viewport
@@ -59,79 +54,21 @@ const contracts_count_text = t('showing_contracts_plural').replace('{count}', '0
         }}
         sticky={true}
         breadcrumbs={breadcrumbs}
-        x-data={`{
-            contracts_count: 0,
-            last_updated_text: '',
-            item_name_filter: '',
-            contracts_plural: '${t('showing_contracts_plural')}',
-            contracts_singular: '${t('showing_contracts_singular')}',
-            countVisibleElements(selector, parent = document) {
-                const elements = parent.querySelectorAll(selector)
-                let visible_count = 0
-
-                elements.forEach(element => {
-                    const is_visible = element.offsetParent !== null
-                    if (is_visible)
-                        visible_count++
-                })
-
-                return visible_count
-            },
-            show_item(el) {
-                const name_filter_element = el.querySelectorAll('.freight-contract-item')
-
-                return ( this.item_name_filter === '' || name_filter_element[0].textContent.toLowerCase().includes(this.item_name_filter.toLowerCase()) )
-            },
-        }`}
     >
-        <FlexInline slot="header" justification='space-between' class="[ w-full ]">
-            <Flexblock gap="var(--space-s)">
-                <Flexblock gap="var(--space-3xs)">
-                    <PageTitle>
-                        {page_title}
-                    </PageTitle>
-                    <small x-show="contracts_count > 0" style="display: none" x-text="(contracts_count != 1 ? contracts_plural : contracts_singular).replace('{count}', String(contracts_count))">{contracts_count_text}</small>
-                    <small x-show="last_updated_text" x-text="last_updated_text"></small>
-                </Flexblock>
-            </Flexblock>
-            {can_manage_routes &&
-                <Button href={translatePath('/market/freight/routes/')} outline={true}>
-                    {t('freight.routes.link')}
-                </Button>
-            }
-        </FlexInline>
+        <PageHeading
+            slot="header"
+            title={t('freight.title')}
+            tabs={freight_tabs(t, translatePath, can_manage)}
+            tabs_label={t('page_tabs.freight_label')}
+            active_tab="contracts"
+        />
 
-        <Flexblock gap="var(--space-l)">
-            {can_view_all &&
-                <p class="[ freight-queue-note ]" role="note">
-                    <b>{t('freight_contracts.queue_note_title')}</b>
-                    <small>{t('freight_contracts.queue_note')}</small>
-                </p>
-            }
-
-            <LazyPartial
-                id="freight-contracts-slot"
-                data-freight-contracts-deferred="1"
-                url={FREIGHT_CONTRACTS_PARTIAL_URL}
-            >
-                <FreightContractsSkeleton />
-            </LazyPartial>
-        </Flexblock>
+        <LazyPartial
+            id="freight-contracts-slot"
+            data-freight-contracts-deferred="1"
+            url={FREIGHT_CONTRACTS_PARTIAL_URL}
+        >
+            <FreightContractsSkeleton show_table={!!auth_token} />
+        </LazyPartial>
     </PageWide>
 </Viewport>
-
-<style lang="scss">
-    /* The same note look as a private fleet's opsec line. */
-    .freight-queue-note {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        padding: var(--space-s) var(--space-m);
-        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-subtle), transparent);
-        border: 1px solid color-mix(in srgb, var(--fleet-yellow) var(--tint-strong), transparent);
-
-        b {
-            color: var(--highlight);
-        }
-    }
-</style>

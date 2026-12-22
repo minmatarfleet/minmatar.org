@@ -1,13 +1,10 @@
 ---
 /**
- * The freight checkout's route rows, then a fresh quote.
- *
- * - After the pilot picks a standard route: both ends (FreightRouteEnds),
- *   each system with its stations, the route's stations picked.
- *   Query: from_system, from_system_name, from_location, to_system,
- *   to_system_name, to_location.
- * - After the pilot picks a preset station: that end's row alone
- *   (FreightRouteEnd). Query: side (from|to) and that side's three fields.
+ * The freight checkout's route rows after the pilot picks a standard or a
+ * popular route: both ends (FreightRouteEnds), each system with its stations,
+ * the route's stations picked, then a fresh quote.
+ * Query: from_system, from_system_name, from_location, to_system,
+ * to_system_name, to_location (`freight_route_query`).
  */
 import { i18n } from '@helpers/i18n'
 const { translatePath } = i18n(Astro.url)
@@ -19,8 +16,6 @@ const { auth_token } = get_request_user(Astro)
 Astro.response.headers.set('Cache-Control', 'private, no-store')
 
 const params = Astro.url.searchParams
-const side_param = params.get('side')
-const only: 'from' | 'to' | null = side_param === 'from' || side_param === 'to' ? side_param : null
 const end = (side: 'from' | 'to') => ({
     system_id: parseInt(params.get(`${side}_system`) ?? '') || null,
     system_name: params.get(`${side}_system_name`) || null,
@@ -33,33 +28,25 @@ const load_end = (side: 'from' | 'to') => {
 
 let from: FreightCalculatorEnd | null = null
 let to: FreightCalculatorEnd | null = null
-let picked: FreightCalculatorEnd | null = null
 let fetch_error: Error | false = false
 try {
-    if (only)
-        picked = await load_end(only)
-    else
-        [from, to] = await Promise.all([load_end('from'), load_end('to')])
+    [from, to] = await Promise.all([load_end('from'), load_end('to')])
 } catch (error) {
     fetch_error = error as Error
 }
 
 const SELF_URL = `${translatePath('/partials/freight_route_component')}?${params.toString()}`
 const QUOTE_URL = translatePath('/partials/freight_quote_component')
-const target = only ? `freight-${only}-end` : 'freight-route-ends'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import FreightRouteEnd from '@components/blocks/freight/FreightRouteEnd.astro'
 import FreightRouteEnds from '@components/blocks/freight/FreightRouteEnds.astro'
 ---
 
-{fetch_error || (only ? !picked : !from || !to)
+{fetch_error || !from || !to
     ? (
-        <div id={target}>
-            <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error || new Error(''), delay: 0, target: `#${target}` }} />
+        <div id="freight-route-ends">
+            <ErrorRefetch args={{ partial: SELF_URL, error: fetch_error || new Error(''), delay: 0, target: '#freight-route-ends' }} />
         </div>
     )
-    : only && picked
-    ? <FreightRouteEnd side={only} end={picked} refresh_quote={QUOTE_URL} />
-    : from && to && <FreightRouteEnds from={from} to={to} refresh_quote={QUOTE_URL} />
+    : <FreightRouteEnds from={from} to={to} refresh_quote={QUOTE_URL} />
 }

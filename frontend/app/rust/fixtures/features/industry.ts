@@ -599,6 +599,7 @@ export const freight_reward_checks: FreightContract[] = [
     freight(11, { reward_check: 'unchecked' }),
 ]
 
+/** Finished contracts as a hauler gets them. */
 export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_, index) => freight(100 + index, {
     status: 'finished',
     issuer_id: builders[index % builders.length].id,
@@ -610,6 +611,18 @@ export const freight_history: FreightContract[] = Array.from({ length: 12 }, (_,
     date_completed: iso_from_now(-(index + 2) * DAY + (12 + index) * HOUR),
     completed_by_id: vard.id,
     completed_by_character_name: vard.name,
+    reward_check: 'correct',
+    expected_reward: 1_800_000 + index * 3_100_000,
+}))
+
+/** The same as the API sends them to anyone else: no amounts, and no route or delivery on a finished one. */
+export const without_freight_details = (contracts: FreightContract[]): FreightContract[] => contracts.map((contract) => ({
+    ...contract,
+    reward: null,
+    collateral: null,
+    reward_check: null,
+    expected_reward: null,
+    ...(contract.status === 'finished' ? { start_location_name: null, end_location_name: null, date_completed: null, updated_at: null } : {}),
 }))
 
 // ---------------------------------------------------------------------------

@@ -24,6 +24,8 @@ export interface PageHeadingTab {
     meta?:      string;
     /** A dot before `meta`: `attention` (something to do) or `live`. */
     flag?:      'attention' | 'live';
+    /** Drawn as an icon at the end of the row: the group's settings. */
+    icon?:      'cog';
 }
 
 export type EvEImageServiceSize = 32 | 64 | 128 | 256 | 512 | 1024
