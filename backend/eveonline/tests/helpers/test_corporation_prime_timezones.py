@@ -116,7 +116,7 @@ class PrimeTimezonesTestCase(TestCase):
 class ApprovedTaglinesTestCase(TestCase):
     def test_migration_fills_only_empty_taglines(self):
         migration = import_module(
-            "eveonline.migrations.0136_evecorporation_tagline"
+            "eveonline.migrations.0137_evecorporation_tagline"
         )
         rattini = EveCorporation.objects.create(corporation_id=98726134)
         redux = EveCorporation.objects.create(

@@ -22,7 +22,7 @@ def set_approved_taglines(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("eveonline", "0135_character_contract_items"),
+        ("eveonline", "0136_character_roles_set_by"),
     ]
 
     operations = [
