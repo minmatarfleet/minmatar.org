@@ -452,3 +452,10 @@ fieldset.manage-chips {
     padding: 0;
     border: 0;
 }
+
+// Phones: the Tasks page's portrait stays beside the title instead of above it.
+@media (max-width: 48rem) {
+    .hero.tasks-hero > .hero__copy {
+        flex-basis: 0;
+    }
+}

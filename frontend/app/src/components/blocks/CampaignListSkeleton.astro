@@ -1,6 +1,6 @@
 ---
 /**
- * Loading state for CampaignList: the same three sections, headings and card
+ * Loading state for CampaignList: its sections, headings and card
  * grid, with shimmering cards in place of the campaigns.
  */
 import { i18n } from '@helpers/i18n'
@@ -18,7 +18,6 @@ delete attributes.class
 
 const sections = [
     { title: t('campaigns.live_section_title'), cards: 2 },
-    { title: t('campaigns.upcoming_section_title'), cards: 0 },
     { title: t('campaigns.past_section_title'), cards: 3 },
 ]
 ---
@@ -27,18 +26,14 @@ const sections = [
     {sections.map((section) =>
         <Flexblock gap='var(--space-m)'>
             <h2>{section.title}</h2>
-            {section.cards === 0 ?
-                <div class="[ skel skel-line ]"></div>
-                :
-                <Grid
-                    class="grid-fill"
-                    min_item_width='18rem'
-                    row_gap='var(--space-m)'
-                    column_gap='var(--space-m)'
-                >
-                    {Array.from({ length: section.cards }, () => <div class="[ skel skel-card ]"></div>)}
-                </Grid>
-            }
+            <Grid
+                class="grid-fill"
+                min_item_width='18rem'
+                row_gap='var(--space-m)'
+                column_gap='var(--space-m)'
+            >
+                {Array.from({ length: section.cards }, () => <div class="[ skel skel-card ]"></div>)}
+            </Grid>
         </Flexblock>
     )}
 </Flexblock>

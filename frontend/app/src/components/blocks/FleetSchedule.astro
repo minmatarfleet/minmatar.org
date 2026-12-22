@@ -3,6 +3,7 @@ import { i18n } from '@helpers/i18n'
 import { eve_day_short } from '@helpers/date'
 const { lang, t, translatePath } = i18n(Astro.url)
 
+import { sneak_picture } from '@helpers/sneak'
 import type { FleetSchedule } from '@helpers/fetching/fleet_schedule'
 import type { FleetTypes } from '@dtypes/api.minmatar.org'
 import type { FleetItem } from '@dtypes/layout_components'
@@ -194,10 +195,11 @@ import Button from '@components/blocks/Button.astro'
 
     {fleets.length === 0 &&
         <EmptyState
+            class="[ pt-(--space-m) ]"
             title={host_filter === 'mine' ? t('fleets.host.mine_empty') : t('fleets.upcoming.empty_message')}
             hint={t('fleets.upcoming.empty_hint')}
         >
-            <img slot="picture" src="/images/sneak-grass.png" alt="" width="224" height="224" loading="lazy" />
+            <img slot="picture" {...sneak_picture('grass')} />
             <Button slot="action" size="sm" href={translatePath('/fleets/history/')}>
                 {t('fleets.upcoming.empty_action')}
             </Button>

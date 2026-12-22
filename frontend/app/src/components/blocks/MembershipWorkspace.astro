@@ -93,6 +93,7 @@ import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import ButtonInvitePilots from '@components/blocks/ButtonInvitePilots.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
+import { sneak_picture } from '@helpers/sneak'
 import MembershipQueue from '@components/blocks/MembershipQueue.astro'
 import MembershipReview from '@components/blocks/MembershipReview.astro'
 ---
@@ -117,6 +118,16 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
             const filter = view === 'requests' ? data.request_filter : data.member_filter
             const open = data.tab === view
             const target = `membership-review-${view}`
+            if (view === 'requests' && rows.length === 0) return (
+                <SectionTabPanel id={view} id_prefix="membership" is_default={open}>
+                    <div class="[ membership-page__clear ]">
+                        {open && done_text && <p class="[ membership-workspace__done ]" role="status">{done_text}</p>}
+                        <EmptyState title={t('tribes.membership.empty.requests')} hint={t('tribes.membership.empty.requests_hint')}>
+                            <img slot="picture" {...sneak_picture('clipboard')} />
+                        </EmptyState>
+                    </div>
+                </SectionTabPanel>
+            )
             return (
                 <SectionTabPanel id={view} id_prefix="membership" is_default={open}>
                     <div class="[ membership-page__layout ]">
@@ -204,6 +215,7 @@ import MembershipReview from '@components/blocks/MembershipReview.astro'
         min-width: 0;
     }
 
+    .membership-page__clear,
     .membership-page__invitations,
     .membership-page__audit {
         padding-top: var(--space-m);

@@ -50,6 +50,7 @@ import Grid from '@components/compositions/Grid.astro';
 
 import CombatLogItem from '@components/blocks/CombatLogItem.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
+import { sneak_picture } from '@helpers/sneak'
 import EmptyState from '@components/blocks/EmptyState.astro';
 import ShowAlert from '@components/blocks/ShowAlert.astro';
 ---
@@ -88,7 +89,9 @@ import ShowAlert from '@components/blocks/ShowAlert.astro';
                 )}
             </Grid>
             :
-            <EmptyState title={t('no_combatlog')} hint={t('no_combatlog_hint')} />
+            <EmptyState title={t('no_combatlog')} hint={t('no_combatlog_hint')}>
+                <img slot="picture" {...sneak_picture('lens')} />
+            </EmptyState>
         
     }
 </div>

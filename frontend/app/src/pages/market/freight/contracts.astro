@@ -90,7 +90,7 @@ const contracts_count_text = t('showing_contracts_plural').replace('{count}', '0
                     <PageTitle>
                         {page_title}
                     </PageTitle>
-                    <small x-text="(contracts_count != 1 ? contracts_plural : contracts_singular).replace('{count}', String(contracts_count))">{contracts_count_text}</small>
+                    <small x-show="contracts_count > 0" style="display: none" x-text="(contracts_count != 1 ? contracts_plural : contracts_singular).replace('{count}', String(contracts_count))">{contracts_count_text}</small>
                     <small x-show="last_updated_text" x-text="last_updated_text"></small>
                 </Flexblock>
             </Flexblock>

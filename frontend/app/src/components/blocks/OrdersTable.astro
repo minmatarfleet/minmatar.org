@@ -25,13 +25,16 @@ const REEL_GAP = 80
 import Flexblock from '@components/compositions/Flexblock.astro';
 import Wrapper from '@components/compositions/Wrapper.astro';
 
+import { sneak_picture } from '@helpers/sneak'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Button from '@components/blocks/Button.astro'
 import OrderItem from '@components/blocks/OrderItem.astro';
 import LocationsReel from '@components/blocks/LocationsReel.astro';
 import LocationsReelSlide from '@components/blocks/LocationsReelSlide.astro';
 import RowList from '@components/blocks/RowList.astro';
 ---
 
-<Flexblock class="[ order-table ]" gap='var(--space-xl)'>
+<Flexblock class="[ order-table ]" gap='var(--space-l)'>
     <LocationsReel gap={REEL_GAP}>
         <LocationsReelSlide
             title={active_orders_locations.location_name}
@@ -64,7 +67,15 @@ import RowList from '@components/blocks/RowList.astro';
                 />
             </div>
         )}
-        <p class="[ no-result-text ]">{t('no_results')}</p>
+        <div class="[ no-result-text ]">
+            <EmptyState hint={t('no_results')}>
+                <img slot="picture" {...sneak_picture('capacitor')} />
+                <span x-text={`${JSON.stringify(t('industry.orders.no_match'))}.replace('{query}', () => item_name_filter.trim())`} />
+                <Button slot="action" type="button" size="sm" x-on:click="item_name_filter = ''; $nextTick(() => { orders_count = countVisibleElements('.order-item') })">
+                    {t('empty.clear_search')}
+                </Button>
+            </EmptyState>
+        </div>
     </RowList>
 </Flexblock>
 
