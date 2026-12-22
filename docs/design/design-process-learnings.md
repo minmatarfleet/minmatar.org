@@ -95,8 +95,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
 - **A number nobody has decided is a question.** A price, a fee or a deadline we made up for the boards goes under "To settle"
-  in the issue, and the person is asked for it when the board is shared.
-  *Why:* a price on a finished-looking board reads as a decision, and gets built.
+  in the issue, and the person is asked for it when the board is shared. Look in the database first, since it may already be
+  a setting. If it is one, or should be, say in the issue where it is changed.
+  *Why:* a price on a finished-looking board reads as a decision, and gets built. One we asked about was already in the
+  site's settings.
 
 ## Answers, not tools
 
@@ -248,7 +250,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 - **Use the site's own groups.** Roles come from the doctrine (`backend/fittings/helpers/fleet_roles.py`), and fleet types from
   the fleet. Look up the list in the code before you draw a set of cards.
-  *Why:* a fleet page was drawn with three invented roles when doctrines have six.
+  *Why:* a fleet page was drawn with three roles when doctrines have up to six.
 - **Draw for pilots with many characters first.** One press signs up everyone in what they flew last time, and changing one
   character is one press more. Then check that one character isn't slowed down by it.
   *Why:* the first version asked for a ship per character, one dropdown at a time.
