@@ -183,7 +183,7 @@ class NonRootImagesTestCase(SimpleTestCase):
             compose = yaml.safe_load(path.read_text())
             for name, service in (compose.get("services") or {}).items():
                 self.assertNotIn(
-                    str(service.get("user", "")).split(":")[0],
+                    str(service.get("user", "")).split(":", maxsplit=1)[0],
                     ("root", "0"),
                     f"{path.name}: services.{name}",
                 )
