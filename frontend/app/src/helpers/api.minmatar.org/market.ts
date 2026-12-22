@@ -3,6 +3,7 @@ import type {
     MarketHealth,
     MarketOperatorStatistics,
     RestockContracts,
+    RestockCount,
     RestockItems,
 } from '@dtypes/api.minmatar.org'
 import { api_request } from '@helpers/api.minmatar.org/client'
@@ -77,5 +78,15 @@ export async function get_restock_contracts() {
 
     return await api_request<RestockContracts>(ENDPOINT, {
         error: 'Error fetching the fits to put on contract',
+    })
+}
+
+/** How many items and ships need restocking, for the /market/ card. Gives up quickly: the page waits for it. */
+export async function get_restock_count() {
+    const ENDPOINT = `${API_ENDPOINT}/restock/count`
+
+    return await api_request<RestockCount>(ENDPOINT, {
+        error: 'Error counting what to restock',
+        signal: AbortSignal.timeout(1500),
     })
 }

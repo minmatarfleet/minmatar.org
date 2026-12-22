@@ -9,7 +9,7 @@ type Translate = (key: any) => string
 export const RESTOCK_VISIBLE_ITEMS = 10
 const FITS_NAMED = 6
 
-const fill = (template: string, values: Record<string, string | number>) =>
+export const fill = (template: string, values: Record<string, string | number>) =>
     Object.entries(values).reduce((text, [key, value]) => text.replace(`{${key}}`, String(value)), template)
 
 /** `one` or `many`, with the count filled in. */

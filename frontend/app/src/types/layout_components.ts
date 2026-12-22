@@ -1232,3 +1232,13 @@ export interface StructureStep {
 
 /** A "how to get this from EVE" topic shown under a structure or timer dialog step (StructureHowTo). */
 export type StructureHowToTopic = 'name' | 'owner' | 'reinforce' | 'fitting' | 'selected_item' | 'timer_owner'
+
+/** One card of a landing page (LandingCards). */
+export interface LandingCardData {
+    title:      string;
+    line:       string;
+    href:       string;
+    picture:    string;
+    /** Dims the picture to match the others: about 0.35 for a bright one, 0.85 for a dark one. */
+    brightness: number;
+}

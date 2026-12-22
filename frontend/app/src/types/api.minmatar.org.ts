@@ -3190,3 +3190,4 @@ export type SkillOverridesBody = ApiRequest<'SkillOverridesBody'>
 export type RestockItems = ApiResponse<'RestockItemsResponse'>
 export type RestockItem = RestockItems['items'][number]
 export type RestockContracts = ApiResponse<'RestockContractsResponse'>
+export type RestockCount = ApiResponse<'RestockCountResponse'>

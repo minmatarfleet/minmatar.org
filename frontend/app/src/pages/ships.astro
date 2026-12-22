@@ -1,6 +1,8 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
+
+import { ships_cards } from '@helpers/landing_cards'
 
 import { get_gates, can } from '@helpers/gates'
 const gates = await get_gates(Astro)
@@ -16,7 +18,7 @@ import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
-import ShipsTiles from '@components/blocks/ShipsTiles.astro';
+import LandingCards from '@components/blocks/LandingCards.astro';
 
 const page_title = t('ships.page_title');
 const page_description = t('ships.leading_text');
@@ -25,23 +27,20 @@ const page_description = t('ships.leading_text');
 <Viewport title={page_title} meta_description={page_description}>
     <PageLanding
         cover={{
-            image: "/images/fits-cover.jpg",
-            image_990: "/images/fits-cover.jpg",
+            image: "/images/corporations-cover.webp",
+            image_990: "/images/corporations-cover-990.jpg",
             overlay: true,
             scrollable: true,
+            align: 'right',
         }}
         wide={true}
     >
-        <Flexblock gap='var(--space-2xl)'>
+        <Flexblock gap='var(--space-l)'>
             <TextBox>
                 <PageTitle is_landing={true}>{page_title}</PageTitle>
             </TextBox>
-            
-            <TextBox>
-                <p class="[ excerpt ]">{page_description}</p>
-            </TextBox>
 
-            <ShipsTiles can_view_srp={can_view_srp} />
+            <LandingCards cards={ships_cards(t, translatePath, can_view_srp)} />
         </Flexblock>
     </PageLanding>
 </Viewport>
