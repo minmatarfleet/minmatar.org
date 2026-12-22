@@ -19,12 +19,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. "Busy" means fewer
    elements, not smaller ones. Take away each thing you added to the live page, one at a time. If the pilot loses
    nothing, leave it out.
-4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal. Caveats and
-   "how we work this out" go in a modal too. No "Cancel" or "Not now" on a page the pilot can simply leave.
+4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
+   page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
+   now" on a page the pilot can simply leave.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones.
-7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width.
+7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. For each
+   amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
@@ -67,6 +69,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   portraits and ship renders, and the components the site already has. Never use a generic design system.
   *Why:* reviewers judge what they see. Placeholder art and foreign styles start debates that don't apply to the
   real page.
+- **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
+  arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
+  the fleet pages use.
+  *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
+  didn't help either: it was still "ugly" until it used the site's own status style.
+- **Say which part of the board you think a comment means.** A pin on a flat screenshot names the board, not the spot. Write
+  your reading in the reply, and look at the live page's boards too, since a comment there is about the new design.
+  *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
@@ -104,6 +114,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Advice that costs ISK errs low.** Recommend from the slowest recent weeks, not the average, and count what is already
   on the market. Leave out anything that doesn't sell steadily.
   *Why:* a hauler who follows an optimistic number is left holding the stock.
+- **A shortcut finishes the job.** A quick-pick button fills in the whole usual answer, not one part of it. Take the list
+  from what pilots really use, keep it to about four, and put it in one row under the fields it fills.
+  *Why:* a freight calculator had one set of station buttons under From and another under To. One row of popular routes
+  replaced both.
 - **Say what it costs up front.** Next to the result, show what the pilot needs to start, in plain words ("ISK
   required", not "Pay first").
 
@@ -115,6 +129,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   were restored.
 - **Keep the row for what decides.** Three numbers at most. Amounts, quantities and costs go in the breakdown that
   opens on click.
+- **Decide who sees each amount.** Reward, collateral and similar figures go in the breakdown, and only the people who
+  work with them can open it. Everyone else gets no arrow. Write in the issue that the server leaves them out too.
+  *Why:* a contracts table was redrawn twice, first to move the details into the row's breakdown, then to move the ISK
+  there as well.
 - **Labels in a column are all one width.** Thin, Steady and Deep line up whatever their length.
 - **Use tabs, not a page that scrolls forever.** A review pane that grew past one screen became Qualifications /
   Background / History tabs.
@@ -128,6 +146,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **New information wears the page's own style.** On a page with a strong look, set additions in the type, sizes and
   spacing it already has, with no panels or label-and-value rows from elsewhere.
   *Why:* the right fonts and colours still looked "clunky" beside the slides, because the layout came from another page.
+- **A small fact goes inside the card it describes.** "Last updated" belongs in the small line of the stat card, where the
+  other cards have theirs, not on a line of its own.
+  *Why:* it was moved from under the title to above the table before it landed there.
+- **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
+  *Why:* a grid of labels and values, one per column, was "rough" to read.
 - **Resize a control when you move it.** Arrows drawn for the middle of a slide were far too big beside a row of logos.
 - **Leave out what doesn't apply.** Don't grey it out.
   *Why:* a greyed-out timezone didn't read as "they don't fly then".
