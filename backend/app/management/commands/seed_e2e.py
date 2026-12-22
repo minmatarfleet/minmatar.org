@@ -526,7 +526,7 @@ def seed_freight(admin_character_id):
     haul, and contracts on it: the queue, and finished ones for History and
     the popular routes. The systems come from migrations."""
     # pylint: disable=import-outside-toplevel
-    from eveonline.models import EveCorporation, EveLocation
+    from eveonline.models import EveLocation
     from freight.models import (
         FREIGHT_CONTRACT_TYPE,
         EveFreightRoute,
