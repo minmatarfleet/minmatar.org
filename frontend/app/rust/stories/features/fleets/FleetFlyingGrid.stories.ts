@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FleetFlyingGrid from '@components/blocks/FleetFlyingGrid.astro'
 import { coming_with_three, not_answered_with_three } from '../../../fixtures/features/fleets'
 
@@ -22,7 +22,7 @@ export const ThreeCharacters = {
         await expect(damage).toHaveAttribute('aria-pressed', 'true')
         await expect(canvas.getByRole('button', { name: 'Save 3 characters' })).toBeDisabled()
         await userEvent.click(repair)
-        await expect(repair).toHaveAttribute('aria-pressed', 'true')
+        await waitFor(() => expect(repair).toHaveAttribute('aria-pressed', 'true'))
         await expect(canvas.getByRole('button', { name: 'Save 3 characters' })).toBeEnabled()
         await userEvent.click(repair)
         await expect(canvas.getByRole('button', { name: 'Save 2 characters' })).toBeEnabled()

@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FleetBringSetup from '@components/blocks/FleetBringSetup.astro'
 import { fleet_ships_managed, hurricane_doctrine, muninn_doctrine } from '../../../fixtures/features/fleets'
 
@@ -28,7 +28,7 @@ export const TwoShips = {
         const count = canvas.getByRole('spinbutton', { name: /Scimitar/ })
         await expect(count).toHaveValue(6)
         await userEvent.click(canvas.getByRole('button', { name: /more Scimitar/i }))
-        await expect(count).toHaveValue(7)
+        await waitFor(() => expect(count).toHaveValue(7))
         // Enter in a number field presses the first submit button: it has to be Save.
         await expect(canvasElement.querySelector('button[type="submit"]')).toHaveTextContent('Save')
     },

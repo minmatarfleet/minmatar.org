@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FleetWho from '@components/blocks/FleetWho.astro'
 import { fleet_ships_managed, fleet_ships_view } from '../../../fixtures/features/fleets'
 
@@ -20,7 +20,7 @@ export const Pilot = {
         await expect(canvas.getByRole('heading', { name: '17 coming' })).toBeVisible()
         await expect(canvas.getByText(/3 more in other ships/)).toBeVisible()
         await userEvent.click(canvas.getByRole('button', { name: 'See everyone' }))
-        await expect(canvas.getByText('Pilot 21')).toBeVisible()
+        await waitFor(() => expect(canvas.getByText('Pilot 21')).toBeVisible())
         await expect(canvas.queryByRole('button', { name: /Pilot 21/ })).toBeNull()
     },
 }
@@ -30,7 +30,7 @@ export const FleetCommander = {
     play: async ({ canvasElement }: PlayArgs) => {
         const canvas = within(canvasElement)
         await userEvent.click(canvas.getByRole('button', { name: 'See everyone' }))
-        await expect(canvas.getByRole('button', { name: /Pilot 21/ }).getAttribute('hx-post')).toContain('action=take_off')
+        await expect((await canvas.findByRole('button', { name: /Pilot 21/ })).getAttribute('hx-post')).toContain('action=take_off')
     },
 }
 

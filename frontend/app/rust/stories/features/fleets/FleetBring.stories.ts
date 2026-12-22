@@ -1,4 +1,4 @@
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import FleetBring from '@components/blocks/FleetBring.astro'
 import { coming_with_one, fleet_ships_managed, fleet_ships_view } from '../../../fixtures/features/fleets'
 
@@ -21,8 +21,8 @@ export const PickYourRole = {
         const damage = canvas.getByRole('button', { name: /Damage 12 of 30/ })
         await expect(canvas.queryByRole('list', { name: 'Damage' })).toBeNull()
         await userEvent.click(damage)
-        await expect(damage).toHaveAttribute('aria-expanded', 'true')
-        await expect(within(canvas.getByRole('list', { name: 'Damage' })).getByText('Hurricane')).toBeVisible()
+        await waitFor(() => expect(damage).toHaveAttribute('aria-expanded', 'true'))
+        await waitFor(() => expect(within(canvas.getByRole('list', { name: 'Damage' })).getByText('Hurricane')).toBeVisible())
         await expect(canvas.queryByRole('button', { name: 'Change ships' })).toBeNull()
     },
 }
