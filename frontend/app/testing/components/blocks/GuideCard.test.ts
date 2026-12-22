@@ -2,7 +2,6 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { expect, test } from 'vitest'
 
 import GuideCard from '@components/blocks/GuideCard.astro'
-import MarketTiles from '@components/blocks/MarketTiles.astro'
 import { guides } from '@/data/guides'
 
 // #3226: the whole guide card is the link, "Read guide →" is the cue, and the
@@ -28,15 +27,4 @@ test('a coming-soon guide card has no link and no share button', async () => {
     expect(html).toContain('Coming soon')
     expect(html).not.toContain('guide-card__hitbox')
     expect(html).not.toContain('guide-card__share')
-})
-
-test('/market shows the five standard tiles, each with its button and no section headings', async () => {
-    const container = await AstroContainer.create()
-    const html = await container.renderToString(MarketTiles)
-    expect(html.match(/class="[^"]*\btile\b/g)?.length).toBe(5)
-    for (const href of ['/market/freight/calculator/', '/market/buyback/', '/industry/loyalty/', '/market/ops/', '/market/fitting_orders/']) {
-        expect(html).toContain(`href="${href}"`)
-    }
-    expect(html).not.toContain('Alliance market')
-    expect(html).not.toContain('market-tile')
 })

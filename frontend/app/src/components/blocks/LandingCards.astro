@@ -1,0 +1,163 @@
+---
+/**
+ * Every link of a landing page (/market/, /ships/, /industry/, /alliance/) on one
+ * screen: a muted picture, a name and one short line, all of it one link. More than
+ * three cards make a row of two, then the rest. On a phone the cards are rows of one
+ * height, with the picture fading in on the right.
+ */
+import type { LandingCardData } from '@dtypes/layout_components'
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Grid from '@components/compositions/Grid.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+
+interface Props {
+    cards: LandingCardData[];
+    [propName: string]: any;
+}
+
+const {
+    cards,
+    ...attributes
+} = Astro.props
+
+delete attributes.class
+
+const rows = cards.length > 3
+    ? [
+        { cards: cards.slice(0, 2), picture: 'wide' },
+        { cards: cards.slice(2), picture: 'short' },
+    ]
+    : [{ cards, picture: cards.length === 3 ? 'tall' : 'wide' }]
+---
+
+<Flexblock gap="var(--space-s)" class:list={['[ landing-cards ][ w-full ]', Astro.props.class]} {...attributes}>
+    {rows.map((row) => (
+        <Grid class={`[ landing-cards__row landing-cards__row--${row.picture} ][ w-full ]`} min_item_width="14rem">
+            {row.cards.map((card) => (
+                <a class="[ landing-card ]" href={card.href}>
+                    <img
+                        class="[ landing-card__picture ]"
+                        src={card.picture}
+                        alt=""
+                        style={`--picture_brightness: ${card.brightness}`}
+                    />
+                    <div class="[ landing-card__body ]">
+                        <div class="[ landing-card__text ]">
+                            <h2 class="[ landing-card__title ]">{card.title}</h2>
+                            <span class="[ landing-card__line ]">{card.line}</span>
+                        </div>
+                        <span class="[ landing-card__arrow ]" aria-hidden="true"><CaretIcon /></span>
+                    </div>
+                </a>
+            ))}
+        </Grid>
+    ))}
+</Flexblock>
+
+<style lang="scss">
+    .landing-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--component-background);
+        transition: border-color var(--fast-transition);
+
+        &:focus-visible {
+            outline: solid 2px var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    // One brightness across the set, so no picture shouts over the names.
+    .landing-card__picture {
+        display: block;
+        width: 100%;
+        object-fit: cover;
+        filter: brightness(var(--picture_brightness)) saturate(0.75);
+        transition: filter var(--fast-transition);
+    }
+
+    .landing-cards__row--wide .landing-card__picture {
+        aspect-ratio: 3 / 1;
+    }
+
+    .landing-cards__row--short .landing-card__picture {
+        aspect-ratio: 8 / 3;
+    }
+
+    .landing-cards__row--tall .landing-card__picture {
+        aspect-ratio: 3 / 2;
+    }
+
+    .landing-card__body {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding: var(--space-s);
+    }
+
+    .landing-card__text {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .landing-card__title {
+        margin: 0;
+        color: var(--highlight);
+        font-size: var(--step-1);
+        line-height: 1.1;
+    }
+
+    .landing-card__line {
+        color: var(--foreground);
+        font-size: var(--step--1);
+        line-height: 1.4;
+    }
+
+    .landing-card__arrow {
+        flex-shrink: 0;
+        color: var(--highlight);
+        transform: rotate(-90deg);
+    }
+
+    @media (hover: hover) {
+        .landing-card:hover {
+            border-color: var(--fleet-yellow);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .landing-cards :global(.landing-cards__row) {
+            grid-template-columns: 1fr;
+            grid-auto-rows: 1fr;
+        }
+
+        .landing-card {
+            justify-content: center;
+        }
+
+        // The picture fades in after the text and out again before the arrow.
+        .landing-cards__row--wide .landing-card__picture,
+        .landing-cards__row--short .landing-card__picture,
+        .landing-cards__row--tall .landing-card__picture {
+            position: absolute;
+            inset-block: 0;
+            right: var(--space-xl);
+            width: 35%;
+            height: 100%;
+            aspect-ratio: auto;
+            object-position: right center;
+            opacity: 0.55;
+            mask-image: linear-gradient(to right, transparent, black 60%, black 85%, transparent);
+        }
+
+        .landing-card__body {
+            position: relative;
+        }
+    }
+</style>

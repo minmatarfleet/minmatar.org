@@ -2,6 +2,8 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { market_cards } from '@helpers/landing_cards'
+
 import {
     has_ops_deep_link_params,
     ops_redirect_path,
@@ -10,6 +12,14 @@ import {
 if (has_ops_deep_link_params(Astro.url.searchParams)) {
     return Astro.redirect(ops_redirect_path(translatePath, 'monitor'), 301)
 }
+
+import { get_restock_count } from '@helpers/api.minmatar.org/market'
+
+// The card has a fixed line for when the count can't be loaded.
+const restock = await get_restock_count().catch((error) => {
+    console.log(error.message)
+    return null
+})
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -20,10 +30,9 @@ import TextBox from '@components/layout/TextBox.astro';
 
 import Flexblock from '@components/compositions/Flexblock.astro';
 
-import MarketTiles from '@components/blocks/MarketTiles.astro';
+import LandingCards from '@components/blocks/LandingCards.astro';
 
 const page_title = t('market.page_title');
-const leading_text = t('market.leading_text');
 ---
 
 <Viewport
@@ -36,19 +45,16 @@ const leading_text = t('market.leading_text');
             image_990: "/images/market-cover.jpg",
             overlay: true,
             scrollable: true,
+            align: 'right',
         }}
         wide={true}
     >
-        <Flexblock gap='var(--space-2xl)'>
+        <Flexblock gap='var(--space-l)'>
             <TextBox>
                 <PageTitle is_landing={true}>{page_title}</PageTitle>
             </TextBox>
 
-            <TextBox>
-                <p class="[ excerpt ]">{leading_text}</p>
-            </TextBox>
-            
-            <MarketTiles />
+            <LandingCards cards={market_cards(t, translatePath, restock)} />
         </Flexblock>
     </PageLanding>
 </Viewport>
