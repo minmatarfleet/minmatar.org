@@ -12,6 +12,7 @@ from discord.models import (
     DiscordChannelForwardingRule,
     DiscordGuild,
 )
+from eveonline.models import EveCorporation
 from fleets.models import EveFleetAudience
 
 
@@ -115,3 +116,15 @@ class ForwardingRuleAdminTest(TestCase):
         sync_all()
         rule.refresh_from_db()
         self.assertIsNotNone(rule.paused_at)
+
+    def test_a_corporation_rule_that_exists_is_refused_not_crashed(self):
+        corporation = EveCorporation.objects.create(
+            corporation_id=98_000_123, name="C"
+        )
+        fields = {
+            "owner": Owner.CORPORATION,
+            "corporation": corporation.pk,
+            "channel": self.theirs.pk,
+        }
+        self.assertEqual(self._add(**fields).status_code, 302)
+        self.assertContains(self._add(**fields), "This rule already exists.")

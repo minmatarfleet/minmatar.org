@@ -195,7 +195,9 @@ class ForwardingRuleForm(forms.ModelForm):
                     "channel",
                     "event",
                     "owner",
+                    "corporation",
                     "campaign",
+                    "campaign_link",
                     "audience",
                     "tribe_group",
                 )
