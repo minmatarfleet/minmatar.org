@@ -14,11 +14,10 @@ for (const width of ['desktop', 'phone']) {
             return route.fulfill({ status: 204, headers: { 'HX-Redirect': '/' } })
         })
 
-        await page.waitForTimeout(4000); console.log('DEBUG', await page.evaluate(() => ({ alpine: !!window.Alpine, htmx: !!window.htmx, dis: [...document.querySelectorAll('form[hx-post] button, button[type=submit]')].map(b => b.disabled + ' ' + b.textContent.trim().slice(0,30)) })))
         const button = page.getByRole('button', { name: 'Logout everywhere', exact: true })
         await button.click()
-        const dialog = page.locator('.button-dialog.open')
-        await dialog.getByText('Every browser and app signed in to your account').waitFor()
+        const dialog = page.getByRole('dialog').filter({ hasText: 'Every browser and app signed in to your account' })
+        await dialog.waitFor()
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/logout-everywhere-${width}.png` })
         await dialog.getByRole('button', { name: 'Stay signed in' }).click()
         await page.waitForTimeout(300)
