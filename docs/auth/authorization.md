@@ -107,6 +107,8 @@ Pass the resource whenever you have it.
 
 An endpoint that returns the community's own economy, roster or planning data (blueprints, planetary colonies, fitting buy orders, delivery locations, survey and training pages, the campaign entity search) is for community members, not for any Discord login. Gate it with `community_denied(request.user)` from `groups/helpers/feature_access.py`: it answers 403 unless the pilot holds `fleets.view` (an Alliance, Militia or Associate affiliation). Pass `include_away=True` where a pilot who is on leave or an alumnus keeps the page (surveys, training roles). Do not add a new page-level feature for it. Public marketing and landing data stays public. In tests, `app.testing.make_community_member(user)` gives a user that affiliation.
 
+Industry orders are public, but where one delivers follows that location's audience on the structure browser (`shown_location` in `backend/industry/helpers/delivery_location.py`), and the campaign it is for is named only to those who may know it exists (`is_known_to` in `backend/campaigns/services/disclosure.py`).
+
 ### Corporation roles
 
 A corporation role (CEO, director, recruiter) opens corporation admin only while the corporation is in FL33T or BUILD (`is_member_corporation` in `eveonline/helpers/corporations/permissions.py`, inside `user_is_ceo`, `user_is_director` and `user_is_recruiter`): ESI says who leads a corporation, and anyone can found one. Superusers and the People and Tech teams reach every corporation. A corporation's roster (`GET /api/eveonline/corporations/{id}`) is for community members; which of its characters are signed up on the site is for those who see its Members tab or the alliance-wide member lists.
