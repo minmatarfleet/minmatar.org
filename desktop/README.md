@@ -98,7 +98,7 @@ npm version minor --no-git-tag-version   # updates package.json + package-lock.j
 
 `.github/workflows/desktop.yml` does the rest:
 - **Pull requests** run the tests on Windows and check the version: it must be semver, move forward, and not reuse a released version. Changing the app without a bump is fine; the check just notes that merging won't release.
-- **Pushes to `main`** that touch `desktop/` release only if `v<version>` has no published release yet. The workflow tags the commit, builds it on `windows-latest`, runs the tests, and publishes the installer, its `.blockmap`, `latest.yml` and the portable exe. A release that failed part-way is finished on the next run, or with **Run workflow**.
+- **Pushes to `main`** that touch `desktop/` release only if `v<version>` has no published release yet. The workflow tags the commit, builds it on `windows-latest`, runs the tests, and uploads the installer, its `.blockmap`, `latest.yml` and the portable exe to a draft release, which it publishes once all four are there (`scripts/check_release.js`). A release that failed part-way is finished on the next run, or with **Run workflow**.
 
 The updater installs whatever release GitHub marks as **latest** on this repo, so `v*` releases here are reserved for the desktop app. The builds are unsigned: Windows SmartScreen warns on the first install, and electron-updater does not verify a publisher for unsigned updates. A code-signing certificate fixes both (configure `win.signtoolOptions` / `CSC_LINK` in CI).
 

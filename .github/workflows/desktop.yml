@@ -84,7 +84,7 @@ jobs:
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
           # Released = a published release with the update manifest. A half-finished release gets finished.
-          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx 'latest.yml'; then
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" --json isDraft,assets --jq 'select(.isDraft | not) | .assets[].name' 2>/dev/null | grep -qx 'latest.yml'; then
             echo "v$version is already released; nothing to do."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
@@ -121,10 +121,32 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish installer, blockmap, latest.yml and portable exe
+      # electron-builder uploads files side by side, and each upload that finds no release creates one: v0.14.0 was
+      # split over two releases that way, and its downloads were 404. So the release exists before it starts, as a
+      # draft nobody can download until every file is in it.
+      - name: Create the draft release
+        if: steps.version.outputs.release == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$VERSION" --notes ""
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and upload installer, blockmap, latest.yml and portable exe
         if: steps.version.outputs.release == 'true' && github.ref == 'refs/heads/main'
         run: npx electron-builder --win --publish always
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish the release once every file is in it
+        if: steps.version.outputs.release == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          assets=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          node scripts/check_release.js $assets
+          gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          # What an installed app downloads first.
+          curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/latest.yml" | grep -x "version: $VERSION"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build the installer without publishing (not main)
         if: steps.version.outputs.release == 'true' && github.ref != 'refs/heads/main'
