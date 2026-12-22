@@ -17,6 +17,7 @@ ESI access for chosen characters: `docs/auth/agent-esi-access.md`. They also rea
 | `list_servers`, `list_channels`, `get_channel_info`, `list_active_threads`, `list_archived_threads`, `read_messages`, `get_message`, `get_attachment`, `search_members`, `get_member`, `list_roles` | Reads, on every server the bot is in, except blocked servers and channels |
 | `send_message`, `add_reaction` | Writes: only in a channel with a post target or a #help ticket thread, with a key that may write, within the rate limits. A superuser's admin sign-in ([agent-pilot-sign-in.md](agent-pilot-sign-in.md)) may post in every channel of a server that has any post target, read blocks still applying. `send_message` takes text (2000 characters), embeds (up to 10: title, description, url, color, timestamp, author, footer, image, thumbnail, fields; Discord's limits), or both |
 | `create_thread` | A write, under `send_message`'s rules for the parent channel: opens a thread, private by default, adds up to 10 people and posts an opening message (see below) |
+| `add_thread_members` | A write, under `send_message`'s rules for the thread: adds up to 10 people to it |
 | `close_help_ticket` | A write, under the same rules, for #help ticket threads only: posts a closing notice with the reason, archives and locks the thread, and marks its `HelpTicket` closed (like the ticket's Close button) |
 | `find_corporation_ceo` | A read: the CEO of a FL33T or BUILD corporation (name, ticker or id), and whether they linked Discord on the site. Reads the site's corporations, never ESI. An ambiguous name or ticker is refused with the candidates |
 | `send_direct_message` | A write: a DM to a member who linked Discord on the site, with any key that may write (see below) |
@@ -44,11 +45,14 @@ channel of a server with a post target), and read blocks, `writes_enabled` and t
 - Discord adds only people who are in the server and can see the parent channel. The bot needs **Create Private
   Threads** or **Create Public Threads** there, and **Send Messages in Threads** for the opening message.
 - Once the thread exists, the call succeeds and says what didn't work: `not_added` lists each person with the reason,
-  and `message_error` why the opening message failed. Don't create the thread again. `send_message` posts in it.
+  and `message_error` why the opening message failed. Don't create the thread again: `add_thread_members` adds
+  whoever is missing, and `send_message` posts in it. When Discord never confirms the thread, the call fails and says to
+  look for it with `list_active_threads` first.
 - The opening message pings only people who were added, and only where it contains their `<@id>`.
 - A thread archives after a week without messages; a new message reopens it.
-- Like DMs, `create_thread` is not in `.claude/settings.json`'s allow list, so each thread needs a person's approval
-  in the session.
+- Adding stops after 8 seconds, so a slow Discord can't outlast the web worker's 30.
+- Like DMs, `create_thread` and `add_thread_members` are not in `.claude/settings.json`'s allow list, so each call needs
+  a person's approval in the session.
 
 ### Direct messages
 

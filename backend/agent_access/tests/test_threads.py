@@ -4,7 +4,7 @@ from unittest import mock
 
 from django.test import override_settings
 
-from agent_access import tools
+from agent_access import thread_tools, tools
 from agent_access.discord_api import AgentDiscordError
 from agent_access.models import (
     AgentDiscordCall,
@@ -157,6 +157,47 @@ class CreateThreadTests(McpTestCase):
             ],
         )
 
+    def test_no_answer_stops_adding(self):
+        self.add_thread_member.side_effect = AgentDiscordError("No answer")
+        result = self.created()
+        self.add_thread_member.assert_called_once()
+        self.assertEqual(len(result["not_added"]), 2)
+
+    def test_a_refused_person_does_not_stop_the_rest(self):
+        self.add_thread_member.side_effect = [
+            AgentDiscordError("Discord refused the request (400)", 400),
+            None,
+        ]
+        result = self.created()
+        self.assertEqual(result["added_user_ids"], [OTHER_USER])
+        self.assertIn("400", result["not_added"][0]["reason"])
+
+    def test_slow_adds_stop_in_time_to_answer(self):
+        with mock.patch.object(thread_tools, "time") as clock:
+            clock.monotonic.side_effect = [0, 1, 9]
+            result = self.created(content="Hello")
+        self.assertEqual(result["added_user_ids"], [USER])
+        self.assertIn("slow", result["not_added"][0]["reason"])
+        self.assertIsNotNone(result["message_id"])
+
+    def test_unconfirmed_thread_says_to_look_before_retrying(self):
+        for status in (None, 502):
+            with self.subTest(status=status):
+                self.create_thread.side_effect = AgentDiscordError(
+                    "Discord did not answer; try again", status
+                )
+                result = self.create()
+                self.assertTrue(result["isError"])
+                text = result["content"][0]["text"]
+                self.assertIn("list_active_threads", text)
+                self.assertNotIn("try again", text)
+
+    def test_other_discord_refusals_are_passed_on(self):
+        self.create_thread.side_effect = AgentDiscordError(
+            "Discord rate limit; retry after 3s", 429
+        )
+        self.assertIn("rate limit", self.create()["content"][0]["text"])
+
     def test_failed_message_still_returns_the_thread(self):
         self.post.side_effect = AgentDiscordError("Discord did not answer")
         result = self.created(content="Hello")
@@ -178,8 +219,18 @@ class CreateThreadTests(McpTestCase):
 
     def test_refused_when_the_target_excludes_threads(self):
         self.target.include_threads = False
+        for channel_id in (CHANNEL, ""):
+            self.target.channel_id = channel_id
+            self.target.save()
+            with self.subTest(channel_id=channel_id):
+                self.assertIn("include threads", self.refused())
+                with override_settings(DISCORD_HELP_CHANNEL_ID=int(CHANNEL)):
+                    self.assertIn("include threads", self.refused())
+
+    def test_refused_when_the_target_is_another_channel(self):
+        self.target.channel_id = NEWS
         self.target.save()
-        self.assertIn("include threads", self.refused())
+        self.assertIn("not allowed", self.refused())
 
     def test_refused_in_a_blocked_category(self):
         AgentDiscordReadBlock.objects.create(
@@ -221,6 +272,13 @@ class CreateThreadTests(McpTestCase):
         self.created(channel_id=NEWS, private=False)
         self.assertEqual(self.create_thread.call_args.args[1]["type"], 10)
 
+    def test_largest_allowed_arguments(self):
+        people = [str(int(USER) + n) for n in range(10)]
+        result = self.created(
+            name="x" * 100, content="x" * 2000, member_user_ids=people
+        )
+        self.assertEqual(result["added_user_ids"], people)
+
     def test_bad_arguments(self):
         for bad in (
             {"name": "  "},
@@ -234,6 +292,50 @@ class CreateThreadTests(McpTestCase):
         ):
             with self.subTest(bad=str(bad)[:60]):
                 self.refused(**bad)
+
+
+class AddThreadMembersTests(McpTestCase):
+    """THREAD is a private thread under CHANNEL."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.object(tools.discord_api, "add_thread_member")
+        self.add = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def add_people(self, channel_id=THREAD, people=(USER,)):
+        return self.call(
+            "add_thread_members",
+            channel_id=channel_id,
+            member_user_ids=list(people),
+        )
+
+    def allow(self, **extra):
+        AgentDiscordPostTarget.objects.create(
+            guild_id=GUILD, channel_id=CHANNEL, **extra
+        )
+
+    def test_adds_and_reports(self):
+        self.allow()
+        self.add.side_effect = [None, AgentDiscordError("no", 404)]
+        result = self.add_people(people=(USER, OTHER_USER))
+        self.assertFalse(result["isError"], result)
+        output = result["structuredContent"]
+        self.assertEqual(output["added_user_ids"], [USER])
+        self.assertEqual(output["not_added"][0]["user_id"], OTHER_USER)
+        self.assertTrue(AgentDiscordCall.objects.get().is_write)
+
+    def test_refused_where_the_agent_may_not_post(self):
+        self.assertTrue(self.add_people()["isError"])
+        self.allow(include_threads=False)
+        self.assertTrue(self.add_people()["isError"])
+        self.add.assert_not_called()
+
+    def test_needs_a_thread_and_people(self):
+        self.allow()
+        self.assertTrue(self.add_people(channel_id=CHANNEL)["isError"])
+        self.assertTrue(self.add_people(people=())["isError"])
+        self.add.assert_not_called()
 
 
 class DiscordCallTests(McpTestCase):

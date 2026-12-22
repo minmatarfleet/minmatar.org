@@ -12,7 +12,7 @@ export const GROUP_TOOLS = {
     doctrines: ['list_doctrines', 'get_doctrine', 'get_fitting', 'list_change_requests'],
     proposals: ['propose_fitting', 'propose_fitting_change', 'propose_refit', 'propose_module_substitution', 'propose_doctrine', 'propose_doctrine_change', 'withdraw_proposal'],
     readiness: ['review_change_request'],
-    discord: ['read_messages', 'list_active_threads', 'send_message', 'create_thread', 'close_help_ticket', 'find_corporation_ceo'],
+    discord: ['read_messages', 'list_active_threads', 'send_message', 'create_thread', 'add_thread_members', 'close_help_ticket', 'find_corporation_ceo'],
     esi: ['list_characters', 'esi_get', 'esi_post'],
     reddit: ['list_new', 'search', 'get_post'],
     media: ['list_pending', 'add_review', 'draft_post', 'draft_story', 'list_schedule', 'post_stats'],

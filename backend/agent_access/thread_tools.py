@@ -1,4 +1,4 @@
-"""Creating threads for the Discord MCP.
+"""Creating threads, and adding people to them, for the Discord MCP.
 
 `create_thread` opens a thread under a channel the agent may post in, private
 unless asked otherwise, adds the people named, and posts an opening message.
@@ -9,20 +9,24 @@ target with *include threads* off refuses it.
 Once Discord has made the thread, the call answers with it whatever happens
 next: who couldn't be added and whether the message failed are in the result.
 An error there would make the agent try again and open a second thread.
+`add_thread_members` adds whoever is still missing.
 """
 
 from __future__ import annotations
+
+import time
 
 from . import discord_api
 from .discord_api import AgentDiscordError, snowflake
 from .tools import (
     MAX_MESSAGE_LENGTH,
+    THREAD_TYPES,
     Context,
     Tool,
     ToolRefused,
-    can_post,
     check_channel,
     check_write,
+    is_admin_sign_in,
 )
 
 TEXT_CHANNEL = 0
@@ -34,6 +38,9 @@ MAX_THREAD_NAME = 100  # Discord's limit
 MAX_THREAD_MEMBERS = 10
 # A week, the longest Discord allows: an introduction can wait on a reply.
 AUTO_ARCHIVE_MINUTES = 10080
+# Start no more adds after this: the web worker is killed at 30 seconds, and
+# the thread's id would be lost with it.
+ADD_SECONDS = 8
 
 
 def _thread_type(channel: dict, private: bool) -> int:
@@ -82,7 +89,10 @@ def _add_members(thread_id: str, user_ids: list[str]) -> tuple[list, list]:
     """Who was added, and who wasn't with the reason."""
     added, not_added = [], []
     stopped = ""
+    deadline = time.monotonic() + ADD_SECONDS
     for user_id in user_ids:
+        if not stopped and time.monotonic() > deadline:
+            stopped = "Discord is slow; add them with add_thread_members"
         if not stopped:
             try:
                 discord_api.add_thread_member(thread_id, user_id)
@@ -91,13 +101,48 @@ def _add_members(thread_id: str, user_ids: list[str]) -> tuple[list, list]:
             except AgentDiscordError as e:
                 reason = str(e)
                 if e.status in (403, 404):
-                    reason = "Not in the server, or can't see the channel"
+                    reason = (
+                        "Not in the server or can't see the channel, or the "
+                        "bot can't post in the thread"
+                    )
                 elif e.status in (None, 429):
                     # Discord is down or limiting us: asking for the rest
                     # would only hold the web request.
                     stopped = reason
         not_added.append({"user_id": user_id, "reason": stopped or reason})
     return added, not_added
+
+
+def _check_threads_allowed(ctx: Context, channel: dict) -> None:
+    """A post target that covers the channel and includes its threads."""
+    if is_admin_sign_in(ctx):
+        return
+    if not any(
+        target.include_threads and target.channel_id in ("", channel["id"])
+        for target in ctx.post_targets(channel["guild_id"])
+    ):
+        raise ToolRefused(
+            "Threads under this channel are not allowed. A Discord admin can "
+            "turn on include threads for its post target."
+        )
+
+
+def _open_thread(channel: dict, payload: dict, private: bool) -> dict:
+    try:
+        return discord_api.create_thread(channel["id"], payload)
+    except AgentDiscordError as e:
+        if e.status == 403:
+            kind = "Private" if private else "Public"
+            raise ToolRefused(
+                f"The bot needs the Create {kind} Threads permission in this "
+                "channel"
+            ) from e
+        if e.status is None or e.status >= 500:
+            raise ToolRefused(
+                "Discord did not confirm the thread, so it may exist. Look "
+                "for it with list_active_threads before creating it again."
+            ) from e
+        raise
 
 
 def create_thread(ctx: Context, args: dict) -> dict:
@@ -117,17 +162,7 @@ def create_thread(ctx: Context, args: dict) -> dict:
         )
     thread_type = _thread_type(channel, private)
     check_write(ctx, channel)
-    as_thread = {
-        "id": "",
-        "guild_id": channel["guild_id"],
-        "type": thread_type,
-        "parent_id": channel["id"],
-    }
-    if not can_post(ctx, as_thread):
-        raise ToolRefused(
-            "Threads under this channel are not allowed. A Discord admin can "
-            "turn on include threads for its post target."
-        )
+    _check_threads_allowed(ctx, channel)
 
     payload = {
         "name": name,
@@ -137,17 +172,7 @@ def create_thread(ctx: Context, args: dict) -> dict:
     if private:
         # Only moderators add more people.
         payload["invitable"] = False
-    try:
-        thread = discord_api.create_thread(channel["id"], payload)
-    except AgentDiscordError as e:
-        if e.status != 403:
-            raise
-        kind = "Private" if private else "Public"
-        raise ToolRefused(
-            f"The bot needs the Create {kind} Threads permission in this "
-            "channel"
-        ) from e
-
+    thread = _open_thread(channel, payload, private)
     thread_id = thread["id"]
     added, not_added = _add_members(thread_id, member_ids)
     result = {
@@ -175,7 +200,28 @@ def create_thread(ctx: Context, args: dict) -> dict:
     return result
 
 
+def add_thread_members(ctx: Context, args: dict) -> dict:
+    thread = check_channel(ctx, args.get("channel_id"))
+    if thread.get("type") not in THREAD_TYPES:
+        raise ToolRefused("channel_id must be a thread")
+    member_ids = _member_ids(args.get("member_user_ids"))
+    if not member_ids:
+        raise ToolRefused("member_user_ids is required")
+    check_write(ctx, thread)
+    added, not_added = _add_members(thread["id"], member_ids)
+    return {
+        "thread_id": thread["id"],
+        "added_user_ids": added,
+        "not_added": not_added,
+    }
+
+
 _ID = {"type": "string", "description": "A Discord id (snowflake)."}
+_MEMBERS = {
+    "type": "array",
+    "items": {"type": "string"},
+    "maxItems": MAX_THREAD_MEMBERS,
+}
 
 THREAD_TOOLS = [
     Tool(
@@ -189,7 +235,8 @@ THREAD_TOOLS = [
         "to see the channel; name the person you act for too if they should "
         "be in it. The result lists not_added with why, and message_error "
         "if the opening message failed: the thread exists then, so don't "
-        "create it again. Post more in it with send_message.",
+        "create it again. Add people with add_thread_members; post more "
+        "with send_message.",
         {
             "channel_id": {
                 **_ID,
@@ -198,9 +245,7 @@ THREAD_TOOLS = [
             "name": {"type": "string", "maxLength": MAX_THREAD_NAME},
             "private": {"type": "boolean", "description": "Default true."},
             "member_user_ids": {
-                "type": "array",
-                "items": {"type": "string"},
-                "maxItems": MAX_THREAD_MEMBERS,
+                **_MEMBERS,
                 "description": (
                     "Discord ids to add. Required for a private thread."
                 ),
@@ -215,6 +260,25 @@ THREAD_TOOLS = [
         },
         ["channel_id", "name"],
         create_thread,
+        is_write=True,
+    ),
+    Tool(
+        "add_thread_members",
+        "Add people to a thread the agent may post in. They can read "
+        "everything already in it, so each call needs a person's approval. "
+        "The result lists not_added with why.",
+        {
+            "channel_id": {
+                **_ID,
+                "description": "The thread's id (a snowflake).",
+            },
+            "member_user_ids": {
+                **_MEMBERS,
+                "description": "Discord ids to add.",
+            },
+        },
+        ["channel_id", "member_user_ids"],
+        add_thread_members,
         is_write=True,
     ),
 ]

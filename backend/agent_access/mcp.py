@@ -30,7 +30,7 @@ DISCORD_INSTRUCTIONS = (
     "sign-in every channel of a server with a post target; "
     "close_help_ticket closes one of those. create_thread opens a private "
     "or public thread under a channel that allows posts and adds people to "
-    "it. send_direct_message "
+    "it; add_thread_members adds more. send_direct_message "
     "messages a member who linked Discord on the site, for keys with DM "
     "access (kind permission_request asks Yes / No, and get_dm_answer "
     "reads the answer); find_corporation_ceo finds a corporation's CEO. "
