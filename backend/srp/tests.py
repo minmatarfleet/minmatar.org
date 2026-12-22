@@ -1268,7 +1268,11 @@ class SrpRouterTestCase(TestCase):
     def test_an_unknown_fleet_is_not_found_not_a_server_error(self):
         response = self.client.post(
             BASE_URL,
-            {"external_killmail_link": KM_LINK, "fleet_id": 987654, "comments": "x"},
+            {
+                "external_killmail_link": KM_LINK,
+                "fleet_id": 987654,
+                "comments": "x",
+            },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -1280,7 +1284,11 @@ class SrpRouterTestCase(TestCase):
         hidden.save()
         response = self.client.post(
             BASE_URL,
-            {"external_killmail_link": KM_LINK, "fleet_id": hidden.id, "comments": "x"},
+            {
+                "external_killmail_link": KM_LINK,
+                "fleet_id": hidden.id,
+                "comments": "x",
+            },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )

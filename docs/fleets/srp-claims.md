@@ -16,12 +16,12 @@ A pilot who lost a ship on a fleet submits the killmail from that fleet's page o
 | A claim belongs to a fleet; the pilot, or another character on the account, was tracked in it when the ship died | `is_valid_for_reimbursement` in `backend/srp/helpers.py` |
 | The ship has an SRP amount above zero, set at the time of the claim | `ShipReimbursementProgramAmount` |
 | What happened is written down | `backend/srp/endpoints/requests/post_request.py` |
-| A withdrawn claim can be submitted again; any other claim on the killmail blocks a second | `backend/srp/endpoints/requests/post_request.py` |
+| A killmail with a claim waiting or paid can't be claimed again; one that was withdrawn or rejected can, with its link | `duplicate_kill` in `backend/srp/endpoints/requests/helpers.py` |
 
 ## Where the data comes from
 
 - **Losses**: the kills recorded for the fleet, or our killmail feed while the fleet is fresh (`backend/srp/losses.py`). A loss the feed missed is claimed with its link. `GET /api/fleets/{id}/my-srp` lists one fleet's, `GET /api/srp/losses` every fleet of the last 7 days.
-- **A killmail link**: read from the feed when it has it, then from ESI. zKillboard is asked only for the hash of a killmail the feed doesn't have.
+- **A killmail link**: read from the feed when it has it, else from ESI. A zKillboard link has no hash, which ESI needs, so the hash comes from the feed or from the pilot's own synced killmails (between them, every claim of November and December 2026). Without either the pilot is asked for the ESI link; zKillboard's API is never asked from a request ([external-limits.md](../architecture/external-limits.md)).
 - **The fit check** (`backend/srp/fit_check.py`) compares module names on the killmail, without charges, with the closest fit the fleet asked for: its composition and accepted refits. It is saved on the claim (`fit_check`), so the SRP team sees what the pilot saw even if the fleet's fits change. No fits on the fleet means no check. It informs people; it never refuses a claim.
 
 ## What the SRP team sees

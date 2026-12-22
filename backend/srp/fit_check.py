@@ -13,9 +13,7 @@ from fleets.models import EveFleetFittingRefit
 from fleets.helpers.composition import fleet_composition
 
 # Killmail item flags of fitted slots: low, mid, high, rig, subsystem.
-FITTED_FLAGS = frozenset(
-    [*range(11, 35), *range(92, 100), *range(125, 133)]
-)
+FITTED_FLAGS = frozenset([*range(11, 35), *range(92, 100), *range(125, 133)])
 CHARGE_CATEGORY = 8
 
 MATCH = "match"
@@ -51,9 +49,13 @@ def _fleet_fits(fleet) -> dict[int, list[tuple[str, Counter]]]:
         base_fitting_id__in=[e.fitting_id for e in entries if e.fitting_id]
     ).values_list("base_fitting_id", "eft_format"):
         refits.setdefault(f"f:{fitting_id}", []).append(eft)
-    for fitting_id, fleet_fitting_id, eft in EveFleetFittingRefit.objects.filter(
-        eve_fleet=fleet
-    ).values_list("fitting_id", "fleet_fitting_id", "eft_format"):
+    for (
+        fitting_id,
+        fleet_fitting_id,
+        eft,
+    ) in EveFleetFittingRefit.objects.filter(eve_fleet=fleet).values_list(
+        "fitting_id", "fleet_fitting_id", "eft_format"
+    ):
         key = f"f:{fitting_id}" if fitting_id else f"m:{fleet_fitting_id}"
         refits.setdefault(key, []).append(eft)
 
@@ -84,14 +86,17 @@ def check_fit(fleet, ship_type_id: int, items: list[dict]) -> dict | None:
     if not fits:
         return None
     if ship_type_id not in fits:
-        return {"status": NOT_LISTED, "fit_name": "", "missing": [], "extra": []}
+        return {
+            "status": NOT_LISTED,
+            "fit_name": "",
+            "missing": [],
+            "extra": [],
+        }
 
     flown = killmail_modules(items)
     name, asked = min(
         fits[ship_type_id],
-        key=lambda fit: (
-            (fit[1] - flown).total() + (flown - fit[1]).total()
-        ),
+        key=lambda fit: ((fit[1] - flown).total() + (flown - fit[1]).total()),
     )
     missing, extra = asked - flown, flown - asked
     type_ids = dict(

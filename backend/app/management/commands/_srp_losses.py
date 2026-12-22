@@ -273,7 +273,10 @@ def seed_srp_losses(admin: User, member: User, others: list[User]):
         (DAMNATION, GUARDIAN, TEMPEST_FI, DEVOTER, SLASHER)
     ):
         _loss(
-            379001 + number, pilot, ship, start + timedelta(minutes=20 * number)
+            379001 + number,
+            pilot,
+            ship,
+            start + timedelta(minutes=20 * number),
         )
     now = timezone.now()
     _claim(EVERY_ANSWER, 379002, pilot)

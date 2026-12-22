@@ -924,9 +924,7 @@ class FleetWindowTestCase(TestCase):
             end_time=timezone.now()
         )
         old = loss_row(77, 1001)
-        old["killmail_time"] = (
-            timezone.now() - timedelta(days=8)
-        ).isoformat()
+        old["killmail_time"] = (timezone.now() - timedelta(days=8)).isoformat()
         report = no_kills(self.fleet)
         report["killmails"] = [old]
         with patch(

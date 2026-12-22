@@ -12,10 +12,8 @@ from pydantic import BaseModel, Field
 
 from app.errors import ErrorResponse
 from eveonline.client import EsiClient
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EveCharacterKillmail
 from eveonline.helpers.characters import user_primary_character
-from feed.helpers.zkill_client import zkill_get
-from feed.helpers.zkill_fetch import ZKILL_KILL_URL
 from feed.models import FeedKillmail
 from fleets.models import EveFleet, EveFleetInstance, EveFleetInstanceMember
 from groups.helpers.feature_access import can_use_feature
@@ -61,12 +59,20 @@ class InvalidKillmailLink(Exception):
     pass
 
 
+class KillmailNotStored(Exception):
+    """A zKillboard link to a killmail we have not seen."""
+
+
 class KillmailServiceUnavailable(Exception):
     """ESI didn't answer (an outage, error limit or network failure)."""
 
 
 KILLMAIL_UNAVAILABLE = (
     "EVE's killmail service didn't answer. Try again in a few minutes."
+)
+KILLMAIL_NOT_STORED = (
+    "We don't have this killmail yet. Paste the ESI link from its "
+    "zKillboard page."
 )
 # ESI's answers for a killmail id and hash that don't match a killmail.
 BAD_KILLMAIL_CODES = (400, 404, 422)
@@ -78,14 +84,15 @@ KILLMAIL_REGEX = re.compile(
 
 
 ZKILL_REGEX = re.compile(r"https?:\/\/(?:www\.)?zkillboard\.com\/kill\/(\d+)")
-ZKILL_TIMEOUT_SECONDS = 10
 
 
 def esi_killmail_link(external_link: str) -> str:
     """The ESI link of a pasted killmail link; a zKillboard one is looked up.
 
-    zKillboard's address has the killmail id but not its hash. The feed holds
-    almost every fleet loss; zKillboard is asked only for the rest.
+    zKillboard's address has the killmail id but not its hash. We have both
+    for what the feed saw and for what a pilot's own killmail sync read.
+    zKillboard's API is never asked from a request
+    (docs/architecture/external-limits.md).
     """
     external_link = external_link.strip()
     zkill = ZKILL_REGEX.match(external_link)
@@ -96,22 +103,12 @@ def esi_killmail_link(external_link: str) -> str:
         FeedKillmail.objects.filter(killmail_id=killmail_id)
         .values_list("hash", flat=True)
         .first()
+        or EveCharacterKillmail.objects.filter(id=killmail_id)
+        .values_list("killmail_hash", flat=True)
+        .first()
     )
     if not killmail_hash:
-        try:
-            response = zkill_get(
-                ZKILL_KILL_URL.format(killmail_id=killmail_id),
-                timeout=ZKILL_TIMEOUT_SECONDS,
-            )
-            response.raise_for_status()
-            entries = response.json()
-        except (OSError, ValueError) as error:
-            raise KillmailServiceUnavailable(str(error)) from error
-        if not entries:
-            raise InvalidKillmailLink()
-        killmail_hash = (entries[0].get("zkb") or {}).get("hash")
-        if not killmail_hash:
-            raise InvalidKillmailLink()
+        raise KillmailNotStored()
     return f"https://esi.evetech.net/killmails/{killmail_id}/{killmail_hash}"
 
 
@@ -218,6 +215,8 @@ def killmail_details_or_error(external_link: str, user: User):
             "Killmail link not valid",
             f"Bad killmail link: '{external_link}'",
         )
+    except KillmailNotStored:
+        return 404, {"detail": KILLMAIL_NOT_STORED}
     except KillmailServiceUnavailable as e:
         return 503, ErrorResponse.warn(
             KILLMAIL_UNAVAILABLE,

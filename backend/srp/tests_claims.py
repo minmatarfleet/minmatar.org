@@ -14,7 +14,7 @@ from eveuniverse.models import EveCategory, EveGroup, EveType
 from app.test import TestCase
 from eveonline.client import EsiResponse
 from eveonline.helpers.characters import set_primary_character
-from eveonline.models import EveCharacter
+from eveonline.models import EveCharacter, EveCharacterKillmail
 from feed.models import FeedKillmail
 from fittings.models import EveFitting, EveFittingRefit
 from fleets.models import (
@@ -48,7 +48,13 @@ from users.helpers import add_user_permission
 
 PILOT = 634915984
 GUARDIAN, SLASHER = 11987, 585
-MEMBRANE, DAMAGE_CONTROL, REPAIRER, PLATE, AMMO = 11269, 2048, 26912, 11279, 212
+MEMBRANE, DAMAGE_CONTROL, REPAIRER, PLATE, AMMO = (
+    11269,
+    2048,
+    26912,
+    11279,
+    212,
+)
 LOW, HIGH, CARGO = 11, 27, 5
 AMAMAKE = 30002537
 HASH = "9c92aa157f138da9b5a64abbd8225893f1b8b5f0"
@@ -335,22 +341,27 @@ class SubmitClaimTestCase(ClaimTestCase):
 
 
 class KillmailLinkTestCase(ClaimTestCase):
-    def test_zkill_link_outside_the_feed_asks_zkillboard(self):
+    def test_zkill_link_outside_the_feed_uses_the_pilots_killmails(self):
         self.lose().delete()
-        with patch("srp.helpers.zkill_get") as zkill:
-            zkill.return_value.json.return_value = [
-                {"killmail_id": 1, "zkb": {"hash": "abc123"}}
-            ]
-            self.assertEqual(200, self.resolve().status_code)
+        EveCharacterKillmail.objects.create(
+            id=1,
+            killmail_id=1,
+            killmail_hash="abc123",
+            killmail_time=self.lost_at,
+            solar_system_id=AMAMAKE,
+            ship_type_id=GUARDIAN,
+            attackers="[]",
+            items="[]",
+            character=EveCharacter.objects.get(character_id=PILOT),
+        )
+        self.assertEqual(200, self.resolve().status_code)
         self.esi.get_character_killmail.assert_called_once_with(1, "abc123")
 
-    def test_zkillboard_down_or_without_the_killmail(self):
+    def test_zkill_link_we_have_not_seen_asks_for_the_esi_link(self):
         self.lose().delete()
-        with patch("srp.helpers.zkill_get", side_effect=OSError("down")):
-            self.assertEqual(503, self.resolve().status_code)
-        with patch("srp.helpers.zkill_get") as zkill:
-            zkill.return_value.json.return_value = []
-            self.assertEqual(400, self.resolve().status_code)
+        response = self.resolve()
+        self.assertEqual(404, response.status_code)
+        self.assertIn("ESI link", response.json()["detail"])
 
     def test_other_links_are_refused(self):
         for link in ("https://example.com/kill/1/", "", "zkillboard"):
@@ -531,7 +542,9 @@ class LossesTestCase(ClaimTestCase):
     def test_a_claim_the_feed_missed_still_shows(self):
         self.claim(killmail_id=77, status="rejected", denial_reason="No")
         (loss,) = self.my_srp()
-        self.assertEqual((77, "rejected"), (loss["killmail_id"], loss["status"]))
+        self.assertEqual(
+            (77, "rejected"), (loss["killmail_id"], loss["status"])
+        )
 
     def test_claimable_losses_across_fleets(self):
         self.lose()
@@ -554,6 +567,4 @@ class LossesTestCase(ClaimTestCase):
     def test_claimable_losses_need_srp_access(self):
         self.user.user_permissions.clear()
         clear_feature_cache()
-        self.assertEqual(
-            403, self.request("get", "srp/losses").status_code
-        )
+        self.assertEqual(403, self.request("get", "srp/losses").status_code)
