@@ -12,10 +12,12 @@ import { characters_with_roles, new_character, role_tags } from '../../rust/fixt
 const AUTH = `auth_token=${new jose.UnsecuredJWT({ user_id: 5, username: 'pilot' }).encode()}`
 const calls: { method: string; path: string; body?: unknown }[] = []
 let failing = false
+let unreadable = false
 
 beforeEach(() => {
     calls.length = 0
     failing = false
+    unreadable = false
     for (const level of ['log', 'warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async (input: string, init: RequestInit = {}) => {
         const path = new URL(String(input).replace(/^"?DUMMY-VALUE"?/, 'http://api')).pathname
@@ -29,6 +31,8 @@ beforeEach(() => {
         }
         if (path === '/api/eveonline/characters/roles') return json([...characters_with_roles, new_character])
         if (path === '/api/eveonline/characters/tags') return json(role_tags)
+        if (method === 'GET' && path === '/api/eveonline/characters/123457/tags')
+            return unreadable ? json({}, 500) : json(role_tags.slice(1, 4))
         return method === 'GET' ? json({}, 404) : json(null)
     }))
 })
@@ -82,13 +86,25 @@ describe('character roles page', () => {
 
 describe('saving one click', () => {
     test('a tick adds that role only', async () => {
-        expect((await click({ character_id: '123457', role_id: '4', selected: '4' })).status).toBe(204)
-        expect(calls).toEqual([{ method: 'POST', path: '/api/eveonline/characters/123457/tags', body: [4] }])
+        const response = await click({ character_id: '123457', role_id: '4', selected: '4' })
+        expect(response.status).toBe(204)
+        expect(calls[0]).toEqual({ method: 'POST', path: '/api/eveonline/characters/123457/tags', body: [4] })
+        // The answer carries every role the character has now.
+        expect(JSON.parse(response.headers.get('HX-Trigger') ?? '')).toEqual({
+            'character-roles-saved': { role_id: 4, role_ids: [2, 3, 4] },
+        })
+    })
+
+    test('a save whose roles cannot be read back is still a save', async () => {
+        unreadable = true
+        const response = await click({ character_id: '123457', role_id: '4', selected: '4' })
+        expect(response.status).toBe(204)
+        expect(JSON.parse(response.headers.get('HX-Trigger') ?? '')['character-roles-saved'].role_ids).toBeNull()
     })
 
     test('a cleared tick removes that role only', async () => {
         expect((await click({ character_id: '123457', role_id: '4' })).status).toBe(204)
-        expect(calls).toEqual([{ method: 'DELETE', path: '/api/eveonline/characters/123457/tags/4', body: undefined }])
+        expect(calls[0]).toEqual({ method: 'DELETE', path: '/api/eveonline/characters/123457/tags/4', body: undefined })
     })
 
     test('a failed save answers with an error status', async () => {

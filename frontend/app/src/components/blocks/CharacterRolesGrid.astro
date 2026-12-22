@@ -4,7 +4,8 @@
  * click saves straight away. On a phone each character is a line with its roles underneath,
  * and tapping it opens the roles.
  *
- * A saved click dispatches `character-roles-saved`, which the page shows by its title.
+ * The save answers with a `character-roles-saved` event, which the page shows by its title. A box
+ * ignores clicks until its own save is back, so a failed save always knows what to put back.
  */
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
@@ -69,20 +70,33 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                             open: ${starts_open},
                             filled: ${filled_from_skills},
                             failed: false,
+                            saving: [],
                             summary() {
                                 return this.order.filter(id => this.chosen.includes(id)).map(id => this.names[id]).join(', ')
                             },
-                            saved(event, id) {
-                                this.failed = !event.detail.successful
-                                if (this.failed) {
-                                    this.chosen = this.chosen.includes(id) ? this.chosen.filter(other => other !== id) : [...this.chosen, id]
-                                    return
-                                }
+                            toggled(id) {
+                                return this.chosen.includes(id) ? this.chosen.filter(other => other !== id) : [...this.chosen, id]
+                            },
+                            // The server's word on every role, except those with a click still on its way.
+                            saved({ role_id, role_ids }) {
+                                this.failed = false
                                 this.filled = false
-                                this.$dispatch('character-roles-saved')
+                                if (!role_ids) return
+                                const waiting = this.saving.filter(id => id !== role_id)
+                                this.chosen = [
+                                    ...role_ids.filter(id => !waiting.includes(id)),
+                                    ...waiting.filter(id => this.chosen.includes(id)),
+                                ]
+                            },
+                            finished(event, id) {
+                                this.saving = this.saving.filter(other => other !== id)
+                                if (event.detail.successful) return
+                                this.failed = true
+                                this.chosen = this.toggled(id)
                             },
                         }`}
                         x-bind:class="{ 'is-filled': filled, 'is-open': open }"
+                        x-on:character-roles-saved="saved($event.detail)"
                     >
                         <div class="[ character-roles__character ]">
                             <CharacterPicture character_id={character_id} character_name={character_name} size={64} inert={true} />
@@ -142,8 +156,11 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
                                         hx-trigger="change"
                                         hx-vals={JSON.stringify({ character_id, role_id: id })}
                                         hx-swap="none"
-                                        hx-sync="this:queue last"
-                                        {...{ 'x-on:htmx:after-request': `saved($event, ${id})` }}
+                                        x-on:click={`if (saving.includes(${id})) $event.preventDefault()`}
+                                        {...{
+                                            'x-on:htmx:before-request': `saving = [...saving, ${id}]`,
+                                            'x-on:htmx:after-request': `finished($event, ${id})`,
+                                        }}
                                     >
                                         {icon && <img class="[ character-roles__icon ]" src={icon} width="32" height="32" alt="" />}
                                         <span class="[ character-roles__label ]">{label}</span>
@@ -208,7 +225,7 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
             overflow: hidden;
             color: var(--highlight);
             font-family: var(--default-font);
-            font-size: var(--step-0);
+            font-size: var(--step--1);
             font-weight: 600;
             text-overflow: ellipsis;
             text-transform: none;
@@ -331,7 +348,7 @@ import CaretIcon from '@components/icons/CaretIcon.astro'
 
         .character-roles__cells {
             grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: var(--space-2xs);
+            gap: var(--space-3xs);
         }
 
         .character-roles__cell :global(label) {
