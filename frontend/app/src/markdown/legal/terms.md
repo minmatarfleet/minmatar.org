@@ -22,11 +22,14 @@ The volunteers who build, host and administer the Site do so unpaid, in their fr
 
 ## 2. A free hobby project
 
-- **The Site is free.** We charge no fees, subscriptions or paid features, and using the Site never depends on paying anyone.
+- **The Site is free.** We charge no fees, subscriptions or paid features, and nothing on the Site depends on paying anyone.
 - **No service is owed.** There is no paid staff, no support guarantee and no uptime commitment. We may change, limit, break or shut down any part of the Site at any time, without notice. Data may be lost. Keep your own copy of anything you need.
-- **Donations.** If we ever accept donations, they are voluntary gifts toward running costs. They buy nothing: no access, no perks, no in-game advantage.
+- **Support is optional.** Members who want to can support the alliance through Patreon or by buying from our print-on-demand store. That money goes toward running costs and community activities such as events and prizes. Nobody is paid to run the Site.
+- **Support buys nothing on the Site or in the game.** It is a gift. Supporters may get a thank-you such as a Discord role, but never Site access or features, ISK, items, reimbursement, in-game advantage, or special treatment in any alliance decision. We may change or end what supporters get at any time.
+- **Patreon and the store run on other companies’ platforms.** Those platforms take the payment and handle billing, cancellation, refunds, taxes and, for the store, making and shipping the product, under their own terms. Manage a pledge or an order with them. We never see your card details, and we do not give refunds ourselves.
+- **Store products are fan-made.** They are not official EVE Online merchandise and are not made, licensed or endorsed by CCP.
 - **Sponsor and affiliate links.** Some links (for example to Markee Dragon) are sponsor or affiliate links, and the alliance may receive a benefit when you use them. Anything you buy from another seller is between you and that seller, under its terms.
-- **Nothing here is for sale.** We do not sell ISK, items, characters, accounts or services for real money, and we do not let anyone use the Site to do so.
+- **No real-money trading.** We do not sell ISK, items, characters, accounts or in-game services for real money, and we do not let anyone use the Site to do so.
 
 You get the Site for free. That is why the disclaimers and limits in sections 15 to 17 are as broad as they are, and we would not offer the Site without them.
 
@@ -144,7 +147,7 @@ We may remove or disable the content and tell the person who posted it, who may 
 
 ## 14. Third-party services
 
-The Site links to or relies on Discord, CCP/ESI, Google Analytics, PostHog, Sentry, zKillboard, Twitch, YouTube, Instagram, TikTok, Reddit, hosting providers, and other third parties. We do not control those services and are not responsible for them, for their outages, or for what they do with your data. Their terms and privacy policies apply to your use of them.
+The Site links to or relies on Discord, CCP/ESI, Google Analytics, PostHog, Sentry, zKillboard, Twitch, YouTube, Instagram, TikTok, Reddit, Patreon, our store’s platform, hosting providers, and other third parties. We do not control those services and are not responsible for them, for their outages, or for what they do with your data. Their terms and privacy policies apply to your use of them.
 
 ## 15. Disclaimer of warranties
 

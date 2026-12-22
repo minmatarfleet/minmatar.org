@@ -52,6 +52,20 @@ test('terms say the site is a free hobby run by volunteers, for adults', async (
     expect(section(html, '5. Eligibility')).toMatch(/at least 18 years old/)
 })
 
+test('terms say support through Patreon or the store is optional and buys nothing', async () => {
+    const html = await render(Terms, '/legal/terms/')
+    const hobby = section(html, '2. A free hobby project')
+
+    expect(hobby).toMatch(/nothing on the Site depends on paying anyone/)
+    expect(hobby).toMatch(/support the alliance through Patreon or by buying from our print-on-demand store/)
+    expect(hobby).toMatch(/never Site access or features, ISK, items, reimbursement, in-game advantage/)
+    expect(hobby).toMatch(/we do not give refunds ourselves/)
+    expect(hobby).toMatch(/not official EVE Online merchandise/)
+    expect(hobby).toMatch(/Nobody is paid to run the Site/)
+    // The earlier wording said donations were only a possibility.
+    expect(hobby).not.toMatch(/If we ever accept donations/)
+})
+
 test('terms limit liability for every volunteer and name the law and courts', async () => {
     const html = await render(Terms, '/legal/terms/')
     const liability = section(html, '16. Limitation of liability')
