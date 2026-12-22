@@ -1,5 +1,6 @@
 ---
 import { i18n } from '@helpers/i18n'
+import { corporation_apply_path } from '@helpers/corporations/detail'
 import { open_application_elsewhere_message } from '@helpers/corporations/open_application'
 const { t, translatePath } = i18n(Astro.url)
 
@@ -139,6 +140,7 @@ import ButtonCeoToken from '@components/blocks/ButtonCeoToken.astro';
                     <ButtonAuth
                         size='sm'
                         color='green'
+                        return_url={translatePath(corporation_apply_path(corporation.corporation_id, corporation.corporation_name))}
                         dialog_title={t('corporation_join_request_dialog_title')}
                     >
                         {t('enlist_today')}

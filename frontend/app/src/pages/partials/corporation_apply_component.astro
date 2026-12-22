@@ -19,7 +19,7 @@ import {
     get_my_corporation_requirements,
     get_my_open_application,
 } from '@helpers/api.minmatar.org/applications'
-import { CORPORATION_APPLY_ID } from '@helpers/corporations/detail'
+import { CORPORATION_APPLY_ID, corporation_apply_path } from '@helpers/corporations/detail'
 import {
     apply_state,
     blocking_checks,
@@ -173,7 +173,7 @@ const open_note = acceptance_days
                     </div>
                 : state === 'signed_out' ?
                     <div class="[ corp-apply__cta ]">
-                        <Button href={login_url(Astro, Astro.request.headers.get('HX-Current-URL') ?? Astro.url.href)}>
+                        <Button href={login_url(Astro, translatePath(corporation_apply_path(corporation_id, corporation.corporation_name)))}>
                             {t('corporations.requirements.sign_in')}
                         </Button>
                         {checks.length > 0 && <small>{t('corporations.requirements.sign_in_note')}</small>}
