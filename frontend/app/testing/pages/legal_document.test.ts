@@ -62,7 +62,7 @@ test('terms limit liability for every volunteer and name the law and courts', as
     expect(liability).toMatch(/Each FL33T Party may rely on sections 15 to 18/)
     expect(disputes).toMatch(/governed by the laws of the State of New York/)
     expect(disputes).toMatch(/state or federal courts located in the State of New York/)
-    expect(disputes).toMatch(/Both sides will try in good faith to settle it for 30 days/)
+    expect(disputes).toMatch(/give us 30 days to try to settle it/)
     expect(disputes).toMatch(/only on an individual basis/)
 })
 
@@ -81,6 +81,16 @@ test('terms say how to report a copyright problem', async () => {
 
     expect(section(html, '13. Copyright complaints')).toMatch(/under penalty of perjury/)
     expect(section(html, '13. Copyright complaints')).toMatch(/infringe repeatedly/)
+})
+
+test('terms change by posting, with no duty to announce', async () => {
+    const html = await render(Terms, '/legal/terms/')
+    const changes = section(html, '20. Changes')
+
+    expect(changes).toMatch(/at any time by posting the new version on this page/)
+    expect(changes).toMatch(/We do not have to announce changes/)
+    expect(changes).toMatch(/Using the Site after an update means you accept the updated Terms/)
+    expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(/we will announce/i)
 })
 
 test('privacy policy gives the same minimum age as the terms', async () => {

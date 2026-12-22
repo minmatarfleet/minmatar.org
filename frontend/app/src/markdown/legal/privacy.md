@@ -114,7 +114,7 @@ If you are in a region with data-protection rights (for example the EEA/UK), you
 
 ## 9. Children and under-18s
 
-Accounts are for adults: you must be 18 or older to sign in, as our [Terms of Service](/legal/terms/) say. We do not knowingly collect personal information from anyone under 18. If you believe we have done so, contact us and we will delete that information and the account.
+Accounts are for adults: you must be 18 or older to sign in, as our [Terms of Service](/legal/terms/) say. We do not knowingly collect personal information from anyone under 18. If you believe we have done so, contact us and we will delete that information.
 
 ## 10. International processing
 

@@ -54,7 +54,7 @@ We grant you no licence to CCP’s intellectual property. We grant you a limited
 
 ## 5. Eligibility
 
-You must be **at least 18 years old**, and old enough to form a binding contract where you live, to sign in or hold an account. If we learn that an account belongs to someone under 18, we will delete it.
+You must be **at least 18 years old**, and old enough to form a binding contract where you live, to sign in or hold an account. We may delete any account we believe belongs to someone under 18.
 
 You must also comply with Discord’s and CCP’s account rules. You may not use the Site if you are banned from EVE Online, Discord, or the Minmatar Fleet Discord in a way that makes Site use unauthorized, or if the law where you live does not allow you to use it.
 
@@ -140,7 +140,7 @@ If you believe something on the Site infringes your copyright, email [admin@minm
 - A statement that you believe in good faith the use is not authorized by the owner, its agent, or the law
 - A statement, under penalty of perjury, that your notice is accurate and that you are the owner or authorized to act for the owner
 
-We will remove or disable what we reasonably can and, where we are able, tell the person who posted it. They may answer with a counter-notice to the same address. We close the accounts of people who infringe repeatedly.
+We may remove or disable the content and tell the person who posted it, who may answer with a counter-notice to the same address. We may close the accounts of people who infringe repeatedly.
 
 ## 14. Third-party services
 
@@ -172,7 +172,7 @@ To the extent the law allows, you will defend and indemnify the FL33T Parties ag
 
 ## 18. Disputes and governing law
 
-**Talk to us first.** Before starting any legal action, email [admin@minmatar.org](mailto:admin@minmatar.org) with what happened and what you want. Both sides will try in good faith to settle it for 30 days. Most problems are solved this way.
+**Talk to us first.** Before starting any legal action, email [admin@minmatar.org](mailto:admin@minmatar.org) with what happened and what you want, and give us 30 days to try to settle it. Most problems are solved this way.
 
 **Governing law.** These Terms, and any dispute arising from or related to them or the Site, are governed by the laws of the State of New York, USA, without regard to its conflict-of-law rules.
 
@@ -192,7 +192,7 @@ Provisions that should survive (including CCP notices, content licences, disclai
 
 ## 20. Changes
 
-We may update these Terms. The “Last updated” date will change. When a change is material, we will announce it on the Site or in the Minmatar Fleet Discord before it takes effect. Using the Site after that means you accept the updated Terms. If you do not agree, stop using the Site and leave the Discord server if you want your account deleted.
+We may update these Terms at any time by posting the new version on this page. The “Last updated” date will change, and we may ask you to accept the new version when you next sign in. We do not have to announce changes or tell you about them individually, so check this page from time to time. Using the Site after an update means you accept the updated Terms. If you do not agree, stop using the Site and leave the Discord server if you want your account deleted.
 
 ## 21. General
 
