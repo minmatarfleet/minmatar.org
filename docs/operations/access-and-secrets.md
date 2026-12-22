@@ -58,7 +58,7 @@ Each Doppler project also has a `dev` config for local work; nothing in `dev` is
 | Backup credentials and keys | Periodically, and when a key holder changes | [backups.md](backups.md) |
 | Discord bot token, EVE SSO and OAuth app secrets | When someone with developer-app access leaves, or on suspicion | Regenerate in the provider's developer portal, update it in Doppler, redeploy |
 | The server's Doppler tokens | When someone with root on the server leaves, or on suspicion | Create a new read-only service token for the config in Doppler, replace the file in `/etc/doppler`, revoke the old token. Replace the admin token the same way, from the IT owner's Doppler account |
-| Redis's password | On suspicion | Clients sign in as `default` with the password in their URL, so first set the new password in the three URLs and `REDIS_PASSWORD` in Doppler, then run `CONFIG SET requirepass` with the new value in the `redis` container and recreate the clients; a deploy makes it permanent. Redis accepts `AUTH default <password>` while it has no password, so the URLs can carry one before Redis asks for it |
+| Redis's password | On suspicion | Use a long alphanumeric value (it sits in URLs, where `@ / : # %` break them). Clients sign in as `default` with the password in their URL, so first set the new password in the three URLs and `REDIS_PASSWORD` in Doppler, then run `CONFIG SET requirepass` with the new value in the `redis` container and recreate the clients; a deploy makes it permanent. Redis accepts `AUTH default <password>` while it has no password, so the URLs can carry one before Redis asks for it |
 | Django `SECRET_KEY` | Only on suspicion | Changing it signs every pilot out |
 
 After rotating, record what changed and when in the private operations log.
