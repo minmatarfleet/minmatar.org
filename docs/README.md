@@ -25,6 +25,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/design-process-learnings.md](design/design-process-learnings.md) | current | The checklist to run before sharing a design, and lessons from design reviews: running a round, answers over tools, layout, content, colour, messages to pilots, and flows between a pilot and the alliance |
 | [design/fittings-page/README.md](design/fittings-page/README.md) | current | The approved fittings page, not built yet (#3802): what changed while designing it, structure, phone layout, style and what it builds on |
 | [design/learning-center/README.md](design/learning-center/README.md) | current | The approved Learning Center design (#3804): what changes from the live page, the structure and sizes, and what the site has to build on |
+| [design/doctrines/README.md](design/doctrines/README.md) | current | The approved doctrines list and doctrine page, not built yet (#3806): each small change and why, structure, phone layout and what it builds on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |

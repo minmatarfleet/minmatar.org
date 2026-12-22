@@ -32,7 +32,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
    first, and never full names mixed with tickers.
 9. **Colours:** blue is friendly and red is hostile, never green for our side. No decorative bars or gradient headers.
 10. **Extremes drawn:** nothing, a normal amount, a very large amount, and the limit reached. Also what we don't know (no
-    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles.
+    ESI data for this pilot), a pilot with six characters, and the doctrine with the most roles. The longest looks as calm as
+    the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions goes.
 12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
@@ -41,8 +42,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     Look at one full screen and count what repeats on every row: a label, a border, a second button. Draw it once or cut it.
 14. **Pictures stay behind the words:** one brightness across a set, with every name and arrow easy to see on top.
 15. **Measured, not eyeballed:** every screen in the set uses one grid, so column edges, side-by-side panels and number
-    sizes match. Icons, arrows and labels in a row share a centre line. Measure with a script, and again after moving or
-    resizing anything.
+    sizes match. Icons, arrows and labels in a row share a centre line. Every card in a set has the same size, picture crop and
+    number of lines. A line drawn around or above things starts and ends on their edges. Measure with a script, and again
+    after moving or resizing anything.
 
 ## How we run a design round
 
@@ -95,6 +97,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
   didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
   with a key above the list, when the site already had an outline with its label set into the border.
+- **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
+  *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
+- **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
+  earlier one.
+  *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back.
+- **Compare each change with the last version they liked.** Put the two side by side before you share it.
+  *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
+- **Use the other design's part, not a copy.** When two designs in progress show the same thing, draw both from one source,
+  and name the shared component in both issues.
+  *Why:* a doctrine had its own window for a fit while a better one was being approved for the fittings page.
 - **Say which part of the board you think a comment means.** A pin on a flat screenshot names the board, not the spot. Write
   your reading in the reply, and look at the live page's boards too, since a comment there is about the new design.
   *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
@@ -150,6 +162,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   bottom of the card.
 - **Ask a setup question once.** A screen that asks what the pilot does is for the first visit. After that the page opens on
   their last pick, with tabs to change it.
+- **Say what is wrong in one sentence, with one button that fixes it.** "Your Guardian is in Amamake" and Send by freight. Leave
+  out the price, the hull and the other reasons when the next page has them.
 - **Show the options side by side with what each one costs.** When a pilot has to choose, such as where to build, list
   every option with the final result and the cost that differs (freight), best first.
 - **Suggest the better choice beside the number it changes.** One button with what they gain: "25 wastes less, +1.0M each".
@@ -215,6 +229,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   that answer questions go in one fixed column on the right, in the order a pilot asks them.
 - **Separate with one thing.** A fill, a line or a gap, not all three. Cards are a fill with no border, and plain rows are a line
   with no fill. Leave a bigger gap between rows when a label sits on an outline, so it never touches the card above.
+- **Pictures first when pilots choose a ship or a doctrine.** Small pictures with names beat rows of text and a list with a
+  preview, even when the rows fit more on the screen.
+- **A name goes on a large picture, and under a small one.** Below about 100px high, show the whole ship with nothing on top.
+- **One group per line, named at the top of its row.** Don't centre the name beside its items, because it drifts when they wrap.
+  Don't let small groups share a line either.
+- **Make the way between pages quieter than the page.** A switcher is one thin row: grey pictures, and colour only on the open
+  one. Leave out types, states and outlines.
+- **Set a group's name into its line.** The line then groups and names at once, and saves a row. Draw it as a bracket that turns
+  down at both ends, starting on the first item's edge and ending on the last one's.
+  *Why:* it took six versions. The last comment was that the lines were right "but crudely done": they didn't meet anything.
+- **Search belongs on the list.** A page short enough to look over doesn't need its own.
 - **Keep the list in view while the detail scrolls.** The queue is sticky so the next pilot is one click away.
 - **An action in a row looks like a button.** Give it a fill or a border. Coloured text at the end of a row reads as a label.
 
@@ -236,6 +261,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **On a phone, side panels become tabs.** Stacked under the main content, they make a page that never ends. One strip of tabs
   at a time: a second strip becomes a dropdown, and search becomes an icon.
   *Why:* the phone screens repeated the desktop cards and panels and came back as "excessively busy".
+- **On a phone, open one group at a time.** The first starts open. Rare groups share a row, and the description goes last.
+  *Why:* a doctrine with ten roles was 2,300px of cards on a phone. It is now about 1,000.
+- **Cut off the last item of a row that slides.** A hard edge through a name shows there is more. A row that fits exactly looks
+  finished.
 - **Cut the chrome before the pictures.** Item and ship icons are how pilots read a list, so they stay, smaller, when borders,
   boxes and second buttons go.
   *Why:* the calmer phone screens dropped the module icons, and they had to come back.
@@ -280,7 +309,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   character's level.
 - **Show the whole account.** List every character on the account, including the ones that didn't apply.
 - **Use binary status words.** The queue reads Qualified (green) or Unqualified (warning), with no softer
-  in-between labels like "needs a look".
+  in-between labels like "needs a look". The reason is one click in, not another label.
+- **Mark the exception, not every item.** When most ships aren't ready, mark the ones that are. If a mark is on nearly every
+  card, a smaller mark isn't the fix.
+  *Why:* "Not ready" became warning icons, then better icons, and then all of them were removed.
+- **Say who something is for before it opens.** A logo on the card, its meaning on hover, and a short question when someone
+  outside the group opens it. No line of text on every card.
 - **Fit the content to the stage.** A request shows the trial summary and background. A member shows Activity
   (inside the group and across the alliance) instead, because their trial no longer matters.
 - **Choose the window that matches how chiefs think.** Comparisons use the last 90 days, against the pilot's own
