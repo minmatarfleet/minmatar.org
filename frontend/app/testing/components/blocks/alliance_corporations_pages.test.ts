@@ -4,8 +4,11 @@ import AllianceMembersTabs from "@components/blocks/AllianceMembersTabs.astro";
 import CorporationApplicationItem from "@components/blocks/CorporationApplicationItem.astro";
 import CorporationApplyStatus from "@components/blocks/CorporationApplyStatus.astro";
 import CorporationItem from "@components/blocks/CorporationItem.astro";
+import CorporationAboutIntro from "@components/blocks/CorporationAboutIntro.astro";
+import CorporationLogoRow from "@components/blocks/CorporationLogoRow.astro";
 import CorporationMemberItem from "@components/blocks/CorporationMemberItem.astro";
 import CorporationsSlider from "@components/blocks/CorporationsSlider.astro";
+import { corporation_logo_items } from "@helpers/corporations/showcase";
 
 // Crawl findings for /alliance/corporations/* (#3419).
 
@@ -105,27 +108,89 @@ describe("corporations carousel", () => {
     corporation(98000103, "Brand New Corp"),
   ];
 
-  test("lists every slide with its position, and the first is current", async () => {
+  test("gives every corporation its own logo and slide, and the first is current", async () => {
     const html = await render(CorporationsSlider, { corporations });
 
     expect(html).toContain('aria-label="Jump to a corporation"');
-    // Two corporations with slides, one "newer corporations" slide, and the associates.
-    expect(html).toContain("1 of 4");
-    for (const label of ["Rattini Tribe", "Soltech Armada", "Newer corporations", "Associates"])
-      expect(html).toContain(label);
-    expect((html.match(/<button[^>]*aria-pressed="true"/g) ?? []).length).toBe(1);
+    // Three corporations and the associates, each a slide and a logo.
+    expect(html.match(/<div class="swiper-slide"/g)).toHaveLength(4);
+    const logos: string[] = html.match(/<button[^>]*aria-pressed="(true|false)"[^>]*>/g) ?? [];
+    expect(logos).toHaveLength(4);
+    expect(logos.filter((logo) => logo.includes('aria-pressed="true"'))).toHaveLength(1);
+    expect(logos[0]).toContain('aria-pressed="true"');
+    expect(html).not.toContain("1 of 4");
   });
 
-  test("wraps around, so the previous arrow is there on the first slide", async () => {
+  test("draws silhouettes for a corporation without art, with a link to its page", async () => {
+    const html = await render(CorporationsSlider, { corporations });
+    const slide = html.slice(html.indexOf('data-hash="Brand_New_Corp"'), html.indexOf('data-hash="Minmatar_Fleet_Associates"'));
+    expect(slide).toContain("/images/corporations/fleet/ceos.png");
+    expect(slide).toContain('href="/alliance/corporations/brand-new-corp/"');
+  });
+
+  test("shows the tagline under the name, the timezones under the logo, and no pilot counts", async () => {
+    const html = await render(CorporationsSlider, {
+      corporations: [
+        { ...corporations[0], tagline: "Casual PvP", prime_timezones: ["EU", "US"], human_count: 161 },
+        corporations[1],
+      ],
+    });
+    expect(html).toMatch(/<\/h2>[\s\S]*?<p class="\[ tagline \]"[^>]*>Casual PvP<\/p>/);
+    expect(html.match(/class="\[ tagline \]"/g)).toHaveLength(1);
+    expect(html).toMatch(/\[ timezones \]"[^>]*>EU · US</);
+    expect(html).not.toContain("161");
+  });
+
+  test("wraps around, so the arrows work on the first and last slide", async () => {
     const html = await render(CorporationsSlider, { corporations });
     expect(html).toMatch(/rewind(&#34;|&quot;|")\s*:\s*true/);
     expect(html).toContain('aria-label="Previous slide"');
+    expect(html).toContain('x-on:click="go((active + 3) % 4)"');
+    expect(html).toContain('x-on:click="go((active + 1) % 4)"');
   });
 
   test("doesn't reuse the corporations-list id of the grid inside a slide", async () => {
     const html = await render(CorporationsSlider, { corporations });
     expect(html).toContain('id="corporations-slider"');
     expect((html.match(/id="corporations-list"/g) ?? []).length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("logo row on a corporation page", () => {
+  const items = corporation_logo_items(
+    [corporation(98000101, "Rattini Tribe"), corporation(98000102, "Soltech Armada")],
+    (path) => path,
+  );
+
+  test("links every corporation's page and marks the one that is open", async () => {
+    const html = await render(CorporationLogoRow, { items, selected: 1 });
+    const links = html.match(/<a[^>]*>/g) ?? [];
+    expect(links).toHaveLength(2);
+    expect(links[0]).toContain('href="/alliance/corporations/rattini-tribe/"');
+    expect(links[0]).not.toContain("aria-current");
+    expect(links[1]).toContain('aria-current="page"');
+    expect(html).not.toContain("Previous slide");
+  });
+
+  test("marks nothing on the page of a corporation that isn't in the row", async () => {
+    const html = await render(CorporationLogoRow, { items, selected: -1 });
+    expect(html).not.toContain("aria-current");
+  });
+});
+
+describe("the start of About", () => {
+  const info = { introduction: "The headline", human_count: 1161, member_count: 2338 };
+
+  test("opens with the biography and doesn't repeat the slide's text", async () => {
+    const html = await render(CorporationAboutIntro, { corporation: info, biography: "How it began" });
+    expect(html).toContain("How it began");
+    expect(html).not.toContain("The headline");
+    expect(html).toContain("1,161");
+  });
+
+  test("keeps the headline when there is no biography", async () => {
+    const html = await render(CorporationAboutIntro, { corporation: info });
+    expect(html).toContain("The headline");
   });
 });
 

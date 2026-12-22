@@ -1,7 +1,10 @@
 """Helpers shared by the doctrines admin and proposal routes."""
 
 from app.errors import ErrorResponse
-from fittings.endpoints.doctrines.get_doctrine import make_doctrine_response
+from fittings.endpoints.doctrines.get_doctrine import (
+    PREFETCH,
+    make_doctrine_response,
+)
 from fittings.helpers.admin_access import can_admin_fittings
 from fittings.helpers.change_request_api import can_edit_doctrines
 from fittings.helpers.doctrine_specs import never_approved
@@ -35,7 +38,9 @@ def doctrine_row(doctrine_id: int):
 
 
 def admin_response(doctrine_id: int):
-    return make_doctrine_response(EveDoctrine.all_objects.get(pk=doctrine_id))
+    return make_doctrine_response(
+        EveDoctrine.all_objects.prefetch_related(*PREFETCH).get(pk=doctrine_id)
+    )
 
 
 def admin_action(request, doctrine_id: int, action, *args, live_only=False):

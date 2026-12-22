@@ -15,6 +15,7 @@ describe('corporation page text', () => {
 
     it('knows its fields', () => {
         expect(is_page_text_field('highlights')).toBe(true)
+        expect(is_page_text_field('tagline')).toBe(true)
         expect(is_page_text_field('requirements')).toBe(false)
     })
 

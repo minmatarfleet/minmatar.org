@@ -82,6 +82,8 @@ class FittingFlyStatus(Schema):
     fitting_id: int
     name: str
     ship_id: int
+    # What SRP pays for the hull. 0: not covered, or the viewer can't see SRP.
+    srp_amount: int = 0
     plan: PlanProgress | None = None
     characters: list[FlyCharacter]
 
@@ -89,5 +91,7 @@ class FittingFlyStatus(Schema):
 class DoctrineSkillPlans(Schema):
     doctrine_id: int
     name: str
+    # The pilot's main is in the academy: they fly the Academy fits.
+    academy: bool
     plans: list[PlanProgress]
     fittings: list[FittingFlyStatus]

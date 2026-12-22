@@ -118,7 +118,7 @@ Measured against in-client Photon UI captures:
 
 | Layer | Choice | Reason |
 |---|---|---|
-| Shell | **Electron** (spike pins 35.7.5) + TypeScript | Proven for exactly this by EVE Omni; HTML/CSS gives the best EVE fidelity; the fleet's devs already work in TS/Astro |
+| Shell | **Electron** (45.8.2; the spike used 35.7.5) + TypeScript | Proven for exactly this by EVE Omni; HTML/CSS gives the best EVE fidelity; the fleet's devs already work in TS/Astro |
 | Native | **C# sidecar** (spike: compiled at launch by `Add-Type`; ship as a .NET 8 NativeAOT exe), JSON lines over stdio | Win32 hooks belong in a language made for them; no native-module rebuild per Electron upgrade; testable alone. Alternative: `koffi` FFI in-process, as EVE Omni does for DWM |
 | Data | Log tail (real time) + ESI via existing minmatar.org SSO (enrichment) | No game access needed |
 | UI | One OS window per EVE-style panel; panel layout anchored to the active client's rect | Glass must be per OS window, because CSS `backdrop-filter` cannot see the game |

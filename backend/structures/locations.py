@@ -282,9 +282,14 @@ def user_tribe_group_ids(user) -> set:
     )
 
 
-def visible_locations(user):
-    """EveLocations this user may see on the structure browser."""
-    queryset = EveLocation.objects.all()
+def visible_locations(user, include_deleted: bool = False):
+    """EveLocations this user may see on the structure browser. With
+    ``include_deleted``, also those since taken off it, for records that
+    still name them."""
+    manager = (
+        EveLocation.all_objects if include_deleted else EveLocation.objects
+    )
+    queryset = manager.all()
     if user is not None and user.is_authenticated and can_manage(user):
         return queryset
     if (
@@ -876,6 +881,16 @@ def decline_submission(submission: LocationSubmission, user, reason: str = ""):
     submission.save()
 
 
+def lock_all_locations() -> None:
+    """Lock every location row, always in the same order. Take it before
+    locking a single row, or two requests can wait on each other."""
+    list(
+        EveLocation.all_objects.select_for_update()
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+
+
 def other_active_deployment(location: EveLocation) -> Optional[EveLocation]:
     """The deployment already running somewhere else, if any.
 
@@ -886,11 +901,7 @@ def other_active_deployment(location: EveLocation) -> Optional[EveLocation]:
     both through while none is active yet. Existing data with several active
     deployments is left alone; this only refuses a new one.
     """
-    list(
-        EveLocation.all_objects.select_for_update()
-        .order_by("pk")
-        .values_list("pk", flat=True)
-    )
+    lock_all_locations()
     return (
         EveLocation.objects.filter(
             deployment_active=True, staging_active=False
@@ -930,6 +941,10 @@ def retire_location(location: EveLocation, user, reason: str = ""):
     """Hide a location from the site without touching anything that points
     at it. Fleets, orders, contracts and history keep their link; adding the
     structure again restores this row with every site setting off."""
+    # Read again under a lock: the saves below write every column, and would
+    # put back a tax approved since the caller read it.
+    list(EveLocation.all_objects.select_for_update().filter(pk=location.pk))
+    location.refresh_from_db()
     if location.staging_active:
         raise RetireError(
             "This is the staging system. Move staging somewhere else first."

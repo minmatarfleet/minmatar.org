@@ -1,8 +1,9 @@
 ---
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, lang } = i18n(Astro.url)
 
 import type { CorporationInfo } from '@dtypes/api.minmatar.org'
+import { number_thousand_separator } from '@helpers/numbers'
 
 import TextBox from '@components/layout/TextBox.astro'
 import Markdown from '@components/blocks/Markdown.astro'
@@ -15,6 +16,10 @@ interface Props {
 
 const { corporation, biography = '' } = Astro.props
 
+// The headline is on the corporation's slide, so it shows here only when there
+// is no biography to open with.
+const words = biography || corporation.introduction || ''
+
 const summary = corporation.public_summary
 const pilots = corporation.human_count ?? summary?.community?.humans ?? null
 
@@ -26,34 +31,31 @@ interface Vital {
 
 const vitals: Vital[] = [
     pilots != null && {
-        value: String(pilots),
+        value: number_thousand_separator(pilots, lang),
         label: t('corporations.about.pilots'),
         detail: corporation.member_count != null
-            ? t('corporations.about.characters').replace('~COUNT', String(corporation.member_count))
+            ? t('corporations.about.characters').replace('~COUNT', number_thousand_separator(corporation.member_count, lang))
             : '',
     },
     summary && {
-        value: String(summary.fleet_participation.fleet_instances),
+        value: number_thousand_separator(summary.fleet_participation.fleet_instances, lang),
         label: t('corporations.about.fleets'),
         detail: t('corporations.about.last_90_days'),
     },
     summary && {
-        value: String(summary.kills.killmails),
+        value: number_thousand_separator(summary.kills.killmails, lang),
         label: t('corporations.about.kills'),
         detail: t('corporations.about.last_90_days'),
     },
 ].filter(Boolean) as Vital[]
 ---
 
-{(corporation.introduction || biography || vitals.length > 0) &&
+{(words || vitals.length > 0) &&
     <section class="intro">
         <div class="words">
-            {corporation.introduction &&
-                <p class="lede">{corporation.introduction}</p>
-            }
-            {biography &&
+            {words &&
                 <TextBox max_width="100%">
-                    <Markdown markdown={biography} />
+                    <Markdown markdown={words} />
                 </TextBox>
             }
         </div>
@@ -76,31 +78,31 @@ const vitals: Vital[] = [
 <style lang="scss">
     .intro {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-        gap: var(--space-xl);
+        grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+        gap: var(--space-m) var(--space-xl);
         align-items: start;
     }
 
     .words {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
         min-width: 0;
-    }
 
-    .lede {
-        margin: 0;
-        font-size: var(--step-1);
-        color: var(--highlight);
-        max-width: var(--max-text-width);
+        :global(p) {
+            font-size: var(--step--1);
+        }
     }
 
     // The same cards as By the numbers: eyebrow, big number, quiet detail line.
     .vitals {
         margin: 0;
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
         gap: var(--space-s);
+
+        @media (max-width: 48rem) {
+            grid-auto-flow: row;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
     .vital {
@@ -120,9 +122,11 @@ const vitals: Vital[] = [
             padding: var(--space-s);
         }
 
-        // An odd card out leads the grid full width, so no cell sits empty.
-        &:first-child:nth-last-child(odd) {
-            grid-column: 1 / -1;
+        // An odd card out leads the phone's grid full width, so no cell sits empty.
+        @media (max-width: 48rem) {
+            &:first-child:nth-last-child(odd) {
+                grid-column: 1 / -1;
+            }
         }
     }
 

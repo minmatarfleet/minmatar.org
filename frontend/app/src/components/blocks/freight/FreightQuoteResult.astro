@@ -348,6 +348,21 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
     }
 </div>
 
+<style lang="scss" is:global>
+    // Inside the tippy tooltip of a summary line.
+    .freight-summary-tip {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-block: var(--space-3xs);
+
+        > :last-child {
+            color: var(--fleet-yellow);
+            white-space: nowrap;
+        }
+    }
+</style>
+
 <style lang="scss">
     .freight-summary {
         display: flex;
@@ -586,21 +601,6 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
 
         .freight-summary__saving-short {
             display: inline;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    // Inside the tippy tooltip of a summary line.
-    .freight-summary-tip {
-        display: flex;
-        justify-content: space-between;
-        gap: var(--space-s);
-        padding-block: var(--space-3xs);
-
-        > :last-child {
-            color: var(--fleet-yellow);
-            white-space: nowrap;
         }
     }
 </style>

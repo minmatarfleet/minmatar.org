@@ -35,10 +35,10 @@ panel on the doctrine edit page.
 
 ## What pilots see
 
-Signed-in pilots only, and only their own characters (`GET /api/learning/skill-plans/doctrines/{id}` and
-`.../fittings/{id}`; partial `skill_readiness_component`, shown on the doctrine and fitting pages):
+Signed-in pilots only, and only their own characters. The fitting page lists them (`GET
+/api/learning/skill-plans/fittings/{id}`, partial `skill_readiness_component`):
 
-- the doctrine's skill plans with each character's progress and missing skills (computed live from
+- the fitting's skill plan with each character's progress and missing skills (computed live from
   `EveCharacterSkill`);
-- for each fit, which characters can fly it and what is missing, read from the capability engine's stored
+- which characters can fly it and what is missing, read from the capability engine's stored
   `CharacterFittingReadiness`. A character the engine has not rated yet is shown as "Not rated yet", not as unable.

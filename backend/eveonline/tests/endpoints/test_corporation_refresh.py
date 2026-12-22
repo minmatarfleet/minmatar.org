@@ -12,6 +12,7 @@ from app.test import TestCase
 from app.testing import make_token
 from eveonline.models import EveCharacter, EveCorporation
 from eveonline.tasks.corporations import refresh_corporation_on_request
+from eveonline.tests.member_alliance import member_alliance
 
 URL = "/api/eveonline/corporations/corporations/98726134/refresh"
 
@@ -29,7 +30,10 @@ class CorporationRefreshTestCase(TestCase):
             character_id=2001, character_name="Ceo", user=self.user
         )
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98726134, name="Rattini Tribe", ceo=ceo
+            corporation_id=98726134,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
+            ceo=ceo,
         )
         self.director_user = User.objects.create(username="director")
         director = EveCharacter.objects.create(

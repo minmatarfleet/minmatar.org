@@ -2,6 +2,7 @@
 import { i18n } from '@helpers/i18n'
 import { login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
+import { start_connect } from '@helpers/connect_code'
 const { translatePath } = i18n(Astro.url)
 
 import { get_public_api_url, get_app_url } from '@helpers/env'
@@ -20,5 +21,5 @@ const return_path = is_corporation_slug(slug)
     : '/alliance/corporations/'
 const return_url = `${get_app_url(translatePath(return_path))}#settings`
 
-return Astro.redirect(reddit_connect_url(get_public_api_url(), return_url, auth_token))
+return Astro.redirect(reddit_connect_url(get_public_api_url(), return_url, await start_connect(Astro, auth_token, get_public_api_url())))
 ---

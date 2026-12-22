@@ -35,7 +35,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
     ceo_image='/images/corporations/darktribe/ceo.webp'
     ceo_character_id={DIGITAL_BLINK_ID}
     corporation={corporation}
-    picture_placement='left'
     mirror_slide={picture_placement === 'right'}
 >
     <StylessButton
@@ -61,6 +60,46 @@ import StylessButton from '@components/blocks/StylessButton.astro';
 
     <Flexblock set:html={sanitize_html(marked.parse(corporation.introduction ? corporation.introduction : t('darktribe_description_fallback'), { renderer }) as string)} />
 </CorporationSlide>
+
+<style lang="scss" is:global>
+    #darktribe-slide .ceo {
+        left: -10%;
+    }
+
+    .swiper-slide-active {
+        .vargur {
+            animation: vargur cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
+            animation-delay: 1.2s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .hurricane_2 {
+            animation: hurricane_2 cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
+            animation-delay: 1.3s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+        
+        .vindicator {
+            animation: vindicator cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
+            animation-delay: 1.4s;
+            animation-iteration-count: 1;
+            transform-origin: center;
+            animation-fill-mode: forwards;
+        }
+
+        #darktribe-slide .co-ceo {
+            animation: coceo ease-out 3.2s;
+            animation-delay: 0.25s;
+            animation-iteration-count: 1;
+            transform-origin: bottom;
+            animation-fill-mode: forwards;
+        }
+    }
+</style>
 
 <style lang="scss">
     .co-ceo {
@@ -195,46 +234,6 @@ import StylessButton from '@components/blocks/StylessButton.astro';
         100% {
             transform: scale(1);
             opacity: 1;
-        }
-    }
-</style>
-
-<style lang="scss" is:global>
-    #darktribe-slide .ceo {
-        left: -10%;
-    }
-
-    .swiper-slide-active {
-        .vargur {
-            animation: vargur cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.7s;
-            animation-delay: 1.2s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .hurricane_2 {
-            animation: hurricane_2 cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.6s;
-            animation-delay: 1.3s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-        
-        .vindicator {
-            animation: vindicator cubic-bezier(0.390, 0.575, 0.565, 1.000) both 2.5s;
-            animation-delay: 1.4s;
-            animation-iteration-count: 1;
-            transform-origin: center;
-            animation-fill-mode: forwards;
-        }
-
-        #darktribe-slide .co-ceo {
-            animation: coceo ease-out 3.2s;
-            animation-delay: 0.25s;
-            animation-iteration-count: 1;
-            transform-origin: bottom;
-            animation-fill-mode: forwards;
         }
     }
 </style>

@@ -40,6 +40,23 @@ test('rejects with the backend error code and id', async () => {
     await assert.rejects(flow.promise, err => err instanceof LoginFailed && err.code === 'DENIED' && err.error_id === 'XYZ')
 })
 
+test('the result page shows the error code as text', async () => {
+    let reply
+    const flow = start_login({
+        api_url: 'https://api.example',
+        open_external: async url => {
+            const redirect = new URL(url).searchParams.get('redirect_url')
+            const query = new URLSearchParams({ error: '<b title="x">\'&' })
+            reply = fetch(`${redirect}?${query}`)
+            await reply
+        },
+    })
+    await assert.rejects(flow.promise, LoginFailed)
+    const page = await (await reply).text()
+    assert.ok(page.includes('(&lt;b title=&quot;x&quot;&gt;&#39;&amp;)'))
+    assert.ok(!page.includes('<b title'))
+})
+
 test('ignores requests to any other path', async () => {
     let redirect
     const flow = start_login({

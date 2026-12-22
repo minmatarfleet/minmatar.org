@@ -25,6 +25,12 @@ from eveonline.helpers.characters.characters import (
     user_player,
     user_primary_character,
 )
+from eveonline.helpers.characters.ownership import character_changed_owner
+from eveonline.helpers.characters.roles import (
+    fill_roles_from_skills,
+    roles_for_skills,
+    set_roles_by_hand,
+)
 from eveonline.helpers.characters.skills import (
     compare_skills_to_skillset,
     create_eve_character_skillset,
@@ -58,6 +64,7 @@ from eveonline.helpers.characters.update import (
 )
 
 __all__ = [
+    "character_changed_owner",
     "character_configured_scope_groups",
     "character_desired_scopes",
     "character_has_market_scopes",
@@ -73,7 +80,10 @@ __all__ = [
     "non_ship_location",
     "orphan_character",
     "related_characters",
+    "fill_roles_from_skills",
+    "roles_for_skills",
     "set_primary_character",
+    "set_roles_by_hand",
     "sync_character_corporation_history",
     "update_character_assets",
     "update_character_blueprints",

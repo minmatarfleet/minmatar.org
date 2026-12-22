@@ -6,6 +6,7 @@ import discord
 from .timer_api import (
     EveStructureTimerRequest,
     TimerAlreadyReported,
+    TimerRefused,
     submit_timer,
 )
 
@@ -107,12 +108,18 @@ class TimerForm(discord.ui.Modal, title="Timer"):
                     corporation_name=self.corporation_name.value,
                     state=structure_state,
                     type=structure_type,
+                    discord_user_id=interaction.user.id,
                 ),
             )
         except TimerAlreadyReported:
             await interaction.response.send_message(
                 "Already reported: that timer is on the board.",
                 ephemeral=True,
+            )
+            return
+        except TimerRefused as refused:
+            await interaction.response.send_message(
+                str(refused), ephemeral=True
             )
             return
         await interaction.response.send_message("Timer submitted!")

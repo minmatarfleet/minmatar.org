@@ -677,6 +677,13 @@ CELERYBEAT_OTHER = [
         },
     ),
     (
+        "[Misc] Fitting and doctrine change history check",
+        {
+            "task": "fittings.tasks.check_change_history",
+            "schedule": crontab(minute=35),
+        },
+    ),
+    (
         "[Misc] Clean up agent sign-ins",
         {
             # Expired codes and tokens, clients that never signed anyone in.
@@ -1083,6 +1090,15 @@ CELERYBEAT_PUBLISHING = [
         {
             "task": "publishing.tasks.refresh_instagram_token",
             "schedule": crontab(minute=15, hour=5, day_of_week=1),
+        },
+    ),
+    (
+        "[Publishing] Read post stats",
+        {
+            # Each run reads only the posts that are due: every run for a
+            # post's first week, then daily, then weekly (publishing/stats.py).
+            "task": "publishing.tasks.read_post_stats",
+            "schedule": crontab(minute=20, hour="*/4"),
         },
     ),
     (

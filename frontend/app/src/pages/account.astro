@@ -137,13 +137,14 @@ import HiddenPrompts from '@components/blocks/HiddenPrompts.astro';
 import SettingRow from '@components/blocks/SettingRow.astro';
 import DisableBlock from '@components/blocks/DisableBlock.astro';
 import Button from '@components/blocks/Button.astro';
-import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 import Switch from '@components/blocks/Switch.astro';
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro';
 import CharacterErrors from '@components/blocks/CharacterErrors.astro'
 import EsiReaddBlock from '@components/blocks/EsiReaddBlock.astro'
 
 import LogoutIcon from '@components/icons/buttons/LogoutIcon.astro';
+import LockIcon from '@components/icons/LockIcon.astro';
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog';
 import RifterIcon from '@components/icons/RifterIcon.astro';
 
 const page_title = t('account.page_title');
@@ -278,7 +279,6 @@ const page_title = t('account.page_title');
                                 <ComponentBlock>
                                     <NotificationPreferences
                                         features={notification_features}
-                                        auth_token={auth_token as string}
                                     />
                                 </ComponentBlock>
                             }
@@ -389,7 +389,17 @@ const page_title = t('account.page_title');
                                     title={t('account.auth_token')}
                                     description={t('account.auth_token_description')}
                                 >
-                                    <ClipboardButton id="copy-auth-token" color='transparent'>{auth_token}</ClipboardButton>
+                                    <!-- The token comes in only when asked for (partials/auth_token_component). -->
+                                    <Button
+                                        size='sm'
+                                        color='transparent'
+                                        type="button"
+                                        hx-get={translatePath('/partials/auth_token_component/')}
+                                        hx-swap="outerHTML"
+                                        hx-disabled-elt="this"
+                                    >
+                                        {t('account.auth_token_show')}
+                                    </Button>
                                 </SettingRow>
                                 <SettingRow
                                     title={t('clear_account_cache')}
@@ -434,6 +444,30 @@ const page_title = t('account.page_title');
                                         <LogoutIcon slot="icon" />
                                         {t('logout')}
                                     </Button>
+                                </SettingRow>
+                                <SettingRow
+                                    title={t('account.sign_out_everywhere')}
+                                    description={t('account.sign_out_everywhere_description')}
+                                >
+                                    <!-- The form posts without JavaScript; with it, htmx asks first and follows HX-Redirect. -->
+                                    <form
+                                        method="post"
+                                        action={translatePath('/auth/sign_out_everywhere')}
+                                        hx-post={translatePath('/auth/sign_out_everywhere')}
+                                        hx-swap="none"
+                                        hx-disabled-elt="find button"
+                                        {...destructive_confirm_attributes({
+                                            action_label: t('account.sign_out_everywhere'),
+                                            target: t('account.sign_out_everywhere_target'),
+                                            consequence: t('account.sign_out_everywhere_consequence'),
+                                            cancel_label: t('account.sign_out_everywhere_cancel'),
+                                        })}
+                                    >
+                                        <Button size='sm' type="submit" variant="danger">
+                                            <LockIcon slot="icon" />
+                                            {t('account.sign_out_everywhere')}
+                                        </Button>
+                                    </form>
                                 </SettingRow>
                             </Flexblock>
                         </ComponentBlock>

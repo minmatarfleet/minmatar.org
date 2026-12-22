@@ -29,11 +29,10 @@ Astro's Container API. Controls therefore re-render real components in productio
 | `fixtures/` | `sde.json` (real SDE data) and `features/<area>.ts` (typed test data for the Features stories) |
 | `foundations/tokens.ts` | Reads tokens, fonts, theme modes and hand-written colours from the source for the Foundations pages |
 | `public/tokens.json` | Every root token in the Design Tokens Community Group format, served at `/rust/tokens.json` (`testing/rust/foundations.test.ts` keeps it current; `UPDATE_TOKENS=1` rewrites it) |
-| `link_snapshot.mjs` | Post-build: points the render server's project snapshot at the app |
 | `stories/_controls.ts` | Shared controls (token option lists), demo content, real EVE ids |
 | `components/` | Story-only Astro helpers (icon and logo galleries) |
 | `docs/*.mdx` | Introduction, tokens, writing stories |
-| `server.mjs` | Production server: static UI + `/rust/render-api` (render server, allowlisted to the built components) + `/rust/health` |
+| `server.mjs` | Production server: static UI + `/rust/api/render` (the built render server, which holds only the components the stories use) + `/rust/health` |
 | `healthcheck.mjs` | Container healthcheck (drain-aware, like `frontend/healthcheck.mjs`) |
 | `browser_test.mjs` | The browser test runner |
 | `../.storybook/` | Storybook config: the site's head scripts (Alpine, htmx, tippy), global styles, theme, htmx mocks |

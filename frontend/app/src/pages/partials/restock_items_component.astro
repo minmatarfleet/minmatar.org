@@ -1,0 +1,43 @@
+---
+/** Market ops, Sell orders tab: what to bring. `?every_item=1` lists the items that need no restock too. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { RestockItems as RestockItemsData } from '@dtypes/api.minmatar.org'
+import { get_restock_items } from '@helpers/api.minmatar.org/market'
+
+const PARTIAL = translatePath('/partials/restock_items_component')
+const every_item = Astro.url.searchParams.has('every_item')
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0
+
+let restock: RestockItemsData | null = null
+let fetching_error: Error | false = false
+
+try {
+    restock = await get_restock_items(every_item)
+} catch (error) {
+    fetching_error = error as Error
+}
+
+import Button from '@components/blocks/Button.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import RestockItems from '@components/blocks/RestockItems.astro'
+import RestockStocked from '@components/blocks/RestockStocked.astro'
+---
+
+{fetching_error !== false ?
+    <ErrorRefetch args={{ partial: every_item ? `${PARTIAL}?every_item=1` : PARTIAL, error: fetching_error, delay }} /> :
+restock && restock.items.length > 0 ?
+    <RestockItems restock={restock} every_item={every_item} /> :
+    <RestockStocked title={t('market_ops.stocked').replace('{market}', restock?.location_name ?? '')}>
+        {!every_item &&
+            <Button
+                size="sm"
+                hx-get={`${PARTIAL}?every_item=1`}
+                hx-target="#restock-slot"
+                hx-swap="innerHTML"
+                hx-indicator=".loader"
+            >{t('market_ops.show_all')}</Button>
+        }
+    </RestockStocked>
+}

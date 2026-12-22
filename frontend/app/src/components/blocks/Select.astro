@@ -21,12 +21,6 @@ const {
     <CaretIcon />
 </div>
 
-<style lang="scss" define:vars={{ width }}>
-    select {
-        max-width: var(--width);
-    }
-</style>
-
 <style lang="scss">
     /* The caret and listbox z-index values stay inside the field. */
     .select-group {
@@ -94,5 +88,11 @@ const {
     :global(select option:focus),
     :global(select option:hover) {
         background-color: var(--fleet-red);
+    }
+</style>
+
+<style lang="scss" define:vars={{ width }}>
+    select {
+        max-width: var(--width);
     }
 </style>

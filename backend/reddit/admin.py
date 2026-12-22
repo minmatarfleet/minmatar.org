@@ -312,10 +312,30 @@ class ChangeReviewForm(forms.ModelForm):
         required=False,
         widget=forms.RadioSelect,
     )
+    # The words this page showed, so approving can't cover later ones.
+    version = forms.CharField(widget=forms.HiddenInput, required=False)
 
     class Meta:
         model = RedditPostChangeRequest
         fields = ["review_note"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["version"].initial = self._current_version()
+
+    def _current_version(self) -> str:
+        return approval.words_version(
+            self.instance.title, self.instance.content
+        )
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            cleaned.get("decision") == self.APPROVE
+            and cleaned.get("version") != self._current_version()
+        ):
+            raise forms.ValidationError(str(approval.ChangedSinceReview()))
+        return cleaned
 
 
 @admin.register(RedditPostChangeRequest)
@@ -381,6 +401,7 @@ class RedditPostChangeRequestAdmin(admin.ModelAdmin):
             {
                 "fields": [
                     "decision",
+                    "version",
                     "review_note",
                     "reviewed_by",
                     "reviewed_at",
@@ -402,11 +423,16 @@ class RedditPostChangeRequestAdmin(admin.ModelAdmin):
         fieldsets = super().get_fieldsets(request, obj)
         if self.has_change_permission(request, obj):
             return fieldsets
-        # Read-only: the decision field only exists on the form.
+        # Read-only: these fields only exist on the form.
+        form_only = ("decision", "version")
         return [
             (
                 name,
-                {"fields": [f for f in options["fields"] if f != "decision"]},
+                {
+                    "fields": [
+                        f for f in options["fields"] if f not in form_only
+                    ]
+                },
             )
             for name, options in fieldsets
         ]
@@ -445,7 +471,7 @@ class RedditPostChangeRequestAdmin(admin.ModelAdmin):
                 review_note=note
             )
         if decision == ChangeReviewForm.APPROVE:
-            approval.approve(obj, request.user)
+            approval.approve(obj, request.user, form.cleaned_data["version"])
 
     @admin.action(description="Approve")
     def action_approve(self, request, queryset):

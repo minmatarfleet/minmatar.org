@@ -6,6 +6,7 @@ import {
     getCompletedSlugs,
     getLocalPersona,
     hasSeenOpenNewTabTip,
+    importPendingToServer,
     isExternalLearningUrl,
     markLearningCompleteLocal,
     markOpenNewTabTipSeen,
@@ -156,5 +157,24 @@ describe('learning localStore', () => {
         expect(showTip).not.toHaveBeenCalled()
         expect(markTipSeen).not.toHaveBeenCalled()
         expect(openUrl).toHaveBeenCalledWith('/learning/guides/abyssals/')
+    })
+
+    it('importPendingToServer posts to the same-origin session route without a token', async () => {
+        markLearningCompleteLocal('fw-plexing')
+        const fetch = vi.fn(async (_url: string, _init?: RequestInit) =>
+            new Response('{"completed_learning_slugs":["fw-plexing"],"persona":null}', { status: 200 }))
+        vi.stubGlobal('fetch', fetch)
+
+        const data = await importPendingToServer('/api/session/learning', {
+            completed_learning_slugs: ['fw-plexing'],
+            persona: null,
+        })
+
+        expect(data?.completed_learning_slugs).toEqual(['fw-plexing'])
+        const [url, init] = fetch.mock.calls[0]
+        expect(url).toBe('/api/session/learning/import')
+        expect(init?.method).toBe('POST')
+        expect(init?.headers).not.toHaveProperty('Authorization')
+        expect(getCompletedSlugs()).toEqual([])
     })
 })

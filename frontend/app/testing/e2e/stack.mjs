@@ -244,7 +244,9 @@ export async function start_stack({ root, work_dir, backend_port = 8090, fronten
     }
     // Astro reads .env too; the explicit values above win over it.
     if (!kept) {
-        const site = spawn(join(frontend, 'node_modules/.bin/astro'), ['dev', '--host', '127.0.0.1', '--port', String(frontend_port)], {
+        // --ignore-lock: without it Astro moves the server to the background when an AI agent runs
+        // this, out of reach of stop(), and the next run would test the old code.
+        const site = spawn(join(frontend, 'node_modules/.bin/astro'), ['dev', '--host', '127.0.0.1', '--port', String(frontend_port), '--ignore-lock'], {
             cwd: frontend,
             env,
             stdio: ['ignore', openSync(frontend_log, 'w'), openSync(frontend_log, 'a')],

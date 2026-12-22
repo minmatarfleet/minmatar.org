@@ -23,6 +23,12 @@ class EveCorporation(models.Model):
     """Corporation model"""
 
     corporation_id = models.IntegerField(unique=True)
+    # What the corporation is about in a few words ("Casual PvP"), under its
+    # name on the Our corporations slides. db_default: the release still
+    # running during a deploy inserts rows without this column.
+    tagline = models.CharField(
+        max_length=40, blank=True, default="", db_default=""
+    )
     introduction = models.TextField(blank=True)
     biography = models.TextField(blank=True)
     executor_notes = models.TextField(blank=True)

@@ -2,6 +2,9 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_request_user } from '@helpers/request_user'
+const { auth_token } = get_request_user(Astro)
+
 import { get_site_origin } from '@helpers/seo'
 import { get_orders_profit_summary } from '@helpers/api.minmatar.org/industry'
 import type { OrdersProfitSummary } from '@dtypes/api.minmatar.org'
@@ -43,7 +46,7 @@ let summary: OrdersProfitSummary | null = null
 let fetching_error: Error | false = false
 
 try {
-    summary = await get_orders_profit_summary({
+    summary = await get_orders_profit_summary(auth_token, {
         needed_by_from,
         needed_by_to,
         open_only,

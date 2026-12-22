@@ -53,10 +53,10 @@ export async function disconnect_reddit_account(access_token: string) {
 }
 
 /** Browser-navigation URL that starts the Reddit OAuth link. */
-export function reddit_connect_url(api_url: string, return_url: string, access_token: string) {
+export function reddit_connect_url(api_url: string, return_url: string, code: string) {
     return `${api_url}/api/reddit/connect` +
         `?redirect_url=${encodeURIComponent(return_url)}` +
-        `&token=${encodeURIComponent(access_token)}`
+        `&code=${encodeURIComponent(code)}`
 }
 
 // The approver's screens. Every endpoint answers 403 without reddit.approvals.manage.
@@ -74,10 +74,12 @@ export async function get_reddit_rotation(access_token: string) {
     })
 }
 
-export async function approve_reddit_change(access_token: string, change_id: number) {
+/** Approves the words of the queue item with this `version`; a 409 when they changed since. */
+export async function approve_reddit_change(access_token: string, change_id: number, version: string) {
     return await api_request<RedditReviewDecision>(`${API_ENDPOINT}/review/changes/${change_id}/approve`, {
         method: 'POST',
         token: access_token,
+        body: { version },
     })
 }
 
@@ -89,10 +91,11 @@ export async function reject_reddit_change(access_token: string, change_id: numb
     })
 }
 
-export async function approve_reddit_template(access_token: string, template_id: number) {
+export async function approve_reddit_template(access_token: string, template_id: number, version: string) {
     return await api_request<RedditReviewDecision>(`${API_ENDPOINT}/review/templates/${template_id}/approve`, {
         method: 'POST',
         token: access_token,
+        body: { version },
     })
 }
 

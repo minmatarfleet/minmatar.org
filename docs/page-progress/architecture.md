@@ -74,9 +74,9 @@ flowchart TB
 
 ### Components
 
-- **`PageProgress.astro`** — the only component pages mount. Reads the `auth_token` cookie server-side, resolves i18n labels, and renders the tracker whenever `section_ids` is non-empty (signed in or not).
+- **`PageProgress.astro`** — the only component pages mount. Checks the `auth_token` cookie server-side and passes the tracker a `signed_in` boolean (never the token), resolves i18n labels, and renders the tracker whenever `section_ids` is non-empty (signed in or not).
 - Custom layouts mark sections with plain markup: any element with `id` and `data-section-id` set to the same value inside `data-page-progress-root`.
-- **`PageProgressTracker.astro`** — internal Alpine component. Owns the IntersectionObserver, dwell timers, percent state, ack button, and all storage/API calls.
+- **`PageProgressTracker.astro`** — internal Alpine component. Owns the IntersectionObserver, dwell timers, percent state, ack button, and all storage/API calls. Signed-in calls go to the same-origin `/api/session/page-progress/...` route (`src/pages/api/session/[...path].ts`), which adds the token from the cookie and forwards them to `/api/page-progress/...`.
 
 ### Read detection (dwell)
 

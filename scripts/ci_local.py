@@ -240,10 +240,10 @@ def pipfile_python(project: str) -> str:
     return match.group(1) if match else "3"
 
 
-def lock_requirements(lock: dict) -> tuple[list[str], list[str]]:
+def lock_requirements(lock: dict, root: Path) -> tuple[list[str], list[str]]:
     """Pipfile.lock's default and develop packages as pip requirement lines:
-    (pinned, with the lock's hashes; direct references such as git, which
-    have no hash to check)."""
+    (pinned, with the lock's hashes; direct references, which have no hash to
+    check: git, and folders in the repository, relative to `root`)."""
     pinned, direct = [], []
     for section in ("default", "develop"):
         for name, spec in sorted(lock.get(section, {}).items()):
@@ -253,6 +253,10 @@ def lock_requirements(lock: dict) -> tuple[list[str], list[str]]:
             if "git" in spec:
                 ref = f"@{spec['ref']}" if spec.get("ref") else ""
                 direct.append(f"{head} @ git+{spec['git']}{ref}{markers}")
+                continue
+            if "path" in spec:
+                folder = (root / spec["path"]).resolve().as_uri()
+                direct.append(f"{head} @ {folder}{markers}")
                 continue
             line = head + spec.get("version", "") + markers
             hashes = "".join(f" --hash={h}" for h in spec.get("hashes") or [])
@@ -307,7 +311,9 @@ def _build_uv_venv(lock_path: Path, python: str, target: Path) -> bool:
     # building at once never share a half-installed venv.
     work = target.with_name(f".{target.name}.{os.getpid()}")
     shutil.rmtree(work, ignore_errors=True)
-    pinned, direct = lock_requirements(json.loads(lock_path.read_text()))
+    pinned, direct = lock_requirements(
+        json.loads(lock_path.read_text()), lock_path.parent
+    )
     files = []
     steps = [
         # Relocatable: its scripts survive the rename below.

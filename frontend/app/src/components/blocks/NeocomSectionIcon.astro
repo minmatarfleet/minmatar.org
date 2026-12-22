@@ -1,0 +1,28 @@
+---
+import type { NeocomSectionKey } from '@helpers/neocom'
+
+import AllianceEvEIcon from '@components/icons/AllianceEvEIcon.astro';
+import CorporationEvEIcon from '@components/icons/CorporationEvEIcon.astro';
+import FleetEvEIcon from '@components/icons/FleetEvEIcon.astro';
+import IndustryEVEIcon from '@components/icons/IndustryEVEIcon.astro';
+import MapEvEIcon from '@components/icons/MapEvEIcon.astro';
+import MarketEvEIcon from '@components/icons/MarketEvEIcon.astro';
+import ShipTreeEvEIcon from '@components/icons/ShipTreeEvEIcon.astro';
+import SkillsEvEIcon from '@components/icons/SkillsEvEIcon.astro';
+
+interface Props {
+    section: NeocomSectionKey;
+}
+
+const Icon = {
+    alliance:    AllianceEvEIcon,
+    corporation: CorporationEvEIcon,
+    fleets:      FleetEvEIcon,
+    ships:       ShipTreeEvEIcon,
+    learning:    SkillsEvEIcon,
+    market:      MarketEvEIcon,
+    industry:    IndustryEVEIcon,
+    universe:    MapEvEIcon,
+}[Astro.props.section]
+---
+<Icon />

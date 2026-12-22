@@ -34,6 +34,7 @@ ROLLOUT_SHA256=cdeaba6ae9eee3b0b606286e585bbda6787283d801a6ad6d9b9d2bc347fda05b
 PRE_STOP_HOOK="touch /tmp/drain && sleep 20"
 # Migrations have already run, so a new container only has to boot.
 HEALTHY_TIMEOUT=180
+BUILD_CACHE_LIMIT=60GB
 ROLLOUT_SERVICES=(app frontend rust)
 DOPPLER_TOKEN_DIR="${DOPPLER_TOKEN_DIR:-/etc/doppler}"
 # Doppler project -> the env file Compose reads.
@@ -122,7 +123,11 @@ if [ -z "$(docker compose ps --quiet edge)" ]; then
     echo "==> edge is not running, recreating the whole stack"
     docker compose up -d
 else
-    # No-op unless edge's own config changed.
+    # edge reads the Docker API through docker-proxy, so the proxy is up
+    # before edge (re)starts: an edge without it routes nothing. Both are
+    # no-ops unless their own config changed.
+    docker compose up -d --no-deps docker-proxy
+    sleep "${PROXY_SETTLE_SECONDS:-3}"
     docker compose up -d --no-deps edge
     # Workers first: once app is on the new release it can queue tasks that
     # only the new workers know, and an old worker discards those.
@@ -149,14 +154,21 @@ else
         released+=("$service")
     done
     step=others
-    mapfile -t others < <(docker compose config --services | grep -vxE "edge|celery(-.+)?|$(IFS='|'; echo "${ROLLOUT_SERVICES[*]}")")
+    mapfile -t others < <(docker compose config --services | grep -vxE "edge|docker-proxy|celery(-.+)?|$(IFS='|'; echo "${ROLLOUT_SERVICES[*]}")")
     docker compose up -d --no-deps "${others[@]}"
 fi
 
 # A local test sets KEEP_IMAGES=1 so it doesn't prune the machine's images.
 step=prune
 if [ -z "${KEEP_IMAGES:-}" ]; then
+    # What Docker holds, in the deploy log, before and after the cleanup.
+    docker system df || true
     docker image prune -a -f
     # Image prune leaves the build cache; a week of it keeps builds fast.
     docker builder prune -f --filter until=168h
+    # A busy week is hundreds of GB of cache, so cap its size too: this
+    # deletes the least recently used until it fits. Newer Docker calls the
+    # flag --reserved-space and still accepts this name.
+    docker builder prune -f --keep-storage "$BUILD_CACHE_LIMIT"
+    docker system df || true
 fi

@@ -1,0 +1,81 @@
+---
+/**
+ * Character roles (pages/account/tags/index.astro).
+ *
+ * GET   the grid (?character_id= opens that character on a phone)
+ * POST  one click: character_id and role_id, plus `selected` when the role was ticked.
+ *       Answers 204 with the character's roles in an HX-Trigger event, or an error
+ *       status, and the grid puts the tick back.
+ */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!auth_token || !user) return HTTP_403_Forbidden()
+
+import type { CharacterRoles, CharacterTag } from '@dtypes/api.minmatar.org'
+import {
+    add_character_role,
+    get_character_tags,
+    get_characters_roles,
+    get_tags,
+    remove_character_role,
+} from '@helpers/api.minmatar.org/characters'
+import { form_int } from '@helpers/manage_forms'
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const character_id = form_int(form, 'character_id')
+    const role_id = form_int(form, 'role_id')
+    if (!character_id || !role_id) return new Response(null, { status: 400 })
+
+    try {
+        await (form.has('selected') ? add_character_role : remove_character_role)(auth_token, character_id, role_id)
+    } catch (error) {
+        console.error('Error saving a character role:', error)
+        return new Response(null, { status: 502 })
+    }
+
+    // Saved. The roles may also have been filled in from skills since the page loaded, so say what
+    // they are now; without them the grid keeps what it shows.
+    let role_ids:number[] | null = null
+    try {
+        role_ids = (await get_character_tags(auth_token, character_id)).map(({ id }) => id)
+    } catch (error) {
+        console.error('Error reading character roles after a save:', error)
+    }
+    return new Response(null, {
+        status: 204,
+        headers: { 'HX-Trigger': JSON.stringify({ 'character-roles-saved': { role_id, role_ids } }) },
+    })
+}
+
+const open_character = parseInt(Astro.url.searchParams.get('character_id') ?? '') || 0
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '') || 0
+
+let characters:CharacterRoles[] = []
+let tags:CharacterTag[] = []
+let fetch_error:Error | false = false
+
+try {
+    [ characters, tags ] = await Promise.all([ get_characters_roles(auth_token), get_tags(auth_token) ])
+} catch (error) {
+    fetch_error = error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import CharacterRolesGrid from '@components/blocks/CharacterRolesGrid.astro'
+---
+
+{fetch_error
+    ? <ErrorRefetch args={{
+        partial: translatePath(`/partials/character_roles_component${open_character ? `?character_id=${open_character}` : ''}`),
+        error: fetch_error,
+        delay: delay,
+    }} />
+    : <CharacterRolesGrid characters={characters} tags={tags} open_character={open_character} />
+}

@@ -31,7 +31,7 @@ Run from `frontend/app/`:
 | `npm run build` | Type check, then production build |
 | `npm run warzone:extract` / `npm run amamake:extract` | Data extraction for the monthly Warzone and Amamake reports |
 
-`check`, `test` and `build` load `.env.BUILDONLY`, a committed set of placeholder values that lets them run without a real `.env`.
+`check`, `test` and `build` load `.env.BUILDONLY`, a committed set of placeholder values that lets them run without a real `.env`. The server reads its settings when it starts, not from the build (`runtime_env.mjs`); only `true`, `false`, `0`, `1` and `PUBLIC_` names are fixed when it is built.
 
 ## Layout
 

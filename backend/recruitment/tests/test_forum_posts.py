@@ -7,6 +7,7 @@ from django.test import Client
 
 from app.test import TestCase
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from recruitment.forum_posts import ForumPostError, save_forum_post
 from recruitment.forums import TopicNotFound
 from recruitment.models import ForumRecruitmentPost
@@ -31,7 +32,10 @@ class ForumPostTestCase(TestCase):
             user=self.user,
         )
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98000001, name="Rattini Tribe", ceo=self.ceo
+            corporation_id=98000001,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
+            ceo=self.ceo,
         )
         fetch = patch(
             "recruitment.forum_posts.fetch_topic", return_value=dict(TOPIC)

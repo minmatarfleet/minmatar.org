@@ -6,11 +6,12 @@ from django.db.models import signals
 from django.test import Client, override_settings
 
 from app.test import TestCase
-from app.testing import make_token
+from app.testing import connect_code, make_token
 from discord.client import DiscordError
 from discord.models import DiscordGuild
 from eveonline.helpers.corporations.discord_bot import link_guild
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 
 BASE_URL = "/api/eveonline/corporations/corporations"
 CALLBACK = f"{BASE_URL}/discord/bot/callback"
@@ -53,14 +54,17 @@ class CorporationDiscordBotEndpointTestCase(TestCase):
             character_id=2001, character_name="Ceo", user=self.user
         )
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98726134, name="Rattini Tribe", ceo=self.ceo
+            corporation_id=98726134,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
+            ceo=self.ceo,
         )
         self.member_user = User.objects.create(username="member")
 
     def connect(self, user=None):
-        token = make_token(user or self.user)
+        code = connect_code(self.client, user or self.user)
         return self.client.get(
-            f"{BASE_URL}/98726134/discord/bot/connect", {"token": token}
+            f"{BASE_URL}/98726134/discord/bot/connect", {"code": code}
         )
 
     def callback(self, **params):

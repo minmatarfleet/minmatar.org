@@ -23,7 +23,7 @@ try {
     if (isNaN(order_id) || order_id <= 0)
         throw new Error(t('invalid_order_id'), { cause: 400 })
 
-    order = await get_order_by_id(order_id)
+    order = await get_order_by_id(auth_token, order_id)
 } catch (error) {
     fetching_error = error
 }

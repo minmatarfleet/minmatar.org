@@ -18,7 +18,9 @@ judgment. The pull request template asks for its Result block, and `scripts/chec
 request that changes `frontend/app/src/` without it.
 
 The rules are in `docs/frontend-design.md`, "Usability" (word budgets, one primary action, consequences before
-commit, never ask what we know). This skill is the checklist; when they disagree, the doc wins.
+commit, never ask what we know). This skill is the checklist; when they disagree, the doc wins. What reviewers
+keep asking for is in `docs/design/design-process-learnings.md`, "Before you share a board": check each screen against
+that list too.
 
 ## 1. Scope
 

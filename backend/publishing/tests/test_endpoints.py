@@ -6,7 +6,7 @@ from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 
-from app.testing import auth_headers
+from app.testing import auth_headers, connect_code
 from publishing import youtube
 from publishing.models import (
     AgentReview,
@@ -163,7 +163,7 @@ class SignInTests(PublishingTestMixin, TestCase):
     def _begin(self):
         response = self.client.get(
             f"{API}/connect/youtube",
-            {"token": auth_headers(self.superuser)["HTTP_AUTHORIZATION"][7:]},
+            {"code": connect_code(self.client, self.superuser)},
         )
         self.assertEqual(response.status_code, 302)
         self.assertIn("accounts.google.com", response["Location"])
@@ -173,7 +173,7 @@ class SignInTests(PublishingTestMixin, TestCase):
     def test_a_non_superuser_cant_start_linking(self):
         response = self.client.get(
             f"{API}/connect/youtube",
-            {"token": auth_headers(self.submitter)["HTTP_AUTHORIZATION"][7:]},
+            {"code": connect_code(self.client, self.submitter)},
         )
         self.assertEqual(response.status_code, 403)
 

@@ -73,6 +73,26 @@ CSV_COLUMNS = (
     "updated_at",
 )
 
+# Numbers and dates are written as they are; names and titles go through _text.
+TEXT_COLUMNS = frozenset(
+    column
+    for column in CSV_COLUMNS
+    if column.endswith(("_name", "_ticker"))
+    or column in ("status", "type", "availability", "title")
+)
+
+
+def _text(value) -> str:
+    """Text pilots can write. A spreadsheet reads a cell starting with one of
+    these as a formula, so it gets a leading ' (as csv_cell does on the site).
+    """
+    text = value or ""
+    return (
+        f"'{text}"
+        if text.startswith(("=", "+", "-", "@", "\t", "\r"))
+        else text
+    )
+
 
 def _iso(value) -> str:
     if value is None:
@@ -316,7 +336,7 @@ def _csv_row(
         else (servicing_primary.character_name if servicing_primary else "")
     )
 
-    return {
+    row = {
         "contract_id": _num(contract.contract_id),
         "status": contract.status or "",
         "type": contract.type or "",
@@ -412,6 +432,10 @@ def _csv_row(
             freight_corp_obj.ticker if freight_corp_obj else ""
         ),
         "updated_at": _iso(contract.updated_at),
+    }
+    return {
+        column: _text(value) if column in TEXT_COLUMNS else value
+        for column, value in row.items()
     }
 
 

@@ -1,5 +1,4 @@
 ---
-import { get_public_api_url } from '@helpers/env'
 import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
@@ -7,10 +6,9 @@ import type { NotificationFeaturePreferences } from '@helpers/api.minmatar.org/n
 
 interface Props {
     features: NotificationFeaturePreferences[]
-    auth_token: string
 }
 
-const { features, auth_token } = Astro.props
+const { features } = Astro.props
 
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
@@ -24,7 +22,8 @@ const channels = [
     { key: 'eve_mail', label: t('account.channel_eve_mail') },
 ]
 
-const api_base = `${get_public_api_url()}/api/notifications`
+// Same-origin: the route adds the session cookie's token server-side (pages/api/session).
+const api_base = '/api/session/notifications'
 const save_error = t('notification_preferences_save_error')
 const features_json = JSON.stringify(features ?? [])
 ---
@@ -32,7 +31,7 @@ const features_json = JSON.stringify(features ?? [])
 <Flexblock
     gap="0"
     class="[ notification-preferences ][ w-full ]"
-    x-data={`notification_preferences(${features_json}, ${JSON.stringify(api_base)}, ${JSON.stringify(auth_token)}, ${JSON.stringify(save_error)})`}
+    x-data={`notification_preferences(${features_json}, ${JSON.stringify(api_base)}, ${JSON.stringify(save_error)})`}
 >
     <FlexInline justification="space-between" gap="var(--space-s)" class="[ notification-preferences__head ][ items-baseline ]">
         <Flexblock gap="var(--space-3xs)">

@@ -481,8 +481,8 @@ export async function put_campaign_coordination(slug:string, access_token:string
 }
 
 /** Browser URL that starts adding the bot to a server for the campaign (Discord code grant). */
-export function campaign_discord_bot_connect_url(api_url:string, slug:string, purpose:'ours' | 'link', access_token:string) {
-    return `${api_url}/api/campaigns/${slug}/discord/bot/connect?purpose=${purpose}&token=${encodeURIComponent(access_token)}`
+export function campaign_discord_bot_connect_url(api_url:string, slug:string, purpose:'ours' | 'link', code:string) {
+    return `${api_url}/api/campaigns/${slug}/discord/bot/connect?purpose=${purpose}&code=${encodeURIComponent(code)}`
 }
 
 /** The servers this viewer may edit: every one for managers, their own for a coordinator. */

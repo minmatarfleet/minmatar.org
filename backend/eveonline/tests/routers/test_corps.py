@@ -30,6 +30,7 @@ from eveonline.models import (
     EveCorporationMedia,
     EvePlayer,
 )
+from eveonline.tests.member_alliance import member_alliance
 from groups.helpers import PEOPLE_TEAM
 from groups.models import UserCommunityStatus
 from timezones.models import PilotTimezone
@@ -64,7 +65,9 @@ class CorporationRouterTestCase(TestCase):
 
         super().setUp()
 
-    def create_corp(self, corp_id: int, corp_name: str) -> EveCorporation:
+    def create_corp(
+        self, corp_id: int, corp_name: str, alliance=None
+    ) -> EveCorporation:
         return EveCorporation.objects.create(
             corporation_id=corp_id,
             introduction="Intro",
@@ -73,6 +76,7 @@ class CorporationRouterTestCase(TestCase):
             timezones="TZ",
             requirements="Req",
             name=corp_name,
+            alliance=alliance,
         )
 
     def test_get_corporations(self):
@@ -126,7 +130,7 @@ class CorporationRouterTestCase(TestCase):
         self.assertFalse(corp["trial"])
 
     def test_corporation_executor_notes_are_for_leadership(self):
-        corp = self.create_corp(12345, "TestCorp")
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
         url = BASE_URL + "corporations/12345"
         auth = f"Bearer {self.token}"
 
@@ -452,7 +456,7 @@ class CorporationRouterTestCase(TestCase):
         self.assertNotIn("executor_notes", payload)
 
     def test_director_can_view_members_recruiter_cannot(self):
-        corp = self.create_corp(12345, "TestCorp")
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
         director = EveCharacter.objects.create(
             character_id=20002,
             character_name="Director Dan",
@@ -612,7 +616,7 @@ class CorporationRouterTestCase(TestCase):
         )
 
     def test_members_include_primary_character(self):
-        corp = self.create_corp(12345, "TestCorp")
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
         primary = EveCharacter.objects.create(
             character_id=20002,
             character_name="Director Dan",
@@ -727,7 +731,7 @@ class CorporationRouterTestCase(TestCase):
         self.assertNotIn("prime_time", row)
 
     def test_admin_reports_discord_bot(self):
-        corp = self.create_corp(12345, "TestCorp")
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
         director = EveCharacter.objects.create(
             character_id=20002,
             character_name="Director Dan",
@@ -795,7 +799,7 @@ class CorporationRouterTestCase(TestCase):
         self.assertEqual(200, response.status_code)
 
     def test_managed_includes_director(self):
-        corp = self.create_corp(12345, "TestCorp")
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
         director = EveCharacter.objects.create(
             character_id=20002,
             character_name="Director Dan",
@@ -814,7 +818,7 @@ class CorporationRouterTestCase(TestCase):
             sender=EveCorporationApplication,
             dispatch_uid="eve_corporation_application_post_save",
         )
-        corp = self.create_corp(12345, "TestCorp")
+        corp = self.create_corp(12345, "TestCorp", member_alliance())
         now = timezone.now()
         accepted = EveCorporationApplication.objects.create(
             corporation_id=corp.corporation_id,

@@ -9,6 +9,8 @@ interface Props {
     color?:         ButtonColors;
     size?:          ButtonSizes;
     narrow?:        boolean;
+    /** Where the pilot lands after signing in. Default: the page they are on. */
+    return_url?:    string;
     [propName: string]: any;
 }
 
@@ -16,11 +18,12 @@ const {
     color = 'fleet-red',
     size = 'lg',
     narrow = false,
+    return_url,
     dialog_title: _dialog_title,
     ...attributes
 } = Astro.props;
 
-const AUTH_REDIRECT_URL = login_url(Astro)
+const AUTH_REDIRECT_URL = login_url(Astro, return_url)
 
 import Button from '@components/blocks/Button.astro';
 ---

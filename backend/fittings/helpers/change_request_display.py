@@ -29,7 +29,7 @@ DOCTRINE_TYPE_LABELS = {
 }
 
 COMPOSITION_ROLE_LABELS = {
-    "primary": "Primary",
+    "primary": "Core",
     "secondary": "Academy",
     "support": "Support",
     "utility": "Utility",
@@ -572,9 +572,13 @@ def format_fitting_change_request_html(
         )
 
     if kind in {"refit_create", "refit_update"}:
-        current_eft = ""
-        if kind == "refit_update" and change_request.refit:
-            current_eft = change_request.refit.eft_format or ""
+        # A new refit is compared with the fit it varies.
+        base = (
+            change_request.fitting
+            if kind == "refit_create"
+            else change_request.refit
+        )
+        current_eft = base.eft_format if base else ""
         proposed_eft = payload.get("eft_format", "")
         parts = [
             (

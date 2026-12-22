@@ -1,21 +1,30 @@
 """Tests for eveonline admin customizations."""
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from django.contrib import admin
 from django.contrib.auth.models import User
 from django.db.models import signals
 from django.test import RequestFactory
+from django.urls import reverse
 
+from audit.models import AuditEntry
 from discord.models import DiscordUser
 from eveonline.admin import (
     EveCharacterAdmin,
     EveCharacterAllianceFilter,
     EveCharacterCorporationFilter,
 )
-from eveonline.helpers.characters import set_primary_character
+from eveonline.helpers.characters import (
+    set_primary_character,
+    user_primary_character,
+)
 from eveonline.models import (
     EveAlliance,
     EveCharacter,
     EveCharacterTag,
+    EveTag,
     EveCorporation,
     EvePlayer,
 )
@@ -114,6 +123,39 @@ class EveCharacterAdminTestCase(TestCase):
             alliance_id=self.other_alliance.alliance_id,
         )
 
+    def _save_with(self, changed, **fields):
+        for name, value in fields.items():
+            setattr(self.primary, name, value)
+        request = self.factory.post("/admin/eveonline/evecharacter/")
+        request.user = self.admin_user
+        form = SimpleNamespace(changed_data=changed)
+        with patch(
+            "eveonline.helpers.characters.ownership.queue_channel_message"
+        ) as post:
+            self.model_admin.save_model(request, self.primary, form, True)
+        entries = AuditEntry.objects.filter(category="character_moved")
+        return list(entries), post.call_args_list
+
+    def test_changing_the_account_in_the_admin_is_logged_and_posted(self):
+        other = User.objects.create_user(username="otheruser")
+        entries, posts = self._save_with(["user"], user=other)
+        self.assertEqual((1, 1), (len(entries), len(posts)))
+        self.assertEqual(self.admin_user, entries[0].user)
+        self.assertIn("pilotuser", entries[0].summary)
+        self.assertIn("otheruser", entries[0].summary)
+        self.assertIsNone(user_primary_character(self.user))
+
+    def test_clearing_the_account_in_the_admin_is_logged(self):
+        entries, posts = self._save_with(["user"], user=None)
+        self.assertEqual((1, 1), (len(entries), len(posts)))
+        self.assertIn("to no account", entries[0].summary)
+
+    def test_other_admin_edits_log_no_move(self):
+        entries, posts = self._save_with(
+            ["character_name"], character_name="Renamed Pilot"
+        )
+        self.assertEqual(([], []), (entries, posts))
+
     def _request(self, query_string=""):
         request = self.factory.get(
             f"/admin/eveonline/evecharacter/{query_string}"
@@ -204,6 +246,38 @@ class EveCharacterAdminTestCase(TestCase):
         self.assertIn(self.primary, queryset)
         self.assertIn(self.alt, queryset)
         self.assertNotIn(self.unlinked, queryset)
+
+    def test_role_edits_in_the_admin_count_as_a_persons(self):
+        staff = User.objects.create_superuser(username="staff")
+        self.client.force_login(staff)
+        tag = EveTag.objects.create(title="FAX", description="fax")
+        url = reverse(
+            "admin:eveonline_evecharacter_change", args=[self.primary.pk]
+        )
+        form = self.client.get(url).context["adminform"].form
+        fields = {
+            name: "" if value is None else value
+            for name, value in form.initial.items()
+            if name in form.fields and value is not False
+        }
+        fields["active_implants"] = fields["esi_scope_groups"] = "[]"
+        inline = {
+            "evecharactertag_set-TOTAL_FORMS": "1",
+            "evecharactertag_set-INITIAL_FORMS": "0",
+            "evecharactertag_set-0-character": self.primary.pk,
+            "evecharactertag_set-0-tag": "",
+        }
+
+        response = self.client.post(url, {**fields, **inline})
+        self.assertEqual(response.status_code, 302)
+        self.primary.refresh_from_db()
+        self.assertEqual(self.primary.roles_set_by, "")
+
+        inline["evecharactertag_set-0-tag"] = tag.pk
+        response = self.client.post(url, {**fields, **inline})
+        self.assertEqual(response.status_code, 302)
+        self.primary.refresh_from_db()
+        self.assertEqual(self.primary.roles_set_by, "person")
 
     def test_character_tag_inline_present(self):
         inline_models = [inline.model for inline in self.model_admin.inlines]

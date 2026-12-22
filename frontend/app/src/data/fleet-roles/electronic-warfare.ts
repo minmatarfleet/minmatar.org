@@ -21,13 +21,12 @@ export const electronic_warfare: FleetRoleGuide = {
     why_video: { youtube_id: 'mJJffgoSOQg', title: 'What the pod is... ECM?! Complete guide to ECM modules', source: 'Gildii Auscent · 2024' },
     ladder: [],
     ships_from_doctrines: 'listed',
-    // Griffin, Kitsune, Scorpion, Tengu.
-    ships_only: [584, 11194, 640, 29984],
+    // Griffin, Kitsune, Scorpion.
+    ships_only: [584, 11194, 640],
     ship_jobs: {
         584: 'Cheap jams, easy to replace',
         11194: 'Fast and much stronger jams',
         640: 'Jams on a battleship tank',
-        29984: 'ECM on a strategic cruiser',
     },
     lessons: [
         {

@@ -8,7 +8,7 @@ import type {
 } from '@dtypes/layout_components'
 import type { FleetCommander, FleetCommanderMetrics, Contract, CandidateFleet, FleetTypes } from '@dtypes/api.minmatar.org'
 import type { CommandStep } from '@helpers/fleet_command'
-import type { FleetMining, FleetMiningEvent, FleetMiningTimeline } from '@helpers/api.minmatar.org/fleets'
+import type { FleetCompositionEntry, FleetSupply, FleetMining, FleetMiningEvent, FleetMiningTimeline } from '@helpers/api.minmatar.org/fleets'
 
 // Countdown.astro's ticker calls a bare `pad()` that nothing on the page defines (src/components/blocks/Countdown.astro),
 // so it throws a ReferenceError every second. A stand-in keeps the stories' output clean until that is fixed.
@@ -68,9 +68,9 @@ const doctrine = (id: number, name: string, type: DoctrineType['type'], primary:
     created_at: days_ago(90),
     updated_at: days_ago(7),
     description: `${name} is the alliance's standing answer in the Amarr–Minmatar warzone.`,
-    primary_fittings: primary,
+    primary_fittings: primary.map((fit) => ({ ...fit, doctrine_role: 'damage' })),
     secondary_fittings: [],
-    support_fittings: support,
+    support_fittings: support.map((fit) => ({ ...fit, doctrine_role: 'remote-repair' })),
     utility_fittings: [],
     capitals_fittings: [],
     location_ids: [30002510, 30002537],
@@ -780,3 +780,43 @@ export const mining_fleet: FleetMining = {
 }
 
 export const mining_fleet_no_timeline: FleetMining = { ...mining_fleet, timeline: null, measuring: true }
+
+// ---------------------------------------------------------------------------------------------------------------
+// A fleet's ships
+// ---------------------------------------------------------------------------------------------------------------
+
+const ship_entry = (id: number, name: string, ship_id: number, overrides: Partial<FleetCompositionEntry>): FleetCompositionEntry => ({
+    key: `f:${id}`,
+    fitting_id: id,
+    fleet_fitting_id: null,
+    name: `[FL33T] ${name}`,
+    ship_id,
+    ship_name: name,
+    ship_group: 'Combat Battlecruiser',
+    role: 'primary',
+    source: 'doctrine',
+    eft_format: `[${name}, ${name}]\n`,
+    refits: [],
+    module_slots: {},
+    fit_roles: { links: false, burst_slots: 0, bursts_online: {}, bursts_fitted: {}, cyno: false, logi: false, interdiction: false, ecm: false, neuts: false },
+    doctrine_role: 'damage',
+    viewer_fit: 'open',
+    ...overrides,
+})
+
+/** One of everything: the main ship, logistics, an Academy ship, a dread and a ship the FC pasted. */
+export const fleet_ships_composition: FleetCompositionEntry[] = [
+    ship_entry(1203, 'Hurricane', 24702, { srp_amount: 90_000_000, refits: [{ id: 1, name: 'Anti-tackle' }] }),
+    ship_entry(1206, 'Exequror', 634, { role: 'secondary', doctrine_role: 'remote-repair', viewer_fit: 'academy_only' }),
+    ship_entry(1207, 'Scimitar', 11978, { role: 'support', doctrine_role: 'remote-repair', srp_amount: 250_000_000 }),
+    ship_entry(1208, 'Revelation Navy Issue', 73790, { role: 'capitals', ship_group: 'Dreadnought', doctrine_role: null, capital_class: 'dread', capital_order: 'primary' }),
+    ship_entry(0, 'Rifter', 587, { key: 'm:7', fitting_id: null, fleet_fitting_id: 7, name: 'Gate Camp Rifter', source: 'manual' }),
+]
+
+export const fleet_ships_supply: FleetSupply = {
+    entries: [
+        { key: 'f:1203', fitting_id: 1203, fleet_fitting_id: null, contracts: 14, market_fits: 6, market_missing: [] },
+        { key: 'f:1206', fitting_id: 1206, fleet_fitting_id: null, contracts: 8, market_fits: 11, market_missing: [] },
+        { key: 'f:1207', fitting_id: 1207, fleet_fitting_id: null, contracts: 3, market_fits: 0, market_missing: ['Large Shield Extender II'] },
+    ],
+}

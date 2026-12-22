@@ -9,8 +9,10 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TransactionTestCase, override_settings, tag
 
 from app.test import TestCase
+from app.testing import connect_code
 from discord.models import DiscordChannel, DiscordGuild, DiscordUser
 from eveonline.models import EveCharacter, EveCorporation
+from eveonline.tests.member_alliance import member_alliance
 from reddit.admin import RedditPostTemplateAdminForm
 from reddit.client import RedditClient, normalize_subreddit
 from reddit.markdown import check_reddit_markdown
@@ -49,7 +51,10 @@ class CorporationPostTestCase(TestCase):
             user=self.user,
         )
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98000001, name="Rattini Tribe", ceo=self.ceo
+            corporation_id=98000001,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
+            ceo=self.ceo,
         )
 
     def make_post(self, **fields):
@@ -590,10 +595,13 @@ class ConnectTestCase(CorporationPostTestCase):
         super().setUp()
         self.client = Client()
 
-    def start(self, redirect_url=RETURN, token=None):
+    def start(self, redirect_url=RETURN, code=None):
         return self.client.get(
             "/api/reddit/connect",
-            {"redirect_url": redirect_url, "token": token or self.token},
+            {
+                "redirect_url": redirect_url,
+                "code": code or connect_code(self.client, self.user),
+            },
         )
 
     def test_connect_redirects_to_reddit(self):
@@ -611,8 +619,8 @@ class ConnectTestCase(CorporationPostTestCase):
         response = self.start("https://evil.example/steal")
         self.assertEqual(400, response.status_code)
 
-    def test_connect_needs_a_valid_token(self):
-        self.assertEqual(401, self.start(token="nope").status_code)
+    def test_connect_needs_a_valid_code(self):
+        self.assertEqual(401, self.start(code="nope").status_code)
 
     def state(self):
         return self.client.session["reddit_oauth_state"]
@@ -796,7 +804,9 @@ class RedditMarkdownTestCase(TestCase):
 
     def test_save_rejects_unrenderable_markdown(self):
         corporation = EveCorporation.objects.create(
-            corporation_id=98000002, name="Markdown Corp"
+            corporation_id=98000002,
+            name="Markdown Corp",
+            alliance=member_alliance(),
         )
         with self.assertRaises(PostSettingsError) as raised:
             save_post_settings(

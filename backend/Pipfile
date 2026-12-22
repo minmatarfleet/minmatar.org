@@ -36,6 +36,8 @@ django-admin-tabs = {git = "https://github.com/mehmetakyuz/django-admin-tabs.git
 better-profanity = "~=0.7.0"
 boto3 = "*"
 cryptography = "*"
+# Replaces the PyPI package django-esi asks for: vendor/python-jose/README.md
+python-jose = {path = "./vendor/python-jose"}
 
 [dev-packages]
 pylint = "*"
@@ -47,6 +49,7 @@ pre-commit = "*"
 django-dotenv = "*"
 factory-boy = "*"
 pytest-django = "*"
+tblib = "*"
 
 [requires]
 python_version = "3.12"

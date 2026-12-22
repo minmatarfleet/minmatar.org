@@ -1,6 +1,6 @@
 import { expect, within } from 'storybook/test'
 import Carousel from '@components/blocks/Carousel.astro'
-import { radio_control } from '../../_controls'
+import { radio_control, story_root } from '../../_controls'
 
 type Ctx = { canvasElement: HTMLElement }
 
@@ -82,14 +82,14 @@ export const Default = {
         await expect(next.previousElementSibling).toBe(prev)
         await expect(prev).toHaveAttribute('tabindex', '0')
         await expect(swiper.querySelector('.swiper-pagination')).toBeNull()
-        await expect(canvasElement.firstElementChild).toHaveClass('carousel--highlight')
+        await expect(story_root(canvasElement)).toHaveClass('carousel--highlight')
     },
 }
 
 export const YellowArrows = {
     args: { nav_tone: 'fleet-yellow', nav_offset: 'var(--space-l)' },
     play: async ({ canvasElement }: Ctx) => {
-        const root = canvasElement.firstElementChild as HTMLElement
+        const root = story_root(canvasElement)
         await expect(root).toHaveClass('carousel--fleet-yellow')
         await expect(root.getAttribute('style')).toContain('--carousel-nav-offset: var(--space-l)')
     },
@@ -206,7 +206,7 @@ export const ArrowColour = {
     tags: ['browser'], // reads the computed colour Swiper paints with
     args: { nav_tone: 'fleet-yellow', pagination: true },
     play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-        const root = canvasElement.firstElementChild as HTMLElement
+        const root = story_root(canvasElement)
         await expect(getComputedStyle(root).getPropertyValue('--swiper-theme-color').trim()).not.toBe('')
         const yellow = getComputedStyle(document.documentElement).getPropertyValue('--fleet-yellow').trim()
         const next = root.querySelector('.swiper-button-next') as HTMLElement

@@ -141,6 +141,13 @@ def display_name(campaign: Campaign, user) -> str:
     return GENERIC_NAME
 
 
+def commander_order(campaign: Campaign, user) -> str:
+    """The order pilots read. A draft is the managers' until published."""
+    if campaign.commander_order_is_draft and not is_manager(user, campaign):
+        return ""
+    return campaign.commander_order_text
+
+
 def coordinator_may(campaign: Campaign, scope: str) -> bool:
     """What the managers shared with invited coordinators and their linked
     Discord servers."""
@@ -209,6 +216,22 @@ def user_may(user, campaign: Campaign, scope: str) -> bool:
     return scope in scopes(user, campaign)
 
 
+def is_known_to(user, campaign: Campaign) -> bool:
+    """Whether this viewer may learn that the campaign exists: not a draft
+    or an undisclosed campaign, unless they have a part in it."""
+    if is_manager(user, campaign):
+        return True
+    viewer = _user(user)
+    staff = bool(viewer and (viewer.is_staff or viewer.is_superuser))
+    if (
+        campaign.status == "draft"
+        and not staff
+        and campaign.id not in coordinated_ids(user)
+    ):
+        return False
+    return sees_details(user, campaign)
+
+
 def campaign_or_404(user, slug: str) -> Campaign:
     """The campaign at ``slug`` for a manage endpoint, or 404.
 
@@ -217,19 +240,7 @@ def campaign_or_404(user, slug: str) -> Campaign:
     check never says whether a slug exists. Managers always find it.
     """
     campaign = Campaign.objects.filter(slug=slug).first()
-    if campaign is None:
-        raise Http404
-    if is_manager(user, campaign):
-        return campaign
-    viewer = _user(user)
-    staff = bool(viewer and (viewer.is_staff or viewer.is_superuser))
-    if (
-        campaign.status == "draft"
-        and not staff
-        and campaign.id not in coordinated_ids(user)
-    ):
-        raise Http404
-    if campaign.undisclosed and not sees_details(user, campaign):
+    if campaign is None or not is_known_to(user, campaign):
         raise Http404
     return campaign
 

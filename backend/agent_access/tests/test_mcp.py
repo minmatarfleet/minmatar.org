@@ -99,7 +99,7 @@ class McpTestCase(TestCase):
             **headers,
         )
 
-    def call(self, name, **arguments):
+    def call(self, name, /, **arguments):
         response = self.rpc(
             "tools/call", {"name": name, "arguments": arguments}
         )

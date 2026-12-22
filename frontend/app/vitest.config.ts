@@ -6,7 +6,7 @@ load_build_env(new URL(".env.BUILDONLY", import.meta.url));
 
 export default getViteConfig({
   test: {
-    environment: "happy-dom",
+    environment: "./testing/config/happy_dom_ssr.ts",
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

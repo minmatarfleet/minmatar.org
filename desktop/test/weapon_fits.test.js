@@ -82,7 +82,7 @@ async function up(options = {}, fleet = fleet_of()) {
 
 test('nothing is shown or read until the pilot is the FC of a live fleet with the timer open', async () => {
     const s = setup()
-    assert.deepEqual(s.fits.view(), { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], catalog: [], notice: null, nudged: false })
+    assert.deepEqual(s.fits.view(), { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], fleet_state: 'ready', catalog: [], notice: null, nudged: false })
     // The window is open, but there is no fleet to FC.
     s.fits.set_active(true)
     await s.set_fleet(null)
@@ -330,7 +330,7 @@ test('a dead session signs the pilot out; signing out forgets the pick and ignor
     t.fits.pick('f:30')                                     // its weapon is still being read
     t.fits.reset()
     await t.tick()
-    assert.deepEqual(t.fits.view(), { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], catalog: [], notice: null, nudged: false })
+    assert.deepEqual(t.fits.view(), { active: false, weapon: null, selected: null, follow: true, source: null, loading: false, fleet_fits: [], fleet_state: 'ready', catalog: [], notice: null, nudged: false })
     // The next pilot starts clean: following, with the catalog read again for them.
     t.fits.set_active(true)
     t.fits.set_fleet(fleet_of())
@@ -436,4 +436,49 @@ test("the fleet's weapons: a failed read is tried again a minute later, and a re
     dead.fits.set_active(true)
     await dead.set_fleet(fleet_of())
     assert.equal(dead.unauthorized(), 1)
+})
+
+test('a fit edited in place mid-fleet is read again, and the old one stays up until it arrives', async () => {
+    const ships = rev => [{ key: 'f:1', role: 'primary', fit_rev: rev }, { key: 'f:2', role: 'support', fit_rev: 'b' }]
+    const s = await up({}, fleet_of({ ship: MONITOR, ships: ships('a') }))
+    await s.set_fleet(fleet_of({ ship: MONITOR, ships: ships('a') }))
+    assert.deepEqual(s.calls.weapons, [7])
+
+    const edited = { ...TFI, name: '800mm Repeating Cannon II' }
+    s.state.fleet_weapons = [edited, SLEIPNIR]
+    s.fits.set_fleet(fleet_of({ ship: MONITOR, ships: ships('c') }))
+    assert.deepEqual([s.fits.view().weapon, s.fits.view().loading], [TFI, false])
+    await s.tick()
+    assert.deepEqual(s.calls.weapons, [7, 7])
+    assert.equal(s.last().weapon, edited)
+})
+
+test('a retry leaves the rack as it is: nothing goes back to loading', async () => {
+    // Busy from the start: the FC's hull's catalog fitting took the fleet's place.
+    const s = setup({ fail: { weapons: new ApiError(503, 'busy') } })
+    s.fits.set_active(true)
+    await s.set_fleet(fleet_of({ ship: 24694 }))
+    await s.tick()
+    assert.equal(s.last().selected, 'f:30')
+    const emitted = s.views.length
+
+    s.clock.now += 60_000
+    s.fits.set_fleet(fleet_of({ ship: 24694 }))
+    assert.deepEqual(s.calls.weapons, [7, 7])
+    assert.deepEqual([s.fits.view().selected, s.fits.view().loading, s.fits.view().fleet_state], ['f:30', false, 'failed'])
+    await s.tick()
+    assert.equal(s.views.length, emitted)   // no redraw, so an open ammo menu or a drag carries on
+})
+
+test('the picker is told whether the fleet has no weapon, is still loading or could not be read', async () => {
+    const s = setup({ fail: { weapons: new ApiError(503, 'busy') } })
+    s.fits.set_active(true)
+    s.fits.set_fleet(fleet_of())
+    assert.equal(s.fits.view().fleet_state, 'loading')
+    await s.tick()
+    assert.equal(s.last().fleet_state, 'failed')
+    delete s.state.fail.weapons
+    s.clock.now += 60_000
+    await s.set_fleet(fleet_of({ weapons: [] }))
+    assert.equal(s.last().fleet_state, 'ready')
 })

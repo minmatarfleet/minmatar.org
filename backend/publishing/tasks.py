@@ -28,6 +28,7 @@ from publishing import (
     probe,
     service,
     specs,
+    stats,
     storage,
     tiktok,
     youtube,
@@ -277,10 +278,13 @@ def fetch_into_bucket(url: str, key: str, allowed: dict, limit: int, bucket):
         address = public_address(host)
     except UnsafeAddress as exc:
         raise storage.StorageError(f"That host isn't public: {host}") from exc
-    # Connect to the address just checked, not to a second lookup.
-    with pinned_to(host, address), requests.get(
-        url, stream=True, timeout=FETCH_TIMEOUT, allow_redirects=False
-    ) as reply:
+    # Connect to the address just checked, not to a second lookup. The pin
+    # ends once connected: the bucket upload below goes to another host.
+    with pinned_to(host, address):
+        reply = requests.get(
+            url, stream=True, timeout=FETCH_TIMEOUT, allow_redirects=False
+        )
+    with reply:
         if reply.status_code != 200:
             raise storage.StorageError(
                 f"The link answered {reply.status_code}."
@@ -1236,6 +1240,12 @@ def refresh_instagram_token():
         )
         raise
     return "ok"
+
+
+@app.task(exclusive=30 * 60, soft_time_limit=20 * 60, time_limit=25 * 60)
+def read_post_stats():
+    """Views, likes and comments of the published posts that are due."""
+    return stats.read_due()
 
 
 @app.task(expires=5 * 60)

@@ -20,16 +20,6 @@ delete attributes.class
     <slot />
 </div>
 
-<style lang="scss" define:vars={{
-    flex_inline_gap: gap,
-    flex_inline_justification: justification
-}}>
-    .flex-inline {
-        gap: var(--flex_inline_gap);
-        justify-content: var(--flex_inline_justification);
-    }
-</style>
-
 <style lang="scss" is:global>
     .flex-inline {
         --flex-inline--gap: var(--space-s);
@@ -38,5 +28,15 @@ delete attributes.class
         flex-wrap: wrap;
         justify-content: flex-start;
         align-items: center;
+    }
+</style>
+
+<style lang="scss" define:vars={{
+    flex_inline_gap: gap,
+    flex_inline_justification: justification
+}}>
+    .flex-inline {
+        gap: var(--flex_inline_gap);
+        justify-content: var(--flex_inline_justification);
     }
 </style>

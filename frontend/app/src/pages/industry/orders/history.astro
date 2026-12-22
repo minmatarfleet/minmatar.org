@@ -2,13 +2,16 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
+import { get_request_user } from '@helpers/request_user'
+const { auth_token } = get_request_user(Astro)
+
 import { load_industry_orders_page } from '@helpers/fetching/industry_orders_page'
 
 const {
     orders_locations,
     fetching_error,
     manufacturers,
-} = await load_industry_orders_page(true)
+} = await load_industry_orders_page(auth_token, t('industry.orders.no_location'), true)
 
 let active_location_name = Astro.url.searchParams.get('location_name') ?? (orders_locations[0]?.location_name ?? '')
 

@@ -10,12 +10,14 @@ node testing/e2e/run.mjs --grep 'GET /fleets/ as member'
 node testing/e2e/run.mjs --file testing/e2e/specs/fleets.e2e.mjs --shots ../../e2e-shots
 node testing/e2e/run.mjs --related testing/e2e/specs/fleets.e2e.mjs   # the spec and those it could clash with
 node testing/e2e/run.mjs --concurrency 4    # smoke pages 4 at a time
+node testing/e2e/run.mjs --shard 1/2        # the first of two parts, as CI runs them
 node testing/e2e/run.mjs --keep-site        # keep astro dev running for the next run
 node testing/e2e/run.mjs --stop-site        # stop it
 ```
 
 - `--related` runs the specs you name, the specs that visit one of the same pages or use one of the same personas, and the smoke loads of those pages. A spec that passes alone can fail beside another that changes the same persona's data; this runs both before CI does.
 - `--concurrency N` (or `E2E_CONCURRENCY`) loads consecutive tests marked `read_only` (the smoke matrix) N at a time. Every other test still runs alone, in its place (`pool.mjs`), so a spec that writes never overlaps another test. Results print in the same order either way.
+- `--shard I/N` runs one of N disjoint parts (`shard_tests` in `pool.mjs`), always the same tests for the same specs. Specs with a test that isn't `read_only` stay together when they share a persona or a page (today that is all of them); smoke pages fill the lighter shards.
 - `--keep-site` leaves the website running after the run and reuses it on the next run from the same checkout and port, which saves its start and first compile. The backend and its seeded database are new on every run.
 - Before starting, the runner loads each native module (better-sqlite3) in this Node and runs `npm rebuild` once for one built for another Node version (`preflight.mjs`).
 
@@ -46,7 +48,7 @@ Both listen on `127.0.0.1` (ports 8090 and 4390; `--backend-port`, `--frontend-p
 
 Which persona can see a gated page: the runner writes each persona's `/api/users/me/gates` answer (superuser flag, permissions, features) to `personas.json` in the `--work` directory, and a page that answers 403 points there. Find the gate the page checks (`can(gates, '…')`) and pick a persona that has it, before writing the test.
 
-The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a Fortizar (structure) fitting, a live fleet (123, "Whelp fleet", which runs the AC Rifter so a pilot can pick a ship) and a finished one (124), a live disclosed campaign (`e2e-push`, "E2E Push") with Battles on, a produced industry product (the Rifter, 587) so the order form renders, and a standard freight route (Jita Depot → Amamake Freeport) so the freight calculator can price a haul, and a tracked alliance ("E2E Hostiles") with four capital pilots. Capitals / Dreads (group 950) holds the chief's membership review (`_membership_review.py`): three invented applicants, two members and a former member, with hulls, skills, trials, fleets and decision history; the admin is its chief. Add what a new test needs to `seed_e2e`, not to the test.
+The data: the alliance and a member corporation, the Homebase staging, a doctrine fitting, a Fortizar (structure) fitting, a pending change request on each of the two, a live fleet (123, "Whelp fleet", which runs the AC Rifter so a pilot can pick a ship) and a finished one (124), a live disclosed campaign (`e2e-push`, "E2E Push") with Battles on, a produced industry product (the Rifter, 587) so the order form renders, and a standard freight route (Jita Depot → Amamake Freeport) so the freight calculator can price a haul, LP store offers for three militias (deep, thin, needing tags, without a price) so the LP store page can plan a conversion, a refinery with no taxes set (Amamake - E2E Refinery) so pilots can suggest them, an industry order (3531) for ten Rifters, which opens the planner without the SDE snapshot, a market at Amamake Freeport with eleven items to restock, one well stocked and fits with none on contract (`seed_market_restock`, for Market ops), a tracked alliance ("E2E Hostiles") with four capital pilots, and the eight character roles, with the admin's alt filled in from skills. Capitals / Dreads (group 950) holds the chief's membership review (`_membership_review.py`): three invented applicants, two members and a former member, with hulls, skills, trials, fleets and decision history; the admin is its chief. Add what a new test needs to `seed_e2e`, not to the test.
 
 ## What every page load checks
 
@@ -93,4 +95,4 @@ Pages that read ship, system or item data need the SDE snapshot (`docs/frontend-
 
 ## CI
 
-`.github/workflows/e2e.yml` runs every test on pull requests that change `frontend/app/` or `backend/`, and nightly on `main` (a failure opens an issue). It loads smoke pages 4 at a time (the `CI_E2E_CONCURRENCY` repository variable; `1` runs everything one at a time) and starts astro dev without a file watcher (`E2E_NO_WATCH`). Screenshots of every page at both widths, the results and the server logs are in the run's `e2e` artifact.
+`.github/workflows/e2e.yml` runs every test on pull requests that change `frontend/app/` or `backend/`, and nightly on `main` (a failure opens an issue). It runs in two jobs side by side (`--shard`; the `CI_E2E_SHARDS` repository variable, `[1]` for one job), each with its own servers and seeded database, and the `e2e-shards` job checks that every test ran in exactly one. Each loads smoke pages 4 at a time (the `CI_E2E_CONCURRENCY` repository variable; `1` runs everything one at a time) and starts astro dev without a file watcher (`E2E_NO_WATCH`). Screenshots of every page at both widths, the results and the server logs are in the run's `e2e-1` and `e2e-2` artifacts.

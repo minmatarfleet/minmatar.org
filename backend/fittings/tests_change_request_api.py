@@ -11,6 +11,10 @@ from app.limits import (
 )
 from app.test import TestCase
 from app.testing import make_token
+from fittings.helpers.change_request_api import serialize_request
+from fittings.helpers.change_request_display import (
+    format_fitting_change_request_html,
+)
 from fittings.models import (
     DOCTRINE_TYPE_EXPERIMENTAL,
     DOCTRINE_TYPE_NON_STRATEGIC,
@@ -50,7 +54,9 @@ def seed_module_types(*names):
         )
 
 
-class ChangeRequestApiTestCase(TestCase):
+class ChangeRequestApiBase(TestCase):
+    """A strategic doctrine with one fit, and calls to propose changes."""
+
     def setUp(self):
         super().setUp()
         self.client = Client()
@@ -115,6 +121,8 @@ class ChangeRequestApiTestCase(TestCase):
         body.update(overrides)
         return body
 
+
+class ChangeRequestApiTestCase(ChangeRequestApiBase):
     def test_endpoints_require_a_login(self):
         self.assertEqual(
             401, self.client.get("/api/change-requests/").status_code
@@ -178,6 +186,51 @@ class ChangeRequestApiTestCase(TestCase):
             {"kind": "add", "text": "Small Armor Repairer II"}, eft["lines"]
         )
         self.assertEqual(0, EveFittingChangeRequest.objects.count())
+
+    def test_new_refit_shows_only_what_it_swaps(self):
+        """Production stores EFT with CRLF; proposals come in with LF."""
+        self._grant("change_doctrine_fitting_strategic")
+        self.fitting.eft_format = (
+            "[Rifter, Rifter Fit]\r\n\r\nDamage Control II\r\n"
+            "Small Armor Repairer II\r\n"
+        )
+        self.fitting.save()
+        seed_module_types(
+            "Damage Control II", "Small Armor Repairer II", "Nanofiber II"
+        )
+
+        response = self._post(
+            f"fittings/{self.fitting.id}/refit-proposals",
+            {
+                "action": "create",
+                "eft_format": (
+                    "[Rifter, Rifter Nano]\n\nDamage Control II\nNanofiber II"
+                ),
+            },
+        )
+
+        self.assertEqual(200, response.status_code, response.content)
+        change_request = EveFittingChangeRequest.objects.get()
+        self.assertEqual("refit_create", change_request.change_kind)
+        diffs = serialize_request(self.user, "fitting", change_request)[
+            "diffs"
+        ]
+        self.assertEqual(1, len(diffs))
+        self.assertEqual(
+            [
+                ("del", "[Rifter, Rifter Fit]"),
+                ("add", "[Rifter, Rifter Nano]"),
+                ("same", ""),
+                ("same", "Damage Control II"),
+                ("del", "Small Armor Repairer II"),
+                ("add", "Nanofiber II"),
+            ],
+            [(line["kind"], line["text"]) for line in diffs[0]["lines"]],
+        )
+        html = format_fitting_change_request_html(change_request)
+        self.assertIn("− Small Armor Repairer II", html)
+        self.assertIn("+ Nanofiber II", html)
+        self.assertNotIn("+ Damage Control II", html)
 
     def test_fitting_submit_creates_pending_request(self):
         self._grant("change_doctrine_fitting_strategic")

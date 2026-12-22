@@ -1,3 +1,4 @@
+import type { CapitalClass, CapitalOrder } from '@helpers/doctrine_groups'
 import { can, can_custom, feature_allows, legacy_superuser, type GateContext } from '@helpers/gates'
 
 /** The fitting tags the editor offers (backend FittingTag). */
@@ -77,6 +78,38 @@ export function composition_changes(current:DoctrineComposition, proposed:Doctri
     const order = { added: 0, moved: 1, removed: 2 }
     return changes.sort((a, b) => order[a.kind] - order[b.kind])
 }
+
+/** A capital's class by SDE ship group (backend/fittings/capital_order.py). */
+const CLASS_OF_GROUP:Record<string, CapitalClass> = {
+    'Dreadnought': 'dread',
+    'Lancer Dreadnought': 'dread',
+    'Carrier': 'carrier',
+    'Supercarrier': 'carrier',
+    'Force Auxiliary': 'fax',
+}
+export const capital_class_of = (group:string | null | undefined):CapitalClass | null => CLASS_OF_GROUP[group ?? ''] ?? null
+
+export const CAPITAL_ORDERS = ['primary', 'secondary'] as const satisfies readonly CapitalOrder[]
+export const is_capital_order = (value:unknown):value is CapitalOrder =>
+    (CAPITAL_ORDERS as readonly unknown[]).includes(value)
+
+/** The editor's lists: one per role, with the capitals by class. */
+export interface EditorSection {
+    key:            Exclude<DoctrineRole, 'capitals'> | CapitalClass | 'capitals'
+    role:           DoctrineRole
+    capital_class?: CapitalClass | null
+}
+export const EDITOR_SECTIONS:EditorSection[] = [
+    { key: 'primary', role: 'primary' },
+    { key: 'secondary', role: 'secondary' },
+    { key: 'support', role: 'support' },
+    { key: 'utility', role: 'utility' },
+    { key: 'dread', role: 'capitals', capital_class: 'dread' },
+    { key: 'carrier', role: 'capitals', capital_class: 'carrier' },
+    { key: 'fax', role: 'capitals', capital_class: 'fax' },
+    { key: 'capitals', role: 'capitals', capital_class: null },
+    { key: 'alts', role: 'alts' },
+]
 
 /** Hull-class filters the editor's search offers, by SDE ship group. */
 export const HULL_FILTERS = ['capitals', 'logistics', 'recon'] as const

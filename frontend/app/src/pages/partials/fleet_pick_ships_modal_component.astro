@@ -24,7 +24,7 @@ import {
     type FleetCompositionEntry,
     type MyFleetPilot,
 } from '@helpers/api.minmatar.org/fleets'
-import { is_capital_entry } from '@helpers/fleet_ships'
+import { composition_groups, listed_once, ship_mark } from '@helpers/fleet_ships'
 import { BURST_KINDS, counts_from_bursts, default_burst_counts } from '@helpers/fleet_roles'
 import type { BurstKind } from '@helpers/api.minmatar.org/fleets'
 import { query_string } from '@helpers/string'
@@ -62,6 +62,7 @@ try {
 // them for everyone else.
 if (!pilots.some(pilot => pilot.can_fly_academy))
     composition = composition.filter(entry => entry.role !== 'secondary')
+composition = listed_once(composition)
 
 // A pilot bringing a hull the FC didn't list: shown under "Off doctrine".
 const hull_names = new Map(hulls.map(hull => [hull.type_id, hull.name]))
@@ -72,14 +73,7 @@ const others = pilots.filter(pilot => !pilot.recent_fleets)
 // New accounts have no fleet history yet: show everyone rather than nothing.
 const show_all_by_default = recent.length === 0
 
-const groups = [
-    { title: t('primary_ships'), entries: composition.filter(e => e.role === 'primary' && !is_capital_entry(e)) },
-    { title: t('secondary_ships'), entries: composition.filter(e => e.role === 'secondary' && !is_capital_entry(e)) },
-    { title: t('support_ships'), entries: composition.filter(e => e.role === 'support' && !is_capital_entry(e)) },
-    { title: t('utility_ships'), entries: composition.filter(e => e.role === 'utility' && !is_capital_entry(e)) },
-    { title: t('alts_ships'), entries: composition.filter(e => e.role === 'alts' && !is_capital_entry(e)) },
-    { title: t('capital_ships'), entries: composition.filter(is_capital_entry) },
-].filter(group => group.entries.length > 0)
+const groups = composition_groups(composition, t)
 
 // Before the first save the backend suggests the hull each character flew
 // most in past fleets; it is only pre-selected, Save still has to be pressed.
@@ -164,6 +158,8 @@ const lines_met = lines.filter(line => line.met_at_load)
 // line it fills. A hull listed twice also shows the fit's name.
 const hull_count = new Map<number, number>()
 composition.forEach(entry => hull_count.set(entry.ship_id, (hull_count.get(entry.ship_id) ?? 0) + 1))
+// Under the ship's name in the menu: its fit, and Primary or Academy.
+const fit_line = (entry:FleetCompositionEntry) => [fit_name(entry), ship_mark(entry, t)].filter(Boolean).join(' · ')
 const fit_name = (entry:FleetCompositionEntry) => (hull_count.get(entry.ship_id) ?? 0) > 1 ? entry.name : ''
 const ship_name = (entry:FleetCompositionEntry) => entry.ship_name || entry.name
 const line_name = (key:string) => lines.find(line => line.id === line_of_key[key])?.name ?? ''
@@ -479,7 +475,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                                         <img src={get_item_icon(entry.ship_id, 64)} alt="" width="32" height="32" loading="lazy" />
                                                         <span class="[ pick-ships__value ]">
                                                             <span>{ship_name(entry)}</span>
-                                                            {fit_name(entry) && <small>{fit_name(entry)}</small>}
+                                                            {fit_line(entry) && <small>{fit_line(entry)}</small>}
                                                         </span>
                                                         {owns(pilot, entry) && <small class="[ pick-ships__hangar ]">{t('pick_ships_in_hangar')}</small>}
                                                     </StylessButton>

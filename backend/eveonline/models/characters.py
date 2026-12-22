@@ -44,6 +44,11 @@ class EvePlayer(models.Model):
 class EveCharacter(models.Model):
     """Character model"""
 
+    class RolesSetBy(models.TextChoices):
+        NOBODY = "", "Nobody yet"
+        SKILLS = "skills", "Filled in from skills"
+        PERSON = "person", "A person"
+
     character_id = models.IntegerField(unique=True)
     character_name = models.CharField(max_length=255, blank=True)
     corporation_id = models.BigIntegerField(null=True, blank=True)
@@ -77,6 +82,15 @@ class EveCharacter(models.Model):
         null=True,
         blank=True,
         help_text="When ESI corporation history was last synced for this character.",
+    )
+    # Who chose the character's roles (EveCharacterTag). Roles are only filled
+    # in from skills while this is empty and the character has none.
+    roles_set_by = models.CharField(
+        max_length=10,
+        choices=RolesSetBy.choices,
+        default=RolesSetBy.NOBODY,
+        db_default="",
+        blank=True,
     )
     created_at = models.DateTimeField(auto_now_add=True, null=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)

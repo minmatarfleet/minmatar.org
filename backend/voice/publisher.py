@@ -78,19 +78,27 @@ def publish_leases(client=None) -> dict:
     return payload
 
 
-def queue_kick(identity_id: int, message: str, client=None) -> None:
-    """Ask the voice service to drop a connected pilot."""
+def queue_kick(
+    identity_id: int,
+    message: str,
+    client=None,
+    lease: VoiceChannelLease | None = None,
+) -> None:
+    """Ask the voice service to drop a connected pilot.
+
+    With a lease, only while they are in that lease's branch; without one,
+    from the whole server.
+    """
     client = client or store.get_client()
-    client.rpush(
-        store.COMMANDS_KEY,
-        _dump(
-            {
-                "action": "kick",
-                "identity_id": int(identity_id),
-                "message": message,
-            }
-        ),
-    )
+    command = {
+        "action": "kick",
+        "identity_id": int(identity_id),
+        "message": message,
+    }
+    if lease is not None:
+        command["branch"] = lease.branch
+        command["lease_id"] = lease.id
+    client.rpush(store.COMMANDS_KEY, _dump(command))
     client.publish(store.CHANGED_CHANNEL, "commands")
 
 

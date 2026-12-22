@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-import ipaddress
 import logging
-import socket
 from datetime import datetime
 from datetime import timezone as dt_timezone
 from urllib.parse import urljoin, urlparse
@@ -16,6 +14,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from app.safe_fetch import (
+    UnresolvedHost,
     UnsafeAddress,
     pinned_to,
     public_address,
@@ -44,9 +43,9 @@ _LOCAL_FEED_HOSTS = frozenset({"localhost", "localhost.localdomain"})
 def public_feed_url(url: str) -> bool:
     """True for an http(s) URL that is not a loopback, private, or link-local host.
 
-    A name that does not resolve yet is allowed: the poll fails on its own,
-    and tests point at names that are not in DNS. A name that resolves to a
-    non-public address is rejected.
+    A name that does not resolve yet is allowed, so a feed can be added
+    before its DNS is live; `_fetch_feed` never fetches one. A name that
+    resolves to a non-public address is rejected.
     """
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower().rstrip(".")
@@ -57,22 +56,12 @@ def public_feed_url(url: str) -> bool:
     if host in _LOCAL_FEED_HOSTS or host.endswith((".local", ".internal")):
         return False
     try:
-        literal = ipaddress.ip_address(host)
-    except ValueError:
-        literal = None
-    if literal is not None:
-        return bool(literal.is_global)
-    try:
-        infos = socket.getaddrinfo(host, None)
-    except socket.gaierror:
+        public_address(host)
+    except UnresolvedHost:
         return True
-    addresses = []
-    for info in infos:
-        try:
-            addresses.append(ipaddress.ip_address(info[4][0]))
-        except ValueError:
-            return False
-    return bool(addresses) and all(addr.is_global for addr in addresses)
+    except UnsafeAddress:
+        return False
+    return True
 
 
 def fetch_feed(url: str):
@@ -90,6 +79,10 @@ def _fetch_feed(url: str):
         host = urlparse(current).hostname or ""
         try:
             address = public_address(host)
+        except UnresolvedHost as exc:
+            raise requests.RequestException(
+                f"Failed to resolve {host}."
+            ) from exc
         except UnsafeAddress as exc:
             raise requests.RequestException(
                 "Feed URL is not a public address."

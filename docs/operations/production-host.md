@@ -10,6 +10,7 @@ Host-specific values (addresses, accounts, keys, firewall rules, bucket names) a
 | --- | --- | --- | --- |
 | nginx | Host system package | Ports 80 and 443 for every site below | Host config (`/etc/nginx/sites-enabled/`); routing summary in `proxy/reverse_proxy.conf` |
 | `edge` (Traefik) | Compose service | `127.0.0.1:8020` (API), `127.0.0.1:4321` (website) | `docker-compose-prod.yml`, [deploys.md](../architecture/deploys.md) |
+| `docker-proxy` | Compose service | Internal only (`docker_api` network, edge alone) | `docker-compose-prod.yml`: edge reads the Docker API through it: no writes (create, stop, exec, images, volumes), but reads, including container environments, still work; nothing else mounts the Docker socket |
 | `app`, `frontend`, `rust` | Compose services, behind `edge` | `api.minmatar.org`, `my.minmatar.org`, `my.minmatar.org/rust` | `docker-compose-prod.yml` |
 | Celery workers, `beat` | Compose services | Internal only | [celery-queues.md](../architecture/celery-queues.md) |
 | `bot` | Compose service | Discord | [bot/README.md](../../bot/README.md) |
@@ -22,6 +23,7 @@ Host-specific values (addresses, accounts, keys, firewall rules, bucket names) a
 Notes:
 
 - **MariaDB is not in Compose.** The app, the workers and Metabase all connect to the host's MariaDB. Metabase keeps its own application database there too (`MB_DB_TYPE=mysql` in `.env`), reached through the `api.minmatar.org` hostname.
+- **The backend and bot containers don't run as root.** `app`, the Celery workers, `beat` and `bot` run as the image's own user (`minmatar`, `bot`), who owns the code folder (`backend/Dockerfile`, `bot/Dockerfile`). Production commands (`docker compose exec app ...`) run as that user too; a one-off that really needs root adds `-u root`.
 - **TLS ends at nginx.** Certificates come from Let's Encrypt and are renewed by the host's certbot timer. `voice-auth` reads the `voice.minmatar.org` certificate from `/etc/letsencrypt` (mounted read-only).
 - **Only nginx and Mumble face the internet.** A host firewall allows SSH, HTTP, HTTPS and Mumble (64738 TCP and UDP) from outside and drops the rest, including Docker-published ports. Services that publish ports for nginx bind them to `127.0.0.1`.
 

@@ -13,6 +13,7 @@ from eveonline.models import (
     EveCorporationProject,
     EveCorporationProjectContributor,
 )
+from eveonline.tests.member_alliance import member_alliance
 
 PROJECT_ID = "3868eaed-8278-4cb7-9709-7d7de9c20dc7"
 CORPS = "/api/eveonline/corporations/corporations"
@@ -25,7 +26,9 @@ class CorporationProjectApiTests(TestCase):
         self.client = Client()
         self.campaign = make_campaign()
         self.corporation = EveCorporation.objects.create(
-            corporation_id=98000001, name="Rattini Tribe"
+            corporation_id=98000001,
+            name="Rattini Tribe",
+            alliance=member_alliance(),
         )
         self.director = User.objects.create(username="director")
         director_character = EveCharacter.objects.create(

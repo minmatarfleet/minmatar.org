@@ -5,6 +5,8 @@ import difflib
 from eveuniverse.models import EveType
 
 from fittings.eft import item_quantities, parse_eft_header
+from fittings.capital_order import CapitalOrder
+from fittings.fleet_role import FleetRole
 from fittings.helpers.permissions import (
     can_approve_doctrine_request,
     can_approve_fitting_request,
@@ -18,6 +20,8 @@ from fittings.models import (
     EveFitting,
     EveFittingChangeRequest,
     composition_snapshot_for_doctrine,
+    capital_order_for_doctrine,
+    fleet_roles_for_doctrine,
 )
 from groups.helpers.feature_access import can_use_feature
 
@@ -31,6 +35,13 @@ TIER_PERMISSIONS = (
     "fittings.approve_doctrine_fitting_non_strategic",
     "fittings.approve_doctrine_fitting_strategic",
 )
+
+# What a reviewer can set on a fit in a doctrine: payload key, then the
+# label of the change and the choices.
+PLACEMENT_CHOICES = {
+    "fleet_roles": ("fleet role", FleetRole),
+    "capital_order": ("capital order", CapitalOrder),
+}
 
 REQUEST_MODELS = {
     "fitting": EveFittingChangeRequest,
@@ -72,7 +83,7 @@ def text_diff(current: str, proposed: str) -> list[dict]:
     return lines
 
 
-def _field_diff(field: str, label: str, current: str, proposed: str):
+def field_diff(field: str, label: str, current: str, proposed: str):
     if current == proposed:
         return None
     return {
@@ -98,7 +109,7 @@ def fitting_diffs(fitting: EveFitting, payload: dict) -> list[dict]:
         if field == "tags":
             current = sorted(current or [])
             proposed = sorted(proposed or [])
-        row = _field_diff(
+        row = field_diff(
             field,
             "EFT" if field == "eft_format" else field.replace("_", " "),
             _as_text(current),
@@ -117,6 +128,34 @@ def _doctrine_status_text(retired: bool) -> str:
     return "Retired" if retired else "Active"
 
 
+def placement_choices_text(field: str, chosen: dict, names: dict) -> str:
+    """One line per fit a reviewer set something on."""
+    _, choices = PLACEMENT_CHOICES[field]
+    return "\n".join(
+        sorted(
+            f"{names.get(int(fitting_id), fitting_id)}: "
+            f"{choices(choice).label}"
+            for fitting_id, choice in chosen.items()
+        )
+    )
+
+
+def _placement_choices_diff(
+    field: str, before: dict, after: dict
+) -> dict | None:
+    names = dict(
+        EveFitting.all_objects.filter(
+            pk__in={int(i) for i in (*before, *after)}
+        ).values_list("pk", "name")
+    )
+    return field_diff(
+        field,
+        PLACEMENT_CHOICES[field][0],
+        placement_choices_text(field, before, names),
+        placement_choices_text(field, after, names),
+    )
+
+
 def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
     diffs = []
     for field in ("name", "type", "description"):
@@ -124,11 +163,11 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
         if field == "type":
             current = _doctrine_type_text(current)
             proposed = _doctrine_type_text(proposed)
-        row = _field_diff(field, field, _as_text(current), _as_text(proposed))
+        row = field_diff(field, field, _as_text(current), _as_text(proposed))
         if row:
             diffs.append(row)
     if "retired" in payload:
-        row = _field_diff(
+        row = field_diff(
             "retired",
             "status",
             _doctrine_status_text(doctrine.retired),
@@ -145,7 +184,7 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
         EveFitting.all_objects.filter(pk__in=ids).values_list("pk", "name")
     )
     for role in DOCTRINE_FITTING_ROLES:
-        row = _field_diff(
+        row = field_diff(
             f"composition.{role}",
             DOCTRINE_FITTING_ROLE_LABELS[role],
             _as_text(
@@ -155,6 +194,15 @@ def doctrine_diffs(doctrine: EveDoctrine, payload: dict) -> list[dict]:
                 sorted(names.get(i, str(i)) for i in proposed.get(role) or [])
             ),
         )
+        if row:
+            diffs.append(row)
+    for field, current in (
+        ("fleet_roles", fleet_roles_for_doctrine),
+        ("capital_order", capital_order_for_doctrine),
+    ):
+        if payload.get(field) is None:
+            continue
+        row = _placement_choices_diff(field, current(doctrine), payload[field])
         if row:
             diffs.append(row)
     return diffs
@@ -179,7 +227,7 @@ def _module_names(*type_ids) -> dict:
 def fitting_create_diffs(payload: dict) -> list[dict]:
     """Every proposed field of a NEW fitting, as additions."""
     rows = (
-        _field_diff(
+        field_diff(
             field,
             "EFT" if field == "eft_format" else field.replace("_", " "),
             "",
@@ -198,10 +246,13 @@ def _fitting_request_diffs(target: EveFitting, change_request) -> list[dict]:
         return [_lines_diff("status", "status", ["Active"], ["Retired"])]
     if kind in ("refit_create", "refit_update", "refit_delete"):
         refit = change_request.refit
-        current = refit.eft_format if refit else ""
+        # A new refit is a variant of its fit: show what it swaps, not the
+        # whole fit as added.
+        base = target if kind == "refit_create" else refit
+        current = base.eft_format if base else ""
         proposed = "" if kind == "refit_delete" else payload["eft_format"]
         label = f"refit {payload.get('name') or (refit.name if refit else '')}"
-        row = _field_diff("refit", label, current, proposed)
+        row = field_diff("refit", label, current, proposed)
         return [row] if row else []
     if kind in ("substitution_add", "substitution_remove"):
         names = _module_names(
@@ -234,7 +285,7 @@ def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
         value = payload.get(field)
         if field == "type":
             value = _doctrine_type_text(value)
-        row = _field_diff(field, field, "", _as_text(value))
+        row = field_diff(field, field, "", _as_text(value))
         if row:
             diffs.append(row)
     names = dict(
@@ -248,12 +299,16 @@ def _doctrine_request_diffs(target: EveDoctrine, change_request) -> list:
     )
     for role in DOCTRINE_FITTING_ROLES:
         ids = (payload.get("composition") or {}).get(role) or []
-        row = _field_diff(
+        row = field_diff(
             f"composition.{role}",
             DOCTRINE_FITTING_ROLE_LABELS[role],
             "",
             _as_text(sorted(names.get(i, str(i)) for i in ids)),
         )
+        if row:
+            diffs.append(row)
+    for field in PLACEMENT_CHOICES:
+        row = _placement_choices_diff(field, {}, payload.get(field) or {})
         if row:
             diffs.append(row)
     return diffs
@@ -286,6 +341,7 @@ def serialize_request(user, kind: str, change_request) -> dict:
         ),
         "review_note": change_request.review_note,
         "submit_note": getattr(change_request, "submit_note", ""),
+        "submitted_via": change_request.submitted_via,
         "can_review": pending and reviewer,
         "can_cancel": pending
         and (change_request.submitted_by_id == user.id or reviewer),

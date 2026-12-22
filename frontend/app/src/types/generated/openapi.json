@@ -10614,6 +10614,24 @@
         "title": "CandidateFleetResponse",
         "type": "object"
       },
+      "CapitalClass": {
+        "description": "The capital classes with a guide of their own.",
+        "enum": [
+          "dread",
+          "carrier",
+          "fax"
+        ],
+        "title": "CapitalClass",
+        "type": "string"
+      },
+      "CapitalOrder": {
+        "enum": [
+          "primary",
+          "secondary"
+        ],
+        "title": "CapitalOrder",
+        "type": "string"
+      },
       "CappedPilot": {
         "description": "A pilot skipped because they had their fleet invite this week.",
         "properties": {
@@ -10785,6 +10803,134 @@
         "title": "ChangePreviewResponse",
         "type": "object"
       },
+      "ChangeRequestDetailResponse": {
+        "description": "One request, with the engine's check of the fit it proposes.",
+        "properties": {
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "can_review": {
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "change_kind": {
+            "title": "Change Kind",
+            "type": "string"
+          },
+          "diffs": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Diffs",
+            "type": "array"
+          },
+          "fit_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FitCheckResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "review_note": {
+            "title": "Review Note",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submit_note": {
+            "default": "",
+            "title": "Submit Note",
+            "type": "string"
+          },
+          "submitted_at": {
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "submitted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted By"
+          },
+          "submitted_via": {
+            "default": "site",
+            "title": "Submitted Via",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "integer"
+          },
+          "target_name": {
+            "title": "Target Name",
+            "type": "string"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "target_id",
+          "target_name",
+          "status",
+          "tier",
+          "change_kind",
+          "submitted_by",
+          "submitted_at",
+          "reviewed_by",
+          "reviewed_at",
+          "review_note",
+          "can_review",
+          "can_cancel",
+          "diffs"
+        ],
+        "title": "ChangeRequestDetailResponse",
+        "type": "object"
+      },
       "ChangeRequestResponse": {
         "description": "A doctrine or fitting change request with its diff against live data.",
         "properties": {
@@ -10864,6 +11010,11 @@
               }
             ],
             "title": "Submitted By"
+          },
+          "submitted_via": {
+            "default": "site",
+            "title": "Submitted Via",
+            "type": "string"
           },
           "target_id": {
             "title": "Target Id",
@@ -11267,6 +11418,42 @@
           "character_name"
         ],
         "title": "CharacterResponse",
+        "type": "object"
+      },
+      "CharacterRolesResponse": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "filled_from_skills": {
+            "title": "Filled From Skills",
+            "type": "boolean"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "role_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Role Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name",
+          "is_primary",
+          "role_ids",
+          "filled_from_skills"
+        ],
+        "title": "CharacterRolesResponse",
         "type": "object"
       },
       "CharacterSkillsetResponse": {
@@ -12040,6 +12227,39 @@
           "changes"
         ],
         "title": "ConfigLogSchema",
+        "type": "object"
+      },
+      "ConnectCodeRequest": {
+        "properties": {
+          "nonce": {
+            "maxLength": 128,
+            "minLength": 32,
+            "title": "Nonce",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nonce"
+        ],
+        "title": "ConnectCodeRequest",
+        "type": "object"
+      },
+      "ConnectCodeResponse": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "expires_in"
+        ],
+        "title": "ConnectCodeResponse",
         "type": "object"
       },
       "ConnectedAppSchema": {
@@ -13847,6 +14067,14 @@
             ],
             "title": "Member Count"
           },
+          "prime_timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Prime Timezones",
+            "type": "array"
+          },
           "public_summary": {
             "anyOf": [
               {
@@ -13870,6 +14098,11 @@
               }
             ],
             "title": "Requirements"
+          },
+          "tagline": {
+            "default": "",
+            "title": "Tagline",
+            "type": "string"
           },
           "ticker": {
             "anyOf": [
@@ -14831,7 +15064,7 @@
         "type": "object"
       },
       "CorporationPageText": {
-        "description": "The words on the corporation page, as the CEO and directors edit\nthem. Markdown except the headline.",
+        "description": "The words on the corporation page, as the CEO and directors edit\nthem. Markdown except the tagline and headline.",
         "properties": {
           "activity_summary": {
             "title": "Activity Summary",
@@ -14857,6 +15090,14 @@
             "title": "Introduction Max",
             "type": "integer"
           },
+          "tagline": {
+            "title": "Tagline",
+            "type": "string"
+          },
+          "tagline_max": {
+            "title": "Tagline Max",
+            "type": "integer"
+          },
           "text_max": {
             "title": "Text Max",
             "type": "integer"
@@ -14864,10 +15105,12 @@
         },
         "required": [
           "corporation_id",
+          "tagline",
           "introduction",
           "biography",
           "highlights",
           "activity_summary",
+          "tagline_max",
           "introduction_max",
           "text_max"
         ],
@@ -14951,6 +15194,17 @@
               }
             ],
             "title": "Introduction"
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tagline"
           }
         },
         "title": "CorporationPageTextUpdate",
@@ -15839,6 +16093,14 @@
             "title": "Members",
             "type": "array"
           },
+          "prime_timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Prime Timezones",
+            "type": "array"
+          },
           "recruiters": {
             "default": [],
             "items": {
@@ -15868,6 +16130,11 @@
             },
             "title": "Stewards",
             "type": "array"
+          },
+          "tagline": {
+            "default": "",
+            "title": "Tagline",
+            "type": "string"
           },
           "ticker": {
             "anyOf": [
@@ -20235,6 +20502,20 @@
       },
       "DoctrineAdminBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "allOf": [
               {
@@ -20255,6 +20536,20 @@
             "maxLength": 5000,
             "title": "Description",
             "type": "string"
+          },
+          "fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Roles"
           },
           "name": {
             "maxLength": 120,
@@ -20320,6 +20615,20 @@
       },
       "DoctrineChangeRequestBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "$ref": "#/components/schemas/DoctrineCompositionRequest"
           },
@@ -20327,6 +20636,20 @@
             "maxLength": 50000,
             "title": "Description",
             "type": "string"
+          },
+          "fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Roles"
           },
           "name": {
             "maxLength": 255,
@@ -20468,6 +20791,20 @@
       },
       "DoctrineProposalBody": {
         "properties": {
+          "capital_order": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/CapitalOrder"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capital Order"
+          },
           "composition": {
             "allOf": [
               {
@@ -20488,6 +20825,20 @@
             "maxLength": 5000,
             "title": "Description",
             "type": "string"
+          },
+          "fleet_roles": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FleetRole"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fleet Roles"
           },
           "name": {
             "maxLength": 120,
@@ -20524,14 +20875,14 @@
           "alts_fittings": {
             "default": [],
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Alts Fittings",
             "type": "array"
           },
           "capitals_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Capitals Fittings",
             "type": "array"
@@ -20562,7 +20913,7 @@
           },
           "primary_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Primary Fittings",
             "type": "array"
@@ -20574,7 +20925,7 @@
           },
           "secondary_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Secondary Fittings",
             "type": "array"
@@ -20588,7 +20939,7 @@
           },
           "support_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Support Fittings",
             "type": "array"
@@ -20604,7 +20955,7 @@
           },
           "utility_fittings": {
             "items": {
-              "$ref": "#/components/schemas/FittingResponse"
+              "$ref": "#/components/schemas/PlacedFittingResponse"
             },
             "title": "Utility Fittings",
             "type": "array"
@@ -20742,6 +21093,10 @@
       },
       "DoctrineSkillPlans": {
         "properties": {
+          "academy": {
+            "title": "Academy",
+            "type": "boolean"
+          },
           "doctrine_id": {
             "title": "Doctrine Id",
             "type": "integer"
@@ -20768,6 +21123,7 @@
         "required": [
           "doctrine_id",
           "name",
+          "academy",
           "plans",
           "fittings"
         ],
@@ -21414,6 +21770,36 @@
       "EveFleetCompositionEntryResponse": {
         "description": "One ship in the fleet's effective composition.",
         "properties": {
+          "capital_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capital_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doctrine_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "eft_format": {
             "title": "Eft Format",
             "type": "string"
@@ -21462,6 +21848,11 @@
             "title": "Key",
             "type": "string"
           },
+          "main_ship": {
+            "default": false,
+            "title": "Main Ship",
+            "type": "boolean"
+          },
           "module_slots": {
             "additionalProperties": {
               "type": "string"
@@ -21500,6 +21891,21 @@
           },
           "source": {
             "title": "Source",
+            "type": "string"
+          },
+          "srp_amount": {
+            "default": 0,
+            "title": "Srp Amount",
+            "type": "integer"
+          },
+          "viewer_fit": {
+            "default": "open",
+            "enum": [
+              "open",
+              "cant_fly_yet",
+              "academy_only"
+            ],
+            "title": "Viewer Fit",
             "type": "string"
           }
         },
@@ -24490,6 +24896,17 @@
             "title": "Corporation Name",
             "type": "string"
           },
+          "discord_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord User Id"
+          },
           "fitting": {
             "anyOf": [
               {
@@ -25623,6 +26040,58 @@
           "size"
         ],
         "title": "FileIn",
+        "type": "object"
+      },
+      "FitCheckResponse": {
+        "description": "Whether a proposed fit goes together at all skills V.",
+        "properties": {
+          "calibration_output": {
+            "title": "Calibration Output",
+            "type": "number"
+          },
+          "calibration_used": {
+            "title": "Calibration Used",
+            "type": "number"
+          },
+          "cpu_output": {
+            "title": "Cpu Output",
+            "type": "number"
+          },
+          "cpu_used": {
+            "title": "Cpu Used",
+            "type": "number"
+          },
+          "fits": {
+            "title": "Fits",
+            "type": "boolean"
+          },
+          "power_output": {
+            "title": "Power Output",
+            "type": "number"
+          },
+          "power_used": {
+            "title": "Power Used",
+            "type": "number"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fits",
+          "problems",
+          "cpu_used",
+          "cpu_output",
+          "power_used",
+          "power_output",
+          "calibration_used",
+          "calibration_output"
+        ],
+        "title": "FitCheckResponse",
         "type": "object"
       },
       "FittingAddRequest": {
@@ -27086,6 +27555,12 @@
             "title": "Eft Format",
             "type": "string"
           },
+          "note": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Note",
+            "type": "string"
+          },
           "preview": {
             "default": false,
             "title": "Preview",
@@ -27190,6 +27665,11 @@
           },
           "ship_id": {
             "title": "Ship Id",
+            "type": "integer"
+          },
+          "srp_amount": {
+            "default": 0,
+            "title": "Srp Amount",
             "type": "integer"
           }
         },
@@ -32053,6 +32533,11 @@
       "FleetWindowShip": {
         "description": "One doctrine fit with live and signed-up counts.",
         "properties": {
+          "fit_rev": {
+            "default": "",
+            "title": "Fit Rev",
+            "type": "string"
+          },
           "flying": {
             "title": "Flying",
             "type": "integer"
@@ -34945,8 +35430,19 @@
         "type": "object"
       },
       "HistoryVersionResponse": {
-        "description": "An earlier version, with the diff that restoring it would make.",
+        "description": "One version of a fitting or doctrine: who made it, how and why.",
         "properties": {
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDiffResponse"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -34966,6 +35462,22 @@
             "title": "Name",
             "type": "string"
           },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "proposed_by": {
+            "title": "Proposed By",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "version_id": {
             "title": "Version Id",
             "type": "string"
@@ -34974,8 +35486,14 @@
         "required": [
           "id",
           "version_id",
+          "number",
           "created_at",
           "name",
+          "source",
+          "actor",
+          "proposed_by",
+          "note",
+          "changes",
           "diffs"
         ],
         "title": "HistoryVersionResponse",
@@ -38617,6 +39135,17 @@
             ],
             "title": "Reinforce Hour"
           },
+          "reprocessing_tax": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprocessing Tax"
+          },
           "rigs": {
             "items": {
               "$ref": "#/components/schemas/LocationModule"
@@ -38674,6 +39203,14 @@
           },
           "staging": {
             "title": "Staging",
+            "type": "boolean"
+          },
+          "takes_tax_requests": {
+            "title": "Takes Tax Requests",
+            "type": "boolean"
+          },
+          "tax_request_pending": {
+            "title": "Tax Request Pending",
             "type": "boolean"
           },
           "type_id": {
@@ -38740,7 +39277,10 @@
           "can_manage",
           "can_manage_market",
           "can_link_campaign",
-          "can_view_assets"
+          "can_view_assets",
+          "reprocessing_tax",
+          "takes_tax_requests",
+          "tax_request_pending"
         ],
         "title": "LocationDetail",
         "type": "object"
@@ -38955,10 +39495,18 @@
             },
             "title": "Submissions",
             "type": "array"
+          },
+          "tax_requests": {
+            "items": {
+              "$ref": "#/components/schemas/LocationTaxRequestRow"
+            },
+            "title": "Tax Requests",
+            "type": "array"
           }
         },
         "required": [
           "submissions",
+          "tax_requests",
           "attention",
           "locations",
           "can_manage_market"
@@ -39814,6 +40362,150 @@
         "title": "LocationSubmissionRow",
         "type": "object"
       },
+      "LocationTaxChange": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "field": {
+            "enum": [
+              "facility_tax",
+              "reprocessing_tax",
+              "system_cost_bonus"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "field",
+          "current",
+          "proposed"
+        ],
+        "title": "LocationTaxChange",
+        "type": "object"
+      },
+      "LocationTaxRequestBody": {
+        "description": "Fractions; leave out what isn't changing.",
+        "properties": {
+          "facility_tax": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facility Tax"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Note",
+            "type": "string"
+          },
+          "reprocessing_tax": {
+            "anyOf": [
+              {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprocessing Tax"
+          },
+          "system_cost_bonus": {
+            "anyOf": [
+              {
+                "maximum": 0,
+                "minimum": -1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System Cost Bonus"
+          }
+        },
+        "title": "LocationTaxRequestBody",
+        "type": "object"
+      },
+      "LocationTaxRequestRow": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/LocationTaxChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "solar_system_name": {
+            "title": "Solar System Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "location_id",
+          "location_name",
+          "solar_system_name",
+          "changes",
+          "note",
+          "status",
+          "submitted_by",
+          "created_at"
+        ],
+        "title": "LocationTaxRequestRow",
+        "type": "object"
+      },
       "LocationUserCorporation": {
         "properties": {
           "corporation_id": {
@@ -40662,6 +41354,30 @@
         "title": "LoyaltyOfferConversionCosts",
         "type": "object"
       },
+      "LoyaltyOfferRequiredItem": {
+        "description": "One item the store asks for, per trade.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "quantity"
+        ],
+        "title": "LoyaltyOfferRequiredItem",
+        "type": "object"
+      },
       "LoyaltyOfferResponse": {
         "properties": {
           "ak_cost": {
@@ -40803,6 +41519,14 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "required_items": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LoyaltyOfferRequiredItem"
+            },
+            "title": "Required Items",
+            "type": "array"
           },
           "required_items_summary": {
             "title": "Required Items Summary",
@@ -50272,6 +50996,144 @@
         "title": "PilotSchema",
         "type": "object"
       },
+      "PlacedFittingResponse": {
+        "description": "A fitting in a doctrine, with what it does there.\n\n``fleet_role`` (inherited) is another thing: the guide card this fit is\nthe standard fit of.",
+        "properties": {
+          "capital_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capital_order": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CapitalOrder"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "doctrine_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "doctrine_role_set": {
+            "default": false,
+            "title": "Doctrine Role Set",
+            "type": "boolean"
+          },
+          "eft_format": {
+            "title": "Eft Format",
+            "type": "string"
+          },
+          "fleet_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "known_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Key"
+          },
+          "latest_version": {
+            "title": "Latest Version",
+            "type": "string"
+          },
+          "main_ship": {
+            "default": false,
+            "title": "Main Ship",
+            "type": "boolean"
+          },
+          "minimum_pod": {
+            "title": "Minimum Pod",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recommended_pod": {
+            "title": "Recommended Pod",
+            "type": "string"
+          },
+          "refits": {
+            "items": {
+              "$ref": "#/components/schemas/RefitResponse"
+            },
+            "title": "Refits",
+            "type": "array"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "ship_id",
+          "description",
+          "created_at",
+          "updated_at",
+          "eft_format",
+          "minimum_pod",
+          "recommended_pod",
+          "latest_version",
+          "tags",
+          "refits"
+        ],
+        "title": "PlacedFittingResponse",
+        "type": "object"
+      },
       "PlanCharacterProgress": {
         "properties": {
           "character_id": {
@@ -50590,6 +51452,11 @@
             "default": 0,
             "title": "Freight Isk",
             "type": "integer"
+          },
+          "freight_mode": {
+            "default": "alliance_route",
+            "title": "Freight Mode",
+            "type": "string"
           },
           "freight_route_id": {
             "anyOf": [
@@ -51250,6 +52117,75 @@
         "title": "PlanProductSchema",
         "type": "object"
       },
+      "PlanProfitSchema": {
+        "description": "Selling the whole output in Jita at one side of the order book,\nagainst the plan's total cost. Before sales tax and broker fees.",
+        "properties": {
+          "jita_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Price Isk"
+          },
+          "margin_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Percent"
+          },
+          "profit_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Isk"
+          },
+          "revenue_isk": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revenue Isk"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "unit_price_isk": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price Isk"
+          }
+        },
+        "required": [
+          "side"
+        ],
+        "title": "PlanProfitSchema",
+        "type": "object"
+      },
       "PlanProgress": {
         "properties": {
           "characters": {
@@ -51399,6 +52335,24 @@
             "title": "Facility Key",
             "type": "string"
           },
+          "freight_isk": {
+            "anyOf": [
+              {
+                "maximum": 1000000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight Isk"
+          },
+          "include_freight": {
+            "default": true,
+            "title": "Include Freight",
+            "type": "boolean"
+          },
           "invention_skills": {
             "anyOf": [
               {
@@ -51441,6 +52395,13 @@
               }
             ],
             "title": "Max Runs Per Job"
+          },
+          "price_adjust_percent": {
+            "default": 0,
+            "maximum": 1000,
+            "minimum": -100,
+            "title": "Price Adjust Percent",
+            "type": "number"
           },
           "product_type_id": {
             "title": "Product Type Id",
@@ -51596,6 +52557,14 @@
           },
           "product": {
             "$ref": "#/components/schemas/PlanProductSchema"
+          },
+          "profit": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PlanProfitSchema"
+            },
+            "title": "Profit",
+            "type": "array"
           },
           "reaction_index": {
             "title": "Reaction Index",
@@ -56014,6 +56983,19 @@
         "title": "RedditActionResult",
         "type": "object"
       },
+      "RedditApproveRequest": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "RedditApproveRequest",
+        "type": "object"
+      },
       "RedditRejectRequest": {
         "properties": {
           "note": {
@@ -56114,6 +57096,10 @@
           "template_id": {
             "title": "Template Id",
             "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
           }
         },
         "required": [
@@ -56125,7 +57111,8 @@
           "current_title",
           "current_content",
           "requested_title",
-          "requested_content"
+          "requested_content",
+          "version"
         ],
         "title": "RedditReviewItem",
         "type": "object"
@@ -57338,6 +58325,208 @@
           "matched_as"
         ],
         "title": "ResolvedPilot",
+        "type": "object"
+      },
+      "RestockContractsResponse": {
+        "properties": {
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/RestockFit"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "fits"
+        ],
+        "title": "RestockContractsResponse",
+        "type": "object"
+      },
+      "RestockCountResponse": {
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "ships": {
+            "title": "Ships",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "items",
+          "ships"
+        ],
+        "title": "RestockCountResponse",
+        "type": "object"
+      },
+      "RestockFit": {
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "fitting_name": {
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "sold_30d": {
+            "title": "Sold 30D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "fitting_name",
+          "ship_id",
+          "sold_30d"
+        ],
+        "title": "RestockFit",
+        "type": "object"
+      },
+      "RestockItem": {
+        "properties": {
+          "bring": {
+            "title": "Bring",
+            "type": "integer"
+          },
+          "busy_week": {
+            "title": "Busy Week",
+            "type": "integer"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "sells_for": {
+            "title": "Sells For",
+            "type": "integer"
+          },
+          "slow_week": {
+            "title": "Slow Week",
+            "type": "integer"
+          },
+          "sold_7d": {
+            "title": "Sold 7D",
+            "type": "integer"
+          },
+          "times_jita": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Times Jita"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "used_on": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Used On",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type_id",
+          "item_name",
+          "item_type",
+          "bring",
+          "slow_week",
+          "busy_week",
+          "sold_7d",
+          "listed",
+          "sells_for",
+          "used_on"
+        ],
+        "title": "RestockItem",
+        "type": "object"
+      },
+      "RestockItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RestockItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location_id": {
+            "title": "Location Id",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "required": [
+          "location_id",
+          "location_name",
+          "items"
+        ],
+        "title": "RestockItemsResponse",
         "type": "object"
       },
       "RestoreBody": {
@@ -81508,6 +82697,82 @@
         ]
       }
     },
+    "/api/change-requests/{kind}/{request_id}": {
+      "get": {
+        "operationId": "fittings_endpoints_change_requests_get_change_request_get_change_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeRequestDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Change Request",
+        "tags": [
+          "Ships"
+        ]
+      }
+    },
     "/api/change-requests/{kind}/{request_id}/review": {
       "post": {
         "operationId": "fittings_endpoints_change_requests_post_review_change_request_post_review_change_request",
@@ -82705,7 +83970,7 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "anyOf": [
@@ -82716,7 +83981,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Token"
+              "title": "Code"
             }
           }
         ],
@@ -83610,6 +84875,7 @@
     },
     "/api/doctrines/{doctrine_id}/history": {
       "get": {
+        "description": "Newest first, a page at a time; ``before`` is a version number.",
         "operationId": "fittings_endpoints_doctrines_get_doctrine_history_get_doctrine_history",
         "parameters": [
           {
@@ -83619,6 +84885,22 @@
             "schema": {
               "title": "Doctrine Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],
@@ -84472,6 +85754,38 @@
           }
         ],
         "summary": "Set primary character",
+        "tags": [
+          "Eve Online",
+          "Characters"
+        ]
+      }
+    },
+    "/api/eveonline/characters/roles": {
+      "get": {
+        "operationId": "eveonline_endpoints_characters_get_roles_get_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CharacterRolesResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The caller's characters, main first, with each one's roles",
         "tags": [
           "Eve Online",
           "Characters"
@@ -89591,6 +90905,7 @@
     },
     "/api/fittings/{fitting_id}/history": {
       "get": {
+        "description": "Newest first, a page at a time; ``before`` is a version number.",
         "operationId": "fittings_endpoints_eve_fittings_get_fitting_history_get_fitting_history",
         "parameters": [
           {
@@ -89600,6 +90915,22 @@
             "schema": {
               "title": "Fitting Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
             }
           }
         ],
@@ -92437,7 +93768,7 @@
     },
     "/api/fleets/window/weapon-fittings/{fitting_id}": {
       "get": {
-        "description": "The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of the fleet window's weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.",
+        "description": "The weapon of one catalog fitting and the ammo it carries, with every skill at V, in the same shape as an entry of /{fleet_id}/window/weapons. 404 when the fitting does not exist or has no weapon. Sends an ETag; a matching If-None-Match gets 304.",
         "operationId": "fleets_endpoints_active_get_weapon_fitting_get_weapon_fitting",
         "parameters": [
           {
@@ -100509,6 +101840,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "List all industry orders with location, items and assignees",
         "tags": [
           "Industry",
@@ -100857,6 +102193,11 @@
             "description": "Bad Request"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Profit summary for industry orders from stored snapshots (filterable by needed_by / order ids)",
         "tags": [
           "Industry",
@@ -100949,6 +102290,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get a single order with items and who has committed to each item",
         "tags": [
           "Industry",
@@ -102066,6 +103412,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Outstanding BUILD alliance BPC / material pack contracts matching an order line (title heuristic, informational)",
         "tags": [
           "Industry",
@@ -111156,6 +112507,139 @@
         ]
       }
     },
+    "/api/market/restock/contracts": {
+      "get": {
+        "description": "Fits we want on contract that have none up, with how many sold in 30 days. Without location_id: the first market-active location.",
+        "operationId": "market_endpoints_restock_get_restock_contracts_get_restock_contracts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockContractsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Restock Contracts",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/restock/count": {
+      "get": {
+        "description": "How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.",
+        "operationId": "market_endpoints_restock_get_restock_count_get_restock_count",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockCountResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Restock Count",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/restock/items": {
+      "get": {
+        "description": "Items our fits use that are running out, and how many to bring. every_item=true adds the items that need no restock (bring 0). Without location_id: the first market-active location.",
+        "operationId": "market_endpoints_restock_get_restock_items_get_restock_items",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "every_item",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Every Item",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RestockItemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Restock Items",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
     "/api/market/sell-order-supply": {
       "get": {
         "description": "Live sell-order supply browse for a market-active location.",
@@ -112074,7 +113558,7 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "anyOf": [
@@ -112085,7 +113569,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Token"
+              "title": "Code"
             }
           }
         ],
@@ -113933,11 +115417,11 @@
           },
           {
             "in": "query",
-            "name": "token",
+            "name": "code",
             "required": false,
             "schema": {
               "default": "",
-              "title": "Token",
+              "title": "Code",
               "type": "string"
             }
           }
@@ -114116,6 +115600,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedditApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -114146,6 +115640,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -114444,6 +115948,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedditApproveRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -114474,6 +115988,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         },
         "security": [
@@ -116338,6 +117862,142 @@
         ]
       }
     },
+    "/api/structures/locations/tax-requests/{request_id}/approve": {
+      "post": {
+        "operationId": "structures_endpoints_tax_requests_post_approve_tax_request_post_approve_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Approve Tax Request",
+        "tags": [
+          "Structure browser",
+          "Structure browser"
+        ]
+      }
+    },
+    "/api/structures/locations/tax-requests/{request_id}/decline": {
+      "post": {
+        "operationId": "structures_endpoints_tax_requests_post_decline_tax_request_post_decline_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Decline Tax Request",
+        "tags": [
+          "Structure browser",
+          "Structure browser"
+        ]
+      }
+    },
     "/api/structures/locations/{location_id}": {
       "get": {
         "operationId": "structures_location_router_get_location",
@@ -116685,6 +118345,75 @@
         "summary": "Retire",
         "tags": [
           "Structures",
+          "Structure browser"
+        ]
+      }
+    },
+    "/api/structures/locations/{location_id}/tax-requests": {
+      "post": {
+        "description": "Suggest a structure's taxes or its system's faction warfare bonus. Any signed-in pilot who can see the structure may; a manager approves or declines it.",
+        "operationId": "structures_endpoints_tax_requests_post_tax_request_post_tax_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "title": "Location Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocationTaxRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocationTaxRequestRow"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Tax Request",
+        "tags": [
+          "Structure browser",
           "Structure browser"
         ]
       }
@@ -128781,6 +130510,55 @@
         ]
       }
     },
+    "/api/users/connect-codes": {
+      "post": {
+        "description": "For the website's server: the browser then opens a connect URL with ?code=, carrying the connect_nonce cookie it was minted with. The code works once, for two minutes.",
+        "operationId": "users_endpoints_post_connect_code_post_connect_code",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectCodeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectCodeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Mint a one-time code that starts a connect flow",
+        "tags": [
+          "Authentication",
+          "Authentication"
+        ]
+      }
+    },
     "/api/users/delete": {
       "delete": {
         "description": "Deletes the user account, its ESI tokens and Discord link at once; characters are unlinked and SRP requests are kept. This action is irreversible. `confirm_name` must be the main character's name (case-insensitive), as GET /me/deletion gives it.",
@@ -129231,6 +131009,28 @@
         },
         "summary": "Resolve a mobile session JWT",
         "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/users/sign-out-everywhere": {
+      "post": {
+        "description": "Every sign-in token issued until now stops working, including the one that made this call. Push notifications to every browser stop, AI apps connected to the account are disconnected and Django admin sessions end. Signing in again issues a new token.",
+        "operationId": "users_endpoints_post_sign_out_everywhere_post_sign_out_everywhere",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Sign out of every browser, app and device",
+        "tags": [
+          "Authentication",
           "Authentication"
         ]
       }

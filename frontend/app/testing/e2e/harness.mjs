@@ -144,6 +144,12 @@ export function make_fixture({ browser, stack, shots_dir, shoot }) {
         page.on('pageerror', (error) => problems.push(`${label}: uncaught ${error.name}: ${error.message}`))
         page.on('request', (request) => {
             const url = request.url()
+            // A report-only Content-Security-Policy violation (helpers/csp.ts):
+            // Chromium logs most of them below error level, so catch the report.
+            if (request.method() === 'POST' && is_local(url) && new URL(url).pathname === '/api/csp-report') {
+                problems.push(`${label}: Content-Security-Policy would block: ${(request.postData() ?? '').slice(0, 300)}`)
+                return
+            }
             if (request.method() !== 'GET' || !is_local(url) || !new URL(url).pathname.startsWith('/partials/')) return
             gets.set(url, (gets.get(url) ?? 0) + 1)
         })

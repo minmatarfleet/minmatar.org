@@ -40,6 +40,7 @@ from groups.helpers.feature_access import (
     feature_denied_body,
     require_feature,
 )
+from users import connect_codes
 from users.redirects import is_allowed_login_redirect, oauth_redirect
 
 logger = logging.getLogger(__name__)
@@ -61,12 +62,11 @@ SESSION_USER_KEY = "creators_oauth_user_id"
 FEATURE_CONNECT = "creators.connect"
 
 
-def _connect_user(request, token: Optional[str]):
-    """Prefer the browser JWT query param over a Django session user."""
-    if token:
-        authenticated = AuthBearer().authenticate(request, token)
-        if authenticated is not None:
-            return authenticated
+def _connect_user(request, code: Optional[str]):
+    """The pilot a one-time connect code was minted for
+    (users/connect_codes.py), else a Django session user."""
+    if code:
+        return connect_codes.consume(request, code)
     auth = getattr(request, "auth", None)
     if isinstance(auth, User) and getattr(auth, "is_authenticated", False):
         return auth
@@ -244,9 +244,9 @@ def connect_provider(
     request,
     provider: str,
     redirect_url: str,
-    token: Optional[str] = None,
+    code: Optional[str] = None,
 ):
-    user = _connect_user(request, token)
+    user = _connect_user(request, code)
     if user is None:
         return 401, {"detail": "Unauthorized"}
     # Only our website or our apps, or this would be an open redirect.

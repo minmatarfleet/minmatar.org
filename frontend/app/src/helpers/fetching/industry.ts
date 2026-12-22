@@ -28,31 +28,26 @@ export async function fetch_can_submit_order(auth_token: string | false | null |
     }
 }
 
-export async function fetch_orders_by_locations(history:boolean = false) {
-    const api_orders = await get_orders_with_location()
+export async function fetch_orders_by_locations(access_token:ApiToken, no_location_label:string, history:boolean = false) {
+    const api_orders = await get_orders_with_location(access_token)
     const orders = api_orders.filter(order => history ? order.fulfilled_at : !order.fulfilled_at)
     
     let orders_by_locations: Record<string, IndustryOrder[]> = {}
     let orders_locations:OrderLocation[] = []
 
+    // Orders without a location, or with one this viewer may not see, share one group.
     orders.forEach(order => {
-        if (!order.location) return true
-
-        if (!orders_by_locations[order.location.location_id.toString()])
-            orders_by_locations[order.location.location_id.toString()] = []
-
-        orders_by_locations[order.location.location_id.toString()].push(order)
+        const key = String(order.location?.location_id ?? 0)
+        orders_by_locations[key] = [...(orders_by_locations[key] ?? []), order]
     })
 
     for (let location_id in orders_by_locations) {
         const location_orders = orders_by_locations[location_id]
-
-        // Orders without a location were left out above.
-        const location = location_orders[0].location!
+        const location = location_orders[0].location
 
         orders_locations.push({
-            location_id: location.location_id,
-            location_name: location.location_name,
+            location_id: location?.location_id ?? 0,
+            location_name: location?.location_name ?? no_location_label,
             orders: location_orders.map(order => {
                 return {
                     id: order.id,
@@ -94,8 +89,8 @@ export async function fetch_order_breakdown_grouped(order_id: number) {
     return await get_order_orderitems(order_id)
 }
 
-export async function fetch_order_by_id(order_id: number) {
-    const order =  await get_order_by_id(order_id)
+export async function fetch_order_by_id(access_token: ApiToken, order_id: number) {
+    const order =  await get_order_by_id(access_token, order_id)
     const producers:Record<string, Producer> = {}
 
     order.items.map(character => {

@@ -79,10 +79,12 @@ export async function create_order(
     })
 }
 
-export async function get_orders_with_location() {
+/** Every order. `location` is null when the viewer may not see where it delivers. */
+export async function get_orders_with_location(access_token: ApiToken) {
     const ENDPOINT = `${API_ENDPOINT}/orders`
 
     return await api_request<IndustryOrder[]>(ENDPOINT, {
+        token: access_token,
         error: 'Error fetching industry orders',
     })
 }
@@ -103,6 +105,7 @@ export type OrdersProfitSummaryParams = {
 }
 
 export async function get_orders_profit_summary(
+    access_token: ApiToken,
     params: OrdersProfitSummaryParams = {},
 ): Promise<OrdersProfitSummary> {
     const raw: Record<string, string> = {}
@@ -120,6 +123,7 @@ export async function get_orders_profit_summary(
     const ENDPOINT = `${API_ENDPOINT}/orders/profit-summary${qs ? `?${qs}` : ''}`
 
     return await api_request<OrdersProfitSummary>(ENDPOINT, {
+        token: access_token,
         error: 'Error fetching orders profit summary',
     })
 }
@@ -299,10 +303,11 @@ export async function delete_order_pi_coordinator(
     })
 }
 
-export async function get_order_by_id(order_id: number) {
+export async function get_order_by_id(access_token: ApiToken, order_id: number) {
     const ENDPOINT = `${API_ENDPOINT}/orders/${order_id}`
 
     return await api_request<IndustrySingleOrder>(ENDPOINT, {
+        token: access_token,
         error: 'Error fetching industry orders',
     })
 }

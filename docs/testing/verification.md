@@ -67,7 +67,7 @@ It prints a table, also in the workflow summary:
 
 A test that passes on both is fine as an edge case (the refused case often already holds); the rule is that one test shows the change.
 
-In CI the two sides run at the same time, each on its own ports and database (`--side head`, `--side base`), and `--decide` applies the rules to both results. An edit to the description that keeps the plan (the same named tests, the same boxes, still not a draft: `--plan-key`) on a commit whose plan already passed against the same base commit reuses that pass instead of running again. The `CI_TEST_PLAN_REUSE` repository variable set to `false` turns the reuse off.
+In CI the two sides run at the same time, each on its own ports and database (`--side head`, `--side base`), waiting for each other only while npm packages or the browser install, and `--decide` applies the rules to both results. An edit to the description that keeps the plan (the same named tests, the same boxes, still not a draft: `--plan-key`) on a commit whose plan already passed against the same base commit reuses that pass instead of running again. The `CI_TEST_PLAN_REUSE` repository variable set to `false` turns the reuse off.
 
 Run it yourself:
 
@@ -88,7 +88,7 @@ python3 scripts/verify_test_plan.py --body-file body.md
 
 `scripts/check_diff_coverage.py` reads the coverage reports and the diff, and fails when fewer than 80% (`--threshold`, or `DIFF_COVERAGE_THRESHOLD`) of the changed executable lines ran:
 
-- backend: coverage.py's report from the Django tests (`backend/.coveragerc` decides what is measured; a changed module no test imports counts as not run);
+- backend: coverage.py's report from the Django tests (`backend/.coveragerc` decides what is measured; a changed module no test imports counts as not run; the installed copy of a package in `backend/vendor/` counts as its source);
 - website: vitest's v8 coverage of `frontend/app/src/**/*.{ts,mjs,js}`. `.astro` files are covered by the e2e tests, not this check.
 
 A line no test can reach is marked in the source: `# pragma: no cover` (Python) or `/* v8 ignore next */` (TypeScript). Use it for the line, not to skip a test.

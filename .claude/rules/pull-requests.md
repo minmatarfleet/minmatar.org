@@ -52,6 +52,15 @@ and `gh pr edit --body` (a second or two). When it blocks a command, fix what it
 (`.github/workflows/verification.yml`). Run the tests for what you changed before pushing, then watch the pull request
 and fix what CI reports until it is green.
 
+**In a cloud thread the hooks don't run and `gh pr` is refused.** Open and edit pull requests with
+`scripts/open_pull_request.py`, never with a bare `gh api`: it lints the changed files, checks the description, and
+sends nothing until both pass.
+
+```bash
+python3 scripts/open_pull_request.py --title "Fix it" --body-file body.md
+python3 scripts/open_pull_request.py --edit 123 --body-file body.md
+```
+
 Check the description locally before opening the pull request:
 
 ```bash
