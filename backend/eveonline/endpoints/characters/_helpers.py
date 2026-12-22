@@ -1,7 +1,6 @@
 """Shared helpers for character endpoints."""
 
 import logging
-from typing import List
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.contrib.auth import logout
@@ -28,7 +27,6 @@ from eveonline.models import (
     EveAlliance,
     EveCharacter,
     EveCharacterLog,
-    EveCharacterTag,
     EveCorporation,
 )
 from eveonline.scopes import (
@@ -214,16 +212,6 @@ def build_character_response(char: EveCharacter, primary: EveCharacter | None):
         )
         item.flags.append("DATA_ERROR")
     return item
-
-
-def add_tags_for_character(
-    character: EveCharacter, tag_ids: List[int]
-) -> None:
-    for tag_id in tag_ids:
-        EveCharacterTag.objects.get_or_create(
-            character=character,
-            tag_id=tag_id,
-        )
 
 
 # --- Add character (SSO) callback helpers ---

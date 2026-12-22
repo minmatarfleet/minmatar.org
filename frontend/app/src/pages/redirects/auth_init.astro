@@ -95,10 +95,10 @@ const DISCORD_LOGIN_NOTICE_ACCEPTED_VALUE = '1'
         padding: var(--space-l);
         padding-inline-start: calc(var(--space-l) + var(--neocom-width));
 
-        // The menu is off to the side here; its button (and the phone top bar) sits over the top.
+        // The phone top bar sits over the top.
         @media (max-width: 890px) {
             padding-inline-start: var(--space-l);
-            padding-block-start: var(--space-3xl);
+            padding-block-start: calc(var(--phone-bar-height, 0px) + var(--space-l));
         }
 
         @media (max-width: 600px) {
