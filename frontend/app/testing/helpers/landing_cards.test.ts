@@ -6,7 +6,7 @@ import { alliance_cards, industry_cards, market_cards, restock_line, ships_cards
 const { t, translatePath } = i18n(new URL('https://my.minmatar.org/market/'))
 const count = (items: number, ships: number) => ({ location_id: 1, location_name: 'Amamake', items, ships })
 
-describe('the Market ops line', () => {
+describe('the Market seeding line', () => {
     test('counts the items and ships to restock', () => {
         expect(restock_line(t, count(17, 6))).toBe('Restock 17 items and 6 ships.')
         expect(restock_line(t, count(1, 1))).toBe('Restock 1 item and 1 ship.')

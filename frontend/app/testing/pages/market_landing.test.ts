@@ -9,7 +9,7 @@ import MarketPage from '@/pages/market.astro'
 const render = async () =>
     (await AstroContainer.create()).renderToString(MarketPage, { request: new Request('https://my.minmatar.org/market/') })
 
-test('the Market ops card says how much to restock', async () => {
+test('the Market seeding card says how much to restock', async () => {
     get_restock_count.mockResolvedValue({ location_id: 1, location_name: 'Amamake', items: 17, ships: 6 })
     expect(await render()).toContain('Restock 17 items and 6 ships.')
 })
