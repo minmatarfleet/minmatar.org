@@ -14,10 +14,12 @@ from app.test import TestCase
 from buyback.models import BUYBACK_CONTRACT_TYPE, BUYBACK_CORPORATION_ID
 from eveonline.helpers.corporations import stats_cache
 from eveonline.helpers.corporations.about import (
+    activity_pilots,
     corporation_about,
     member_facts,
     prime_windows,
 )
+from eveonline.helpers.corporations.kills import RecentKills
 from eveonline.models import (
     EveCharacter,
     EveCharacterMiningEntry,
@@ -300,16 +302,35 @@ class CorporationAboutTestCase(TestCase):
             self._kill(1100 + index, [main], august)
         self.assertIsNone(self._about()["typical_month"])
 
-    def test_tribe_groups_count_people_once(self):
+    def test_activity_pilots_count_people_once(self):
         pilot = self._user("tribal")
-        self._character(501, "Tribal", pilot, main=True)
-        tribe = Tribe.objects.create(name="Capitals", slug="capitals")
-        dreads = TribeGroup.objects.create(tribe=tribe, name="Dreads")
-        TribeGroupMembership.objects.create(
-            user=pilot, tribe_group=dreads, status="active"
+        main = self._character(501, "Tribal", pilot, main=True)
+        alt = self._character(502, "Tribal Alt", pilot)
+        other = self._character(503, "Unlinked", None)
+        tribe = Tribe.objects.create(name="Combat", slug="combat-quiz")
+        for name in ("Dreads", "Carriers"):
+            TribeGroupMembership.objects.create(
+                user=pilot,
+                tribe_group=TribeGroup.objects.create(tribe=tribe, name=name),
+                status="active",
+            )
+        group = EveGroup.objects.create(
+            id=898,
+            name="Black Ops",
+            published=True,
+            eve_category=EveCategory.objects.first(),
         )
+        panther = EveType.objects.create(
+            id=22440, name="Panther", published=True, eve_group=group
+        )
+        self._kill(1, [main, alt], NOW - timedelta(days=5))
+        self._kill(2, [other], NOW - timedelta(days=200))
+        EveCharacterKillmailAttacker.objects.update(ship_type_id=panther.id)
+        characters = [main, alt, other]
+        kills = RecentKills([c.character_id for c in characters], now=NOW)
         self.assertEqual(
-            [{"name": "Dreads", "members": 1}], self._about()["tribe_groups"]
+            {"mining": 0, "capitals": 1, "black_ops": 1},
+            activity_pilots(characters, kills),
         )
 
     def test_member_facts_weekly_last_fleet_and_top_hull(self):

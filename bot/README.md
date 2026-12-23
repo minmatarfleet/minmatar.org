@@ -12,6 +12,7 @@ It is separate from the backend's own Discord integration (`backend/discord/`), 
 | `app/client.py` | The Discord client: command tree, button registration, background loops |
 | `app/settings.py` | Settings from `.env` (pydantic-settings) |
 | `app/<feature>/` | One folder per feature: `views.py` (buttons and modals), `api.py` or `service.py` (backend calls) |
+| `app/apply_reply.py` | Answers "apply" in `DISCORD_PUBLIC_CHANNEL_ID` with the corporation quiz. Needs the Message Content intent; the bot runs without it while it is off ([go-live](../docs/applications/corporation-quiz.md#the-bots-reply-to-apply)) |
 | `app/custom_ids.py` | Button `custom_id` values; the backend posts messages with these buttons, so they are a contract |
 | `tests/` | Unit tests (stdlib `unittest`) |
 

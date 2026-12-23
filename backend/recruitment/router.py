@@ -1,4 +1,4 @@
-"""Corporation recruitment threads and recruitment scout click tracking."""
+"""Corporation recruitment threads, the corporation quiz and tracked links."""
 
 import hmac
 from typing import List
@@ -21,12 +21,22 @@ from recruitment.forum_posts import (
     remove_forum_post,
     save_forum_post,
 )
+from recruitment.quiz import Answers, match
+from recruitment.quiz_corporations import quiz_candidates
+from recruitment.quiz_results import record_quiz_result
 from recruitment.schemas import (
     CorporationForumPost,
     CorporationForumPostUpdate,
+    QuizActivity,
+    QuizExperience,
+    QuizMatch,
+    QuizRegion,
+    QuizResultRequest,
+    QuizSize,
     ScoutClickRequest,
     ScoutOutreachRequest,
     ScoutOutreachResponse,
+    quiz_match_response,
 )
 from recruitment.scout_links import (
     outreach_stats,
@@ -198,4 +208,45 @@ def post_scout_click(request, payload: ScoutClickRequest):
     )
     if click is None:
         return 404, ErrorResponse(detail="Unknown scout link")
+    return 201, "OK"
+
+
+@router.get(
+    "/quiz/match",
+    response={200: QuizMatch, 404: ErrorResponse},
+    summary="The corporation that fits four answers best, a line for each "
+    "answer, and up to two others (public)",
+)
+def get_quiz_match(
+    request,
+    activity: QuizActivity,
+    region: QuizRegion,
+    experience: QuizExperience,
+    size: QuizSize,
+):
+    answers = Answers(activity, region, experience, size)
+    result = match(quiz_candidates(), answers)
+    if result is None:
+        return 404, ErrorResponse(detail="No corporation is recruiting")
+    return quiz_match_response(result, answers)
+
+
+@router.post(
+    "/quiz/results",
+    response={201: str, 403: ErrorResponse},
+    summary="Record a finished quiz. Called by the my.minmatar.org result "
+    "page (frontend server only).",
+)
+def post_quiz_result(request, payload: QuizResultRequest):
+    if not is_frontend_server(request):
+        return 403, ErrorResponse(detail="Not permitted")
+    record_quiz_result(
+        answers=payload.dict(
+            include={"activity", "when", "region", "experience", "size"}
+        ),
+        corporation_id=payload.corporation_id,
+        code=payload.code,
+        client_ip=payload.client_ip,
+        user_agent=payload.user_agent,
+    )
     return 201, "OK"

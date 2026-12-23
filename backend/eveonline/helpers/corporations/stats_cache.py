@@ -14,6 +14,7 @@ import logging
 from app.cache import CachedRollup
 from buyback.helpers.member_activity import buyback_facts
 from eveonline.helpers.corporations.about import (
+    activity_pilots,
     corporation_about,
     member_facts,
 )
@@ -31,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 STATS_TTL_SECONDS = 6 * 60 * 60
 REFRESH_LOCK_SECONDS = 10 * 60
-_STATS_KEY = "corporation_profile_stats:v5:{corporation_id}"
+_STATS_KEY = "corporation_profile_stats:v6:{corporation_id}"
 _LOCK_KEY = "corporation_profile_stats:refreshing:{corporation_id}"
 
 
@@ -80,6 +81,8 @@ def compute_corporation_stats(
         "mining_facts": mining_facts(characters),
         "buyback_facts": buyback_facts(characters),
         "human_count": len(user_ids),
+        # Who mines, flies capitals or black ops: the corporation quiz.
+        "activity_pilots": activity_pilots(characters, kills),
         # Per character fleets / kills / voice for the Members endpoints.
         "member_activity": activity_for_characters(characters, kills),
         "weekday_distribution": weekday_distribution(

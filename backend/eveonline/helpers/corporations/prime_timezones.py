@@ -63,6 +63,11 @@ def _compute_pilots() -> dict[int, dict[str, int]]:
     }
 
 
+def timezone_pilots() -> dict[int, dict[str, int]]:
+    """corporation id -> region -> pilots who play then (cached)."""
+    return PILOTS.get_or_compute(_compute_pilots)
+
+
 def prime_timezones(corporations: list[EveCorporation]) -> dict[int, list]:
     """corporation id -> the regions it lists, most pilots first."""
     listed = {
@@ -72,7 +77,7 @@ def prime_timezones(corporations: list[EveCorporation]) -> dict[int, list]:
     # One region needs no order.
     if all(len(regions) < 2 for regions in listed.values()):
         return listed
-    pilots = PILOTS.get_or_compute(_compute_pilots)
+    pilots = timezone_pilots()
     return {
         corporation_id: sorted(
             regions,

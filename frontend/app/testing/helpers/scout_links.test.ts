@@ -15,6 +15,12 @@ describe('scout links', () => {
         expect(scout_link_destination('amamake')).toBe('/amamake-market/')
     })
 
+    it('carries its code to the quiz, and nothing that is no code', () => {
+        expect(scout_link_destination('quiz', 'k3x9qa')).toBe('/alliance/corporations/quiz/?via=k3x9qa')
+        expect(scout_link_destination('quiz', 'a&b=c')).toBe('/alliance/corporations/quiz/')
+        expect(scout_link_destination('corporations', 'k3x9qa')).toBe('/alliance/corporations/')
+    })
+
     it('sends unknown targets home without counting them', () => {
         expect(scout_link_destination('https://evil.example')).toBe('/')
         expect(scout_link_destination('toString')).toBe('/')

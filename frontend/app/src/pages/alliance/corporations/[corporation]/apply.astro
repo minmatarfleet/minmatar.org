@@ -13,6 +13,7 @@ import { login_url } from '@helpers/http_responses'
 import { get_corporation_id_by_slug, get_corporation_info } from '@helpers/api.minmatar.org/corporations'
 import { get_corporation_requirements, get_my_corporation_application, get_my_corporation_requirements } from '@helpers/api.minmatar.org/applications'
 import { corporation_apply_path, corporation_path } from '@helpers/corporations/detail'
+import { link_code, with_link_code } from '@helpers/corporations/quiz'
 import { apply_state, blocking_checks, rules_as_checks } from '@helpers/corporations/requirements'
 import { APPLICATION_SENT_HEADER, applicationAlpineState, CORPORATION_APPLICATION_FORM, L3ARN_APPLICATION_FORM } from '@helpers/corporations/application_form'
 import { filterL3arnApplicationAllianceCorporations, isL3arnCorporation } from '@helpers/corporations/l3arn_application'
@@ -32,6 +33,7 @@ import CorporationApplicationForm from '@components/blocks/CorporationApplicatio
 const { auth_token, user } = get_request_user(Astro)
 
 const segment = Astro.params.corporation ?? ''
+const via = link_code(Astro.url.searchParams)
 const corporation_id = /^\d+$/.test(segment)
     ? Number(segment)
     : (await get_corporation_id_by_slug(segment.toLowerCase()).catch(() => null))?.corporation_id ?? Number.NaN
@@ -45,7 +47,9 @@ const name = corporation.corporation_name
 const page_path = translatePath(corporation_path(corporation_id, name))
 const apply_path = translatePath(corporation_apply_path(corporation_id, name))
 if (Astro.url.pathname !== apply_path)
-    return Astro.redirect(apply_path, 301)
+    return Astro.redirect(with_link_code(apply_path, via), 301)
+// Signing in or adding a main comes back here with the recruitment link's code.
+const return_path = with_link_code(apply_path, via)
 
 const academy = isL3arnCorporation(corporation)
 const signed_in = Boolean(auth_token && user)
@@ -87,9 +91,9 @@ const heading = () => {
 
 // The one button to press next. Blocked with nothing to train, there is none: only "Apply anyway".
 const next = () => {
-    if (failed) return { label: t('corporations.requirements.load_again'), attributes: { href: apply_path } }
+    if (failed) return { label: t('corporations.requirements.load_again'), attributes: { href: return_path } }
     if (is_member) return null
-    if (!signed_in) return { label: t('corporations.application.sign_in'), attributes: { href: login_url(Astro, apply_path) } }
+    if (!signed_in) return { label: t('corporations.application.sign_in'), attributes: { href: login_url(Astro, return_path) } }
     if (!has_main) return null
     if (state !== 'blocked') return { label: t('corporations.application.continue'), attributes: { type: 'button', 'x-on:click': 'go(2)' } }
     return trainable ? { label: t('corporations.application.training_plan'), attributes: { href: translatePath('/account/#training') } } : null
@@ -116,7 +120,7 @@ const step_state = `{
     },
     go(step) {
         this.step = step
-        history.replaceState(history.state, '', step === 2 ? '#about-you' : location.pathname)
+        history.replaceState(history.state, '', step === 2 ? '#about-you' : location.pathname + location.search)
         this.$nextTick(() => {
             window.scrollTo({ top: 0, behavior: 'instant' })
             this.$refs['step_' + step]?.focus({ preventScroll: true })
@@ -176,7 +180,7 @@ const title = t('corporations.about.apply_to').replace('~NAME', name)
                 }
 
                 <div class="[ actions ]">
-                    {needs_main && <ButtonAddPrimary dialog_title={title} redirect={apply_path}>{t('corporations.application.add_main')}</ButtonAddPrimary>}
+                    {needs_main && <ButtonAddPrimary dialog_title={title} redirect={return_path}>{t('corporations.application.add_main')}</ButtonAddPrimary>}
                     {next_step && <Button variant="primary" {...next_step.attributes}>{next_step.label}</Button>}
                     {can_answer && state === 'blocked' && <Button type="button" x-on:click="go(2)">{t('corporations.requirements.apply_anyway')}</Button>}
                 </div>
@@ -204,6 +208,7 @@ const title = t('corporations.about.apply_to').replace('~NAME', name)
                             other_corporations={other_corporations.map((other) => other.corporation_name)}
                         />
                         {state === 'blocked' && <input type="hidden" name="override_requirements" value="1" />}
+                        {via && <input type="hidden" name="via" value={via} />}
                     </form>
                 </section>
             }
