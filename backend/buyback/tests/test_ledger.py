@@ -442,6 +442,21 @@ class StockAndLedgerEndpointTestCase(TestCase):
         self.assertEqual(data["remaining_isk"], 2_500_000_000)
         self.assertEqual(data["stockpile_value"], 10_000)
 
+    @patch("buyback.helpers.stock_stats.fetch_corporation_wallet_balance")
+    @patch(
+        "buyback.helpers.stock_stats.batch_estimate_guide_isk",
+        return_value=[],
+    )
+    def test_a_failed_wallet_read_is_not_kept(
+        self, mock_estimate, mock_wallet
+    ):
+        del mock_estimate
+        mock_wallet.side_effect = [None, 7]
+        first = self.client.get(f"{BASE_URL}/stock/stats").json()
+        second = self.client.get(f"{BASE_URL}/stock/stats").json()
+        self.assertIsNone(first["remaining_isk"])
+        self.assertEqual(second["remaining_isk"], 7)
+
     @patch(
         "industry.helpers.compressed_ore._read_ore_portion",
         return_value={"Tritanium": 400.0},

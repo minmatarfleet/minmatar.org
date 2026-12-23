@@ -5,6 +5,7 @@ from unittest.mock import patch
 import jwt
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.db.models import signals
 from django.test import Client
 from django.utils import timezone
@@ -1482,6 +1483,11 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
     """EVE's spam limit blocks decision mails sent in a row: they go out
     later instead of never."""
 
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
     def _decide(self, reimbursement):
         self.make_superuser()
         return self.client.patch(
@@ -1501,7 +1507,7 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
 
         self.assertEqual("Queued", response.json()["evemail_status"])
         options = queue_mock.call_args.kwargs
-        self.assertEqual([reimbursement.id, "approved"], options["args"])
+        self.assertEqual([reimbursement.id, "approved"], options["args"][:2])
         self.assertGreaterEqual(options["countdown"], 300)
 
     @patch("srp.tasks.send_blocked_decision_mail.apply_async")
@@ -1520,7 +1526,9 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
         side_effect=ConnectionError("no broker"),
     )
     @patch("srp.helpers.EsiClient")
-    def test_a_mail_that_cannot_be_queued_is_reported(self, esi_mock, queue_mock):
+    def test_a_mail_that_cannot_be_queued_is_reported(
+        self, esi_mock, queue_mock
+    ):
         esi_mock.return_value.send_evemail.return_value = SPAM_BLOCKED
         response = self._decide(self._reimbursement("pending"))
 
@@ -1536,18 +1544,38 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
         reimbursement.denial_reason = "Not a doctrine fit"
         reimbursement.save()
 
-        result = send_blocked_decision_mail(reimbursement.id, "rejected")
+        result = send_blocked_decision_mail(reimbursement.id, "rejected", 0)
 
         self.assertEqual("sent", result)
         self.assertIn(
             "Reason: Not a doctrine fit", send.call_args.args[0]["body"]
         )
 
+    @patch("srp.tasks.send_blocked_decision_mail.apply_async")
+    @patch("srp.helpers.EsiClient")
+    def test_a_pilot_mailed_meanwhile_is_not_mailed_twice(
+        self, esi_mock, queue_mock
+    ):
+        send = esi_mock.return_value.send_evemail
+        send.side_effect = [SPAM_BLOCKED, EsiResponse(201, data=1)]
+        reimbursement = self._reimbursement("pending")
+        self._decide(reimbursement)
+        # The same decision, pressed again once the block lifted.
+        again = self._decide(reimbursement)
+        self.assertEqual("Success", again.json()["evemail_status"])
+
+        result = send_blocked_decision_mail(
+            *queue_mock.call_args.kwargs["args"]
+        )
+
+        self.assertEqual("already mailed", result)
+        self.assertEqual(2, send.call_count)
+
     @patch("srp.helpers.EsiClient")
     def test_retry_skips_a_decision_that_changed(self, esi_mock):
         reimbursement = self._reimbursement("rejected")
 
-        result = send_blocked_decision_mail(reimbursement.id, "approved")
+        result = send_blocked_decision_mail(reimbursement.id, "approved", 0)
 
         self.assertEqual("decision changed", result)
         esi_mock.return_value.send_evemail.assert_not_called()
@@ -1560,7 +1588,7 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
 
         with self.assertLogs("srp.tasks", "ERROR") as logs:
             send_blocked_decision_mail.apply(
-                args=[reimbursement.id, "approved"]
+                args=[reimbursement.id, "approved", 0]
             )
 
         self.assertEqual(4, send.call_count)
@@ -1573,7 +1601,9 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
         reimbursement = self._reimbursement("approved")
 
         with self.assertLogs("srp.tasks", "ERROR"):
-            result = send_blocked_decision_mail(reimbursement.id, "approved")
+            result = send_blocked_decision_mail(
+                reimbursement.id, "approved", 0
+            )
 
         self.assertEqual("failed", result)
         send.assert_called_once()

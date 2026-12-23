@@ -5,13 +5,19 @@ from __future__ import annotations
 import logging
 from random import randint
 
+from django.utils import timezone
+
 from app.celery import app
 from fleets.helpers.fleet_mail import (
     REASON_SPAM,
     SPAM_BACKOFF_SECONDS,
     backoff_seconds,
 )
-from srp.helpers import DecisionMailFailed, send_decision_notification
+from srp.helpers import (
+    DecisionMailFailed,
+    decision_mailed_since,
+    send_decision_notification,
+)
 from srp.models import EveFleetShipReimbursement
 
 logger = logging.getLogger(__name__)
@@ -29,23 +35,32 @@ def decision_mail_wait(attempt: int) -> int:
 def queue_decision_mail(reimbursement: EveFleetShipReimbursement) -> None:
     """Send this decision's mail later: EVE's spam limit blocked it now."""
     send_blocked_decision_mail.apply_async(
-        args=[reimbursement.pk, reimbursement.status],
+        args=[
+            reimbursement.pk,
+            reimbursement.status,
+            timezone.now().timestamp(),
+        ],
         countdown=decision_mail_wait(1),
     )
 
 
 @app.task(bind=True, max_retries=len(SPAM_BACKOFF_SECONDS))
-def send_blocked_decision_mail(self, reimbursement_id: int, status: str):
+def send_blocked_decision_mail(
+    self, reimbursement_id: int, status: str, queued_at: float
+):
     """Send a decision mail EVE's spam limit blocked, waiting longer each time.
 
     Only that refusal is retried: after any other error the mail may have
-    gone out. Does nothing once the decision has changed.
+    gone out. Does nothing once the decision has changed, or once the pilot
+    has been mailed another way since ``queued_at``.
     """
     reimbursement = EveFleetShipReimbursement.objects.filter(
         pk=reimbursement_id, status=status
     ).first()
     if reimbursement is None:
         return "decision changed"
+    if decision_mailed_since(reimbursement_id, queued_at):
+        return "already mailed"
     try:
         send_decision_notification(
             reimbursement,

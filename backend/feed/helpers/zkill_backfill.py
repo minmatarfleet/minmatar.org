@@ -79,7 +79,14 @@ def fetch_system_kills_past_seconds(
 def _mails(entries: list) -> list[dict]:
     """The page's mails. zKill sometimes lists a null in place of one, which
     must not end the whole walk (MINMATAR-CELERY-PR)."""
-    return [entry for entry in entries if isinstance(entry, dict)]
+    mails = [entry for entry in entries if isinstance(entry, dict)]
+    if len(mails) < len(entries):
+        logger.warning(
+            "zKill listed %s empty entries of %s",
+            len(entries) - len(mails),
+            len(entries),
+        )
+    return mails
 
 
 def _process_backfill_entry(

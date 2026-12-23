@@ -34,11 +34,19 @@ SALE_REASONS = (
 
 # The wallet balance is a live ESI read and the turnover prices a month of
 # sales; both change slowly. The stock values stay live, so they always match
-# the stock listed beside them.
-SLOW_STATS = CachedRollup(
-    key="buyback:stock_slow_stats:v1",
-    ttl=5 * 60,
-    lock_key="buyback:stock_slow_stats:computing",
+# the stock listed beside them. The wallet is kept apart: a failed read is
+# None, which isn't kept, so the next request asks again.
+SLOW_STATS_TTL = 5 * 60
+WALLET_BALANCE = CachedRollup(
+    key="buyback:wallet_balance:v1",
+    ttl=SLOW_STATS_TTL,
+    lock_key="buyback:wallet_balance:computing",
+    lock_ttl=60,
+)
+TURNOVER_VALUE = CachedRollup(
+    key="buyback:turnover_value:v1",
+    ttl=SLOW_STATS_TTL,
+    lock_key="buyback:turnover_value:computing",
     lock_ttl=60,
 )
 
@@ -134,17 +142,15 @@ def compute_turnover_value(*, window_days: int = TURNOVER_WINDOW_DAYS) -> int:
     return int(round(recorded + estimated))
 
 
-def _compute_slow_stats() -> dict:
-    return {
-        "remaining_isk": fetch_corporation_wallet_balance(),
-        "turnover_value": compute_turnover_value(),
-    }
-
-
 def compute_stock_stats() -> dict:
     return {
         "stockpile_value": compute_stockpile_value(),
         "reserved_value": compute_reserved_value(),
-        **SLOW_STATS.get_or_compute(_compute_slow_stats),
+        "remaining_isk": WALLET_BALANCE.get_or_compute(
+            fetch_corporation_wallet_balance
+        ),
+        "turnover_value": TURNOVER_VALUE.get_or_compute(
+            compute_turnover_value
+        ),
         "window_days": TURNOVER_WINDOW_DAYS,
     }

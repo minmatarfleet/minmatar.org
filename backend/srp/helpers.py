@@ -10,6 +10,7 @@ from django.utils import timezone
 from eveuniverse.models import EveSolarSystem, EveType
 from pydantic import BaseModel, Field
 
+from app.cache import cache_get, cache_set
 from app.errors import ErrorResponse
 from eveonline.client import EsiClient
 from eveonline.models import EveCharacter, EveCharacterKillmail
@@ -425,6 +426,10 @@ def is_valid_for_reimbursement(
 
 # ESI's name for EVE refusing a sender who mails too much, too fast.
 MAIL_SPAM_ERROR = "MailStopSpamming"
+# When a claim's decision mail last went out, so a blocked mail waiting to be
+# sent again is dropped if the pilot has been mailed since it was queued.
+DECISION_MAILED_KEY = "srp:decision_mailed:v1:{reimbursement_id}"
+DECISION_MAILED_TTL = 24 * 60 * 60
 
 
 class DecisionMailFailed(Exception):
@@ -437,6 +442,14 @@ class DecisionMailFailed(Exception):
     def __init__(self, message: str, *, spam: bool = False):
         super().__init__(message)
         self.spam = spam
+
+
+def decision_mailed_since(reimbursement_id: int, moment: float) -> bool:
+    """True when a decision mail for this claim went out after ``moment``."""
+    mailed_at = cache_get(
+        DECISION_MAILED_KEY.format(reimbursement_id=reimbursement_id)
+    )
+    return mailed_at is not None and mailed_at >= moment
 
 
 def send_decision_notification(
@@ -454,6 +467,11 @@ def send_decision_notification(
         error = response.error_text()
         raise DecisionMailFailed(error, spam=MAIL_SPAM_ERROR in error)
     result = response.data
+    cache_set(
+        DECISION_MAILED_KEY.format(reimbursement_id=reimbursement.pk),
+        timezone.now().timestamp(),
+        DECISION_MAILED_TTL,
+    )
 
     logger.info(
         f"Mail sent to {reimbursement.primary_character_id} for reimbursement"
