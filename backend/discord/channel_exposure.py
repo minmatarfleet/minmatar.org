@@ -255,5 +255,6 @@ def _set_pause(guild, rows) -> None:
             row.paused_reason = ""
         else:
             continue
-        # save(), so the boards refresh when posting resumes.
+        # save(), so the boards refresh: the schedule message goes while
+        # paused, and comes back when posting resumes.
         row.save()

@@ -41,8 +41,8 @@ Campaigns, their linked servers and fleet audiences still keep their channels
 in columns, and those are what people edit. Every save copies them into rules
 (`backend/discord/forwarding/mirror.py`, called from
 `campaigns/services/forwarding_rules.py` and
-`fleets/helpers/audience_rules.py`). A save with `update_fields` copies only when
-it names a channel or server column. No coordination server id means our own
+`fleets/helpers/audience_rules.py`). A campaign or linked-server save with
+`update_fields` copies only when it names a channel or server column. No coordination server id means our own
 server. A queryset `update()` skips the signal, so save the instance; the
 15 minute beat also catches up any row that has a channel or a rule. The
 columns go once no release reads them.

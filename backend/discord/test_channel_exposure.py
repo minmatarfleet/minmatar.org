@@ -9,15 +9,17 @@ from django.test.utils import CaptureQueriesContext
 
 from app.test import TestCase
 from discord.channel_exposure import check_guild
+from discord.forwarding.boards import refresh_board
 from discord.tasks import enforce_guild_member_policy
 from discord.models import (
+    DiscordBoard,
     DiscordChannel,
     DiscordChannelExposure,
     DiscordChannelForwardingRule,
     DiscordGuild,
     DiscordUser,
 )
-from discord.forwarding.matching import Owner
+from discord.forwarding.matching import Event, Owner
 from discord.testing import without_discord_group_sync
 from eveonline.models import EveAlliance, EveCorporation
 from groups.models import AffiliationType
@@ -180,6 +182,32 @@ class ChannelExposureTest(TestCase):
         self.run_check()
         self.rule.refresh_from_db()
         self.assertIsNone(self.rule.paused_at)
+
+    def test_the_pause_takes_the_schedule_message_down(self):
+        schedule = DiscordChannelForwardingRule.register(
+            channel=self.rule.channel,
+            event=Event.FLEET_SCHEDULE,
+            owner=Owner.CORPORATION,
+            corporation=self.rule.corporation,
+        )
+        DiscordBoard.objects.create(
+            channel_id=CHANNEL, event=Event.FLEET_SCHEDULE, message_id=7001
+        )
+        self.guild.pause_exposed_channels = True
+        self.guild.save()
+
+        with patch("discord.forwarding.queue.on_commit_enqueue") as enqueue:
+            self.run_check()
+
+        self.assertIn(
+            (CHANNEL, Event.FLEET_SCHEDULE.value),
+            [call.args[1] for call in enqueue.call_args_list],
+        )
+        schedule.refresh_from_db()
+        self.assertEqual("exposed", schedule.paused_reason)
+        client = MagicMock()
+        refresh_board(CHANNEL, Event.FLEET_SCHEDULE, client)
+        client.delete_message.assert_called_once_with(CHANNEL, 7001)
 
     def test_a_corporation_outside_the_alliance_is_not_checked(self):
         EveCorporation.objects.update(alliance=None)
