@@ -10,7 +10,7 @@ export default {
             description: {
                 component: [
                     'The Skillsets section of the learning centre: a heading, a lead, filter chips by category and a grid of skillset cards with the pilot\'s progress. A signed-out visitor gets a log-in button; a manager also gets a link to edit the skillsets.',
-                    'It is the `#skillsets` section of `/guides/learning-center/`. Filtering is Alpine-only and works over the cards already rendered. The scenarios show a pilot with progress, a pilot with no skillsets, a signed-out visitor and the admin link.',
+                    'It is the `#skillsets` section of `/learning/skillplans/`. Filtering is Alpine-only and works over the cards already rendered. The scenarios show a pilot with progress, a pilot with no skillsets, a signed-out visitor and the admin link.',
                 ].join('\n\n'),
             },
         },

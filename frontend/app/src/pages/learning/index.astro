@@ -5,115 +5,18 @@ const { t, translatePath } = i18n(Astro.url)
 
 import { get_request_user } from '@helpers/request_user'
 
-import type {
-    LearningCertificate,
-    LearningMeResponse,
-    LearningPersona,
-    LearningPersonaRecommendation,
-} from '@dtypes/api.minmatar.org'
-import {
-    get_learning_certificates,
-    get_learning_me,
-    get_learning_persona_recommendation,
-} from '@helpers/api.minmatar.org/learning'
-import { get_characters_summary_sorted } from '@helpers/fetching/characters'
-import { get_gates, can } from '@helpers/gates'
-import { PERSONA_COOKIE } from '@helpers/learning'
 import { getPublishedGuides } from '@/data/guides'
-import { GUIDES_INDEX_COVER } from '@/data/guides/covers'
+import { GUIDES_INDEX_COVER, category_tile_image, cover_tile_image, getGuideCoverImage } from '@/data/guides/covers'
+import { START_HERE_CATEGORY, guide_name, open_categories } from '@/data/guides/front'
 import { buildLandingCollectionJsonLd, getLearningHubSeo } from '@/data/guides/seo'
-import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { guidePath, guide_category_path } from '@/data/guides/urls'
+import { get_new_pilot_reading } from '@helpers/guides/reading'
 import { get_site_origin } from '@helpers/seo'
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import TextBox from '@components/layout/TextBox.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import LearningCenterHub from '@components/blocks/LearningCenterHub.astro'
-import LearningHeader from '@components/blocks/LearningHeader.astro'
-
-const auth_token = get_request_user(Astro).auth_token || ''
-
-const cookie_persona = Astro.cookies.has(PERSONA_COOKIE)
-    ? (Astro.cookies.get(PERSONA_COOKIE)!.value as LearningPersona)
-    : null
-
-const query_persona = Astro.url.searchParams.get('persona') as LearningPersona | null
+const { auth_token, user } = get_request_user(Astro)
 const unavailable = Astro.url.searchParams.get('unavailable') === '1'
+const reading = auth_token && user ? await get_new_pilot_reading(auth_token, user.username) : null
 
-let me: LearningMeResponse | null = null
-let recommendation: LearningPersonaRecommendation | null = null
-let readiness_character_id = 0
-let certificates_admin_href: string | null = null
-
-// If `me` or `recommendation` fails, readiness and the admin link stay empty.
-// Memoized per request; the layout awaits the same promise.
-const gates_promise = auth_token ? get_gates(Astro) : null
-
-let personal_ok = false
-if (auth_token) {
-    try {
-        ;[me, recommendation] = await Promise.all([
-            get_learning_me(auth_token),
-            get_learning_persona_recommendation(auth_token),
-        ])
-        personal_ok = true
-    } catch (e) {
-        console.error(e)
-    }
-}
-
-const gates = personal_ok ? await gates_promise : null
-const summary_promise = personal_ok && gates && can(gates, 'characters.readiness#strict')
-    ? get_characters_summary_sorted(auth_token)
-    : null
-summary_promise?.catch(() => null)
-
-const valid_personas = new Set(['alliance', 'militia', 'other'])
-const persona_candidates = [
-    query_persona,
-    me?.persona,
-    cookie_persona,
-    recommendation?.persona,
-].filter((p): p is LearningPersona => !!p && valid_personas.has(p))
-
-const persona = persona_candidates[0] ?? null
-const persona_confirmed = Boolean(me?.persona_confirmed || cookie_persona || query_persona)
-
-const show_persona_gate =
-    !persona_confirmed ||
-    (Boolean(auth_token) && me !== null && !me.persona_confirmed && !query_persona && !cookie_persona)
-
-const certificates_promise = get_learning_certificates(
-    show_persona_gate ? null : persona,
-)
-certificates_promise.catch(() => null)
-
-if (personal_ok && gates) {
-    try {
-        if (summary_promise) {
-            const character_summary = await summary_promise
-            readiness_character_id = character_summary.characters?.[0]?.character_id ?? 0
-        }
-
-        if (can(gates, 'learning.manage')) {
-            certificates_admin_href = translatePath('/learning/manage/')
-        }
-    } catch (e) {
-        console.error(e)
-    }
-}
-
-let certificates: LearningCertificate[] = []
-let certificates_error = false
-try {
-    certificates = await certificates_promise
-} catch (e) {
-    console.error(e)
-    certificates_error = true
-}
-
-const completed_slugs = me?.completed_learning_slugs ?? []
 const site_origin = get_site_origin(Astro.url.origin)
 const seo = getLearningHubSeo({
     siteName: t('index.page_title'),
@@ -133,6 +36,18 @@ const structured_data = buildLandingCollectionJsonLd({
     translatePath,
 })
 
+// A pilot on trial gets the Start here guides instead of their category's tile.
+const categories = open_categories().filter((category) => !reading || category !== START_HERE_CATEGORY)
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import LearningHeader from '@components/blocks/LearningHeader.astro'
+import GuideSearch from '@components/blocks/guides/GuideSearch.astro'
+import GuideTile from '@components/blocks/guides/GuideTile.astro'
+import GuideTiles from '@components/blocks/guides/GuideTiles.astro'
+import KeepReading from '@components/blocks/guides/KeepReading.astro'
+import MostReadGuides from '@components/blocks/guides/MostReadGuides.astro'
 ---
 
 <Viewport
@@ -140,10 +55,7 @@ const structured_data = buildLandingCollectionJsonLd({
     meta_description={seo.metaDescription}
     meta_image={seo.metaImage}
     canonical_url={seo.canonicalUrl}
-    components={{
-        alert_dialog: true,
-        modal: true,
-    }}
+    components={{ alert_dialog: true }}
 >
     <script type="application/ld+json" is:inline set:html={json_for_script(structured_data)} />
     <PageLanding
@@ -155,29 +67,38 @@ const structured_data = buildLandingCollectionJsonLd({
         }}
         wide={true}
     >
-        <Flexblock gap="var(--space-2xl)">
-            {unavailable &&
-                <TextBox>
-                    <p class="[ excerpt ]">{t('learning_center.certificate_unavailable')}</p>
-                </TextBox>
-            }
-            <LearningCenterHub
-                certificates={show_persona_gate ? [] : certificates}
-                certificates_error={!show_persona_gate && certificates_error}
-                completed_slugs={completed_slugs}
-                persona={persona}
-                recommendation={recommendation}
-                signed_in={Boolean(auth_token)}
-                needs_persona={show_persona_gate}
-                persona_confirmed_on_server={Boolean(me?.persona_confirmed)}
-                readiness_character_id={readiness_character_id}
-                catalog_path={LEARNING_HUB_PATH}
-                certificates_admin_href={certificates_admin_href}
-                show_skillsets={false}
-                show_guides={false}
-            >
-                <LearningHeader slot="intro" active="certificates" />
-            </LearningCenterHub>
+        <Flexblock gap="var(--space-m)">
+            <LearningHeader active="guides" />
+            {unavailable && <p>{t('learning_center.certificate_unavailable')}</p>}
+            <GuideSearch query={Astro.url.searchParams.get('q')}>
+                {reading?.keep_reading && <KeepReading reading={reading.keep_reading} />}
+                {reading && (
+                    <GuideTiles size="start" title={t('learning.start_here')}>
+                        {reading.start_here.map(({ guide, percent }) => (
+                            <li>
+                                <GuideTile
+                                    href={translatePath(guidePath(guide.slug))}
+                                    name={guide_name(guide)}
+                                    image={cover_tile_image(getGuideCoverImage(guide))}
+                                    percent={percent}
+                                />
+                            </li>
+                        ))}
+                    </GuideTiles>
+                )}
+                <MostReadGuides />
+                <GuideTiles size="category" title={t('learning.all_guides')}>
+                    {categories.map((category) => (
+                        <li>
+                            <GuideTile
+                                href={translatePath(guide_category_path(category))}
+                                name={category}
+                                image={category_tile_image(category)}
+                            />
+                        </li>
+                    ))}
+                </GuideTiles>
+            </GuideSearch>
         </Flexblock>
     </PageLanding>
 </Viewport>

@@ -8,13 +8,13 @@ export const GUIDES_INDEX_COVER = {
 const CATEGORY_COVERS: Record<GuideMeta['category'], string> = {
     'Onboarding': '/images/alliance-cover.jpg',
     'Fleet Roles': '/images/fleets-cover.jpg',
-    'Faction Warfare Mechanics': '/images/guides/wiki_frontlines.png',
+    'Faction Warfare Mechanics': '/images/warzone-cover.jpg',
     'Faction Warfare Ships': '/images/doctrines-cover.jpg',
     'PVP': '/images/fleets-cover.jpg',
     'Subcapital Ships': '/images/doctrines-cover.jpg',
     'Capital Ships': '/images/capitals-cover.jpg',
-    'ISK Generation': '/images/fitting-cover.jpg',
-    'Utility': '/images/intel-cover.jpg',
+    'ISK Generation': '/images/loyalty-points-cover.webp',
+    'Utility': '/images/assets-cover.jpg',
 }
 
 const GUIDE_COVERS: Record<string, string> = {
@@ -71,6 +71,31 @@ const GUIDE_SEO_IMAGES: Record<string, string> = {
     'navy-destroyer-metagame': '/images/guides/seo/navy-destroyer-metagame.png',
     'navy-frigate-guide': '/images/guides/seo/navy-frigate-guide.png',
     'faction-warfare-cruiser-guide': '/images/guides/seo/faction-warfare-cruiser-guide.png',
+}
+
+/** Guides about ships show one of theirs on a tile instead of a cover. */
+const GUIDE_TILE_SHIPS: Record<string, number> = {
+    'navy-destroyer-metagame': 73794, // Thrasher Fleet Issue
+    'faction-warfare-cruiser-guide': 17713, // Stabber Fleet Issue
+    'navy-frigate-guide': 17812, // Republic Fleet Firetail
+}
+
+/**
+ * The small copy of a cover, for tiles and search results: 800px wide at most,
+ * in public/images/guides/tiles/. A new cover needs one
+ * (testing/helpers/guide_front.test.ts fails without it).
+ */
+export function cover_tile_image(cover: string): string {
+    const name = cover.split('/').pop()!.replace(/\.\w+$/, '')
+    return `/images/guides/tiles/${name}.webp`
+}
+
+export function guide_tile_ship(slug: string): number | undefined {
+    return GUIDE_TILE_SHIPS[slug]
+}
+
+export function category_tile_image(category: GuideMeta['category']): string {
+    return cover_tile_image(CATEGORY_COVERS[category] ?? GUIDES_INDEX_COVER.image)
 }
 
 export function getGuideCoverImage(guide: Pick<GuideMeta, 'slug' | 'category'>): string {

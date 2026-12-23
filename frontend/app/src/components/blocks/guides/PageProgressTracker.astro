@@ -360,7 +360,12 @@ const config_json = JSON.stringify({
                 this.acknowledging = false
             }
         },
+        // GuideEnd says the guide is read once this is true. Every part read is enough: the button below only records it.
+        get complete() {
+            return this.isAcknowledged || this.allSectionsRead
+        },
     }`}
+    x-effect="if (complete) $dispatch('page-progress:complete')"
 >
     <div class="[ page-progress-tracker__bar ]" aria-live="polite">
         <span class="[ text-muted ]">{progress_label}: <strong x-text="percent + '%'"></strong></span>

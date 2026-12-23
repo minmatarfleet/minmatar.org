@@ -1,0 +1,84 @@
+---
+/**
+ * The Learning Center's search over every guide. Results replace the slot (the
+ * front page) while there is something typed; clearing the field brings it
+ * back. Works without JavaScript as a form that reloads the page.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { GUIDE_SEARCH_MAX, search_text } from '@helpers/guides/search'
+
+interface Props {
+    query?: string | null;
+}
+
+const query = search_text(Astro.props.query)
+
+import Input from '@components/blocks/Input.astro'
+import MagnifierIcon from '@components/icons/buttons/MagnifierIcon.astro'
+import GuideSearchResults from '@components/blocks/guides/GuideSearchResults.astro'
+
+const placeholders = JSON.stringify({ short: t('learning.search.label'), long: t('learning.search.placeholder') })
+---
+
+<div class="[ guide-search ]">
+    <form
+        role="search"
+        action={translatePath(LEARNING_HUB_PATH)}
+        method="get"
+        x-data={`{ placeholders: ${placeholders}, narrow: window.matchMedia('(max-width: 48rem)').matches }`}
+        x-on:submit.prevent="$el.querySelector('input').blur()"
+    >
+        <Input
+            type="search"
+            name="q"
+            value={query}
+            maxlength={GUIDE_SEARCH_MAX}
+            autocomplete="off"
+            enterkeyhint="search"
+            aria-label={t('learning.search.label')}
+            placeholder={t('learning.search.placeholder')}
+            x-bind:placeholder="narrow ? placeholders.short : placeholders.long"
+            hx-get={translatePath('/partials/guide_search_component/')}
+            hx-trigger="input changed delay:250ms, search"
+            hx-target="next .guide-search__results"
+            hx-swap="innerHTML"
+            hx-sync="this:replace"
+        >
+            <MagnifierIcon slot="icon" />
+        </Input>
+    </form>
+    <div class="[ guide-search__results ]">
+        <GuideSearchResults query={query} />
+    </div>
+    <div class="[ guide-search__front ]">
+        <slot />
+    </div>
+</div>
+
+<style lang="scss">
+    .guide-search {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+        width: 100%;
+
+        :global(.input-group input) {
+            padding-block: var(--space-s);
+        }
+
+        // Nothing typed: no gap for the empty results. Something typed: the results are the page.
+        &:not(:has(.guide-results)) .guide-search__results,
+        &:has(.guide-results) .guide-search__front {
+            display: none;
+        }
+    }
+
+    .guide-search__front {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xl);
+    }
+</style>

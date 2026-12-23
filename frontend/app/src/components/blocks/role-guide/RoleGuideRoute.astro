@@ -13,7 +13,7 @@ import { pageProgressFromSections } from '@helpers/pageProgress'
 import { guides } from '@/data/guides'
 import { getGuideCoverImage, getGuideSeoImage } from '@/data/guides/covers'
 import { buildGuideJsonLd, getGuidePageSeo } from '@/data/guides/seo'
-import { LEARNING_HUB_PATH } from '@/data/guides/urls'
+import { FLEET_ROLES_PATH } from '@/data/guides/urls'
 import { get_fleet_role, resolved_guide } from '@/data/fleet-roles'
 import CapitalGuidePage from '@components/blocks/capital-guide/CapitalGuidePage.astro'
 import RoleGuide from '@components/blocks/role-guide/RoleGuide.astro'
@@ -78,7 +78,8 @@ const cover = getGuideCoverImage(meta)
     structured_data={structured_data}
     progress={progress}
     robots={meta.unlisted ? 'noindex, nofollow' : undefined}
-    parent={{ href: LEARNING_HUB_PATH, label: t('learning.tabs.certificates') }}
+    guide_slug={guide.guide_slug}
+    parent={{ href: FLEET_ROLES_PATH, label: t('learning.tabs.roles') }}
 >
     <RoleGuide guide={guide} sections={sections} />
 </CapitalGuidePage>

@@ -1,5 +1,11 @@
 from ninja import Router
 
+from page_progress.endpoints.get_my_pages import (
+    METHOD as get_mine_method,
+    PATH as get_mine_path,
+    ROUTE_SPEC as get_mine_spec,
+    get_my_pages,
+)
 from page_progress.endpoints.get_page_progress import (
     METHOD as get_status_method,
     PATH as get_status_path,
@@ -29,6 +35,7 @@ router = Router(tags=["Page Progress"])
 
 # Fixed paths before "{page_key}" catch-alls.
 _ROUTES = (
+    (get_mine_method, get_mine_path, get_mine_spec, get_my_pages),
     (
         post_import_method,
         post_import_path,

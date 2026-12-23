@@ -116,6 +116,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'publishing.setup': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('publishing.manage_setup'),
     'learning.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('learning.change_certificate'),
+    // The feature opens it for alliance pilots; without it only superusers.
+    'learning.mentors': (is_superuser) => is_superuser,
     'skillsets.manage': (is_superuser, user_permissions) => is_superuser
         || user_permissions.includes('eveonline.change_eveskillset'),
     'creators.moderate': (is_superuser, user_permissions) => is_superuser

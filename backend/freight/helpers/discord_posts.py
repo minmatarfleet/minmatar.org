@@ -13,6 +13,10 @@ mention nobody (``allowed_mentions`` is empty), except an Urgent contract
 from a Fleet Commander or an Express contract, which ping the Freighters
 role. URGENT in the description of anyone else's contract is ignored
 (``contract_kind``).
+
+Contracts on alliance-only (shadow) routes stay off Discord, except that an
+Urgent or Express one still pings the role, in a post that gives nothing
+away about the contract (``hidden_contract_payload``).
 """
 
 from __future__ import annotations
@@ -247,6 +251,23 @@ def new_contract_payload(
     return {"embeds": [embed], "allowed_mentions": NO_MENTIONS}
 
 
+def hidden_contract_payload(kind: str) -> dict:
+    """The embed for a pinged haul on an alliance-only route.
+
+    The channel may be read by pilots outside the alliance, so it says only
+    that a haul is waiting: no route, pilot, amounts or description. The
+    freight board shows the rest to those who may see it.
+    """
+    embed = {
+        "author": {"name": f"Freight · {KIND_LABELS[kind]}"},
+        "title": "Alliance route",
+        "url": site_url(CONTRACTS_PATH),
+        "description": "Alliance members can see it on the freight board.",
+        "color": URGENT_COLOR if kind == URGENT else FREIGHT_COLOR,
+    }
+    return {"embeds": [embed], "allowed_mentions": NO_MENTIONS}
+
+
 # Daily summary -----------------------------------------------------------------
 
 
@@ -286,8 +307,8 @@ def _capped(lines: list[str], cap: int) -> list[str]:
 
 
 def _public(contracts):
-    """Contracts on alliance-only (shadow) routes never go to Discord: the
-    channel may be read by pilots outside the alliance."""
+    """Without the contracts on alliance-only (shadow) routes: the channel
+    may be read by pilots outside the alliance."""
     return visible_freight_contracts(contracts, AnonymousUser())
 
 
@@ -398,8 +419,9 @@ def announce_new_contracts(now: datetime | None = None) -> int:
         return 0
     now = now or timezone.now()
     contracts = list(
-        _public(FreightContract.objects.all())
-        .filter(status="outstanding", date_issued__gte=now - ANNOUNCE_WINDOW)
+        FreightContract.objects.filter(
+            status="outstanding", date_issued__gte=now - ANNOUNCE_WINDOW
+        )
         .exclude(
             contract_id__in=FreightContractAnnouncement.objects.values(
                 "contract_id"
@@ -412,15 +434,29 @@ def announce_new_contracts(now: datetime | None = None) -> int:
     lookups = _Lookups(contracts)
     channels = {group.effective_discord_channel_id for group in groups}
     context = kind_context(contracts)
+    public_ids = set(
+        _public(
+            FreightContract.objects.filter(
+                contract_id__in=[c.contract_id for c in contracts]
+            )
+        ).values_list("contract_id", flat=True)
+    )
     announced = 0
     for contract in contracts:
+        kind = contract_kind(contract, context)
+        hidden = contract.contract_id not in public_ids
+        if hidden and kind not in PINGED_KINDS:
+            continue
         _, claimed = FreightContractAnnouncement.objects.get_or_create(
             contract_id=contract.contract_id
         )
         if not claimed:
             continue
-        kind = contract_kind(contract, context)
-        payload = new_contract_payload(contract, lookups, kind)
+        payload = (
+            hidden_contract_payload(kind)
+            if hidden
+            else new_contract_payload(contract, lookups, kind)
+        )
         if kind in PINGED_KINDS:
             payload = _with_freighters_ping(payload, groups, kind)
         label = f"freight contract {contract.contract_id}"

@@ -2237,17 +2237,6 @@ export interface LearningCertificateAward {
     awarded_at:             string;
 }
 
-export interface LearningPersonaRecommendation {
-    persona:                LearningPersona;
-    reason_key:             string;
-    corp_type:              string | null;
-}
-
-export interface LearningPersonaResponse {
-    persona:                LearningPersona;
-    confirmed:              boolean;
-}
-
 export interface LearningMeResponse {
     persona:                LearningPersona | null;
     persona_confirmed:      boolean;

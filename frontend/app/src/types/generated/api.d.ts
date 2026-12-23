@@ -11044,6 +11044,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/page-progress/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reading progress on the caller's pages, newest first.
+         * @description One row per page and version, newest first. ``prefix`` keeps the pages
+         *     whose key starts with it, such as ``guides/``.
+         */
+        get: operations["page_progress_endpoints_get_my_pages_get_my_pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/page-progress/{page_key}": {
         parameters: {
             query?: never;
@@ -35755,6 +35776,22 @@ export interface components {
             answer: string;
             /** Invite Id */
             invite_id: number;
+        };
+        /** MyPageProgressResponse */
+        MyPageProgressResponse: {
+            /** Is Acknowledged */
+            is_acknowledged: boolean;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Page Key */
+            page_key: string;
+            /** Read Sections */
+            read_sections: string[];
+            /** Version */
+            version: string;
         };
         /** MyPilotLocationResponse */
         MyPilotLocationResponse: {
@@ -74511,6 +74548,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    page_progress_endpoints_get_my_pages_get_my_pages: {
+        parameters: {
+            query?: {
+                prefix?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPageProgressResponse"][];
                 };
             };
         };

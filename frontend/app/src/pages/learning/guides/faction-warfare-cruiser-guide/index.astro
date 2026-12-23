@@ -17,6 +17,7 @@ import Wrapper from '@components/compositions/Wrapper.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import ShipGuide from '@components/blocks/ship-guide/ShipGuide.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
+import GuideEnd from '@components/blocks/guides/GuideEnd.astro'
 
 const page_title = t('ships.faction_warfare_cruiser_guide.page_title')
 const meta_title = t('ships.faction_warfare_cruiser_guide.meta_title')
@@ -100,6 +101,8 @@ const progress = pageProgressFromSections({
             >
                 <ShipGuide guide={guide} />
             </Wrapper>
+
+            <GuideEnd slug="faction-warfare-cruiser-guide" />
         </Flexblock>
     </PageLanding>
 </Viewport>

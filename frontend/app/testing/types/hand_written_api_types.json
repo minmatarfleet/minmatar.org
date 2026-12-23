@@ -176,8 +176,6 @@
       "PageProgressImportResponse": "closest backend schema ImportPagesResponse, no field or null drift found; alias it when its domain is next changed",
       "LearningItem": "closest backend schema LearningSchema, no field or null drift found; alias it when its domain is next changed",
       "LearningCertificateAward": "closest backend schema CertificateAwardSchema, no field or null drift found; alias it when its domain is next changed",
-      "LearningPersonaRecommendation": "closest backend schema PersonaRecommendationSchema, no field or null drift found; alias it when its domain is next changed",
-      "LearningPersonaResponse": "closest backend schema PersonaResponse, no field or null drift found; alias it when its domain is next changed",
       "LearningMeResponse": "closest backend schema MeResponse, no field or null drift found; alias it when its domain is next changed",
       "LearningCompleteResponse": "closest backend schema CompleteLearningResponse, no field or null drift found; alias it when its domain is next changed",
       "LearningImportResponse": "closest backend schema ImportResponse, no field or null drift found; alias it when its domain is next changed",

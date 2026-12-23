@@ -1,0 +1,128 @@
+---
+/**
+ * What a guide search found: the part of the guide first, then the guide it is
+ * in. With no match it names the search and offers a mentor, for pilots who
+ * can ask one, and the most read guides. Renders nothing for an empty search.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_gates, can } from '@helpers/gates'
+import { GUIDE_SEARCH_MIN, search_guides, search_text } from '@helpers/guides/search'
+import { MENTORS_PATH } from '@helpers/mentors'
+import { sneak_picture } from '@helpers/sneak'
+
+interface Props {
+    query: string | null;
+}
+
+const query = search_text(Astro.props.query)
+const searched = query.length >= GUIDE_SEARCH_MIN
+const results = searched ? search_guides(query) : []
+const can_ask_mentor = searched && results.length === 0 && can(await get_gates(Astro), 'learning.mentors')
+
+const status = results.length === 1
+    ? t('learning.search.one_result')
+    : t('learning.search.results').replace('{count}', String(results.length))
+
+import Button from '@components/blocks/Button.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import MostReadGuides from '@components/blocks/guides/MostReadGuides.astro'
+---
+
+{searched && (
+    <div class="[ guide-results ]">
+        {results.length > 0 ? (
+            <p class="[ visually-hidden ]" role="status">{status}</p>
+            <ul class="[ guide-results__list ]" role="list">
+                {results.map((result) => (
+                    <li>
+                        <a class="[ guide-result ]" href={translatePath(result.path)}>
+                            <img src={result.image} alt="" />
+                            <span class="[ guide-result__body ]">
+                                <span class="[ guide-result__title ]">{result.title}</span>
+                                <span class="[ guide-result__guide ]">{result.subtitle}</span>
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        ) : (
+            <EmptyState title={t('learning.search.nothing').replace('{query}', () => query)} role="status">
+                <img slot="picture" {...sneak_picture('lens')} />
+                {can_ask_mentor && (
+                    <Button slot="action" variant="primary" href={translatePath(MENTORS_PATH)}>{t('learning.search.ask_mentor')}</Button>
+                )}
+            </EmptyState>
+            <MostReadGuides />
+        )}
+    </div>
+)}
+
+<style lang="scss">
+    .guide-results {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xl);
+        width: 100%;
+    }
+
+    .guide-results__list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .guide-result {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), var(--background));
+        color: var(--highlight);
+        text-decoration: none;
+
+        img {
+            flex: 0 0 auto;
+            width: clamp(5.5rem, 20%, 13.5rem);
+            height: clamp(5rem, 12vw, 7.5rem);
+            object-fit: cover;
+        }
+
+        @media (hover: hover) {
+            &:hover {
+                border-color: var(--fleet-yellow);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--fleet-yellow);
+            outline-offset: 2px;
+        }
+    }
+
+    .guide-result__body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+        padding-block: var(--space-2xs);
+        padding-inline-end: var(--space-s);
+    }
+
+    .guide-result__title {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    .guide-result__guide {
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+</style>
