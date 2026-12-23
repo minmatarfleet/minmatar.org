@@ -116,6 +116,7 @@ Tuned for the free plan. Set these on the host to change them without a code cha
 | `SENTRY_TICK_TRACES_SAMPLE_RATE` | `0.02` | Beat entries every minute or faster |
 | `SENTRY_PROFILES_SAMPLE_RATE` | `0.1` | Share of traced transactions that are profiled |
 | `SENTRY_LOGS_LEVEL` | `WARNING` | Lowest log level sent to Sentry Logs |
+| `SENTRY_MAX_VALUE_LENGTH` | `4096` | Longest string kept in an event. With no limit (sentry-sdk 2.x), most Celery error events were refused as too large (HTTP 413, `send_error` in dropped events, Dec 2026) |
 
 A task queued from a sampled request or task is traced too, so a trace follows the work across queues.
 

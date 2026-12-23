@@ -149,12 +149,11 @@ class TribeGroupRequirementInline(admin.TabularInline):
 
 
 class TribeGroupChiefInline(admin.TabularInline):
-    """One chief per timezone region (US, EU, AU)."""
+    """The group's chiefs, any number."""
 
     model = TribeGroupChief
     extra = 0
-    max_num = len(TribeGroupChief.REGIONS)
-    fields = ("region", "user")
+    fields = ("user",)
     raw_id_fields = ("user",)
 
 
@@ -191,10 +190,9 @@ class TribeGroupAdmin(admin.ModelAdmin):
 
     @admin.display(description="Chiefs")
     def chief_names(self, obj):
-        seats = [
-            f"{seat.region} {seat.user}" for seat in obj.chief_seats.all()
-        ]
-        return ", ".join(seats) or "—"
+        return ", ".join(str(seat.user) for seat in obj.chief_seats.all()) or (
+            "—"
+        )
 
     def get_queryset(self, request):
         return (

@@ -97,6 +97,16 @@ class TribeGroup(models.Model):
         ),
     )
 
+    chief_target = models.PositiveSmallIntegerField(
+        default=2,
+        db_default=2,
+        validators=[MaxValueValidator(20)],
+        help_text=(
+            "How many chiefs the group wants. While it has fewer, members "
+            "see open seats and Looking for chiefs. It can have more."
+        ),
+    )
+
     post_policy = models.CharField(
         max_length=16, choices=POLICY_CHOICES, default=POLICY_CHIEFS
     )

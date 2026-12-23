@@ -401,9 +401,10 @@ import ProductWeeklyChart from '@components/blocks/ProductWeeklyChart.astro'
                         <h3>{t('industry.product.fleet_title')}</h3>
                         <small>{t('industry.product.hangar_locations').replace('{n}', n(hangars.units)).replace('{pilots}', n(hangars.pilots))}</small>
                     </header>
-                    {hangars.locations.length === 0 ?
+                    {/* Capital hulls come with a count and no places. */}
+                    {hangars.units === 0 ?
                         <p class="[ empty ]">{t('industry.product.no_hangars')}</p>
-                        :
+                        : hangars.locations.length > 0 &&
                         <ul class="[ rows ]" role="list">
                             {hangars.locations.map(location =>
                                 <li class="[ bar-row ]">

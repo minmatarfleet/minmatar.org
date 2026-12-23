@@ -68,7 +68,6 @@ import PilotBadge from '@components/blocks/PilotBadge.astro'
                             >
                                 <small class="[ text-muted ]">
                                     {eve_day_short(lang, volunteer.created_at)}
-                                    {volunteer.region && ` · ${t('tribes.chief.seat_chief').replace('{tz}', `${volunteer.region}TZ`)}`}
                                 </small>
                             </PilotBadge>
                             :
