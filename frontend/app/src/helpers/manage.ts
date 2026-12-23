@@ -3,13 +3,15 @@ import type { ManageQueue, ManageSummary } from '@dtypes/api.minmatar.org'
 import { can, feature_allows, legacy_superuser, type GateContext, type GateKey } from '@helpers/gates'
 
 /**
- * The Manage hub registry (src/json/manage_screens.json): every settings
- * screen with its group, route and the gate its page opens with, plus the
- * queues the hub counts. The backend decides access from its copy
+ * Admin's registry (src/json/manage_screens.json): every settings screen
+ * with its area (`group`), route and the gate its page opens with, plus the
+ * queues Admin counts. The backend decides access from its copy
  * (backend/manage_hub/screens.py); its tests fail when the two drift.
  */
 
-export type ManageGroupKey = 'tasks' | 'fleets' | 'market' | 'content' | 'learning' | 'ships' | 'people'
+export type ManageGroupKey = 
+    | 'corporations' | 'tribes' | 'fleets' | 'ships' | 'market'
+    | 'industry' | 'learning' | 'content' | 'pilots' | 'site'
 export type ManageScreenKey =
     | 'task_rules' | 'weekly_dm'
     | 'campaigns' | 'payout_codes' | 'npsi_feeds' | 'structure_timers'
@@ -17,7 +19,8 @@ export type ManageScreenKey =
     | 'help_tickets' | 'post_tags' | 'reddit' | 'creators'
     | 'guides' | 'certificates' | 'onboarding' | 'skillsets'
     | 'doctrines' | 'srp_amounts'
-    | 'tribes' | 'surveys' | 'esi_health'
+    | 'tribes' | 'surveys' | 'esi_health' | 'media'
+    | 'affiliation_types' | 'industry_settings'
 export type ManageQueueKey = 'doctrine_changes' | 'reddit_posts' | 'payout_codes' | 'npsi_feeds'
 
 export interface ManageScreenDefinition {
@@ -53,15 +56,14 @@ const CHECK_FEATURES: Record<NonNullable<ManageScreenDefinition['check']>, strin
 }
 
 /**
- * The `manage.hub` gate: the user can reach at least one manage screen.
- * Decided from the gates the page already loaded, so the Neocom can ask on
- * every page without an API call. The hub page itself lists screens from
- * GET /api/manage/summary, which also runs the API-side checks.
+ * The screens the user can open, in registry order. Decided from the gates
+ * the page already loaded, so the sidebar can ask on every page without an
+ * API call. Each page still checks its own gate.
  */
-export function can_manage_hub(gates: GateContext): boolean {
-    if (!gates.user_id) return false
+export function reachable_manage_screens(gates: GateContext): ManageScreenDefinition[] {
+    if (!gates.user_id) return []
 
-    return MANAGE_SCREENS.some((screen) => {
+    return MANAGE_SCREENS.filter((screen) => {
         if (screen.check)
             return gates.features.includes(CHECK_FEATURES[screen.check])
         // Custom gate (helpers/doctrine_editor.ts): superuser or the feature.

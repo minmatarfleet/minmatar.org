@@ -250,6 +250,28 @@ built on it; a new settings surface starts from it rather than a stack of collap
   value, so it can be undone ([assistant-actions.md](architecture/assistant-actions.md#what-has-to-be-true-of-a-setting-first)).
 - No captions explaining the UI: a row's description is for what the setting does, not how to use the page.
 
+### Admin
+
+Every settings screen for managers opens inside Admin (`/admin/`), reached from the gear at the foot of the sidebar or
+Admin in the phone menu. A screen keeps its own address and gate; it renders in
+`src/components/blocks/admin/AdminPage.astro` in place of `Viewport`:
+
+```astro
+<AdminPage screen="freight_routes" page_title={page_title} tabs={tabs} active_tab={section}>
+    <Button slot="actions" size="sm">Add route</Button>
+    ...
+</AdminPage>
+```
+
+- **Adding a screen**: add it to both copies of the registry, `backend/manage_hub/screens.py` and
+  `src/json/manage_screens.json`, in one of the ten areas, and render its page in `AdminPage`. The list, the gear and the
+  phone menu follow from the pilot's gates (`src/helpers/admin.ts`). In `screens.py`, `team=False` lists a screen without
+  making the people who open it a team that tasks can go to.
+- Someone who opens any site screen sees the areas. A CEO or chief with nothing else sees their own corporation and tribe
+  groups there, with their sections. The corporation and tribe group pages keep their Settings tab, and Admin shows the
+  same sections.
+- No intro, role badge or "back" button: the list says where you are. The main action goes in the `actions` slot.
+
 ### Pages the ContentViewer can show
 
 A page the `ContentViewer` can show is split in two: the page route renders its frame (`Viewport`, cover, hero,

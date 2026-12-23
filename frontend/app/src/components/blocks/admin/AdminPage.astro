@@ -1,0 +1,232 @@
+---
+/**
+ * The frame of every Admin page: the breadcrumbs, "Admin", the list of what
+ * this person manages on the left (AdminNav) and one screen on the right. A
+ * phone shows the list on /admin/ and a screen on its own page, with a way
+ * back in the top bar.
+ *
+ * A settings screen keeps its own address and gate, and renders inside:
+ *
+ *   <AdminPage screen="freight_routes" page_title={page_title} meta_description={...}>
+ *       <Button slot="actions">...</Button>
+ *       ...the screen
+ *   </AdminPage>
+ *
+ * `current` says what is open when it isn't one of manage_screens.json: a
+ * corporation's or a tribe group's settings. `tabs` are the screen's own
+ * sections. No role badge or intro: the list already says where you are.
+ */
+import type { ViewportComponents } from '@dtypes/layout_components'
+import type { AdminCurrent } from '@helpers/admin'
+import type { ManageScreenKey } from '@helpers/manage'
+
+interface Props {
+    /** The open screen, by its key in manage_screens.json. */
+    screen?:            ManageScreenKey;
+    current?:           AdminCurrent;
+    /** The browser tab's title. */
+    page_title:         string;
+    meta_description?:  string;
+    components?:        ViewportComponents;
+    /** The heading over the screen; its name in the list by default, none when `false`. */
+    heading?:           string | false;
+    /** Sections of the screen, each its own `?section=`. */
+    tabs?:              { id: string, label: string, href: string }[];
+    active_tab?:        string;
+}
+
+const {
+    screen,
+    current: open_subject = {},
+    page_title,
+    meta_description,
+    components,
+    heading: requested_heading,
+    tabs,
+    active_tab,
+} = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, translatePath, lang } = i18n(Astro.url)
+
+import { get_gates } from '@helpers/gates'
+import { admin_nav } from '@helpers/admin'
+
+const current: AdminCurrent = { ...open_subject, screen }
+const areas = admin_nav(await get_gates(Astro), t, translatePath, current)
+const area = areas.find((item) => item.active)
+const entry = area?.entries.find((item) => item.active)
+const heading = requested_heading ?? (entry?.label ?? area?.label ?? page_title)
+
+/** The list itself, which is all a phone shows of it. */
+const is_index = !screen && Object.keys(open_subject).length === 0
+
+const ADMIN_URL = translatePath('/admin/')
+const breadcrumbs = [
+    { page_title: t('admin.page_title'), accumulated_path: ADMIN_URL },
+    ...(area ? [{ page_title: area.label, accumulated_path: area.href ?? area.entries[0]?.href ?? ADMIN_URL }] : []),
+    ...(entry ? [{ page_title: entry.label, accumulated_path: entry.href }] : []),
+    // A corporation or group reached from the list of all of them.
+    ...(!is_index && heading && heading !== entry?.label && heading !== area?.label
+        ? [{ page_title: heading, accumulated_path: Astro.url.pathname }]
+        : []),
+]
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import AdminNav from '@components/blocks/admin/AdminNav.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<Viewport title={page_title} meta_description={meta_description ?? t('admin.description')} components={components} robots="noindex">
+<PageLanding wide={true} lang={lang}>
+    <div class:list={['[ admin ]', { 'is-index': is_index }]}>
+        <div class="[ admin__crumbs ]">
+            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
+        </div>
+        {!is_index &&
+            <a class="[ admin__back ]" href={ADMIN_URL}>
+                <CaretIcon aria-hidden="true" />
+                {t('admin.page_title')}
+            </a>
+        }
+        <header class="[ admin__head ]">
+            <h1 class="[ admin__title ]">{t('admin.page_title')}</h1>
+            <slot name="search" />
+        </header>
+
+        <AdminNav class="[ admin__nav ]" areas={areas} />
+
+        <div class="[ admin__screen ]">
+            {(heading || Astro.slots.has('actions')) &&
+                <div class="[ admin__screen-head ]">
+                    {heading && <h2 class="[ admin__heading ]">{heading}</h2>}
+                    {Astro.slots.has('actions') && <div class="[ admin__actions ]"><slot name="actions" /></div>}
+                </div>
+            }
+            {tabs && tabs.length > 0 &&
+                <SectionTabs aria_label={typeof heading === 'string' ? heading : page_title} id_prefix="admin" tabs={tabs} active_tab={active_tab} class="[ admin__tabs ]" />
+            }
+            <Flexblock gap="var(--space-l)">
+                <slot />
+            </Flexblock>
+        </div>
+    </div>
+</PageLanding>
+</Viewport>
+
+<style lang="scss">
+    .admin {
+        display: grid;
+        grid-template-columns: 15rem minmax(0, 1fr);
+        column-gap: 2.5rem;
+        row-gap: var(--space-m);
+        align-items: start;
+    }
+
+    .admin__crumbs,
+    .admin__head {
+        grid-column: 1 / -1;
+    }
+
+    .admin__back {
+        display: none;
+    }
+
+    .admin__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+    }
+
+    .admin__title {
+        font-size: var(--step-4);
+        line-height: 1.1;
+    }
+
+    .admin__screen {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .admin__screen-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs) var(--space-s);
+        min-height: 2.75rem;
+    }
+
+    .admin__heading {
+        font-size: var(--step-2);
+        line-height: 1.1;
+    }
+
+    .admin__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+    }
+
+    /* A screen can have eight sections: small enough that a desktop shows them all. */
+    .admin__screen :global(.admin__tabs .section-tab),
+    .admin__screen :global(.admin__tabs .action-menu > button) {
+        padding: var(--space-2xs) var(--space-xs);
+        font-family: var(--default-font);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-transform: none;
+    }
+
+    @media screen and (max-width: 890px) {
+        .admin {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* A screen is its own page: its name is the title, and the bar has the way back. */
+        .admin__crumbs {
+            display: none;
+        }
+
+        .admin:not(.is-index) {
+            .admin__head,
+            > :global(.admin__nav) {
+                display: none;
+            }
+        }
+
+        .admin.is-index .admin__screen {
+            display: none;
+        }
+
+        .admin__heading {
+            font-size: var(--step-4);
+        }
+
+        .admin__back {
+            position: absolute;
+            inset-block-start: 0;
+            inset-inline-start: calc(34px + var(--space-xs) + var(--space-2xs));
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--phone-bar-height, 2.75rem);
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+            text-decoration: none;
+
+            :global(svg) {
+                width: 0.75rem;
+                rotate: 90deg;
+            }
+        }
+    }
+</style>

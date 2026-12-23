@@ -41,40 +41,31 @@ const tabs = [
 
 const page_title = t('reddit_review.page_title')
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
-import Flexblock from '@components/compositions/Flexblock.astro'
 
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import RedditReviewQueue from '@components/blocks/RedditReviewQueue.astro'
 import RedditRotationPanel from '@components/blocks/RedditRotationPanel.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('page_finder.reddit_review.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} />
-            <ManageHero title={page_title} role={t('admin_content.reddit.role')} fact={t('admin_content.reddit.fact')} />
-        </Flexblock>
-
-        {data_fetching_error ?
-            <ErrorRefetch args={{ partial: translatePath('/partials/reddit_review_component'), error: data_fetching_error, delay: 0 }} />
-            :
-            <SectionTabs aria_label={t('reddit_review.tabs_label')} id_prefix="reddit-review" tabs={tabs}>
-                <SectionTabPanel id="queue" id_prefix="reddit-review" is_default={true}>
-                    <RedditReviewQueue items={items} />
-                </SectionTabPanel>
-                <SectionTabPanel id="rotation" id_prefix="reddit-review">
-                    <RedditRotationPanel months={months} />
-                </SectionTabPanel>
-            </SectionTabs>
-        }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+<AdminPage
+    screen="reddit"
+    page_title={page_title}
+    meta_description={t('page_finder.reddit_review.description')}
+>
+    {data_fetching_error ?
+        <ErrorRefetch args={{ partial: translatePath('/partials/reddit_review_component'), error: data_fetching_error, delay: 0 }} />
+        :
+        <SectionTabs aria_label={t('reddit_review.tabs_label')} id_prefix="reddit-review" tabs={tabs}>
+            <SectionTabPanel id="queue" id_prefix="reddit-review" is_default={true}>
+                <RedditReviewQueue items={items} />
+            </SectionTabPanel>
+            <SectionTabPanel id="rotation" id_prefix="reddit-review">
+                <RedditRotationPanel months={months} />
+            </SectionTabPanel>
+        </SectionTabs>
+    }
+</AdminPage>

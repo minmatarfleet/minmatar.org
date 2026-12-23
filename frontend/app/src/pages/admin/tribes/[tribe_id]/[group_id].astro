@@ -1,0 +1,56 @@
+---
+/** One tribe group's settings in Admin: the sections of its page's Settings tab. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_request_user } from '@helpers/request_user'
+import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_gates, can } from '@helpers/gates'
+import { admin_tribe_group_path, has_own_nav } from '@helpers/admin'
+import { TRIBE_GROUP_SECTION_LABELS, tribe_group_section_partial, tribe_group_settings_nav } from '@helpers/tribe_group_settings'
+import { get_tribe_group } from '@helpers/api.minmatar.org/tribes'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!user || !auth_token) return login_redirect(Astro)
+
+const tribe_id = parseInt(Astro.params.tribe_id ?? '')
+const group_id = parseInt(Astro.params.group_id ?? '')
+if (Number.isNaN(tribe_id) || Number.isNaN(group_id)) return HTTP_404_Not_Found()
+
+const gates = await get_gates(Astro)
+const group = await get_tribe_group(tribe_id, group_id, auth_token).catch(() => null)
+if (!group) return HTTP_404_Not_Found()
+
+const can_configure = can(gates, 'tribes.configure')
+const sections = tribe_group_settings_nav({
+    can_manage: Boolean(group.can_manage),
+    can_manage_structure: can(gates, 'tribes.structure.manage') || can_configure,
+    can_configure,
+    can_seat_chiefs: Boolean(group.can_set_chief || group.can_appoint_chief),
+}).flatMap((item) => item.sections)
+if (sections.length === 0) return HTTP_404_Not_Found()
+
+const requested = Astro.url.searchParams.get('section')
+const section = sections.find((id) => id === requested) ?? sections[0]
+const own_nav = has_own_nav(gates)
+
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
+---
+
+<AdminPage
+    current={{ tribe_group_id: group_id, section }}
+    page_title={group.name}
+    heading={own_nav ? false : group.name}
+    components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
+    tabs={own_nav ? undefined : sections.map((id) => ({
+        id,
+        label: t(TRIBE_GROUP_SECTION_LABELS[id]),
+        href: translatePath(admin_tribe_group_path(tribe_id, group_id, id)),
+    }))}
+    active_tab={section}
+>
+    <LazyPartial url={translatePath(tribe_group_section_partial(section, { tribe_id, id: group_id, name: group.name }))}>
+        <p class="[ manage-muted ]">{t('loading')}</p>
+    </LazyPartial>
+</AdminPage>

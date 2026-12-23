@@ -29,48 +29,40 @@ try {
 const page_title = t('manage.npsi.title')
 const list_url = translatePath(`/partials/npsi_sources_component/?${query_string({ part: 'list', new: '1' })}`)
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
 import Button from '@components/blocks/Button.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import NpsiSourcesManager from '@components/blocks/NpsiSourcesManager.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('page_finder.fleets.npsi_sources.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumb_page_title={page_title} />
-            <ManageHero title={page_title} role={t('manage.npsi.role')} fact={t('manage.npsi.fact')}>
-                <Fragment slot="actions">
-                    {!data_fetching_error &&
-                        <Button
-                            variant="primary"
-                            type="button"
-                            hx-get={list_url}
-                            hx-include="#npsi-filters"
-                            hx-target="#npsi-list"
-                            hx-select="#npsi-list"
-                            hx-swap="outerHTML"
-                        >
-                            {t('manage.npsi.add')}
-                        </Button>
-                    }
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
-
-        {data_fetching_error ?
-            <div>
-                <ErrorRefetch args={{ partial: translatePath('/partials/npsi_sources_component/?part=list'), error: data_fetching_error, delay: 0 }} />
-            </div>
-            :
-            <NpsiSourcesManager list={list} />
+<AdminPage
+    screen="npsi_feeds"
+    page_title={page_title}
+    meta_description={t('page_finder.fleets.npsi_sources.description')}
+>
+    <Fragment slot="actions">
+        {!data_fetching_error &&
+            <Button
+                variant="primary"
+                size="sm"
+                type="button"
+                hx-get={list_url}
+                hx-include="#npsi-filters"
+                hx-target="#npsi-list"
+                hx-select="#npsi-list"
+                hx-swap="outerHTML"
+            >
+                {t('manage.npsi.add')}
+            </Button>
         }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    </Fragment>
+
+    {data_fetching_error ?
+        <div>
+            <ErrorRefetch args={{ partial: translatePath('/partials/npsi_sources_component/?part=list'), error: data_fetching_error, delay: 0 }} />
+        </div>
+        :
+        <NpsiSourcesManager list={list} />
+    }
+</AdminPage>

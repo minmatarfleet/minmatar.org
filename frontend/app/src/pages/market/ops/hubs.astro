@@ -52,49 +52,33 @@ const stock_summary = (row: MarketHub) =>
     hub_stock_summary(t, row.contract_expectations, row.fitting_expectations, row.item_expectations)
 const tracked_total = hub ? hub.contract_expectations + hub.fitting_expectations + hub.item_expectations : 0
 
-const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: translatePath('/market/') },
-    { page_title: t('staging_supply.ops.page_title'), accumulated_path: translatePath('/market/ops/') },
-    { page_title: t('market.hubs.page_title'), accumulated_path: PAGE_URL },
-    ...(hub ? [{ page_title: hub_title(hub), accumulated_path: hub_url(hub.location_id) }] : []),
-]
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import Button from '@components/blocks/Button.astro'
 import ComponentBlock from '@components/blocks/ComponentBlock.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import SettingsSection from '@components/blocks/manage/SettingsSection.astro'
 import ManageSwitch from '@components/blocks/manage/ManageSwitch.astro'
 import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
 import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('market.hubs.meta_description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-l)" x-data={`{ adding: ${JSON.stringify(!fetching_error && active_hubs.length === 0)} }`}>
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero
-                title={page_title}
-                path={hub ? hub_url(hub.location_id) : PAGE_URL}
-                role={t('admin_hubs.badge')}
-                fact={hub?.location_name}
-            >
-                <Fragment slot="actions">
-                    {active_hubs.length > 1 &&
-                        <Button color="transparent" href="#hub-switch">{t('admin_hubs.switch')}</Button>
-                    }
-                    <Button type="button" x-on:click="adding = !adding" x-bind:aria-expanded="adding" aria-controls="hub-add">
-                        {t('market.hubs.add')}
-                    </Button>
-                </Fragment>
-            </ManageHero>
-        </Flexblock>
+<AdminPage
+    screen="market_hubs"
+    page_title={page_title}
+    meta_description={t('market.hubs.meta_description')}
+>
+    <Fragment slot="actions">
+        {active_hubs.length > 1 &&
+            <Button size="sm" color="transparent" href="#hub-switch">{t('admin_hubs.switch')}</Button>
+        }
+        <Button type="button" size="sm" x-data="{}" x-on:click="$dispatch('hub-add-toggle')" aria-controls="hub-add">
+            {t('market.hubs.add')}
+        </Button>
+    </Fragment>
 
+    <Flexblock gap="var(--space-l)" x-data={`{ adding: ${JSON.stringify(!fetching_error && active_hubs.length === 0)} }`} x-on:hub-add-toggle.window="adding = !adding">
         <ComponentBlock id="hub-add" x-show="adding" x-cloak={active_hubs.length > 0 ? true : undefined}>
             <form
                 class="[ manage-form hub-add ]"
@@ -194,8 +178,7 @@ import ConfirmAction from '@components/blocks/manage/ConfirmAction.astro'
             </Flexblock>
         }
     </Flexblock>
-</PageLanding>
-</Viewport>
+</AdminPage>
 
 <style lang="scss">
     .hub-switch {

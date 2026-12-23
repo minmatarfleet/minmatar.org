@@ -34,7 +34,7 @@ import LazyPartial from '@components/blocks/LazyPartial.astro'
 import SectionTabs from '@components/blocks/SectionTabs.astro'
 import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
 import SettingsLayout from '@components/blocks/SettingsLayout.astro'
-import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
+import { corporation_returned_section, corporation_settings_groups } from '@helpers/corporations/settings_nav'
 
 const { auth_token, user } = get_request_user(Astro)
 
@@ -118,75 +118,14 @@ const activity_focus = member_view_focus(member_access?.activity_focus ?? 'pvp',
 const members_partial = corporation_members_partial_url(translatePath, corporation_id, activity_focus)
 // CEO only. The Reddit link round trip lands back here with ?reddit=… for the partial to report.
 const can_edit_settings = member_access?.can_edit_settings ?? false
-const settings_params = new URLSearchParams({
-    corporation_id: String(corporation_id),
-    corporation: corporation_slug(corporation.corporation_name),
-})
-for (const key of ['reddit', 'reddit_error']) {
-    const value = Astro.url.searchParams.get(key)
-    if (value) settings_params.set(key, value)
-}
-const settings_partial = translatePath(`/partials/corporation_settings_component/?${settings_params}`)
-const forum_post_partial = translatePath(`/partials/corporation_forum_post_component/?corporation_id=${corporation_id}`)
-// Discord's bot install page sends the CEO back here with ?discord_bot=… for the partial to report.
-const discord_params = new URLSearchParams({ corporation_id: String(corporation_id) })
-for (const key of ['discord_bot', 'discord_bot_error']) {
-    const value = Astro.url.searchParams.get(key)
-    if (value) discord_params.set(key, value)
-}
-const discord_partial = translatePath(`/partials/corporation_discord_component/?${discord_params}`)
-const fleet_follows_partial = translatePath(`/partials/corporation_fleet_follows_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-})}`)
-const page_text_partial = translatePath(`/partials/corporation_page_text_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-})}`)
-const activity_focus_partial = translatePath(`/partials/corporation_activity_focus_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-})}`)
-const requirements_partial = translatePath(`/partials/corporation_requirements_settings_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-})}`)
-const refresh_partial = translatePath(`/partials/corporation_refresh_component/?${new URLSearchParams({
-    corporation_id: String(corporation_id),
-})}`)
 // The Settings tab: one section at a time (SettingsLayout). A return from
 // Reddit or Discord's bot install opens the section that reports it.
-const settings_href = (section: string) => `?section=${section}#settings`
-const settings_groups: SettingsNavGroup[] = [
-    {
-        label: t('corporations.settings.group_profile'),
-        items: [
-            { id: 'page', label: t('corporations.page_text.section'), href: settings_href('page'), url: page_text_partial },
-            { id: 'members_view', label: t('corporations.focus.section'), href: settings_href('members_view'), url: activity_focus_partial },
-            {
-                id: 'requirements',
-                label: t('corporations.settings.requirements_section'),
-                href: settings_href('requirements'),
-                url: requirements_partial,
-                flag: (corporation.requirements ?? []).length === 0 ? t('corporations.settings.flag_not_set') : undefined,
-            },
-        ],
-    },
-    {
-        label: t('corporations.settings.group_recruiting'),
-        items: [
-            { id: 'reddit', label: t('corporations.settings.reddit_section'), href: settings_href('reddit'), url: settings_partial },
-            { id: 'forum', label: t('corporations.settings.forum_section'), href: settings_href('forum'), url: forum_post_partial },
-            { id: 'discord', label: t('corporations.settings.discord_section'), href: settings_href('discord'), url: discord_partial },
-            { id: 'fleet_pings', label: t('corporations.settings.fleet_pings_section'), href: settings_href('fleet_pings'), url: fleet_follows_partial },
-        ],
-    },
-    {
-        label: t('corporations.settings.group_data'),
-        items: [
-            { id: 'refresh', label: t('corporations.refresh.section'), href: settings_href('refresh'), url: refresh_partial },
-        ],
-    },
-]
-const returned_section = Astro.url.searchParams.has('reddit') || Astro.url.searchParams.has('reddit_error')
-    ? 'reddit'
-    : Astro.url.searchParams.has('discord_bot') || Astro.url.searchParams.has('discord_bot_error') ? 'discord' : null
+const settings_groups = corporation_settings_groups(t, translatePath, {
+    corporation,
+    params: Astro.url.searchParams,
+    href: (section) => `?section=${section}#settings`,
+})
+const returned_section = corporation_returned_section(Astro.url.searchParams)
 const settings_section = returned_section ?? Astro.url.searchParams.get('section') ?? 'page'
 
 // Leadership tracks the corp's in-game projects; directors put them toward campaigns.

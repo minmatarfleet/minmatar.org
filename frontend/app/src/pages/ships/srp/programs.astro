@@ -29,15 +29,17 @@ import ManageField from '@components/blocks/manage/ManageField.astro'
 import EntityPicker from '@components/blocks/manage/EntityPicker.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
-import SrpPage from '@components/blocks/SrpPage.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 
 import { SRP_ROLES, SRP_ROLE_IDS } from '@helpers/srp_roles'
 ---
 
-<SrpPage active_tab="amounts" support_bar={false} x-data="{ adding: false }">
-    <Button slot="toolbar" type="button" size="sm" x-on:click="adding = !adding" x-bind:aria-expanded="adding.toString()" aria-controls="srp-add">
+<AdminPage screen="srp_amounts" page_title={t('manage.screen_srp_amounts')}>
+    <Button slot="actions" type="button" size="sm" x-data="{}" x-on:click="$dispatch('srp-add-toggle')" aria-controls="srp-add">
         {t('admin_srp.add_hull')}
     </Button>
+
+<div class="[ srp-amounts ]" x-data="{ adding: false }" x-on:srp-add-toggle.window="adding = !adding">
 
     <ComponentBlock id="srp-add" x-show="adding" x-cloak>
         <form
@@ -77,4 +79,5 @@ import { SRP_ROLES, SRP_ROLE_IDS } from '@helpers/srp_roles'
     <LazyPartial id="srp-programs" url={PROGRAMS_PARTIAL_URL} swap="outerHTML">
         <p class="[ manage-muted ]">{t('loading')}</p>
     </LazyPartial>
-</SrpPage>
+</div>
+</AdminPage>

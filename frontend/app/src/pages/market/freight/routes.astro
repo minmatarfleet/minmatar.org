@@ -1,11 +1,10 @@
 ---
-import { i18n } from '@helpers/i18n'
-const { t, translatePath, lang } = i18n(Astro.url)
+import { i18n, t_key } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
 
 import { HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
 import { get_request_user } from '@helpers/request_user'
 import { get_gates, can } from '@helpers/gates'
-import { freight_tabs } from '@helpers/page_tabs'
 import { query_string } from '@helpers/string'
 
 const { user } = get_request_user(Astro)
@@ -19,77 +18,48 @@ try {
 }
 if (!can_manage) return HTTP_404_Not_Found()
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SettingsLayout from '@components/blocks/SettingsLayout.astro'
-import type { SettingsNavGroup } from '@components/blocks/SettingsLayout.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import LazyPartial from '@components/blocks/LazyPartial.astro'
 
 // One section at a time, named like the checkout lines they set. `?section=`
 // links straight to one; the old Corporation service section is in Add-ons now.
-const section_url = (part: string) => translatePath(`/partials/freight_settings_component/?${query_string({ part })}`)
-const item = (id: string, label: string) => ({ id, label, href: `?section=${id}`, url: section_url(id) })
-const groups: SettingsNavGroup[] = [
-    {
-        label: t('manage.freight.group_prices'),
-        items: [
-            item('routes', t('manage.freight.section_routes')),
-            item('pricing', t('manage.freight.section_pricing')),
-            item('addons', t('manage.freight.section_addons')),
-            item('collateral', t('manage.freight.section_collateral')),
-            item('discounts', t('manage.freight.section_discounts')),
-        ],
-    },
-    {
-        label: t('manage.freight.group_service'),
-        items: [
-            item('service', t('manage.freight.section_service')),
-            item('log', t('manage.freight.section_log')),
-        ],
-    },
-    {
-        label: t('manage.freight.group_coverage'),
-        items: [
-            item('systems', t('manage.freight.section_systems')),
-            item('blocked', t('manage.freight.section_blocked')),
-        ],
-    },
-]
-const SECTION_ALIASES: Record<string, string> = { corporations: 'addons' }
-const requested_section = Astro.url.searchParams.get('section') ?? 'routes'
-const section = SECTION_ALIASES[requested_section] ?? requested_section
+const SECTIONS = ['routes', 'pricing', 'addons', 'collateral', 'systems', 'blocked', 'discounts', 'service', 'log'] as const
+const SECTION_ALIASES: Record<string, typeof SECTIONS[number]> = { corporations: 'addons' }
+const requested = Astro.url.searchParams.get('section') ?? 'routes'
+const section = SECTION_ALIASES[requested] ?? SECTIONS.find((id) => id === requested) ?? 'routes'
+const tabs = SECTIONS.map((id) => ({
+    id,
+    label: t(t_key('manage.freight.tab_', id)),
+    href: `${translatePath('/market/freight/routes/')}?section=${id}`,
+}))
+const section_url = translatePath(`/partials/freight_settings_component/?${query_string({ part: section })}`)
+
+const ADD_ROUTE_URL = translatePath('/partials/freight_routes_component/?part=add_form')
 
 const page_title = t('freight.routes.page_title')
-const breadcrumbs = [
-    { page_title: t('market.page_title'), accumulated_path: translatePath('/market/') },
-    { page_title: t('manage.freight.crumb_freight'), accumulated_path: translatePath('/market/freight/calculator/') },
-    { page_title: t('manage.freight.crumb'), accumulated_path: Astro.url.pathname },
-]
 ---
 
-<Viewport title={page_title} meta_description={t('freight.routes.meta_description')} components={{ alert_dialog: true, confirm_dialog: true, modal: true }}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero title={page_title} role={t('manage.freight.role')} fact={t('manage.freight.fact')} />
-            <SectionTabs
-                tabs={freight_tabs(t, translatePath, can_manage)}
-                aria_label={t('page_tabs.freight_label')}
-                id_prefix="page-heading"
-                active_tab="settings"
-            />
-        </Flexblock>
+<AdminPage
+    screen="freight_routes"
+    page_title={page_title}
+    meta_description={t('freight.routes.meta_description')}
+    components={{ alert_dialog: true, confirm_dialog: true, modal: true }}
+    tabs={tabs}
+    active_tab={section}
+>
+    {section === 'routes' &&
+        <DialogButton slot="actions" variant="secondary" size="sm" max_width="44rem">
+            {t('freight.routes.add_button')}
+            <div slot="dialog">
+                <LazyPartial url={ADD_ROUTE_URL} trigger="reveal" indicator={false}>
+                    <p class="[ manage-muted ]">{t('loading')}</p>
+                </LazyPartial>
+            </div>
+        </DialogButton>
+    }
 
-        <SettingsLayout
-            id="freight-settings"
-            aria_label={t('manage.freight.nav_label')}
-            active={section}
-            groups={groups}
-        />
-    </Flexblock>
-</PageLanding>
-</Viewport>
+    <LazyPartial url={section_url}>
+        <p class="[ manage-muted ]">{t('loading')}</p>
+    </LazyPartial>
+</AdminPage>

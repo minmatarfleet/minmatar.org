@@ -21,35 +21,19 @@ try {
 }
 
 const page_title = t('tasks.settings.weekly_title')
-const breadcrumbs = [
-    { page_title: t('tasks.page_title'), accumulated_path: translatePath('/tasks/') },
-    { page_title: t('tasks.tab.settings'), accumulated_path: translatePath('/tasks/#settings') },
-    { page_title, accumulated_path: translatePath('/tasks/settings/weekly/') },
-]
 
-import Viewport from '@layouts/Viewport.astro'
-import PageLanding from '@components/page/PageLanding.astro'
-import PageBreadcrumbs from '@components/page/PageBreadcrumbs.astro'
-import Flexblock from '@components/compositions/Flexblock.astro'
+import AdminPage from '@components/blocks/admin/AdminPage.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
-import ManageHero from '@components/blocks/manage/ManageHero.astro'
 import TaskDigestForm from '@components/blocks/tasks/TaskDigestForm.astro'
 ---
 
-<Viewport title={page_title} meta_description={t('tasks.description')}>
-<PageLanding wide={true} lang={lang}>
-    <Flexblock gap="var(--space-xl)">
-        <Flexblock gap="var(--space-m)">
-            <PageBreadcrumbs is_landing_page={true} links_only={true} breadcrumbs={breadcrumbs} />
-            <ManageHero
-                title={page_title}
-                fact={digest ? (digest.enabled ? t('tasks.settings.weekly_on') : t('tasks.settings.weekly_off')) : undefined}
-            />
-        </Flexblock>
-        {digest
-            ? <TaskDigestForm digest={digest} />
-            : <ErrorRefetch args={{ partial: translatePath('/partials/tasks_digest_component/'), error: error ?? new Error('Error fetching the weekly list settings'), delay: 0 }} />
-        }
-    </Flexblock>
-</PageLanding>
-</Viewport>
+<AdminPage
+    screen="weekly_dm"
+    page_title={page_title}
+    meta_description={t('tasks.description')}
+>
+    {digest
+        ? <TaskDigestForm digest={digest} />
+        : <ErrorRefetch args={{ partial: translatePath('/partials/tasks_digest_component/'), error: error ?? new Error('Error fetching the weekly list settings'), delay: 0 }} />
+    }
+</AdminPage>

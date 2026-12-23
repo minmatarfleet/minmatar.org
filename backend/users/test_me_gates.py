@@ -21,6 +21,7 @@ from groups.helpers.feature_access import clear_feature_cache
 from groups.management.commands.sync_pilot_features import (
     Command as SyncCommand,
 )
+from tribes.models import Tribe, TribeGroup, TribeGroupChief
 from users.helpers import get_user_permissions
 
 URL = "/api/users/me/gates"
@@ -53,14 +54,14 @@ class MeGatesTestCase(TestCase):
             self.assertEqual(self._get().status_code, 200)
         with CaptureQueriesContext(connection) as warm:
             self.assertEqual(self._get().status_code, 200)
-        # Measured after the fix: 15 for the request (auth, the pilot's
-        # lookups, led corporations) and 4 for the rebuild. Before it, the
-        # rebuild added 3 for each of the registry's features. One of the 15
+        # Measured after the fix: 17 for the request (auth, the pilot's
+        # lookups, led corporations, led tribe groups) and 4 for the rebuild. Before it, the
+        # rebuild added 3 for each of the registry's features. One of the 17
         # reads the pilot's tribe memberships, once, because a seeded group
         # (intel.scouts) is wired to a feature, and one reads the pilot's
         # auth groups, because a seeded group (Media Submitters, #3654) is.
-        self.assertEqual(len(warm), 16)
-        self.assertEqual(len(cold), 20)
+        self.assertEqual(len(warm), 17)
+        self.assertEqual(len(cold), 21)
 
     def test_returns_features_and_legacy_permissions(self):
         self.user.user_permissions.add(
@@ -181,6 +182,40 @@ class MeGatesTestCase(TestCase):
                 {"corporation_id": 98000020, "name": "Alpha Corp"},
             ],
         )
+
+    def test_led_tribe_groups_are_the_chiefs_own_active_ones(self):
+        other = User.objects.create_user("other-chief")
+        seat_tribe = Tribe.objects.create(name="Capitals", slug="capitals")
+        own_tribe = Tribe.objects.create(
+            name="Market", slug="market", chief=self.user
+        )
+
+        def group(tribe, name, chief=None, **fields):
+            row = TribeGroup.objects.create(tribe=tribe, name=name, **fields)
+            if chief:
+                TribeGroupChief.objects.create(tribe_group=row, user=chief)
+            return row
+
+        dreads = group(seat_tribe, "Dreads", self.user)
+        group(seat_tribe, "Carriers", other)
+        group(seat_tribe, "Old", self.user, is_active=False)
+        # The tribe's chief leads all its groups; a seat in one of them too
+        # doesn't list it twice.
+        freight = group(own_tribe, "Freight", self.user)
+        self.assertEqual(
+            self._get().json()["led_tribe_groups"],
+            [
+                {
+                    "group_id": row.pk,
+                    "tribe_id": row.tribe_id,
+                    "name": row.name,
+                }
+                for row in (dreads, freight)
+            ],
+        )
+
+    def test_led_tribe_groups_empty_for_members(self):
+        self.assertEqual(self._get().json()["led_tribe_groups"], [])
 
     def test_led_corporations_empty_for_members(self):
         self.assertEqual(self._get().json()["led_corporations"], [])

@@ -1,0 +1,88 @@
+import { expect, test } from 'vitest'
+
+import { admin_nav, can_open_admin, on_admin_page } from '@helpers/admin'
+import type { GateContext } from '@helpers/gates'
+import { i18n } from '@helpers/i18n'
+
+const { t } = i18n(new URL('https://my.minmatar.org/admin/'))
+const same_path = (path: string) => path
+
+const RATTINI = { corporation_id: 98726134, name: 'Rattini Tribe' } as GateContext['led_corporations'][number]
+const CARRIERS = { group_id: 12, tribe_id: 3, name: 'Capitals / Carriers' }
+
+function gates(overrides: Partial<GateContext> = {}): GateContext {
+    return {
+        user_id: 1,
+        features: [],
+        legacy_permissions: [],
+        is_superuser: false,
+        gate_source: 'features',
+        led_corporations: [],
+        led_tribe_groups: [],
+        ...overrides,
+    }
+}
+
+const superuser = gates({ is_superuser: true, gate_source: 'legacy' })
+const areas = (context: GateContext, current = {}) => admin_nav(context, t, same_path, current)
+
+test('a pilot with nothing to manage has no Admin', () => {
+    expect(can_open_admin(gates())).toBe(false)
+    expect(areas(gates())).toEqual([])
+})
+
+test('a signed-out visitor has no Admin, whatever the gates say', () => {
+    expect(can_open_admin(gates({ user_id: null, is_superuser: true, gate_source: 'legacy' }))).toBe(false)
+})
+
+test('leading a corporation or a tribe group is enough to open Admin', () => {
+    expect(can_open_admin(gates({ led_corporations: [RATTINI] }))).toBe(true)
+    expect(can_open_admin(gates({ led_tribe_groups: [CARRIERS] }))).toBe(true)
+})
+
+test('a superuser sees the ten areas in the order of the design', () => {
+    expect(areas(superuser).map((area) => area.label)).toEqual([
+        'Corporations', 'Tribes', 'Fleets', 'Ships', 'Market', 'Industry', 'Learning', 'Content', 'Pilots', 'Site',
+    ])
+})
+
+test('someone with one screen sees only its area, open on that screen', () => {
+    const [market, ...others] = areas(gates({ features: ['freight.routes.manage'] }), { screen: 'freight_routes' })
+    expect(others).toEqual([])
+    expect(market.active).toBe(true)
+    expect(market.entries.map(({ id, href, active }) => ({ id, href, active }))).toEqual([
+        { id: 'freight_routes', href: '/market/freight/routes/', active: true },
+    ])
+})
+
+test('a site screen and a corporation go in the areas together', () => {
+    const list = areas(gates({ features: ['freight.routes.manage'], led_corporations: [RATTINI] }))
+    expect(list.map((area) => area.id)).toEqual(['corporations', 'market'])
+    expect(list[0].entries[0]).toMatchObject({ label: 'Rattini Tribe', href: '/admin/corporations/98726134/' })
+})
+
+test('a CEO or chief with nothing else gets their own corporation and groups with their sections', () => {
+    const list = areas(
+        gates({ led_corporations: [RATTINI], led_tribe_groups: [CARRIERS] }),
+        { corporation_id: 98726134, section: 'requirements' },
+    )
+    expect(list.map((area) => area.label)).toEqual(['Rattini Tribe', 'Capitals / Carriers'])
+    expect(list.map((area) => area.active)).toEqual([true, false])
+    expect(list[0].entries.filter((entry) => entry.active).map((entry) => entry.href)).toEqual([
+        '/admin/corporations/98726134/?section=requirements',
+    ])
+    expect(list[1].entries[0].href).toMatch(/^\/admin\/tribes\/3\/12\/\?section=/)
+})
+
+test('a corporation someone does not lead is lit under "All corporations"', () => {
+    const [corporations] = areas(superuser, { corporation_id: 1 })
+    expect(corporations.entries.filter((entry) => entry.active).map((entry) => entry.id)).toEqual(['corporations'])
+})
+
+test('settings screens count as Admin at their own address, and pages beside them do not', () => {
+    expect(on_admin_page('/admin/', same_path)).toBe(true)
+    expect(on_admin_page('/market/freight/routes/', same_path)).toBe(true)
+    expect(on_admin_page('/market/freight/routes', same_path)).toBe(true)
+    expect(on_admin_page('/market/freight/', same_path)).toBe(false)
+    expect(on_admin_page('/learning/', same_path)).toBe(false)
+})
