@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import * as fixtures from '../../rust/fixtures/features/jump_planner'
-import { format_minutes, format_red, jump_map, jump_query, parse_fatigue, parse_jump_choice, plan_label, swap_stop } from '@helpers/jump_planner'
+import { format_minutes, format_red, jump_map, jump_query, load_jump_page, parse_fatigue, parse_jump_choice, plan_label, swap_stop } from '@helpers/jump_planner'
 
 const parse = (query: string) => parse_jump_choice(new URLSearchParams(query))
 
@@ -70,5 +70,45 @@ describe('the route on the page', () => {
 
     it('has no map without a system', () => {
         expect(jump_map({ ...fixtures.route, origin: null, destination: null, stops: [] })).toBeNull()
+    })
+})
+
+describe('load_jump_page', () => {
+    const asked: URL[] = []
+    const load = (query: string, ships = fixtures.ships) => {
+        asked.length = 0
+        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
+            const url = new URL(input instanceof Request ? input.url : String(input), 'http://api.test')
+            asked.push(url)
+            const body = url.pathname.endsWith('/ships') ? ships : fixtures.route
+            return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }))
+        return load_jump_page('token', new URLSearchParams(query))
+    }
+    const route_query = () => Object.fromEntries(asked[1].searchParams)
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('starts with the first capital, where it is', async () => {
+        const { choice, route } = await load('')
+        expect(choice).toMatchObject({ ship: 19722, pilot: 634915984, from: 1 })
+        expect(route?.stops).toHaveLength(3)
+        expect(route_query()).toEqual({ ship_type_id: '19722', character_id: '634915984', from_system_id: '1' })
+    })
+
+    it('asks for no route while there is no ship', async () => {
+        expect((await load('try=1')).route).toBeNull()
+        expect((await load('', { ...fixtures.ships, owned: [] })).route).toBeNull()
+        expect(asked).toHaveLength(1)
+    })
+
+    it('leaves another pilot out of their link', async () => {
+        const { choice } = await load('ship=19722&pilot=77&from=1&to=4&at=19:20&fatigue=40&plan=rest_all')
+        expect(choice.pilot).toBe(0)
+        expect(route_query()).toEqual({ ship_type_id: '19722', from_system_id: '1', to_system_id: '4', leaving: '19:20', fatigue: '40', plan: 'rest_all' })
+    })
+
+    it('forgets stops that were picked again, and a stop that is gone', async () => {
+        expect((await load('ship=19722&stops=2,3&open=1')).choice).toMatchObject({ stops: [2, 3], open: 1 })
+        expect((await load('ship=19722&stops=8,9&open=7')).choice).toMatchObject({ stops: [], open: -1 })
     })
 })
