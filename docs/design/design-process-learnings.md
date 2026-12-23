@@ -53,6 +53,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 
 ## How we run a design round
 
+- **Look for the page it belongs on before you draw a new one.** Name the live page whose job it feeds, and add a tab there. When a
+  round adds a list, ask if the one before it is still needed, and take it out in the same round.
+  *Why:* a sourcing tool was drawn as a page of its own, then as a third list beside the first. It ended as one tab on the page that
+  already had the orders. Because it only added a tab, it was approved at once.
 - **Agree the purpose before drawing.** Write one sentence, "a pilot comes here to…", from what the person has said
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
@@ -318,6 +322,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the first list covered only settings, and had to be widened to the whole site.
 - **Try a limit on past changes before you propose it.** Count how many real ones it would have stopped.
   *Why:* a 20% cap on price changes sounded careful. It would have stopped more than half of the SRP changes people had made.
+- **Recommend from what went wrong before.** Find the problem in past orders (paid too much, had to buy something else) and rank by
+  that. How often something is used doesn't say it needs help. Put the reason in the row: "Spiked in 3 of 7 orders".
+  *Why:* a buying list first recommended whatever was used most. The items worth buying ahead were the ones that spiked or ran out.
+- **Say what to do ahead of time, then let them act on it.** For a cost that comes from doing everything at once, a better list on
+  the day is too late. Recommend early, and turn the recommendation into the job with one button.
+  *Why:* the first boards sorted an order that already existed into what to buy now and what to wait for.
 - **Say what it costs up front.** Next to the result, show what the pilot needs to start, in plain words ("ISK
   required", not "Pay first").
 
@@ -564,6 +574,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   one person orders for others, what costs extra, and what someone outside the alliance does.
   *Why:* buying LP was drawn with payment last and for members only. Both were wrong, and every screen after the order
   changed.
+- **When a plan needs other people, draw their side and their pay in the first round.** Show what they pay, what we pay, what they
+  make and what we promise, with one worked example at real prices.
+  *Why:* buying parts slowly was drawn as a list for one buyer. Who does it, and what they earn, was the next question.
 - **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
   several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
   *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
