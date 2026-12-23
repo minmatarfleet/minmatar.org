@@ -37,7 +37,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
     today, text fields included, and tick each one off on the board.
-12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
+12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
+    changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
@@ -57,10 +58,20 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
+- **Settle who gets a new feature first, and whether it replaces anything.** Ask both before drawing. Expect "a few people we add, and
+  nothing is replaced", and use the site's one setting for that, not a list for each feature.
+  *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
+  needed the same limit.
+- **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
+  work with many people. Remove them for a small group, and draw what happens instead.
+  *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
+  smallest order.
 - **Write out the categories in order, and check them.** When a page is sorted into areas, list every one in the order pilots
-  think of them, small to large, including any that is empty today. Then check that the site has the data to sort by.
+  think of them, small to large, including any that is empty today. Look for the ones between two opposites. Then check that the
+  site has the data to sort by.
   *Why:* the order of the fittings tabs and a missing one (structures) took three comments, and the site turned out to
-  have no tag for the most asked-for area.
+  have no tag for the most asked-for area. Other groups were sorted into allies, enemies and neutral, when most relations are
+  somewhere in between.
 - **Check for work already on the page.** Search the open issues, the approved designs in `docs/design/` and what merged this
   month before you draw it, and look for a list someone has just cleaned up that you can reuse.
   *Why:* four pages went on a canvas, and two were already shipped or approved elsewhere. A stock list was drawn from
@@ -124,6 +135,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
   screens.
   *Why:* made-up alliances with made-up logos were sent back.
+- **When the subject is sensitive, make a second set for GitHub.** Where we stand with a real group, or where it lives, stays on the
+  private canvas. Swap every name, logo, system and pilot for an invented one with a script, then search the visible text, the
+  search fields and the quotes for the old ones, and look at each sheet.
+  *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
   the fleet pages use.
@@ -191,7 +206,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
   tell them. Then draw that step on the same canvas, and plan how each place's link is told apart.
   *Why:* a quiz was drawn from the website's button. The reply people get in Discord, and links that show where someone came
-  from, both came up after the first share. That reply was still giving old instructions.
+  from, both came up after the first share. That reply was still giving old instructions. Later a whole new page was shared
+  without the card or menu link that opens it, and "how would people get to this?" came straight back.
+- **Check how the way in changes the page it sits on.** One more card, tab or menu link is a change to a live page. Draw that page
+  at both sizes with the real words in it, and for the people who won't see the new one.
+  *Why:* a sixth card on the Market page left one alone on a second row, and four in a row broke its text.
 - **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
   for its words and numbers, on phones and behind dialogs too.
   *Why:* a reward's amount stayed on later boards after the reward was gone.
@@ -204,6 +223,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   canvas is on a sheet. Give the files short names.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
+- **Write who sees each thing before you draw a page about other people.** For every list, name who can open it, what the server leaves
+  out for them, whether the pilot can opt out, and what a total gives away when only a few pilots are in it. Do the same for each
+  Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
+  *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
+- **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
+  *Why:* the one that opens any pilot's ships was much wider than the new page needed, so the page got its own.
+- **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
+  it has no menu entry, tab, link or message, and who can still open it. An address nobody knows isn't protection.
+  *Why:* the boards showed new tabs on live pages, and the wish was to keep them out of every menu for now.
 - **Check each picture as someone outside the alliance before it goes on GitHub.** The repository is public. Replace pilot
   names, portraits, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
   same things.
@@ -211,7 +239,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens, after the design was approved. Figures you worked out from the database for the boards, such as what a typical
   member does in a month, aren't public either: use made-up ones in the exported screens and say so. Sample data counts too,
   because it is often copied from production: compare it, and use round numbers. One set had made-up pilots beside the real
-  stock levels and an order's real prices.
+  stock levels and an order's real prices. Export from a copy of the boards' source with every place, count and
+  portrait swapped, then search that copy for the real names.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
   what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
@@ -438,6 +467,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* the badges were liked, and nobody could tell which was which.
 - **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
   bent arms round a hub. Change it if someone could take it for one.
+- **Assume there can be several.** For each thing a page shows one of, ask whether there can be more. Draw two, and say what tells
+  them apart.
+  *Why:* a group's page had room for one staging. Many groups have one for capitals and another for the rest.
+- **Next to a person, show how to reach them.** Use the Discord name when we have it, and let it open a message.
+  *Why:* contacts at other groups were drawn as a name and a role, which nobody can write to.
+- **Call a guess a recommendation.** Name it after what the reader does with it, and show the evidence behind it.
+  *Why:* a tab of guesses was called "Likely", which says how sure we are and not what to do.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
@@ -534,10 +570,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Clear isn't the same as effortless.** Before you smooth out a flow that spends the alliance's ISK, ask which step should
   stay deliberate. Explain the rules and the deadline, and keep the pilot submitting it.
   *Why:* the aim for SRP was that pilots understand it, not that every loss is paid without a thought.
-- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), what costs extra, and
-  what someone outside the alliance does.
+- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), who receives it when
+  one person orders for others, what costs extra, and what someone outside the alliance does.
   *Why:* buying LP was drawn with payment last and for members only. Both were wrong, and every screen after the order
   changed.
+- **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
+  several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
+  *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
 - **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
   steps that are ours.
   *Why:* a page that only showed the current step was the first thing sent back.
