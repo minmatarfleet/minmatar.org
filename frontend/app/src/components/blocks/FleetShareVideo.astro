@@ -1,0 +1,83 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { share_url } from '@helpers/fleet_media'
+
+/** The form that shares a YouTube video from a fleet. It checks the link as it is pasted. */
+interface Props {
+    fleet_id:           number;
+}
+
+const { fleet_id } = Astro.props
+
+const url = share_url(translatePath, fleet_id, 'video')
+const submit = t('fleets.media.video_form.submit')
+const retry = t('fleets.media.video_form.retry')
+
+import Button from '@components/blocks/Button.astro'
+import FleetShareTips from '@components/blocks/FleetShareTips.astro'
+import Input from '@components/blocks/Input.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+---
+
+<SrpDialog title={t('fleets.media.video_form.title')}>
+    <form
+        class="[ share-video ]"
+        hx-post={url}
+        hx-target="#fleet-share-check"
+        hx-swap="innerHTML"
+        hx-indicator=".loader"
+        hx-disabled-elt="find button[type='submit']"
+        hx-sync="this:replace"
+        hx-disinherit="hx-disabled-elt"
+        x-data="{ refused: false }"
+        x-on:htmx:after-swap="refused = Boolean($el.querySelector('#fleet-share-check [data-private]'))"
+    >
+        <label for="fleet-share-video">{t('fleets.media.video_form.link')}</label>
+        <Input
+            id="fleet-share-video"
+            name="url"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            maxlength="500"
+            placeholder="https://youtu.be/…"
+            required
+            aria-describedby="fleet-share-check"
+            hx-post={`${url}&check=1`}
+            hx-trigger="input changed delay:400ms"
+            hx-target="#fleet-share-check"
+            hx-sync="closest form:replace"
+        />
+        <div id="fleet-share-check" aria-live="polite"></div>
+        <div x-show="!refused">
+            <FleetShareTips
+                tips={[
+                    t('fleets.media.video_form.tip_fight'),
+                    t('fleets.media.video_form.tip_voice'),
+                    t('fleets.media.video_form.tip_quality'),
+                    t('fleets.media.video_form.tip_intel'),
+                ]}
+                use={t('fleets.media.video_form.use')}
+            />
+        </div>
+        <Button type="submit" variant="primary">
+            <span x-text={`refused ? ${JSON.stringify(retry)} : ${JSON.stringify(submit)}`}>{submit}</span>
+        </Button>
+    </form>
+</SrpDialog>
+
+<style lang="scss">
+    .share-video {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        label {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+</style>

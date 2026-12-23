@@ -1,0 +1,129 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { LOGS_FOLDER, LOGS_SENT, logs_scope, share_url } from '@helpers/fleet_media'
+
+/**
+ * The form that shares combat logs from a fleet. A phone has none, so there
+ * it offers to DM the link to open on the PC.
+ */
+interface Props {
+    fleet_id:           number;
+    /** The viewer's characters, for the portrait beside each log. */
+    characters?:        { character_id: number, character_name: string }[];
+}
+
+const { fleet_id, characters = [] } = Astro.props
+
+const url = share_url(translatePath, fleet_id, 'log')
+const scope = logs_scope(characters, {
+    not_a_log: t('fleets.media.log_form.not_a_log'),
+    max: t('fleets.media.log_form.max'),
+    too_big: t('fleets.media.log_form.too_big'),
+    range: t('fleets.media.log_form.range'),
+    submit: t('fleets.media.log_form.submit'),
+    submit_one: t('fleets.media.log_form.submit_one'),
+})
+
+import Button from '@components/blocks/Button.astro'
+import FleetShareDrop from '@components/blocks/FleetShareDrop.astro'
+import FleetShareFolder from '@components/blocks/FleetShareFolder.astro'
+import FleetShareLogLink from '@components/blocks/FleetShareLogLink.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<SrpDialog title={t('fleets.media.log_form.title')}>
+    <form
+        class="[ share-logs ]"
+        hx-post={url}
+        hx-target="find [data-refusal]"
+        hx-swap="innerHTML"
+        hx-indicator=".loader"
+        hx-disabled-elt="find button[type='submit']"
+        x-data={scope}
+        {...{ [`x-on:${LOGS_SENT}`]: 'logs.splice(0, $event.detail.value)' }}
+    >
+        <FleetShareDrop label={t('fleets.media.log_form.drop')} accept=".txt,text/plain" />
+        <FleetShareFolder folder={LOGS_FOLDER} />
+        <ul role="list" x-show="logs.length > 0" style="display: none">
+            <template x-for="(log, index) in logs" x-bind:key="log.key">
+                <li>
+                    <input type="hidden" name="logs" x-bind:value="log.data" />
+                    <img x-bind:src="log.picture" alt="" width="32" height="32" />
+                    <b x-text="log.name"></b>
+                    <small x-text="log.range"></small>
+                    <StylessButton type="button" x-bind:aria-label={`${JSON.stringify(t('fleets.media.remove_item'))}.replace('{name}', log.name)`} x-on:click="logs.splice(index, 1)">✕</StylessButton>
+                </li>
+            </template>
+        </ul>
+        <p class="[ share-logs__error ]" role="alert" x-show="error" x-text="error" style="display: none"></p>
+        <div class="[ share-logs__error ]" role="alert" data-refusal></div>
+        <Button type="submit" variant="primary" x-show="logs.length > 0" x-bind:disabled="reading > 0" style="display: none">
+            <span x-text="label"></span>
+        </Button>
+    </form>
+
+    <FleetShareLogLink fleet_id={fleet_id} />
+</SrpDialog>
+
+<style lang="scss">
+    .share-logs {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            min-height: 3rem;
+            border-block-start: 1px solid var(--border-color);
+
+            :global(.styless-button) {
+                min-width: 2.75rem;
+                min-height: 2.75rem;
+                color: var(--highlight);
+                text-align: center;
+            }
+        }
+
+        b {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .share-logs .share-logs__error {
+        color: var(--fleet-red-text);
+        font-size: var(--step--1);
+
+        &:empty {
+            display: none;
+        }
+    }
+
+    // A phone or a tablet has no logs: FleetShareLogLink shows instead.
+    @media (hover: none) and (pointer: coarse) {
+        .share-logs {
+            display: none;
+        }
+    }
+</style>

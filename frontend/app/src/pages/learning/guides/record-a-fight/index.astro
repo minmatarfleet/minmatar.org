@@ -1,0 +1,232 @@
+---
+/**
+ * Record a fight: set OBS up once, then what to do every fleet. The fleet
+ * page's Capture the fight links here (docs/fleets/share-the-fight.md).
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { get_site_origin } from '@helpers/seo'
+import { pageProgressFromSections } from '@helpers/pageProgress'
+import { guides } from '@/data/guides'
+import { getGuideCoverImage, getGuideSeoImage } from '@/data/guides/covers'
+import { buildGuideJsonLd, getGuidePageSeo } from '@/data/guides/seo'
+
+import CapitalGuidePage from '@components/blocks/capital-guide/CapitalGuidePage.astro'
+import Button from '@components/blocks/Button.astro'
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+
+const GUIDE_SLUG = 'record-a-fight'
+const OBS_URL = 'https://obsproject.com/download'
+
+const meta = guides.find((guide) => guide.slug === GUIDE_SLUG)!
+const site_origin = get_site_origin(Astro.url.origin)
+const seo = getGuidePageSeo({
+    guide: meta,
+    siteName: t('index.page_title'),
+    siteOrigin: site_origin,
+    translatePath,
+    t,
+    coverImage: getGuideSeoImage(meta),
+})
+const structured_data = buildGuideJsonLd({ guide: meta, siteName: t('index.page_title'), siteOrigin: site_origin, ...seo })
+const progress = pageProgressFromSections({
+    page_key: `guides/${GUIDE_SLUG}`,
+    page_title: meta.title,
+    sections: ['setup', 'fleet'],
+})
+
+const settings = (['format', 'size', 'fps', 'quality', 'bitrate'] as const).map((name) => ({
+    name: t(`record_guide.setup.${name}`),
+    value: t(`record_guide.setup.${name}_value`),
+}))
+
+const setup = [
+    { title: t('record_guide.setup.install'), text: t('record_guide.setup.install_text'), button: { href: OBS_URL, label: t('record_guide.setup.install_button') } },
+    { title: t('record_guide.setup.source'), text: t('record_guide.setup.source_text') },
+    { title: t('record_guide.setup.settings'), text: t('record_guide.setup.settings_text'), settings, note: t('record_guide.setup.disk') },
+    { title: t('record_guide.setup.sound'), text: t('record_guide.setup.sound_text') },
+]
+
+const every_fleet = [
+    { title: t('record_guide.fleet.chat'), text: t('record_guide.fleet.chat_text') },
+    { title: t('record_guide.fleet.start'), text: t('record_guide.fleet.start_text') },
+    { title: t('record_guide.fleet.stop'), text: t('record_guide.fleet.stop_text') },
+    { title: t('record_guide.fleet.upload'), text: t('record_guide.fleet.upload_text') },
+    { title: t('record_guide.fleet.paste') },
+]
+---
+
+<CapitalGuidePage
+    guide_slug={GUIDE_SLUG}
+    page_title={meta.title}
+    meta_title={seo.metaTitle}
+    meta_description={seo.metaDescription}
+    meta_image={seo.metaImage}
+    canonical_url={seo.canonicalUrl}
+    cover_image={getGuideCoverImage(meta)}
+    cover_alt=""
+    structured_data={structured_data}
+    progress={progress}
+    robots={meta.unlisted ? 'noindex, nofollow' : undefined}
+>
+    <div class="[ record-guide ]">
+        <section id="setup" aria-labelledby="record-guide-setup">
+            <h2 id="record-guide-setup">{t('record_guide.setup.title')}</h2>
+            <ol role="list">
+                {setup.map((step, index) =>
+                    <li>
+                        <ComponentBlock class="[ record-guide__step ]" padding_block="var(--space-m)" padding_inline="var(--space-m)">
+                            <span class="[ record-guide__number ]" aria-hidden="true">{index + 1}</span>
+                            <div>
+                                <h3>{step.title}</h3>
+                                <p>{step.text}</p>
+                                {step.button && <Button variant="primary" size="sm" href={step.button.href} external={true}>{step.button.label}</Button>}
+                                {step.settings &&
+                                    <dl>
+                                        {step.settings.map(({ name, value }) => <div><dt>{name}</dt><dd>{value}</dd></div>)}
+                                    </dl>
+                                }
+                                {step.note && <small>{step.note}</small>}
+                            </div>
+                        </ComponentBlock>
+                    </li>
+                )}
+            </ol>
+        </section>
+
+        <section id="fleet" aria-labelledby="record-guide-fleet">
+            <h2 id="record-guide-fleet">{t('record_guide.fleet.title')}</h2>
+            <ComponentBlock padding_block="var(--space-m)" padding_inline="var(--space-m)">
+                <ol class="[ record-guide__fleet ]" role="list">
+                    {every_fleet.map(({ title, text }) =>
+                        <li>
+                            <b>{title}</b>
+                            {text && <small>{text}</small>}
+                        </li>
+                    )}
+                </ol>
+            </ComponentBlock>
+        </section>
+    </div>
+</CapitalGuidePage>
+
+<style lang="scss">
+    .record-guide {
+        display: grid;
+        grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+        align-items: start;
+        gap: var(--space-xl) var(--space-l);
+
+        h2 {
+            margin-block-end: var(--space-xs);
+            font-size: var(--step-2);
+        }
+
+        h3 {
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin: 0;
+        }
+
+        #setup ol {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+
+        ol {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        :global(.record-guide__step) {
+            display: flex;
+            gap: var(--space-m);
+
+            > div {
+                flex: 1;
+                min-width: 0;
+            }
+
+            :global(.button) {
+                margin-block-start: var(--space-xs);
+            }
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .record-guide__number {
+        flex: 0 0 1.25ch;
+        color: var(--fleet-yellow);
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1;
+    }
+
+    dl {
+        margin: var(--space-s) 0 var(--space-xs);
+
+        div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+
+            & + div {
+                border-block-start: 1px solid var(--border-color);
+            }
+        }
+
+        dt {
+            color: var(--fleet-yellow);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-weight: 600;
+            text-align: end;
+        }
+    }
+
+    .record-guide__fleet {
+        li {
+            padding-block: var(--space-s);
+
+            & + li {
+                border-block-start: 1px solid var(--border-color);
+            }
+
+            &:first-child {
+                padding-block-start: 0;
+            }
+
+            &:last-child {
+                padding-block-end: 0;
+            }
+        }
+
+        b,
+        small {
+            display: block;
+        }
+
+        b {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .record-guide {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>

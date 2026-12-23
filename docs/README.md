@@ -26,7 +26,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/fittings-page/README.md](design/fittings-page/README.md) | current | The approved fittings page, not built yet (#3802): what changed while designing it, structure, phone layout, style and what it builds on |
 | [design/learning-center/README.md](design/learning-center/README.md) | current | The Learning Center design (#3804): what it changed, the structure and sizes, and what it builds on |
 | [design/doctrines/README.md](design/doctrines/README.md) | current | The approved doctrines list and doctrine page, not built yet (#3806): each small change and why, structure, phone layout and what it builds on |
-| [design/share-the-fight/README.md](design/share-the-fight/README.md) | current | The approved call on every fleet for a video, combat logs and screenshots, not built yet (#3809): what changed while designing it, structure, phone layout, style and what it builds on |
+| [design/share-the-fight/README.md](design/share-the-fight/README.md) | current | The approved call on every fleet for a video, combat logs and screenshots, built in #3809: what changed while designing it, structure, phone layout, style and what it builds on |
 | [design/corporation-page/README.md](design/corporation-page/README.md) | current | The approved corporation page and application flow, not built yet (#3815): what changes and why, structure, phone layout, style and what it builds on |
 | [design/buyback-and-orders/README.md](design/buyback-and-orders/README.md) | current | The approved Buyback and industry order pages, not built yet (#3817): what changed while designing them, structure, phone layout, the spacing, and what they build on |
 | [design/freight-minimum-fee/README.md](design/freight-minimum-fee/README.md) | current | The approved note for hauls under the freight minimum fee, not built yet (#3833): what changed while designing it, structure, style and what it builds on |
@@ -63,6 +63,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [fittings.md](fittings.md) | current | Change history of fittings and doctrines: what is recorded, who and why, the hash chain, the hourly check, restoring, its limits |
 | [fleet-ships-and-refits.md](fleet-ships-and-refits.md) | current | Fleet ship lists, refits and in-game fittings |
 | [fleets/after-action-reports.md](fleets/after-action-reports.md) | current | After action reports: writing one on the fleet, the #aars thread the bot keeps, screenshots, drafts |
+| [fleets/share-the-fight.md](fleets/share-the-fight.md) | current | Asking every fleet for a video, combat logs and screenshots: the cards, the Media tab, the Discord post, who may share, see and remove |
 | [fleets/battle-reports.md](fleets/battle-reports.md) | current | Battle reports at /brs: sources, limits, the build, named sides, API |
 | [fleets/fc-mail.md](fleets/fc-mail.md) | current | FC mail: an FC mails their fleet's pilots from their own character: who, recipients, batches of 50, ESI limits, retries, CSPA refusals |
 | [fleets/fleet-on-alt.md](fleets/fleet-on-alt.md) | current | Running a fleet on an alt: the start finds the boss character, the main stays the FC, public pages show only the alt |
