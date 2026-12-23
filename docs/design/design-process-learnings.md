@@ -36,7 +36,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
     the shortest.
 11. **What it replaces:** name the live pages, and where each of their actions goes. For a form, list every question it asks
     today, text fields included, and tick each one off on the board.
-12. **The next page:** open what the main button leads to, and draw it if it changes. It must not repeat what the pilot
+12. **The page before and the next page:** draw how the pilot gets here. Open what the main button leads to, and draw it if it
+    changes. It must not repeat what the pilot
     has just read. A list isn't finished until the thing it lists is drawn, along with how the pilot gets back to the list.
 13. **The phone, drawn for itself:** its own layout with room between elements, not the desktop squeezed. The menu and
     top bar count as part of the screen. Anything shown on hover has another place here, and nothing asks for a link.
@@ -56,6 +57,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   or written about it (a post, a meeting, a ticket), and check it with them first.
   *Why:* the LP store was drawn around selling LP to us. Its purpose was helping pilots of any militia convert their
   own, so the whole flow was drawn again.
+- **Settle who gets a new feature first, and whether it replaces anything.** Ask both before drawing. Expect "a few people we add, and
+  nothing is replaced", and use the site's one setting for that, not a list for each feature.
+  *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
+  needed the same limit.
+- **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
+  work with many people. Remove them for a small group, and draw what happens instead.
+  *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
+  smallest order.
 - **Write out the categories in order, and check them.** When a page is sorted into areas, list every one in the order pilots
   think of them, small to large, including any that is empty today. Look for the ones between two opposites. Then check that the
   site has the data to sort by.
@@ -192,7 +201,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Draw where the flow really starts.** Look at how people reach it today, in Discord too, and at what our automatic replies
   tell them. Then draw that step on the same canvas, and plan how each place's link is told apart.
   *Why:* a quiz was drawn from the website's button. The reply people get in Discord, and links that show where someone came
-  from, both came up after the first share. That reply was still giving old instructions.
+  from, both came up after the first share. That reply was still giving old instructions. Later a whole new page was shared
+  without the card or menu link that opens it, and "how would people get to this?" came straight back.
+- **Check how the way in changes the page it sits on.** One more card, tab or menu link is a change to a live page. Draw that page
+  at both sizes with the real words in it, and for the people who won't see the new one.
+  *Why:* a sixth card on the Market page left one alone on a second row, and four in a row broke its text.
 - **Search the boards for what a cut version left behind.** After a decision removes a part of the design, search every board
   for its words and numbers, on phones and behind dialogs too.
   *Why:* a reward's amount stayed on later boards after the reward was gone.
@@ -542,8 +555,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Clear isn't the same as effortless.** Before you smooth out a flow that spends the alliance's ISK, ask which step should
   stay deliberate. Explain the rules and the deadline, and keep the pilot submitting it.
   *Why:* the aim for SRP was that pilots understand it, not that every loss is paid without a thought.
-- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), what costs extra, and
-  what someone outside the alliance does.
+- **Ask how an exchange works before drawing it.** Who pays first, by what means (contract, transfer), who receives it when
+  one person orders for others, what costs extra, and what someone outside the alliance does.
   *Why:* buying LP was drawn with payment last and for members only. Both were wrong, and every screen after the order
   changed.
 - **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
