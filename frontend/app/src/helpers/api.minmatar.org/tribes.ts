@@ -54,6 +54,7 @@ import type {
     TribeSettingsPatch,
     TribeGroupAboutPatch,
     TribeChiefStepDown,
+    TribeChiefTarget,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, read_json, response_error_message } from '@helpers/api.minmatar.org/client'
@@ -701,13 +702,13 @@ export async function decline_invitation(access_token:string, invitation_id:numb
     })
 }
 
-// Chief volunteers: an open seat is the tribe (group_id null) or one of a
-// group's timezone seats (region US, EU or AU; null lets the API pick).
-export async function volunteer_for_chief(access_token:string, tribe_id:number, group_id:number | null, note:string = '', region:string | null = null) {
+// Chief volunteers: offer to lead the tribe (group_id null) or a group that
+// wants more chiefs.
+export async function volunteer_for_chief(access_token:string, tribe_id:number, group_id:number | null, note:string = '') {
     return await api_request<TribeChiefVolunteer>(`${API_ENDPOINT}/${tribe_id}/chief-volunteers`, {
         method: 'POST',
         token: access_token,
-        body: { tribe_group_id: group_id, note, ...(region ? { region } : {}) },
+        body: { tribe_group_id: group_id, note },
         error: 'Error sending your offer',
     })
 }
@@ -737,8 +738,7 @@ export async function withdraw_chief_volunteer(access_token:string, volunteer_id
     })
 }
 
-// Superusers swap a chief: a seat is the tribe (group_id null) or one of a
-// group's timezone seats (region). With members_of, only that group's active
+// Find a pilot to make chief. With members_of, only that group's active
 // members are found, and the group's tribe chief may search too.
 export async function get_chief_candidates(access_token:string, q:string, members_of:number | null = null, tribe_members_of:number | null = null) {
     const params = members_of ? { q, tribe_group_id: members_of } : tribe_members_of ? { q, tribe_id: tribe_members_of } : { q }
@@ -748,13 +748,28 @@ export async function get_chief_candidates(access_token:string, q:string, member
     })
 }
 
-export async function set_chief(access_token:string, tribe_id:number, group_id:number | null, user_id:number | null, region:string | null = null) {
+/**
+ * Set or clear a tribe's chief (group_id null), or change a group's chiefs:
+ * user_id alone adds one, with replaces_user_id it swaps them, and
+ * replaces_user_id alone removes that chief.
+ */
+export async function set_chief(access_token:string, tribe_id:number, group_id:number | null, user_id:number | null, replaces_user_id:number | null = null) {
     const path = group_id ? `${tribe_id}/groups/${group_id}/chief` : `${tribe_id}/chief`
     return await api_request<TribeChiefSeat>(`${API_ENDPOINT}/${path}`, {
         method: 'PUT',
         token: access_token,
-        body: { user_id, ...(region ? { region } : {}) },
+        body: { user_id, ...(replaces_user_id ? { replaces_user_id } : {}) },
         error: 'Error changing the chief',
+    })
+}
+
+/** How many chiefs a group wants (its tribe chief, or structure managers). */
+export async function set_chief_target(access_token:string, tribe_id:number, group_id:number, chief_target:number) {
+    return await api_request<TribeChiefTarget>(`${API_ENDPOINT}/${tribe_id}/groups/${group_id}/chief-target`, {
+        method: 'PUT',
+        token: access_token,
+        body: { chief_target },
+        error: 'Error saving how many chiefs the group wants',
     })
 }
 
@@ -840,10 +855,9 @@ export async function update_group_about(access_token:string, group_id:number, p
 }
 
 /** Leave your chief seat; successor_user_id puts a member forward for the executor to appoint. */
-export async function step_down_chief(access_token:string, tribe_id:number, group_id:number | null, successor_user_id:number | null, region:string | null = null) {
+export async function step_down_chief(access_token:string, tribe_id:number, group_id:number | null, successor_user_id:number | null) {
     const path = group_id ? `${tribe_id}/groups/${group_id}/chief/step-down` : `${tribe_id}/chief/step-down`
     return await structure_write<TribeChiefStepDown>(access_token, `${API_ENDPOINT}/${path}`, 'POST', {
         ...(successor_user_id ? { successor_user_id } : {}),
-        ...(region ? { region } : {}),
     })
 }

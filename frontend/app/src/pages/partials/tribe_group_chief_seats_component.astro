@@ -3,7 +3,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 // The Members tab's Chiefs section (TribeGroupChiefSeats). POST
-// action=volunteer (region, note) offers to lead an open seat; POST
+// action=volunteer (note) offers to lead an open seat; POST
 // action=withdraw (offer_id) takes the viewer's offer back. Either way the
 // section renders again with a status line.
 import { get_request_user } from '@helpers/request_user'
@@ -31,9 +31,7 @@ if (Astro.request.method === 'POST') {
         if (action === 'volunteer') {
             const data = await Astro.request.formData()
             const note = ((data.get('note') as string | null) ?? '').trim()
-            const region = params.get('region') || null
-            if (!region) return HTTP_400_Bad_Request()
-            await volunteer_for_chief(auth_token, tribe_id, group_id, note, region)
+            await volunteer_for_chief(auth_token, tribe_id, group_id, note)
             status = { text: t('tribes.chief.seat_sent'), ok: true }
         } else if (action === 'withdraw') {
             const offer_id = parseInt(params.get('offer_id') ?? '')

@@ -13,17 +13,25 @@ class ChiefCandidateSchema(BaseModel):
 
 
 class SetChiefRequest(BaseModel):
-    # None empties the seat.
+    # The new chief. None empties the seat.
     user_id: Optional[int] = None
-    # A group's timezone seat (US, EU). Filling one without it uses the
-    # pilot's own timezone; emptying one needs it.
-    region: Optional[str] = None
+    # Groups only: the chief who leaves. With user_id it's a swap; without
+    # it the group gains a chief.
+    replaces_user_id: Optional[int] = None
 
 
 class ChiefSeatSchema(BaseModel):
     tribe_id: int
     tribe_group_id: Optional[int] = None
-    region: Optional[str] = None
     user_id: Optional[int] = None
     character_id: Optional[int] = None
     character_name: str = ""
+
+
+class ChiefTargetRequest(BaseModel):
+    chief_target: int
+
+
+class ChiefTargetSchema(BaseModel):
+    tribe_group_id: int
+    chief_target: int

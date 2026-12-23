@@ -13365,17 +13365,6 @@
             "title": "Character Name",
             "type": "string"
           },
-          "region": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
-          },
           "tribe_group_id": {
             "anyOf": [
               {
@@ -13407,6 +13396,37 @@
           "tribe_id"
         ],
         "title": "ChiefSeatSchema",
+        "type": "object"
+      },
+      "ChiefTargetRequest": {
+        "properties": {
+          "chief_target": {
+            "title": "Chief Target",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chief_target"
+        ],
+        "title": "ChiefTargetRequest",
+        "type": "object"
+      },
+      "ChiefTargetSchema": {
+        "properties": {
+          "chief_target": {
+            "title": "Chief Target",
+            "type": "integer"
+          },
+          "tribe_group_id": {
+            "title": "Tribe Group Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tribe_group_id",
+          "chief_target"
+        ],
+        "title": "ChiefTargetSchema",
         "type": "object"
       },
       "ChiefVolunteerSchema": {
@@ -13449,11 +13469,6 @@
           "note": {
             "default": "",
             "title": "Note",
-            "type": "string"
-          },
-          "region": {
-            "default": "",
-            "title": "Region",
             "type": "string"
           },
           "seat_name": {
@@ -66781,16 +66796,16 @@
       },
       "SetChiefRequest": {
         "properties": {
-          "region": {
+          "replaces_user_id": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Region"
+            "title": "Replaces User Id"
           },
           "user_id": {
             "anyOf": [
@@ -68999,18 +69014,6 @@
       },
       "StepDownIn": {
         "properties": {
-          "region": {
-            "anyOf": [
-              {
-                "maxLength": 2,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
-          },
           "successor_user_id": {
             "anyOf": [
               {
@@ -74400,6 +74403,7 @@
             "type": "boolean"
           },
           "label": {
+            "default": "",
             "title": "Label",
             "type": "string"
           },
@@ -74408,15 +74412,26 @@
             "title": "Offer Count",
             "type": "integer"
           },
-          "region": {
-            "title": "Region",
-            "type": "string"
+          "timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Timezones",
+            "type": "array"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
           }
         },
-        "required": [
-          "region",
-          "label"
-        ],
         "title": "TribeGroupChiefSeatSchema",
         "type": "object"
       },
@@ -75218,6 +75233,11 @@
               }
             ],
             "title": "Chief Offer Id"
+          },
+          "chief_target": {
+            "default": 0,
+            "title": "Chief Target",
+            "type": "integer"
           },
           "chief_volunteer_from": {
             "anyOf": [
@@ -77737,17 +77757,6 @@
             "default": "",
             "title": "Note",
             "type": "string"
-          },
-          "region": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Region"
           },
           "tribe_group_id": {
             "anyOf": [
@@ -134855,7 +134864,7 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat).",
+        "summary": "Set a tribe's chief, or add, swap or remove a group's (tribes.structure.manage, or the tribe chief for a group).",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
@@ -134889,22 +134898,6 @@
                 }
               ],
               "title": "Tribe Group Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "region",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Region"
             }
           }
         ],
@@ -135876,7 +135869,95 @@
             "AuthBearer": []
           }
         ],
-        "summary": "Swap the chief of a seat, or empty it (tribes.structure.manage, or the tribe chief for a group seat).",
+        "summary": "Set a tribe's chief, or add, swap or remove a group's (tribes.structure.manage, or the tribe chief for a group).",
+        "tags": [
+          "Tribes - Chiefs",
+          "Tribes - Chiefs"
+        ]
+      }
+    },
+    "/api/tribes/{tribe_id}/groups/{group_id}/chief-target": {
+      "put": {
+        "description": "Members see open seats while the group has fewer.",
+        "operationId": "tribes_endpoints_chief_assign_put_chief_target_put_group_chief_target",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tribe_id",
+            "required": true,
+            "schema": {
+              "title": "Tribe Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChiefTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChiefTargetSchema"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Set how many chiefs a group wants (its tribe chief, or tribes.structure.manage).",
         "tags": [
           "Tribes - Chiefs",
           "Tribes - Chiefs"
