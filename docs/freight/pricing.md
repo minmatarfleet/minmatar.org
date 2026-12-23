@@ -72,6 +72,9 @@ Discord post. A description is free text, so a word alone isn't enough:
   contract's reward check honoured. The post is "Express courier contract"
   and pings the Freighters role.
 
+On a shadow route these two still ping, without the contract's details;
+other contracts there aren't posted.
+
 A [discount code](#discount-codes) goes in the same description.
 
 ### Reward check
