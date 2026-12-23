@@ -19,13 +19,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
    starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
    you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
-   rows need bigger pictures and full widths, not more words.
+   rows need bigger pictures and full widths, not more words. In a form or a list, a ship's picture is an icon of 48px at most.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
-6. **Their words:** the live page's names and the pilots' names for things, not new ones.
+6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
+   ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work?
 7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
    counts the same thing in every row, and doesn't repeat what a map or chart beside it already shows. For each
    amount in ISK, can you say who should see it?
@@ -62,6 +63,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   nothing is replaced", and use the site's one setting for that, not a list for each feature.
   *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
   needed the same limit.
+- **"Add it to" means a new way in, not a new version.** When a tool that works is to be added to another page, write down what
+  stays the same and draw only the way in, with the tool as it is. List anything else you would change as an idea, off the boards.
+  *Why:* fitting orders were to be added to industry orders. The first round also changed freight, pay, contracts and the create form.
+  All of it was taken out, and what was approved is one tab.
+- **Write out the cases before the screens.** When a setting decides who does the work, list each value of it with who acts and what
+  they start from, and give each case its own row on the canvas.
+  *Why:* the boards were grouped by screen, and the two cases had to be spelled out in a comment: fittings on, the builder; fittings off,
+  the order's owner.
 - **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
   work with many people. Remove them for a small group, and draw what happens instead.
   *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
@@ -128,6 +137,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   makes, then draw the same few items in each style, side by side. Take the winners through one more round before you draw a page.
   *Why:* badges went through three looks, one at a time: too old, too grim, too colourful. Ten styles on one board found the
   right one in a single round.
+- **Explain a term the way the site does.** A dotted underline with a tooltip on the word itself, not a `?` beside the title.
+  *Why:* the `?` "looks out of place", and sat far from the column it explained.
 - **Use the product's own parts.** Use the real fonts (Norwester headings, Montserrat body), the real tokens, real
   portraits and ship renders, and the components the site already has. Never use a generic design system.
   *Why:* reviewers judge what they see. Placeholder art and foreign styles start debates that don't apply to the
@@ -140,8 +151,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   search fields and the quotes for the old ones, and look at each sheet.
   *Why:* the swapped screens still had a real group's name typed in a search box, and another's in the name of a structure.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
-  arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
-  the fleet pages use.
+  arrow that opens a row is where that page's other tables have it (the right edge on the market pages), settings are the
+  gear at the end of the tabs, and a status uses the lettering the fleet pages use.
   *Why:* one round had all three somewhere else, and each cost a comment. Swapping a disliked badge for plain text
   didn't help either: it was still "ugly" until it used the site's own status style. In another round, a highlight was drawn
   with a key above the list, when the site already had an outline with its label set into the border.
@@ -302,9 +313,16 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Walk a first-timer through it.** Find out how many people doing this are new to it. When it is most of them, the
   first visit is a set of steps, with every value they must copy into EVE on one screen. Regulars get the short version.
   *Why:* 63 of 101 sellers in 90 days were new, and the first boards only worked for someone who knew the process.
-- **Advice that costs ISK errs low.** Recommend from the slowest recent weeks, not the average, and count what is already
-  on the market. Leave out anything that doesn't sell steadily.
-  *Why:* a hauler who follows an optimistic number is left holding the stock.
+- **Advice that costs ISK errs very low.** Start from one day of sales, rounded down to a plain amount (10, 25, 50, 100), and let
+  the pilot raise it. Count what is already on the market, and leave out anything that doesn't sell steadily.
+  *Why:* a hauler who follows an optimistic number is left holding the stock. A slow week of sales was still too much.
+- **When everyone gets the same advice, show who has taken it.** Let a pilot say what they will bring, show it to the others, and
+  let it lapse after a few days.
+  *Why:* a list of what the market needs would have sent ten pilots to buy the same item.
+- **Say how likely it is, beside what it earns.** High, Medium or Low, worked out from past weeks, with the rule on hover.
+  *Why:* a profit was shown with nothing on whether the item would sell.
+- **Show a loss before the button, with the way out.** "You lose 8.2M. Haul it yourself to make 13M." Draw it with the good result.
+  *Why:* small orders lose ISK to the minimum freight fee, and only the profitable one had been drawn.
 - **Put a limit on the field that causes it, with what to do.** When a minimum or a cap changes the price, say it at the input
   and give the amount: "Add 40,000 m³ for the same fee". Take away the hint it replaces, and the note when it no longer applies.
   *Why:* a grey line in the summary, away from the field, already said the minimum fee applied. It wasn't clear enough.
@@ -338,8 +356,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **A new job lives in one place.** Put it on the page of the thing it belongs to, and let Discord bring people there. Don't add a
   second list of it somewhere else.
   *Why:* scouting requests were drawn on the fleet and again on the Fleets page. The second list was cut.
-- **Keep the row for what decides.** Three numbers at most. Amounts, quantities and costs go in the breakdown that
-  opens on click.
+- **Keep the row for what decides.** Three numbers at most, in the full version too, and each one ranks the list. Amounts,
+  quantities and costs go in the breakdown that opens on click.
+  *Why:* the advanced version of a market list had ten columns, "death by columns", when only the simple one had been kept to three.
+- **Ask for an amount after the pick, not in the list.** The list is for choosing. The next step has the amount, filled in and
+  editable, beside what it costs and earns.
+  *Why:* a "Bring" column told every pilot the same number before they had picked anything.
+- **Name a repeated label once, in the heading.** On a phone, "+28%, 6 days" under each name is enough when the heading says
+  "Markup, days of supply".
+  *Why:* the words on every row were most of what made the phone list too much to read.
 - **Decide who sees each amount.** Reward, collateral and similar figures go in the breakdown, and only the people who
   work with them can open it. Everyone else gets no arrow. Write in the issue that the server leaves them out too.
   *Why:* a contracts table was redrawn twice, first to move the details into the row's breakdown, then to move the ISK
@@ -412,7 +437,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   arrive, wait, leave, then what is there. Draw the time they compare as a bar on one scale, beside the figure.
   *Why:* the jump planner's stops had the right facts as loose text, and the table was the one part sent back.
 - **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
-  No button on a closed row: the arrow is on the left, and a tap opens the details and the actions.
+  No button on a closed row: a tap opens the details and the actions.
   *Why:* a grid of labels and values, one per column, was "rough" to read. A button on every row was too much as well.
 - **On a phone, side panels become tabs.** Stacked under the main content, they make a page that never ends. One strip of tabs
   at a time: a second strip becomes a dropdown, and search becomes an icon.
@@ -486,6 +511,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   reviewer asked for one to go. The same goes for two pages in a row: the first gets the pilot to click, and the details
   belong on the second. Two tabs are the same: give each one a job (Overview is what to bring, Participants is who is
   coming), and keep the other's content off it.
+- **Round in the simple version, exact in the full one.** 890K in Basic, 894,000 in Advanced.
+  *Why:* exact figures looked like a live ticker to pilots who only needed the size of it.
+- **Use the trade's own term for a measure.** Look up what traders or the industry call it: "Days of supply", not "Runs out in".
+- **Put the live figures and the archive in one place.** The current month opens the page, and the past reports are listed under it.
+  *Why:* a tab of sales and the monthly reports told the same story in two places.
+- **Mark the days with missing data.** Hatch them and say so in one line. Check how complete the data is before you draw a chart.
+  *Why:* four days of failed checks looked like a fall in sales.
 - **Check a new number against the live site.** Before you show a count, find where the site already shows it and use the
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
@@ -582,6 +614,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
   several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
   *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
+- **Say when the pilot does all the work.** On a tool that only plans, put the steps they do themselves first, and repeat it where they
+  act. Name the button after what it makes ("Make purchase list") and the total after who pays ("You pay in Jita").
+  *Why:* "Order fittings" read as if someone would buy, move and fit them.
 - **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
   steps that are ours.
   *Why:* a page that only showed the current step was the first thing sent back.

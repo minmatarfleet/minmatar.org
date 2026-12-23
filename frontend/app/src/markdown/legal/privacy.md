@@ -94,6 +94,7 @@ We use information to:
 - Run the alliance: recruitment, membership and leadership decisions, and protecting the alliance against spying and abuse in the game
 - Improve the Site, diagnose errors, and prevent abuse
 - Measure how the Site is used with Google Analytics and PostHog
+- Ask you for feedback, for example in a Discord message. We may use the pages you viewed and what you did on the Site to choose whom to ask. Tell us to stop and we won’t ask you again
 - Comply with law and protect the alliance, members, and the Site
 
 Where the law asks for a legal basis, we rely on your consent (for example when you link a character, connect an assistant, or allow analytics from Europe), on what is needed to provide the Site you asked to use, and on our legitimate interest in running and protecting a gaming community.
