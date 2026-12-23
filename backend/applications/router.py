@@ -15,6 +15,7 @@ from eveonline.helpers.corporations.applications import (
 )
 from eveonline.helpers.characters.identity import primary_character_for_user
 from eveonline.models import EveCorporation
+from recruitment.link_results import outreach_for_code
 
 from exits.endpoints.schemas import FlaggedApplicantResponse
 from exits.tasks import alert_application
@@ -103,6 +104,8 @@ class CorporationApplicationRequest(BaseModel):
     description: str
     # Apply although a required rule isn't met (the recruiter is warned).
     override_requirements: bool = False
+    # The code of the recruitment link they came through (/go/<code>/quiz).
+    via: str = ""
 
 
 class TransferCorporationApplicationRequest(BaseModel):
@@ -253,6 +256,7 @@ def create_corporation_application(
             corporation_id=corporation_id,
             user_id=request.user.id,
             description=payload.description,
+            outreach=outreach_for_code(payload.via),
         )
         apply_application_prime_time(request.user, payload.description)
 

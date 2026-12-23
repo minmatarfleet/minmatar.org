@@ -29,6 +29,11 @@ class EveCorporation(models.Model):
     tagline = models.CharField(
         max_length=40, blank=True, default="", db_default=""
     )
+    # What it does for new pilots in a few words ("Free ships in their
+    # hangars"), on the corporation quiz's result.
+    new_pilots_line = models.CharField(
+        max_length=40, blank=True, default="", db_default=""
+    )
     introduction = models.TextField(blank=True)
     biography = models.TextField(blank=True)
     executor_notes = models.TextField(blank=True)

@@ -1,6 +1,9 @@
 from django.conf import settings
 from django.db import models
 
+from recruitment import quiz
+from timezones.brackets import REGIONS
+
 
 class ForumRecruitmentPost(models.Model):
     """
@@ -45,24 +48,39 @@ class ForumRecruitmentPost(models.Model):
 
 class ScoutOutreach(models.Model):
     """
-    One reply the recruitment scout drafted for a pilot's looking-for-corp
-    post. The code rides in the reply's links
-    (my.minmatar.org/go/<code>/<target>), so a click traces back here.
+    A tracked recruitment link. Most are for one reply the recruitment scout
+    drafted to a pilot's looking-for-corp post; the others have a name and no
+    thread (a post of our own, one person, the bot's "apply" answer). The
+    code rides in the links (my.minmatar.org/go/<code>/<target>), so a click,
+    a finished quiz and an application trace back here.
     """
 
     SURFACE_CHOICES = [
         ("evejobs", "r/evejobs"),
         ("eve", "r/eve"),
         ("forums", "EVE forums"),
+        ("discord", "Discord"),
+        ("other", "Somewhere else"),
     ]
 
     code = models.CharField(max_length=12, unique=True)
+    name = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="What this link is for, such as 'r/evejobs, Dec 23' or a "
+        "pilot's name. When it is for one person, tell them in the message "
+        "that the link shows us what they did with it.",
+    )
     surface = models.CharField(max_length=16, choices=SURFACE_CHOICES)
     thread_url = models.URLField(
         max_length=500,
         unique=True,
+        null=True,
+        blank=True,
         help_text="The pilot's thread. One code per thread: drafting "
-        "again for the same thread reuses it.",
+        "again for the same thread reuses it. Empty for a named link.",
     )
     prospect = models.CharField(
         max_length=100,
@@ -85,7 +103,7 @@ class ScoutOutreach(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"{self.code} {self.get_surface_display()} {self.thread_url}"
+        return f"{self.code} {self.get_surface_display()} {self.name or self.thread_url}"
 
 
 class ScoutOutreachClick(models.Model):
@@ -115,3 +133,65 @@ class ScoutOutreachClick(models.Model):
 
     def __str__(self):
         return f"{self.outreach.code}/{self.target}"
+
+
+class QuizResult(models.Model):
+    """One finished corporation quiz. Nobody signs in for it, so it is kept
+    with a hash of the visitor's address, like a click."""
+
+    ACTIVITY_CHOICES = [
+        (quiz.SMALL_GANGS, "Small gangs"),
+        (quiz.BIG_FLEETS, "Big fleets"),
+        (quiz.BLACK_OPS, "Black ops"),
+        (quiz.CAPITALS, "Capitals"),
+        (quiz.MINING, "Mining"),
+        (quiz.EVERYTHING, "A bit of everything"),
+    ]
+    WHEN_CHOICES = [
+        ("daytime", "Daytime"),
+        ("evenings", "Evenings"),
+        ("late_nights", "Late nights"),
+        ("weekends", "Weekends"),
+    ]
+    REGION_CHOICES = [(region, region) for region in REGIONS]
+    EXPERIENCE_CHOICES = [
+        (quiz.NEW_TO_EVE, "New to EVE"),
+        (quiz.NEW_TO_PVP, "New to PvP"),
+        (quiz.EXPERIENCED, "Experienced"),
+    ]
+    SIZE_CHOICES = [
+        (quiz.SMALL, "Small and close-knit"),
+        (quiz.BIG, "Big and busy"),
+        (quiz.EITHER, "Either is fine"),
+    ]
+
+    outreach = models.ForeignKey(
+        ScoutOutreach,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quiz_results",
+        help_text="The link they came through, if any.",
+    )
+    corporation = models.ForeignKey(
+        "eveonline.EveCorporation",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The corporation it matched them with.",
+    )
+    activity = models.CharField(max_length=16, choices=ACTIVITY_CHOICES)
+    when = models.CharField(max_length=16, choices=WHEN_CHOICES)
+    region = models.CharField(max_length=2, choices=REGION_CHOICES)
+    experience = models.CharField(max_length=16, choices=EXPERIENCE_CHOICES)
+    size = models.CharField(max_length=16, choices=SIZE_CHOICES)
+    visitor = models.CharField(
+        max_length=64,
+        help_text="Keyed hash of the client IP, for counting people once.",
+    )
+    is_bot = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.activity}, {self.region} {self.when}"

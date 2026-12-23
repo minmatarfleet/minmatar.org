@@ -13,7 +13,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 
-from django.db.models import Count, Max
+from django.db.models import Max
 from django.utils import timezone
 from eveuniverse.models import EveType
 
@@ -47,7 +47,9 @@ _FLEET = "eve_fleet_instance__eve_fleet__"
 WEEKS = 13
 TOP_HULLS = 6
 TOP_PILOTS = 5
-TOP_TRIBE_GROUPS = 8
+# The tribe groups the corporation quiz counts, by name.
+MINING_GROUPS = ("Mining",)
+CAPITAL_GROUPS = ("Carriers", "Dreads", "Faxes")
 
 TENURE_BANDS = (
     ("two_years", 730),
@@ -106,8 +108,6 @@ def corporation_about(
         "hulls": _top_hulls(recent, owners),
         "typical_month": typical_month(owners, stints, kills, now),
         "leaderboards": _leaderboards(characters, owners, mains, now),
-        # Not on the page: the corporation quiz matches on it (#3838).
-        "tribe_groups": _tribe_groups({o for o in owners.values() if o > 0}),
     }
 
 
@@ -376,24 +376,52 @@ def _ranked(values: dict[int, int], mains) -> list[dict]:
     ]
 
 
-def _tribe_groups(user_ids: set[int]) -> list[dict]:
-    if not user_ids:
-        return []
-    rows = (
+def activity_pilots(
+    characters: list[EveCharacter], kills: RecentKills
+) -> dict[str, int]:
+    """How many people mine, fly capitals and fly black ops. The first two
+    are members of the tribe groups; black ops is whoever was on a recent
+    kill in a black ops ship, because that group's roster is hidden."""
+    owners = person_owners(characters)
+    return {
+        "mining": _tribe_pilots(owners, MINING_GROUPS),
+        "capitals": _tribe_pilots(owners, CAPITAL_GROUPS),
+        "black_ops": _black_ops_pilots(owners, kills),
+    }
+
+
+def _tribe_pilots(owners: dict[int, int], group_names) -> int:
+    return (
         TribeGroupMembership.objects.filter(
-            user_id__in=user_ids,
+            user_id__in={owner for owner in owners.values() if owner > 0},
             status=TribeGroupMembership.STATUS_ACTIVE,
+            tribe_group__name__in=group_names,
             # Groups with a hidden roster are not counted per corporation.
             tribe_group__roster_hidden=False,
         )
-        .values("tribe_group_id", "tribe_group__name")
-        .annotate(members=Count("user_id", distinct=True))
-        .order_by("-members", "tribe_group__name")[:TOP_TRIBE_GROUPS]
+        .values("user_id")
+        .distinct()
+        .count()
     )
-    return [
-        {"name": row["tribe_group__name"], "members": row["members"]}
-        for row in rows
-    ]
+
+
+def _black_ops_pilots(owners: dict[int, int], kills: RecentKills) -> int:
+    ships = list(
+        EveType.objects.filter(eve_group__name="Black Ops").values_list(
+            "id", flat=True
+        )
+    )
+    # Attackers are read without joining killmail rows (see kills).
+    rows = EveCharacterKillmailAttacker.objects.filter(
+        character_id__in=list(owners), ship_type_id__in=ships
+    ).values_list("character_id", "killmail_id")
+    return len(
+        {
+            owners[character_id]
+            for character_id, killmail_id in rows
+            if killmail_id in kills.times
+        }
+    )
 
 
 def _type_names(type_ids) -> dict[int, str]:

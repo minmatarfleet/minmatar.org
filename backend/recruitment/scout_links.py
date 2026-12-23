@@ -1,7 +1,7 @@
 """
-Click tracking for the recruitment scout's replies.
+Click tracking for the recruitment scout's replies and named links.
 
-Each reply gets a short code. Its Discord and my.minmatar.org links point at
+Each gets a short code. Its Discord and my.minmatar.org links point at
 my.minmatar.org/go/<code>/<target>, which records the visit here and then
 redirects. The link text in the reply stays the real URL.
 """
@@ -17,6 +17,7 @@ from django.db import IntegrityError
 from django.db.models import Count, Min
 from django.utils import timezone
 
+from recruitment.link_results import link_results
 from recruitment.models import ScoutOutreach, ScoutOutreachClick
 
 # Lowercase letters and digits without look-alikes (0/o, 1/l/i).
@@ -39,7 +40,7 @@ def tracked_base_url(code: str) -> str:
     return f"{settings.WEB_LINK_URL.rstrip('/')}/go/{code}/"
 
 
-def _new_code() -> str:
+def new_code() -> str:
     return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
 
 
@@ -58,7 +59,7 @@ def register_outreach(
     for _ in range(5):
         try:
             return ScoutOutreach.objects.create(
-                code=_new_code(),
+                code=new_code(),
                 surface=surface,
                 thread_url=thread_url,
                 prospect=prospect,
@@ -131,6 +132,7 @@ def outreach_stats(days: int) -> list[dict]:
         )
     }
 
+    results = link_results(item.id for item in outreach)
     stats = []
     for item in outreach:
         total = totals.get(item.id, {})
@@ -138,7 +140,8 @@ def outreach_stats(days: int) -> list[dict]:
             {
                 "code": item.code,
                 "surface": item.surface,
-                "thread_url": item.thread_url,
+                "name": item.name,
+                "thread_url": item.thread_url or "",
                 "prospect": item.prospect,
                 "seat": item.seat,
                 "created_at": item.created_at,
@@ -146,6 +149,7 @@ def outreach_stats(days: int) -> list[dict]:
                 "visitors": total.get("visitors", 0),
                 "first_click_at": total.get("first_click_at"),
                 "clicks": by_target.get(item.id, {}),
+                **results[item.id],
             }
         )
     return stats
