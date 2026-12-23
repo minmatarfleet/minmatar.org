@@ -34,3 +34,10 @@ export const NoTagline = {
         await expect(canvasElement.querySelector('.tagline')).toBeNull()
     },
 }
+
+export const OnTrial = {
+    args: { corporation: { ...a_rat_showcase, trial: true } },
+    play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+        await expect(canvasElement.querySelector('.tagline')).toHaveTextContent('Casual PvP · On trial')
+    },
+}
