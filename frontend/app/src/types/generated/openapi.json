@@ -18854,6 +18854,16 @@
             "title": "Eve Type Id",
             "type": "integer"
           },
+          "fleet_role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SrpFleetRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "srp_value": {
             "title": "Srp Value",
             "type": "integer"
@@ -59754,6 +59764,23 @@
         "title": "ProfitSummaryTotalsResponse",
         "type": "object"
       },
+      "ProgramFleetRoleResponse": {
+        "properties": {
+          "fleet_role": {
+            "$ref": "#/components/schemas/SrpFleetRole"
+          },
+          "program_id": {
+            "title": "Program Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "program_id",
+          "fleet_role"
+        ],
+        "title": "ProgramFleetRoleResponse",
+        "type": "object"
+      },
       "ProjectCreateRequest": {
         "properties": {
           "lead_id": {
@@ -67562,6 +67589,9 @@
           "eve_type": {
             "$ref": "#/components/schemas/EveTypeResponse"
           },
+          "fleet_role": {
+            "$ref": "#/components/schemas/SrpFleetRole"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -67582,6 +67612,7 @@
           "eve_type",
           "eve_group",
           "eve_category",
+          "fleet_role",
           "current_amount"
         ],
         "title": "ShipReimbursementProgramResponse",
@@ -68335,6 +68366,24 @@
         "title": "SrpClaimableLossResponse",
         "type": "object"
       },
+      "SrpDecidedIsk": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "approved",
+          "rejected"
+        ],
+        "title": "SrpDecidedIsk",
+        "type": "object"
+      },
       "SrpFitCheck": {
         "description": "The lost fit beside the closest fit the fleet asked for.",
         "properties": {
@@ -68404,6 +68453,22 @@
         "title": "SrpFitModule",
         "type": "object"
       },
+      "SrpFleetRole": {
+        "description": "In the order the cards are shown.",
+        "enum": [
+          "damage",
+          "remote-repair",
+          "fleet-support",
+          "dreadnoughts",
+          "carriers",
+          "force-auxiliaries",
+          "fleet-disruption",
+          "cynos",
+          "capacitor-warfare"
+        ],
+        "title": "SrpFleetRole",
+        "type": "string"
+      },
       "SrpPatchResult": {
         "properties": {
           "database_update_status": {
@@ -68420,6 +68485,53 @@
           "evemail_status"
         ],
         "title": "SrpPatchResult",
+        "type": "object"
+      },
+      "SrpPilotTotals": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "average_paid": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Paid"
+          },
+          "more_than_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "More Than Percent"
+          },
+          "paid": {
+            "title": "Paid",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paid",
+          "approved",
+          "rejected",
+          "average_paid",
+          "more_than_percent"
+        ],
+        "title": "SrpPilotTotals",
         "type": "object"
       },
       "SrpRequestListSchema": {
@@ -68687,6 +68799,81 @@
         "title": "SrpRequestResponse",
         "type": "object"
       },
+      "SrpRoleResponse": {
+        "properties": {
+          "all_time": {
+            "$ref": "#/components/schemas/SrpDecidedIsk"
+          },
+          "covered_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered Percent"
+          },
+          "recent": {
+            "$ref": "#/components/schemas/SrpDecidedIsk"
+          },
+          "role": {
+            "$ref": "#/components/schemas/SrpFleetRole"
+          },
+          "ships": {
+            "items": {
+              "$ref": "#/components/schemas/SrpRoleShip"
+            },
+            "title": "Ships",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "covered_percent",
+          "ships",
+          "recent",
+          "all_time"
+        ],
+        "title": "SrpRoleResponse",
+        "type": "object"
+      },
+      "SrpRoleShip": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "covered_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covered Percent"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "name",
+          "amount",
+          "covered_percent"
+        ],
+        "title": "SrpRoleShip",
+        "type": "object"
+      },
       "SrpStatsHistoryResponse": {
         "properties": {
           "amounts": {
@@ -68717,6 +68904,22 @@
           "types"
         ],
         "title": "SrpStatsHistoryResponse",
+        "type": "object"
+      },
+      "SrpStatsMineResponse": {
+        "properties": {
+          "all_time": {
+            "$ref": "#/components/schemas/SrpPilotTotals"
+          },
+          "recent": {
+            "$ref": "#/components/schemas/SrpPilotTotals"
+          }
+        },
+        "required": [
+          "recent",
+          "all_time"
+        ],
+        "title": "SrpStatsMineResponse",
         "type": "object"
       },
       "SrpStatsOverviewResponse": {
@@ -76991,6 +77194,18 @@
           }
         },
         "title": "UpdateEvePostRequest",
+        "type": "object"
+      },
+      "UpdateProgramRequest": {
+        "properties": {
+          "fleet_role": {
+            "$ref": "#/components/schemas/SrpFleetRole"
+          }
+        },
+        "required": [
+          "fleet_role"
+        ],
+        "title": "UpdateProgramRequest",
         "type": "object"
       },
       "UpdateSrpRequest": {
@@ -125172,6 +125387,74 @@
         ]
       }
     },
+    "/api/srp/programs/{program_id}": {
+      "patch": {
+        "operationId": "srp_endpoints_programs_patch_program_patch_program",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "program_id",
+            "required": true,
+            "schema": {
+              "title": "Program Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProgramRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgramFleetRoleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Patch Program",
+        "tags": [
+          "SRP",
+          "SRP - Programs"
+        ]
+      }
+    },
     "/api/srp/programs/{program_id}/amount": {
       "post": {
         "operationId": "srp_endpoints_programs_post_program_amount_post_program_amount",
@@ -125386,6 +125669,45 @@
         ]
       }
     },
+    "/api/srp/stats/mine": {
+      "get": {
+        "description": "What SRP paid the caller in the last 90 days (recent) and all time, their decided claims, and the average pilot who uses SRP.",
+        "operationId": "srp_endpoints_stats_get_stats_mine_get_srp_stats_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SrpStatsMineResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Srp Stats Mine",
+        "tags": [
+          "SRP",
+          "SRP - Stats"
+        ]
+      }
+    },
     "/api/srp/stats/overview": {
       "get": {
         "operationId": "srp_endpoints_stats_get_stats_overview_get_srp_stats_overview",
@@ -125418,6 +125740,49 @@
           }
         ],
         "summary": "Get Srp Stats Overview",
+        "tags": [
+          "SRP",
+          "SRP - Stats"
+        ]
+      }
+    },
+    "/api/srp/stats/roles": {
+      "get": {
+        "description": "Each fleet role SRP pays for: its ships, about what share of a fitted one SRP covers, and the ISK approved and rejected in the last 90 days (recent) and all time.",
+        "operationId": "srp_endpoints_stats_get_stats_roles_get_srp_stats_roles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SrpRoleResponse"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Srp Stats Roles",
         "tags": [
           "SRP",
           "SRP - Stats"
