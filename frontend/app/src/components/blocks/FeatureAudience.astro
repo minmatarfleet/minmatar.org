@@ -1,0 +1,150 @@
+---
+/**
+ * "Who can see {feature}": only pilots its managers add, or everyone in the
+ * alliance. The same block on every settings page that needs it, for any
+ * feature with the `audience` scope (docs/auth/authorization.md, "Who can see it").
+ *
+ * Load it through its partial, which saves each change at once:
+ *   /partials/feature_audience_component/?code=freight.ships
+ */
+import type { FeatureAudience } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    audience:       FeatureAudience;
+    /** The feature's name as pilots know it: "Ships". */
+    feature_name:   string;
+    /** The partial for this feature; every change posts to it. */
+    url:            string;
+    /** Partial answering `?q=` with the pilots who can be added. */
+    search_url:     string;
+    error?:         string;
+    [propName: string]: any;
+}
+
+const { audience, feature_name, url, search_url, error, ...attributes } = Astro.props
+
+delete attributes.class
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import Combobox from '@components/blocks/Combobox.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import FlexInline from '@components/compositions/FlexInline.astro'
+
+const id = `feature-audience-${audience.code.replace(/[^a-z0-9]+/g, '-')}`
+const title = t('feature_audience.title').replace('~FEATURE', feature_name)
+const swap = { 'hx-post': url, 'hx-target': `#${id}`, 'hx-swap': 'outerHTML' }
+const everyone = audience.audience === 'alliance'
+---
+
+<section id={id} class:list={['[ feature-audience ]', Astro.props.class]} aria-labelledby={`${id}-title`} {...attributes}>
+    <h2 id={`${id}-title`}>{title}</h2>
+    <div class="[ feature-audience__panel ]">
+        <form {...swap} hx-trigger="change">
+            <input type="hidden" name="action" value="audience" />
+            <FlexInline gap="var(--space-xs) var(--space-m)" role="radiogroup" aria-labelledby={`${id}-title`}>
+                <RadioCheckInput type="radio" id={`${id}-added`} name="audience" value="added" checked={!everyone} label={t('feature_audience.added')} />
+                <RadioCheckInput type="radio" id={`${id}-alliance`} name="audience" value="alliance" checked={everyone} label={t('feature_audience.alliance')} />
+            </FlexInline>
+        </form>
+
+        {error && <p class="[ feature-audience__error ]" role="alert">{error}</p>}
+
+        {!everyone &&
+            <form {...swap} hx-trigger="combobox:select" class="[ manage-picker ]">
+                <input type="hidden" name="action" value="add" />
+                <Combobox
+                    id={`${id}-pilot`}
+                    name="user_id"
+                    label={t('feature_audience.add_pilot')}
+                    hidden_label={true}
+                    placeholder={t('feature_audience.add_pilot')}
+                    search_url={search_url}
+                    size="sm"
+                    pick_first={true}
+                    form_validation={false}
+                />
+            </form>
+        }
+
+        {!everyone && audience.pilots.length > 0 &&
+            <ul class="[ feature-audience__pilots ]" role="list">
+                {audience.pilots.map((pilot) => (
+                    <li class="[ feature-audience__pilot ]">
+                        <CharacterPicture character_id={pilot.character_id} character_name={pilot.character_name} size={32} inert={true} />
+                        <span class="[ truncate ]">{pilot.character_name}</span>
+                        <StylessButton
+                            type="button"
+                            class="[ feature-audience__remove ]"
+                            aria-label={t('feature_audience.remove').replace('~NAME', pilot.character_name)}
+                            {...swap}
+                            hx-vals={JSON.stringify({ action: 'remove', user_id: pilot.user_id })}
+                        >
+                            <span aria-hidden="true">×</span>
+                        </StylessButton>
+                    </li>
+                ))}
+            </ul>
+        }
+    </div>
+</section>
+
+<style lang="scss">
+    .feature-audience {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .feature-audience__panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-sunken);
+    }
+
+    .feature-audience__error {
+        margin: 0;
+        color: var(--fleet-red);
+    }
+
+    .feature-audience__pilots {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .feature-audience__pilot {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-2xs);
+        padding-inline-start: var(--space-3xs);
+        background-color: var(--surface-sunken);
+        color: var(--highlight);
+        font-size: var(--step--1);
+    }
+
+    :global(.feature-audience__remove) {
+        font-size: var(--step-1);
+        display: grid;
+        place-items: center;
+        min-width: 44px;
+        min-height: 44px;
+        color: var(--foreground);
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--highlight);
+        }
+    }
+</style>

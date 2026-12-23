@@ -12,7 +12,12 @@ from django.contrib.auth.models import AnonymousUser
 
 from groups.features.registry import FEATURE_DEFINITIONS
 from groups.features.types import FeatureScope
-from groups.models import PilotFeature, UserAffiliation, UserCommunityStatus
+from groups.models import (
+    FeatureAudience,
+    PilotFeature,
+    UserAffiliation,
+    UserCommunityStatus,
+)
 from tribes.models import TribeGroup, TribeGroupMembership
 
 FEATURE_DENIED_DETAIL = "feature_denied"
@@ -464,6 +469,35 @@ def _evaluate_staff(feature: _FeatureSnapshot, user) -> bool:
     return _has_legacy_permission(user, staff_perm)
 
 
+def _open_audience_codes(user) -> frozenset[str]:
+    """Audience features open to the whole alliance, or listing ``user``.
+
+    Never cached beyond one batch, so a change applies at once.
+    """
+    return _memoized(
+        user,
+        "open_audience_codes",
+        lambda: frozenset(
+            FeatureAudience.objects.filter(
+                Q(everyone=True) | Q(pilots__user=user)
+            ).values_list("code", flat=True)
+        ),
+    )
+
+
+def _evaluate_audience(feature: _FeatureSnapshot, user) -> bool:
+    """Whoever manages the setting, else an alliance pilot who was added
+    (or any, once it is open to everyone). A pilot who leaves the alliance
+    loses the feature even while still on the list."""
+    definition = FEATURE_DEFINITIONS.get(feature.code)
+    managed_by = definition.managed_by if definition else ""
+    if managed_by and can_use_feature(user, managed_by):
+        return True
+    return _evaluate_affiliation(
+        feature, user
+    ) and feature.code in _open_audience_codes(user)
+
+
 def _evaluate_scope(
     feature: _FeatureSnapshot,
     user,
@@ -491,6 +525,8 @@ def _evaluate_scope(
         return _evaluate_auth_group(feature, user)
     if scope == FeatureScope.STAFF:
         return _evaluate_staff(feature, user)
+    if scope == FeatureScope.AUDIENCE:
+        return _evaluate_audience(feature, user)
     return False
 
 
@@ -581,6 +617,7 @@ def feature_denial_reason(
     if feature.scope in (
         FeatureScope.AFFILIATION,
         FeatureScope.RESOURCE_MATCH,
+        FeatureScope.AUDIENCE,
     ) and not _evaluate_affiliation(feature, user):
         return DENIAL_AFFILIATION
     return DENIAL_NOT_ELIGIBLE

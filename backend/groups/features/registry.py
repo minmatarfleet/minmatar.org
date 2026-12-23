@@ -17,6 +17,9 @@ class FeatureDefinition:
     default_tribe_group_codes: tuple[str, ...] = field(default_factory=tuple)
     default_auth_group_names: tuple[str, ...] = field(default_factory=tuple)
     deny_community_statuses: tuple[str, ...] = ("on_leave", "alumni")
+    # ``audience`` scope only: the feature whose holders choose who can see
+    # this one, and who always see it themselves.
+    managed_by: str = ""
 
 
 def _aff(*names: str) -> tuple[str, ...]:
@@ -408,6 +411,17 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         ),
         legacy_permission="freight.change_evefreightroute",
         default_tribe_group_codes=_tribe_codes("supply.freighters"),
+    ),
+    "freight.ships": FeatureDefinition(
+        code="freight.ships",
+        label="Ships",
+        scope=FeatureScope.AUDIENCE,
+        description=(
+            "See Freight's Ships tab: moving fitted ships by capital. "
+            "Freight managers choose who sees it."
+        ),
+        default_affiliation_names=_aff("Alliance"),
+        managed_by="freight.manage",
     ),
     "freight.contracts.view_all": FeatureDefinition(
         code="freight.contracts.view_all",

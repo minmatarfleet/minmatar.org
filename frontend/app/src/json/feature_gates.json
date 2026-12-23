@@ -303,6 +303,11 @@
             "feature": "freight.manage",
             "legacy": { "perms": ["freight.change_evefreightroute"], "superuser": true }
         },
+        "freight.ships": {
+            "feature": "freight.ships",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Freight's Ships tab: pilots its managers added, or the whole alliance once opened. See docs/auth/authorization.md, Who can see it."
+        },
         "freight.contracts.view_all": {
             "feature": "freight.contracts.view_all",
             "legacy": { "perms": [], "superuser": true, "or_feature": true },

@@ -4,7 +4,9 @@ from django.db.models import Q, signals
 from django.dispatch import receiver
 
 from eveonline.models import EveLocation
-from freight.models import EveFreightRoute
+from freight.helpers.changelog import log_changes
+from freight.models import EveFreightRoute, FreightChangeLog
+from groups.helpers.feature_audience import feature_audience_changed
 
 logger = logging.getLogger(__name__)
 
@@ -58,3 +60,19 @@ def disable_routes_when_freight_location_turns_off(
     if instance.freight_active:
         return
     deactivate_routes_for_location(instance)
+
+
+@receiver(
+    feature_audience_changed,
+    dispatch_uid="freight_log_feature_audience",
+)
+def log_feature_audience(sender, user, code, label, field, old, new, **kwargs):
+    """Who can see a freight feature shows in the freight change log."""
+    if not code.startswith("freight."):
+        return
+    log_changes(
+        user,
+        FreightChangeLog.Target.SETTINGS,
+        f"Who can see {label}",
+        [(field, old, new)],
+    )

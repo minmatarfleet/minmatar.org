@@ -212,6 +212,58 @@ class PilotFeature(models.Model):
         return str(self.label or self.code)
 
 
+class FeatureAudience(models.Model):
+    """Who can see an ``audience`` feature: only added pilots, or everyone in
+    the alliance. No row means only added pilots, with nobody added.
+
+    Its settings page changes it through ``groups.helpers.feature_audience``.
+    """
+
+    code = models.CharField(max_length=64, unique=True)
+    # The list is kept while this is on.
+    everyone = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return (
+            f"{self.code}: {'everyone' if self.everyone else 'added pilots'}"
+        )
+
+
+class FeatureAudiencePilot(models.Model):
+    """A pilot added to a feature's audience. Covers all their characters."""
+
+    audience = models.ForeignKey(
+        FeatureAudience, on_delete=models.CASCADE, related_name="pilots"
+    )
+    user = models.ForeignKey(
+        "auth.User", on_delete=models.CASCADE, related_name="+"
+    )
+    added_by = models.ForeignKey(
+        "auth.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["audience", "user"],
+                name="groups_featureaudience_pilot",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.user} on {self.audience_id}"
+
+
 class CorporationAffiliationChange(models.Model):
     """A corporation put on, or taken off, an affiliation type's list
     from the site (#3004)."""
