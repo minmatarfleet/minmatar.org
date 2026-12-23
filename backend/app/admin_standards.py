@@ -226,7 +226,7 @@ SITE_PAGES = {
         "surveys.SurveyCampaign",
     ),
     **_pages(
-        "/industry/loyalty/?prices=1",
+        "/industry/loyalty/settings/",
         "LP prices",
         "industry.IndustryLoyaltyPoint",
     ),
