@@ -182,6 +182,23 @@ def apply_blockers(corporation: EveCorporation, user_id: int) -> list:
     return blocking_checks(evaluate_user(rules, user_id))
 
 
+def blocked_corporations(
+    corporations: list[EveCorporation], user_id: int
+) -> set[int]:
+    """Pks of the corporations whose required rules the user doesn't meet
+    yet, checked together: the queries don't grow per corporation."""
+    rules = list(
+        Rule.objects.filter(
+            corporation__in=corporations, importance=Rule.IMPORTANCE_REQUIRED
+        )
+    )
+    failed = {
+        check.rule_id
+        for check in blocking_checks(evaluate_user(rules, user_id))
+    }
+    return {rule.corporation_id for rule in rules if rule.id in failed}
+
+
 def blocked_detail(blockers: list) -> str:
     listed = "; ".join(check.text for check in blockers)
     return f"You don't meet this corporation's requirements yet: {listed}."

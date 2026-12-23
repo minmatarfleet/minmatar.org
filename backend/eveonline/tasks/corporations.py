@@ -228,6 +228,9 @@ def refresh_corporation_profile_stats(corporation_id=None):
     from eveonline.helpers.corporations.kills import (  # pylint: disable=import-outside-toplevel
         RecentKills,
     )
+    from eveonline.helpers.corporations.typical_month import (  # pylint: disable=import-outside-toplevel
+        FULL_MONTHS,
+    )
 
     corporations = EveCorporation.objects.all()
     if corporation_id is not None:
@@ -240,7 +243,8 @@ def refresh_corporation_profile_stats(corporation_id=None):
     kills = RecentKills(
         EveCharacter.objects.filter(
             corporation_id__in=[c.corporation_id for c in corporations]
-        ).values_list("character_id", flat=True)
+        ).values_list("character_id", flat=True),
+        months=FULL_MONTHS,
     )
     refreshed = 0
     for corporation in corporations:

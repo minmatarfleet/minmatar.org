@@ -14097,6 +14097,16 @@
             },
             "title": "Tribe Groups",
             "type": "array"
+          },
+          "typical_month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CorporationTypicalMonth"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "CorporationAbout",
@@ -16531,6 +16541,29 @@
         "title": "CorporationMembersTopResponse",
         "type": "object"
       },
+      "CorporationMonth": {
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "fleets",
+          "kills"
+        ],
+        "title": "CorporationMonth",
+        "type": "object"
+      },
       "CorporationOpenApplication": {
         "properties": {
           "application_id": {
@@ -17831,6 +17864,33 @@
         ],
         "title": "CorporationType",
         "type": "string"
+      },
+      "CorporationTypicalMonth": {
+        "description": "The median active pilot, averaged over the last full months.",
+        "properties": {
+          "fleets": {
+            "title": "Fleets",
+            "type": "integer"
+          },
+          "kills": {
+            "title": "Kills",
+            "type": "integer"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/CorporationMonth"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fleets",
+          "kills",
+          "months"
+        ],
+        "title": "CorporationTypicalMonth",
+        "type": "object"
       },
       "CostIndicesSchema": {
         "properties": {
@@ -50647,6 +50707,138 @@
         "title": "MoonViewResponse",
         "type": "object"
       },
+      "MoveApplicationRequest": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "corporation_id"
+        ],
+        "title": "MoveApplicationRequest",
+        "type": "object"
+      },
+      "MoveApplicationResponse": {
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "application_id",
+          "corporation_id"
+        ],
+        "title": "MoveApplicationResponse",
+        "type": "object"
+      },
+      "MyCorporationApplicationResponse": {
+        "properties": {
+          "application_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Application Id"
+          },
+          "can_move": {
+            "default": false,
+            "title": "Can Move",
+            "type": "boolean"
+          },
+          "corporation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Id"
+          },
+          "corporation_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corporation Name"
+          },
+          "discord_thread_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Thread Url"
+          },
+          "reminded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminded At"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "open",
+              "open_elsewhere",
+              "accepted",
+              "rejected"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "suggestions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SuggestedCorporation"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "MyCorporationApplicationResponse",
+        "type": "object"
+      },
       "MyCorporationRequirements": {
         "properties": {
           "accounts": {
@@ -69738,6 +69930,37 @@
         "title": "SubstitutionResponse",
         "type": "object"
       },
+      "SuggestedCorporation": {
+        "properties": {
+          "corporation_id": {
+            "title": "Corporation Id",
+            "type": "integer"
+          },
+          "corporation_name": {
+            "title": "Corporation Name",
+            "type": "string"
+          },
+          "tagline": {
+            "default": "",
+            "title": "Tagline",
+            "type": "string"
+          },
+          "timezones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Timezones",
+            "type": "array"
+          }
+        },
+        "required": [
+          "corporation_id",
+          "corporation_name"
+        ],
+        "title": "SuggestedCorporation",
+        "type": "object"
+      },
       "SuggestedTargetLine": {
         "properties": {
           "name": {
@@ -78982,6 +79205,54 @@
         ]
       }
     },
+    "/api/applications/corporations/{corporation_id}/mine": {
+      "get": {
+        "operationId": "applications_endpoints_get_my_application_get_my_application",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "corporation_id",
+            "required": true,
+            "schema": {
+              "title": "Corporation Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyCorporationApplicationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "The caller's application, for a corporation's page",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
     "/api/applications/corporations/{corporation_id}/requirements": {
       "get": {
         "operationId": "applications_requirements_router_get_corporation_requirements",
@@ -79346,6 +79617,64 @@
           }
         ],
         "summary": "Change a recruitment requirement (CEO)",
+        "tags": [
+          "Applications",
+          "Applications"
+        ]
+      }
+    },
+    "/api/applications/me/move": {
+      "post": {
+        "operationId": "applications_endpoints_post_move_application_post_move_application",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveApplicationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveApplicationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Move the caller's open application to another corporation",
         "tags": [
           "Applications",
           "Applications"

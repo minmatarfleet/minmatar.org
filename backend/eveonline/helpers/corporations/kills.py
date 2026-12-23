@@ -10,15 +10,25 @@ index-only scan and attackers are matched against those ids instead.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.db.models import Count
 from django.utils import timezone
 
+from app.eve_time import month_bounds
 from eveonline.models import EveCharacterKillmail, EveCharacterKillmailAttacker
 
 ACTIVITY_DAYS = 90
 _CHUNK = 5000
+
+
+def full_months(now: datetime, count: int) -> list[datetime]:
+    """Starts of the last ``count`` full EVE months, oldest first, then the
+    start of the running month (where the last full one ends)."""
+    starts = [month_bounds(now)[0]]
+    for _ in range(count):
+        starts.insert(0, month_bounds(starts[0] - timedelta(days=1))[0])
+    return starts
 
 
 class RecentKills:
@@ -26,26 +36,52 @@ class RecentKills:
 
     Load once for every character you will ask about (e.g. all allied
     corps in a refresh run), then slice per corporation.
+
+    ``months`` also loads that many full EVE months, which can start before
+    ``days`` ago; only ``history`` reads them.
     """
 
-    def __init__(self, character_ids, days: int = ACTIVITY_DAYS):
-        cutoff = timezone.now() - timedelta(days=days)
-        self.times = dict(
+    def __init__(
+        self,
+        character_ids,
+        days: int = ACTIVITY_DAYS,
+        months: int = 0,
+        now: datetime | None = None,
+    ):
+        now = now or timezone.now()
+        cutoff = now - timedelta(days=days)
+        since = min(cutoff, full_months(now, months)[0]) if months else cutoff
+        self._all_times = dict(
             EveCharacterKillmail.objects.filter(
-                killmail_time__gte=cutoff
+                killmail_time__gte=since
             ).values_list("id", "killmail_time")
         )
+        self.times = {
+            killmail_id: when
+            for killmail_id, when in self._all_times.items()
+            if when >= cutoff
+        }
         self._by_character: dict[int, set[int]] = defaultdict(set)
+        self._history: dict[int, set[int]] = defaultdict(set)
         self._attackers: dict[int, int] | None = None
         ids = list({int(cid) for cid in character_ids if cid})
-        if not self.times or not ids:
+        if not self._all_times or not ids:
             return
-        for chunk in _chunks(list(self.times), _CHUNK):
+        for chunk in _chunks(list(self._all_times), _CHUNK):
             rows = EveCharacterKillmailAttacker.objects.filter(
                 killmail_id__in=chunk, character_id__in=ids
             ).values_list("killmail_id", "character_id")
             for killmail_id, character_id in rows:
-                self._by_character[character_id].add(killmail_id)
+                self._history[character_id].add(killmail_id)
+                if killmail_id in self.times:
+                    self._by_character[character_id].add(killmail_id)
+
+    def history(self, character_id) -> list[tuple[int, datetime]]:
+        """(killmail, time) for everything loaded, older months included."""
+        return [
+            (killmail_id, self._all_times[killmail_id])
+            for killmail_id in self._history.get(character_id, ())
+        ]
 
     def killmails_for(self, character_ids) -> set[int]:
         killmails: set[int] = set()

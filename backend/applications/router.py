@@ -44,6 +44,7 @@ from .requirements.services import (
 )
 from .requirements_router import router as requirements_router
 from .tasks import notify_application_transferred_task
+from .viewer import RECRUITING_CORPORATION_TYPES, takes_applications
 
 router = Router(tags=["Applications"])
 router.add_router("", requirements_router)
@@ -192,18 +193,12 @@ def get_corporation_applications(request, corporation_id: int):
     ]
 
 
-RECRUITING_CORPORATION_TYPES = ("alliance", "associate")
-
-
 def _application_refusal(
     user, corporation: EveCorporation, payload: CorporationApplicationRequest
 ) -> str | None:
     """Why this application can't be made, or None. The website stops each
     case before it posts; the API refuses them too (#3453)."""
-    if (
-        corporation.type not in RECRUITING_CORPORATION_TYPES
-        or not corporation.recruitment_active
-    ):
+    if not takes_applications(corporation):
         return "This corporation is not taking applications."
     if primary_character_for_user(user) is None:
         return "Add a character and set your main before applying."

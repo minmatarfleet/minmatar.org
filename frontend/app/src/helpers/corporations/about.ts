@@ -15,7 +15,7 @@ export interface MixRow {
 
 export interface HeatmapCell {
     level: 0 | 1 | 2 | 3 | 4
-    people: number
+    kills: number
 }
 
 export interface PrimeSpan {
@@ -90,12 +90,12 @@ export function heatmap_cells(heatmap: number[][] | undefined): HeatmapCell[][] 
     const rows = heatmap && heatmap.length === 7 ? heatmap : Array.from({ length: 7 }, () => Array(24).fill(0))
     const peak = Math.max(0, ...rows.flat())
     return rows.map((row) => Array.from({ length: 24 }, (_, hour) => {
-        const people = row[hour] ?? 0
-        if (people <= 0 || peak <= 0)
-            return { level: 0 as const, people }
-        const share = people / peak
+        const kills = row[hour] ?? 0
+        if (kills <= 0 || peak <= 0)
+            return { level: 0 as const, kills }
+        const share = kills / peak
         const level = share > 0.75 ? 4 : share > 0.4 ? 3 : share > 0.15 ? 2 : 1
-        return { level: level as HeatmapCell['level'], people }
+        return { level: level as HeatmapCell['level'], kills }
     }))
 }
 
@@ -117,11 +117,11 @@ export function prime_spans(windows: CorporationPrimeWindow[] | undefined): Prim
 }
 
 export function busiest_hours(heatmap: number[][] | undefined): { day: number, hour: number } | null {
-    let best: { day: number, hour: number, people: number } | null = null
+    let best: { day: number, hour: number, kills: number } | null = null
     for (const [day, row] of (heatmap ?? []).entries()) {
-        for (const [hour, people] of row.entries()) {
-            if (people > 0 && (!best || people > best.people))
-                best = { day, hour, people }
+        for (const [hour, kills] of row.entries()) {
+            if (kills > 0 && (!best || kills > best.kills))
+                best = { day, hour, kills }
         }
     }
     return best ? { day: best.day, hour: best.hour } : null

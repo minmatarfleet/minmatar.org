@@ -689,10 +689,13 @@ export interface CorporationLeaderRow {
     value:          number;
 }
 
+/** What a typical pilot does in a month: the average over the last three full months. */
+export type CorporationTypicalMonth = ApiResponse<'CorporationTypicalMonth'>
+
 export interface CorporationAbout {
     founded?:       string | null;
     home_system?:   { name: string; share: number } | null;
-    /** 7 rows (Monday first) x 24 EVE-time hours of people on fleets. */
+    /** 7 rows (Monday first) x 24 EVE-time hours of kills. */
     heatmap?:       number[][];
     prime_windows?: CorporationPrimeWindow[];
     tenure?: {
@@ -706,7 +709,7 @@ export interface CorporationAbout {
         kills:      CorporationLeaderRow[];
         fleets_led: CorporationLeaderRow[];
     } | null;
-    tribe_groups?:  { name: string; members: number }[];
+    typical_month?: CorporationTypicalMonth | null;
 }
 
 export type Corporation = ApiResponse<'CorporationResponse'>
@@ -733,6 +736,9 @@ export interface OpenCorporationApplication {
     corporation_name:   string;
     status:             string;
 }
+
+/** The viewer's own application, as a corporation's page shows it. */
+export type MyCorporationApplication = ApiResponse<'MyCorporationApplicationResponse'>
 
 export interface CorporationApplicationDetails {
     status:         string;

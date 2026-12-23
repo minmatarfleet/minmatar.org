@@ -4,6 +4,7 @@ const { t, lang } = i18n(Astro.url)
 
 import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 import { busiest_hours, heatmap_cells, prime_spans } from '@helpers/corporations/about'
+import CorporationSection from '@components/blocks/CorporationSection.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 
 interface Props {
@@ -17,7 +18,7 @@ const raw = corporation.about?.heatmap ?? []
 const cells = heatmap_cells(raw)
 const spans = prime_spans(corporation.about?.prime_windows)
 const weekdays = corporation.weekday_distribution ?? []
-const has_fleets = raw.some((row) => row.some((people) => people > 0))
+const has_kills = raw.some((row) => row.some((kills) => kills > 0))
 
 // Monday first, in the page language.
 const day_names = Array.from({ length: 7 }, (_, day) =>
@@ -41,15 +42,10 @@ const busiest_label = busiest
     : ''
 ---
 
-<section class="fly">
-    <header class="section-head">
-        <h2>{t('corporations.about.when_we_fly')}</h2>
-        <p>{t('corporations.about.when_caption')}</p>
-    </header>
-
+<CorporationSection title={t('corporations.about.when_we_fly')} caption={t('corporations.about.when_caption')}>
     <div class="card">
-        {!has_fleets
-            ? <EmptyState title={t('corporations.about.no_fleets')} />
+        {!has_kills
+            ? <EmptyState title={t('corporations.about.no_kills')} />
             : (
                 <>
                     <div class="wide" role="img" aria-label={`${t('corporations.about.when_we_fly')}. ${busiest_label}`}>
@@ -80,10 +76,10 @@ const busiest_label = busiest
                                     <span
                                         class="cell"
                                         data-level={cell.level}
-                                        title={t('corporations.about.cell_people')
+                                        title={t('corporations.about.cell_kills')
                                             .replace('~DAY', day_names[day])
                                             .replace('~HOUR', pad(hour))
-                                            .replace('~COUNT', String(cell.people))}
+                                            .replace('~COUNT', String(cell.kills))}
                                     ></span>
                                 ))}
                                 <span class="count">{weekdays[day]?.members ?? 0}</span>
@@ -110,37 +106,16 @@ const busiest_label = busiest
             )
         }
     </div>
-</section>
+</CorporationSection>
 
 <style lang="scss">
-    .fly {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-xs);
-    }
-
-    .section-head {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-
-        h2 {
-            margin: 0;
-        }
-
-        p {
-            margin: 0;
-            font-size: var(--step--1);
-            color: var(--faded);
-        }
-    }
-
     .card {
         display: flex;
         flex-direction: column;
         gap: var(--space-3xs);
         padding: var(--space-s) var(--space-m);
         background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
     }
 
     .row,

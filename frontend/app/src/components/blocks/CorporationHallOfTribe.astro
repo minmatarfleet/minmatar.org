@@ -1,207 +1,133 @@
 ---
+/** The pilots with the most fleets, kills and fleets led. On a phone the three lists share one place. */
 import { i18n } from '@helpers/i18n'
-const { t, translatePath } = i18n(Astro.url)
+const { t, lang } = i18n(Astro.url)
 
-import type { CorporationInfo, CorporationLeaderRow } from '@dtypes/api.minmatar.org'
+import type { CorporationInfo } from '@dtypes/api.minmatar.org'
 import { get_player_icon } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+
+import CorporationSection from '@components/blocks/CorporationSection.astro'
+import CorporationPhoneTabs from '@components/blocks/CorporationPhoneTabs.astro'
 
 interface Props {
     corporation: CorporationInfo
-    [propName: string]: any
 }
 
-const { corporation } = Astro.props
-
-const about = corporation.about
+const leaderboards = Astro.props.corporation.about?.leaderboards
 
 const boards = [
-    { title: t('corporations.about.most_fleets'), rows: about?.leaderboards?.fleets ?? [] },
-    { title: t('corporations.about.most_kills'), rows: about?.leaderboards?.kills ?? [] },
-    { title: t('corporations.about.most_fleets_led'), rows: about?.leaderboards?.fleets_led ?? [] },
-].filter((board) => board.rows.length > 0) as { title: string, rows: CorporationLeaderRow[] }[]
-
-const tribe_groups = about?.tribe_groups ?? []
+    { title: t('corporations.about.most_fleets'), tab: t('corporations.detail.fleets'), rows: leaderboards?.fleets ?? [] },
+    { title: t('corporations.about.most_kills'), tab: t('corporations.about.kills_column'), rows: leaderboards?.kills ?? [] },
+    { title: t('corporations.about.most_fleets_led'), tab: t('corporations.about.fleets_led_tab'), rows: leaderboards?.fleets_led ?? [] },
+].filter((board) => board.rows.length > 0)
 ---
 
-{(boards.length > 0 || tribe_groups.length > 0) &&
-    <section class="hall">
-        <header class="section-head">
-            <h2>{t('corporations.about.hall')}</h2>
-            <p>{t('corporations.about.hall_caption')}</p>
-        </header>
-
-        {boards.length > 0 &&
-            <div class="row">
-                {boards.map((board) => (
-                    <article class="card">
-                        <h3 class="eyebrow">{board.title}</h3>
-                        <ol class="board">
-                            {board.rows.map((row, index) => (
-                                <li>
-                                    <span class="rank">{index + 1}</span>
-                                    <img
-                                        src={get_player_icon(row.character_id, 64)}
-                                        alt=""
-                                        width="40"
-                                        height="40"
-                                        loading="lazy"
-                                    />
-                                    <span class="name">{row.character_name}</span>
-                                    <span class="value">{row.value}</span>
-                                </li>
-                            ))}
-                        </ol>
-                    </article>
-                ))}
-            </div>
-        }
-
-        {tribe_groups.length > 0 &&
-            <article class="card">
-                <div class="tribes-head">
-                    <h3 class="eyebrow">{t('corporations.about.tribe_groups')}</h3>
-                    <a href={translatePath('/alliance/tribes/')}>{t('corporations.about.browse_tribes')}</a>
-                </div>
-                <ul class="tribes">
-                    {tribe_groups.map((group) => (
-                        <li>
-                            <span class="tribe-name">{group.name}</span>
-                            <span class="tribe-count">{group.members}</span>
-                        </li>
-                    ))}
-                </ul>
-            </article>
-        }
-    </section>
+{boards.length > 0 &&
+    <CorporationSection title={t('corporations.about.hall')}>
+        <div class="[ boards ]" x-data="{ shown: 0 }">
+            {boards.length > 1 &&
+                <CorporationPhoneTabs labels={boards.map((board) => board.tab)} aria_label={t('corporations.about.hall')} />
+            }
+            {boards.map((board, index) =>
+                <section
+                    class="[ board ]"
+                    data-shown={index === 0 ? 'true' : 'false'}
+                    x-bind:data-shown={`shown === ${index} ? 'true' : 'false'`}
+                >
+                    <h3>{board.title}</h3>
+                    <ol role="list">
+                        {board.rows.map((row) =>
+                            <li>
+                                <img src={get_player_icon(row.character_id, 128)} alt="" width="128" height="128" loading="lazy" />
+                                <span class="[ name ]">{row.character_name}</span>
+                                <strong>{number_thousand_separator(row.value, lang)}</strong>
+                            </li>
+                        )}
+                    </ol>
+                </section>
+            )}
+        </div>
+    </CorporationSection>
 }
 
 <style lang="scss">
-    .hall {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-s);
-    }
-
-    .section-head {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-
-        h2 {
-            margin: 0;
-        }
-
-        p {
-            margin: 0;
-            font-size: var(--step--1);
-            color: var(--faded);
-        }
-    }
-
-    .row {
+    .boards {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-        gap: var(--space-s);
-    }
-
-    .card {
-        display: flex;
-        flex-direction: column;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--space-xs);
-        padding: var(--space-m);
-        background: var(--component-background);
-        min-width: 0;
-    }
-
-    .eyebrow {
-        margin: 0;
-        font-size: var(--step--1);
-        letter-spacing: 0.08em;
-        color: var(--faded);
     }
 
     .board {
-        list-style: none;
-        margin: 0;
-        padding: 0;
         display: flex;
         flex-direction: column;
         gap: var(--space-xs);
-
-        li {
-            display: flex;
-            align-items: center;
-            gap: var(--space-s);
-        }
-
-        img {
-            width: var(--space-xl);
-            height: var(--space-xl);
-            flex: none;
-        }
+        min-width: 0;
+        padding: var(--space-s);
+        background: var(--component-background);
+        border: 1px solid var(--border-color-hover);
     }
 
-    .rank {
-        width: var(--space-s);
-        font-family: var(--heading-font);
-        color: var(--faded);
+    h3 {
+        margin: 0;
+        font-size: var(--step-0);
+        color: var(--fleet-yellow);
+    }
+
+    ol {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-xs);
+
+        img {
+            flex: none;
+            width: var(--space-xl);
+            height: auto;
+        }
+
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: 500;
+            color: var(--highlight);
+        }
     }
 
     .name {
         flex: 1;
         min-width: 0;
+        font-size: var(--step--1);
+        line-height: 1.3;
         color: var(--highlight);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        overflow-wrap: anywhere;
     }
 
-    .value {
-        font-family: var(--heading-font);
-        font-size: var(--step-1);
-        color: var(--highlight);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .tribes-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: var(--space-s);
-
-        a {
-            font-size: var(--step--1);
+    @media (max-width: 48rem) {
+        .boards {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+            border: 1px solid var(--border-color-hover);
         }
-    }
 
-    .tribes {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-        gap: 1px;
-
-        // Ruled cells, not a ruled background, so a short last row leaves no block.
-        li {
-            box-shadow: 0 0 0 1px var(--border-color-hover);
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: var(--space-xs);
-            padding: var(--space-xs) var(--space-s);
-            background: var(--component-background);
+        .board {
+            padding: var(--space-xs);
+            border: 0;
         }
-    }
 
-    .tribe-name {
-        color: var(--highlight);
-    }
-
-    .tribe-count {
-        font-family: var(--heading-font);
-        font-size: var(--step-1);
-        color: var(--foreground);
-        font-variant-numeric: tabular-nums;
+        // The button above names it.
+        .board:has(~ .board) h3,
+        .board ~ .board h3,
+        .board[data-shown='false'] {
+            display: none;
+        }
     }
 </style>

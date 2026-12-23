@@ -72,7 +72,8 @@ fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
 The asset sync reads what is inside every ship. For assembled doctrine hulls at a deployment (a location with `deployment_active`, listed on the doctrine) it is kept in `DeployedShip` (`backend/fittings/helpers/deployed_ships.py`), at no extra ESI call. `backend/fittings/helpers/restock.py` compares each ship with the closest doctrine fit for its hull, and the `restock_ships` rule makes one suggestion per pilot and deployment on `/tasks/` ([Tasks](tasks/README.md)). It never messages anyone.
 
 - **Counted as the same:** a sibling (another meta level or faction; ammo, drones and rigs must also be the same kind), and a fitted module that sits in the hold, as after a refit.
-- **Short:** any fitted module that isn't aboard; cargo and drones when less than half of what the fit carries is left.
+- **Short:** any fitted module that isn't aboard; paste, ammo, drones, fighters and boosters when less than half of what the fit carries is left.
+- **Not asked for:** spare modules, scripts and mobile depots the fit carries for refits.
 - **Left alone:** packaged ships, ships holding less than 70% of a doctrine fit's modules (somebody's own fit), assets not read for 7 days, and deployments the pilot may not be told about.
 - A hull with several fits is compared with the one it shares most modules with, then most exact modules, then least missing.
 - After "Not now", or 30 days, the pilot isn't asked again until the place has a new campaign.
