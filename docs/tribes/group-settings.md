@@ -67,6 +67,8 @@ On the website the tab is `TribeGroupMembersGallery`; each picker is an htmx for
 
 A group can have a second Discord server (`TribeExternalGuild`, e.g. Pulse / Fishermen): its active members can join it from the site and get its member role there (`tribes/helpers/external_guild.py`).
 
+The sync runs every 15 minutes. It gives the member role when it is missing and names each member `[FL33T] <main character>`. When Discord refuses a rename (the bot lacks Manage Nicknames there, or the member ranks above it), it asks again after a day, so names can take a day to follow a permission fix.
+
 **The bot never mass-kicks.** A member who leaves the group is kicked only if the binding itself added them to that server (`TribeExternalGuildSeat.invited`, set when joining through the site adds them). Anyone who was already there, or joined on their own, only loses the member role. Seats from before this field count as not invited. Nothing is ever removed from the alliance server.
 
 The binding can hand out a role on another server, so **the People Team** (`tribes.structure.manage`) sets it, without having to lead the group (`load_managed_group(..., allow_structure=True)`); chiefs see it read-only (server, member role, alerts channel, on or off, live seats, and seats the bot couldn't remove, which are also the chiefs' task). Seats (`TribeExternalGuildSeat`) are sync state and stay admin-only.

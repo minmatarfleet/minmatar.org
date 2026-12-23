@@ -3,8 +3,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import jwt
+from celery.exceptions import Retry
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.db.models import signals
 from django.test import Client
 from django.utils import timezone
@@ -47,6 +49,7 @@ from srp.models import (
 )
 from srp.endpoints.requests.helpers import duplicate_kill
 from srp.helpers import KILLMAIL_UNAVAILABLE, get_latest_program_amount
+from srp.tasks import send_blocked_decision_mail
 from users.helpers import add_user_permission
 
 BASE_URL = "/api/srp"
@@ -1467,6 +1470,166 @@ class SrpEsiFailureTestCase(SrpWithdrawTestCase):
         # 906: the client couldn't reach ESI, so try again (#3450, FLT-8).
         self.assertEqual(503, response.status_code, response.content)
         self.assertEqual(KILLMAIL_UNAVAILABLE, response.json()["detail"])
+
+
+SPAM_BLOCKED = EsiResponse(
+    906,
+    response=(
+        "HTTP 520: MailStopSpamming, details: {'remainingTime': 66945888}"
+    ),
+)
+
+
+class SrpBlockedMailTestCase(SrpWithdrawTestCase):
+    """EVE's spam limit blocks decision mails sent in a row: they go out
+    later instead of never."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def _decide(self, reimbursement):
+        self.make_superuser()
+        return self.client.patch(
+            f"{BASE_URL}/{reimbursement.id}",
+            {"status": "approved"},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.token}",
+        )
+
+    @patch("srp.tasks.send_blocked_decision_mail.apply_async")
+    @patch("srp.helpers.EsiClient")
+    def test_blocked_mail_is_queued(self, esi_mock, queue_mock):
+        esi_mock.return_value.send_evemail.return_value = SPAM_BLOCKED
+        reimbursement = self._reimbursement("pending")
+
+        response = self._decide(reimbursement)
+
+        self.assertEqual("Queued", response.json()["evemail_status"])
+        options = queue_mock.call_args.kwargs
+        self.assertEqual([reimbursement.id, "approved"], options["args"][:2])
+        self.assertGreaterEqual(options["countdown"], 300)
+
+    @patch("srp.tasks.send_blocked_decision_mail.apply_async")
+    @patch("srp.helpers.EsiClient")
+    def test_a_rate_limited_mail_is_queued(self, esi_mock, queue_mock):
+        esi_mock.return_value.send_evemail.return_value = EsiResponse(429)
+        response = self._decide(self._reimbursement("pending"))
+
+        self.assertEqual("Queued", response.json()["evemail_status"])
+        queue_mock.assert_called_once()
+
+    @patch("srp.tasks.send_blocked_decision_mail.apply_async")
+    @patch("srp.helpers.EsiClient")
+    def test_other_failures_are_not_queued(self, esi_mock, queue_mock):
+        esi_mock.return_value.send_evemail.return_value = EsiResponse(
+            906, response="timed out"
+        )
+        response = self._decide(self._reimbursement("pending"))
+
+        self.assertIn("timed out", response.json()["evemail_status"])
+        queue_mock.assert_not_called()
+
+    @patch(
+        "srp.tasks.send_blocked_decision_mail.apply_async",
+        side_effect=ConnectionError("no broker"),
+    )
+    @patch("srp.helpers.EsiClient")
+    def test_a_mail_that_cannot_be_queued_is_reported(
+        self, esi_mock, queue_mock
+    ):
+        esi_mock.return_value.send_evemail.return_value = SPAM_BLOCKED
+        response = self._decide(self._reimbursement("pending"))
+
+        self.assertEqual(200, response.status_code, response.content)
+        self.assertIn("MailStopSpamming", response.json()["evemail_status"])
+        queue_mock.assert_called_once()
+
+    @patch("srp.helpers.EsiClient")
+    def test_retry_sends_the_rejection_with_its_reason(self, esi_mock):
+        send = esi_mock.return_value.send_evemail
+        send.return_value = EsiResponse(201, data=1)
+        reimbursement = self._reimbursement("rejected")
+        reimbursement.denial_reason = "Not a doctrine fit"
+        reimbursement.save()
+
+        result = send_blocked_decision_mail(reimbursement.id, "rejected", 0)
+
+        self.assertEqual("sent", result)
+        self.assertIn(
+            "Reason: Not a doctrine fit", send.call_args.args[0]["body"]
+        )
+
+    @patch("srp.tasks.send_blocked_decision_mail.apply_async")
+    @patch("srp.helpers.EsiClient")
+    def test_a_pilot_mailed_meanwhile_is_not_mailed_twice(
+        self, esi_mock, queue_mock
+    ):
+        send = esi_mock.return_value.send_evemail
+        send.side_effect = [SPAM_BLOCKED, EsiResponse(201, data=1)]
+        reimbursement = self._reimbursement("pending")
+        self._decide(reimbursement)
+        # The same decision, pressed again once the block lifted.
+        again = self._decide(reimbursement)
+        self.assertEqual("Success", again.json()["evemail_status"])
+
+        result = send_blocked_decision_mail(
+            *queue_mock.call_args.kwargs["args"]
+        )
+
+        self.assertEqual("already mailed", result)
+        self.assertEqual(2, send.call_count)
+
+    @patch("srp.helpers.EsiClient")
+    def test_retry_skips_a_decision_that_changed(self, esi_mock):
+        reimbursement = self._reimbursement("rejected")
+
+        result = send_blocked_decision_mail(reimbursement.id, "approved", 0)
+
+        self.assertEqual("decision changed", result)
+        esi_mock.return_value.send_evemail.assert_not_called()
+
+    @patch("srp.tasks.send_blocked_decision_mail.retry", side_effect=Retry)
+    @patch("srp.helpers.EsiClient")
+    def test_a_block_that_never_lifts_ends_in_an_error(
+        self, esi_mock, retry_mock
+    ):
+        """Waits longer each time, then gives up with one error."""
+        esi_mock.return_value.send_evemail.return_value = SPAM_BLOCKED
+        reimbursement = self._reimbursement("approved")
+        waits = []
+        for retries in range(3):
+            send_blocked_decision_mail.push_request(retries=retries)
+            self.addCleanup(send_blocked_decision_mail.pop_request)
+            with self.assertRaises(Retry):
+                send_blocked_decision_mail.run(reimbursement.id, "approved", 0)
+            waits.append(retry_mock.call_args.kwargs["countdown"] // 60)
+        self.assertTrue(15 <= waits[0] <= 20, waits)
+        self.assertTrue(30 <= waits[1] <= 35, waits)
+
+        send_blocked_decision_mail.push_request(retries=3)
+        self.addCleanup(send_blocked_decision_mail.pop_request)
+        with self.assertLogs("srp.tasks", "ERROR") as logs:
+            result = send_blocked_decision_mail.run(
+                reimbursement.id, "approved", 0
+            )
+        self.assertEqual("failed", result)
+        self.assertEqual(1, len(logs.records))
+
+    @patch("srp.helpers.EsiClient")
+    def test_retry_stops_on_an_error_that_may_have_sent(self, esi_mock):
+        send = esi_mock.return_value.send_evemail
+        send.return_value = EsiResponse(906, response="timed out")
+        reimbursement = self._reimbursement("approved")
+
+        with self.assertLogs("srp.tasks", "ERROR"):
+            result = send_blocked_decision_mail(
+                reimbursement.id, "approved", 0
+            )
+
+        self.assertEqual("failed", result)
+        send.assert_called_once()
 
 
 class SrpRejectionReasonTestCase(SrpWithdrawTestCase):

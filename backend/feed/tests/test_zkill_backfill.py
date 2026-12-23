@@ -213,6 +213,61 @@ def _listed(killmail_id, when, system=30003730, **zkb):
     }
 
 
+class NullListingEntryTestCase(TestCase):
+    """zKill sometimes lists a null in place of a mail: skip it and keep
+    walking (MINMATAR-CELERY-PR)."""
+
+    START = datetime(2026, 11, 30, 18, 0, tzinfo=timezone.utc)
+    END = datetime(2026, 11, 30, 19, 30, tzinfo=timezone.utc)
+
+    def _response(self, entries):
+        response = MagicMock()
+        response.json.return_value = entries
+        return response
+
+    def _walk(self):
+        # pylint: disable-next=import-outside-toplevel
+        from feed.helpers.zkill_backfill import backfill_system_window
+
+        return backfill_system_window(
+            30003730, start=self.START, end=self.END, sleep_seconds=0
+        )
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.fetch_esi_killmail")
+    @patch("feed.helpers.zkill_backfill.zkill_get")
+    def test_recent_window_skips_a_null(self, mock_get, mock_esi, mock_now):
+        mock_now.return_value = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        mail = _listed(1, "2026-11-30T18:30:00Z")
+        mock_get.side_effect = [
+            self._response(
+                [None, {"killmail_id": 1, "zkb": mail["zkb"]}, None]
+            ),
+            self._response([]),
+        ]
+        mock_esi.return_value = {
+            key: value for key, value in mail.items() if key != "zkb"
+        }
+
+        self.assertEqual(self._walk(), [1])
+
+    @patch("feed.helpers.zkill_backfill.timezone.now")
+    @patch("feed.helpers.zkill_backfill.zkill_get")
+    def test_month_walk_skips_a_null(self, mock_get, mock_now):
+        mock_now.return_value = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        mock_get.side_effect = [
+            self._response(
+                [
+                    None,
+                    _listed(1, "2026-11-30T18:30:00Z"),
+                    _listed(2, "2026-11-30T17:00:00Z"),
+                ]
+            ),
+        ]
+
+        self.assertEqual(self._walk(), [1])
+
+
 class BackfillOldWindowTestCase(TestCase):
     """A battle older than zKill's pastSeconds reach: read by month."""
 

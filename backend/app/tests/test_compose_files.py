@@ -114,6 +114,30 @@ class BackendSdeMountTestCase(SimpleTestCase):
                 self.assertIn(wanted, volumes)
 
 
+class WorkerStopGraceTestCase(SimpleTestCase):
+    """A worker killed while it holds messages strands them in Redis for an
+    hour (the visibility timeout); one that has time to exit hands them back.
+    """
+
+    @skipUnless(
+        (REPO / "docker-compose-prod.yml").exists(),
+        "compose files are outside the image",
+    )
+    def test_celery_workers_get_a_minute_to_stop(self):
+        compose = yaml.safe_load(
+            (REPO / "docker-compose-prod.yml").read_text()
+        )
+        workers = {
+            name: service
+            for name, service in compose["services"].items()
+            if " worker " in str(service.get("command"))
+        }
+        self.assertIn("celery-eveonline", workers)
+        for name, service in workers.items():
+            with self.subTest(service=name):
+                self.assertEqual(service.get("stop_grace_period"), "60s")
+
+
 class MetabaseSecretsTestCase(SimpleTestCase):
     """Metabase is a third-party app on the internet: it gets its own MB_
     settings only, never the backend's .env (SECRET_KEY signs every pilot's
