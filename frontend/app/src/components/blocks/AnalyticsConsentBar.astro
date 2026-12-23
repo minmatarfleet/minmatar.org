@@ -1,0 +1,72 @@
+---
+/**
+ * "Count your visit?" — asked once of visitors whose browser time zone is in
+ * Europe, before Google Analytics, PostHog or Sentry replays start
+ * (public/js/analytics_consent.js). Allow and No thanks carry equal weight.
+ * Everyone else never sees it. The answer can be changed later with the
+ * switch in section 8 of the privacy page.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import Flexblock from '@components/compositions/Flexblock.astro'
+import Wrapper from '@components/compositions/Wrapper.astro'
+import Button from '@components/blocks/Button.astro'
+---
+
+<div
+    x-data="{ consent_open: false }"
+    x-init="consent_open = Boolean(window.minmatar_consent && window.minmatar_consent.should_ask())"
+    x-show="consent_open"
+    style="display: none"
+>
+    <Wrapper
+        padding_block='var(--space-l)'
+        padding_inline='var(--space-l)'
+        class="[ analytics-consent-bar ][ card border light-transparency ]"
+        max_width='30rem'
+        centered={false}
+        role="region"
+        aria-labelledby="analytics-consent-title"
+    >
+        <Flexblock gap='var(--space-s)'>
+            <h2 id="analytics-consent-title" class="[ analytics-consent-bar__title ]">{t('legal.consent.title')}</h2>
+            <p>{t('legal.consent.text')}</p>
+            <div class="[ analytics-consent-bar__actions ]">
+                <Button
+                    variant="secondary"
+                    x-on:click="window.minmatar_consent.set(true); consent_open = false"
+                >
+                    {t('legal.consent.allow')}
+                </Button>
+                <Button
+                    variant="secondary"
+                    x-on:click="window.minmatar_consent.set(false); consent_open = false"
+                >
+                    {t('legal.consent.decline')}
+                </Button>
+            </div>
+            <a href={`${translatePath('/legal/privacy/')}#section-8`}>{t('legal.privacy')}</a>
+        </Flexblock>
+    </Wrapper>
+</div>
+
+<style lang="scss">
+    .analytics-consent-bar {
+        position: fixed;
+        right: var(--space-l);
+        bottom: var(--space-l);
+        z-index: var(--dialog-z-index);
+        width: calc(100% - 2 * var(--space-l));
+    }
+
+    .analytics-consent-bar__title {
+        margin: 0;
+    }
+
+    .analytics-consent-bar__actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-s);
+    }
+</style>

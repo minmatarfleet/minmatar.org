@@ -147,3 +147,17 @@ test('the sign-in notice asks for the terms as dated on the terms page', async (
 
     expect(html).toContain(`Last updated: ${day} ${MONTHS[month - 1]} ${year}`)
 })
+
+// The "Count your visit?" bar and the switch (public/js/analytics_consent.js):
+// the policy has to say who is asked and where to change the choice.
+test('privacy policy says Europe is asked before analytics, and section 8 has the switch', async () => {
+    const html = await render(Privacy, '/legal/privacy/')
+
+    expect(section(html, '4. Analytics and error reporting')).toMatch(/time zone is in Europe/)
+    expect(section(html, '4. Analytics and error reporting')).toMatch(/error reports without a replay are sent from every visit/)
+    const choices = section(html, '8. Your choices')
+    expect(choices).toMatch(/Analytics on this device/)
+    expect(choices.indexOf('Analytics on this device')).toBeGreaterThan(choices.indexOf('Contact us to access'))
+    expect(choices.indexOf('Analytics on this device')).toBeLessThan(choices.indexOf('data-protection rights'))
+})
+

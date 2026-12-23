@@ -1,0 +1,29 @@
+---
+/**
+ * Analytics for both layouts: the consent helper, PostHog and Google
+ * Analytics. GA and PostHog load from production builds only, so dev traffic
+ * stays out of the properties, and only once window.minmatar_consent
+ * (public/js/analytics_consent.js) says they may run. Visitors in Europe see
+ * AnalyticsConsentBar.astro first; the privacy page's switch changes it later.
+ *
+ * The consent helper loads on every page, analytics or not: Sentry replays
+ * (sentry.client.config.js) read it too.
+ */
+import { is_prod_mode } from '@helpers/env'
+import Posthog from '@components/partials/Posthog.astro'
+
+interface Props {
+	/** False on pages that must not be counted (secret sign-up links). */
+	enabled?: boolean
+	user_id?: number | null
+}
+
+const { enabled = true, user_id = null } = Astro.props
+---
+<script is:inline src="/js/analytics_consent.js"></script>
+{enabled && <Posthog user_id={user_id} />}
+{enabled && is_prod_mode() &&
+	<script is:inline>
+		if (window.minmatar_consent) window.minmatar_consent.when_allowed('google_analytics', window.minmatar_consent.start_google_analytics)
+	</script>
+}
