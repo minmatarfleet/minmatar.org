@@ -58,7 +58,7 @@ if (posted && action) {
         scouting = await act(auth_token, action)
     } catch (error) {
         // The API's own words when it refused, else to try again.
-        refusal = [400, 403, 409].includes(error.cause) ? error.message : t('fleets.scouting.failed')
+        refusal = [400, 403, 404, 409].includes(error.cause) ? error.message : t('fleets.scouting.failed')
     }
 }
 
