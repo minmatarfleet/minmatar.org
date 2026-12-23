@@ -10,6 +10,7 @@ from django.test import override_settings
 from app.testing import make_community_member, make_token
 from discord.models import DiscordUser
 from eveonline.models import EveCharacter, EveCharacterSkill
+from groups.helpers.feature_access import clear_feature_cache
 from industry.helpers.build_options import Refiner
 from industry.helpers.build_profit import _near_runs
 from industry.helpers.refiners import own_refiners, skill_factor
@@ -32,6 +33,8 @@ class RefinerFixtures(BatchFixtures):
 
     def setUp(self):
         super().setUp()
+        # Members read the features, which must not outlive the test.
+        self.addCleanup(clear_feature_cache)
         self._type(62516, "Compressed Veldspar", "Mineral", price=15)
         self.pilot = self._pilot("Arda", 1)
         self.member = self._pilot("Mirsa", 2)
