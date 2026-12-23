@@ -37,9 +37,12 @@ def doctrine_row(doctrine_id: int):
     return doctrine
 
 
-def admin_response(doctrine_id: int):
+def admin_response(doctrine_id: int, user):
     return make_doctrine_response(
-        EveDoctrine.all_objects.prefetch_related(*PREFETCH).get(pk=doctrine_id)
+        EveDoctrine.all_objects.prefetch_related(*PREFETCH).get(
+            pk=doctrine_id
+        ),
+        user,
     )
 
 
@@ -53,7 +56,7 @@ def admin_action(request, doctrine_id: int, action, *args, live_only=False):
         action(request.user, doctrine, *args)
     except SpecError as exc:
         return 400, {"detail": str(exc)}
-    return admin_response(doctrine_id)
+    return admin_response(doctrine_id, request.user)
 
 
 def run_proposal(request, action, *, checked=False):

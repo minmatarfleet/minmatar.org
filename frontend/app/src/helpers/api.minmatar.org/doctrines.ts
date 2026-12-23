@@ -3,8 +3,10 @@ import { api_request, type ApiToken } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/doctrines`
 
-export async function get_doctrines() {
-    return await api_request<Doctrine[]>(API_ENDPOINT, {
+/** Every doctrine. With a token, its places include the ones only this pilot may see. */
+export async function get_doctrines(token?: ApiToken) {
+    return await api_request<Doctrine[]>(`${API_ENDPOINT}/`, {
+        token,
         error: 'Error fetching sigs',
     })
 }

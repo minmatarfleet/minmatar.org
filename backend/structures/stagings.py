@@ -159,3 +159,21 @@ def stagings_for(user) -> ViewerStagings:
             campaigns.values(), key=lambda campaign: campaign.start_at
         ),
     )
+
+
+def known_location_ids(user, location_ids) -> set[int]:
+    """The ones of these locations this user may be told about."""
+    stagings = stagings_for(user)
+    named = {row["location_id"] for row in stagings.deployments}
+    hidden = {
+        row["location_id"]
+        for row in _flagged()
+        if row["deployment"] and not row["staging"]
+    } - named
+    ids = set(location_ids)
+    visible = set(
+        svc.visible_locations(user)
+        .filter(location_id__in=ids)
+        .values_list("location_id", flat=True)
+    )
+    return (visible - hidden) | (ids & named)
