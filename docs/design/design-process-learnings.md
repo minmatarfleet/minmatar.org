@@ -223,7 +223,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
   *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
 - **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
-  *Why:* the one that opens any pilot's ships was much wider than the new page needed, so the page got its own.
+  *Why:* a page with sensitive data needs a list of people chosen for it.
 - **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
   it has no menu entry, tab, link or message, and who can still open it. An address nobody knows isn't protection.
   *Why:* the boards showed new tabs on live pages, and the wish was to keep them out of every menu for now.

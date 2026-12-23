@@ -34,8 +34,7 @@ on it decides who can open it, so for now only superusers can. A hidden address 
 Where our capitals sit is the most sensitive thing on the site. These rules are part of the design.
 
 - **The server decides.** Each endpoint returns only what that person may see. The page never receives the rest and hides it.
-- **New features, not the staff one.** `characters.view_staff` opens any pilot's ships, so none of these pages use it. Directors get their own
-  corporation, on the older asset pages too.
+- **New features of their own.** Organizers and haulers each get one, with nobody on it at first. Directors get their own corporation only.
 - **Current members only.** Someone who leaves the corporation or the alliance, goes on leave or loses the role stops seeing it on the next
   request. A pilot who leaves disappears from the lists.
 - **Supercarriers and titans** are left out for everyone but the owner and superusers, from the totals too.
