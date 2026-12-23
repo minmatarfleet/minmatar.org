@@ -14,7 +14,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import IntegrityError
-from django.db.models import Count, Min
+from django.db.models import Count, Min, Q
 from django.utils import timezone
 
 from recruitment.link_results import link_results
@@ -107,12 +107,13 @@ def record_click(
 
 
 def outreach_stats(days: int) -> list[dict]:
-    """Replies registered in the last `days`, newest first, with clicks."""
+    """Links made in the last `days` and every named one, newest first, with
+    clicks. A named link stays in use, so its age doesn't matter."""
     since = timezone.now() - timedelta(days=days)
     outreach = list(
-        ScoutOutreach.objects.filter(created_at__gte=since).order_by(
-            "-created_at"
-        )
+        ScoutOutreach.objects.filter(
+            Q(created_at__gte=since) | Q(thread_url__isnull=True)
+        ).order_by("-created_at")
     )
     human = ScoutOutreachClick.objects.filter(
         outreach__in=outreach, is_bot=False

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from django.db.models import Q
 
+from app.cache import CachedRollup
 from applications.l3arn import is_l3arn_corporation
 from applications.models import CorporationRequirement as Rule
 from eveonline.constants import (
+    HOLDING_CORPORATION_TICKER,
     MINMATAR_FLEET_ALLIANCE_ID,
     MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
 )
@@ -30,6 +32,14 @@ from recruitment.quiz import (
     Need,
 )
 
+# Anyone can ask, and every answer needs the same corporations.
+CANDIDATES = CachedRollup(
+    key="corporation_quiz_candidates:v1",
+    ttl=5 * 60,
+    lock_key="corporation_quiz_candidates:refreshing",
+    lock_ttl=30,
+)
+
 # In this order: the first one a corporation requires is the one shown.
 _NEEDS = {
     Rule.KIND_KILLS: NEED_KILLS,
@@ -41,7 +51,7 @@ _NEEDS = {
 def _recruiting() -> list[EveCorporation]:
     """Recruiting corporations that list when they play: ours, and the
     associates that mine. One without timezones never fits an answer about
-    when, which also leaves out the holding corporation."""
+    when."""
     ours = Q(alliance__alliance_id=MINMATAR_FLEET_ALLIANCE_ID)
     miners = Q(
         alliance__alliance_id=MINMATAR_FLEET_ASSOCIATES_ALLIANCE_ID,
@@ -53,6 +63,7 @@ def _recruiting() -> list[EveCorporation]:
     return list(
         EveCorporation.objects.filter(ours | miners, recruitment_active=True)
         .exclude(timezones="")
+        .exclude(ticker=HOLDING_CORPORATION_TICKER)
         .order_by("name")
     )
 
@@ -87,6 +98,11 @@ def _kill_shares(stats: dict) -> dict[str, int]:
 
 
 def quiz_candidates() -> list[Candidate]:
+    """Who the quiz can end on, at most five minutes old."""
+    return CANDIDATES.get_or_compute(_compute_candidates)
+
+
+def _compute_candidates() -> list[Candidate]:
     """Fight sizes and pilot counts come from the cached corporation stats;
     a corporation whose stats aren't there yet just doesn't fit on them."""
     corporations = _recruiting()

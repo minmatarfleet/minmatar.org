@@ -40205,7 +40205,7 @@ export interface components {
          */
         QuizCorporation: {
             /** Activity Measure */
-            activity_measure: number;
+            activity_measure: number | null;
             /** Corporation Id */
             corporation_id: number;
             /** Corporation Name */

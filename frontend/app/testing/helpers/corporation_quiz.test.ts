@@ -119,6 +119,12 @@ describe('the lines of a result', () => {
         const miners = { ...soltech, fits_activity: false, activity_measure: 0 }
         expect(texts(miners, { ...answers, activity: 'mining' })[0]).toBe('- Mining: None in the Mining tribe')
     })
+
+    it('says whether they fly black ops, not how many', () => {
+        const given = { ...answers, activity: 'black_ops' as const }
+        expect(texts({ ...soltech, activity_measure: null }, given)[0]).toBe('+ Black ops: They fly black ops')
+        expect(texts({ ...soltech, activity_measure: null, fits_activity: false }, given)[0]).toBe('- Black ops: Few or no black ops pilots')
+    })
 })
 
 describe('the other corporations', () => {

@@ -53,7 +53,7 @@ Points for each answer that fits: experience 5, activity 4, timezone 3, size 1. 
 | New to EVE | It is the Academy | A setting to add |
 | New to PvP | It asks for no kills, skill points or ships, and isn't the Academy | `applications/requirements/` |
 | Small gangs, big fleets | 45% of kills in small gangs, 50% in fleets | Fight size, `eveonline/helpers/corporations/summary.py` |
-| Mining, black ops, capitals | Its pilots do it | Tribe members, `_tribe_groups` in `eveonline/helpers/corporations/about.py`. #3815 takes them off the page: keep the data |
+| Mining, black ops, capitals | Its pilots do it | `activity_pilots` in `backend/eveonline/helpers/corporations/about.py` |
 | When | The region is in its timezones | `prime_timezones` |
 | Small, big | Under 40 pilots, or 40 and more | Pilot count |
 

@@ -60730,8 +60730,15 @@
         "description": "What the result page says about the matched corporation, answer by\nanswer. An answer that rules nothing out has no line on the page.",
         "properties": {
           "activity_measure": {
-            "title": "Activity Measure",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activity Measure"
           },
           "corporation_id": {
             "title": "Corporation Id",

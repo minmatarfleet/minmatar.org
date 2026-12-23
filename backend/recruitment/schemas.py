@@ -87,8 +87,9 @@ class QuizCorporation(Schema):
     corporation_id: int
     corporation_name: str
     fits_activity: bool
-    # Percent of kills (small gangs, big fleets) or pilots who do it.
-    activity_measure: int
+    # Percent of kills (small gangs, big fleets) or pilots who do it. Null
+    # for black ops: that tribe hides its roster, so its size stays out too.
+    activity_measure: int | None
     fits_region: bool
     regions: List[QuizRegion]
     region_pilots: int
@@ -140,7 +141,11 @@ def quiz_match_response(
             corporation_id=best.corporation_id,
             corporation_name=best.name,
             fits_activity=best.fits_activity(answers.activity),
-            activity_measure=best.activity_measure(answers.activity),
+            activity_measure=(
+                None
+                if answers.activity == quiz.BLACK_OPS
+                else best.activity_measure(answers.activity)
+            ),
             fits_region=best.fits_region(answers.region),
             regions=best.regions,
             region_pilots=best.region_pilots.get(answers.region, 0),

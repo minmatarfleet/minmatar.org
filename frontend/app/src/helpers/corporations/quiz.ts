@@ -134,8 +134,10 @@ export function quiz_lines(t: Translate, lang: string, answers: QuizAnswers, cor
     if (answers.activity !== 'everything') {
         const [some, none] = ACTIVITY_DETAILS[answers.activity]
         const measure = corporation.activity_measure
+        // Black ops pilots aren't counted out loud: their tribe hides its roster.
+        const nobody = measure === null ? !corporation.fits_activity : measure === 0
         // Nothing to say until its stats are in.
-        const detail = corporation.pilots === null ? '' : count(t, measure === 0 && none ? none : some, measure)
+        const detail = corporation.pilots === null ? '' : count(t, nobody && none ? none : some, measure ?? 0)
         lines.push({ fits: corporation.fits_activity, label: t(`corporations.quiz.${answers.activity}`), detail })
     }
 

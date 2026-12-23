@@ -1,5 +1,6 @@
 """The corporation quiz: the matching rule, its endpoints and link counts."""
 
+from datetime import timedelta
 from itertools import product
 from unittest.mock import patch
 
@@ -12,6 +13,7 @@ from django.test import (
     SimpleTestCase,
     override_settings,
 )
+from django.utils import timezone
 
 from app.test import TestCase
 from applications.models import (
@@ -226,6 +228,8 @@ class QuizApiTestCase(TestCase):
         )
 
     def _get(self, **answers):
+        quiz_corporations.CANDIDATES.release()
+        cache.delete(quiz_corporations.CANDIDATES.key())
         return self.client.get(
             "/api/recruitment/quiz/match",
             {
@@ -284,6 +288,31 @@ class QuizApiTestCase(TestCase):
             "Free ships in their hangars", corporation["new_pilots_line"]
         )
         self.assertEqual([], body["others"])
+
+    def test_black_ops_says_whether_never_how_many(self):
+        self._corporation(1, "Hunters")
+        self.stats[1] = {
+            "human_count": 20,
+            "activity_pilots": {"black_ops": 9},
+        }
+        found = self._get(activity="black_ops").json()["corporation"]
+        self.assertTrue(found["fits_activity"])
+        self.assertIsNone(found["activity_measure"])
+
+    def test_matching_costs_the_same_for_many_corporations(self):
+        for number in range(1, 6):
+            self._corporation(number, f"Corp {number}")
+        with self.assertNumQueries(4):
+            self._get()
+        url = "/api/recruitment/quiz/match"
+        answers = {
+            "activity": "mining",
+            "region": "EU",
+            "experience": "experienced",
+            "size": "big",
+        }
+        with self.assertNumQueries(0):
+            self.assertEqual(200, self.client.get(url, answers).status_code)
 
     def test_who_can_be_a_result(self):
         self._corporation(1, "Open")
@@ -351,6 +380,14 @@ class QuizApiTestCase(TestCase):
             1, QuizResult.objects.filter(outreach__isnull=True).count()
         )
 
+    def test_opening_the_same_result_again_keeps_the_first(self):
+        self._corporation(1, "Miner")
+        for _ in range(2):
+            self._post(corporation_id=1)
+        self.assertEqual(1, QuizResult.objects.count())
+        self._post(corporation_id=1, client_ip="203.0.113.8")
+        self.assertEqual(2, QuizResult.objects.count())
+
     def test_link_results_count_people_once_and_leave_out_bots(self):
         self._corporation(1, "Miner")
         link = ScoutOutreach.objects.create(
@@ -397,6 +434,20 @@ class QuizApiTestCase(TestCase):
         rows = {row["name"]: row for row in outreach_stats(30)}
         self.assertEqual("", rows["Dec 23"]["thread_url"])
         self.assertEqual(2, rows["Dec 23"]["applied"])
+
+    def test_old_named_links_stay_in_the_list(self):
+        ScoutOutreach.objects.create(
+            code="old234", surface="evejobs", thread_url="https://a.example/1"
+        )
+        ScoutOutreach.objects.create(
+            code="own234", surface="other", name="Our post"
+        )
+        ScoutOutreach.objects.update(
+            created_at=timezone.now() - timedelta(days=400)
+        )
+        self.assertEqual(
+            {"own234", "apply"}, {row["code"] for row in outreach_stats(30)}
+        )
 
     def test_the_bot_has_its_link(self):
         self.assertEqual(

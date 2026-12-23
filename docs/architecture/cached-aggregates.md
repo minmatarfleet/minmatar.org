@@ -12,7 +12,7 @@ Redis is an accelerator, not a dependency. `cache_get`, `cache_set`, `cache_add`
 
 ```python
 STATS = CachedRollup(
-    key="corporation_profile_stats:v3:{corporation_id}",
+    key="corporation_profile_stats:v6:{corporation_id}",
     ttl=6 * 60 * 60,
     lock_key="corporation_profile_stats:refreshing:{corporation_id}",
     lock_ttl=10 * 60,
@@ -37,6 +37,7 @@ Users today:
 | Tribe group Activity tab | `tribes/helpers/showcase.py` | queue | `warm_tribe_group_showcases`, twice an hour |
 | Inferred monthly sales and volume | `market/helpers/inferred_sales_monthly.py`, `market/helpers/inferred_sales_monthly_volume.py` | compute | On request |
 | Corporation timezone pilots (logo row order) | `eveonline/helpers/corporations/prime_timezones.py` | compute | On request |
+| Corporation quiz candidates | `recruitment/quiz_corporations.py` | compute, 5 minutes | On request |
 | Market endpoint responses | `market/endpoints/cache.py` | compute | On request |
 | Build planner profit | `industry/helpers/build_profit.py` | compute, 5 minutes | On request |
 | Build planner decryptors | `industry/helpers/build_profit.py` | compute, 5 minutes | On request, from the Invention tab |

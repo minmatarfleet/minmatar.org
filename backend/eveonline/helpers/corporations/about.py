@@ -419,7 +419,8 @@ def _black_ops_pilots(owners: dict[int, int], kills: RecentKills) -> int:
         {
             owners[character_id]
             for character_id, killmail_id in rows
-            if killmail_id in kills.times
+            # Registered pilots only, like the head count it is compared with.
+            if killmail_id in kills.times and owners[character_id] > 0
         }
     )
 
