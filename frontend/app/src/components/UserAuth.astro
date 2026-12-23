@@ -5,6 +5,7 @@ const { t, translatePath } = i18n(Astro.url)
 import { get_account_portrait } from '@helpers/account_portrait'
 import { get_player_icon } from '@helpers/eve_image'
 import { get_auth_url } from '@helpers/env'
+import { public_url } from '@helpers/seo'
 interface Props {
     active?:    boolean;
 }
@@ -16,7 +17,7 @@ const {
 const is_auth = Astro.cookies.has('auth_token')
 const href = is_auth
     ? translatePath('/account/')
-    : get_auth_url(Astro.url.toString())
+    : get_auth_url(public_url(Astro.url).href)
 const { src: portrait, name: portrait_name } = get_account_portrait(Astro.cookies)
 
 const title = is_auth ? 'account.page_title' : 'authentication'

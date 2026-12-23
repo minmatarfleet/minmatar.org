@@ -13,6 +13,9 @@ vi.mock('@helpers/env', async (original) => ({
 import CombatLogItem from '@components/blocks/CombatLogItem.astro'
 import DeliveryContract from '@components/blocks/DeliveryContract.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import PhoneMenu from '@components/blocks/PhoneMenu.astro'
+import UserAuth from '@components/UserAuth.astro'
+import { ANONYMOUS_GATES } from '@helpers/gates'
 import { public_url } from '@helpers/seo'
 import PostPage from '@/pages/alliance/propaganda/[post_id].astro'
 import WelcomePage from '@/pages/friend/welcome.astro'
@@ -98,6 +101,29 @@ describe('the address of the site behind its proxy', () => {
         })
 
         expect(doc.body.innerHTML).toContain('https://my.minmatar.org/intel/combatlog/5')
+    })
+
+    test('the menu sign-in link brings a signed-out pilot back to this page on the public site', async () => {
+        const doc = await render(UserAuth, '/legal/terms/')
+        const href = [...doc.querySelectorAll('a[href]')]
+            .map((a) => a.getAttribute('href') ?? '')
+            .find((h) => h.includes('/redirects/auth_init'))
+
+        expect(href).toBeDefined()
+        expect(new URL(href!, 'https://my.minmatar.org').searchParams.get('redirect_url')).toBe('https://my.minmatar.org/legal/terms/')
+        expect(doc.body.innerHTML).not.toContain('localhost')
+    })
+
+    test('the phone menu sign-in button names the public site', async () => {
+        const doc = await render(PhoneMenu, '/legal/privacy/', {
+            props: { authenticated: false, gates: ANONYMOUS_GATES },
+        })
+        const href = [...doc.querySelectorAll('a[href]')]
+            .map((a) => a.getAttribute('href') ?? '')
+            .find((h) => h.includes('/redirects/auth_init'))
+
+        expect(href).toBeDefined()
+        expect(new URL(href!, 'https://my.minmatar.org').searchParams.get('redirect_url')).toBe('https://my.minmatar.org/legal/privacy/')
     })
 
     test('a retry asks this site again, whatever its address', async () => {
