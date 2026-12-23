@@ -1,0 +1,221 @@
+---
+/**
+ * The route on EVE's map, from above. Names are HTML over the drawing, so
+ * they keep their size on a phone. Opening a stop rings the systems that
+ * could be it instead (`open` of the planner around it).
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { JumpRoute } from '@dtypes/api.minmatar.org'
+import { MAP_HEIGHT, MAP_WIDTH, jump_map } from '@helpers/jump_planner'
+
+interface Props {
+    route: JumpRoute;
+}
+
+const { route } = Astro.props
+const map = jump_map(route)
+const at = (point: { x: number, y: number }) => `left: ${point.x / MAP_WIDTH * 100}%; top: ${point.y / MAP_HEIGHT * 100}%`
+
+import ComponentBlock from '@components/blocks/ComponentBlock.astro'
+---
+
+<ComponentBlock padding_block="0" padding_inline="0" class="[ jump-map ]">
+    <div class="[ jump-map__view ]" role="img" aria-label={t('jump_planner.map_label')}>
+        {map &&
+            <div class="[ jump-map__box ]">
+                <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} aria-hidden="true">
+                    <path class="[ jump-map__glow jump-map__amarr ]" d={map.systems.amarr} />
+                    <path class="[ jump-map__glow jump-map__minmatar ]" d={map.systems.minmatar} />
+                    <path class="[ jump-map__dots ]" d={map.systems.other} />
+                    <path class="[ jump-map__dots jump-map__amarr ]" d={map.systems.amarr} />
+                    <path class="[ jump-map__dots jump-map__minmatar ]" d={map.systems.minmatar} />
+                    {map.in_range.map((rings, index) => rings &&
+                        <path class="[ jump-map__rings ]" d={rings} x-show={`open === ${index}`} x-cloak />
+                    )}
+                    {map.legs.map((leg) => <path class="[ jump-map__leg ]" d={leg.path} />)}
+                </svg>
+                {map.legs.map((leg) =>
+                    <span class="[ jump-map__ly ]" style={at(leg.label)}>{t('jump_planner.ly').replace('~COUNT', leg.ly.toFixed(1))}</span>
+                )}
+                {map.nodes.map((node) =>
+                    <span class:list={['[ jump-map__node ]', `jump-map__node--${node.side}`, { 'jump-map__node--closed': node.closed }]} style={at(node)}>
+                        <span>{node.name}</span>
+                    </span>
+                )}
+            </div>
+        }
+    </div>
+    <ul class="[ jump-map__legend ]" aria-hidden="true">
+        <li class="[ jump-map__key-amarr ]">{t('jump_planner.amarr_held')}</li>
+        <li class="[ jump-map__key-minmatar ]">{t('jump_planner.minmatar_held')}</li>
+        <li class="[ jump-map__key-range ]" x-show="open >= 0" x-cloak>{t('jump_planner.in_range')}</li>
+    </ul>
+    {route.stops.length > 0 &&
+        <p class="[ jump-map__totals ]">
+            <span>{t('jump_planner.ly').replace('~COUNT', route.total_ly.toFixed(1))}</span>
+            <span>{t('jump_planner.fuel').replace('~COUNT', route.fuel.toLocaleString('en-US')).replace('~FUEL', route.fuel_name)}</span>
+        </p>
+    }
+</ComponentBlock>
+
+<style lang="scss">
+    :global(.jump-map) {
+        position: relative;
+        overflow: hidden;
+        min-width: 0;
+        /* Names, legend and totals stack inside the map only. */
+        isolation: isolate;
+    }
+
+    .jump-map__view {
+        display: grid;
+        align-items: center;
+        height: 100%;
+    }
+
+    .jump-map__box {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 5 / 4;
+    }
+
+    svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    path {
+        fill: none;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+    }
+
+    .jump-map__dots {
+        stroke: color-mix(in srgb, var(--faded) var(--tint-bold), transparent);
+        stroke-width: 2;
+    }
+
+    .jump-map__glow {
+        stroke-width: 34;
+        opacity: 0.09;
+    }
+
+    .jump-map__dots,
+    .jump-map__glow {
+        &.jump-map__amarr {
+            stroke: var(--fleet-red-text);
+        }
+
+        &.jump-map__minmatar {
+            stroke: var(--alliance-blue-text);
+        }
+    }
+
+    .jump-map__dots.jump-map__amarr,
+    .jump-map__dots.jump-map__minmatar {
+        stroke-width: 4;
+    }
+
+    .jump-map__rings {
+        stroke: var(--fleet-yellow);
+        stroke-width: 1.5;
+    }
+
+    .jump-map__leg {
+        stroke: var(--fleet-yellow);
+        stroke-width: 2;
+    }
+
+    .jump-map__node {
+        position: absolute;
+        width: 0.9rem;
+        height: 0.9rem;
+        transform: translate(-50%, -50%);
+        border: 3px solid var(--highlight);
+        border-radius: 50%;
+        background: var(--background);
+
+        > span {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: var(--heading-font);
+            font-size: var(--step-0);
+            line-height: 1;
+            text-transform: uppercase;
+            white-space: nowrap;
+            color: var(--highlight);
+            text-shadow: 0 0 4px var(--background), 0 0 4px var(--background), 0 0 8px var(--background);
+        }
+    }
+
+    .jump-map__node--right > span {
+        left: calc(100% + var(--space-2xs));
+    }
+
+    .jump-map__node--left > span {
+        right: calc(100% + var(--space-2xs));
+    }
+
+    .jump-map__node--closed {
+        border-color: var(--fleet-red-text);
+    }
+
+    .jump-map__ly {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        padding-inline: var(--space-3xs);
+        font-size: var(--step--1);
+        white-space: nowrap;
+        color: var(--faded);
+        background: color-mix(in srgb, var(--background) var(--tint-bold), transparent);
+    }
+
+    .jump-map__legend {
+        position: absolute;
+        top: var(--space-xs);
+        right: var(--space-s);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--step--1);
+        color: var(--faded);
+
+        li::before {
+            content: '';
+            display: inline-block;
+            width: 0.5em;
+            height: 0.5em;
+            margin-inline-end: var(--space-2xs);
+            border-radius: 50%;
+        }
+    }
+
+    .jump-map__key-amarr::before {
+        background: var(--fleet-red-text);
+    }
+
+    .jump-map__key-minmatar::before {
+        background: var(--alliance-blue-text);
+    }
+
+    .jump-map__key-range::before {
+        border: 1.5px solid var(--fleet-yellow);
+    }
+
+    .jump-map__totals {
+        position: absolute;
+        left: var(--space-s);
+        bottom: var(--space-xs);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-s);
+        margin: 0;
+        font-size: var(--step--1);
+        color: var(--highlight);
+    }
+</style>

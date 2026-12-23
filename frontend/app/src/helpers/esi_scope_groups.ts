@@ -60,6 +60,12 @@ export function chosen_scope_groups(cookie_value: string | null | undefined): Sc
         .map(group => group.key)
 }
 
+/** The chosen groups plus one more, when it is a group any pilot may hold. */
+export function with_scope_group(chosen: ScopeGroupKey[], extra: string | null): ScopeGroupKey[] {
+    const group = SCOPE_GROUP_OPTIONS.find(option => option.key === extra && !option.locked && !option.role_specific)
+    return group && !chosen.includes(group.key) ? [...chosen, group.key] : chosen
+}
+
 /** Cookie value for a set of optional groups. */
 export function scope_groups_cookie_value(chosen: readonly string[]): string {
     const keys = OPTIONAL_KEYS.filter(key => chosen.includes(key))
