@@ -27,17 +27,30 @@ afterEach(() => {
 });
 
 describe("who is asked", () => {
-    test.each(["Europe/Berlin", "Europe/London", "Atlantic/Canary", "Atlantic/Reykjavik", "Asia/Nicosia"])(
-        "%s is asked, and nothing runs until they answer",
-        (zone) => {
-            const consent = load(zone);
-            expect(consent.should_ask()).toBe(true);
-            expect(consent.allowed()).toBe(false);
-        },
-    );
+    test("a visitor in Europe is asked, and nothing runs until they answer", () => {
+        const consent = load("Europe/Berlin");
+        expect(consent.should_ask()).toBe(true);
+        expect(consent.allowed()).toBe(false);
+    });
 
-    test.each(["America/New_York", "Australia/Sydney", "Asia/Tokyo", ""])("%s is not asked and is counted", (zone) => {
-        const consent = load(zone);
+    test("European time zones outside Europe/ are asked too", () => {
+        for (const zone of ["Europe/London", "Atlantic/Canary", "Atlantic/Reykjavik", "Asia/Nicosia"]) {
+            const consent = load(zone);
+            expect(consent.should_ask(), zone).toBe(true);
+            expect(consent.allowed(), zone).toBe(false);
+        }
+    });
+
+    test("a visitor elsewhere is not asked and is counted", () => {
+        for (const zone of ["America/New_York", "Australia/Sydney", "Asia/Tokyo"]) {
+            const consent = load(zone);
+            expect(consent.should_ask(), zone).toBe(false);
+            expect(consent.allowed(), zone).toBe(true);
+        }
+    });
+
+    test("a browser that gives no time zone counts as elsewhere", () => {
+        const consent = load("");
         expect(consent.should_ask()).toBe(false);
         expect(consent.allowed()).toBe(true);
     });
