@@ -35,6 +35,10 @@ class FittingResponse(BaseModel):
     known_key: str | None = None
     fleet_role: FleetRole | None = None
     tags: List[str]
+    # The areas of the fittings page it is listed in, in the page's order,
+    # and how it is flown. Both come from its tags.
+    areas: List[FittingTag] = []
+    style: FittingTag | None = None
     refits: List[RefitResponse]
 
     @field_validator("tags")

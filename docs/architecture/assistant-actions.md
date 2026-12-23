@@ -2,7 +2,8 @@
 
 **Status:** decided on Dec 23, 2026, and not built yet ([#3844](https://github.com/minmatarfleet/minmatar.org/issues/3844)
 for the approval and its screens, [#3850](https://github.com/minmatarfleet/minmatar.org/issues/3850) for the tools).
-Today the only writes an assistant has as a pilot are doctrine and fitting proposals and the Readiness chief's review
+Today the only writes an assistant has as a pilot are doctrine and fitting proposals, a fit's tags (`set_fitting_tags`, **right
+away**: the old tags are kept, and @bearthatcares decided "updating categories shouldn't require a approval flow") and the Readiness chief's review
 ([agent-pilot-sign-in.md](../auth/agent-pilot-sign-in.md#doctrine-and-fitting-proposals)). Any new pilot tool that writes follows
 this page. The screens are in [design/admin](../design/admin/README.md).
 

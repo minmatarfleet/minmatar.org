@@ -132,6 +132,10 @@
       "admin": false,
       "gate": "doctrine_reader"
     },
+    "list_fittings": {
+      "admin": false,
+      "gate": "doctrine_reader"
+    },
     "list_industry_facilities": {
       "admin": false,
       "gate": "mcp_member"
@@ -223,6 +227,10 @@
     "send_message": {
       "admin": true,
       "gate": "admin_only"
+    },
+    "set_fitting_tags": {
+      "admin": false,
+      "gate": "doctrine_reader"
     },
     "start_upload": {
       "admin": true,

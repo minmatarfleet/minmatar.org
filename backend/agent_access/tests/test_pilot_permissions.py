@@ -39,6 +39,7 @@ DOCTRINE_READ_TOOLS = frozenset(
     {
         "list_doctrines",
         "get_doctrine",
+        "list_fittings",
         "get_fitting",
         "list_change_requests",
     }
@@ -46,6 +47,7 @@ DOCTRINE_READ_TOOLS = frozenset(
 # Whoever may propose changes on the site (Readiness members).
 PROPOSER_TOOLS = DOCTRINE_READ_TOOLS | frozenset(
     {
+        "set_fitting_tags",
         "propose_fitting",
         "propose_fitting_change",
         "propose_refit",
@@ -56,7 +58,10 @@ PROPOSER_TOOLS = DOCTRINE_READ_TOOLS | frozenset(
     }
 )
 # Whoever may approve them (Readiness chief).
-REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {"review_change_request"}
+REVIEWER_TOOLS = DOCTRINE_READ_TOOLS | {
+    "review_change_request",
+    "set_fitting_tags",
+}
 
 # Role -> the tools it may use. Roles that can't sign in have no entry: the
 # sign-in itself is refused (test_oauth.AuthorizeTest).

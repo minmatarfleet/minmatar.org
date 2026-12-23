@@ -27,13 +27,20 @@ from fittings.helpers.fitting_specs import (
     validate_text,
 )
 from fittings.models import (
+    ChangeRequestStatus,
     EveFitting,
     EveFittingModuleSubstitution,
     EveFittingPod,
     EveFittingRefit,
     EveFittingSkillOverride,
+    RevisionSource,
 )
-from fittings.revisions import FITTING, before_change, changes_directly
+from fittings.revisions import (
+    FITTING,
+    before_change,
+    changes_directly,
+    changing,
+)
 from eveuniverse.models import EveType
 
 
@@ -154,6 +161,45 @@ def admin_update_fitting(user, fitting: EveFitting, spec) -> EveFitting:
     _apply_extras(fitting, spec)
     record_change(user, f"Edited fitting {fitting.name} (#{fitting.pk})")
     return fitting
+
+
+def change_fitting_tags(
+    user, fitting_id: int, *, add=(), remove=(), assistant: bool = False
+) -> tuple[str, list[str]]:
+    """(name, tags) after adding and removing tags. No review: tags place a
+    fit on the site and don't change what pilots fly."""
+    note = "With an AI assistant" if assistant else ""
+    with changing(user, RevisionSource.DIRECT, note=note):
+        return _change_tags(user, fitting_id, add, remove, note)
+
+
+def _change_tags(user, fitting_id, add, remove, note):
+    fitting = (
+        EveFitting.objects.select_for_update().filter(pk=fitting_id).first()
+    )
+    if fitting is None:
+        raise SpecError(f"Fitting not found: {fitting_id}")
+    old = fitting.tag_slugs()
+    new = clean_tags((set(old) | set(add)) - set(remove))
+    if new == old:
+        return fitting.name, old
+    fitting.set_tag_slugs(new)
+    # A waiting edit holds every field, tags included: approving one that
+    # doesn't change them must not bring the old ones back.
+    for request in fitting.change_requests.select_for_update().filter(
+        status=ChangeRequestStatus.PENDING
+    ):
+        held = request.payload.get("tags")
+        if held is not None and sorted(held) == old:
+            request.payload["tags"] = new
+            request.save(update_fields=["payload"])
+    record_change(
+        user,
+        f"Set the tags of fitting {fitting.name} (#{fitting.pk}): "
+        + (", ".join(new) or "none")
+        + (f". {note}" if note else ""),
+    )
+    return fitting.name, new
 
 
 @changes_directly

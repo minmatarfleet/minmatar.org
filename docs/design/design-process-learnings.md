@@ -133,12 +133,22 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back.
 - **Compare each change with the last version they liked.** Put the two side by side before you share it.
   *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
+- **"I liked the old one" means bring the old one back.** Find it in git, draw it as it was, and only then add what is new. Say
+  what you changed on it.
+  *Why:* the old SRP cards were praised for sorting ships by fleet role. They came back as small tiles in a new style, and
+  the whole round was rejected.
+- **Give "a way to see all of it" a place in the view they like.** Try a "Show all" on the card before you draw a second view of
+  the same things.
+  *Why:* a switch to a list of all ships was drawn beside the role cards and cut in the next round.
 - **Use the other design's part, not a copy.** When two designs in progress show the same thing, draw both from one source,
   and name the shared component in both issues.
   *Why:* a doctrine had its own window for a fit while a better one was being approved for the fittings page.
 - **Say which part of the board you think a comment means.** A pin on a flat screenshot names the board, not the spot. Write
   your reading in the reply, and look at the live page's boards too, since a comment there is about the new design.
   *Why:* "cut this" and "that label" were guesses. One was only confirmed hours later, and the other never was.
+- **Let people comment on a part, not only on the picture.** When a board is a screenshot, lay a labelled, see-through box over
+  each part of it (tab, card, button, sentence), so a comment says what it is on.
+  *Why:* three "cut this" comments on one flat picture had to be guessed, and the first guess took out the wrong text.
 - **Render and measure each board before sharing it.** Size every board to its content. Check that nothing wraps,
   truncates or leaves an empty column.
   *Why:* empty space and clipped text cost a comment each and hide the real feedback.
@@ -400,6 +410,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   they were shared.
 - **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
   *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
+- **Swap a reason for the number that shows it.** "Covers about 55% of a fitted ship" says more than a sentence on why a role is
+  covered. Say in the issue how it is worked out and what it leaves out.
+  *Why:* a line of reasoning on each card was "text we don't need anymore".
+- **Show a pilot their own total beside the average.** One figure, one bar for them, one for the average, over the same period.
+  *Why:* a page about what the alliance pays never said what the pilot had been paid, or whether that is a lot.
+- **Keep one line on what a program is for.** When you cut the copy on a page, check that the purpose and the link that explains
+  it are still there.
+  *Why:* the redrawn SRP page had lost "Learn more", and what the program is about had to be asked for.
+- **Check the guides against what the site does.** Search them for the rule a screen shows. When they disagree, ask which is right
+  and list every guide to correct in the issue.
+  *Why:* three guides said damage ships are never covered, while the site had amounts and paid claims for some.
 - **Show what is normal for one person, in a month.** Totals and shares say how big a group is. Someone deciding whether to join
   wants to know what a typical member does. Use the median and whole months, and count quiet members as zero.
   *Why:* a chart of pilots by fleets flown was replaced by fleets, kills and voice for a typical pilot, first over 90 days

@@ -9,7 +9,7 @@ export const GROUP_TOOLS = {
     industry: ['plan_industry_job', 'quote_invention', 'list_industry_facilities', 'get_system_industry', 'get_refine_rate'],
     corporation: ['list_corporation_members', 'corp_trial_tasks', 'corp_leave_tasks', 'corp_application_tasks'],
     alliance: ['list_corporations', 'list_corporation_members'],
-    doctrines: ['list_doctrines', 'get_doctrine', 'get_fitting', 'list_change_requests'],
+    doctrines: ['list_doctrines', 'get_doctrine', 'list_fittings', 'get_fitting', 'list_change_requests', 'set_fitting_tags'],
     proposals: ['propose_fitting', 'propose_fitting_change', 'propose_refit', 'propose_module_substitution', 'propose_doctrine', 'propose_doctrine_change', 'withdraw_proposal'],
     readiness: ['review_change_request'],
     discord: ['read_messages', 'list_active_threads', 'send_message', 'create_thread', 'add_thread_members', 'close_help_ticket', 'find_corporation_ceo'],
