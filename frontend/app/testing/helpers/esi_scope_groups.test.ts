@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+    with_scope_group,
     chosen_scope_groups,
     requested_scope_count,
     requested_scope_groups,
@@ -45,5 +46,16 @@ describe('requested scope groups', () => {
         expect(requested_scope_count(['Industry', 'Market'])).toBe(37)
         expect(requested_scope_count(['Industry', 'Market', 'Director'])).toBe(55)
         expect(requested_scope_count(['Industry', 'Market', 'Desktop'])).toBe(43)
+    })
+})
+
+describe('with_scope_group', () => {
+    it('adds a group a page needs, once', () => {
+        expect(with_scope_group([], 'Desktop')).toEqual(['Desktop'])
+        expect(with_scope_group(['Desktop'], 'Desktop')).toEqual(['Desktop'])
+    })
+
+    it('never adds one a link has no business asking for', () => {
+        for (const extra of [null, '', 'Nonsense', 'Basic', 'FC', 'Executor']) expect(with_scope_group(['Desktop'], extra)).toEqual(['Desktop'])
     })
 })

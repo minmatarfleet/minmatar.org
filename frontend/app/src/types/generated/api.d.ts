@@ -15771,6 +15771,40 @@ export interface paths {
         patch: operations["tribes_endpoints_configuration_patch_tribe_settings_patch_tribe_settings"];
         trace?: never;
     };
+    "/api/universe/jump-planner/route": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Plan one capital ship's jumps */
+        get: operations["universe_endpoints_jump_planner_get_jump_route_get_jump_route"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/universe/jump-planner/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your capitals, and the ones to try on */
+        get: operations["universe_endpoints_jump_planner_get_jump_ships_get_jump_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/universe/moons": {
         parameters: {
             query?: never;
@@ -33105,6 +33139,313 @@ export interface components {
             structure_name: string;
             /** Structure Type Id */
             structure_type_id: number;
+        };
+        /** JumpFatigue */
+        JumpFatigue: {
+            /** Minutes */
+            minutes: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "eve" | "typed" | "unknown";
+        };
+        /** JumpKiller */
+        JumpKiller: {
+            /** Black Ops */
+            black_ops: number;
+            /** Capitals */
+            capitals: number;
+            /** Entity Id */
+            entity_id: number;
+            /** Force Recons */
+            force_recons: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+        };
+        /**
+         * JumpMapSystem
+         * @description x to the right and y down, in light years, as EVE's map shows it.
+         */
+        JumpMapSystem: {
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpOtherSystem */
+        JumpOtherSystem: {
+            /** Capitals Lost */
+            capitals_lost: number;
+            /**
+             * Closed
+             * @default false
+             */
+            closed?: boolean;
+            /**
+             * Dock
+             * @enum {string}
+             */
+            dock: "docks" | "kicks_out" | "held" | "nowhere";
+            /** Dock Name */
+            dock_name: string;
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** Ly In */
+            ly_in: number;
+            /** Ly On */
+            ly_on: number;
+            /** Red Seconds */
+            red_seconds: number;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpOwnedShip */
+        JumpOwnedShip: {
+            /**
+             * Can Undock
+             * @default true
+             */
+            can_undock?: boolean;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            system?: components["schemas"]["JumpSystem"] | null;
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** JumpPlan */
+        JumpPlan: {
+            /** Fatigue Minutes */
+            fatigue_minutes: number;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "straight" | "rest_one" | "rest_all" | "leave_later" | "rest_first";
+            /** Last Red Seconds */
+            last_red_seconds: number;
+            /**
+             * Leaves
+             * Format: date-time
+             */
+            leaves: string;
+            /**
+             * Rest System Name
+             * @default
+             */
+            rest_system_name?: string;
+            /** Takes Minutes */
+            takes_minutes: number;
+            /** Timings */
+            timings: components["schemas"]["JumpTiming"][];
+        };
+        /** JumpPoint */
+        JumpPoint: {
+            /**
+             * Closed
+             * @default false
+             */
+            closed?: boolean;
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpRouteQuery */
+        JumpRouteQuery: {
+            /** Character Id */
+            character_id?: number | null;
+            /** Fatigue */
+            fatigue?: number | null;
+            /** From System Id */
+            from_system_id?: number | null;
+            /** Leaving */
+            leaving?: string | null;
+            /** Plan */
+            plan?: string | null;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /**
+             * Stops
+             * @default
+             */
+            stops?: string;
+            /** To System Id */
+            to_system_id?: number | null;
+        };
+        /** JumpRouteResponse */
+        JumpRouteResponse: {
+            /** Assumed Skills */
+            assumed_skills: boolean;
+            destination?: components["schemas"]["JumpPoint"] | null;
+            fatigue: components["schemas"]["JumpFatigue"];
+            /**
+             * Fuel
+             * @default 0
+             */
+            fuel?: number;
+            /**
+             * Fuel Name
+             * @default
+             */
+            fuel_name?: string;
+            /**
+             * Leaving
+             * Format: date-time
+             */
+            leaving: string;
+            /**
+             * Map
+             * @default []
+             */
+            map?: components["schemas"]["JumpMapSystem"][];
+            /**
+             * Needs Keepstar
+             * @default false
+             */
+            needs_keepstar?: boolean;
+            origin?: components["schemas"]["JumpPoint"] | null;
+            /**
+             * Plan
+             * @default
+             */
+            plan?: string;
+            /**
+             * Plans
+             * @default []
+             */
+            plans?: components["schemas"]["JumpPlan"][];
+            /** Problem */
+            problem?: ("highsec" | "closed" | "same_system" | "no_route") | null;
+            /** Range Ly */
+            range_ly: number;
+            ship: components["schemas"]["JumpShip"];
+            /**
+             * Stops
+             * @default []
+             */
+            stops?: components["schemas"]["JumpStop"][];
+            /**
+             * Stuck
+             * @default false
+             */
+            stuck?: boolean;
+            /**
+             * Total Ly
+             * @default 0
+             */
+            total_ly?: number;
+        };
+        /** JumpShip */
+        JumpShip: {
+            /** Type Id */
+            type_id: number;
+            /** Type Name */
+            type_name: string;
+        };
+        /** JumpShipsResponse */
+        JumpShipsResponse: {
+            /** Others */
+            others: components["schemas"]["JumpShip"][];
+            /** Owned */
+            owned: components["schemas"]["JumpOwnedShip"][];
+        };
+        /** JumpStation */
+        JumpStation: {
+            /** Is Structure */
+            is_structure: boolean;
+            /** Lets In */
+            lets_in: boolean;
+            /** Name */
+            name: string;
+            /** Place */
+            place: string;
+        };
+        /** JumpStop */
+        JumpStop: {
+            /** Capitals Lost */
+            capitals_lost: number;
+            /**
+             * Closed
+             * @default false
+             */
+            closed?: boolean;
+            /** Cyno Ships Lost */
+            cyno_ships_lost: number[];
+            /**
+             * Dock
+             * @enum {string}
+             */
+            dock: "docks" | "kicks_out" | "held" | "nowhere";
+            /** Dock Name */
+            dock_name: string;
+            /** Held By */
+            held_by?: ("amarr" | "minmatar") | null;
+            /** Killer Count */
+            killer_count: number;
+            /** Killers */
+            killers: components["schemas"]["JumpKiller"][];
+            /** Ly */
+            ly: number;
+            /** Others */
+            others: components["schemas"]["JumpOtherSystem"][];
+            /** Stations */
+            stations: components["schemas"]["JumpStation"][];
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** JumpSystem */
+        JumpSystem: {
+            /** System Id */
+            system_id: number;
+            /** System Name */
+            system_name: string;
+        };
+        /** JumpTiming */
+        JumpTiming: {
+            /**
+             * Arrive
+             * Format: date-time
+             */
+            arrive: string;
+            /** Jump */
+            jump?: string | null;
+            /** Red Seconds */
+            red_seconds: number;
+            /**
+             * Rests
+             * @default false
+             */
+            rests?: boolean;
         };
         /** KillmailOut */
         KillmailOut: {
@@ -89454,6 +89795,100 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_get_jump_route_get_jump_route: {
+        parameters: {
+            query: {
+                ship_type_id: number;
+                character_id?: number | null;
+                from_system_id?: number | null;
+                to_system_id?: number | null;
+                leaving?: string | null;
+                fatigue?: number | null;
+                stops?: string;
+                plan?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpRouteResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    universe_endpoints_jump_planner_get_jump_ships_get_jump_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JumpShipsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

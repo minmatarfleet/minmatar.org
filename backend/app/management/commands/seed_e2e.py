@@ -89,6 +89,7 @@ from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
 from ._industry_order import seed_order_with_navy_ship
 from ._lp_purchases import seed_lp_purchases
+from ._jump_planner import seed_jump_planner
 from ._membership_review import seed_membership_review
 from ._fleet_aar import seed_fleet_aars
 from ._fleet_media import seed_fleet_media
@@ -335,6 +336,8 @@ class Command(BaseCommand):
             user_primary_character(admin),
             [admin, member, outsider, coordinator, fc],
         )
+
+        seed_jump_planner(member)
 
         clear_feature_cache()
         SyncPilotFeatures(stdout=sys.stderr, stderr=sys.stderr).handle()

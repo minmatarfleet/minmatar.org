@@ -1,0 +1,151 @@
+---
+/** The ship being planned for, which opens the list of the pilot's capitals. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { JumpOwnedShip, JumpRoute } from '@dtypes/api.minmatar.org'
+import { JUMP_PLANNER_PATH, jump_query } from '@helpers/jump_planner'
+
+interface Props {
+    ship:   JumpRoute['ship'];
+    /** The pilot's own row for it; nothing for a ship tried on. */
+    owned?: JumpOwnedShip;
+    ships:  JumpOwnedShip[];
+}
+
+const { ship, owned, ships } = Astro.props
+const page = translatePath(JUMP_PLANNER_PATH)
+const href = (row: JumpOwnedShip) =>
+    `${page}?${jump_query({ ship: row.type_id, pilot: row.character_id, from: row.system?.system_id ?? 0 })}`
+const place = (row: JumpOwnedShip) => {
+    if (!row.system) return t('jump_planner.somewhere')
+    return row.can_undock ? row.system.system_name : t('jump_planner.cant_undock').replace('~SYSTEM', row.system.system_name)
+}
+
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import Dropdown from '@components/blocks/Dropdown.astro'
+---
+
+<div class="[ jump-ship ]">
+    <Dropdown>
+        <span slot="button" class="[ jump-ship__button ]">
+            <ItemPicture item_id={ship.type_id} item_name={ship.type_name} size={64} icon_quality={128} />
+            <span class="[ jump-ship__names ]">
+                <strong>{ship.type_name}</strong>
+                {owned &&
+                    <span class="[ jump-ship__pilot ]">
+                        <CharacterPicture character_id={owned.character_id} character_name={owned.character_name} size={16} inert={true} />
+                        {owned.character_name}{owned.system && `, ${owned.system.system_name}`}
+                    </span>
+                }
+            </span>
+            <span class="[ visually-hidden ]">{t('jump_planner.change_ship')}</span>
+        </span>
+
+        <ul class="[ jump-ship__list ]">
+            {ships.map((row) =>
+                <li>
+                    <a href={href(row)} class:list={['[ jump-ship__option ]', { 'jump-ship__option--current': row === owned }]} aria-current={row === owned ? 'true' : undefined}>
+                        <ItemPicture item_id={row.type_id} item_name={row.type_name} size={32} icon_quality={64} />
+                        <span class="[ jump-ship__names ]">
+                            <b>{row.type_name}</b>
+                            <span class="[ jump-ship__pilot ]">
+                                <CharacterPicture character_id={row.character_id} character_name={row.character_name} size={16} inert={true} />
+                                {row.character_name}
+                            </span>
+                        </span>
+                        <span class:list={['[ jump-ship__place ]', { 'jump-ship__place--stuck': !row.can_undock }]}>{place(row)}</span>
+                    </a>
+                </li>
+            )}
+            <li><a href={`${page}?try=1`} class="[ jump-ship__option jump-ship__option--other ]">{t('jump_planner.other_ship')}</a></li>
+        </ul>
+    </Dropdown>
+</div>
+
+<style lang="scss">
+    .jump-ship {
+        padding: var(--space-s);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .jump-ship__button {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: var(--space-xs);
+
+        strong {
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: normal;
+            line-height: 1.1;
+            text-transform: uppercase;
+            color: var(--highlight);
+        }
+    }
+
+    .jump-ship__names {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        min-width: 0;
+
+        b {
+            color: var(--highlight);
+        }
+    }
+
+    .jump-ship__pilot {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        font-size: var(--step--1);
+        color: var(--faded);
+    }
+
+    .jump-ship__list {
+        width: min(20rem, 100vw - var(--space-l));
+        max-height: 24rem;
+        overflow-y: auto;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .jump-ship__option {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--space-xs);
+        padding: var(--space-2xs) var(--space-s);
+        font-size: var(--step--1);
+        border-bottom: 1px solid var(--border-color);
+
+        &:hover,
+        &:focus-visible {
+            background: var(--border-color-hover);
+        }
+    }
+
+    .jump-ship__option--current {
+        background: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+    }
+
+    .jump-ship__option--other {
+        display: block;
+        color: var(--foreground);
+        padding-block: var(--space-xs);
+    }
+
+    .jump-ship__place {
+        color: var(--faded);
+        text-align: end;
+        max-width: 9em;
+    }
+
+    .jump-ship__place--stuck {
+        color: var(--fleet-red-text);
+    }
+</style>
