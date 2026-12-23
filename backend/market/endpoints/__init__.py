@@ -28,6 +28,7 @@ from market.endpoints.get_sell_order_supply import (
 from market.endpoints.get_sell_orders import router as get_sell_orders_router
 from market.endpoints.hubs import router as hubs_router
 from market.endpoints.restock import router as restock_router
+from market.endpoints.seeding import router as seeding_router
 from market.endpoints.fitting_buy_orders import (
     router as fitting_buy_orders_router,
 )
@@ -49,5 +50,6 @@ router.add_router("", get_market_health_router)
 router.add_router("", fitting_buy_orders_router)
 router.add_router("", hubs_router)
 router.add_router("", restock_router)
+router.add_router("", seeding_router)
 
 __all__ = ["router"]

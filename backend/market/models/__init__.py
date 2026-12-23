@@ -20,6 +20,12 @@ from market.models.inferred_sale import (
 )
 from market.models.location_price import EveMarketItemLocationPrice
 from market.models.health_snapshot import EveMarketHealthSnapshot
+from market.models.seeding_order import (
+    MarketSeedingOrder,
+    MarketSeedingOrderLine,
+    SeedingHaul,
+    SeedingOrderStatus,
+)
 from market.models.item import (
     EveMarketBuyOrderExpectation,
     EveMarketFittingExpectation,
@@ -54,6 +60,10 @@ __all__ = [
     "FittingBuyOrderItem",
     "FittingBuyOrderLine",
     "FittingBuyOrderStatus",
+    "MarketSeedingOrder",
+    "MarketSeedingOrderLine",
+    "SeedingHaul",
+    "SeedingOrderStatus",
     "_get_consumable_items",
     "get_effective_item_expectations",
 ]
