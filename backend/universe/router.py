@@ -36,11 +36,6 @@ from eveonline.helpers.characters.identity import primary_refs_for_users
 from eveonline.models import EveAlliance
 from groups.helpers.feature_access import can_use_feature
 from intel.affiliations.resolve import bloc_for, bloc_map
-from intel.services.tasks import (
-    can_take,
-    delivery_label,
-    link_delivery,
-)
 from moons.metenox import METENOX_TYPE_ID
 from moons.models import (
     EveMoon,
@@ -64,6 +59,7 @@ from structures.reported import (
 from universe.access import (
     MOONS_FEATURE,
     can_change_visibility,
+    can_record_condition,
     can_see_moon_contents,
     can_see_structure,
     visible_structures,
@@ -123,11 +119,6 @@ class UniverseStructure(Schema):
     moon_label: Optional[str] = None
 
 
-class DeliveredStructure(UniverseStructure):
-    # With a task_id: whether the task took it. A task only takes what fits it.
-    task_linked: Optional[bool] = None
-
-
 class UniverseStructureList(Schema):
     structures: List[UniverseStructure]
     can_report: bool
@@ -169,16 +160,12 @@ class StructureReportRequest(Schema):
     # and that move is allowed. Without it, the API asks for confirmation
     # instead of moving the drill silently.
     move_confirmed: bool = False
-    # The intel task this report is for, if any.
-    task_id: Optional[int] = None
 
 
 class StructureReportResponse(Schema):
     # The same answer whatever the report touched, so it never reveals a
     # structure the reporter cannot see.
     status: Literal["recorded"]
-    # With a task_id: whether the task took the report. It is saved either way.
-    task_linked: Optional[bool] = None
 
 
 class VisibilityRequest(Schema):
@@ -473,7 +460,7 @@ def _structure(
 def serialize_structures(structures, user) -> List[UniverseStructure]:
     """Rows the caller was already checked to see (``visible_rows``)."""
     rows = list(structures)
-    show_intel = can_take(user)
+    show_intel = can_record_condition(user)
     pilot_ids = {s.reported_by_id for s in rows} | {
         s.last_confirmed_by_id for s in rows
     }
@@ -483,17 +470,6 @@ def serialize_structures(structures, user) -> List[UniverseStructure]:
     refs = primary_refs_for_users(pilot_ids - {None})
     affiliations = _affiliations(rows)
     return [_structure(s, user, refs, affiliations, show_intel) for s in rows]
-
-
-def delivered_structure(
-    user, structure, task_id: Optional[int]
-) -> DeliveredStructure:
-    """Deliver the structure to the task, and answer with it."""
-    delivery = link_delivery(user, task_id, structure=structure)
-    return DeliveredStructure(
-        **serialize_structures([structure], user)[0].dict(),
-        task_linked=None if task_id is None else delivery is not None,
-    )
 
 
 def visible_rows(user):
@@ -574,7 +550,7 @@ def report_structure(request, payload: StructureReportRequest):
         fitting=payload.fitting,
     )
     try:
-        structure = record_report(
+        record_report(
             request.user,
             details,
             picked,
@@ -586,24 +562,7 @@ def report_structure(request, payload: StructureReportRequest):
         )
     except ReportError as error:
         return 400, ErrorResponse(detail=str(error))
-    # The label is the reporter's own words: the row may be one they cannot
-    # see, so nothing here comes from it.
-    delivery = link_delivery(
-        request.user,
-        payload.task_id,
-        structure=structure,
-        label=delivery_label(
-            payload.system_name,
-            REPORTABLE_TYPES[payload.type_id],
-            payload.name,
-        ),
-    )
-    return StructureReportResponse(
-        status="recorded",
-        task_linked=(
-            None if payload.task_id is None else delivery is not None
-        ),
-    )
+    return StructureReportResponse(status="recorded")
 
 
 @router.get(
@@ -642,11 +601,9 @@ def set_visibility(request, structure_id: int, payload: VisibilityRequest):
 @router.post(
     "/structures/{structure_id}/confirm",
     auth=AuthBearer(),
-    response={200: DeliveredStructure, 403: ErrorResponse, 404: ErrorResponse},
+    response={200: UniverseStructure, 403: ErrorResponse, 404: ErrorResponse},
 )
-def confirm_structure(
-    request, structure_id: int, task_id: Optional[int] = None
-):
+def confirm_structure(request, structure_id: int):
     """A pilot saw it still standing."""
     if not can_use_feature(request.user, STRUCTURES_FEATURE):
         return 403, ErrorResponse(detail="You cannot report structures")
@@ -656,7 +613,7 @@ def confirm_structure(
     structure.last_confirmed_at = timezone.now()
     structure.last_confirmed_by = request.user
     structure.save(update_fields=["last_confirmed_at", "last_confirmed_by"])
-    return delivered_structure(request.user, structure, task_id)
+    return serialize_structures([structure], request.user)[0]
 
 
 # How long a finished timer stays on the board.

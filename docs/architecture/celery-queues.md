@@ -43,7 +43,7 @@ The default queue is reserved for work where a delay is a visible failure. A tas
 - **It finishes in seconds:** one Discord or notification call, a small DB write. No ESI sync, no loops over characters or corporations.
 - **It never fans out:** it doesn't queue more tasks.
 
-Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, intel task posts (sent again within the same run if a task changed meanwhile), order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
+Today that is the Discord outbox, notification delivery, Discord threads for applications and buyback/LP buyback orders, order-created notifications, the fleet schedule refresh and signup nudges, tribe guild sync, and the queue-health check. Anything else, even when it is user-triggered, goes to its feature queue. A heavier user-triggered job (a character refresh after adding it) waits behind that feature's scheduled work.
 
 ### Adding a feature queue
 

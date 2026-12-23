@@ -18928,17 +18928,6 @@
             "title": "System",
             "type": "string"
           },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
-          },
           "text": {
             "maxLength": 200000,
             "title": "Text",
@@ -19006,74 +18995,6 @@
         "title": "CreateSrpRequest",
         "type": "object"
       },
-      "CreateTasksRequest": {
-        "properties": {
-          "constellation": {
-            "default": "",
-            "title": "Constellation",
-            "type": "string"
-          },
-          "instructions": {
-            "default": "",
-            "title": "Instructions",
-            "type": "string"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "structure_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Structure Id"
-          },
-          "system_names": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "title": "System Names",
-            "type": "array"
-          },
-          "urgency": {
-            "default": "normal",
-            "title": "Urgency",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind"
-        ],
-        "title": "CreateTasksRequest",
-        "type": "object"
-      },
-      "CreateTasksResponse": {
-        "properties": {
-          "posted_to_discord": {
-            "title": "Posted To Discord",
-            "type": "boolean"
-          },
-          "tasks": {
-            "items": {
-              "$ref": "#/components/schemas/TaskSchema"
-            },
-            "title": "Tasks",
-            "type": "array"
-          }
-        },
-        "required": [
-          "tasks",
-          "posted_to_discord"
-        ],
-        "title": "CreateTasksResponse",
-        "type": "object"
-      },
       "CreateVoiceTrackingRequest": {
         "properties": {
           "channel_id": {
@@ -19103,158 +19024,6 @@
           "usernames"
         ],
         "title": "CreateVoiceTrackingRequest",
-        "type": "object"
-      },
-      "CreatedTimerResponse": {
-        "description": "POST /timers. With a task_id, ``task_linked`` says whether the task\ntook the timer; it is saved either way.",
-        "properties": {
-          "alliance_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Alliance Name"
-          },
-          "campaign_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Campaign Id"
-          },
-          "corporation_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Name"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "fitting": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fitting"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "repair_ends": {
-            "format": "date-time",
-            "title": "Repair Ends",
-            "type": "string"
-          },
-          "state": {
-            "title": "State",
-            "type": "string"
-          },
-          "structure_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Structure Id"
-          },
-          "system_name": {
-            "title": "System Name",
-            "type": "string"
-          },
-          "task_linked": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Linked"
-          },
-          "timer": {
-            "format": "date-time",
-            "title": "Timer",
-            "type": "string"
-          },
-          "type": {
-            "title": "Type",
-            "type": "string"
-          },
-          "updated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated At"
-          },
-          "updated_by": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Updated By"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "state",
-          "type",
-          "timer",
-          "created_at",
-          "system_name",
-          "repair_ends"
-        ],
-        "title": "CreatedTimerResponse",
         "type": "object"
       },
       "CreatorAccountSchema": {
@@ -19812,286 +19581,6 @@
           "message"
         ],
         "title": "DeleteStatus",
-        "type": "object"
-      },
-      "DeliveredStructure": {
-        "properties": {
-          "affiliated_alliance_name": {
-            "default": "",
-            "title": "Affiliated Alliance Name",
-            "type": "string"
-          },
-          "alliance_name": {
-            "default": "",
-            "title": "Alliance Name",
-            "type": "string"
-          },
-          "can_change_visibility": {
-            "default": false,
-            "title": "Can Change Visibility",
-            "type": "boolean"
-          },
-          "condition": {
-            "default": "",
-            "enum": [
-              "",
-              "reinforced",
-              "low_power",
-              "abandoned"
-            ],
-            "title": "Condition",
-            "type": "string"
-          },
-          "condition_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Condition At"
-          },
-          "condition_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PilotRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "corporation_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Corporation Id"
-          },
-          "corporation_name": {
-            "default": "",
-            "title": "Corporation Name",
-            "type": "string"
-          },
-          "esi_structure_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Esi Structure Id"
-          },
-          "fitting": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fitting"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "is_target": {
-            "default": false,
-            "title": "Is Target",
-            "type": "boolean"
-          },
-          "last_confirmed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Confirmed At"
-          },
-          "last_confirmed_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PilotRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "moon_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Moon Id"
-          },
-          "moon_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Moon Label"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "reinforce_hour": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reinforce Hour"
-          },
-          "reported_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reported At"
-          },
-          "reported_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PilotRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "source": {
-            "enum": [
-              "esi",
-              "reported"
-            ],
-            "title": "Source",
-            "type": "string"
-          },
-          "state": {
-            "title": "State",
-            "type": "string"
-          },
-          "state_timer_end": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "State Timer End"
-          },
-          "system_id": {
-            "title": "System Id",
-            "type": "integer"
-          },
-          "system_name": {
-            "title": "System Name",
-            "type": "string"
-          },
-          "target_note": {
-            "default": "",
-            "title": "Target Note",
-            "type": "string"
-          },
-          "targeted_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Targeted At"
-          },
-          "targeted_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PilotRef"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "task_linked": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Linked"
-          },
-          "type_id": {
-            "title": "Type Id",
-            "type": "integer"
-          },
-          "type_name": {
-            "title": "Type Name",
-            "type": "string"
-          },
-          "visibility": {
-            "enum": [
-              "alliance",
-              "corporation",
-              "private"
-            ],
-            "title": "Visibility",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type_id",
-          "type_name",
-          "system_id",
-          "system_name",
-          "state",
-          "visibility",
-          "source"
-        ],
-        "title": "DeliveredStructure",
         "type": "object"
       },
       "DeliveryFeedbackRequest": {
@@ -26709,17 +26198,6 @@
             "title": "Detail",
             "type": "string"
           },
-          "task_linked": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Linked"
-          },
           "timer": {
             "anyOf": [
               {
@@ -26901,17 +26379,6 @@
             "maxLength": 255,
             "title": "Structure Name",
             "type": "string"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
           },
           "timer": {
             "format": "date-time",
@@ -66716,36 +66183,6 @@
         "title": "ScopeRolloutResponse",
         "type": "object"
       },
-      "ScoutActivitySchema": {
-        "properties": {
-          "character_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Character Id"
-          },
-          "done": {
-            "title": "Done",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "character_id",
-          "done"
-        ],
-        "title": "ScoutActivitySchema",
-        "type": "object"
-      },
       "ScoutClickRequest": {
         "properties": {
           "client_ip": {
@@ -69148,94 +68585,6 @@
           "detail"
         ],
         "title": "SetupTestOut",
-        "type": "object"
-      },
-      "SharedReportResponse": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
-          "previous": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PreviousLocalSchema"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "raw": {
-            "title": "Raw",
-            "type": "string"
-          },
-          "report_id": {
-            "title": "Report Id",
-            "type": "string"
-          },
-          "reporter_name": {
-            "title": "Reporter Name",
-            "type": "string"
-          },
-          "summary": {
-            "additionalProperties": true,
-            "title": "Summary",
-            "type": "object"
-          },
-          "summary_line": {
-            "title": "Summary Line",
-            "type": "string"
-          },
-          "system_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "System Id"
-          },
-          "system_name": {
-            "title": "System Name",
-            "type": "string"
-          },
-          "task_linked": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Linked"
-          }
-        },
-        "required": [
-          "report_id",
-          "kind",
-          "system_id",
-          "system_name",
-          "reporter_name",
-          "note",
-          "created_at",
-          "summary_line",
-          "summary",
-          "raw"
-        ],
-        "title": "SharedReportResponse",
         "type": "object"
       },
       "ShipAsset": {
@@ -71766,17 +71115,6 @@
             ],
             "title": "Condition",
             "type": "string"
-          },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
           }
         },
         "required": [
@@ -72080,17 +71418,6 @@
             "title": "System Name",
             "type": "string"
           },
-          "task_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Id"
-          },
           "type_id": {
             "title": "Type Id",
             "type": "integer"
@@ -72109,17 +71436,6 @@
             "const": "recorded",
             "title": "Status",
             "type": "string"
-          },
-          "task_linked": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Task Linked"
           }
         },
         "required": [
@@ -73058,37 +72374,6 @@
         "title": "TargetSuggestionsResponse",
         "type": "object"
       },
-      "TaskAction": {
-        "enum": [
-          "take",
-          "hand_back",
-          "done",
-          "cancel"
-        ],
-        "title": "TaskAction",
-        "type": "string"
-      },
-      "TaskActivityResponse": {
-        "properties": {
-          "month": {
-            "title": "Month",
-            "type": "string"
-          },
-          "scouts": {
-            "items": {
-              "$ref": "#/components/schemas/ScoutActivitySchema"
-            },
-            "title": "Scouts",
-            "type": "array"
-          }
-        },
-        "required": [
-          "month",
-          "scouts"
-        ],
-        "title": "TaskActivityResponse",
-        "type": "object"
-      },
       "TaskCommentRequest": {
         "properties": {
           "body": {
@@ -73230,88 +72515,6 @@
           "title"
         ],
         "title": "TaskCreateRequest",
-        "type": "object"
-      },
-      "TaskDeliverySchema": {
-        "properties": {
-          "at": {
-            "format": "date-time",
-            "title": "At",
-            "type": "string"
-          },
-          "by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "By"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
-          },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
-          "report_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Report Id"
-          },
-          "structure": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TaskStructureSchema"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "timer": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TaskTimerSchema"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "kind",
-          "by",
-          "at",
-          "note",
-          "label",
-          "structure",
-          "report_id",
-          "timer"
-        ],
-        "title": "TaskDeliverySchema",
         "type": "object"
       },
       "TaskDetailResponse": {
@@ -73550,53 +72753,6 @@
           "comments"
         ],
         "title": "TaskDetailResponse",
-        "type": "object"
-      },
-      "TaskListResponse": {
-        "properties": {
-          "can_manage": {
-            "title": "Can Manage",
-            "type": "boolean"
-          },
-          "can_take": {
-            "title": "Can Take",
-            "type": "boolean"
-          },
-          "done": {
-            "items": {
-              "$ref": "#/components/schemas/TaskSchema"
-            },
-            "title": "Done",
-            "type": "array"
-          },
-          "open": {
-            "items": {
-              "$ref": "#/components/schemas/TaskSchema"
-            },
-            "title": "Open",
-            "type": "array"
-          }
-        },
-        "required": [
-          "open",
-          "done",
-          "can_manage",
-          "can_take"
-        ],
-        "title": "TaskListResponse",
-        "type": "object"
-      },
-      "TaskNoteRequest": {
-        "properties": {
-          "note": {
-            "title": "Note",
-            "type": "string"
-          }
-        },
-        "required": [
-          "note"
-        ],
-        "title": "TaskNoteRequest",
         "type": "object"
       },
       "TaskPreferencesPatch": {
@@ -73965,204 +73121,6 @@
           "actions"
         ],
         "title": "TaskResponse",
-        "type": "object"
-      },
-      "TaskSchema": {
-        "properties": {
-          "claim_lapses_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Claim Lapses At"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "created_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By"
-          },
-          "deliveries": {
-            "items": {
-              "$ref": "#/components/schemas/TaskDeliverySchema"
-            },
-            "title": "Deliveries",
-            "type": "array"
-          },
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "hidden_structure": {
-            "title": "Hidden Structure",
-            "type": "boolean"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "instructions": {
-            "title": "Instructions",
-            "type": "string"
-          },
-          "kind": {
-            "title": "Kind",
-            "type": "string"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "structure": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TaskStructureSchema"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "system_id": {
-            "title": "System Id",
-            "type": "integer"
-          },
-          "system_name": {
-            "title": "System Name",
-            "type": "string"
-          },
-          "taken_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Taken By"
-          },
-          "taken_by_me": {
-            "title": "Taken By Me",
-            "type": "boolean"
-          },
-          "urgency": {
-            "title": "Urgency",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "system_id",
-          "system_name",
-          "structure",
-          "hidden_structure",
-          "instructions",
-          "urgency",
-          "status",
-          "created_by",
-          "taken_by",
-          "taken_by_me",
-          "created_at",
-          "expires_at",
-          "deliveries"
-        ],
-        "title": "TaskSchema",
-        "type": "object"
-      },
-      "TaskStructureSchema": {
-        "properties": {
-          "condition": {
-            "enum": [
-              "",
-              "reinforced",
-              "low_power",
-              "abandoned"
-            ],
-            "title": "Condition",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "is_target": {
-            "title": "Is Target",
-            "type": "boolean"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "target_note": {
-            "title": "Target Note",
-            "type": "string"
-          },
-          "type_name": {
-            "title": "Type Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type_name",
-          "is_target",
-          "target_note",
-          "condition"
-        ],
-        "title": "TaskStructureSchema",
-        "type": "object"
-      },
-      "TaskTimerSchema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "state": {
-            "title": "State",
-            "type": "string"
-          },
-          "timer": {
-            "format": "date-time",
-            "title": "Timer",
-            "type": "string"
-          },
-          "type": {
-            "title": "Type",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "state",
-          "type",
-          "timer"
-        ],
-        "title": "TaskTimerSchema",
         "type": "object"
       },
       "TeamDetailResponse": {
@@ -76639,17 +75597,6 @@
             ],
             "title": "Freight Daily Summary"
           },
-          "intel_task_alerts": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Intel Task Alerts"
-          },
           "post_policy": {
             "anyOf": [
               {
@@ -76827,16 +75774,6 @@
           "group_id": {
             "title": "Group Id",
             "type": "integer"
-          },
-          "intel_task_alerts": {
-            "default": false,
-            "title": "Intel Task Alerts",
-            "type": "boolean"
-          },
-          "intel_task_alerts_available": {
-            "default": false,
-            "title": "Intel Task Alerts Available",
-            "type": "boolean"
           },
           "post_policy": {
             "$ref": "#/components/schemas/PublishingPolicy"
@@ -116358,7 +115295,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SharedReportResponse"
+                  "$ref": "#/components/schemas/ReportResponse"
                 }
               }
             },
@@ -116516,360 +115453,6 @@
         ],
         "summary": "One shared d-scan or Local report",
         "tags": [
-          "Intel"
-        ]
-      }
-    },
-    "/api/intel/tasks": {
-      "get": {
-        "operationId": "intel_endpoints_tasks_get_tasks_get_tasks",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskListResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Open intel tasks and those done in the last 7 days",
-        "tags": [
-          "Intel",
-          "Intel"
-        ]
-      },
-      "post": {
-        "operationId": "intel_endpoints_tasks_post_tasks_post_tasks",
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTasksRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CreateTasksResponse"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Create intel tasks",
-        "tags": [
-          "Intel",
-          "Intel"
-        ]
-      }
-    },
-    "/api/intel/tasks/activity": {
-      "get": {
-        "operationId": "intel_endpoints_tasks_get_activity_get_activity",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "month",
-            "required": false,
-            "schema": {
-              "default": "",
-              "title": "Month",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskActivityResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Intel tasks done per scout in a month",
-        "tags": [
-          "Intel",
-          "Intel"
-        ]
-      }
-    },
-    "/api/intel/tasks/{task_id}/actions/{action}": {
-      "post": {
-        "operationId": "intel_endpoints_tasks_post_task_action_post_task_action",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "title": "Task Id",
-              "type": "integer"
-            }
-          },
-          {
-            "in": "path",
-            "name": "action",
-            "required": true,
-            "schema": {
-              "enum": [
-                "take",
-                "hand_back",
-                "done",
-                "cancel"
-              ],
-              "title": "TaskAction",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskSchema"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Take, hand back, finish or cancel an intel task",
-        "tags": [
-          "Intel",
-          "Intel"
-        ]
-      }
-    },
-    "/api/intel/tasks/{task_id}/notes": {
-      "post": {
-        "operationId": "intel_endpoints_tasks_post_task_note_post_task_note",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "title": "Task Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskNoteRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskSchema"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Bad Request"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ],
-        "summary": "Add a note to an intel task you took",
-        "tags": [
-          "Intel",
           "Intel"
         ]
       }
@@ -130274,7 +128857,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreatedTimerResponse"
+                  "$ref": "#/components/schemas/EveStructureTimerResponse"
                 }
               }
             },
@@ -141914,7 +140497,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DeliveredStructure"
+                  "$ref": "#/components/schemas/UniverseStructure"
                 }
               }
             },
@@ -141966,22 +140549,6 @@
               "title": "Structure Id",
               "type": "integer"
             }
-          },
-          {
-            "in": "query",
-            "name": "task_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Task Id"
-            }
           }
         ],
         "responses": {
@@ -141989,7 +140556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DeliveredStructure"
+                  "$ref": "#/components/schemas/UniverseStructure"
                 }
               }
             },

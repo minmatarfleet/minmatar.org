@@ -885,14 +885,6 @@ CELERYBEAT_INTEL = [
         },
     ),
     (
-        "[Intel] Lapse intel tasks",
-        {
-            "task": "intel.tasks.lapse_intel_tasks",
-            "schedule": schedule(timedelta(minutes=15)),
-            "options": {"expire_seconds": 15 * 60},
-        },
-    ),
-    (
         "[Intel] Gather capital pilots",
         {
             "task": "intel.tasks.sync_capital_intel",

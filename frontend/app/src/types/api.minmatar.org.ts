@@ -1009,8 +1009,6 @@ export interface FleetUsers {
 
 export type StructureTimer = ApiResponse<'EveStructureTimerResponse'>
 // A new timer or a delivered structure also says whether its intel task took it.
-export type CreatedStructureTimer = ApiResponse<'CreatedTimerResponse'>
-export type DeliveredStructure = ApiResponse<'DeliveredStructure'>
 export type UniverseStructureReported = ApiResponse<'StructureReportResponse'>
 export type StructureTimerAlreadyReported = ApiResponse<'EveStructureTimerAlreadyReportedResponse'>
 export type StructureTimerPatch = ApiRequest<'EveStructureTimerPatch'>
@@ -2735,7 +2733,6 @@ export type IntelReport = Omit<ApiResponse<'ReportResponse'>, 'kind' | 'summary'
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
 }
-export type IntelSharedReport = IntelReport & Pick<ApiResponse<'SharedReportResponse'>, 'task_linked'>
 export type IntelPreview = Omit<ApiResponse<'PreviewResponse'>, 'kind' | 'summary'> & {
     kind:               'dscan' | 'local';
     summary:            IntelDscanSummary | IntelLocalSummary;
