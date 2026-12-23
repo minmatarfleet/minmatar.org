@@ -283,7 +283,7 @@ class FittingProposalsTest(PilotTestCase):
 
     # Tags ---------------------------------------------------------------
 
-    def tags(self, fitting=None):
+    def saved_tags(self, fitting=None):
         return EveFitting.objects.get(
             pk=(fitting or self.fitting).pk
         ).tag_slugs()
@@ -303,8 +303,8 @@ class FittingProposalsTest(PilotTestCase):
             remove="brawl",
         )
         self.assertFalse(result["isError"], result)
-        self.assertEqual(["kite", "nullsec", "solo"], self.tags())
-        self.assertEqual(["kite", "solo"], self.tags(other))
+        self.assertEqual(["kite", "nullsec", "solo"], self.saved_tags())
+        self.assertEqual(["kite", "solo"], self.saved_tags(other))
         self.assertFalse(EveFittingChangeRequest.objects.exists())
         history = change_history(FITTING, self.fitting.pk)
         self.assertEqual("proposer", history[0]["actor"])
@@ -313,7 +313,7 @@ class FittingProposalsTest(PilotTestCase):
     def test_a_reviewer_sets_tags_too(self):
         token = self.sign_in(self.chief)["access_token"]
         self.set_tags(token, add="pve")
-        self.assertEqual(["pve"], self.tags())
+        self.assertEqual(["pve"], self.saved_tags())
 
     def test_a_wrong_tag_change_changes_nothing(self):
         for arguments, because in (
@@ -339,7 +339,7 @@ class FittingProposalsTest(PilotTestCase):
                     {"fitting_ids": str(self.fitting.pk), **arguments},
                     because,
                 )
-                self.assertEqual([], self.tags())
+                self.assertEqual([], self.saved_tags())
 
     def edit_on_site(self, **changes):
         response = Client().post(
@@ -361,9 +361,9 @@ class FittingProposalsTest(PilotTestCase):
     def test_the_site_saves_tags_alone_without_a_request_too(self):
         preview = self.edit_on_site(tags=["solo"], preview=True)
         self.assertFalse(preview["applied"])
-        self.assertEqual([], self.tags())
+        self.assertEqual([], self.saved_tags())
         self.assertTrue(self.edit_on_site(tags=["solo"])["applied"])
-        self.assertEqual(["solo"], self.tags())
+        self.assertEqual(["solo"], self.saved_tags())
         self.assertFalse(EveFittingChangeRequest.objects.exists())
         # As a browser sends it, and for an EFT the site no longer knows.
         EveFitting.objects.filter(pk=self.fitting.pk).update(
@@ -380,7 +380,7 @@ class FittingProposalsTest(PilotTestCase):
         # With anything else, the whole edit waits.
         edit = self.edit_on_site(tags=["kite"], description="new")
         self.assertEqual("pending", edit["request"]["status"])
-        self.assertEqual(["pve"], self.tags())
+        self.assertEqual(["pve"], self.saved_tags())
 
     def test_listing_fits_costs_the_same_for_one_or_many(self):
         self.fitting.set_tag_slugs(["solo"])
@@ -407,7 +407,7 @@ class FittingProposalsTest(PilotTestCase):
         )
         self.fitting.refresh_from_db()
         self.assertEqual("new guide", self.fitting.description)
-        self.assertEqual(["nullsec", "solo"], self.tags())
+        self.assertEqual(["nullsec", "solo"], self.saved_tags())
 
     def test_every_fit_is_listed_and_the_unsorted_ones_are_found(self):
         EveFitting.objects.create(
