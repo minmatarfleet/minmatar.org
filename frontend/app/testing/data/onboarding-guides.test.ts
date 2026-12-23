@@ -57,10 +57,10 @@ describe('onboarding guides', () => {
         }
     })
 
-    it('says SRP covers listed hulls and never DPS ships', () => {
+    it('says SRP covers listed hulls, a few DPS ships among them', () => {
         const markdown = getGuideBySlug('onboarding-trial-srp-help')!.module.rawContent()
         expect(markdown).toContain('](/ships/srp/)')
-        expect(markdown).toMatch(/DPS ships.*\*\*Never\*\*/)
+        expect(markdown).toMatch(/DPS ships\*\* \| Only the few listed on the SRP page/)
         expect(markdown).not.toContain('fly the doctrine from the MOTD')
     })
 

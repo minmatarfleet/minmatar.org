@@ -35,6 +35,7 @@ ONE_LOSS, THREE_LOSSES, EVERY_ANSWER = 3788, 3789, 3790
 AMAMAKE = 30002537
 GUARDIAN, DAMNATION, TEMPEST_FI = 11987, 22474, 17732
 DEVOTER, HUGINN, SLASHER = 12017, 11961, 585
+CLAYMORE, EOS = 22468, 22442
 MEMBRANE, PLATE, REPAIRER, DAMAGE_CONTROL = 11269, 20353, 26912, 2046
 
 # Type: (name, group, category, what SRP pays). As in the SDE.
@@ -43,12 +44,23 @@ TYPES = {
     DAMNATION: ("Damnation", 540, 6, 475_000_000),
     TEMPEST_FI: ("Tempest Fleet Issue", 27, 6, 325_000_000),
     DEVOTER: ("Devoter", 894, 6, 425_000_000),
-    HUGINN: ("Huginn", 833, 6, 200_000_000),
+    HUGINN: ("Huginn", 906, 6, 200_000_000),
+    CLAYMORE: ("Claymore", 540, 6, 325_000_000),
+    EOS: ("Eos", 540, 6, 550_000_000),
     SLASHER: ("Slasher", 25, 6, 0),
     MEMBRANE: ("Multispectrum Energized Membrane II", 326, 7, None),
     PLATE: ("1600mm Steel Plates II", 329, 7, None),
     REPAIRER: ("Large Remote Armor Repairer II", 325, 7, None),
     DAMAGE_CONTROL: ("Damage Control I", 60, 7, None),
+}
+# The classes decide each ship's fleet role on the SRP page.
+SHIP_CLASSES = {
+    25: "Frigate",
+    27: "Battleship",
+    540: "Command Ship",
+    832: "Logistics",
+    894: "Heavy Interdiction Cruiser",
+    906: "Combat Recon Ship",
 }
 FIT = """[Guardian, Guardian]
 Multispectrum Energized Membrane II
@@ -94,7 +106,7 @@ def _seed_types():
         group, _ = EveGroup.objects.get_or_create(
             id=group_id,
             defaults={
-                "name": str(group_id),
+                "name": SHIP_CLASSES.get(group_id, str(group_id)),
                 "published": True,
                 "eve_category": category,
             },
@@ -203,6 +215,43 @@ def _claim(
     )
 
 
+def _seed_history():
+    """Decided claims for the SRP page: enough pilots for an average, some
+    of them only in the all-time figures."""
+    now = timezone.now()
+    for number, (ship, status, days_ago) in enumerate(
+        (
+            (GUARDIAN, "approved", 20),
+            (GUARDIAN, "approved", 30),
+            (TEMPEST_FI, "approved", 40),
+            (DAMNATION, "approved", 50),
+            (DEVOTER, "rejected", 60),
+            (EOS, "approved", 200),
+        )
+    ):
+        name, _, _, amount = TYPES[ship]
+        claim = EveFleetShipReimbursement.objects.create(
+            external_killmail_link=f"https://zkillboard.com/kill/{number}/",
+            killmail_id=number,
+            character_id=9000 + number,
+            character_name=f"Old Pilot {number}",
+            primary_character_id=9000 + number,
+            primary_character_name=f"Old Pilot {number}",
+            ship_type_id=ship,
+            ship_name=name,
+            amount=amount,
+            status=status,
+        )
+        EveFleetShipReimbursement.objects.filter(pk=claim.pk).update(
+            created_at=now - timedelta(days=days_ago)
+        )
+    for ship, (_, _, _, amount) in TYPES.items():
+        if amount:
+            ShipReimbursementProgram.objects.filter(eve_type_id=ship).update(
+                typical_value=int(amount / 0.8), typical_value_at=now
+            )
+
+
 def seed_srp_losses(admin: User, member: User, others: list[User]):
     ensure_onboarding_programs()
     program = OnboardingProgram.objects.get(pk=OnboardingProgramType.SRP)
@@ -289,3 +338,4 @@ def seed_srp_losses(admin: User, member: User, others: list[User]):
         denied_at=now,
         denial_reason="Wrong refit for this fleet.",
     )
+    _seed_history()

@@ -101,6 +101,20 @@ export function buyback_tabs(t: Translate, translatePath: TranslatePath, can_man
     ]
 }
 
+/** Your losses is for whoever can claim, and SRP amounts the gear at the end, for SRP managers (`srp.programs.manage`) only. */
+export function srp_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    { can_claim = false, can_manage = false } = {},
+): PageHeadingTab[] {
+    return [
+        { id: 'overview', label: t('page_tabs.overview'), href: translatePath('/ships/srp/') },
+        ...(can_claim ? [{ id: 'losses', label: t('srp.loss.title'), href: translatePath('/ships/srp/losses/') }] : []),
+        { id: 'queue', label: t('ships.srp.queue.page_title'), href: translatePath('/ships/srp/queue/') },
+        ...(can_manage ? [{ id: 'amounts', label: t('admin_srp.page_title'), href: translatePath('/ships/srp/programs/'), icon: 'cog' as const }] : []),
+    ]
+}
+
 /** The LP team also gets the desk, and whoever sets the prices the gear at the end, which opens them over `path`. */
 export function loyalty_tabs(
     t: Translate,

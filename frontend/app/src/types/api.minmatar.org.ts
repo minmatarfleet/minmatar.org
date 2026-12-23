@@ -2073,6 +2073,9 @@ export type DoctrineChangeBody = ApiRequest<'DoctrineChangeRequestBody'>
 export type KillmailResolve = ApiResponse<'ResolveKillmailResponse'>
 
 export type SRPStatsOverview = ApiResponse<'SrpStatsOverviewResponse'>
+export type SrpRole = ApiResponse<'SrpRoleResponse'>
+export type SrpFleetRole = SrpRole['role']
+export type SrpMyTotals = ApiResponse<'SrpStatsMineResponse'>
 
 export interface OnboardingStatusResponse {
     program_type:           string;
