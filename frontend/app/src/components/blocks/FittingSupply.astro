@@ -1,0 +1,75 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/** Where a fit is for sale on contract and from how much, and what SRP pays for it. */
+import type { FittingSupplyPlace } from '@dtypes/api.minmatar.org'
+import { format_isk_shorthand } from '@helpers/isk_shorthand'
+
+interface Props {
+    supply:         FittingSupplyPlace[];
+    srp_amount?:    number;
+}
+
+const { supply, srp_amount = 0 } = Astro.props
+
+const isk = (amount:number) => `${format_isk_shorthand(amount)} ISK`
+---
+
+<section class="[ fitting-panel fitting-supply ]" aria-label={t('fitting_view.buy')}>
+    <header class="[ fitting-panel__head ]">
+        <h3>{t('fitting_view.buy')}</h3>
+        {supply.some((place) => place.for_sale > 0) && <a href={translatePath('/market/contracts/')}>{t('fitting_view.contracts')}</a>}
+    </header>
+    <ul role="list">
+        {supply.map((place) =>
+            <li>
+                <span><b>{place.name}</b><small>{place.kind === 'home' ? t('fitting_view.staging') : t('fitting_view.deployment')}</small></span>
+                {place.for_sale > 0 ?
+                    <span><b>{t('fitting_view.for_sale').replace('{count}', String(place.for_sale))}</b>{place.lowest_price && <small>{t('fitting_view.from_price').replace('{price}', isk(place.lowest_price))}</small>}</span> :
+                    <small>{t('fitting_view.none_for_sale')}</small>
+                }
+            </li>
+        )}
+        {srp_amount > 0 &&
+            <li><b>{t('fitting_view.srp')}</b><b>{isk(srp_amount)}</b></li>
+        }
+    </ul>
+</section>
+
+<style lang="scss">
+    ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding-block: var(--space-2xs);
+        border-top: 1px solid var(--border-color);
+        font-size: var(--step--1);
+
+        > span {
+            display: flex;
+            flex-direction: column;
+        }
+
+        > :last-child {
+            text-align: right;
+        }
+    }
+
+    b {
+        color: var(--highlight);
+        font-weight: 600;
+    }
+
+    small,
+    a {
+        color: var(--fleet-yellow);
+    }
+</style>

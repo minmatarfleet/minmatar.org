@@ -8,6 +8,9 @@ vi.mock('@helpers/api.minmatar.org/ships', async (original) => ({
     ...(await original<typeof import('@helpers/api.minmatar.org/ships')>()),
     get_fitting_by_id: async () => ({ id: 21, name: '[FL33T] Guardian', ship_id: 11987, eft_format: '[Guardian, [FL33T] Guardian]' }),
     get_fitting_skill_plan: async () => null,
+    get_fitting_check: async () => { throw new Error('timed out') },
+    get_fitting_supply: async () => [],
+    get_fitting_pilots: async () => [],
 }))
 vi.mock('@helpers/api.minmatar.org/skill_plans', () => ({ get_my_fitting_skill_plan: async () => null }))
 vi.mock('@helpers/api.minmatar.org/doctrines', async (original) => ({
@@ -66,7 +69,7 @@ describe('a fit opened from a doctrine', () => {
     test('the fit still opens when the check fails', async () => {
         api.readiness.mockRejectedValue(new Error('timed out'))
         const html = await open('fitting_id=21&doctrine_id=4')
-        expect(html).toContain('Copy fit')
+        expect(html).toContain('fitting-copy-bar')
         expect(html).not.toContain('Not in')
     })
 
