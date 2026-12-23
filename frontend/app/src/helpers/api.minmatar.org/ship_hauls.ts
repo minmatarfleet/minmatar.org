@@ -53,5 +53,5 @@ export const decide_ship_hauler = (token: string, user_id: number, action: ShipH
     api_request<ShipHaulingOverview>(`${MANAGE}/haulers/${user_id}`, {
         method: 'PATCH',
         token,
-        body: { action, ...(limit ? { limit } : {}) },
+        body: { action, ...(limit != null ? { limit } : {}) },
     })

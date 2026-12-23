@@ -114,7 +114,7 @@ const HIDDEN = 'display: none'
     <input type="hidden" name="origin_id" x-bind:value="way.from" />
     <input type="hidden" name="destination_id" x-bind:value="way.to" />
 
-    <FluidFixed width="min(100%, 24rem)" breakpoint="60%" gap="var(--space-m)" class="[ ship-picker ]">
+    <FluidFixed width="min(100%, 24rem)" breakpoint="50%" gap="var(--space-m)" class="[ ship-picker ]">
         <div class="[ ship-picker__steps ]">
             <section class="[ ship-picker__step ]" aria-labelledby="ship-picker-ships">
                 <div class="[ ship-picker__head ]">
@@ -182,12 +182,15 @@ const HIDDEN = 'display: none'
                         </div>
                         <div role="radiogroup" aria-labelledby="ship-picker-hauler" class="[ ship-picker__runs ]" x-show="heading.length > 0 && !stuck" style={state.runs.some(heads_first) ? undefined : HIDDEN}>
                             {state.runs.map((run) => (
-                                <label
+                                <OptionCard
+                                    name="run_id"
+                                    value={String(run.run_id)}
                                     class="[ ship-picker__run ]"
+                                    input_attributes={{ 'x-model': 'run_id', 'x-bind:disabled': `!fits_id('${run.run_id}')` }}
                                     x-show={`way.from === ${run.origin_id} && way.to === ${run.destination_id}`}
                                     style={heads_first(run) ? undefined : HIDDEN}
                                 >
-                                    <input type="radio" name="run_id" value={run.run_id} x-model="run_id" x-bind:disabled={`!fits_id('${run.run_id}')`} />
+                                    <span class="[ ship-picker__dot ]" aria-hidden="true" />
                                     <img src={get_player_icon(run.character_id, 64)} alt="" width="40" height="40" />
                                     <span class="[ ship-picker__pilot ]">
                                         <strong>{run.character_name}</strong>
@@ -195,7 +198,7 @@ const HIDDEN = 'display: none'
                                     </span>
                                     <span class="[ ship-picker__leaves ]">{t('ships_tab.leaves').replace('~DAY', haul_day(run.leaves_on, lang))}</span>
                                     <small class="[ ship-picker__delivered ]">{delivered_text(run.delivered)}</small>
-                                </label>
+                                </OptionCard>
                             ))}
                         </div>
                         <div x-show="heading.length === 0" style={state.runs.some(heads_first) ? HIDDEN : undefined}>
@@ -359,32 +362,46 @@ const HIDDEN = 'display: none'
     }
 
     .ship-picker__run {
-        display: grid;
-        grid-template-columns: auto auto minmax(0, 1fr) auto 8rem;
-        align-items: center;
-        gap: var(--space-xs);
-        min-height: 44px;
-        padding-block: var(--space-xs);
-        font-size: var(--step--1);
-        cursor: pointer;
-
         &:not(:last-child) {
             border-block-end: 1px solid var(--border-color);
         }
 
-        input {
-            width: var(--space-s);
-            height: var(--space-s);
-            accent-color: var(--fleet-yellow);
+        :global(.option-card__body) {
+            display: grid;
+            grid-template-columns: auto auto minmax(0, 1fr) auto 8rem;
+            gap: var(--space-xs);
+            padding: var(--space-xs) 0;
+            border: 0;
+            background: none;
+            font-size: var(--step--1);
         }
 
-        &:has(input:disabled) {
-            opacity: 0.5;
+        :global(input:focus-visible + .option-card__body) {
+            outline: 2px solid var(--highlight);
+        }
+
+        :global(input:disabled) {
             cursor: not-allowed;
+        }
+
+        :global(input:disabled + .option-card__body) {
+            opacity: 0.5;
         }
 
         small {
             color: var(--faded);
+        }
+    }
+
+    .ship-picker__dot {
+        width: var(--space-s);
+        height: var(--space-s);
+        border: 1px solid var(--faded);
+        border-radius: 50%;
+
+        :global(input:checked + .option-card__body) & {
+            border-color: var(--fleet-yellow);
+            background: radial-gradient(var(--fleet-yellow) 0 45%, transparent 50%);
         }
     }
 
@@ -499,11 +516,13 @@ const HIDDEN = 'display: none'
         }
 
         .ship-picker__run {
-            grid-template-columns: auto auto minmax(0, 1fr);
-            row-gap: 0;
+            :global(.option-card__body) {
+                grid-template-columns: auto auto minmax(0, 1fr);
+                row-gap: 0;
+            }
 
-            input,
-            img {
+            img,
+            .ship-picker__dot {
                 grid-row: 1 / span 2;
             }
         }

@@ -36,7 +36,10 @@ if (is_post) {
     const form = await Astro.request.formData()
     const action = form_text(form, 'action')
     const user_id = form_int(form, 'user_id')
-    const amount = (key: string) => parse_isk(form_text(form, key))
+    const amount = (key: string): number | null => {
+        const value = parse_isk(form_text(form, key))
+        return Number.isFinite(value) ? value : null
+    }
     try {
         if (action === 'settings') {
             const [hauler_limit, program_limit, fee_per_m3, deliver_days] = [amount('hauler_limit'), amount('program_limit'), amount('fee_per_m3'), form_int(form, 'deliver_days')]

@@ -118,7 +118,7 @@ const TICKED = ['on_board', 'delivered']
             }
 
             {rows.length === 0
-                ? <div class="[ ship-run__empty ]"><EmptyState title={t('ships_tab.run.no_pilots')} /></div>
+                ? <div class="[ ship-run__nobody ]"><EmptyState title={t('ships_tab.run.no_pilots')} /></div>
                 : <ul class="[ ship-run__pilots ]" role="list" aria-label={t('ships_tab.run.pilots')}>
                     {rows.map(({ booking, state }) => (
                         <li>
@@ -255,7 +255,7 @@ const TICKED = ['on_board', 'delivered']
         }
     }
 
-    .ship-run__empty {
+    .ship-run__nobody {
         padding: var(--space-m);
         background-color: var(--component-background);
         border: 1px solid var(--border-color-hover);

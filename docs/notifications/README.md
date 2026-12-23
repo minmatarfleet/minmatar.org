@@ -102,6 +102,10 @@ instead.
 | `fleets.media_request` | The pilot who shared a fleet video, the FC and the media team, when a pilot in it asks to be muted or removed (`fleets/helpers/media.py`) | Discord (on) |
 | `fleets.scout_report` | The fleet's FC, for each report Recon sends on what the FC asked them to watch (`fleets/helpers/scouting.py`, [scouting](../fleets/scouting.md)) | Discord (on) |
 | `fleets.log_link` | A pilot on a phone who asks for the link to a fleet's combat log form, to open on their PC | Discord (on) |
+| `freight.ships.moving` | The pilot whose ships move by capital ([ships](../freight/ships.md)): booked, send it again, not sent, moved or cancelled run, accept it there, room again | Discord (on) |
+| `freight.ships.run` | A hauler: their offer was approved or declined, a pilot booked | Discord (on) |
+| `freight.ships.wanted` | Capital pilots on the Ships list, when a pilot waits for a hauler, at most once a day for each route | Discord (on) |
+| `freight.ships.check` | Freight managers, when a new hauler's first offer waits for them | Discord (on) |
 | `srp.fleet_denied` | The pilot whose SRP request the fleet's FC rejected, with the FC's reason (`srp/helpers.py`) | Web (on), Discord (off, opt-in) |
 | `tribes.membership_requested` | Every timezone chief of the tribe group, when a pilot applies (Review button to the group's members page) | Discord (on), Web (off) |
 | `tribes.membership_approved` | The pilot, when a chief approves their application, with the chief's note (the group's default unless edited); Open group button before Mark as read. On by default: it answers what the pilot asked ([membership review](../tribes/membership-review.md)) | Discord (on), Web (off) |

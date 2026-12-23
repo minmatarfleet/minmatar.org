@@ -64,7 +64,6 @@ def seed_ship_hauling(member: User, hauler: User) -> None:
         solar_system_name=name,
         is_structure=True,
         freight_active=True,
-        deployment_active=True,
     )
 
     ship_id = EveDoctrineFitting.objects.get(
