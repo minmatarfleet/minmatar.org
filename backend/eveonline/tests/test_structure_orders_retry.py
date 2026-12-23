@@ -65,6 +65,7 @@ class StructureOrdersPageRetryTest(SimpleTestCase):
         esi_client._structure_orders_page(1, "token", 1)
 
         self.assertEqual(market.call_count, 2)
+        self.esi_budget.record_error.assert_called_once()
 
     def test_gives_up_after_three_attempts(self, esi_provider, sleep):
         market = self._market(
@@ -204,6 +205,24 @@ class StructureOrdersPagesTest(SimpleTestCase):
 
         with self.assertRaises(HTTPServerError):
             list(pages)
+
+    @patch("eveonline.client.MAX_PAGES", 2)
+    @patch("eveonline.client._structure_orders_page")
+    @patch("eveonline.client.Token.get_token")
+    def test_caps_a_runaway_page_count(self, get_token, fetch_page):
+        token = MagicMock()
+        token.valid_access_token.return_value = "access-token-string"
+        token.character_id = 634915984
+        get_token.return_value = token
+        fetch_page.return_value = ([{"order_id": 1}], {"X-Pages": "9999"})
+
+        list(
+            esi_client.EsiClient(634915984).get_structure_market_orders_pages(
+                1
+            )
+        )
+
+        self.assertEqual(fetch_page.call_count, 2)
 
     @patch("eveonline.client._structure_orders_page")
     @patch("eveonline.client.Token.get_token")

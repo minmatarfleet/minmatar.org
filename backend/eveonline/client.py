@@ -26,6 +26,7 @@ from eveonline.esi_http import (  # noqa: F401 - re-exported constants
     ESI_BASE_URL,
     ESI_COMPATIBILITY_DATE,
     ESI_HOST_URL,
+    MAX_PAGES,
     EsiHttpResult,
     esi_request,
 )
@@ -993,6 +994,7 @@ class EsiClient:
                 total_pages = int((headers or {}).get("X-Pages", 1) or 1)
             except (TypeError, ValueError):
                 total_pages = 1
+            total_pages = min(total_pages, MAX_PAGES)
             page += 1
         logger.info(
             "get_structure_market_orders_pages: structure_id=%s — received %s page(s), orders_count=%s",
@@ -1655,6 +1657,8 @@ def _structure_orders_page(
                 esi_budget.observe_response(
                     getattr(e, "status_code", 500), _error_headers(e)
                 )
+            elif isinstance(e, OpenApiRequestError):
+                esi_budget.record_error()
             if (
                 not _is_retryable_page_error(e)
                 or attempt == STRUCTURE_ORDERS_PAGE_ATTEMPTS

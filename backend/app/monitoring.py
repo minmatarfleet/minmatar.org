@@ -19,7 +19,7 @@ a code change:
   (messages, breadcrumbs, local variables). sentry-sdk 2.x keeps strings
   whole by default, and Sentry turns away an event over its size limit
   with HTTP 413, which the SDK counts as ``send_error``: in December 2026
-  that was most Celery errors (about 200 to 360 a day, against a handful
+  that was most Celery errors (about 180 to 360 a day, against a handful
   received).
 
 Errors are not sampled: every exception and every ``logger.error`` is sent.
