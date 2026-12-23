@@ -1,6 +1,6 @@
 # Fittings tab on industry orders: what changed, and how it is built up
 
-Status: approved design, not built yet ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)). The screens are the images in this folder. Every
+Status: approved design, not built yet ([#3891](https://github.com/minmatarfleet/minmatar.org/issues/3891)). The screens are the images in this folder. Every
 pilot, order and order price on them is made up.
 
 An industry order gets one new tab, **Fittings**. It opens the fitting orders tool from inside the order, with the ships already
