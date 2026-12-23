@@ -23,7 +23,7 @@ from eveonline.client import EsiResponse
 from eveonline.helpers.characters import update_character_assets
 from eveonline.models import EveCharacter, EveCharacterSyncState
 from fittings.helpers.deployed_ships import store_deployed_ships
-from fittings.helpers.restock import _is_sibling, ships_to_restock
+from fittings.helpers.restock import _is_sibling, _kind, ships_to_restock
 from fittings.models import (
     DeployedShip,
     EveDoctrine,
@@ -340,6 +340,85 @@ class RestockTestCase(TestCase):
             # Five fit, and one other drone is aboard.
             "4 Medium Armor Maintenance Bot I.",
         )
+
+    def test_any_mix_of_ammo_for_one_weapon_counts_together(self):
+        projectile, advanced, bursts = (
+            EveGroup.objects.create(
+                id=pk, name=name, published=True, eve_category_id=8
+            )
+            for pk, name in (
+                (30, "Projectile Ammo"),
+                (31, "Advanced Autocannon Ammo"),
+                (32, "Armor Command Burst Charges"),
+            )
+        )
+        for type_id, name, group in (
+            (301, "EMP S", projectile),
+            (302, "Fusion S", projectile),
+            (303, "Hail S", advanced),
+            (304, "Hail L", advanced),
+            (305, "Rapid Repair Charge", bursts),
+            (306, "Armor Energizing Charge", bursts),
+        ):
+            EveType.objects.create(
+                id=type_id, name=name, published=True, eve_group=group
+            )
+        self.fitting.eft_format = (
+            EFT + "EMP S x100\nFusion S x100\nRapid Repair Charge x100\n"
+        )
+        self.fitting.save()
+        self.assertIsNone(self.task(self.ship(1, {303: 60, 305: 100})))
+        # At a quarter of the whole, what's aboard takes up its room.
+        self.assertEqual(
+            self.bring({303: 50, 305: 100}), "100 EMP S and 50 Fusion S."
+        )
+        # Another size, or another burst charge, stands in for nothing.
+        self.assertEqual(
+            self.bring({304: 200, 306: 100}),
+            "100 EMP S, 100 Fusion S and 100 Rapid Repair Charge.",
+        )
+
+    def test_kinds_of_ammo(self):
+        def kind(name, group):
+            return _kind(
+                EveType(
+                    id=901,
+                    name=name,
+                    eve_group=EveGroup(id=900, name=group, eve_category_id=8),
+                )
+            )
+
+        for one, other in (
+            (
+                ("Mjolnir Torpedo", "Torpedo"),
+                ("Nova Rage", "Advanced Torpedo"),
+            ),
+            (
+                ("Iron Charge L", "Hybrid Charge"),
+                ("Null L", "Advanced Blaster Charge"),
+            ),
+            (
+                ("Radio XL", "Frequency Crystal"),
+                ("Scorch XL", "Advanced Pulse Laser Crystal"),
+            ),
+            (
+                ("Meson Exotic Plasma XL", "Exotic Plasma Charge"),
+                ("Occult XL", "Advanced Exotic Plasma Charge"),
+            ),
+        ):
+            self.assertEqual(kind(*one), kind(*other))
+        self.assertNotEqual(
+            kind("Nova Heavy Missile", "Heavy Missile"),
+            kind("Nova Cruise Missile", "Cruise Missile"),
+        )
+        for name, group in (
+            ("Nanite Repair Paste", "Nanite Repair Paste"),
+            ("Navy Cap Booster 800", "Capacitor Booster Charge"),
+            ("Defender Missile I", "Defender Missiles"),
+            ("Sisters Core Scanner Probe", "Scanner Probe"),
+        ):
+            self.assertIsNone(kind(name, group))
+        self.assertIsNone(_kind(None))
 
     def test_boosters_are_never_asked_for(self):
         # The fit carries four and none is aboard.
