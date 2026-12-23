@@ -57,6 +57,29 @@ def fetch_structure_orders_for_location(
     return orders
 
 
+def dedupe_orders(order_dicts: list[dict]) -> list[dict]:
+    """The order book with each order_id once, keeping its last copy.
+
+    ESI serves a book page by page, and orders can move between pages while
+    we read them, so one order can come back twice. order_id is unique in
+    EveMarketItemOrder, so a second copy failed the whole sync.
+    """
+    by_id: dict = {}
+    without_id: list[dict] = []
+    for raw in order_dicts:
+        order_id = raw.get("order_id") if isinstance(raw, dict) else None
+        if order_id is None:
+            without_id.append(raw)
+        else:
+            by_id[order_id] = raw
+    if len(by_id) + len(without_id) < len(order_dicts):
+        logger.info(
+            "Dropped %s duplicate order(s) from the order book",
+            len(order_dicts) - len(by_id) - len(without_id),
+        )
+    return list(by_id.values()) + without_id
+
+
 def apply_order_book_snapshot(
     location: EveLocation,
     order_dicts: list[dict],
@@ -72,6 +95,7 @@ def apply_order_book_snapshot(
     """
     now = now or timezone.now()
     location_id = location.location_id
+    order_dicts = dedupe_orders(order_dicts)
 
     previous_rows = list(
         EveMarketItemOrder.objects.filter(location_id=location_id)
