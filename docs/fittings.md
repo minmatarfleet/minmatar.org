@@ -107,7 +107,7 @@ The asset sync reads what is inside every ship. For assembled doctrine hulls at 
 
 - **Counted as the same:** a sibling (another meta level or faction; ammo, drones and rigs must also be the same kind), and a fitted module that sits in the hold, as after a refit.
 - **Missing module:** only when a slot of its kind is empty (`DeployedShip.slots`, from the ESI slot flags). A slot holding another module is the pilot's choice, and when more modules are missing than slots are empty, none is named.
-- **Running low:** paste, ammo and fighters at a quarter or less of what the fit carries. Drones count together, whatever the mix.
+- **Running low:** paste, ammo and fighters at a quarter or less of what the fit carries. Drones count together, whatever the mix, and so does ammo of one weapon and size: a ship full of Hail S isn't asked for EMP S. Paste, cap boosters, probes and command burst charges count one by one.
 - **Not asked for:** boosters, and the spare modules, scripts and mobile depots the fit carries for refits.
 - **Left alone:** packaged ships, ships holding less than 70% of a doctrine fit's modules (somebody's own fit), assets not read for 7 days, and deployments the pilot may not be told about.
 - A hull with several fits is compared with the one it shares most modules with, then most exact modules, then least missing.
