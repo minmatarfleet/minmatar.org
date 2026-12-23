@@ -1,0 +1,45 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { fleet_role_guides } from '@/data/fleet-roles'
+import { guidePath } from '@/data/guides/urls'
+
+import Viewport from '@layouts/Viewport.astro'
+import PageLanding from '@components/page/PageLanding.astro'
+import Flexblock from '@components/compositions/Flexblock.astro'
+import LearningHeader from '@components/blocks/LearningHeader.astro'
+import GuideTile from '@components/blocks/guides/GuideTile.astro'
+import GuideTiles from '@components/blocks/guides/GuideTiles.astro'
+
+const page_title = `${t('learning.tabs.roles')} · ${t('learning.center_title')}`
+---
+
+<Viewport title={page_title} meta_description={t('learning.roles_meta_description')}>
+    <PageLanding
+        cover={{
+            image: '/images/guides-cover.jpg',
+            image_990: '/images/guides-cover.jpg',
+            overlay: true,
+            scrollable: true,
+        }}
+        wide={true}
+    >
+        <Flexblock gap="var(--space-m)">
+            <LearningHeader active="roles" />
+            <GuideTiles size="role">
+                {fleet_role_guides.map((guide) => (
+                    <li>
+                        <GuideTile
+                            href={translatePath(guidePath(guide.guide_slug))}
+                            name={guide.name}
+                            line={guide.tagline}
+                            ship_id={guide.hero_type_id}
+                            fill={true}
+                        />
+                    </li>
+                ))}
+            </GuideTiles>
+        </Flexblock>
+    </PageLanding>
+</Viewport>

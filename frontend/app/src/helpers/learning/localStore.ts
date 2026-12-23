@@ -1,12 +1,8 @@
 /** Browser stash for anonymous Learning Center progress (merged on login). */
 
-import type { LearningPersona } from '@dtypes/api.minmatar.org'
-
 export const LOCAL_STORE_KEY = 'minmatar.learning.v1'
-export const PERSONA_COOKIE = 'learning_persona'
 
 export type LearningLocalStore = {
-    persona?: LearningPersona
     completed: string[]
     /** True after user confirms the first-open “opens in a new tab” tip. */
     open_new_tab_tip_seen?: boolean
@@ -25,12 +21,8 @@ function safeParse(raw: string | null): LearningLocalStore {
         const completed = Array.isArray(data.completed)
             ? data.completed.filter((s: unknown) => typeof s === 'string')
             : []
-        const persona =
-            data.persona === 'alliance' || data.persona === 'militia' || data.persona === 'other'
-                ? data.persona
-                : undefined
         const open_new_tab_tip_seen = data.open_new_tab_tip_seen === true
-        return { persona, completed, open_new_tab_tip_seen, updated_at: data.updated_at }
+        return { completed, open_new_tab_tip_seen, updated_at: data.updated_at }
     } catch {
         return emptyStore()
     }
@@ -61,16 +53,6 @@ function writeStore(store: LearningLocalStore): void {
     } catch {
         // Quota / private mode — ignore.
     }
-}
-
-export function getLocalPersona(): LearningPersona | null {
-    return loadStore().persona ?? null
-}
-
-export function setLocalPersona(persona: LearningPersona): void {
-    const store = loadStore()
-    store.persona = persona
-    writeStore(store)
 }
 
 export function getCompletedSlugs(): string[] {
@@ -131,16 +113,11 @@ export async function openLearningWithNewTabTip(options: {
 
 export function takePendingForImport(): {
     completed_learning_slugs: string[]
-    persona: LearningPersona | null
 } {
-    const store = loadStore()
-    return {
-        completed_learning_slugs: [...store.completed],
-        persona: store.persona ?? null,
-    }
+    return { completed_learning_slugs: [...loadStore().completed] }
 }
 
-/** Clear completed learnings after successful server import; keep persona + tip flag. */
+/** Clear completed learnings after successful server import; keep the tip flag. */
 export function clearCompletedAfterImport(): void {
     const store = loadStore()
     store.completed = []
@@ -149,20 +126,18 @@ export function clearCompletedAfterImport(): void {
 
 export type LearningImportServerResult = {
     completed_learning_slugs: string[]
-    persona: LearningPersona | null
     imported_slugs?: string[]
 }
 
 /**
  * POST local pending progress to the Learning Center import API.
  * `apiBase` is the same-origin session route (`/api/session/learning`), which adds the pilot's token.
- * On success clears completed slugs via clearCompletedAfterImport (preserves tip + persona).
+ * On success clears completed slugs via clearCompletedAfterImport (preserves the tip flag).
  */
 export async function importPendingToServer(
     apiBase: string,
     pending: {
         completed_learning_slugs: string[]
-        persona: LearningPersona | null
     },
 ): Promise<LearningImportServerResult | null> {
     const response = await fetch(`${apiBase}/import`, {
@@ -172,7 +147,6 @@ export async function importPendingToServer(
         },
         body: JSON.stringify({
             completed_learning_slugs: pending.completed_learning_slugs,
-            persona: pending.persona,
         }),
     })
     if (!response.ok) return null

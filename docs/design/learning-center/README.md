@@ -1,6 +1,6 @@
 # Learning Center: what changed, and what it builds on
 
-Status: approved design, not built yet ([#3804](https://github.com/minmatarfleet/minmatar.org/issues/3804)). The screens are
+Status: built ([#3804](https://github.com/minmatarfleet/minmatar.org/issues/3804)). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 ## What changes from the live page

@@ -13,6 +13,7 @@ import TextBox from '@components/layout/TextBox.astro'
 import Wrapper from '@components/compositions/Wrapper.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import PageProgress from '@components/blocks/guides/PageProgress.astro'
+import GuideEnd from '@components/blocks/guides/GuideEnd.astro'
 
 interface Props {
     page_title: string
@@ -26,6 +27,8 @@ interface Props {
     progress: PageProgressProps
     /** An extra breadcrumb between Learning and this page, e.g. the Fleet Roles hub. */
     parent?: { href: string; label: string }
+    /** The guide's slug: the page ends with what to read next. Leave out where the content already says. */
+    guide_slug?: string
     /** e.g. 'noindex, nofollow' for an unlisted guide. */
     robots?: string
 }
@@ -41,6 +44,7 @@ const {
     structured_data,
     progress,
     parent,
+    guide_slug,
     robots,
 } = Astro.props
 ---
@@ -91,6 +95,8 @@ const {
             <Wrapper max_width="var(--max-content-width)" padding_inline="0" padding_block="0">
                 <slot />
             </Wrapper>
+
+            {guide_slug && <GuideEnd slug={guide_slug} />}
         </Flexblock>
     </PageLanding>
 </Viewport>

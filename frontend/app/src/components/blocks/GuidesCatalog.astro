@@ -18,11 +18,14 @@ import GuideCard from '@components/blocks/GuideCard.astro'
 interface Props {
     show_heading?: boolean
     show_count?: boolean
+    /** The category shown first; every guide without one. */
+    category?: string
 }
 
 const {
     show_heading = true,
     show_count = true,
+    category: first_category = 'all',
 } = Astro.props
 
 const guides_by_category = getGuidesByCategory()
@@ -58,7 +61,7 @@ const filters_json = JSON.stringify(filters)
         show_heading && 'guides-catalog--nested',
     ]}
     x-data={`{
-        category: 'all',
+        category: ${JSON.stringify(first_category)},
         filters: ${filters_json},
         set_category(id) {
             this.category = id
@@ -93,6 +96,7 @@ const filters_json = JSON.stringify(filters)
         <ChipGroup scroll_below="48rem">
             {filters.map((filter) => (
                 <FilterChip
+                    class={filter.id === first_category ? 'is-active' : undefined}
                     x-bind:class={`category === ${JSON.stringify(filter.id)} && 'is-active'`}
                     x-on:click={`set_category(${JSON.stringify(filter.id)})`}
                     x-bind:aria-pressed={`category === ${JSON.stringify(filter.id)} ? 'true' : 'false'`}
@@ -113,6 +117,7 @@ const filters_json = JSON.stringify(filters)
                     class="[ guides-catalog__item ]"
                     data-category={guide.category}
                     x-show="matches($el)"
+                    style={first_category === 'all' || guide.category === first_category ? undefined : 'display: none'}
                 >
                     <GuideCard guide={guide} />
                 </div>

@@ -210,6 +210,11 @@
             "feature": "surveys.results.view",
             "legacy": { "perms": ["surveys.change_surveycampaign"], "superuser": true }
         },
+        "learning.mentors": {
+            "feature": "learning.mentors",
+            "legacy": { "perms": [], "superuser": true, "or_feature": true },
+            "note": "Ask a mentor for a class. Alliance pilots hold the feature through their affiliation, which no permission expresses."
+        },
         "learning.manage": {
             "feature": "learning.manage",
             "legacy": { "perms": ["learning.change_certificate"], "superuser": true }

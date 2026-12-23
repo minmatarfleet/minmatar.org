@@ -25,7 +25,6 @@ export const SESSION_CALLS: ReadonlyArray<{ method: string, path: RegExp }> = [
     { method: 'POST', path: new RegExp(`^notifications/topics/${SEGMENT}$`) },
     { method: 'DELETE', path: new RegExp(`^notifications/topics/${SEGMENT}$`) },
     // LearningAlpine and helpers/learning/localStore
-    { method: 'PUT', path: /^learning\/persona$/ },
     { method: 'POST', path: /^learning\/import$/ },
     { method: 'POST', path: new RegExp(`^learning/learnings/${SEGMENT}/complete$`) },
     // PageProgressTracker

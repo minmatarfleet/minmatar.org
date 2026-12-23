@@ -1,0 +1,124 @@
+---
+/**
+ * The end of a guide: the two guides to read next, then the fleet schedule for
+ * pilots who can open it. Once PageProgress says every part is read (its
+ * `page-progress:complete` event), it says so above them.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { guides } from '@/data/guides'
+import { cover_tile_image, getGuideCoverImage, guide_tile_ship } from '@/data/guides/covers'
+import { guide_name, next_guides } from '@/data/guides/front'
+import { guidePath } from '@/data/guides/urls'
+import { get_gates, can } from '@helpers/gates'
+
+interface Props {
+    slug: string;
+}
+
+const { slug } = Astro.props
+const guide = guides.find((entry) => entry.slug === slug)
+const next = next_guides(slug)
+const can_view_fleets = can(await get_gates(Astro), 'fleets.view')
+
+import Button from '@components/blocks/Button.astro'
+import GuideTile from '@components/blocks/guides/GuideTile.astro'
+---
+
+{guide && next.length > 0 && (
+    <section
+        class="[ guide-end ]"
+        aria-labelledby="guide-end-next"
+        x-data="{ read: false }"
+        x-on:page-progress:complete.window="read = true"
+    >
+        <p class="[ guide-end__done ]" x-show="read" x-cloak style="display: none">
+            <span class="[ guide-end__tick ]" aria-hidden="true">✓</span>
+            {t('learning.guide_read').replace('{guide}', () => guide_name(guide))}
+        </p>
+        <h2 id="guide-end-next" class="[ guide-end__title ]">{t('learning.read_next')}</h2>
+        <div class="[ guide-end__next ]">
+            {next.map((entry) => (
+                <GuideTile
+                    href={translatePath(guidePath(entry.slug))}
+                    name={guide_name(entry)}
+                    image={cover_tile_image(getGuideCoverImage(entry))}
+                    ship_id={guide_tile_ship(entry.slug)}
+                />
+            ))}
+        </div>
+        {can_view_fleets && (
+            <div class="[ guide-end__fleet ]">
+                <h2 class="[ guide-end__title ]">{t('learning.try_it')}</h2>
+                <Button variant="primary" class="[ guide-end__button ]" href={translatePath('/fleets/upcoming/')}>{t('learning.fleet_schedule')}</Button>
+            </div>
+        )}
+    </section>
+)}
+
+<style lang="scss">
+    .guide-end {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        width: 100%;
+    }
+
+    .guide-end__done {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+        margin: 0 0 var(--space-s);
+        font-family: var(--heading-font);
+        font-size: var(--step-3);
+        line-height: 1.1;
+        text-transform: uppercase;
+        color: var(--highlight);
+    }
+
+    .guide-end__tick {
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        width: 1.6em;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--fleet-yellow);
+        color: var(--background);
+        font-size: var(--step-1);
+    }
+
+    .guide-end__title {
+        font-size: var(--step-2);
+    }
+
+    .guide-end__next {
+        display: grid;
+        grid-template-rows: 13rem 8rem;
+        gap: var(--space-2xs);
+
+        @media (min-width: 48rem) {
+            grid-template-columns: 2fr 1fr;
+            grid-template-rows: 20rem;
+            gap: var(--space-s);
+        }
+    }
+
+    .guide-end__fleet {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        padding: var(--space-s) var(--space-m);
+        border: 1px solid var(--border-color);
+        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), var(--background));
+
+        @media (max-width: 47.99rem) {
+            :global(.guide-end__button) {
+                width: 100%;
+            }
+        }
+    }
+</style>
