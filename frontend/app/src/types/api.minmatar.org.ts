@@ -1569,6 +1569,7 @@ export const freight_contract_statuses = [ 'outstanding', 'in_progress', 'finish
 export type FreightContractStatus = typeof freight_contract_statuses[number]
 
 export type FreightContract = ApiResponse<'FreightContractResponse'>
+export type FreightContractHistory = ApiResponse<'FreightContractHistoryResponse'>
 
 export type SpaceTruckerStatistics = ApiResponse<'FreightCharacterStatResponse'>
 

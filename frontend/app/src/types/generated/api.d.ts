@@ -6739,7 +6739,7 @@ export interface paths {
         };
         /**
          * Get Contracts History
-         * @description Fetch finished (completed) freight contracts, newest first. Only haulers and freight managers get the route, reward, collateral, delivery date and quote check.
+         * @description Fetch finished (completed) freight contracts, newest first, a page at a time. `q` searches every contract by the words its row shows. Only haulers and freight managers get, and can search by, the route; only they get the reward, collateral, delivery date and quote check.
          */
         get: operations["freight_endpoints_get_contracts_history_get_contracts_history"];
         put?: never;
@@ -29978,6 +29978,20 @@ export interface components {
             primary_character_id?: number | null;
             /** Primary Character Name */
             primary_character_name?: string | null;
+        };
+        /**
+         * FreightContractHistoryResponse
+         * @description One page of finished contracts, newest delivery first.
+         */
+        FreightContractHistoryResponse: {
+            /** Items */
+            items: components["schemas"]["FreightContractResponse"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
         };
         /**
          * FreightContractResponse
@@ -63156,7 +63170,11 @@ export interface operations {
     };
     freight_endpoints_get_contracts_history_get_contracts_history: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -63169,7 +63187,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["FreightContractResponse"][];
+                    "application/json": components["schemas"]["FreightContractHistoryResponse"];
                 };
             };
         };

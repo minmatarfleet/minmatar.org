@@ -1,5 +1,6 @@
 import type {
     FreightContract,
+    FreightContractHistory,
     FreightContractsStats,
     FreightDestinations,
     FreightQuote,
@@ -15,8 +16,17 @@ import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/freight`
 
-export async function get_contracts(history:boolean = false, token?: ApiToken) {
-    return await api_request<FreightContract[]>(`${API_ENDPOINT}/contracts${history ? '/history' : ''}`, {
+export async function get_contracts(token?: ApiToken) {
+    return await api_request<FreightContract[]>(`${API_ENDPOINT}/contracts`, {
+        token,
+        error: 'Error fetching freight contracts',
+    })
+}
+
+/** One page of finished contracts, newest delivery first; `q` searches all of them. */
+export async function get_contracts_history({ q, limit, offset }: { q: string, limit: number, offset: number }, token?: ApiToken) {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset), ...(q ? { q } : {}) })
+    return await api_request<FreightContractHistory>(`${API_ENDPOINT}/contracts/history?${params}`, {
         token,
         error: 'Error fetching freight contracts',
     })

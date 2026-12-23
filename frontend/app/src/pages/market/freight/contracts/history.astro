@@ -2,13 +2,8 @@
 import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
-import { query_string } from '@helpers/string';
-
-const location_name = Astro.url.searchParams.get('location_name')
-const FREIGHT_CONTRACTS_PARTIAL_URL = translatePath(`/partials/freight_contracts_component?${query_string({
-    ...(location_name ? { location_name } : {}),
-    is_history: true,
-})}`)
+const HISTORY_PARTIAL_URL = translatePath('/partials/freight_history_component')
+const HAULERS_PARTIAL_URL = translatePath('/partials/freight_haulers_component')
 
 import Viewport from '@layouts/Viewport.astro';
 
@@ -57,7 +52,6 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
         }}
         sticky={true}
         breadcrumbs={breadcrumbs}
-        x-data="{ item_name_filter: '' }"
     >
         <PageHeading
             slot="header"
@@ -70,7 +64,16 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
                 slot="toolbar"
                 placeholder={t('search')}
                 aria-label={t('search')}
-                x-model="item_name_filter"
+                id="freight-history-search"
+                name="q"
+                maxlength="100"
+                autocomplete="off"
+                hx-get={HISTORY_PARTIAL_URL}
+                hx-trigger="input changed delay:300ms, search"
+                hx-target="#freight-history"
+                hx-swap="innerHTML"
+                hx-sync="#freight-history:replace"
+                hx-indicator=".loader"
                 size="sm"
                 width='250px'
             >
@@ -89,11 +92,12 @@ const can_download_csv = Boolean(auth_token && user) && (can(gates, 'freight.con
         </PageHeading>
 
         <LazyPartial
-            id="freight-contracts-slot"
-            data-freight-contracts-deferred="1"
-            url={FREIGHT_CONTRACTS_PARTIAL_URL}
+            id="freight-history"
+            url={HISTORY_PARTIAL_URL}
+            hx-sync="this:replace"
         >
             <FreightContractsSkeleton show_metrics={false} />
         </LazyPartial>
+        <LazyPartial url={HAULERS_PARTIAL_URL} indicator={false} />
     </PageWide>
 </Viewport>

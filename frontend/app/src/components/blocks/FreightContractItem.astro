@@ -8,7 +8,7 @@ import { i18n, t_key } from '@helpers/i18n'
 const { lang, t } = i18n(Astro.url)
 
 import type { FreightContract } from '@dtypes/api.minmatar.org'
-import { freight_contract_expiry, freight_contract_search_text, freight_route_label } from '@helpers/fetching/freights'
+import { freight_contract_expiry, freight_route_label } from '@helpers/fetching/freights'
 import { number_name } from '@helpers/numbers.ts'
 import { get_evewho_character_link } from '@helpers/eve'
 import { format_date_short, format_date_time, humanize_date_diff_single } from '@helpers/date'
@@ -109,9 +109,7 @@ import VerticalCenter from '@components/blocks/VerticalCenter.astro'
     data-kind={kind ?? undefined}
     data-expiry={expiry ?? undefined}
     data-reward-check={show_details ? reward_check : undefined}
-    data-search={is_history ? freight_contract_search_text(contract, issued_date) : undefined}
     x-data="{ open: false }"
-    x-show={is_history ? '!$data.item_name_filter || $el.dataset.search.includes($data.item_name_filter.trim().toLowerCase())' : undefined}
 >
     <div class:list={['[ data-grid-row freight-contract__row ]', { 'freight-contract__row--details': show_details }]} role="row">
         {show_details &&

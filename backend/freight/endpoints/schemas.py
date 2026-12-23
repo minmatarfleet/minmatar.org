@@ -41,6 +41,16 @@ class FreightContractResponse(BaseModel):
     expected_reward: Optional[int] = None
 
 
+class FreightContractHistoryResponse(BaseModel):
+    """One page of finished contracts, newest delivery first."""
+
+    items: list[FreightContractResponse]
+    # Every contract the search matches, not just this page.
+    total: int
+    limit: int
+    offset: int
+
+
 class FreightCharacterStatResponse(BaseModel):
     """Character stats: primary character and completed contract count (e.g. last 30 days)."""
 

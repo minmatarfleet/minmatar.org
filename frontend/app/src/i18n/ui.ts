@@ -2990,6 +2990,7 @@ export const ui = {
         'freight_contracts.empty_action': 'Price a delivery',
         'freight_contracts.past': 'Past contracts',
         'freight_contracts.no_history': 'No finished freight contracts',
+        'freight_contracts.history.page_status': '{from}–{to} of {total}',
         
         'freight_contracts.history.page_title': 'Freight Contracts History',
         'freight_contracts.history.meta_description': 'Finished Minmatar Fleet courier contracts: who created each one, its size and who delivered it.',

@@ -18,7 +18,7 @@ export default {
                     'The courier contracts on the Freight pages: the open queue at `/market/freight/contracts/` (a pilot\'s own contracts for anyone but haulers), and the finished ones in History.',
                     'The queue comes in order: Express and Urgent first, then oldest first. Servicing names the hauler, or says "Not taken", with the kind of haul and the time left under it. A contract still waiting for a hauler turns red when it expires within a day and pulses within 6 hours.',
                     'Haulers and freight managers get an arrow on the left of each row that opens its reward and collateral, and in History its route, delivery time and quote check too. The API sends those values only to them, so the arrows show only when a row carries a quote check.',
-                    'On a phone each contract is a few short lines. In History the page\'s search box (`item_name_filter`) hides the rows that don\'t match.',
+                    'On a phone each contract is a few short lines.',
                 ].join('\n\n'),
             },
         },

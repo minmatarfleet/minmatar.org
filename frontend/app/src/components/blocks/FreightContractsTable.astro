@@ -3,11 +3,9 @@
  * Freight contracts, one row each (FreightContractItem): the open queue (or a
  * pilot's own contracts), or finished ones with `is_history`. Haulers and
  * freight managers get an arrow on each row that opens the amounts and, in
- * History, the route, the delivery time and the quote check. In History the
- * page's `item_name_filter` hides the rows that don't match.
+ * History, the route, the delivery time and the quote check.
  */
 import { i18n } from '@helpers/i18n'
-import { sneak_picture } from '@helpers/sneak'
 const { t } = i18n(Astro.url)
 
 import type { FreightContract } from '@dtypes/api.minmatar.org'
@@ -22,9 +20,7 @@ const {
     is_history = false,
 } = Astro.props
 
-import Button from '@components/blocks/Button.astro'
 import DataGrid from '@components/blocks/DataGrid.astro'
-import EmptyState from '@components/blocks/EmptyState.astro'
 import FreightContractItem from '@components/blocks/FreightContractItem.astro'
 
 // The API sends the quote check only to haulers and freight managers.
@@ -48,10 +44,9 @@ const columns: Column[] = [
     ]),
 ]
 const size_column = columns.findIndex(({ label }) => label === t('size_m3'))
-const no_match = `$data.item_name_filter && ![...$root.querySelectorAll('[data-search]')].some((row) => row.dataset.search.includes($data.item_name_filter.trim().toLowerCase()))`
 ---
 
-<div class="[ freight-contracts-table ]" x-data="{}">
+<div class="[ freight-contracts-table ]">
     <DataGrid
         variant="ledger"
         stack={true}
@@ -65,15 +60,4 @@ const no_match = `$data.item_name_filter && ![...$root.querySelectorAll('[data-s
             <FreightContractItem contract={contract} is_history={is_history} show_details={show_details} />
         )}
     </DataGrid>
-    {is_history &&
-        <div x-show={no_match} style="display: none">
-            <EmptyState hint={t('no_results')}>
-                <img slot="picture" {...sneak_picture('capacitor')} />
-                <span x-text={`${JSON.stringify(t('freight_contracts.no_match'))}.replace('{query}', () => ($data.item_name_filter ?? '').trim())`} />
-                <Button slot="action" type="button" size="sm" x-on:click="$data.item_name_filter = ''">
-                    {t('empty.clear_search')}
-                </Button>
-            </EmptyState>
-        </div>
-    }
 </div>

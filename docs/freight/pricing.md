@@ -116,6 +116,13 @@ its status and who delivered it, and nothing about its worth or its route.
 Requesters keep the start and end of their own open contracts. The website
 opens a contract's row to these details only when the response has them.
 
+The history comes a page at a time (`limit`, 50 by default and at most 100,
+and `offset`), with the `total`. `q` searches every contract, not just the
+page: a contract matches when its row shows every word (date created, creator,
+who delivered it, size, and the route for those who see it). Searching never
+finds a contract by something the viewer can't see. The CSV keeps giving every
+contract at once (`backend/freight/helpers/contracts_history.py`).
+
 ### Issuer names
 
 Many issuers have no character on the site. Every freight contract sync

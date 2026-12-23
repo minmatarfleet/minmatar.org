@@ -515,7 +515,7 @@ class FreightContractsEndpointTestCase(TestCase):
         self.assertEqual(200, response.status_code)
         self.assertIn(
             235149960,
-            [row["contract_id"] for row in response.json()],
+            [row["contract_id"] for row in response.json()["items"]],
         )
 
     def test_get_active_contracts_with_issuer(self):
@@ -1348,6 +1348,12 @@ class ShadowFreightRouteTestCase(TestCase):
             ("/history", 90201, 90101),
         ):
             url = f"{BASE_URL}/contracts{suffix}"
+
+            def ids(response, history=bool(suffix)):
+                rows = response.json()
+                rows = rows["items"] if history else rows
+                return [row["contract_id"] for row in rows]
+
             visitors = (
                 (auth_headers(self.user),)
                 if suffix == ""
@@ -1355,20 +1361,13 @@ class ShadowFreightRouteTestCase(TestCase):
             )
             for headers in visitors:
                 self.assertEqual(
-                    [
-                        row["contract_id"]
-                        for row in self.client.get(url, **headers).json()
-                    ],
-                    [public_id],
+                    ids(self.client.get(url, **headers)), [public_id]
                 )
             member_response = self.client.get(
                 url, **auth_headers(self.alliance_pilot)
             )
             self.assertIn("no-store", member_response["Cache-Control"])
-            self.assertCountEqual(
-                [row["contract_id"] for row in member_response.json()],
-                [public_id, shadow_id],
-            )
+            self.assertCountEqual(ids(member_response), [public_id, shadow_id])
 
         stats_url = f"{BASE_URL}/contracts/stats"
         self.assertEqual(self.client.get(stats_url).json()["active_count"], 1)
