@@ -12,7 +12,7 @@ schedule can say "signed up" and the Fleet tab can show their next fleet.
 Not cached: it is one query and changes on a click.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 
@@ -86,6 +86,7 @@ def _recent_fleets(user, mine: set[int]) -> list:
 def recent_fleets(user) -> dict:
     """The Recent tab: last fleets, newest first, and SRP still owed."""
     # pylint: disable=import-outside-toplevel
+    from srp.claim_window import claim_expired
     from srp.helpers import srp_program_amounts
     from srp.models import EveFleetShipReimbursement
 
@@ -163,8 +164,14 @@ def recent_fleets(user) -> dict:
             status, amount = srp.get(loss["killmail_id"], ("none", 0))
             loss["srp_status"] = status
             loss["srp_amount"] = int(amount or 0)
-            # Only hulls with an SRP program can be filed (and count as owed).
-            loss["srp_covered"] = loss["ship_type_id"] in covered
+            # Only a hull with an SRP program, claimed in time, can be filed
+            # (and counts as owed).
+            loss["srp_covered"] = loss["ship_type_id"] in covered and (
+                status != "none"
+                or not claim_expired(
+                    datetime.fromisoformat(loss["killmail_time"])
+                )
+            )
             owed += status == "none" and loss["srp_covered"]
 
     result = {"fleets": rows, "srp_owed": owed}

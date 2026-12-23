@@ -47,10 +47,9 @@ let can_manage_fleet = false
 let restricted:RestrictedResponse | null = null
 let host_group_details:TribeGroup | null = null
 
-import type { FleetMetrics, FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
+import type { FleetMetrics } from '@dtypes/api.minmatar.org'
 import {
     get_fleets_metrics,
-    get_fleet_commander_metrics,
     get_fleet_fights,
     type FleetFights,
 } from '@helpers/api.minmatar.org/fleets'
@@ -58,7 +57,6 @@ let fights: FleetFights | null = null
 let ships: FleetShipsView | null = null
 let history: boolean = false
 let fleet_metrics: FleetMetrics | undefined
-let fleet_commander_metrics: FleetCommanderMetrics | undefined
 
 import { fetch_fleet_ships, type FleetShipsView } from '@helpers/fleet_coming'
 import { settled_value } from '@helpers/settled'
@@ -98,14 +96,12 @@ try {
             fc_view_result,
             ships_result,
             fleets_metrics_result,
-            fleet_commanders_metrics_result,
             host_group_result,
             fights_result,
         ] = await Promise.allSettled([
             is_fleet_commander ? load_fc_view() : null,
             !history ? fetch_fleet_ships(auth_token as string, loaded_fleet, can_manage_fleet) : null,
             get_fleets_metrics(auth_token as string, fleet_id),
-            get_fleet_commander_metrics(auth_token as string),
             loaded_fleet.host_group ? get_tribe_group(loaded_fleet.host_group.tribe_id, loaded_fleet.host_group.id, auth_token) : null,
             // Live fleets only: managers and pilots in fleet get the Fights tab.
             !history && loaded_fleet.tracking ? get_fleet_fights(auth_token as string, fleet_id) : null,
@@ -127,8 +123,6 @@ try {
         // API that still returns every fleet.
         const fleets_metrics = settled_value(fleets_metrics_result)
         fleet_metrics = fleets_metrics.find(metric => metric.fleet_id === fleet_id)
-        const fleet_commanders_metrics = settled_value(fleet_commanders_metrics_result)
-        fleet_commander_metrics = fleet_commanders_metrics.find(metric => metric.primary_character_id === fleet?.fleet_commander_id)
         // Only the strip's member count and role name; the strip still renders without them.
         host_group_details = host_group_result.status === 'fulfilled' ? host_group_result.value : null
     }
@@ -295,7 +289,6 @@ const breadcrumbs = [
                 ships={ships}
                 update_cover={false}
                 fleet_metrics={fleet_metrics}
-                fleet_commander_metrics={fleet_commander_metrics}
                 fights={fights}
             />
         }

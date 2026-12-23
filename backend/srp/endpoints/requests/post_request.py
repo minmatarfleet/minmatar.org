@@ -13,11 +13,17 @@ from fleets.helpers.ally_fleets import srp_denied
 from fleets.helpers.private_visibility import private_fleet_hidden_from
 from fleets.models import EveFleet
 from combatlog.models import CombatLog
-from srp.endpoints.requests.helpers import duplicate_kill
+from srp.claim_window import CLAIM_DAYS, claim_expired
+from srp.endpoints.requests.helpers import (
+    duplicate_kill,
+    reimbursement_to_response,
+)
 from srp.endpoints.requests.schemas import CreateSrpRequest, SrpRequestResponse
+from srp.fit_check import check_fit
 from srp.helpers import (
     killmail_details_or_error,
     get_latest_program_amount,
+    killmail_system_name,
     UNTRACKED_IN_FLEET,
     is_valid_for_reimbursement,
 )
@@ -34,7 +40,11 @@ ROUTE_SPEC = {
         404: ErrorResponse,
         503: ErrorResponse,
     },
-    "description": "Create an SRP request (fleet or non-fleet killmail).",
+    "description": (
+        "Create an SRP request (fleet or non-fleet killmail) within 7 days of "
+        "the loss (403 after). comments says what happened and is required "
+        "(400 when blank)."
+    ),
 }
 
 logger = logging.getLogger(__name__)
@@ -50,6 +60,9 @@ def create_srp_request(request, payload: CreateSrpRequest):
     denied = require_current_srp_onboarding(request)
     if denied:
         return denied
+
+    if not (payload.comments or "").strip():
+        return 400, {"detail": "Say what happened."}
 
     fleet = None
     if payload.fleet_id:
@@ -90,12 +103,20 @@ def _create_locked(request, payload, fleet, details):
     if duplicate_kill(details):
         return 400, {"detail": "SRP already exists for this killmail"}
 
+    if claim_expired(details.timestamp):
+        return 403, {
+            "detail": f"SRP must be submitted within {CLAIM_DAYS} days of the loss."
+        }
+
     valid, reason = is_valid_for_reimbursement(details, fleet)
     if not valid:
         return 403, {"detail": f"Killmail not eligible for SRP, {reason}"}
 
     reimbursement_program_amount = get_latest_program_amount(details.ship)
-    if not reimbursement_program_amount:
+    if (
+        not reimbursement_program_amount
+        or reimbursement_program_amount.srp_value <= 0
+    ):
         return 403, {
             "detail": "Ship type is not covered by the reimbursement program"
         }
@@ -104,7 +125,7 @@ def _create_locked(request, payload, fleet, details):
     reimbursement = EveFleetShipReimbursement.objects.create(
         fleet=fleet,
         user=request.user,
-        external_killmail_link=payload.external_killmail_link,
+        external_killmail_link=details.link,
         status="pending",
         character_id=details.victim_character.character_id,
         character_name=details.victim_character.character_name,
@@ -123,36 +144,13 @@ def _create_locked(request, payload, fleet, details):
             else None
         ),
         category=payload.category if payload.category else None,
-        comments=payload.comments,
+        comments=payload.comments.strip(),
         combat_log_id=payload.combat_log_id if payload.combat_log_id else None,
+        killmail_time=details.timestamp,
+        solar_system_name=killmail_system_name(details),
+        fit_check=check_fit(fleet, details.ship.id, details.items),
     )
 
-    if fleet:
-        fleet_id = fleet.id
-    else:
-        fleet_id = None
-
-    return SrpRequestResponse(
-        id=reimbursement.id,
-        fleet_id=fleet_id,
-        external_killmail_link=payload.external_killmail_link,
-        status="pending",
-        character_id=details.victim_character.character_id,
-        character_name=details.victim_character.character_name,
-        primary_character_id=details.victim_primary_character.character_id,
-        primary_character_name=details.victim_primary_character.character_name,
-        ship_type_id=details.ship.id,
-        ship_name=details.ship.name,
-        killmail_id=details.killmail_id,
-        amount=reimbursement_amount,
-        is_corp_ship=reimbursement.is_corp_ship,
-        corp_id=(
-            details.victim_character.corporation_id
-            if details.victim_character
-            else None
-        ),
-        category=reimbursement.category,
-        comments=reimbursement.comments,
-        combat_log_id=reimbursement.combat_log_id,
-        not_tracked_in_fleet=reimbursement.not_tracked_in_fleet,
+    return SrpRequestResponse.model_validate(
+        reimbursement_to_response(reimbursement)
     )

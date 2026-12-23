@@ -4,7 +4,7 @@ import { doctrine_path } from '@helpers/ship_paths'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { FleetUI } from '@dtypes/layout_components'
-import type { FleetCompositionEntry, FleetKills, FleetSrpLoss, FleetFights } from '@helpers/api.minmatar.org/fleets'
+import type { FleetCompositionEntry, FleetKills, FleetFights } from '@helpers/api.minmatar.org/fleets'
 import { safe_href } from '@helpers/safe_html'
 import { get_item_icon } from '@helpers/eve_image'
 import { format_isk } from '@helpers/numbers'
@@ -20,7 +20,6 @@ interface Props {
     composition:        FleetCompositionEntry[];
     /** A completed fleet's killmails; null loads the outcome through the partial. */
     fleet_kills?:       FleetKills | null;
-    srp_losses?:        FleetSrpLoss[] | null;
     fights?:            FleetFights | null;
     /** Doctrines a finished fleet actually flew, in order. */
     flown_doctrines?:   string[];
@@ -30,7 +29,6 @@ const {
     fleet,
     composition,
     fleet_kills = null,
-    srp_losses = null,
     fights = null,
     flown_doctrines = [],
 } = Astro.props
@@ -57,7 +55,6 @@ const outcome_meta = [
 const FLEET_KILLS_PARTIAL_URL = `${translatePath('/partials/fleet_kills_component')}?fleet_id=${fleet.id}&summary_only=1`
 
 import FleetTypeFlag from '@components/blocks/FleetTypeFlag.astro'
-import FleetSrpLosses from '@components/blocks/FleetSrpLosses.astro'
 import FleetNumbers from '@components/blocks/FleetNumbers.astro'
 import FleetFormUp from '@components/blocks/FleetFormUp.astro'
 import Markdown from '@components/blocks/Markdown.astro'
@@ -173,10 +170,6 @@ const aar_href = safe_href(fleet.aar_link)
                             <FleetNumbers our_pilots={fights?.our_pilots} hostile_pilots={fights?.hostile_pilots} />
                         </div>
                     </div>
-
-                    {srp_losses && srp_losses.length > 0 &&
-                        <FleetSrpLosses srp_losses={srp_losses} fleet_id={fleet.id} />
-                    }
 
                     <p class="[ fleet-overview__next ]">
                         <a href="#aar" class="[ fleet-overview__link ]">{t('fleets.outcome.read_aar')} →</a>

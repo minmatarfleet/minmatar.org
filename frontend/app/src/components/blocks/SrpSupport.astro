@@ -1,0 +1,109 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * How pilots help pay for SRP: PLEX with our Markee Dragon code, or merch.
+ * After a claim it is the dialog's main action; on the SRP page a quiet row.
+ */
+interface Props {
+    /** One row, with a secondary button. */
+    row?:               boolean;
+    [propName: string]: any;
+}
+
+const { row = false, ...attributes } = Astro.props
+
+delete attributes.class
+
+const CODE = 'MINMATAR'
+
+import Button from '@components/blocks/Button.astro'
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+---
+
+<section class:list={['[ srp-support ]', { 'srp-support--row': row }, Astro.props.class]} {...attributes}>
+    <img src="/images/markeedragon-logo.png" alt="Markee Dragon" width="343" height="115" loading="lazy" />
+    <div class="[ srp-support__text ]">
+        <h3>{t('srp.support.title')}</h3>
+        <p>{t('srp.support.text')}</p>
+    </div>
+    <div class="[ srp-support__code ]">
+        <b>{CODE}</b>
+        <ClipboardButton id={`srp-support-code-${row ? 'row' : 'dialog'}`} type="button" variant="tertiary" iconed={false} narrow={true}>{CODE}</ClipboardButton>
+    </div>
+    <div class="[ srp-support__actions ]">
+        <Button href={translatePath('/markee/')} new_tab={true} variant={row ? 'secondary' : 'primary'} size="sm">{t('srp.support.buy_plex')}</Button>
+        <a href="https://store.minmatar.org/" target="_blank" rel="noopener noreferrer">{t('srp.support.merch')}</a>
+    </div>
+</section>
+
+<style lang="scss">
+    .srp-support {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+        border: 1px solid var(--border-color);
+        background-color: var(--surface-sunken);
+
+        > img {
+            width: 9rem;
+            height: auto;
+        }
+
+        h3 {
+            font-size: var(--step-1);
+        }
+
+        p {
+            margin: 0;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+        }
+    }
+
+    .srp-support__code {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-m);
+        padding: var(--space-3xs) var(--space-s);
+        border: 1px dashed var(--fleet-yellow);
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            font-weight: 400;
+        }
+    }
+
+    .srp-support__actions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        text-align: center;
+
+        > a:last-child {
+            min-height: 2.75rem;
+            align-content: center;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    @media (min-width: 64rem) {
+        .srp-support--row {
+            flex-direction: row;
+            align-items: center;
+            gap: var(--space-l);
+
+            .srp-support__text {
+                flex: 1;
+            }
+        }
+    }
+</style>

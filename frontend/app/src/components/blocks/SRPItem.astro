@@ -34,6 +34,7 @@ const reason_id = `srp-reject-reason-${srp.id}`
 import FlexInline from '@components/compositions/FlexInline.astro';
 
 import Button from '@components/blocks/Button.astro';
+import SrpChecks from '@components/blocks/SrpChecks.astro';
 import Textarea from '@components/blocks/Textarea.astro';
 import ClipboardButton from '@components/blocks/ClipboardButton.astro';
 
@@ -203,7 +204,21 @@ import WalletEVEIcon from "@components/icons/WalletEVEIcon.astro";
                     </Flexblock>
                     
                     {srp.fleet_id === 0 && <p>{t('non_fleet_srp_warning')}</p> }
-                    {srp.not_tracked_in_fleet && <p>{t('srp_not_tracked_in_fleet_warning')}</p> }
+                    {srp.fleet_id !== 0 &&
+                        <SrpChecks
+                            ship_name={srp.ship_name}
+                            in_fleet={!srp.not_tracked_in_fleet}
+                            killmail_time={srp.killmail_time}
+                            solar_system_name={srp.solar_system_name}
+                            fit_check={srp.fit_check}
+                        />
+                    }
+                    {srp.comments &&
+                        <Flexblock gap='var(--space-3xs)'>
+                            <small>{t('srp.claim.what_happened')}</small>
+                            <p>{srp.comments}</p>
+                        </Flexblock>
+                    }
 
                     {srp.combat_log_id > 0 &&
                         <div>

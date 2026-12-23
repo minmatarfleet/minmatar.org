@@ -1,0 +1,20 @@
+---
+/** How SRP works, in the site-wide modal: opened from a ship on the fleet page. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { user } = get_request_user(Astro)
+
+if (!user)
+    return HTTP_403_Forbidden()
+
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import SrpRules from '@components/blocks/SrpRules.astro'
+---
+
+<SrpDialog title={t('fleets.ship.how_srp_works')}>
+    <SrpRules class="[ srp-rules--stacked ]" />
+</SrpDialog>

@@ -39,7 +39,7 @@ The covered hulls and amounts change. **Check the [SRP](/ships/srp/) page before
 
 Some FCs hand out ships or cover losses from their own funds. That is their call, not SRP. The **Academy** runs its own ship scheme for its pilots; ask in its channels.
 
-Before you can file, you acknowledge the program's terms once on the [SRP onboarding](/ships/srp/onboarding/) page. After that, file losses from [SRP](/ships/srp/). The loss has to be on an alliance fleet you were in.
+Before you can file, you acknowledge the program's terms once on the [SRP onboarding](/ships/srp/onboarding/) page. After that, open the fleet you lost the ship in and press **Submit killmail**, or find the loss on [SRP](/ships/srp/). Say what happened; a combat log helps but is optional. Submit **within 7 days**. You have to have been in the fleet when the ship died.
 
 ## Getting help
 

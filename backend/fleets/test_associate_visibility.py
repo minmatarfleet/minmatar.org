@@ -188,6 +188,8 @@ class AssociateVisibilityTests(GroupFleetTestBase):
                 character_id=1, character_name="Pilot", user_id=None
             ),
             ship=SimpleNamespace(id=1, name="Rifter"),
+            solar_system_id=None,
+            items=[],
         )
         module = "srp.endpoints.resolve.post_resolve_killmail"
         with (
@@ -199,7 +201,7 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         ):
             response = resolve_killmail_for_srp(
                 SimpleNamespace(user=self.associate),
-                SimpleNamespace(external_killmail_link=""),
+                SimpleNamespace(external_killmail_link="", fleet_id=None),
             )
         self.assertEqual([f.id for f in response.candidate_fleets], [own.id])
 
@@ -557,6 +559,8 @@ class AssociateVisibilityTests(GroupFleetTestBase):
                 character_id=1, character_name="Pilot", user_id=None
             ),
             ship=SimpleNamespace(id=1, name="Rifter"),
+            solar_system_id=None,
+            items=[],
         )
         module = "srp.endpoints.resolve.post_resolve_killmail"
         with (
@@ -568,7 +572,7 @@ class AssociateVisibilityTests(GroupFleetTestBase):
         ):
             response = resolve_killmail_for_srp(
                 SimpleNamespace(user=self.line),
-                SimpleNamespace(external_killmail_link=""),
+                SimpleNamespace(external_killmail_link="", fleet_id=None),
             )
         ids = {f.id for f in response.candidate_fleets}
         self.assertIn(shown.id, ids)

@@ -134,7 +134,7 @@ import Textarea from '@components/blocks/Textarea.astro'
                 </StylessButton>
             }
             {entry.fitting_id && <a href={translatePath(fitting_path(entry.fitting_id, entry.name))}>{t('fleets.ship.view_fit')}</a>}
-            {Boolean(entry.srp_amount) && <a href={translatePath('/learning/guides/onboarding-trial-srp-help/')}>{t('fleets.ship.how_srp_works')}</a>}
+            {Boolean(entry.srp_amount) && <StylessButton type="button" {...turns_modal(translatePath('/partials/srp_rules_component/'))}>{t('fleets.ship.how_srp_works')}</StylessButton>}
             {can_refit && <StylessButton type="button" {...turns_modal(REFIT_URL)}>{t('refit_label')}</StylessButton>}
             {editable && entry.fleet_fitting_id !== null &&
                 <StylessButton

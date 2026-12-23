@@ -6,7 +6,7 @@ import type {
     FleetItem, FleetUI, DoctrineType, FittingItem, Tracking, FleetCompositionUI, FleetRadarUI,
     TribeGroupRefUI, SRPUI, FleetCombatLog, FleetTrackingTexts, BattlePilotRow,
 } from '@dtypes/layout_components'
-import type { FleetCommander, FleetCommanderMetrics, Contract, CandidateFleet, FleetTypes } from '@dtypes/api.minmatar.org'
+import type { FleetCommander, FleetCommanderMetrics, Contract, FleetTypes } from '@dtypes/api.minmatar.org'
 import type { CommandStep } from '@helpers/fleet_command'
 import type { FleetShipsView } from '@helpers/fleet_coming'
 import type { FleetCompositionEntry, FleetShipVolunteer, FleetMining, FleetMiningEvent, FleetMiningTimeline } from '@helpers/api.minmatar.org/fleets'
@@ -544,21 +544,7 @@ export const srp_busy: SRPUI[] = Array.from({ length: 16 }, (_, index) => srp(10
     amount: 60_000_000 + index * 4_000_000,
 }))
 
-// --- Candidate fleets and combat logs ----------------------------------------------------
-
-export const candidate_fleet: CandidateFleet = {
-    id: 9390,
-    type: 'strategic',
-    objective: 'Amamake gate camp. Bring the Hurricane Brawl fit.',
-    start_time: '2026-11-14T19:00:00Z',
-    in_fleet: false,
-    fleet_commander: {
-        character_id: FCS.keldar.id,
-        character_name: FCS.keldar.name,
-        corporation_id: FCS.keldar.corporation_id,
-        corporation_name: FCS.keldar.corporation_name,
-    },
-}
+// --- Combat logs ----------------------------------------------------
 
 export const combat_log: FleetCombatLog = {
     id: 5501,
@@ -569,16 +555,6 @@ export const combat_log: FleetCombatLog = {
     system_name: 'Amamake',
 }
 
-/** The same candidate fleet with another type, objective or FC, for the card's variants. */
-export const candidate_fleet_training: CandidateFleet = { ...candidate_fleet, id: 9392, type: 'training', objective: 'Frigate academy run, all welcome.' }
-export const candidate_fleet_no_objective: CandidateFleet = { ...candidate_fleet, id: 9394, objective: '' }
-/** A fleet the pilot's account was tracked in: the SRP wizard lists it first and tags it. */
-export const candidate_fleet_in_fleet: CandidateFleet = { ...candidate_fleet, id: 9396, in_fleet: true }
-export const candidate_fleet_long_fc: CandidateFleet = {
-    ...candidate_fleet,
-    id: 9395,
-    fleet_commander: { ...candidate_fleet.fleet_commander, character_id: FCS.long_one.id, character_name: FCS.long_one.name, corporation_name: FCS.long_one.corporation_name },
-}
 
 /** A log uploaded without a character or system attached: the card drops its "On ..." line. */
 export const combat_log_unattributed: FleetCombatLog = { ...combat_log, id: 5502, character_name: '', system_name: '' }

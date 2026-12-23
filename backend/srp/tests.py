@@ -67,6 +67,13 @@ def acknowledge_srp_onboarding_for_user(user):
     )
 
 
+def claims_open_on_test_killmails(testcase):
+    """The mocked killmails are from April 2025; claim them the day after."""
+    clock = patch("srp.claim_window.timezone.now").start()
+    clock.return_value = datetime(2025, 4, 3, tzinfo=dt_timezone.utc)
+    testcase.addCleanup(patch.stopall)
+
+
 class SrpRouterTestCase(TestCase):
     """Test cases for the market router."""
 
@@ -83,6 +90,7 @@ class SrpRouterTestCase(TestCase):
         self.client = Client()
 
         super().setUp()
+        claims_open_on_test_killmails(self)
 
         ensure_onboarding_programs()
         acknowledge_srp_onboarding_for_user(self.user)
@@ -245,6 +253,7 @@ class SrpRouterTestCase(TestCase):
                 "external_killmail_link": KM_LINK,
                 "fleet_id": self.fleet.id,
                 "is_corp_ship": False,
+                "comments": "Primaried first",
             },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
@@ -341,6 +350,7 @@ class SrpRouterTestCase(TestCase):
         data = {
             "external_killmail_link": KM_LINK,
             "is_corp_ship": False,
+            "comments": "Primaried first",
         }
         response = self.client.post(
             f"{BASE_URL}",
@@ -649,6 +659,7 @@ class SrpRouterTestCase(TestCase):
                 "external_killmail_link": KM_LINK,
                 "fleet_id": self.fleet.id,
                 "is_corp_ship": False,
+                "comments": "Primaried first",
             },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
@@ -1246,6 +1257,7 @@ class SrpRouterTestCase(TestCase):
                 "external_killmail_link": KM_LINK,
                 "fleet_id": self.fleet.id,
                 "combat_log_id": combat_log.id,
+                "comments": "Primaried first",
             },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
@@ -1256,7 +1268,11 @@ class SrpRouterTestCase(TestCase):
     def test_an_unknown_fleet_is_not_found_not_a_server_error(self):
         response = self.client.post(
             BASE_URL,
-            {"external_killmail_link": KM_LINK, "fleet_id": 987654},
+            {
+                "external_killmail_link": KM_LINK,
+                "fleet_id": 987654,
+                "comments": "x",
+            },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -1268,7 +1284,11 @@ class SrpRouterTestCase(TestCase):
         hidden.save()
         response = self.client.post(
             BASE_URL,
-            {"external_killmail_link": KM_LINK, "fleet_id": hidden.id},
+            {
+                "external_killmail_link": KM_LINK,
+                "fleet_id": hidden.id,
+                "comments": "x",
+            },
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )
@@ -1281,6 +1301,7 @@ class SrpWithdrawTestCase(TestCase):
     def setUp(self):
         self.client = Client()
         super().setUp()
+        claims_open_on_test_killmails(self)
         ensure_onboarding_programs()
         acknowledge_srp_onboarding_for_user(self.user)
         self.assertFalse(can_use_feature(self.user, "srp.process"))
@@ -1439,7 +1460,7 @@ class SrpEsiFailureTestCase(SrpWithdrawTestCase):
         )
         response = self.client.post(
             f"{BASE_URL}",
-            {"external_killmail_link": KM_LINK, "is_corp_ship": False},
+            {"external_killmail_link": KM_LINK, "comments": "Primaried first"},
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {self.token}",
         )

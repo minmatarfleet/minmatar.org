@@ -1,0 +1,47 @@
+---
+/** The pilot's losses again, after a claim: a fleet's card and its bottom-bar button, or the SRP page's list. */
+import { i18n } from '@helpers/i18n'
+const { translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+import { get_gates, can } from '@helpers/gates'
+
+const { auth_token, user } = get_request_user(Astro)
+
+if (!user || !can(await get_gates(Astro), 'srp.resolve'))
+    return HTTP_403_Forbidden()
+
+import { get_fleet_my_srp } from '@helpers/api.minmatar.org/fleets'
+import { fetch_my_losses } from '@helpers/fetching/srp'
+import { losses_url, LOSSES_ID, type SrpLoss } from '@helpers/srp_claim'
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '0') || 0
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '0')
+
+let losses:SrpLoss[] = []
+let fetch_error:Error | false = false
+
+try {
+    losses = fleet_id > 0 ?
+        await get_fleet_my_srp(auth_token as string, fleet_id) :
+        await fetch_my_losses(auth_token as string, user.user_id)
+} catch (error) {
+    fetch_error = error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetSrpAction from '@components/blocks/FleetSrpAction.astro'
+import FleetSrpLosses from '@components/blocks/FleetSrpLosses.astro'
+import MySrpLosses from '@components/blocks/MySrpLosses.astro'
+---
+
+{fetch_error ?
+    <ErrorRefetch args={{ partial: losses_url(translatePath, fleet_id), error: fetch_error, delay, target: `#${LOSSES_ID}` }} /> :
+    fleet_id > 0 ?
+        <>
+            <FleetSrpLosses losses={losses} fleet_id={fleet_id} />
+            <FleetSrpAction losses={losses} fleet_id={fleet_id} hx-swap-oob="true" />
+        </> :
+        <MySrpLosses losses={losses} />
+}

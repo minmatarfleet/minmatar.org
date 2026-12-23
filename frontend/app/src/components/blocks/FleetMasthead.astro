@@ -10,17 +10,21 @@ import { get_player_icon } from '@helpers/eve_image'
 import { query_string } from '@helpers/string'
 
 /**
- * The top card of an upcoming or running fleet: when, how long until then,
- * where (and how far that is from the viewer) and who leads it. The outline
- * and the words set into it say what kind of fleet it is.
+ * The top card of a fleet: when, how long until then, where (and how far that
+ * is from the viewer) and who leads it. A finished fleet says how long it ran
+ * and how many flew. The outline and the words set into it say what kind of
+ * fleet it is.
  */
 interface Props {
     fleet:          FleetUI;
     /** The staging system; null when the location names none we know. */
     staging_id?:    number | null;
+    history?:       boolean;
+    /** Characters in a finished fleet: a pilot on two accounts counts twice. */
+    characters_count?: number;
 }
 
-const { fleet, staging_id = null } = Astro.props
+const { fleet, staging_id = null, history = false, characters_count } = Astro.props
 
 const type = fleet.type ?? 'non_strategic'
 const type_label =
@@ -30,20 +34,24 @@ const type_label =
     t('non_strategic_fleet')
 
 const start = new Date(fleet.start_time)
-const live = Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
+const live = !history && Boolean(fleet.tracking?.start_time) && !fleet.tracking?.end_time
 const cancelled = fleet.status === 'cancelled'
 // A pending fleet past its form-up stops counting: it says it's late instead.
-const late = !live && !cancelled && start.getTime() < Date.now()
+const late = !history && !live && !cancelled && start.getTime() < Date.now()
 const counted_from = live && fleet.tracking?.start_time ? new Date(fleet.tracking.start_time) : start
 const day = eve_day_short(lang, fleet.start_time, { weekday: true })
 const [ system, station ] = fleet.location?.split(' - ') ?? []
 
 const late_text = t('fleets.facts.late').replace('{time}', eve_clock(fleet.start_time))
-const span_text = (from:Date) => {
-    const minutes = Math.floor(Math.abs(Date.now() - from.getTime()) / 60_000)
+const span_text = (from:Date, to:number = Date.now()) => {
+    const minutes = Math.floor(Math.abs(to - from.getTime()) / 60_000)
     const [ days, hours ] = [ Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24 ]
     return days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`
 }
+
+const length_text = fleet.tracking?.start_time && fleet.tracking.end_time ?
+    span_text(new Date(fleet.tracking.start_time), new Date(fleet.tracking.end_time).getTime()) :
+    '—'
 
 const FORM_UP_URL = `${translatePath('/partials/fleet_form_up_modal_component/')}?${query_string({ fleet_id: fleet.id })}`
 const NEAREST_URL = staging_id ?
@@ -59,7 +67,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
     <span class="[ fleet-masthead__type ]">{type_label}</span>
     <dl>
         <div>
-            <dt>{t('fleets.facts.form_up')}</dt>
+            <dt>{history ? t('fleets.facts.day_eve').replace('{day}', day) : t('fleets.facts.form_up')}</dt>
             <dd>
                 <b>{eve_clock(fleet.start_time)}</b>
                 <small><LocalTime eve_time={fleet.start_time} format="time" /> {t('fleets.facts.your_time')}</small>
@@ -67,10 +75,12 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         </div>
 
         <div>
-            <dt>{cancelled || late ? t('fleets.facts.status') : live ? t('fleets.spotlight.running_for') : t('fleets.facts.starts_in')}</dt>
+            <dt>{history ? t('fleets.history.column_length') : cancelled || late ? t('fleets.facts.status') : live ? t('fleets.spotlight.running_for') : t('fleets.facts.starts_in')}</dt>
             <dd>
                 {cancelled ?
                     <b class="[ fleet-masthead__cancelled ]">{t('cancelled')}</b> :
+                history ?
+                    <b>{length_text}</b> :
                     <b
                         x-data={`{
                             from: ${counted_from.getTime()},
@@ -89,7 +99,8 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         class:list={{ 'fleet-masthead__late': late }}
                     >{late ? late_text : span_text(counted_from)}</b>
                 }
-                <small>{day}</small>
+                {!history ? <small>{day}</small> :
+                    characters_count !== undefined && <small>{t(characters_count === 1 ? 'account.characters_count_one' : 'fleets.facts.characters').replace('{count}', String(characters_count))}</small>}
             </dd>
         </div>
 
@@ -98,7 +109,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
             <dd>
                 <b>{system || '—'}</b>
                 {station && <small>{station}</small>}
-                {system && !cancelled &&
+                {system && !cancelled && !history &&
                     <StylessButton type="button" class="[ fleet-masthead__distance ]" {...opens_modal(FORM_UP_URL)}>
                         <span {...(NEAREST_URL ? { 'hx-get': NEAREST_URL, 'hx-trigger': 'load', 'hx-swap': 'innerHTML' } : {})}>{t('fleets.facts.see_map')}</span>
                     </StylessButton>

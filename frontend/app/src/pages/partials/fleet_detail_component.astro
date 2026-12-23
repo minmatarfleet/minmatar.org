@@ -34,14 +34,12 @@ let fleet_radar:FleetRadarUI[] = []
 let is_fleet_commander = false
 let can_manage_fleet = false
 
-import type { FleetMetrics, FleetCommanderMetrics } from '@dtypes/api.minmatar.org'
+import type { FleetMetrics } from '@dtypes/api.minmatar.org'
 import {
     get_fleets_metrics,
-    get_fleet_commander_metrics,
 } from '@helpers/api.minmatar.org/fleets'
 let ships: FleetShipsView | null = null
 let fleet_metrics: FleetMetrics | undefined
-let fleet_commander_metrics: FleetCommanderMetrics | undefined
 
 const upcoming = JSON.parse(Astro.url.searchParams.get('upcoming') as string)
 
@@ -80,12 +78,10 @@ try {
         fc_view_result,
         ships_result,
         fleets_metrics_result,
-        fleet_commanders_metrics_result,
     ] = await Promise.allSettled([
         is_fleet_commander && upcoming ? load_fc_view() : null,
         upcoming ? fetch_fleet_ships(auth_token as string, loaded_fleet, can_manage_fleet) : null,
         get_fleets_metrics(auth_token as string, fleet_id),
-        get_fleet_commander_metrics(auth_token as string),
     ])
 
     const fc_view = settled_value(fc_view_result)
@@ -100,8 +96,6 @@ try {
     // API that still returns every fleet.
     const fleets_metrics = settled_value(fleets_metrics_result)
     fleet_metrics = fleets_metrics.find(metric => metric.fleet_id === fleet_id)
-    const fleet_commanders_metrics = settled_value(fleet_commanders_metrics_result)
-    fleet_commander_metrics = fleet_commanders_metrics.find(metric => metric.primary_character_id === fleet?.fleet_commander_id)
 } catch (error) {
     if (error?.cause === 403)
         return HTTP_403_Forbidden()
@@ -142,6 +136,5 @@ import Button from '@components/blocks/Button.astro';
         ships={ships}
         update_cover={true}
         fleet_metrics={fleet_metrics}
-        fleet_commander_metrics={fleet_commander_metrics}
     />
 }

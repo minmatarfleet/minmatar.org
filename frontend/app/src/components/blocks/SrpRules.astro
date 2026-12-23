@@ -1,0 +1,61 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** The three rules of SRP. In a dialog they stack; on the SRP page they sit side by side. */
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+
+delete attributes.class
+
+const rules = [t('srp.rules.fit'), t('srp.rules.in_fleet'), t('srp.rules.in_time')]
+---
+
+<ol class:list={['[ srp-rules ]', Astro.props.class]} role="list" {...attributes}>
+    {rules.map((rule, index) =>
+        <li>
+            <b aria-hidden="true">{index + 1}</b>
+            <span>{rule}</span>
+        </li>
+    )}
+</ol>
+
+<style lang="scss">
+    .srp-rules {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-xs) var(--space-s);
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+        }
+
+        b {
+            color: var(--fleet-yellow);
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            font-weight: 400;
+            line-height: 1;
+        }
+
+        span {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+    }
+
+    .srp-rules.srp-rules--stacked {
+        grid-template-columns: minmax(0, 1fr);
+    }
+</style>
