@@ -1,6 +1,6 @@
 # Sourcing parts for fitting orders: what changed, and how it is built up
 
-Status: approved design, not built yet ([#ISSUE](https://github.com/minmatarfleet/minmatar.org/issues/ISSUE)). The screens are the images in this folder. Every pilot,
+Status: approved design, not built yet ([#3889](https://github.com/minmatarfleet/minmatar.org/issues/3889)). The screens are the images in this folder. Every pilot,
 order, amount, count, claim and date on them is made up.
 
 Fitting orders gets a second tab, **Sourcing**. It recommends the parts that usually cost too much or run out when we order them. Whoever
