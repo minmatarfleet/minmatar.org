@@ -1,7 +1,8 @@
 # Pilot achievements: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3869](https://github.com/minmatarfleet/minmatar.org/issues/3869)). The screens are
-the images in this folder, and every stamp is in `stamps/`. Sizes are measured on the boards, in pixels: use the nearest
+Status: built ([#3869](https://github.com/minmatarfleet/minmatar.org/issues/3869)); how it works is in
+[docs/achievements.md](../../achievements.md). The screens are the images in this folder, and every stamp is in
+`frontend/app/public/images/achievements/`. Sizes are measured on the boards, in pixels: use the nearest
 token, not the number. Every pilot, count and rank is made up. The milestones are real.
 
 ## What changed between the first boards and the approved ones
@@ -60,7 +61,7 @@ one button to the campaign. The pilot's own row is highlighted.
   steel with a second thin line inside the edge, so it isn't taken for silver.
 - **Lettering on a stamp** is Norwester, one or two short words. The second line says which one it was, or what it was for.
 
-## The files in `stamps/`
+## The stamp files
 
 448 by 504, see-through background. The paper itself is 385 wide and 6 from the top, so size and line up by the paper, not the picture.
 
@@ -76,7 +77,7 @@ one button to the campaign. The pilot's own row is highlighted.
 The rank on a gold deployment and the number of wins on a pile are left off, because the page draws them. A new campaign needs
 a stamp of its own: one cut-out of a place, never a ship.
 
-## What the site has to build on, and what it lacks
+## What the site had to build on before this, and what it lacked
 
 - **Awards:** `backend/campaigns/constants.py` has the names and `campaigns/services/awards.py` gives them out, for each campaign and
   only to pilots who enlisted. No page about a pilot shows them.

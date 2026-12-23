@@ -1,0 +1,50 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found, login_redirect } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user) return login_redirect(Astro)
+
+import type { PilotAchievements } from '@dtypes/api.minmatar.org'
+import { get_pilot_achievements } from '@helpers/api.minmatar.org/achievements'
+
+const character_id = Number(Astro.params.character_id)
+if (!Number.isInteger(character_id) || character_id <= 0) return HTTP_404_Not_Found()
+
+let profile: PilotAchievements | null = null
+let fetch_error: Error | false = false
+try {
+    profile = await get_pilot_achievements(auth_token, character_id)
+} catch (error) {
+    if (error.cause === 403) return HTTP_403_Forbidden()
+    if (error.cause === 404) return HTTP_404_Not_Found()
+    fetch_error = error
+}
+
+const page_title = profile?.character_name ?? t('achievements.pilots')
+const cover = pilot_cover(profile)
+const breadcrumbs = [
+    { page_title: t('alliance.page_title'), accumulated_path: '/alliance/' },
+    { page_title, accumulated_path: Astro.url.pathname },
+]
+
+import { pilot_cover } from '@/data/achievements/stamps'
+import Viewport from '@layouts/Viewport.astro'
+import PageDefault from '@components/page/PageDefault.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import AchievementSheets from '@components/blocks/achievements/AchievementSheets.astro'
+import PilotMasthead from '@components/blocks/achievements/PilotMasthead.astro'
+---
+
+<Viewport title={page_title}>
+    <PageDefault cover={{ image: cover, image_990: cover, scrollable: true, overlay: true }} breadcrumbs={breadcrumbs}>
+        <PilotMasthead slot="header" character_id={character_id} name={page_title} profile={profile} corporation />
+        {profile
+            ? <AchievementSheets profile={profile} />
+            : <ErrorRefetch args={{ partial: `${translatePath('/partials/achievements_component/')}?character_id=${character_id}`, error: fetch_error as Error, delay: 0 }} />
+        }
+    </PageDefault>
+</Viewport>

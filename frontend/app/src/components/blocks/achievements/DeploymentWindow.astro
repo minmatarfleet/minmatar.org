@@ -1,0 +1,203 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+/** A deployment, opened: what one pilot did in it, and who fought the most days. */
+import type { PilotDeploymentDetail } from '@dtypes/api.minmatar.org'
+import { deployment_cover, deployment_image, is_top } from '@/data/achievements/stamps'
+import { month_year } from '@helpers/date'
+
+interface Props {
+    deployment:     PilotDeploymentDetail;
+    character_id:   number;
+}
+
+const { deployment, character_id } = Astro.props
+
+const number = (value: number) => value.toLocaleString('en')
+// `end` is the moment it closed: downtime on the 1st is still last month.
+const last_moment = new Date(new Date(deployment.end).getTime() - 12 * 60 * 60 * 1000).toISOString()
+const dates = [...new Set([month_year(deployment.start, lang), month_year(last_moment, lang)])].join(' – ')
+const days = (count: number) => t(count === 1 ? 'achievements.days.one' : 'achievements.days.other').replace('{count}', number(count))
+const figures = [
+    { value: deployment.days, label: t('achievements.deployment.days').replace('{count}', number(deployment.total_days)) },
+    { value: deployment.fleets, label: t('achievements.deployment.fleets').replace('{count}', number(deployment.total_fleets)) },
+    { value: deployment.kills, label: t('achievements.deployment.kills') },
+]
+
+import Button from '@components/blocks/Button.astro'
+import CharacterPicture from '@components/blocks/CharacterPicture.astro'
+import Stamp from '@components/blocks/achievements/Stamp.astro'
+---
+
+<article class="[ deployment-window ]">
+    <header style={`--deployment-cover: url('${deployment_cover(deployment.code)}')`}>
+        <div class="[ deployment-window__stamp ]">
+            <Stamp
+                src={deployment_image(deployment.code, deployment.rank)}
+                alt=""
+                mark={is_top(deployment.rank) ? `#${deployment.rank}` : undefined}
+            />
+        </div>
+        <div>
+            <h2>{deployment.name}</h2>
+            <p>{dates}</p>
+        </div>
+    </header>
+
+    <div class="[ deployment-window__body ]">
+        <dl class="[ deployment-window__figures ]">
+            {figures.map(({ value, label }) =>
+                <div>
+                    <dt>{label}</dt>
+                    <dd>{number(value)}</dd>
+                </div>
+            )}
+        </dl>
+
+        <h3>{t('achievements.deployment.top')}</h3>
+        <ol class="[ deployment-window__top ]" role="list">
+            {deployment.top.map((pilot) =>
+                <li class:list={{ 'is-pilot': pilot.character_id === character_id }}>
+                    <a href={translatePath(`/alliance/pilots/${pilot.character_id}/`)}>
+                        <span class="[ deployment-window__rank ]">{pilot.rank}</span>
+                        <CharacterPicture character_id={pilot.character_id} character_name={pilot.character_name} size={32} inert />
+                        <span class="[ deployment-window__name ]">{pilot.character_name}</span>
+                        <span>{days(pilot.days)}</span>
+                    </a>
+                </li>
+            )}
+        </ol>
+
+        <Button class="[ deployment-window__button ]" href={translatePath(deployment.path)} color="fleet-red">{t('achievements.deployment.see_campaign')}</Button>
+    </div>
+</article>
+
+<style lang="scss">
+    .deployment-window {
+        header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            padding: var(--space-s) var(--space-xl) var(--space-s) var(--space-m);
+            background:
+                linear-gradient(to right, color-mix(in srgb, var(--black) var(--tint-bold), transparent), transparent),
+                var(--deployment-cover) center / cover;
+        }
+
+        h2 {
+            font-size: var(--step-3);
+            line-height: 1;
+        }
+
+        h3 {
+            font-size: var(--step-0);
+        }
+    }
+
+    .deployment-window__stamp {
+        flex: none;
+        inline-size: 8.5rem;
+    }
+
+    .deployment-window__body {
+        display: grid;
+        gap: var(--space-s);
+        justify-items: start;
+        padding: var(--space-m);
+    }
+
+    .deployment-window__figures {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        inline-size: 100%;
+        margin: 0;
+
+        div {
+            display: flex;
+            flex-direction: column-reverse;
+            justify-content: flex-end;
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            line-height: 1.1;
+        }
+    }
+
+    // Down the first column, then the second.
+    .deployment-window__top {
+        display: grid;
+        grid-template-rows: repeat(5, auto);
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        gap: var(--space-3xs) var(--space-m);
+        inline-size: 100%;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding: var(--space-3xs) var(--space-2xs);
+            color: var(--highlight);
+
+            &:hover {
+                background-color: var(--border-color-hover);
+            }
+        }
+
+        .is-pilot a {
+            background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+        }
+    }
+
+    .deployment-window__rank {
+        inline-size: 2ch;
+        color: var(--foreground);
+        font-family: var(--heading-font);
+        text-align: end;
+    }
+
+    .deployment-window__name {
+        flex: 1;
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    @media (width < 48rem) {
+        .deployment-window {
+            header {
+                padding-inline-start: var(--space-2xs);
+            }
+
+            h2 {
+                font-size: var(--step-2);
+            }
+        }
+
+        .deployment-window__stamp {
+            inline-size: 6.5rem;
+        }
+
+        .deployment-window__body {
+            padding: var(--space-s) var(--space-2xs);
+        }
+
+        .deployment-window__top {
+            grid-template-rows: none;
+            grid-auto-flow: row;
+        }
+
+        :global(.deployment-window__button) {
+            inline-size: 100%;
+        }
+    }
+</style>

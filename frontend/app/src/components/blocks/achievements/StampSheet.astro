@@ -1,0 +1,99 @@
+---
+/**
+ * A printed sheet of stamps: cream paper with teeth round it, and a ground
+ * that says what the stamps are for (red deployments, black roles, cream
+ * weekly tops). Put a StampSheetItem in it for each stamp.
+ */
+interface Props {
+    title:              string;
+    ground:             'red' | 'black' | 'cream';
+    /** Stamps across, on a desktop and on a phone. */
+    columns:            number;
+    columns_phone:      number;
+    [propName: string]: any;
+}
+
+const { title, ground, columns, columns_phone, ...attributes } = Astro.props
+delete attributes.class
+---
+
+<section
+    class:list={['[ stamp-sheet ]', `stamp-sheet--${ground}`, Astro.props.class]}
+    style={`--stamp-columns: ${columns}; --stamp-columns-phone: ${columns_phone}`}
+    {...attributes}
+>
+    <div class="[ stamp-sheet__print ]">
+        <h2>{title}</h2>
+        <ul class="[ stamp-sheet__stamps ]" role="list">
+            <slot />
+        </ul>
+    </div>
+</section>
+
+<style lang="scss">
+    .stamp-sheet {
+        --tooth: var(--space-xs);
+        --paper: color-mix(in srgb, var(--fleet-yellow) 88%, var(--highlight));
+        --ground: var(--fleet-red);
+        --ray: color-mix(in srgb, var(--ground) 90%, var(--highlight));
+        --ink: color-mix(in srgb, var(--fleet-yellow) 60%, var(--highlight));
+
+        min-inline-size: 0;
+        padding: var(--space-xs);
+        background-color: var(--paper);
+        // Holes along the edges, and a solid middle.
+        mask:
+            radial-gradient(circle, transparent 32%, var(--black) 34%)
+                calc(var(--tooth) / -2) calc(var(--tooth) / -2) / var(--tooth) var(--tooth) round,
+            linear-gradient(var(--black) 0 0) center / calc(100% - var(--tooth)) calc(100% - var(--tooth)) no-repeat;
+    }
+
+    .stamp-sheet--black {
+        --ground: color-mix(in srgb, var(--fleet-red) 9%, var(--black));
+        --ray: color-mix(in srgb, var(--fleet-red) 20%, var(--black));
+    }
+
+    .stamp-sheet--cream {
+        --ground: color-mix(in srgb, var(--fleet-yellow) 94%, var(--black));
+        --ray: var(--fleet-yellow);
+        --ink: var(--black);
+    }
+
+    .stamp-sheet__print {
+        block-size: 100%;
+        padding: var(--space-s) var(--space-m) var(--space-m);
+        background: repeating-conic-gradient(from 0deg at 50% 125%, var(--ray) 0 5deg, var(--ground) 5deg 10deg);
+        color: var(--ink);
+
+        h2 {
+            margin-block-end: var(--space-2xs);
+            color: inherit;
+            font-size: var(--step-2);
+        }
+    }
+
+    .stamp-sheet__stamps {
+        display: grid;
+        grid-template-columns: repeat(var(--stamp-columns), minmax(0, 1fr));
+        gap: var(--space-s) var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (width < 48rem) {
+        .stamp-sheet__print {
+            padding: var(--space-xs) var(--space-3xs) var(--space-s);
+
+            h2 {
+                padding-inline-start: var(--space-2xs);
+                font-size: var(--step-1);
+            }
+        }
+
+        .stamp-sheet__stamps {
+            grid-template-columns: repeat(var(--stamp-columns-phone), minmax(0, 1fr));
+            gap: var(--space-xs) 0;
+        }
+    }
+</style>

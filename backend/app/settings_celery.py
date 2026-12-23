@@ -1006,6 +1006,22 @@ CELERYBEAT_CAMPAIGNS = [
         },
     ),
     (
+        "[Achievements] Refresh deployments and fleet roles",
+        {
+            "task": "achievements.tasks.refresh_achievements",
+            "schedule": crontab(hour="*/3", minute=37),
+        },
+    ),
+    (
+        # Daily, so a missed week is decided the day after. It does nothing
+        # on the other six.
+        "[Achievements] Decide the weekly tops",
+        {
+            "task": "achievements.tasks.close_weekly_tops",
+            "schedule": crontab(hour=12, minute=17),
+        },
+    ),
+    (
         "[Campaigns] Propose weekly plan",
         {
             "task": "campaigns.tasks.propose_campaign_week",

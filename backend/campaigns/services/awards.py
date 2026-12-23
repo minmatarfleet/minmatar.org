@@ -1,66 +1,13 @@
-"""Weekly and campaign awards.
+"""The three awards at the end of a campaign.
 
-A long campaign needs something to win every week, not only at the end, so
-the six weekly awards are decided from the same participant-day rows the
-boards read and announced on the campaign timeline.
+The weekly ones are alliance-wide now (achievements.helpers.weekly). Rows with
+scope "week" are the awards campaigns gave out before that.
 """
 
 from __future__ import annotations
 
-import logging
-from datetime import date, timedelta
-
-from django.db.models import Sum
-from django.utils import timezone
-
-from campaigns.constants import CAMPAIGN_AWARDS, WEEKLY_AWARDS
-from campaigns.helpers import campaign_week_start
-from campaigns.models import (
-    Campaign,
-    CampaignAward,
-    CampaignEvent,
-    CampaignParticipantDay,
-    CampaignParticipantStat,
-)
-from campaigns.services.stats import pilot_name
-
-logger = logging.getLogger(__name__)
-
-
-def close_week(campaign: Campaign, week_start: date | None = None) -> int:
-    """Decide the week's awards. Idempotent: a code is awarded once a week.
-    A paused campaign hands out none."""
-    if campaign.is_paused:
-        return 0
-    week_start = week_start or campaign_week_start()
-    rows = CampaignParticipantDay.objects.filter(
-        campaign=campaign, day__gte=week_start, day__lt=_next_week(week_start)
-    )
-    if not rows.exists():
-        return 0
-
-    awarded = 0
-    for code, label, metric in WEEKLY_AWARDS:
-        winner = _top(rows, metric)
-        if not winner:
-            continue
-
-        _, created = CampaignAward.objects.get_or_create(
-            campaign=campaign,
-            code=code,
-            week_start=week_start,
-            defaults={
-                "user_id": winner["user_id"],
-                "label": label,
-                "scope": "week",
-                "payload": {"metric": metric, "value": winner["value"]},
-            },
-        )
-        if created:
-            awarded += 1
-            _announce(campaign, label, winner, metric, week_start)
-
-    return awarded
+from campaigns.constants import CAMPAIGN_AWARDS
+from campaigns.models import Campaign, CampaignAward, CampaignParticipantStat
 
 
 def close_campaign(campaign: Campaign) -> int:
@@ -71,22 +18,20 @@ def close_campaign(campaign: Campaign) -> int:
 
     awarded = 0
     for code, label, metric in CAMPAIGN_AWARDS:
-        winner = stats.order_by(f"-{metric}").first()
-        if not winner or not getattr(winner, metric, 0):
+        winner = _winner(campaign, stats, metric)
+        if winner is None:
             continue
+        user_id, value = winner
 
         _, created = CampaignAward.objects.get_or_create(
             campaign=campaign,
             code=code,
             week_start=None,
             defaults={
-                "user_id": winner.user_id,
+                "user_id": user_id,
                 "label": label,
                 "scope": "campaign",
-                "payload": {
-                    "metric": metric,
-                    "value": getattr(winner, metric),
-                },
+                "payload": {"metric": metric, "value": value},
             },
         )
         if created:
@@ -95,30 +40,24 @@ def close_campaign(campaign: Campaign) -> int:
     return awarded
 
 
-def _top(rows, metric: str) -> dict | None:
-    """The pilot with the most of one metric, ignoring everyone on zero."""
-    best = (
-        rows.values("user_id")
-        .annotate(value=Sum(metric))
-        .filter(value__gt=0)
-        .order_by("-value")
-        .first()
-    )
-    return best
+def _winner(campaign: Campaign, stats, metric: str) -> tuple[int, int] | None:
+    """``(user_id, value)`` of the pilot with the most, or None on zero."""
+    if metric == "days_fought":
+        most = _most_days_fought(campaign)
+        if most:
+            return most
+        # Nobody fought (a plexing campaign): the days they were active.
+        metric = "active_days"
+    best = stats.order_by(f"-{metric}").first()
+    value = getattr(best, metric, 0)
+    return (best.user_id, value) if value else None
 
 
-def _announce(campaign, label, winner, metric, week_start) -> None:
-    CampaignEvent.objects.create(
-        campaign=campaign,
-        kind=CampaignEvent.Kind.AWARD,
-        occurred_at=timezone.now(),
-        title=f"{label}: {pilot_name(winner['user_id'])}",
-        body=f"{winner['value']:g} {metric.replace('_', ' ')} this week.",
-        user_id=winner["user_id"],
-        side="friendly",
-        payload={"week_start": week_start.isoformat(), "metric": metric},
-    )
+def _most_days_fought(campaign: Campaign) -> tuple[int, int] | None:
+    """The same days the campaign's stamps are ranked on, so Ever Present is
+    the pilot shown first there."""
+    # achievements reads campaigns, so import it late.
+    # pylint: disable-next=import-outside-toplevel
+    from achievements.helpers.deployments import most_days_fought
 
-
-def _next_week(week_start: date) -> date:
-    return week_start + timedelta(days=7)
+    return most_days_fought(campaign)
