@@ -49,7 +49,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |
-| [intel/tasks.md](intel/tasks.md) | current | Structure hitlist and condition, and what is left of the old intel tasks |
+| [intel/structure-hitlist.md](intel/structure-hitlist.md) | current | Structure hitlist and condition: who marks targets and records what a scout saw |
 | [intel/capital-intel.md](intel/capital-intel.md) | current | Capital intel for FCs: tracked alliances' capital pilots, the zKill job that gathers them, who may see it |
 | [learning/mentors.md](learning/mentors.md) | current | Learning Center tabs and one-to-one mentor classes: matching, request life, Discord DMs, classes, metrics |
 | [learning/skill-plans.md](learning/skill-plans.md) | current | Skill plans owned by Readiness: import from EVE, retire, delete, links to doctrines and fittings, and the pilot's readiness view |

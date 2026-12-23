@@ -130,12 +130,6 @@ import Flexblock from '@components/compositions/Flexblock.astro'
                     <Switch id="tribe-settings-freight-summary" name="freight_daily_summary" checked={settings.freight_daily_summary} />
                 </SettingRow>
             </>}
-            {settings.intel_task_alerts_available && <>
-                <input type="hidden" name="intel_posts" value="on" />
-                <SettingRow title={t('tribes.settings.discord.intel_task_alerts')} for="tribe-settings-intel-alerts">
-                    <Switch id="tribe-settings-intel-alerts" name="intel_task_alerts" checked={settings.intel_task_alerts} />
-                </SettingRow>
-            </>}
         </SettingsGroup>
 
         <TribeSettingsStatus status={status} />

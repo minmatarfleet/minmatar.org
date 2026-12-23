@@ -24,7 +24,6 @@ from django.utils import timezone
 from campaigns.constants import FACTION_HULLS, hull_type_id
 from eveonline.models import EveCorporation
 from groups.helpers.feature_access import can_use_feature
-from intel.models import IntelTask, IntelTaskDelivery
 from moons.metenox import METENOX_TYPE_ID
 from moons.models import EveMoon
 from structures.models import EveStructure, EveStructureTimer
@@ -848,8 +847,6 @@ def absorb_reported_structure(esi_structure: EveStructure) -> int:
         EveStructureTimer.objects.filter(structure=row).update(
             structure=esi_structure
         )
-        for model in (IntelTask, IntelTaskDelivery):
-            model.objects.filter(structure=row).update(structure=esi_structure)
         esi_structure.visibility = EveStructure.VISIBILITY_ALLIANCE
         esi_structure.reported_by = row.reported_by
         esi_structure.reported_at = row.reported_at

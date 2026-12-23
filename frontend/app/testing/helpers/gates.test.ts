@@ -97,7 +97,7 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'intel.view': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_intelreport'),
     'intel.report': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.add_intelreport'),
     // New gates: legacy mode also reads the feature (or_feature).
-    'intel.tasks': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('intel.view_inteltask'),
+    'intel.tasks': (is_superuser) => is_superuser,
     'intel.tasks.manage': (is_superuser) => is_superuser,
     'structures.locations.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('eveonline.change_evelocation'),
     'applications.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('applications.change_evecorporationapplication'),
