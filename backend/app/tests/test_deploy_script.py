@@ -55,10 +55,18 @@ echo "$*" >> "$DOCKER_LOG"
 case "$*" in
     "compose ps --quiet edge") echo edge-id ;;
     "compose config --services") printf '%s\\n' $FAKE_SERVICES ;;
+    "compose up -d --no-deps $FAIL_WORKER") exit 1 ;;
+    "compose up -d --no-deps $SLOW_WORKER")
+        for _ in $(seq 100); do
+            [ "$(grep -c '^done celery' "$DOCKER_LOG")" -lt "$OTHER_WORKERS" ] || break
+            sleep 0.1
+        done
+        ;;
     "rollout "*) [ -z "$FAIL_ROLLOUT" ] || exit 1 ;;
     *"manage.py shell"*) [ -z "$FAIL_TASKS" ] || exit 1 ;;
     "image prune "*) [ -z "$FAIL_PRUNE" ] || exit 1 ;;
 esac
+case "$*" in "compose up -d --no-deps celery"*) echo "done $5" >> "$DOCKER_LOG" ;; esac
 exit 0
 """
 
@@ -80,6 +88,8 @@ class DeployOrderTests(SimpleTestCase):
         clean_up=False,
         fail_prune=False,
         doppler_secrets=None,
+        fail_worker="",
+        slow_worker="",
     ) -> tuple[list[str], str]:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
@@ -114,6 +124,9 @@ class DeployOrderTests(SimpleTestCase):
                 "DEPLOY_STATUS_FILE": str(status),
                 "FAKE_SERVICES": " ".join(SERVICES),
                 "FAIL_ROLLOUT": "1" if fail_rollout else "",
+                "FAIL_WORKER": fail_worker or "none",
+                "SLOW_WORKER": slow_worker or "none",
+                "OTHER_WORKERS": str(len(WORKERS) - 1),
                 "FAIL_TASKS": "1" if fail_tasks else "",
                 "FAIL_PRUNE": "1" if fail_prune else "",
                 "KEEP_IMAGES": "" if clean_up else "1",
@@ -156,6 +169,28 @@ class DeployOrderTests(SimpleTestCase):
             with self.subTest(worker=worker):
                 self.assertIn(worker, order)
                 self.assertLess(order.index(worker), order.index("app"))
+
+    def test_a_slow_worker_does_not_hold_up_the_others(self):
+        """On 2026-12-23 one worker took a minute to stop, and in a single
+        `compose up` no other worker started until it had."""
+        calls, reason = self.deploy(slow_worker="celery-eveonline")
+        self.assertEqual(reason, "")
+        done = [c.split()[1] for c in calls if c.startswith("done ")]
+        self.assertCountEqual(done, WORKERS)
+        self.assertEqual(done[-1], "celery-eveonline")
+
+    def test_app_waits_for_the_slowest_worker(self):
+        calls, _ = self.deploy(slow_worker="celery-eveonline")
+        app = next(i for i, c in enumerate(calls) if c.startswith("rollout "))
+        self.assertLess(calls.index("done celery-eveonline"), app)
+
+    def test_a_worker_that_does_not_restart_stops_the_deploy(self):
+        calls, reason = self.deploy(fail_worker="celery-campaigns")
+        self.assertNotIn("app", self.started(calls))
+        self.assertIn("workers did not all restart", reason)
+        released = reason.split("Already on the new release: ")[1]
+        self.assertIn("celery-eveonline", released)
+        self.assertNotIn("celery-campaigns", released)
 
     def test_every_service_is_started_once(self):
         calls, _ = self.deploy()
