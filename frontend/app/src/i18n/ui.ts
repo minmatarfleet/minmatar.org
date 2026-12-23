@@ -687,7 +687,7 @@ export const ui = {
         'doctrine_changes.edit': 'Edit',
         'doctrine_changes.edit_fitting': 'Edit fitting',
         'doctrine_changes.edit_doctrine': 'Edit doctrine',
-        'doctrine_changes.fitting_leading': 'Paste the new EFT. A reviewer approves it before the fitting changes.',
+        'doctrine_changes.fitting_leading': 'A reviewer approves changes to the fit or its text. Tags save at once.',
         'doctrine_changes.doctrine_leading': 'Choose the fittings per role. A reviewer approves the change before the doctrine updates.',
         'doctrine_changes.eft': 'EFT',
         'doctrine_changes.description': 'Description',
@@ -770,6 +770,8 @@ export const ui = {
         'doctrine_changes.preview': 'Show changes',
         'doctrine_changes.preview_title': 'Changes against the current version',
         'doctrine_changes.submit': 'Submit for review',
+        'doctrine_changes.submit_edit': 'Submit',
+        'doctrine_changes.tags_saved': 'Tags saved.',
         'doctrine_changes.submitted': 'Change request submitted.',
 
         'srp_programs.page_title': 'SRP program amounts',

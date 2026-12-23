@@ -15,3 +15,15 @@ for (const width of ['desktop', 'phone']) {
         assert.ok(box && box.x + box.width <= page.viewportSize().width + 1, 'the tags overflow the page')
     })
 }
+
+test('an edit to the tags alone saves at once', async ({ visit }) => {
+    const { page } = await visit('admin', '/ships/fittings/edit/1/', { expect_status: 200 })
+    const form = page.locator('form', { has: page.locator('#eft_format') })
+    await form.getByLabel('Exploration').check({ force: true })
+    await form.getByRole('button', { name: 'Submit' }).click()
+    await page.getByText('Tags saved.').waitFor()
+
+    const again = await visit('admin', '/ships/fittings/edit/1/', { expect_status: 200 })
+    const saved = again.page.locator('form', { has: again.page.locator('#eft_format') })
+    assert.equal(await saved.getByLabel('Exploration').isChecked(), true)
+})

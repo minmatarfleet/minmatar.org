@@ -33,8 +33,14 @@ from fittings.models import (
     EveFittingPod,
     EveFittingRefit,
     EveFittingSkillOverride,
+    RevisionSource,
 )
-from fittings.revisions import FITTING, before_change, changes_directly
+from fittings.revisions import (
+    FITTING,
+    before_change,
+    changes_directly,
+    changing,
+)
 from eveuniverse.models import EveType
 
 
@@ -157,13 +163,17 @@ def admin_update_fitting(user, fitting: EveFitting, spec) -> EveFitting:
     return fitting
 
 
-@changes_directly
-@transaction.atomic
 def change_fitting_tags(
-    user, fitting_id: int, *, add=(), remove=()
+    user, fitting_id: int, *, add=(), remove=(), assistant: bool = False
 ) -> tuple[str, list[str]]:
     """(name, tags) after adding and removing tags. No review: tags place a
     fit on the site and don't change what pilots fly."""
+    note = "With an AI assistant" if assistant else ""
+    with changing(user, RevisionSource.DIRECT, note=note):
+        return _change_tags(user, fitting_id, add, remove, note)
+
+
+def _change_tags(user, fitting_id, add, remove, note):
     fitting = (
         EveFitting.objects.select_for_update().filter(pk=fitting_id).first()
     )
@@ -186,7 +196,8 @@ def change_fitting_tags(
     record_change(
         user,
         f"Set the tags of fitting {fitting.name} (#{fitting.pk}): "
-        + (", ".join(new) or "none"),
+        + (", ".join(new) or "none")
+        + (f". {note}" if note else ""),
     )
     return fitting.name, new
 

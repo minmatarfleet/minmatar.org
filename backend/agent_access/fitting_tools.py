@@ -434,7 +434,7 @@ def set_fitting_tags(user, args: dict):
     with transaction.atomic():
         for fitting_id in map(int, ids):
             name, tags = change_fitting_tags(
-                user, fitting_id, add=add, remove=remove
+                user, fitting_id, add=add, remove=remove, assistant=True
             )
             rows.append({"id": fitting_id, "name": name, "tags": tags})
     return {"fittings": rows}, ""

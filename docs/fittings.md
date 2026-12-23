@@ -71,7 +71,7 @@ fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
 
 A fit's tags say what a pilot does with it and how it is flown; nothing else places it. The vocabulary is `FittingTag`
 (`backend/fittings/models.py`), and tags are set on the fitting's edit page, in the Django admin or through the
-MCP. The MCP's `set_fitting_tags` applies at once, with no change request (BearThatCares, December 2026: "Updating
+MCP. An edit to the tags alone applies at once, on the edit page and with the MCP's `set_fitting_tags`, with no change request (BearThatCares, December 2026: "Updating
 categories shouldn't require a approval flow"), for whoever may propose or review fits; it is in the fit's history like
 any other edit. A change request waiting on the fit gets the new tags too, so approving it doesn't bring the old ones back.
 

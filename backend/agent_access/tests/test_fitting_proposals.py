@@ -10,6 +10,7 @@ from django.contrib.auth.models import User
 from django.test import Client
 from eveuniverse.models import EveCategory, EveGroup, EveType
 
+from agent_access import fitting_tools
 from app.testing import make_token
 from capabilities.tests.helpers import (
     fixture_eft,
@@ -307,6 +308,7 @@ class FittingProposalsTest(PilotTestCase):
         self.assertFalse(EveFittingChangeRequest.objects.exists())
         history = change_history(FITTING, self.fitting.pk)
         self.assertEqual("proposer", history[0]["actor"])
+        self.assertEqual("With an AI assistant", history[0]["note"])
 
     def test_a_reviewer_sets_tags_too(self):
         token = self.sign_in(self.chief)["access_token"]
@@ -339,22 +341,62 @@ class FittingProposalsTest(PilotTestCase):
                 )
                 self.assertEqual([], self.tags())
 
-    def test_approving_an_older_edit_keeps_the_new_tags(self):
-        self.fitting.set_tag_slugs(["nullsec"])
+    def edit_on_site(self, **changes):
         response = Client().post(
             f"/api/fittings/{self.fitting.pk}/change-requests",
             json.dumps(
                 {
                     "eft_format": EFT,
-                    "description": "new guide",
-                    "tags": ["nullsec"],
-                    "note": "why",
+                    "description": "old",
+                    "tags": [],
+                    **changes,
                 }
             ),
             content_type="application/json",
             HTTP_AUTHORIZATION=f"Bearer {make_token(self.proposer)}",
         )
         self.assertEqual(200, response.status_code, response.content)
+        return response.json()
+
+    def test_the_site_saves_tags_alone_without_a_request_too(self):
+        preview = self.edit_on_site(tags=["solo"], preview=True)
+        self.assertFalse(preview["applied"])
+        self.assertEqual([], self.tags())
+        self.assertTrue(self.edit_on_site(tags=["solo"])["applied"])
+        self.assertEqual(["solo"], self.tags())
+        self.assertFalse(EveFittingChangeRequest.objects.exists())
+        # As a browser sends it, and for an EFT the site no longer knows.
+        EveFitting.objects.filter(pk=self.fitting.pk).update(
+            eft_format=EFT + "\nRemoved Module I\n", description="a\nb"
+        )
+        sent = (EFT + "\nRemoved Module I").replace("\n", "\r\n")
+        edit = self.edit_on_site(
+            eft_format=sent, description="a\r\nb", tags=["pve"]
+        )
+        self.assertTrue(edit["applied"])
+        EveFitting.objects.filter(pk=self.fitting.pk).update(
+            eft_format=EFT, description="old"
+        )
+        # With anything else, the whole edit waits.
+        edit = self.edit_on_site(tags=["kite"], description="new")
+        self.assertEqual("pending", edit["request"]["status"])
+        self.assertEqual(["pve"], self.tags())
+
+    def test_listing_fits_costs_the_same_for_one_or_many(self):
+        self.fitting.set_tag_slugs(["solo"])
+        for number in range(3):
+            EveFitting.objects.create(
+                name=f"F{number}",
+                eft_format=f"[Punisher, F{number}]",
+                ship_id=597,
+            ).set_tag_slugs(["kite"])
+        with self.assertNumQueries(2):
+            rows, _ = fitting_tools.list_fittings(self.proposer, {})
+        self.assertEqual(4, len(rows["fittings"]))
+
+    def test_approving_an_older_edit_keeps_the_new_tags(self):
+        self.fitting.set_tag_slugs(["nullsec"])
+        self.edit_on_site(description="new guide", tags=["nullsec"])
         self.set_tags(add="solo")
         request = EveFittingChangeRequest.objects.get()
         self.site(
