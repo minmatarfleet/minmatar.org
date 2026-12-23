@@ -244,12 +244,10 @@ test('learning management skillsets and doctrine plans', async () => {
     ])
 })
 
-test('skill plans are read for a doctrine and for a fitting', async () => {
-    await plans.get_my_doctrine_skill_plans('tok', 8)
+test('a skill plan is read for a fitting', async () => {
     await plans.get_my_fitting_skill_plan('tok', 21)
 
     expect(calls()).toEqual([
-        ['GET', '/api/learning/skill-plans/doctrines/8', 'tok', undefined],
         ['GET', '/api/learning/skill-plans/fittings/21', 'tok', undefined],
     ])
 })

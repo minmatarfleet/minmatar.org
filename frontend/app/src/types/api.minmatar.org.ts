@@ -2859,6 +2859,8 @@ export type SkillPlanProgress = ApiResponse<'PlanProgress'>
 export type SkillPlanFlyCharacter = ApiResponse<'FlyCharacter'>
 export type SkillPlanFittingStatus = ApiResponse<'FittingFlyStatus'>
 export type DoctrineSkillPlans = ApiResponse<'DoctrineSkillPlans'>
+export type DoctrineBoard = ApiResponse<'DoctrineBoardResponse'>
+export type DoctrineReadiness = ApiResponse<'DoctrineReadinessResponse'>
 export type CreatorModerationAccount = ApiResponse<'ModerationAccountSchema'>
 export type CreatorModerationItem = ApiResponse<'ModerationItemSchema'>
 // Corporation recruitment requirements (applications app)

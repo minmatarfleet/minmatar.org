@@ -23,14 +23,11 @@ import Wrapper from "@components/compositions/Wrapper.astro";
 
 import ComponentBlock from '@components/blocks/ComponentBlock.astro';
 import ItemPicture from "@components/blocks/ItemPicture.astro";
+import DoctrineTypeIcon from "@components/blocks/DoctrineTypeIcon.astro";
 import NotificationBadge from "@components/blocks/NotificationBadge.astro";
 
 import FleetLogo from '@components/icons/FleetLogo.astro';
 import FlexInline from '@components/compositions/FlexInline.astro';
-import StratopIcon from '@components/icons/StratopIcon.astro';
-import CapitalIcon from '@components/icons/CapitalIcon.astro';
-import NonStrategicIcon from '@components/icons/NonStrategicIcon.astro';
-import TrainingIcon from '@components/icons/TrainingIcon.astro';
 ---
 
 <ComponentBlock class="[ doctrine-card card-animated ]" padding_block='0' padding_inline='0' {...attributes}>
@@ -62,26 +59,7 @@ import TrainingIcon from '@components/icons/TrainingIcon.astro';
         </Wrapper>
 
         <div class="[ doctrine-type-icon ]">
-            <div
-                data-tippy-content={
-                    doctrine.type === 'strategic' ?
-                    t('strategic') :
-                    doctrine.type === 'capital' ?
-                    t('capital_ships') :
-                    doctrine.type === 'experimental' ?
-                    t('experimental') :
-                    t('non_strategic')
-                }
-            >
-                {doctrine.type === 'strategic' ?
-                    <StratopIcon /> :
-                    doctrine.type === 'capital' ?
-                    <CapitalIcon /> :
-                    doctrine.type === 'experimental' ?
-                    <TrainingIcon /> :
-                    <NonStrategicIcon />
-                }
-            </div>
+            <DoctrineTypeIcon type={doctrine.type} />
         </div>
     </Flexblock>
 </ComponentBlock>

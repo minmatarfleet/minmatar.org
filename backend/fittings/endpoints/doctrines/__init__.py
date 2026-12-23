@@ -3,6 +3,8 @@
 from ninja import Router
 
 from fittings.endpoints.doctrines import (
+    get_doctrine_board,
+    get_doctrine_readiness,
     post_admin_doctrine,
     get_admin_retired_doctrines,
     put_admin_doctrine,
@@ -51,6 +53,18 @@ _ROUTES = (
         get_market_locations_with_doctrines,
     ),
     (get_doctrine_method, get_doctrine_path, get_doctrine_spec, get_doctrine),
+    (
+        get_doctrine_board.METHOD,
+        get_doctrine_board.PATH,
+        get_doctrine_board.ROUTE_SPEC,
+        get_doctrine_board.get_doctrine_board,
+    ),
+    (
+        get_doctrine_readiness.METHOD,
+        get_doctrine_readiness.PATH,
+        get_doctrine_readiness.ROUTE_SPEC,
+        get_doctrine_readiness.get_doctrine_readiness,
+    ),
     (
         post_doctrine_change_request.METHOD,
         post_doctrine_change_request.PATH,

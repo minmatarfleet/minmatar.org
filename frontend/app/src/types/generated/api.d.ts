@@ -2976,6 +2976,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/doctrines/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The doctrines by where they are flown from.
+         * @description Each deployment, then the home staging, then the rest, with every doctrine once. A deployment this viewer may not see has no name. Signed in, each doctrine says whether the pilot is ready for it.
+         */
+        get: operations["fittings_endpoints_doctrines_get_doctrine_board_get_doctrine_board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/doctrines/market/locations": {
         parameters: {
             query?: never;
@@ -3155,6 +3175,23 @@ export interface paths {
          * @description Restore an earlier version as a new change (directly for admins).
          */
         post: operations["fittings_endpoints_doctrines_post_doctrine_history_restore_post_doctrine_history_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/doctrines/{doctrine_id}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether you are ready for a doctrine, and what is missing. */
+        get: operations["fittings_endpoints_doctrines_get_doctrine_readiness_get_doctrine_readiness"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17441,6 +17478,13 @@ export interface components {
             /** Primary Character Id */
             primary_character_id?: number | null;
         };
+        /** BoardDoctrineResponse */
+        BoardDoctrineResponse: {
+            /** Doctrine Id */
+            doctrine_id: number;
+            /** Ready */
+            ready?: boolean | null;
+        };
         /** BringCellResponse */
         BringCellResponse: {
             /** Column */
@@ -24927,6 +24971,11 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** DoctrineBoardResponse */
+        DoctrineBoardResponse: {
+            /** Places */
+            places: components["schemas"]["DoctrinePlaceResponse"][];
+        };
         /** DoctrineCellResponse */
         DoctrineCellResponse: {
             /** Column */
@@ -25017,12 +25066,54 @@ export interface components {
             /** Role */
             role: string;
         };
+        /**
+         * DoctrineGapResponse
+         * @description The one thing that keeps a pilot from being ready.
+         */
+        DoctrineGapResponse: {
+            /** Days */
+            days?: number | null;
+            /** Fitting Ids */
+            fitting_ids: number[];
+            /** From Name */
+            from_name?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "elsewhere" | "no_ship" | "skills";
+            /**
+             * On Contract
+             * @default false
+             */
+            on_contract?: boolean;
+            /**
+             * Owns Other
+             * @default false
+             */
+            owns_other?: boolean;
+        };
         /** DoctrineOption */
         DoctrineOption: {
             /** Id */
             id: number;
             /** Name */
             name: string;
+        };
+        /**
+         * DoctrinePlaceResponse
+         * @description Doctrines flown from one place.
+         */
+        DoctrinePlaceResponse: {
+            /** Doctrines */
+            doctrines: components["schemas"]["BoardDoctrineResponse"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "deployed" | "home" | "elsewhere";
+            /** Name */
+            name?: string | null;
         };
         /** DoctrineProposalBody */
         DoctrineProposalBody: {
@@ -25064,6 +25155,24 @@ export interface components {
             preview?: boolean;
             /** Type */
             type: string;
+        };
+        /** DoctrineReadinessResponse */
+        DoctrineReadinessResponse: {
+            /** Academy */
+            academy: boolean;
+            /** Away */
+            away: components["schemas"]["ShipAwayResponse"][];
+            /** Doctrine Id */
+            doctrine_id: number;
+            gap?: components["schemas"]["DoctrineGapResponse"] | null;
+            /** Ready */
+            ready?: boolean | null;
+            /** Ready Fitting Ids */
+            ready_fitting_ids: number[];
+            /** To Location Id */
+            to_location_id?: number | null;
+            /** To Name */
+            to_name?: string | null;
         };
         /**
          * DoctrineResponse
@@ -42094,6 +42203,16 @@ export interface components {
             /** Type Name */
             type_name: string;
         };
+        /**
+         * ShipAwayResponse
+         * @description A ship of the doctrine the pilot owns, parked somewhere else.
+         */
+        ShipAwayResponse: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** From Name */
+            from_name?: string | null;
+        };
         /** ShipLine */
         ShipLine: {
             /** Ship Type Id */
@@ -53862,6 +53981,26 @@ export interface operations {
             };
         };
     };
+    fittings_endpoints_doctrines_get_doctrine_board_get_doctrine_board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineBoardResponse"];
+                };
+            };
+        };
+    };
     fittings_endpoints_doctrines_get_market_locations_with_doctrines_get_market_locations_with_doctrines: {
         parameters: {
             query?: never;
@@ -54389,6 +54528,37 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fittings_endpoints_doctrines_get_doctrine_readiness_get_doctrine_readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctrine_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoctrineReadinessResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
