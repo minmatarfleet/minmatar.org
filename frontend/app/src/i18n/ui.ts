@@ -2531,6 +2531,8 @@ export const ui = {
         'landing.fittings.line': 'Find a fit and buy it.',
         'landing.doctrines.line': 'What we fly on fleets.',
         'landing.srp.line': 'Get ISK back for a lost ship.',
+        'landing.planner.title': 'Plan a build',
+        'landing.planner.line': 'See what it earns before you start.',
         'landing.products.line': 'What goes into what we build.',
         'landing.orders.line': 'Pick up a build the fleet needs.',
         'landing.blueprints.line': 'Find who has the one you need.',
