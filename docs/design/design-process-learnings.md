@@ -199,6 +199,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   canvas is on a sheet. Give the files short names.
   *Why:* whoever builds it may not be able to open the canvas. A sixth image, and two with long file names, have shown up
   as raw text, so look at the issue once it is open.
+- **Write who sees each thing before you draw a page about other people.** For every list, name who can open it, what the server leaves
+  out for them, whether the pilot can opt out, and what a total gives away when only a few pilots are in it. Do the same for each
+  Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
+  *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
+- **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
+  *Why:* the one that opens any pilot's ships was much wider than the new page needed, so the page got its own.
+- **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
+  it has no menu entry, tab, link or message, and who can still open it. An address nobody knows isn't protection.
+  *Why:* the boards showed new tabs on live pages, and the wish was to keep them out of every menu for now.
 - **Check each picture as someone outside the alliance before it goes on GitHub.** The repository is public. Replace pilot
   names, portraits, deployment stations and anything else the site only shows to members, and look at the signed-out board for the
   same things.
@@ -206,7 +215,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   screens, after the design was approved. Figures you worked out from the database for the boards, such as what a typical
   member does in a month, aren't public either: use made-up ones in the exported screens and say so. Sample data counts too,
   because it is often copied from production: compare it, and use round numbers. One set had made-up pilots beside the real
-  stock levels and an order's real prices.
+  stock levels and an order's real prices. Export from a copy of the boards' source with every place, count and
+  portrait swapped, then search that copy for the real names.
 - **Write down the design's structure and style, not only the lessons.** Put a README beside the exported screens: what changed
   from the first boards and why, the grid and sizes, how the phone differs, the tokens, and which components it builds on and
   what they lack. `docs/design/fittings-page/README.md` and `docs/design/share-the-fight/README.md` are examples.
