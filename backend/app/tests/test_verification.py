@@ -8,6 +8,7 @@ They read the repo checkout, so they skip when only `backend/` is present
 """
 
 import contextlib
+import fcntl
 import hashlib
 import importlib
 import importlib.util
@@ -507,6 +508,32 @@ class VerifyTestPlanTest(unittest.TestCase):
             self.verify.Runner(tmp, tmp, "head").node_modules("frontend/app")
             other.join(10)
         self.assertEqual((installs, seen), (["npm"], [True]))
+
+    def test_the_bot_venv_is_made_under_the_install_lock(self):
+        """The other side must not import from a half-installed venv."""
+        ref = mock.Mock(project="bot", label="tests.test_x.T.test_a")
+        with tempfile.TemporaryDirectory() as tmp:
+            runner = self.verify.Runner(Path(tmp), Path(tmp), "head")
+            held = []
+
+            def pipenv_bin(_project):
+                with open(Path(tmp) / "install.lock", "w") as lock:
+                    try:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        held.append(False)
+                    except BlockingIOError:
+                        held.append(True)
+
+            with (
+                mock.patch.object(
+                    self.verify.ci_local, "pipenv_bin", side_effect=pipenv_bin
+                ),
+                mock.patch.object(
+                    self.verify, "_run", return_value=mock.Mock(stdout="")
+                ),
+            ):
+                runner.unittest([ref])
+        self.assertEqual(held, [True])
 
 
 @unittest.skipUnless(HAS_REPO, "needs the full repository checkout")

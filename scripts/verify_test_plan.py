@@ -230,7 +230,9 @@ class Runner:
         statuses = {}
         for project in sorted({r.project for r in refs}):
             group = [r for r in refs if r.project == project]
-            bin_dir = ci_local.pipenv_bin(project) if project == "bot" else None
+            # A side that finds the other's half-installed venv can't import the bot.
+            with self._install_lock():
+                bin_dir = ci_local.pipenv_bin(project) if project == "bot" else None
             py = str(bin_dir / "python") if bin_dir else sys.executable
             done = _run(
                 [py, "-m", "unittest", "-v", *[r.label for r in group]],
