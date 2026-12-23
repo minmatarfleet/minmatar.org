@@ -38,9 +38,12 @@ import {
     get_fleet_fights,
     get_fleet_participants,
     get_fleet_aar,
+    get_fleet_media,
     type FleetAar,
+    type FleetMedia,
     type FleetParticipants,
 } from '@helpers/api.minmatar.org/fleets'
+import { as_share_view, share_url } from '@helpers/fleet_media'
 import { settled_value } from '@helpers/settled'
 import { get_fleet_srp_review } from '@helpers/api.minmatar.org/srp'
 
@@ -110,6 +113,13 @@ const aar_promise = fleet && !restricted ?
     }) :
     Promise.resolve(null)
 
+const media_promise:Promise<FleetMedia | null> = fleet && !restricted ?
+    get_fleet_media(auth_token as string, fleet_id).catch((error) => {
+        console.log(`Skipping shared media: ${error.message}`)
+        return null
+    }) :
+    Promise.resolve(null)
+
 if (fleet?.tracking) {
     const [kills_result, fights_result, participants_result] = await Promise.allSettled([
         get_fleet_kills(auth_token as string, fleet_id),
@@ -149,6 +159,9 @@ if (fleet && !restricted && (await can_custom(gates, 'srp.fleet_deny', () => fal
 }
 
 aar = await aar_promise
+const media = await media_promise
+// The link in the Discord post, or the one we sent for their PC, opens its form.
+const share_view = media?.can_share ? as_share_view(Astro.url.searchParams.get('share')) : null
 // Once, by whoever ran it; a report in Discord counts.
 const can_write_aar = Boolean(fleet?.can_manage && !aar && !fleet.aar_link && fleet.status !== 'cancelled' &&
     (fleet.tracking ? fleet.tracking.end_time : new Date(fleet.start_time).getTime() < Date.now()))
@@ -257,7 +270,18 @@ const breadcrumbs = [
                 fights={fights}
                 participants={participants}
                 aar={aar}
+                media={media}
             />
+        }
+        {share_view &&
+            <div
+                hidden
+                x-data
+                x-init={`$nextTick(() => {
+                    history.replaceState(history.state, '', location.pathname + location.hash)
+                    show_modal({ partial: ${JSON.stringify(share_url(translatePath, fleet_id, share_view))} })
+                })`}
+            ></div>
         }
     </PageWide>
 </Viewport>

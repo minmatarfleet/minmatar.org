@@ -1,8 +1,8 @@
 ---
 /**
  * The Collateral & savings section's checkout preview: a full load on one
- * lane at 3.5B collateral, its reward, and the "Saved vs PushX" and
- * "Saved vs Black Frog" rows checkout puts under it (each only when that
+ * lane at 3.5B collateral, its reward, and the "Cheaper than PushX" and
+ * "Cheaper than Black Frog" rows checkout puts under it (each only when that
  * competitor would charge more). The lane select reloads it from `url`.
  */
 import type { FreightQuote } from '@dtypes/api.minmatar.org'
@@ -41,8 +41,8 @@ const saving = (estimate: number | null | undefined) => quote && estimate && est
     : null
 const rows = quote
     ? [
-        { label: t('manage.freight.saved_vs_pushx'), saving: saving(quote.pushx_estimate) },
-        { label: t('manage.freight.saved_vs_blackfrog'), saving: saving(quote.blackfrog_estimate) },
+        { label: t('freight.quote.cheaper_pushx'), saving: saving(quote.pushx_estimate) },
+        { label: t('freight.quote.cheaper_blackfrog'), saving: saving(quote.blackfrog_estimate) },
     ].filter((row) => row.saving !== null)
     : []
 const competitors = quote

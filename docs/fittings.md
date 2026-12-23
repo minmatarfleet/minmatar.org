@@ -53,6 +53,8 @@ and for academy pilots the ships none of their characters can fly yet. A ship no
 deployments first, then the home staging, then elsewhere, each doctrine once (`backend/fittings/helpers/doctrine_places.py`).
 A deployment the viewer may not know about has no name; the rules are those of `GET /api/structures/locations/stagings`
 (`backend/structures/stagings.py`). Signed in, it also says whether the pilot is ready.
+The doctrines themselves (`GET /api/doctrines` and `/api/doctrines/{id}`) follow the same rules: `location_ids` leaves out
+every location the viewer may not know about.
 
 `GET /api/doctrines/{id}/readiness` has the detail for the signed-in pilot: which ships are ready, and the one thing to
 fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
@@ -64,6 +66,17 @@ fix first. The rules are in `backend/fittings/helpers/doctrine_readiness.py`:
   their skills are short.
 - **Unknown** (no state on the page) is when the site hasn't read the main character's assets and skills in the last
   seven days, or hasn't rated the pilot for any ship that counts. An alt not read in seven days is left out.
+
+## Restocking deployed ships
+
+The asset sync reads what is inside every ship. For assembled doctrine hulls at a deployment (a location with `deployment_active`, listed on the doctrine) it is kept in `DeployedShip` (`backend/fittings/helpers/deployed_ships.py`), at no extra ESI call. `backend/fittings/helpers/restock.py` compares each ship with the closest doctrine fit for its hull, and the `restock_ships` rule makes one suggestion per pilot and deployment on `/tasks/` ([Tasks](tasks/README.md)). It never messages anyone.
+
+- **Counted as the same:** a sibling (another meta level or faction; ammo, drones and rigs must also be the same kind), and a fitted module that sits in the hold, as after a refit.
+- **Short:** any fitted module that isn't aboard; cargo and drones when less than half of what the fit carries is left.
+- **Left alone:** packaged ships, ships holding less than 70% of a doctrine fit's modules (somebody's own fit), assets not read for 7 days, and deployments the pilot may not be told about.
+- A hull with several fits is compared with the one it shares most modules with, then most exact modules, then least missing.
+- After "Not now", or 30 days, the pilot isn't asked again until the place has a new campaign.
+- The list is as old as the last asset sync, normally up to 4 hours. A ship out in space isn't in a hangar, so it is off the list until it docks.
 
 ## Change history
 

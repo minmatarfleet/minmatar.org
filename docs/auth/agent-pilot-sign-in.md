@@ -71,6 +71,11 @@ The `propose_*` tools (`fitting_tools.py`) call the website's own proposal endpo
   `review_change_request` refuses those, whoever asks; a reviewer decides on the review stream,
   `/ships/doctrines/review/`, which shows the diff, the fit check and that an assistant proposed it.
 
+### Tools that change something
+
+A new tool that writes follows [assistant-actions.md](../architecture/assistant-actions.md) (decided, not built yet): each action is
+done right away or waits for the area's chief, and no tool approves what an assistant filed.
+
 ### Tool schemas work in every app
 
 Names match `^[a-z0-9_]{1,64}$`, descriptions are plain text under 1,000 characters, and input schemas are flat JSON

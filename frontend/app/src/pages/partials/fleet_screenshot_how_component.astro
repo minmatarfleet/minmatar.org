@@ -1,0 +1,74 @@
+---
+/** How to take a screenshot in EVE, for the fleet page's Capture the fight. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { SCREENSHOTS_FOLDER } from '@helpers/fleet_media'
+
+const steps = [
+    { keys: ['Ctrl', 'F9'], text: t('fleets.media.how.hide') },
+    { keys: ['Print Screen'], text: t('fleets.media.how.take') },
+    { keys: ['Ctrl', 'F9'], text: t('fleets.media.how.back') },
+]
+
+import FleetShareFolder from '@components/blocks/FleetShareFolder.astro'
+import Kbd from '@components/blocks/Kbd.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+---
+
+<SrpDialog title={t('fleets.media.how.title')}>
+    <img class="[ screenshot-how__picture ]" src="/images/fleets-cover-900.jpg" alt="" width="640" height="320" />
+    <ol class="[ screenshot-how ]" role="list">
+        {steps.map(({ keys, text }) =>
+            <li>
+                <span>{keys.map((key) => <Kbd>{key}</Kbd>)}</span>
+                <b>{text}</b>
+            </li>
+        )}
+    </ol>
+    <FleetShareFolder folder={SCREENSHOTS_FOLDER} />
+</SrpDialog>
+
+<style lang="scss">
+    .screenshot-how__picture {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 2 / 1;
+        object-fit: cover;
+    }
+
+    .screenshot-how {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            min-height: 3.5rem;
+
+            & + li {
+                border-block-start: 1px solid var(--border-color);
+            }
+        }
+
+        span {
+            display: flex;
+            flex: 0 0 7.5rem;
+            gap: var(--space-3xs);
+        }
+
+        :global(kbd) {
+            padding: var(--space-xs);
+            border-color: var(--border-color-hover);
+            font-family: inherit;
+        }
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+    }
+</style>

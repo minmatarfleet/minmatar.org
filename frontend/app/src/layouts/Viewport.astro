@@ -1,6 +1,5 @@
 ---
 import { i18n } from '@helpers/i18n'
-import { is_prod_mode } from '@helpers/env'
 const { lang, t, translatePath } = i18n(Astro.url)
 
 const middleware_error = Astro.cookies.has('middleware_error') ? (Astro.cookies.get('middleware_error')?.value as string) : false
@@ -35,7 +34,8 @@ import CharacterFinder from '@components/blocks/CharacterFinder.astro';
 
 import SkipToContent from '@components/blocks/SkipToContent.astro';
 import HeadScripts from '@components/partials/HeadScripts.astro';
-import Posthog from '@components/partials/Posthog.astro';
+import Analytics from '@components/partials/Analytics.astro';
+import AnalyticsConsentBar from '@components/blocks/AnalyticsConsentBar.astro';
 import FooterScripts from '@components/partials/FooterScripts.astro';
 import AlertDialog from '@components/blocks/AlertDialog.astro';
 import ConfirmDialog from '@components/blocks/ConfirmDialog.astro';
@@ -144,21 +144,10 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 
 		<link rel="manifest" href="/site.webmanifest">
 		
-		{/* Analytics only from production builds, so dev traffic stays out of the properties. */}
-		<Posthog user_id={user ? user.user_id : null} />
+		{/* Analytics: production only, and only with consent where it's asked for (Analytics.astro). */}
+		<Analytics user_id={user ? user.user_id : null} />
 		{/* Sentry tags browser errors with this opaque site user id (helpers/sentry_client.ts). */}
 		{user && <meta name="monitoring-user-id" content={String(user.user_id)} />}
-		{is_prod_mode() && <>
-			<!-- Google tag (gtag.js) -->
-			<script async src="https://www.googletagmanager.com/gtag/js?id=G-H2HFG2XB2N"></script>
-			<script is:inline>
-				window.dataLayer = window.dataLayer || [];
-				function gtag(){dataLayer.push(arguments);}
-				gtag('js', new Date());
-
-				gtag('config', 'G-H2HFG2XB2N');
-			</script>
-		</>}
 	</head>
 
 	<body
@@ -266,6 +255,8 @@ import LazyPartial from '@components/blocks/LazyPartial.astro';
 				/>
 			</div>
 		}
+
+		<AnalyticsConsentBar />
 
 		<FooterScripts />
 	</body>

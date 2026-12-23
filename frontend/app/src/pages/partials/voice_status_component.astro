@@ -343,6 +343,7 @@ const progress: VoiceProgressStep[] = [
                                         ? <>
                                             {/* The opening panel replaces this body, so the step keeps its size. */}
                                             <div id="voice-connect" class="[ voice-wizard-body ]" aria-live="polite">
+                                                <p>{t('fleets.media.notice')}</p>
                                                 <Markdown class="[ voice-hint ]" markdown={t('voice.connect.no_password')} />
                                                 <Markdown class="[ voice-note ]" markdown={t('voice.connect.browser_prompt')} />
                                             </div>
@@ -383,6 +384,7 @@ const progress: VoiceProgressStep[] = [
                             {!fleet && <p>{t('voice.ready.no_fleet')}</p>}
                             {fleet && status.community && <small class="[ voice-note ]">{t('voice.community')}</small>}
                         </Flexblock>
+                        <p>{t('fleets.media.notice')}</p>
                         <form
                             hx-post={CONNECT_PARTIAL_URL}
                             hx-target="#voice-connect"

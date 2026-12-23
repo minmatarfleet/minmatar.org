@@ -6,6 +6,14 @@ voice services have their own Sentry setup (`backend/app/monitoring.py`, [celery
 Sentry is on only in production builds with a real `SENTRY_DSN` (not empty, not `DUMMY`). The DSN is baked in at
 build time as `import.meta.env.PUBLIC_SENTRY_DSN` (`astro.config.mjs`).
 
+## Replays wait for analytics consent
+
+Error reports go out for every visitor. Session replays don't: `Replay` is left out of `Sentry.init` and added
+with `client.addIntegration` only once `window.minmatar_consent` (`public/js/analytics_consent.js`) says analytics
+may run. Visitors whose browser time zone is in Europe answer the "Count your visit?" bar first
+(`AnalyticsConsentBar.astro`), and anyone can turn analytics off with the switch in section 8 of the privacy page,
+which stops a running replay. Google Analytics and PostHog wait on the same helper (`partials/Analytics.astro`).
+
 ## The tunnel: `/api/relay`
 
 Ad blockers block requests to `*.sentry.io`, and before #3399 they ate about a third of browser error reports

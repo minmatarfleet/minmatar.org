@@ -1,6 +1,7 @@
 """GET /{doctrine_id} - fetch one doctrine with fittings by role."""
 
 from app.errors import ErrorResponse
+from authentication import AuthLenient
 
 from fittings.capital_order import capital_classes
 from fittings.endpoints.doctrines.schemas import (
@@ -16,6 +17,7 @@ from fittings.models import (
     EveDoctrine,
     EveDoctrineFitting,
 )
+from structures.stagings import known_location_ids
 
 # What a response reads, so a list costs the same queries as one doctrine.
 PREFETCH = (
@@ -27,6 +29,7 @@ PREFETCH = (
 PATH = "{int:doctrine_id}"
 METHOD = "get"
 ROUTE_SPEC = {
+    "auth": AuthLenient(),
     "response": {200: DoctrineResponse, 404: ErrorResponse},
 }
 
@@ -43,7 +46,7 @@ def get_doctrine(request, doctrine_id: int):
         return 404, ErrorResponse(
             detail="Doctrine not found",
         )
-    return make_doctrine_response(doctrine)
+    return make_doctrine_response(doctrine, request.user)
 
 
 def _placed_fitting(
@@ -60,23 +63,35 @@ def _placed_fitting(
     )
 
 
-def make_doctrine_response(doctrine: EveDoctrine) -> DoctrineResponse:
-    return make_doctrine_responses([doctrine])[0]
+def make_doctrine_response(doctrine: EveDoctrine, user) -> DoctrineResponse:
+    return make_doctrine_responses([doctrine], user)[0]
 
 
-def make_doctrine_responses(doctrines) -> list[DoctrineResponse]:
+def make_doctrine_responses(doctrines, user) -> list[DoctrineResponse]:
+    """The doctrines as this user may see them: a location they may not know
+    about, such as a campaign's deployment, is left out."""
     doctrines = list(doctrines)
+    known = known_location_ids(
+        user,
+        {
+            location.location_id
+            for doctrine in doctrines
+            for location in doctrine.locations.all()
+        },
+    )
     classes = capital_classes(
         placement.fitting.ship_id
         for doctrine in doctrines
         for placement in doctrine.evedoctrinefitting_set.all()
         if placement.role == CAPITALS_ROLE
     )
-    return [_doctrine_response(doctrine, classes) for doctrine in doctrines]
+    return [
+        _doctrine_response(doctrine, classes, known) for doctrine in doctrines
+    ]
 
 
 def _doctrine_response(
-    doctrine: EveDoctrine, classes: dict
+    doctrine: EveDoctrine, classes: dict, known: set[int]
 ) -> DoctrineResponse:
     fittings = {role: [] for role in DOCTRINE_FITTING_ROLES}
     for placement in doctrine.evedoctrinefitting_set.all():
@@ -94,7 +109,9 @@ def _doctrine_response(
         **{f"{role}_fittings": rows for role, rows in fittings.items()},
         sig_ids=[],
         location_ids=[
-            location.location_id for location in doctrine.locations.all()
+            location.location_id
+            for location in doctrine.locations.all()
+            if location.location_id in known
         ],
         retired=doctrine.retired,
     )

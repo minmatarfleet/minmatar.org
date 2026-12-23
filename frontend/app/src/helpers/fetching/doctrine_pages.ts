@@ -25,7 +25,7 @@ async function load_board(auth_token:ApiToken):Promise<DoctrineBoard | null> {
 }
 
 export async function fetch_doctrine_list(auth_token:ApiToken):Promise<DoctrinePlace[]> {
-    const [doctrines, board] = await Promise.all([fetch_doctrines(), load_board(auth_token)])
+    const [doctrines, board] = await Promise.all([fetch_doctrines(auth_token), load_board(auth_token)])
     return doctrine_places(doctrines, board)
 }
 

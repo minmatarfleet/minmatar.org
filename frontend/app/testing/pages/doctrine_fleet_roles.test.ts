@@ -196,6 +196,13 @@ describe('the doctrine list', () => {
         expect(text(document, '.doctrines__label')).toEqual(['Deployed to Providence'])
     })
 
+    test("the doctrines are asked for as the viewer, so a member gets the places only they may see", async () => {
+        await page(DoctrineList, '/ships/doctrines/')
+        expect(api.all).toHaveBeenLastCalledWith(AUTH_TOKEN)
+        await page(DoctrineList, '/ships/doctrines/', { signed_in: false })
+        expect(api.all.mock.lastCall?.[0]).toBeFalsy()
+    })
+
     test('an old link to a location opens the whole list', async () => {
         const { status, document } = await page(DoctrineList, '/ships/doctrines/?location_id=1234567')
         expect(status).toBe(200)

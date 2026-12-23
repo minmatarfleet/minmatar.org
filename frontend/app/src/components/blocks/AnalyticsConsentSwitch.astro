@@ -1,0 +1,33 @@
+---
+/**
+ * "Analytics on this device": turns Google Analytics, PostHog and Sentry
+ * replays on or off in this browser (public/js/analytics_consent.js). Shown in
+ * section 8 of the privacy page, for every visitor. It follows the
+ * "Count your visit?" bar when that is answered on the same page.
+ */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import Switch from '@components/blocks/Switch.astro'
+---
+
+<div
+    class="[ analytics-consent-switch ]"
+    x-data="{ analytics_on: window.minmatar_consent ? window.minmatar_consent.allowed() : false }"
+    x-on:minmatar-analytics-consent.window="analytics_on = $event.detail.granted"
+>
+    <Switch
+        shape="square"
+        label={t('legal.consent.switch')}
+        description={t('legal.consent.switch_description')}
+        x-model="analytics_on"
+        x-on:change="window.minmatar_consent && window.minmatar_consent.set($event.target.checked)"
+    />
+</div>
+
+<style lang="scss">
+    .analytics-consent-switch {
+        max-width: var(--max-text-width);
+        margin-block: var(--space-m);
+    }
+</style>

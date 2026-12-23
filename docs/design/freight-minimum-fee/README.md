@@ -1,6 +1,6 @@
 # Freight minimum fee: what changed, and what it builds on
 
-Status: approved design, not built yet ([#3833](https://github.com/minmatarfleet/minmatar.org/issues/3833)). The screens are
+Status: approved design, built ([#3833](https://github.com/minmatarfleet/minmatar.org/issues/3833)). The screens are
 the images in this folder, taken from the real calculator with a prototype change.
 
 ## What changed between the first boards and the approved ones

@@ -5,6 +5,7 @@ const t = useTranslations('en');
 import type { DoctrineType, DoctrineTypes } from '@dtypes/layout_components'
 import { doctrine_types } from '@dtypes/layout_components'
 import type { Doctrine, PlacedFitting } from '@dtypes/api.minmatar.org'
+import type { ApiToken } from '@helpers/api.minmatar.org/client'
 import { get_doctrines, get_doctrine_by_id } from '@helpers/api.minmatar.org/doctrines'
 import { get_fitting_item } from '@helpers/fetching/ships'
 
@@ -56,8 +57,8 @@ export async function fetch_doctrine_covers(): Promise<DoctrineType[]> {
     })))
 }
 
-export async function fetch_doctrines() {
-    const api_doctrines:Doctrine[] = await get_doctrines()
+export async function fetch_doctrines(token?: ApiToken) {
+    const api_doctrines:Doctrine[] = await get_doctrines(token)
 
     return await Promise.all(api_doctrines.map(async (doctrine) => {
         return {            

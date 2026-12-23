@@ -44,7 +44,7 @@ When an action is in two tiers (a database change that also changes Discord role
 | Denying or discarding a submission | 4 | | The files are deleted at once and the submitter gets a DM |
 | Unlinking YouTube or Instagram on `/media/setup/` | 2 | Connect again | Posting stops until then |
 | Revoking an agent key, rotating a credential | 2 | Issue a new one | Whatever used the old one stops at once |
-| Anything that moves ISK or items, changes a price, a buyback or freight quote, a payout | 4 | | Pilots act on it in game |
+| Anything that moves ISK or items, changes a price, a buyback or freight quote, a payout | 4 | | Pilots act on it in game. When pilots' assistants can change a price, it waits for the area's chief ([assistant-actions.md](../architecture/assistant-actions.md)) |
 | Anything in game (contracts, mail, fleet invites, standings) | 4 | | ESI writes have no agent tool: always a person |
 | Restoring backups, the restore drill, backup keys | 3 | | Key holders only; the agent never holds the restore credential or the private key |
 | Data older than the backup retention window, Mumble changes since the last nightly backup | 4 | | Not recoverable from backups |

@@ -67,6 +67,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
   person has already seen.
   *Why:* the screens waiting for an answer were hard to find among the rest.
+- **Find out whether a screen is bad or only hard to find.** Compare how many people open it with how many need it, and look at the
+  addresses people type and at what gets changed some other way, such as in the Django admin. Then draw the way in first.
+  *Why:* the settings screens were called hidden and clunky. Most worked once they were open, so they were moved, not redrawn.
 - **Agree which flows to draw.** When asked to find what needs work, show the ranked list with the evidence and ask
   which ones to draw. While you wait, finish the first one only, on desktop and phone. Don't draw the rest until the
   person has picked.
@@ -242,6 +245,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   from what pilots really use, keep it to about four, and put it in one row under the fields it fills.
   *Why:* a freight calculator had one set of station buttons under From and another under To. One row of popular routes
   replaced both.
+- **Offer the assistant where the job is.** When Claude can do something through our MCP, say so at the top of the page where people do it
+  by hand, and make asking the main action. Leave it off where clicking is quicker, and where it would pay people or give access.
+  *Why:* the first boards showed the assistant only in a flow of its own, so nobody on a settings page would have known.
+- **Mark what finishes in game before you list the actions.** Paying SRP, accepting a corporation applicant and delivering a job
+  all need someone in EVE. Give an assistant the lookups and the requests, and leave the approval to the person who does it.
+  *Why:* a tool list had an SRP approval in it. The site would have said paid when nobody had sent the ISK.
+- **For "everything", start from the full list.** Take every action the site has from the code, and give each one an answer: in,
+  or out and why. Share the ones left out too.
+  *Why:* the first list covered only settings, and had to be widened to the whole site.
+- **Try a limit on past changes before you propose it.** Count how many real ones it would have stopped.
+  *Why:* a 20% cap on price changes sounded careful. It would have stopped more than half of the SRP changes people had made.
 - **Say what it costs up front.** Next to the result, show what the pilot needs to start, in plain words ("ISK
   required", not "Pay first").
 
@@ -262,6 +276,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Background / History tabs.
   *Why:* chiefs read one question at a time ("do they qualify?", "who are they?", "have we seen them before?").
 - **Hide a tab that would be empty.** With no earlier decisions, there is no History tab, not one that says "none".
+- **One extra action gets one line.** Put the example in the field as its hint, name the action on the button, and stop there: no
+  heading, card or list of suggestions. Each state is the same line with a different button. On a phone it is only the button.
+  *Why:* a banner for asking Claude came with all of those, and was sent back to be streamlined.
 - **A call to action sits above the tabs.** It is about the whole page, so it doesn't belong inside Overview. Use one card, tick off
   what is done, and take the card away when nothing is left to do. What people hand in gets a tab of its own.
   *Why:* the ask was drawn as part of Overview, and had to be moved.
@@ -468,6 +485,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   page), and a link to ask for removal on the thing itself.
 - **Ask for support after the good moment.** A pilot who has just submitted a loss sees what pays for it and how to help. It
   never stands between them and the claim.
+
+- **Ask which actions need a second person, one by one.** List them, and give each its own answer. Put the ones that move
+  prices, reach many pilots or give access behind an approval, and let a person's own decisions go straight through.
+  *Why:* an assistant's changes were drawn as all applying at once, then as all waiting for a chief. Neither was right, and
+  the screens were drawn three times.
+- **Look up what can be undone before you promise Undo.** `docs/operations/reversibility.md` says it for each kind of action.
+  *Why:* freight rates were drawn as safe to change because they had Undo. A quote a pilot has already used can't be taken back.
+- **An approval is one list and one button.** Batch what was asked for together, show every change from and to, and let the
+  approver leave some out.
 
 ## Fleets and doctrines
 

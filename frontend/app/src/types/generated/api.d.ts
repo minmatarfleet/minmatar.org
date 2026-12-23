@@ -6185,6 +6185,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Media
+         * @description Videos and screenshots shared from the fleet, how many combat logs, and what the viewer has shared, for anyone who can see the fleet.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_media_get_fleet_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/log-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Log Link
+         * @description DM the viewer the link to the combat log form, to open on the PC they play on.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_log_link_post_fleet_log_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/screenshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Screenshots
+         * @description Show the viewer's uploaded screenshots on the fleet.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_screenshots_post_fleet_screenshots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/screenshots/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Screenshot Upload
+         * @description Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It shows once it is shared with its id.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_screenshot_upload_post_fleet_screenshot_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Video
+         * @description Share a YouTube link, once per video. With check it is only looked up. The detail is "private" when YouTube won't open the video.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_video_post_fleet_video"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Fleet Media
+         * @description Remove a video or screenshot: whoever shared it, the fleet's managers and the media team.
+         */
+        delete: operations["fleets_endpoints_fleet_delete_fleet_media_delete_fleet_media"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/media/{media_id}/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Media Request
+         * @description Ask to be muted in a video or removed from it. The pilot who shared it, the FC and the media team get a Discord DM, once per pilot and video.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_media_request_post_fleet_media_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/members": {
         parameters: {
             query?: never;
@@ -28825,6 +28965,86 @@ export interface components {
             /** Character Name */
             character_name: string;
         };
+        /** FleetMediaChangeRequest */
+        FleetMediaChangeRequest: {
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+        };
+        /** FleetMediaChangeResponse */
+        FleetMediaChangeResponse: {
+            /** Sent */
+            sent: boolean;
+        };
+        /** FleetMediaItem */
+        FleetMediaItem: {
+            /** Asked */
+            asked: boolean;
+            /** Can Remove */
+            can_remove: boolean;
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            pilot: components["schemas"]["FleetMediaPilot"];
+            /**
+             * Title
+             * @default
+             */
+            title?: string;
+            /**
+             * Url
+             * @default
+             */
+            url?: string;
+            /**
+             * Video Id
+             * @default
+             */
+            video_id?: string;
+        };
+        /** FleetMediaPilot */
+        FleetMediaPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Ship Name
+             * @default
+             */
+            ship_name?: string;
+        };
+        /**
+         * FleetMediaResponse
+         * @description What a fleet's pilots shared, and what the viewer still can.
+         */
+        FleetMediaResponse: {
+            /** Asks Me */
+            asks_me: boolean;
+            /** Can Add Screenshots */
+            can_add_screenshots: boolean;
+            /** Can Share */
+            can_share: boolean;
+            /** Combat Logs */
+            combat_logs: number;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Pilots */
+            pilots: number;
+            /** Screenshots */
+            screenshots: components["schemas"]["FleetMediaItem"][];
+            /** Shared Log */
+            shared_log: boolean;
+            /** Shared Screenshots */
+            shared_screenshots: boolean;
+            /** Shared Video */
+            shared_video: boolean;
+            /** Videos */
+            videos: components["schemas"]["FleetMediaItem"][];
+        };
         /** FleetMiningEvent */
         FleetMiningEvent: {
             /**
@@ -29462,6 +29682,47 @@ export interface components {
          * @enum {string}
          */
         FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
+        /** FleetScreenshotUpload */
+        FleetScreenshotUpload: {
+            /** Content Type */
+            content_type: string;
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+        };
+        /** FleetScreenshotUploadRequest */
+        FleetScreenshotUploadRequest: {
+            /** Size */
+            size: number;
+        };
+        /** FleetScreenshotsRequest */
+        FleetScreenshotsRequest: {
+            /** Ids */
+            ids: number[];
+        };
+        /** FleetScreenshotsResponse */
+        FleetScreenshotsResponse: {
+            /** Shared */
+            shared: number;
+        };
+        /** FleetVideoRequest */
+        FleetVideoRequest: {
+            /**
+             * Check
+             * @default false
+             */
+            check?: boolean;
+            /** Url */
+            url: string;
+        };
+        /** FleetVideoResponse */
+        FleetVideoResponse: {
+            /** Title */
+            title: string;
+            /** Video Id */
+            video_id: string;
+        };
         /** FleetVoiceChannelResponse */
         FleetVoiceChannelResponse: {
             /** Category */
@@ -62070,6 +62331,317 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_media_get_fleet_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMediaResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_log_link_post_fleet_log_link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_screenshots_post_fleet_screenshots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScreenshotsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScreenshotsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_screenshot_upload_post_fleet_screenshot_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScreenshotUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScreenshotUpload"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_video_post_fleet_video: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetVideoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetVideoResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_delete_fleet_media_delete_fleet_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_media_request_post_fleet_media_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                media_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetMediaChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetMediaChangeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {

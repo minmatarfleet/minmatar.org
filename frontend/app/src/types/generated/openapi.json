@@ -32225,6 +32225,171 @@
         "title": "FleetMailSender",
         "type": "object"
       },
+      "FleetMediaChangeRequest": {
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "title": "FleetMediaChangeRequest",
+        "type": "object"
+      },
+      "FleetMediaChangeResponse": {
+        "properties": {
+          "sent": {
+            "title": "Sent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "title": "FleetMediaChangeResponse",
+        "type": "object"
+      },
+      "FleetMediaItem": {
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "boolean"
+          },
+          "can_remove": {
+            "title": "Can Remove",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "pilot": {
+            "$ref": "#/components/schemas/FleetMediaPilot"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "title": "Url",
+            "type": "string"
+          },
+          "video_id": {
+            "default": "",
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "pilot",
+          "mine",
+          "can_remove",
+          "asked"
+        ],
+        "title": "FleetMediaItem",
+        "type": "object"
+      },
+      "FleetMediaPilot": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "ship_name": {
+            "default": "",
+            "title": "Ship Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "character_id",
+          "character_name"
+        ],
+        "title": "FleetMediaPilot",
+        "type": "object"
+      },
+      "FleetMediaResponse": {
+        "description": "What a fleet's pilots shared, and what the viewer still can.",
+        "properties": {
+          "asks_me": {
+            "title": "Asks Me",
+            "type": "boolean"
+          },
+          "can_add_screenshots": {
+            "title": "Can Add Screenshots",
+            "type": "boolean"
+          },
+          "can_share": {
+            "title": "Can Share",
+            "type": "boolean"
+          },
+          "combat_logs": {
+            "title": "Combat Logs",
+            "type": "integer"
+          },
+          "fleet_id": {
+            "title": "Fleet Id",
+            "type": "integer"
+          },
+          "pilots": {
+            "title": "Pilots",
+            "type": "integer"
+          },
+          "screenshots": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMediaItem"
+            },
+            "title": "Screenshots",
+            "type": "array"
+          },
+          "shared_log": {
+            "title": "Shared Log",
+            "type": "boolean"
+          },
+          "shared_screenshots": {
+            "title": "Shared Screenshots",
+            "type": "boolean"
+          },
+          "shared_video": {
+            "title": "Shared Video",
+            "type": "boolean"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/FleetMediaItem"
+            },
+            "title": "Videos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "fleet_id",
+          "can_share",
+          "asks_me",
+          "shared_video",
+          "shared_log",
+          "shared_screenshots",
+          "videos",
+          "screenshots",
+          "combat_logs",
+          "pilots",
+          "can_add_screenshots"
+        ],
+        "title": "FleetMediaResponse",
+        "type": "object"
+      },
       "FleetMiningEvent": {
         "properties": {
           "at": {
@@ -33935,6 +34100,110 @@
         ],
         "title": "FleetRole",
         "type": "string"
+      },
+      "FleetScreenshotUpload": {
+        "properties": {
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "content_type"
+        ],
+        "title": "FleetScreenshotUpload",
+        "type": "object"
+      },
+      "FleetScreenshotUploadRequest": {
+        "properties": {
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "size"
+        ],
+        "title": "FleetScreenshotUploadRequest",
+        "type": "object"
+      },
+      "FleetScreenshotsRequest": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "FleetScreenshotsRequest",
+        "type": "object"
+      },
+      "FleetScreenshotsResponse": {
+        "properties": {
+          "shared": {
+            "title": "Shared",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "shared"
+        ],
+        "title": "FleetScreenshotsResponse",
+        "type": "object"
+      },
+      "FleetVideoRequest": {
+        "properties": {
+          "check": {
+            "default": false,
+            "title": "Check",
+            "type": "boolean"
+          },
+          "url": {
+            "maxLength": 500,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "FleetVideoRequest",
+        "type": "object"
+      },
+      "FleetVideoResponse": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "video_id": {
+            "title": "Video Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "video_id",
+          "title"
+        ],
+        "title": "FleetVideoResponse",
+        "type": "object"
       },
       "FleetVoiceChannelResponse": {
         "properties": {
@@ -88788,6 +89057,11 @@
             "description": "OK"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Doctrines",
         "tags": [
           "Ships"
@@ -89081,6 +89355,11 @@
             "description": "Not Found"
           }
         },
+        "security": [
+          {
+            "AuthLenient": []
+          }
+        ],
         "summary": "Get Doctrine",
         "tags": [
           "Ships"
@@ -100704,6 +100983,408 @@
           }
         ],
         "summary": "Post Fleet Mail Retry",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media": {
+      "get": {
+        "description": "Videos and screenshots shared from the fleet, how many combat logs, and what the viewer has shared, for anyone who can see the fleet.",
+        "operationId": "fleets_endpoints_fleet_get_fleet_media_get_fleet_media",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMediaResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Fleet Media",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/log-link": {
+      "post": {
+        "description": "DM the viewer the link to the combat log form, to open on the PC they play on.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_log_link_post_fleet_log_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Log Link",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/screenshots": {
+      "post": {
+        "description": "Show the viewer's uploaded screenshots on the fleet.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_screenshots_post_fleet_screenshots",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetScreenshotsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetScreenshotsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Screenshots",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/screenshots/upload": {
+      "post": {
+        "description": "Start one screenshot's upload: a JPEG of exactly this size, 5 MB at most. It shows once it is shared with its id.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_screenshot_upload_post_fleet_screenshot_upload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetScreenshotUploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetScreenshotUpload"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Screenshot Upload",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/videos": {
+      "post": {
+        "description": "Share a YouTube link, once per video. With check it is only looked up. The detail is \"private\" when YouTube won't open the video.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_video_post_fleet_video",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetVideoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetVideoResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Video",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/{media_id}": {
+      "delete": {
+        "description": "Remove a video or screenshot: whoever shared it, the fleet's managers and the media team.",
+        "operationId": "fleets_endpoints_fleet_delete_fleet_media_delete_fleet_media",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Delete Fleet Media",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/media/{media_id}/request": {
+      "post": {
+        "description": "Ask to be muted in a video or removed from it. The pilot who shared it, the FC and the media team get a Discord DM, once per pilot and video.",
+        "operationId": "fleets_endpoints_fleet_post_fleet_media_request_post_fleet_media_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "media_id",
+            "required": true,
+            "schema": {
+              "title": "Media Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetMediaChangeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetMediaChangeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Media Request",
         "tags": [
           "Fleets"
         ]

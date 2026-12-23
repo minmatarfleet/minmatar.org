@@ -18,6 +18,7 @@ import { get_neocom_sections } from '@helpers/neocom'
 import { get_account_portrait } from '@helpers/account_portrait'
 import { get_player_icon } from '@helpers/eve_image'
 import { get_auth_url } from '@helpers/env'
+import { public_url } from '@helpers/seo'
 
 interface Props {
     authenticated:      boolean;
@@ -164,7 +165,7 @@ import TrashIcon from '@components/icons/buttons/TrashIcon.astro';
                     <CaretIcon class="[ phone-menu__caret ]" aria-hidden="true" />
                 </a> :
                 <div class="[ phone-menu__sign-in ]">
-                    <Button variant="primary" href={get_auth_url(Astro.url.toString())}>{t('neocom.sign_in')}</Button>
+                    <Button variant="primary" href={get_auth_url(public_url(Astro.url).href)}>{t('neocom.sign_in')}</Button>
                 </div>
             }
         </div>
