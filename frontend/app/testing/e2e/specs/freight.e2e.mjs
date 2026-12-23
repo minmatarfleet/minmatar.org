@@ -20,7 +20,7 @@ test('one press on a popular route fills in From and To', async ({ visit, allow 
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('member', '/market/freight/calculator/', { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Freight', exact: true }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history'])
         const popular = page.getByRole('group', { name: 'Popular routes' })
         assert.deepEqual(
             (await popular.getByRole('button').allTextContents()).map((label) => label.trim()),
@@ -74,7 +74,7 @@ test('a hauler opens a contract in the queue to its reward and collateral', asyn
     for (const width of ['desktop', 'phone']) {
         const { page } = await visit('admin', CONTRACTS, { width, expect_status: 200 })
         await page.getByRole('heading', { name: 'Current queue' }).waitFor()
-        assert.deepEqual(await tab_labels(page), ['calculator', 'contracts', 'history', 'freight settings'])
+        assert.deepEqual(await tab_labels(page), ['calculator', 'ships', 'contracts', 'history', 'freight settings'])
         await page.getByText(/^Last updated /).waitFor()
         assert.equal(await rows(page).count(), 2)
         const first = rows(page).first()

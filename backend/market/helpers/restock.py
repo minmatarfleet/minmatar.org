@@ -292,19 +292,3 @@ def restock_contracts(location: EveLocation) -> dict:
         lambda: build_restock_contracts(location),
         location_id=location.location_id,
     )
-
-
-def restock_count(location: EveLocation) -> dict:
-    """How many items and ships need restocking, as the two tabs list them.
-
-    Ships are the fits that sold this month: the Contracts tab folds the
-    others away.
-    """
-    items = restock_items(location)["items"]
-    fits = restock_contracts(location)["fits"]
-    return {
-        "location_id": location.location_id,
-        "location_name": location.solar_system_name,
-        "items": sum(1 for row in items if row["bring"] > 0),
-        "ships": sum(1 for row in fits if row["sold_30d"] > 0),
-    }

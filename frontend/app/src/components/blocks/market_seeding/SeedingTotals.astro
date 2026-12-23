@@ -1,0 +1,176 @@
+---
+/**
+ * What an order costs and makes, for either way of getting it there. The
+ * radios set `haul`, which the caller's x-data holds; the buttons go in the
+ * default slot.
+ */
+import type { SeedingHaul, SeedingQuote } from '@dtypes/api.minmatar.org'
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { seeding_isk } from '@helpers/seeding'
+import { fill } from '@helpers/text'
+
+import OptionCard from '@components/blocks/OptionCard.astro'
+
+interface Props {
+    quote:              SeedingQuote
+    haul:               SeedingHaul
+    /** Extra attributes for the two radios, e.g. to save the choice. */
+    haul_attributes?:   Record<string, any>
+    /** The opened order: one column. */
+    stacked?:           boolean
+}
+
+const { quote, haul, haul_attributes = {}, stacked = false } = Astro.props
+
+const isk = (value: number) => fill(t('seeding.isk'), { isk: seeding_isk(value) })
+const ways = [
+    { value: 'freight' as const, label: t('seeding.order.freight'), cost: quote.freight, makes: quote.makes_by_freight },
+    { value: 'self' as const, label: t('seeding.order.self'), cost: 0, makes: quote.makes_by_self },
+].filter(({ cost }) => cost != null)
+const better_by_self = (quote.makes_by_freight ?? 0) < 0 && (quote.makes_by_self ?? 0) > 0
+---
+
+<div class:list={['[ seeding-totals ]', { 'seeding-totals--stacked': stacked }]}>
+    <fieldset>
+        <legend>{t('seeding.order.getting_there')}</legend>
+        {ways.map((way) => (
+            <OptionCard
+                name="haul"
+                value={way.value}
+                checked={way.value === haul || ways.length === 1}
+                input_attributes={{ 'x-model': 'haul', ...haul_attributes }}
+            >
+                <i class="[ seeding-totals__dot ]" aria-hidden="true"></i>
+                <span class="[ seeding-totals__way ]">{way.label}</span>
+                <b>{way.cost ? isk(way.cost) : t('seeding.order.free')}</b>
+            </OptionCard>
+        ))}
+    </fieldset>
+    <div class="[ seeding-totals__sum ]">
+        <dl>
+            <div>
+                <dt>{t('seeding.detail.buy_in_jita')}</dt>
+                <dd>{quote.buy == null ? t('seeding.not_known') : isk(quote.buy)}</dd>
+            </div>
+            {ways.map(({ value, makes }) => (
+                <div class="[ seeding-totals__makes ]" x-show={`haul === '${value}'`} style={value === haul ? undefined : 'display: none'}>
+                    <dt><span data-tippy-content={t('seeding.tip.you_make')}>{t((makes ?? 0) < 0 ? 'seeding.order.you_lose' : 'seeding.order.you_make')}</span></dt>
+                    <dd>{makes == null ? t('seeding.not_known') : isk(Math.abs(makes))}</dd>
+                </div>
+            ))}
+        </dl>
+        {better_by_self &&
+            <p x-show="haul === 'freight'" style={haul === 'freight' ? undefined : 'display: none'}>
+                {fill(t('seeding.order.self_makes'), { isk: isk(quote.makes_by_self ?? 0) })}
+            </p>
+        }
+        <slot />
+    </div>
+</div>
+
+<style lang="scss">
+    .seeding-totals {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-m);
+        font-size: var(--step--1);
+
+        @media (max-width: 48rem) {
+            grid-template-columns: minmax(0, 1fr);
+            gap: var(--space-s);
+        }
+    }
+
+    .seeding-totals--stacked {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2xs);
+    }
+
+    fieldset {
+        margin: 0;
+        padding: 0;
+        border: 0;
+
+        b {
+            font-variant-numeric: tabular-nums;
+            color: var(--highlight);
+        }
+    }
+
+    legend {
+        margin-bottom: var(--space-3xs);
+        color: var(--faded);
+    }
+
+    .seeding-totals__way {
+        flex: 1;
+    }
+
+    .seeding-totals__dot {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 0.9em;
+        height: 0.9em;
+        border: 1px solid var(--border-color-hover);
+        border-radius: 50%;
+
+        :global(input:checked + *) & {
+            border-color: var(--fleet-yellow);
+
+            &::before {
+                content: '';
+                width: 0.4em;
+                height: 0.4em;
+                border-radius: 50%;
+                background-color: var(--fleet-yellow);
+            }
+        }
+    }
+
+    .seeding-totals__sum {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    dl {
+        margin: 0;
+
+        > div {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-s);
+            padding-block: var(--space-2xs);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+            color: var(--highlight);
+        }
+
+        .seeding-totals__makes {
+            border-bottom: 0;
+            font-size: var(--step-0);
+            font-weight: 600;
+
+            dt {
+                color: var(--highlight);
+            }
+        }
+    }
+
+    p {
+        margin: 0;
+        font-size: inherit;
+        color: var(--fleet-yellow);
+    }
+</style>

@@ -7523,6 +7523,58 @@ export interface paths {
         patch: operations["freight_endpoints_manage_patch_manage_settings_patch_manage_settings"];
         trace?: never;
     };
+    "/api/freight/manage/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ship haulers, offers to check and limits */
+        get: operations["freight_endpoints_ships_get_manage_ships_get_manage_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the ship hauling limits and fee */
+        patch: operations["freight_endpoints_ships_patch_manage_ships_patch_manage_ships"];
+        trace?: never;
+    };
+    "/api/freight/manage/ships/bookings/{booking_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a haul whose ships no contract will bring back */
+        post: operations["freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/manage/ships/haulers/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Approve, decline, limit or remove a ship hauler */
+        patch: operations["freight_endpoints_ships_patch_manage_ships_hauler_patch_manage_ships_hauler"];
+        trace?: never;
+    };
     "/api/freight/manage/systems": {
         parameters: {
             query?: never;
@@ -7642,6 +7694,161 @@ export interface paths {
         get: operations["freight_router_get_route_cost"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My ships, haulers, bookings and run
+         * @description Open to every signed-in pilot: off the list, it holds only what they
+         *     booked or haul already.
+         */
+        get: operations["freight_endpoints_ships_get_ships_get_ships"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Book ships on a run */
+        post: operations["freight_endpoints_ships_post_ships_booking_post_ships_booking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel my booking
+         * @description No feature check: a pilot taken off the list can still back out.
+         */
+        delete: operations["freight_endpoints_ships_delete_ships_booking_delete_ships_booking"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings/{booking_id}/ask-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the pilot to send the contract again
+         * @description For the hauler of the run the booking is on.
+         */
+        post: operations["freight_endpoints_ships_post_ships_booking_again_post_ships_booking_again"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/bookings/{booking_id}/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get help with my booking
+         * @description No feature check: a pilot taken off the list still gets help with
+         *     ships on the way.
+         */
+        post: operations["freight_endpoints_ships_post_ships_booking_help_post_ships_booking_help"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My capitals and the routes to haul */
+        get: operations["freight_endpoints_ships_get_ships_offer_get_ships_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/freight/ships/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Offer to haul ships */
+        post: operations["freight_endpoints_ships_post_ships_run_post_ships_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change, finish or cancel my run
+         * @description No feature check: a hauler taken off the list still brings the ships
+         *     on board home.
+         */
+        patch: operations["freight_endpoints_ships_patch_ships_run_patch_ships_run"];
+        trace?: never;
+    };
+    "/api/freight/ships/waits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell me when a hauler or room is there */
+        post: operations["freight_endpoints_ships_post_ships_wait_post_ships_wait"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11139,7 +11346,7 @@ export interface paths {
         };
         /**
          * Get Restock Count
-         * @description How many items and ships need restocking. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
+         * @description How many items and ships are worth bringing, as the Basic lists on Market seeding show them. Ships are fits with none on contract that sold in the last 30 days. Without location_id: the first market-active location.
          */
         get: operations["market_endpoints_restock_get_restock_count_get_restock_count"];
         put?: never;
@@ -18074,6 +18281,22 @@ export interface components {
             /** Ready */
             ready?: boolean | null;
         };
+        /** BookShips */
+        BookShips: {
+            /** Item Ids */
+            item_ids: number[];
+            /** Run Id */
+            run_id: number;
+        };
+        /** BookedShip */
+        BookedShip: {
+            /** Fee */
+            fee: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+        };
         /** BringCellResponse */
         BringCellResponse: {
             /** Column */
@@ -21770,6 +21993,16 @@ export interface components {
             target_name: string;
             /** Tier */
             tier: string;
+        };
+        /** ChangeRun */
+        ChangeRun: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "day" | "stop" | "open" | "arrive" | "cancel";
+            /** Leaves On */
+            leaves_on?: string | null;
         };
         /** ChangelogEntryInput */
         ChangelogEntryInput: {
@@ -31697,6 +31930,105 @@ export interface components {
             /** Type Id */
             type_id: number;
         };
+        /**
+         * HaulerCheck
+         * @description An offer a freight manager says yes or no to.
+         */
+        HaulerCheck: {
+            /** Alliance Days */
+            alliance_days?: number | null;
+            /** Capitals */
+            capitals: string[];
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Delivered */
+            delivered: number;
+            /** Destination */
+            destination: string;
+            /** Fleets */
+            fleets: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Origin */
+            origin: string;
+            /** Ship Name */
+            ship_name: string;
+            /** User Id */
+            user_id: number;
+        };
+        /** HaulerDecision */
+        HaulerDecision: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "decline" | "limit" | "remove";
+            /** Limit */
+            limit?: number | null;
+        };
+        /** HaulerRow */
+        HaulerRow: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Days Late */
+            days_late: number;
+            /** Delivered */
+            delivered: number;
+            /** Limit */
+            limit: number;
+            /**
+             * On Board
+             * @default []
+             */
+            on_board?: components["schemas"]["LoadedShips"][];
+            /**
+             * Removed
+             * @default false
+             */
+            removed?: boolean;
+            /** User Id */
+            user_id: number;
+            /** Value */
+            value: number;
+        };
+        /**
+         * HaulerRun
+         * @description A run a pilot can book. Never more than the day it leaves.
+         */
+        HaulerRun: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Delivered */
+            delivered: number;
+            /** Destination Id */
+            destination_id: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Origin Id */
+            origin_id: number;
+            /** Room M3 */
+            room_m3: number;
+            /** Room Value */
+            room_value: number;
+            /** Run Id */
+            run_id: number;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+        };
         /** HealthHistoryPoint */
         HealthHistoryPoint: {
             /** Captured At */
@@ -33194,6 +33526,18 @@ export interface components {
              * @default 0
              */
             viable_fulfilled?: number;
+        };
+        /**
+         * LoadedShips
+         * @description One pilot's ships on board, for a manager to end by hand.
+         */
+        LoadedShips: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Ships */
+            ships: string[];
         };
         /** LocationAttention */
         LocationAttention: {
@@ -36602,6 +36946,76 @@ export interface components {
             /** Corporation Id */
             corporation_id: number;
         };
+        /** MyBooking */
+        MyBooking: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Contract Checked
+             * @default false
+             */
+            contract_checked?: boolean;
+            /**
+             * Days Late
+             * @default 0
+             */
+            days_late?: number;
+            destination: components["schemas"]["ShipPlace"];
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Fee */
+            fee: number;
+            /** Hauler Id */
+            hauler_id: number;
+            /** Hauler Name */
+            hauler_name: string;
+            /**
+             * Help Asked
+             * @default false
+             */
+            help_asked?: boolean;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            origin: components["schemas"]["ShipPlace"];
+            /**
+             * Problem
+             * @default
+             */
+            problem?: string;
+            /**
+             * Problem Detail
+             * @default
+             */
+            problem_detail?: string;
+            /**
+             * Send By
+             * Format: date
+             */
+            send_by: string;
+            /** Ships */
+            ships: components["schemas"]["BookedShip"][];
+            /** Status */
+            status: string;
+            /**
+             * Ticket Url
+             * @default
+             */
+            ticket_url?: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number;
+        };
         /** MyCorporationApplicationResponse */
         MyCorporationApplicationResponse: {
             /** Application Id */
@@ -37099,6 +37513,48 @@ export interface components {
             players: number;
             /** Sent At */
             sent_at: string;
+        };
+        /** OfferCapital */
+        OfferCapital: {
+            /** Bay M3 */
+            bay_m3: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Name */
+            name: string;
+            /** Needs Access */
+            needs_access: boolean;
+            /** Type Id */
+            type_id: number;
+        };
+        /** OfferOptions */
+        OfferOptions: {
+            /** Capitals */
+            capitals: components["schemas"]["OfferCapital"][];
+            /** Limit */
+            limit: number;
+            /** Needs Check */
+            needs_check: boolean;
+            /** Routes */
+            routes: components["schemas"]["ShipRoute"][];
+        };
+        /** OfferRun */
+        OfferRun: {
+            /** Character Id */
+            character_id: number;
+            /** Destination Id */
+            destination_id: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Origin Id */
+            origin_id: number;
+            /** Type Id */
+            type_id: number;
         };
         /** OnboardingCount */
         OnboardingCount: {
@@ -37693,6 +38149,25 @@ export interface components {
             status: string;
             /** Title */
             title: string;
+        };
+        /** OwnShip */
+        OwnShip: {
+            /** Character Name */
+            character_name: string;
+            /** Fee */
+            fee: number;
+            /** Item Id */
+            item_id: number;
+            /** Location Id */
+            location_id: number;
+            /** M3 */
+            m3: number;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
+            /** Value */
+            value: number;
         };
         /** PageAckRequest */
         PageAckRequest: {
@@ -42802,6 +43277,45 @@ export interface components {
             /** Weight */
             weight: string;
         };
+        /** RunOut */
+        RunOut: {
+            /** Bay M3 */
+            bay_m3: number;
+            /** Bookings */
+            bookings: components["schemas"]["ShipBookingOut"][];
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            destination: components["schemas"]["ShipPlace"];
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Earns */
+            earns: number;
+            /**
+             * Leaves On
+             * Format: date
+             */
+            leaves_on: string;
+            /** Limit */
+            limit: number;
+            /** M3 */
+            m3: number;
+            origin: components["schemas"]["ShipPlace"];
+            /** Run Id */
+            run_id: number;
+            /** Ship Name */
+            ship_name: string;
+            /** Ship Type Id */
+            ship_type_id: number;
+            /** Status */
+            status: string;
+            /** Value */
+            value: number;
+        };
         /** SaveSeedingOrderRequest */
         SaveSeedingOrderRequest: {
             /**
@@ -43858,6 +44372,50 @@ export interface components {
             /** From Name */
             from_name?: string | null;
         };
+        /** ShipBookingOut */
+        ShipBookingOut: {
+            /** Booking Id */
+            booking_id: number;
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /**
+             * Contract Checked
+             * @default false
+             */
+            contract_checked?: boolean;
+            /** Fee */
+            fee: number;
+            /**
+             * Problem
+             * @default
+             */
+            problem?: string;
+            /**
+             * Problem Detail
+             * @default
+             */
+            problem_detail?: string;
+            /** Ships */
+            ships: components["schemas"]["BookedShip"][];
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /** Value */
+            value: number;
+        };
+        /** ShipHaulingOverview */
+        ShipHaulingOverview: {
+            /** Checks */
+            checks: components["schemas"]["HaulerCheck"][];
+            /** Haulers */
+            haulers: components["schemas"]["HaulerRow"][];
+            /** On The Way */
+            on_the_way: number;
+            settings: components["schemas"]["ShipSettings"];
+        };
         /** ShipLine */
         ShipLine: {
             /** Ship Type Id */
@@ -43891,6 +44449,13 @@ export interface components {
             strategic: boolean;
             /** Unlocked */
             unlocked: boolean;
+        };
+        /** ShipPlace */
+        ShipPlace: {
+            /** Location Id */
+            location_id: number;
+            /** Name */
+            name: string;
         };
         /** ShipReimbursementProgramAmountResponse */
         ShipReimbursementProgramAmountResponse: {
@@ -43936,6 +44501,11 @@ export interface components {
             /** Ship Type Id */
             ship_type_id: number;
         };
+        /** ShipRoute */
+        ShipRoute: {
+            destination: components["schemas"]["ShipPlace"];
+            origin: components["schemas"]["ShipPlace"];
+        };
         /** ShipSchema */
         ShipSchema: {
             /** Count */
@@ -43961,6 +44531,28 @@ export interface components {
             fleet_fitting_id?: number | null;
             /** Ship Type Id */
             ship_type_id?: number | null;
+        };
+        /** ShipSettings */
+        ShipSettings: {
+            /** Deliver Days */
+            deliver_days: number;
+            /** Fee Per M3 */
+            fee_per_m3: number;
+            /** Hauler Limit */
+            hauler_limit: number;
+            /** Program Limit */
+            program_limit: number;
+        };
+        /** ShipSettingsPatch */
+        ShipSettingsPatch: {
+            /** Deliver Days */
+            deliver_days?: number | null;
+            /** Fee Per M3 */
+            fee_per_m3?: number | null;
+            /** Hauler Limit */
+            hauler_limit?: number | null;
+            /** Program Limit */
+            program_limit?: number | null;
         };
         /** ShipStatusResponse */
         ShipStatusResponse: {
@@ -44037,6 +44629,71 @@ export interface components {
         ShipTargetsRequest: {
             /** Lines */
             lines?: components["schemas"]["ShipTargetLine"][];
+        };
+        /**
+         * ShipsState
+         * @description The Ships tab for one pilot. Off the list, only what they already
+         *     booked or haul is filled in.
+         */
+        ShipsState: {
+            /**
+             * Assets Seen
+             * @default false
+             */
+            assets_seen?: boolean;
+            /**
+             * Bookings
+             * @default []
+             */
+            bookings?: components["schemas"]["MyBooking"][];
+            /** Can Book */
+            can_book: boolean;
+            /**
+             * Deliver Days
+             * @default 0
+             */
+            deliver_days?: number;
+            /**
+             * Has Capital
+             * @default false
+             */
+            has_capital?: boolean;
+            /**
+             * Program Limit
+             * @default 0
+             */
+            program_limit?: number;
+            /**
+             * Program Room
+             * @default 0
+             */
+            program_room?: number;
+            /**
+             * Routes
+             * @default []
+             */
+            routes?: components["schemas"]["ShipRoute"][];
+            run?: components["schemas"]["RunOut"] | null;
+            /**
+             * Runs
+             * @default []
+             */
+            runs?: components["schemas"]["HaulerRun"][];
+            /**
+             * Ships
+             * @default []
+             */
+            ships?: components["schemas"]["OwnShip"][];
+            /**
+             * Waiting For Room
+             * @default false
+             */
+            waiting_for_room?: boolean;
+            /**
+             * Waiting Routes
+             * @default []
+             */
+            waiting_routes?: components["schemas"]["ShipRoute"][];
         };
         /** SiteOut */
         SiteOut: {
@@ -47905,6 +48562,16 @@ export interface components {
             note?: string;
             /** Tribe Group Id */
             tribe_group_id?: number | null;
+        };
+        /**
+         * WaitForShips
+         * @description A route to wait for a hauler on; neither place to wait for room.
+         */
+        WaitForShips: {
+            /** Destination Id */
+            destination_id?: number | null;
+            /** Origin Id */
+            origin_id?: number | null;
         };
         /** WaitingOnResponse */
         WaitingOnResponse: {
@@ -66979,6 +67646,152 @@ export interface operations {
             };
         };
     };
+    freight_endpoints_ships_get_manage_ships_get_manage_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_patch_manage_ships_patch_manage_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShipSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_manage_ships_end_post_manage_ships_end: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_patch_manage_ships_hauler_patch_manage_ships_hauler: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HaulerDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipHaulingOverview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     freight_endpoints_manage_get_manage_systems_get_manage_systems: {
         parameters: {
             query?: never;
@@ -67229,6 +68042,352 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_get_ships_get_ships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_booking_post_ships_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookShips"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_delete_ships_booking_delete_ships_booking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_booking_again_post_ships_booking_again: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_booking_help_post_ships_booking_help: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_get_ships_offer_get_ships_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOptions"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_run_post_ships_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferRun"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_patch_ships_run_patch_ships_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeRun"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    freight_endpoints_ships_post_ships_wait_post_ships_wait: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaitForShips"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipsState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -1217,3 +1217,14 @@ export interface LandingCardData {
     /** Dims the picture to match the others: about 0.35 for a bright one, 0.85 for a dark one. */
     brightness: number;
 }
+
+/** One line of an in-game contract, in the order EVE asks for it (ContractFields). */
+export interface ContractField {
+    key:            string;
+    label:          string;
+    value:          string;
+    /** What Copy puts on the clipboard; none for a field you pick, not type. */
+    copy?:          string;
+    /** Shows this pilot's portrait before the value. */
+    character_id?:  number;
+}

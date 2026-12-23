@@ -141,6 +141,8 @@ const INLINE: Partial<Record<GateKey, Inline>> = {
     'freight.manage': (is_superuser, user_permissions) => is_superuser || user_permissions.includes('freight.change_evefreightroute'),
     // New gate (#3371): legacy mode also reads the feature (or_feature).
     'freight.contracts.view_all': (is_superuser) => is_superuser,
+    // New gate (#3883): only the Ships Testers group; legacy mode also reads the feature (or_feature).
+    'freight.ships': (is_superuser) => is_superuser,
     // New gate (FLT-18, 2026-12-07): legacy mode also reads the feature (or_feature).
     'market.fitting_buy_orders.create': (is_superuser) => is_superuser,
     // New gates: legacy mode also reads the feature (or_feature) for fleets.mail and agent.mcp.use.
@@ -183,6 +185,9 @@ describe('gates manifest', () => {
         const hauler = context({ features: ['freight.contracts.view_all'] })
         expect(can(hauler, 'freight.contracts.view_all')).toBe(true)
         expect(can(context({}), 'freight.contracts.view_all')).toBe(false)
+
+        expect(can(context({ features: ['freight.ships'] }), 'freight.ships')).toBe(true)
+        expect(can(context({}), 'freight.ships')).toBe(false)
 
         const member = context({ features: ['market.fitting_buy_orders.create'] })
         expect(can(member, 'market.fitting_buy_orders.create')).toBe(true)

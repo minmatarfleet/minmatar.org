@@ -82,9 +82,11 @@ export function applications_tabs(t: Translate, translatePath: TranslatePath): P
 }
 
 /** Freight settings is the gear at the end, for freight managers (`freight.manage`) only. */
-export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean): PageHeadingTab[] {
+/** Ships shows for whoever "Who can see Ships" lets in (`freight.ships`), the gear for freight managers. */
+export function freight_tabs(t: Translate, translatePath: TranslatePath, can_manage: boolean, can_see_ships = false): PageHeadingTab[] {
     return [
         { id: 'calculator', label: t('page_tabs.calculator'), href: translatePath('/market/freight/calculator/') },
+        ...(can_see_ships ? [{ id: 'ships', label: t('page_tabs.ships'), href: translatePath('/market/freight/ships/') }] : []),
         { id: 'contracts', label: t('page_tabs.contracts'), href: translatePath('/market/freight/contracts/') },
         { id: 'history', label: t('page_tabs.history'), href: translatePath('/market/freight/contracts/history/') },
         ...(can_manage ? [{ id: 'settings', label: t('freight.routes.link'), href: translatePath('/market/freight/routes/'), icon: 'cog' as const }] : []),
@@ -130,9 +132,11 @@ export function loyalty_tabs(
     ]
 }
 
-export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
+/** Pass a `translatePath` that adds the market and the view, so switching tabs keeps them. */
+export function market_seeding_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
-        { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },
-        { id: 'contracts', label: t('market_ops.tab.contracts'), href: translatePath('/market/ops/contracts/') },
+        { id: 'items', label: t('seeding.tab.items'), href: translatePath('/market/ops/') },
+        { id: 'fits', label: t('seeding.tab.fits'), href: translatePath('/market/ops/contracts/') },
+        { id: 'report', label: t('seeding.tab.report'), href: translatePath('/market/ops/report/') },
     ]
 }

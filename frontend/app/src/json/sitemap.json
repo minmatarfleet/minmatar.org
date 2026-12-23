@@ -905,6 +905,12 @@
         "description": "page_finder.market.calculator.description"
     },
     {
+        "slug": "freight_ships",
+        "path": "/market/freight/ships/",
+        "publish": false,
+        "description": "page_finder.freight_ships.description"
+    },
+    {
         "slug": "freight_contracts",
         "path": "/market/freight/contracts/",
         "publish": true,
@@ -954,6 +960,19 @@
             "understocked",
             "fittings",
             "stock"
+        ]
+    },
+    {
+        "slug": "staging_supply.ops.report",
+        "path": "/market/ops/report/",
+        "publish": true,
+        "description": "page_finder.staging_supply.ops.report.description",
+        "keywords": [
+            "market",
+            "sales",
+            "sold",
+            "report",
+            "volume"
         ]
     },
     {

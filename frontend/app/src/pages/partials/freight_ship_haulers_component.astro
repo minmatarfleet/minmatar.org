@@ -1,0 +1,78 @@
+---
+/**
+ * Freight settings › Ship haulers (pages/market/freight/routes.astro).
+ *
+ * GET   the hauler settings
+ * POST  action=settings (hauler_limit, program_limit, fee_per_m3,
+ *       deliver_days), action=approve or limit (user_id, limit), action=decline
+ *       or remove (user_id), action=end (booking_id): saves and answers with the hauler settings
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { ShipHaulingOverview } from '@dtypes/api.minmatar.org'
+import { decide_ship_hauler, end_ship_haul, get_ship_hauling, patch_ship_hauling } from '@helpers/api.minmatar.org/ship_hauls'
+import type { ShipHaulerAction } from '@helpers/api.minmatar.org/ship_hauls'
+import { can, get_gates } from '@helpers/gates'
+import { HTTP_403_Forbidden } from '@helpers/http_responses'
+import { error_text, form_int, form_text } from '@helpers/manage_forms'
+import { parse_isk } from '@helpers/market_settings'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+if (!auth_token) return HTTP_403_Forbidden()
+if (!can(await get_gates(Astro), 'freight.manage')) return HTTP_403_Forbidden()
+
+const url = translatePath('/partials/freight_ship_haulers_component/')
+const DECISIONS: ShipHaulerAction[] = ['approve', 'decline', 'limit', 'remove']
+const NEEDS_LIMIT = ['approve', 'limit']
+
+let overview: ShipHaulingOverview | null = null
+let error: string | undefined
+let fetching_error: Error | false = false
+
+if (Astro.request.method === 'POST') {
+    const form = await Astro.request.formData()
+    const action = form_text(form, 'action')
+    const user_id = form_int(form, 'user_id')
+    const amount = (key: string): number | null => {
+        const value = parse_isk(form_text(form, key))
+        return Number.isFinite(value) ? value : null
+    }
+    try {
+        if (action === 'settings') {
+            const [hauler_limit, program_limit, fee_per_m3, deliver_days] = [amount('hauler_limit'), amount('program_limit'), amount('fee_per_m3'), form_int(form, 'deliver_days')]
+            if (hauler_limit === null || program_limit === null || fee_per_m3 === null || deliver_days === null)
+                error = t('ship_haulers.bad_amount')
+            else
+                overview = await patch_ship_hauling(auth_token, { hauler_limit, program_limit, fee_per_m3, deliver_days })
+        } else if (action === 'end') {
+            overview = await end_ship_haul(auth_token, form_int(form, 'booking_id') ?? 0)
+        } else if (user_id && DECISIONS.includes(action as ShipHaulerAction)) {
+            const limit = NEEDS_LIMIT.includes(action) ? amount('limit') : undefined
+            if (limit === null)
+                error = t('ship_haulers.bad_amount')
+            else
+                overview = await decide_ship_hauler(auth_token, user_id, action as ShipHaulerAction, limit)
+        }
+    } catch (caught) {
+        error = error_text(caught, t('manage.kit.confirm_failed'))
+    }
+}
+
+if (overview === null) {
+    try {
+        overview = await get_ship_hauling(auth_token)
+    } catch (caught) {
+        fetching_error = caught as Error
+    }
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import ShipHaulers from '@components/blocks/freight/ShipHaulers.astro'
+---
+
+{fetching_error !== false || overview === null
+    ? <ErrorRefetch args={{ partial: url, error: fetching_error || new Error(t('manage.kit.confirm_failed')), delay: parseInt(Astro.url.searchParams.get('delay') ?? '0') || 0 }} />
+    : <ShipHaulers overview={overview} url={url} error={error} />
+}

@@ -1,6 +1,6 @@
 # Market seeding: what changed, and how it is built up
 
-Status: approved design, not built yet ([#3886](https://github.com/minmatarfleet/minmatar.org/issues/3886)). The screens are the images in this folder. Sizes are measured on the boards,
+Status: built ([#3886](https://github.com/minmatarfleet/minmatar.org/issues/3886); how it works is in [../../market-seeding.md](../../market-seeding.md)). The screens are the images in this folder. Sizes are measured on the boards,
 in pixels: use the nearest token, not the number. The pilots, sellers, stock, sales and orders are made up.
 
 Market ops becomes **Market seeding**. Pilots pick what they will bring to a market and make an order that everyone can see. Basic

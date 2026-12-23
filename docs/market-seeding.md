@@ -4,6 +4,22 @@ What to bring to a staging market, who is already bringing it, and what sold ([#
 The design is in [design/market-seeding/](design/market-seeding/README.md). Code: `backend/market/helpers/seeding/`,
 `backend/market/endpoints/seeding/` (`/api/market/seeding/...`), `backend/market/models/seeding_order.py`.
 
+## The pages
+
+`/market/ops/` (Market orders), `/market/ops/contracts/` (Contracts) and `/market/ops/report/` (Market Report). The address
+stays `/market/ops/` because it is linked from Discord and the monthly reports; `ops_redirect_path` sends the older ones on.
+Components are in `frontend/app/src/components/blocks/market_seeding/`, with the texts and rules in `src/helpers/seeding.ts`.
+
+| Parameter | What it does |
+| --- | --- |
+| `view=advanced` | Every item with filters and exact numbers. Basic is the default |
+| `item=<type id>` | With Advanced: finds the item, also one no fit uses, and opens it. The report links here |
+| `market=staging` | The deployment staging. The switch only shows while there is one |
+
+What is ticked lives in the browser until the order is saved. A pilot who already has an order gets the new picks added to
+it. Signed-out visitors see the lists, without the ticks and the orders. An order that uses alliance freight links to
+`/market/freight/calculator/?m3=&collateral=`, which fills the calculator in.
+
 ## Which market
 
 `market=home` is the home staging. `market=staging` is the location with `deployment_active`: it answers 404 until that
