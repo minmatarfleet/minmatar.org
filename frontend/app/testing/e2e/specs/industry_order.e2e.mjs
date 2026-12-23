@@ -104,9 +104,8 @@ test('Order settings: managers save the order, pilots go back to Items', async (
     const { page } = await visit('admin', SETTINGS, { expect_status: 200 })
     const contract_to = page.getByLabel('Contract to')
     await contract_to.fill('Someone new')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await page.waitForLoadState('networkidle')
-    await page.reload()
+    // Saving refreshes the page, which then shows what the server kept.
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Save', exact: true }).click()])
     assert.equal(await contract_to.inputValue(), 'Someone new')
     await page.getByRole('button', { name: 'Cancel order' }).click()
     await page.getByRole('heading', { name: 'Cancel order #3817?' }).waitFor()

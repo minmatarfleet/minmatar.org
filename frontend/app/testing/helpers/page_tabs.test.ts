@@ -5,6 +5,7 @@ import {
     blueprints_tabs,
     buyback_tabs,
     freight_tabs,
+    order_tabs,
     orders_tabs,
     posts_tabs,
     products_tabs,
@@ -44,6 +45,15 @@ describe('page tab groups', () => {
     it('buyback settings is a gear at the end, for buyback managers only', () => {
         expect(buyback_tabs(t, translatePath, false).map((tab) => tab.id)).toEqual(['sell', 'buy', 'history'])
         expect(buyback_tabs(t, translatePath, true).at(-1)).toMatchObject({ id: 'settings', icon: 'cog' })
+    })
+
+    it('an order has three tabs, and a gear for its managers', () => {
+        expect(order_tabs(t, translatePath, 57, false).map((tab) => tab.href)).toEqual([
+            '/en/industry/orders/57/',
+            '/en/industry/orders/57/coordinators/',
+            '/en/industry/orders/57/loyalty-points/',
+        ])
+        expect(order_tabs(t, translatePath, 57, true).at(-1)).toMatchObject({ href: '/en/industry/orders/57/settings/', icon: 'cog' })
     })
 
     it('freight settings is a gear at the end, for freight managers only', () => {
