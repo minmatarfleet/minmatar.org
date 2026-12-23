@@ -1,19 +1,18 @@
+import type { FittingTagSlug } from '@dtypes/api.minmatar.org'
 import type { CapitalClass, CapitalOrder } from '@helpers/doctrine_groups'
 import { can, can_custom, feature_allows, legacy_superuser, type GateContext } from '@helpers/gates'
 
-/** The fitting tags the editor offers (backend FittingTag). */
-export const FITTING_TAG_SLUGS = [
-    'highsec',
-    'nullsec',
-    'faction_warfare',
-    'nanogang',
-    'fleet_composition',
-    'new_player_friendly',
-    'capitals',
-    'command_bursts',
-    'industry',
-    'escape_frigate',
-] as const
+/** The fitting tags the editor offers (backend FittingTag): where a fit is listed, how it is flown, the rest. */
+export const FITTING_TAG_GROUPS = {
+    area: ['solo', 'faction_warfare', 'small_gang', 'fleet_composition', 'capitals', 'industry', 'exploration', 'pve'],
+    style: [
+        'brawl', 'kite', 'scram_kite', 'long_range', 'tackle', 'electronic_warfare', 'logistics', 'command_bursts',
+        'area_damage', 'battlefield_points', 'farming', 'hunting', 'bombing', 'bashing', 'cyno', 'entosis',
+        'escape_frigate', 'carrier', 'anti_capital', 'anti_subcapital', 'triage', 'mining', 'mining_boosts',
+        'scanning',
+    ],
+    other: ['new_player_friendly', 'highsec', 'nullsec', 'nanogang'],
+} as const satisfies Record<string, readonly FittingTagSlug[]>
 
 /**
  * The fittings.doctrine.edit gate: the editor and the review queue. No site

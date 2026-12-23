@@ -25,6 +25,75 @@ class FittingTag(models.TextChoices):
     COMMAND_BURSTS = "command_bursts", "Command Bursts"
     INDUSTRY = "industry", "Industry"
     ESCAPE_FRIGATE = "escape_frigate", "Escape Frigate"
+    # What the pilot does with it (with FACTION_WARFARE, FLEET_COMPOSITION,
+    # CAPITALS and INDUSTRY above): the areas of the fittings page.
+    SOLO = "solo", "Solo"
+    SMALL_GANG = "small_gang", "Small gang"
+    EXPLORATION = "exploration", "Exploration"
+    # How it is flown (with COMMAND_BURSTS and ESCAPE_FRIGATE above).
+    BRAWL = "brawl", "Brawl"
+    KITE = "kite", "Kite"
+    SCRAM_KITE = "scram_kite", "Scram kite"
+    LONG_RANGE = "long_range", "Long range"
+    TACKLE = "tackle", "Tackle"
+    ELECTRONIC_WARFARE = "electronic_warfare", "Electronic warfare"
+    LOGISTICS = "logistics", "Remote repair"
+    AREA_DAMAGE = "area_damage", "Area damage"
+    BATTLEFIELD_POINTS = "battlefield_points", "Battlefield points"
+    FARMING = "farming", "Plex farming"
+    HUNTING = "hunting", "Hunting"
+    BOMBING = "bombing", "Bombing"
+    BASHING = "bashing", "Bashing"
+    CYNO = "cyno", "Cyno"
+    ENTOSIS = "entosis", "Entosis"
+    CARRIER = "carrier", "Carrier"
+    ANTI_CAPITAL = "anti_capital", "Anti-capital"
+    ANTI_SUBCAPITAL = "anti_subcapital", "Anti-subcapital"
+    TRIAGE = "triage", "Triage"
+    MINING = "mining", "Mining"
+    MINING_BOOSTS = "mining_boosts", "Mining boosts"
+    SCANNING = "scanning", "Scanning"
+    PVE = "pve", "PVE"
+
+
+# The areas of the fittings page, in its order. A fit can be in several.
+FITTING_AREAS = (
+    FittingTag.SOLO,
+    FittingTag.FACTION_WARFARE,
+    FittingTag.SMALL_GANG,
+    FittingTag.FLEET_COMPOSITION,
+    FittingTag.CAPITALS,
+    FittingTag.INDUSTRY,
+    FittingTag.EXPLORATION,
+    FittingTag.PVE,
+)
+# How a fit is flown. The page shows one: the first of these it has.
+FITTING_STYLES = (
+    FittingTag.BRAWL,
+    FittingTag.KITE,
+    FittingTag.SCRAM_KITE,
+    FittingTag.LONG_RANGE,
+    FittingTag.TACKLE,
+    FittingTag.ELECTRONIC_WARFARE,
+    FittingTag.LOGISTICS,
+    FittingTag.COMMAND_BURSTS,
+    FittingTag.AREA_DAMAGE,
+    FittingTag.BATTLEFIELD_POINTS,
+    FittingTag.FARMING,
+    FittingTag.HUNTING,
+    FittingTag.BOMBING,
+    FittingTag.BASHING,
+    FittingTag.CYNO,
+    FittingTag.ENTOSIS,
+    FittingTag.ESCAPE_FRIGATE,
+    FittingTag.CARRIER,
+    FittingTag.ANTI_CAPITAL,
+    FittingTag.ANTI_SUBCAPITAL,
+    FittingTag.TRIAGE,
+    FittingTag.MINING,
+    FittingTag.MINING_BOOSTS,
+    FittingTag.SCANNING,
+)
 
 
 DOCTRINE_TYPE_EXPERIMENTAL = "experimental"

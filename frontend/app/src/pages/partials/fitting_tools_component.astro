@@ -13,8 +13,7 @@ if (!user)
 
 import { get_gates } from '@helpers/gates'
 import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
-import { can_admin_fittings, can_edit_doctrines, FITTING_TAG_SLUGS } from '@helpers/doctrine_editor'
-import { fitting_tag_label } from '@helpers/fitting_tags'
+import { can_admin_fittings, can_edit_doctrines } from '@helpers/doctrine_editor'
 
 const gates = await get_gates(Astro)
 const is_admin = can_admin_fittings(gates)
@@ -147,7 +146,7 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
 import Textarea from '@components/blocks/Textarea.astro'
-import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import FittingTagInputs from '@components/blocks/FittingTagInputs.astro'
 import Flexblock from '@components/compositions/Flexblock.astro'
 import FlexInline from '@components/compositions/FlexInline.astro'
 ---
@@ -170,14 +169,7 @@ import FlexInline from '@components/compositions/FlexInline.astro'
                         <Textarea id="admin-eft" name="eft_format" rows="14" maxlength="20000" required>{admin.eft_format}</Textarea>
                         <label for="admin-description">{t('doctrine_changes.description')}</label>
                         <Textarea id="admin-description" name="description" rows="3" maxlength="5000">{admin.description}</Textarea>
-                        <fieldset>
-                            <legend>{t('doctrine_changes.tags')}</legend>
-                            <FlexInline gap="var(--space-s)">
-                                {FITTING_TAG_SLUGS.map((slug) =>
-                                    <RadioCheckInput type="checkbox" name="tags" value={slug} checked={admin?.tags.includes(slug)} label={fitting_tag_label(slug, t)} />
-                                )}
-                            </FlexInline>
-                        </fieldset>
+                        <FittingTagInputs selected={admin.tags} />
                         <label for="admin-min-pod">{t('doctrine_changes.pod_min')}</label>
                         <Textarea id="admin-min-pod" name="minimum_pod" rows="3" maxlength="2000">{admin.minimum_pod}</Textarea>
                         <label for="admin-rec-pod">{t('doctrine_changes.pod_rec')}</label>
