@@ -7,7 +7,9 @@ quiet when unsure:
 - A sibling (another meta level or faction) counts as the item itself. Ammo,
   drones and rigs must also be the same kind: EMP isn't Fusion.
 - A fitted module may sit in the hold instead, as it does after a refit.
-- Cargo and drones count as short below half of what the fit carries.
+- Of the cargo, only what gets used up counts (paste, ammo, drones), and only
+  below half of what the fit carries. Spare modules, scripts and depots for
+  refits are left out: they would bury the rest of the list.
 - A ship too far from every fit is somebody's own fit, and is left alone.
 """
 
@@ -42,6 +44,7 @@ SAME_FIT = 0.7
 # least every three days).
 STALE_AFTER = timedelta(days=7)
 MODULE_CATEGORY = 7
+DEPLOYABLE_CATEGORY = 22
 # "EMP S" isn't "EMP M", and a Cap Booster 400 isn't an 800.
 _SIZE_OR_NUMBER = re.compile(r"\b(?:XL|[SML]|\d+)\b")
 
@@ -79,6 +82,15 @@ class Restock:
 class _Fit:
     fitted: Counter
     carried: Counter
+
+
+def _is_used_up(eve_type: EveType) -> bool:
+    """Whether flying the ship uses this up. Refit gear and scripts stay."""
+    group = eve_type.eve_group
+    return group.eve_category_id not in (
+        MODULE_CATEGORY,
+        DEPLOYABLE_CATEGORY,
+    ) and not group.name.endswith(" Script")
 
 
 def _fits(
@@ -125,6 +137,8 @@ def _fits(
         for units in (fit.fitted, fit.carried):
             for name in [name for name in units if name not in types]:
                 del units[name]
+        for name in [n for n in fit.carried if not _is_used_up(types[n])]:
+            del fit.carried[name]
     return {
         key: [fits[pk] for pk in sorted(ids)] for key, ids in keys.items()
     }, types
