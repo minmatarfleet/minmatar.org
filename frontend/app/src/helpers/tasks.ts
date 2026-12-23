@@ -93,6 +93,7 @@ const GLYPHS:Record<string, string> = {
     tribe_invitation: 'M4 6h16v12H4zM4 7l8 6 8-6',
     accept_associate: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4',
     set_timezone: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+    restock_ships: 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',
     review_join_requests: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M21 20c0-2-1-4-3-5',
     review_applications: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M21 20c0-2-1-4-3-5',
     review_doctrine_changes: 'M4 7l2 2 3-4M4 15l2 2 3-4M13 8h7M13 16h7',
