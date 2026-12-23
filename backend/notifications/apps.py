@@ -16,6 +16,7 @@ class NotificationsConfig(AppConfig):
             corporations,
             esi,
             fleets,
+            freight,
             industry,
             publishing,
             tasks,

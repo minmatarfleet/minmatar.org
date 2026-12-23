@@ -82,6 +82,7 @@ class DiscordChannelAdmin(admin.ModelAdmin):
         "receive_buyback",
         "receive_lp_conversion_alerts",
         "receive_recruiter_alerts",
+        "receive_ship_haul_requests",
         "channel_id",
         "updated_at",
     )
@@ -96,6 +97,7 @@ class DiscordChannelAdmin(admin.ModelAdmin):
         "receive_buyback",
         "receive_lp_conversion_alerts",
         "receive_recruiter_alerts",
+        "receive_ship_haul_requests",
     )
     search_fields = ("name", "channel_id", "guild__name")
     readonly_fields = (
@@ -121,6 +123,7 @@ class DiscordChannelAdmin(admin.ModelAdmin):
                 "receive_buyback",
                 "receive_lp_conversion_alerts",
                 "receive_recruiter_alerts",
+                "receive_ship_haul_requests",
                 "created_at",
                 "updated_at",
             )
@@ -134,6 +137,7 @@ class DiscordChannelAdmin(admin.ModelAdmin):
             "receive_buyback",
             "receive_lp_conversion_alerts",
             "receive_recruiter_alerts",
+            "receive_ship_haul_requests",
         )
 
     def save_model(self, request, obj, form, change):

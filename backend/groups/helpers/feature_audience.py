@@ -86,6 +86,20 @@ def read_audience(code: str) -> dict:
     return {"everyone": row.everyone, "pilots": pilots}
 
 
+def audience_is_everyone(code: str) -> bool:
+    return FeatureAudience.objects.filter(code=code, everyone=True).exists()
+
+
+def audience_user_ids(code: str) -> set[int]:
+    """The pilots on the list, for messages about a feature that isn't open
+    to everyone yet."""
+    return set(
+        FeatureAudiencePilot.objects.filter(
+            audience__code=code, user__in=_eligible_users(code)
+        ).values_list("user_id", flat=True)
+    )
+
+
 def find_pilots(code: str, query: str) -> list[dict]:
     """Alliance pilots not on the list yet, by their main's name."""
     needle = (query or "").strip()

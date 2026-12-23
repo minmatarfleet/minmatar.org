@@ -198,6 +198,14 @@ CELERYBEAT_CORPORATIONS = [
         },
     ),
     (
+        "[Corporations] Follow ship hauls",
+        {
+            "task": "freight.tasks.follow_ship_hauls",
+            "schedule": crontab(minute="4-59/10"),
+            "options": {"expire_seconds": 10 * 60},
+        },
+    ),
+    (
         "[Corporations] Sync freight delivery systems",
         {
             "task": "freight.tasks.sync_freight_systems",
