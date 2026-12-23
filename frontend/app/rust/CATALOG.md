@@ -1112,6 +1112,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Freight/FreightSavingsPreview**: `frontend/app/rust/stories/features/freight/FreightSavingsPreview.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight-settings`. Scenarios: Both Competitors, Savings Hidden
 - **Freight/FreightStandardRoutes**: `frontend/app/rust/stories/features/freight/FreightStandardRoutes.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight`. Scenarios: Routes, None Near
 - **Freight/FreightStationPicker**: `frontend/app/rust/stories/features/freight/FreightStationPicker.stories.ts`, fixtures `frontend/app/rust/fixtures/features/freight`. Scenarios: Stations, Pick Another, Busy System, Not Served
+- **Freight/FreightVolumeField**: `frontend/app/rust/stories/features/freight/FreightVolumeField.stories.ts`. Scenarios: Default, Under The Minimum, Full Load
 - **Industry/BuildHeader**: `frontend/app/rust/stories/features/industry/BuildHeader.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Profit, Loss, Reaction, Without Profit, Too Many To Sell
 - **Industry/BuildHint**: `frontend/app/rust/stories/features/industry/BuildHint.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Batch Size, Help Refining
 - **Industry/BuildIdeas**: `frontend/app/rust/stories/features/industry/BuildIdeas.stories.ts`, fixtures `frontend/app/rust/fixtures/features/industry`. Scenarios: Ideas, From AStructure

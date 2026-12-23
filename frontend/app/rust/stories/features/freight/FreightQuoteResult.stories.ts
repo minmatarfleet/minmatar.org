@@ -22,7 +22,7 @@ export default {
             description: {
                 component: [
                     '"Your haul", the freight checkout\'s summary at `/market/freight/calculator/`, rendered on the server beside the steps (`/partials/freight_quote_component`). Standard service pays the cheaper of the lane\'s standard route and freeform (`kind` says which won); alliance logistics (`service: corporation`) is the trip at cost, issued from the CEO\'s corporation.',
-                    'The reward is broken into one line each: Fuel, Cyno cost, Gate cost (only on a haul into a hub), Cargo size, Collateral and Express, with the working in a tooltip. A standard route prices per m³, so its Fuel and Cyno cost read Included. Below the reward, Saved vs PushX and Saved vs Black Frog show when the settings show savings and the other service is dearer.',
+                    'The reward is broken into one line each: Fuel, Cyno cost, Gate cost (only on a haul into a hub), Cargo size ("Minimum fee, 133,334 m³" when the haul is under a standard route\'s minimum), Collateral and Express, with the working in a tooltip. A standard route prices per m³, so its Fuel and Cyno cost read Included. Below the reward, Cheaper than PushX and Cheaper than Black Frog show when the settings show savings and the other service is dearer.',
                     '"Get contract instructions" opens the contract fields in game order with Copy buttons. A quote error links to the field that caused it; with nothing picked yet the summary asks for both ends and the volume. On a phone the reward and the button dock at the bottom of the screen.',
                 ].join('\n\n'),
             },
@@ -49,10 +49,10 @@ export const Freeform = {
         // No highsec gates on this lane, so no line for them.
         await expect(canvas.queryByRole('button', { name: 'Gate cost' })).toBeNull()
         await expect(canvas.getByText('141,400,000')).toBeVisible()
-        await expect(canvas.getByText('Saved vs PushX')).toBeVisible()
-        await expect(canvas.getByText('258,600,000')).toBeVisible()
+        await expect(canvas.getByText('Cheaper than PushX')).toBeVisible()
+        await expect(canvas.getByText(/^\s*258\.6M/)).toBeVisible()
         await expect(canvas.getByText('(65%)')).toBeVisible()
-        await expect(canvas.getByText('Saved vs Black Frog')).toBeVisible()
+        await expect(canvas.getByText('Cheaper than Black Frog')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Get contract instructions' })).toBeEnabled()
     },
 }
@@ -86,7 +86,7 @@ export const StandardRoute = {
         await expect(canvas.getByText('9,000,000')).toBeVisible()
         await expect(canvas.getByText('24,000,000')).toBeVisible()
         await expect(canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content')).not.toContain('Minimum')
-        await expect(canvas.queryByText(/Minimum fee applies/)).toBeNull()
+        await expect(canvas.queryByText(/Minimum fee/)).toBeNull()
     },
 }
 
@@ -95,14 +95,13 @@ export const StandardRouteMinimumFee = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         // 40,000 m³ at 450 ISK/m³ is 18M: the 60M minimum is the price, and says so.
-        const tip = canvas.getByRole('button', { name: 'Cargo size' }).getAttribute('data-tippy-content') ?? ''
+        const tip = canvas.getByRole('button', { name: 'Minimum fee, 133,334 m³' }).getAttribute('data-tippy-content') ?? ''
         await expect(tip).toContain('Minimum fee')
         await expect(tip).toContain('60,000,000')
         await expect(tip).toContain('Minimum applies under')
         await expect(tip).toContain('133,334 m³')
         await expect(canvas.getByText('75,000,000')).toBeVisible()
-        // Visible without a hover: the pilot who changes the volume and sees no change reads why.
-        await expect(canvas.getByText('Minimum fee applies under 133,334 m³')).toBeVisible()
+        await expect(canvas.queryByText('Cargo size')).toBeNull()
     },
 }
 
@@ -140,8 +139,8 @@ export const SavingsHidden = {
     play: async ({ canvasElement }: Ctx) => {
         const canvas = within(canvasElement)
         await expect(canvas.getByText('141,400,000')).toBeVisible()
-        await expect(canvas.queryByText('Saved vs PushX')).toBeNull()
-        await expect(canvas.queryByText('Saved vs Black Frog')).toBeNull()
+        await expect(canvas.queryByText('Cheaper than PushX')).toBeNull()
+        await expect(canvas.queryByText('Cheaper than Black Frog')).toBeNull()
     },
 }
 
