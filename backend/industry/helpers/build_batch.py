@@ -20,10 +20,15 @@ from typing import (
     Tuple,
 )
 
+from eveuniverse.models import EveType
+
 from app.cache import CachedRollup
 from buyback.helpers.ore_names import buyback_ore_family
 from buyback.helpers.paste import parse_eve_paste
 from eveonline.helpers.universe import resolve_types_by_name
+from industry.helpers.blueprint_efficiency import (
+    default_blueprint_me_te_percent,
+)
 from industry.helpers.build_options import BuildOptions, ItemChoice, Refiner
 from industry.helpers.build_planner import get_recipe
 from industry.helpers.build_profit import (
@@ -256,6 +261,12 @@ def item_options(choice: ItemChoice, options: BuildOptions) -> BuildOptions:
     usable = tree | (
         _invention_inputs(choice.type_id) if options.stock else set()
     )
+    # A blueprint like the one the planner assumes changes nothing.
+    assumed = (
+        default_blueprint_me_te_percent(EveType.objects.get(id=choice.type_id))
+        if options.blueprints
+        else ()
+    )
     stock = (
         (
             key,
@@ -272,23 +283,34 @@ def item_options(choice: ItemChoice, options: BuildOptions) -> BuildOptions:
         options,
         build=tuple(part for part in options.build if part in tree),
         buy=tuple(part for part in options.buy if part in tree),
-        blueprints=tuple(row for row in options.blueprints if row[0] in tree),
+        blueprints=tuple(
+            row
+            for row in options.blueprints
+            if row[0] in tree and row[1:] != assumed
+        ),
         stock=tuple(place for place in stock if place[1]),
     )
 
 
-def _after(options: BuildOptions, item: dict) -> BuildOptions:
-    """The options for the items after this one: what it takes from stock at
-    a location, they can't."""
+def without_used(
+    options: BuildOptions, used: Dict[str, Dict[int, int]]
+) -> BuildOptions:
+    """The options for the items after one that takes ``used`` from stock, by
+    location: they can't have it too."""
     if not options.stock:
         return options
-    used = {row["key"]: row["stock_used"] for row in item["locations"]}
     return replace(
         options,
         stock=tuple(
             (key, stock_left(lines, used.get(key, {})))
             for key, lines in options.stock
         ),
+    )
+
+
+def _after(options: BuildOptions, item: dict) -> BuildOptions:
+    return without_used(
+        options, {row["key"]: row["stock_used"] for row in item["locations"]}
     )
 
 
@@ -304,28 +326,22 @@ def _profits(
         options = _after(options, item)
 
 
-def options_by_item(request: BatchRequest) -> List[BuildOptions]:
-    """Each item's own options, with the stock the items before it leave."""
-    if len(request.items) > 1 and request.options.stock:
-        return [own for _, own, _ in _profits(request)]
-    return [item_options(choice, request.options) for choice in request.items]
-
-
 def uncached_items(request: BatchRequest) -> int:
     """How many of the items still have to be worked out."""
     options = request.options
     missing = 0
+    # Stock whose leftovers aren't known, because an item before uses it.
+    unknown: Set[int] = set()
     with stored_data():
-        for number, choice in enumerate(request.items):
+        for choice in request.items:
             own = item_options(choice, options)
-            item = cached_profit(choice, own)
-            if item is not None:
-                options = _after(options, item)
-            elif own.stock:
-                # What this one leaves for the others isn't known yet.
-                return missing + len(request.items) - number
-            else:
+            uses = {line[0] for _, lines in own.stock for line in lines}
+            item = None if uses & unknown else cached_profit(choice, own)
+            if item is None:
                 missing += 1
+                unknown |= uses
+            else:
+                options = _after(options, item)
     return missing
 
 
@@ -399,20 +415,25 @@ def with_refiners(
         return {}
     with stored_data():
         facility = get_facility(location)
-        by_item = [
-            compare_refiners(
-                choice,
-                own,
-                facility,
-                wanted,
-            )
-            for choice, own in zip(request.items, options_by_item(request))
-        ]
+        rows: Dict[Refiner, List[dict]] = {refiner: [] for refiner in wanted}
+        # A worse refiner takes more ore from stock, so each leaves the next
+        # item something else. Those that leave the same are planned once.
+        options = {refiner: request.options for refiner in wanted}
+        for choice in request.items:
+            alike: Dict[BuildOptions, List[Refiner]] = {}
+            for refiner in wanted:
+                own = item_options(choice, options[refiner])
+                alike.setdefault(own, []).append(refiner)
+            for own, group in alike.items():
+                answers = compare_refiners(choice, own, facility, tuple(group))
+                for refiner, row in zip(group, answers):
+                    rows[refiner].append(row)
+                    options[refiner] = without_used(
+                        options[refiner], {location: row["stock_used"]}
+                    )
         return {
-            refiner: _location(
-                _share_freight(facility, [rows[index] for rows in by_item])
-            )
-            for index, refiner in enumerate(wanted)
+            refiner: _location(_share_freight(facility, rows[refiner]))
+            for refiner in wanted
         }
 
 

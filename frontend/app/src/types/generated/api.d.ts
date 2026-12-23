@@ -68289,6 +68289,15 @@ export interface operations {
                     "application/json": components["schemas"]["PastedStockSchema"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     industry_endpoints_planner_get_system_industry_get_system_industry: {

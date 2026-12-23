@@ -1166,7 +1166,11 @@ def _compute_sizes(
         # Never more than a month of sales.
         month = int((item.market.sold or 0) * MONTH_DAYS / SALES_DAYS / step)
         limit = min(limit, month)
-    limit = min(limit, MAX_QUANTITY // step)
+    most = MAX_QUANTITY // step
+    if item.choice.copies:
+        # The pilot's own copies make no more than this.
+        most = min(most, item.choice.copies * item.choice.copy_runs)
+    limit = min(limit, most)
     full = item.choice.quantity // step
     near = _near_runs(full, limit) if limit > full else []
     if not near or not item.market.unit_price_isk:
@@ -1212,7 +1216,7 @@ def _compute_sizes(
     others = [row for row in rows if row is not better][:1]
     around = {
         max(1, round(runs * SMALLER)) * step,
-        min(round(runs * LARGER), MAX_QUANTITY // step) * step,
+        min(round(runs * LARGER), most) * step,
     } - {row["quantity"] for row in (own, better, *others)}
     shown = [own, better, *others, *(size(quantity) for quantity in around)]
     return {

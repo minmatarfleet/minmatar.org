@@ -31,9 +31,9 @@ Decryptors are compared at the picked location with the real cost of the parts t
 
 Signed in, the planner counts with what the pilot has, all from our own tables:
 
-- **Stock** (`own_stock.py`, `build_supplies.py`). Materials, finished parts, ore, datacores, decryptors and relics that lie in the location's system cost nothing, are not bought and pay no freight. A part that is all there is not built. Own ore is refined first and still pays the refining tax. The item itself is never taken from stock, and several items don't use the same units twice. `stock_isk` is what the used stock costs in Jita.
+- **Stock** (`own_stock.py`, `build_supplies.py`). Materials, finished parts, ore, datacores, decryptors and relics that lie in the location's system cost nothing, are not bought and pay no freight. A part that is all there is not built. Own ore is refined first and still pays the refining tax; ice and the ores the planner never buys (Arkonor, Bistot and the like) don't count. The item itself is never taken from stock, and several items don't use the same units twice. `stock_isk` is what the used stock costs in Jita.
 - **Where stock comes from.** The [character sync](../architecture/character-sync.md) already reads every character's assets each four hours; it keeps the industry materials that lie loose in a hangar or container in a system we build in (`CharacterStock`). Not what is fitted, in a ship's hold or in asset safety, and not corporation assets. A pasted list (`PastedStock`) replaces all of that and counts at every location, until the pilot empties it.
-- **Blueprints** (`own_blueprints.py`). The item is built from the pilot's best researched original, or from equal copies when they have enough for the batch, one job a copy. An invented item then needs no invention, and a faction hull's copies cost nothing. For parts only originals count, because copies run out. Choosing "Invent" (`blueprint=invent`, `use_own: false`), a decryptor, or a typed ME or TE wins.
+- **Blueprints** (`own_blueprints.py`). The item is built from the pilot's best researched original, or from equal copies when they have enough for the batch, one job a copy (more when the longest job is set shorter than a copy's runs). An invented item then needs no invention, and a faction hull's copies cost nothing. For parts only originals count, because copies run out. Choosing "Invent" (`blueprint=invent`, `use_own: false`), a decryptor, or a typed ME or TE wins.
 - **Skills.** The chance of an invention is that of the pilot's character who does it best; the best skills when none of them can. Who refines is below. Job times don't use skills, because the jobs are shared over characters.
 
 Two saved plans can count the same stock.
@@ -91,7 +91,7 @@ A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the m
 | `PUT /api/industry/planner/refiners/{character_id}` | Switches "Refine for others" for the pilot's own character |
 | `POST /api/industry/planner/refiners/{character_id}/ask` | Sends the pilot's message to a member who helps |
 | `GET /api/industry/planner/stock` | The list the caller pasted as their stock; empty while their characters' assets count |
-| `PUT /api/industry/planner/stock` | Replaces it with an EVE paste and names what was left out. An empty paste goes back to the assets; one without a known item changes nothing. 30 a minute. |
+| `PUT /api/industry/planner/stock` | Replaces it with an EVE paste and names what was left out. At most 1,000 lines. An empty paste goes back to the assets; one without a known item changes nothing. 30 a minute. |
 | `GET /api/industry/planner/ideas` | Up to three ships to start from |
 | `GET /api/industry/planner/saved-plans` | The caller's unfinished plans, newest first |
 | `POST /api/industry/planner/saved-plans` | Saves a plan: the same request as `profit` |

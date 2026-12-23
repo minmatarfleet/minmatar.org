@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 from typing import (
     Callable,
+    Collection,
     Dict,
     List,
     Mapping,
@@ -245,6 +246,7 @@ def credit_reprocessed_ore_stock(
     *,
     name_to_type_id: Optional[Mapping[str, int]] = None,
     refine_rate_for: Callable[[str], float],
+    listed: Optional[Collection[str]] = None,
 ) -> List[StockAppliedRow]:
     """
     Turn grade, moon, and uncompressed ore stock into minerals.
@@ -253,11 +255,18 @@ def credit_reprocessed_ore_stock(
     match the shopping list 1:1. II/III/IV-Grade and Brimful/Glistening
     stacks are not on that list; their reprocess output covers leaf minerals
     before the compressed buy is sized. Only whole 100-unit portions count.
+    With ``listed``, the names on the shopping list, only those stay.
     """
     applied: List[StockAppliedRow] = []
     for name in list(stock_by_name.keys()):
         family = buyback_ore_family(name)
-        if not family or name == f"Compressed {family}":
+        if not family:
+            continue
+        if (
+            name == f"Compressed {family}"
+            if listed is None
+            else name in listed
+        ):
             continue
         owned = int(stock_by_name.get(name, 0) or 0)
         batches_available = owned // ORE_BATCH_SIZE

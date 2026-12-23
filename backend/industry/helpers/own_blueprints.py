@@ -60,12 +60,17 @@ def own_blueprints(
     return found
 
 
+def _is_reaction(type_id: int) -> bool:
+    recipe = get_recipe(type_id)
+    return recipe is not None and recipe.activity_id == ACTIVITY_REACTION
+
+
 def part_blueprints(
     trees: Iterable[Dict[int, Optional[int]]],
     owned: Dict[int, List[OwnBlueprint]],
 ) -> Tuple[Tuple[int, int, int], ...]:
     """(product, ME, TE) of every part the pilot has the original of. Copies
-    run out, so for parts they don't count."""
+    run out, so for parts they don't count, and reactions have no research."""
     found = {}
     for tree in trees:
         for product, blueprint in tree.items():
@@ -73,7 +78,7 @@ def part_blueprints(
                 (row for row in owned.get(blueprint, ()) if row.runs is None),
                 None,
             )
-            if original is not None:
+            if original is not None and not _is_reaction(product):
                 found[product] = (product, original.me, original.te)
     return tuple(found[product] for product in sorted(found))
 
@@ -113,7 +118,12 @@ def with_own_blueprint(
     ):
         return choice
     return replace(
-        choice, me=best.me, te=best.te, copy_runs=best.runs, owned=True
+        choice,
+        me=best.me,
+        te=best.te,
+        copy_runs=best.runs,
+        copies=best.count if best.runs else None,
+        owned=True,
     )
 
 

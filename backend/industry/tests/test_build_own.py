@@ -13,7 +13,7 @@ from eveonline.models import (
     EveCharacterSkill,
 )
 from industry.helpers.build_options import BuildOptions, ItemChoice
-from industry.helpers.build_profit import plan_item
+from industry.helpers.build_profit import location_profit, plan_item
 from industry.helpers.facility_profiles import HUOLA_SYSTEM_ID, SOTIYO_TYPE_ID
 from industry.helpers.own_stock import own_stock, store_character_stock
 from industry.helpers.reported_facilities import get_facility
@@ -176,6 +176,43 @@ class StockProfitTestCase(OwnFixtures):
         )
         self.assertLess(after["materials_isk"], before["materials_isk"])
 
+    def test_compressed_ore_nobody_would_buy_counts_too(self):
+        scordite = self._type(
+            62520, "Compressed Scordite", "Mineral", price=20
+        )
+        before = self._here()
+        self.assertNotIn("Compressed Scordite", before["ore"])
+        self._has(scordite, 1_000)
+        after = self._here()
+        self.assertEqual(after["ore"]["Compressed Scordite"], 1_000)
+        self.assertEqual(after["stock_isk"], 20_000)
+        self.assertLess(after["materials_isk"], before["materials_isk"])
+
+    def test_each_refiner_is_compared_with_the_stock_they_leave(self):
+        """A worse one takes more ore for the first item."""
+        self._character(self.pilot, "Arda Alt", 101, levels=(0, 0, 0, 0))
+        frigate = self._second_hull()
+        items = [
+            {"type_id": self.hull.id, "quantity": 20},
+            {"type_id": frigate.id, "quantity": 20},
+        ]
+        veldspar = type(self.trit).objects.get(name="Compressed Veldspar")
+        ore = self._here(items=items)["ore"]["Compressed Veldspar"]
+        self._has(veldspar, ore)
+        data = self._send(
+            "profit", self.pilot, items=items, with_refiners=True
+        )
+        rows = {
+            row["character_id"]: row["profit_isk"]
+            for row in data["refiners"]["characters"]
+        }
+        for character_id, profit in rows.items():
+            picked = self._send(
+                "profit", self.pilot, items=items, refiner=character_id
+            )
+            self.assertEqual(picked["locations"][0]["profit_isk"], profit)
+        self.assertGreater(rows[100], rows[101])
+
     def test_stock_that_does_not_matter_shares_the_answer(self):
         """Most of the cost of the page is new plans."""
         self._has(self._type(900350, "Junk", "Mineral", price=1), 10)
@@ -257,6 +294,28 @@ class OwnBlueprintTestCase(OwnFixtures):
             plan = self._patch(plan_id, stage=plan["stage"] + 1)
         [job] = plan["current"]["shares"][0]["jobs"]
         self.assertEqual((job["jobs"], job["runs"]), (2, 1))
+
+    def test_a_larger_batch_needs_enough_copies_too(self):
+        self._sold(self.hull, 100, 1_000_000)
+        self._owns(self.hull, 3, 4, runs=1, copies=10)
+        batch = {"type_id": self.hull.id, "quantity": 9}
+        with patch(
+            "industry.helpers.build_profit.location_profit",
+            wraps=location_profit,
+        ) as planned:
+            self._send("improvements", self.pilot, items=[batch])
+        sizes = {call.args[1].quantity for call in planned.call_args_list}
+        self.assertIn(10, sizes)
+        self.assertLessEqual(max(sizes), 10)
+
+    def test_an_original_like_the_assumed_one_shares_the_answer(self):
+        self._send("profit", settings={"buy_ore": False})
+        self._owns(self.engine, 10, 20)
+        with patch(
+            "industry.helpers.build_profit._compute",
+            side_effect=AssertionError,
+        ):
+            self._here(buy_ore=False)
 
     def test_someone_elses_blueprint_does_not_count(self):
         other = self._character(self.member, "Mirsa Main", 200)
@@ -478,6 +537,21 @@ class PastedStockTestCase(OwnFixtures):
         self._paste("Tritanium 2000")
         self.assertEqual(self._paste("Nonsense 5")["lines"], [])
         self.assertEqual(PastedStock.objects.get().lines[0]["quantity"], 2_000)
+
+    def test_a_long_list_is_read_at_once(self):
+        def queries(names):
+            with CaptureQueriesContext(connection) as seen:
+                saved = self._paste(
+                    "".join(f"No Such Thing {n}x\t5\n" for n in range(names))
+                    + "tritanium\t5\n"
+                )
+            self.assertEqual(len(saved["left_out"]), names)
+            self.assertEqual(saved["lines"][0]["name"], "Tritanium")
+            return len(seen)
+
+        queries(1)
+        self.assertEqual(queries(2), queries(500))
+        self._paste("Tritanium 1\n" * 1_001, status=400)
 
     def test_only_the_pilot_sees_it(self):
         self._paste("Tritanium 2000")

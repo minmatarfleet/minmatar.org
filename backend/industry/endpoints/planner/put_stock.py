@@ -1,5 +1,6 @@
 """PUT /stock - paste stock for the build planner to count with."""
 
+from app.errors import ErrorResponse
 from app.throttles import CallerRateThrottle
 from authentication import AuthBearer
 from industry.endpoints.planner.schemas import (
@@ -18,9 +19,12 @@ ROUTE_SPEC = {
         "EVE paste. An empty paste goes back to what their characters have; "
         "one without a known item changes nothing"
     ),
-    "response": {200: PastedStockSchema},
+    "response": {200: PastedStockSchema, 400: ErrorResponse},
 }
 
 
 def put_stock(request, payload: BuildListRequestSchema):
-    return 200, paste_stock(request.user, payload.paste)
+    try:
+        return 200, paste_stock(request.user, payload.paste)
+    except ValueError as exc:
+        return 400, ErrorResponse(detail=str(exc))

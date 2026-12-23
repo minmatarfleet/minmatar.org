@@ -30,9 +30,11 @@ class Supplies:
     to_refine: Dict[str, int] = field(default_factory=dict)
     # Units taken from stock, by type id.
     used: Dict[int, int] = field(default_factory=dict)
+    # The part of that which is datacores, decryptors and relics.
+    invention_used: Dict[int, int] = field(default_factory=dict)
     # What the used materials cost in Jita.
     used_isk: float = 0.0
-    # The part of that which is datacores, decryptors and relics.
+    # The part of that for `invention_used`.
     invention_isk: float = 0.0
 
 
@@ -56,16 +58,24 @@ def ore_supplies(
     ids = {name: type_id for type_id, name, _ in stock}
     by_type = {type_id: units for type_id, _, units in stock}
     by_name = {name: units for _, name, units in stock}
+
+    def as_ore() -> CompressedOrePlan:
+        return build_compressed_ore_plan(
+            dict(leaf.values()), refine_rate=refine_rate, reprocessing_tax=tax
+        )
+
+    full = as_ore()
     refined = credit_reprocessed_ore_stock(
         leaf,
         by_type,
         by_name,
         name_to_type_id=ids,
         refine_rate_for=lambda _name: refine_rate,
+        # What is bought anyway is matched one to one below.
+        listed=_ore_to_refine(full),
     )
-    full = build_compressed_ore_plan(
-        dict(leaf.values()), refine_rate=refine_rate, reprocessing_tax=tax
-    )
+    if refined:
+        full = as_ore()
     left = deepcopy(full)
     taken = apply_stock_to_compressed_ore_plan(
         left, by_name, name_to_type_id=ids
@@ -125,6 +135,7 @@ def add_plan_stock(
         units = min(has.get(type_id, 0), each * best.buy_attempts)
         if units:
             supplies.used[type_id] = supplies.used.get(type_id, 0) + units
+            supplies.invention_used[type_id] = units
             # The plan's cost counts the attempts it takes on average.
             supplies.invention_isk += price * min(
                 units, each * best.expected_attempts

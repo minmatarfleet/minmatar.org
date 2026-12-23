@@ -34,6 +34,8 @@ class ItemChoice:
     owned: bool = False
     # Runs on each of those copies. None for an original.
     copy_runs: Optional[int] = None
+    # How many of them. None for an original.
+    copies: Optional[int] = None
     # Who invents it, the best skills by default.
     invention_skills: InventionSkills = InventionSkills()
 

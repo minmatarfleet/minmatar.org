@@ -15,7 +15,11 @@ from typing import Dict, Iterable, List, Optional, Tuple
 from eveuniverse.models import EveType
 
 from industry.helpers.blueprint_efficiency import is_faction_navy_hull
-from industry.helpers.build_batch import BatchRequest, options_by_item
+from industry.helpers.build_batch import (
+    BatchRequest,
+    item_options,
+    without_used,
+)
 from industry.helpers.build_planner import JobPlan, get_recipe
 from industry.helpers.build_profit import (
     PlannedItem,
@@ -69,7 +73,7 @@ def _buy_quantities(item: PlannedItem) -> Dict[str, int]:
             lines[name] += units
     if item.plan.invention is not None:
         best = item.plan.invention.best
-        used = item.supplies.used
+        used = item.supplies.invention_used
         inputs = [
             (row.type_id, row.name, row.quantity) for row in best.source.inputs
         ]
@@ -312,10 +316,11 @@ def plan_work(request: BatchRequest, location: str) -> List[dict]:
     """The stages of building everything in the request at one location."""
     with stored_data():
         facility = get_facility(location)
-        items = [
-            plan_item(choice, options, facility)
-            for choice, options in zip(request.items, options_by_item(request))
-        ]
+        items, options = [], request.options
+        for choice in request.items:
+            item = plan_item(choice, item_options(choice, options), facility)
+            items.append(item)
+            options = without_used(options, {location: item.supplies.used})
         bought: Dict[str, int] = defaultdict(int)
         for item in items:
             for name, units in _buy_quantities(item).items():

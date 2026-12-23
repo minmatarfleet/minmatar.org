@@ -29,6 +29,8 @@ MATERIAL_CATEGORIES = (4, 17, 24, 25, 34, 35, 42, 43)
 LOOSE_FLAGS = frozenset(
     {"Hangar", "Deliveries", "Unlocked", "Locked", "AutoFit"}
 )
+# A full hangar is a few hundred kinds of items.
+MAX_PASTE_LINES = 1_000
 
 Stock = Tuple[Tuple[str, Tuple[StockLine, ...]], ...]
 
@@ -133,7 +135,10 @@ def pasted_stock(user) -> List[dict]:
 
 def paste_stock(user, paste: str) -> dict:
     """Keeps a pasted list as the pilot's stock. An empty one goes back to
-    their assets. One where nothing is recognised changes nothing."""
+    their assets. One where nothing is recognised changes nothing.
+    Raises ValueError for a list we don't take."""
+    if len(paste.splitlines()) > MAX_PASTE_LINES:
+        raise ValueError(f"Paste at most {MAX_PASTE_LINES:,} lines")
     stock = parse_stock_paste(paste)
     lines = [
         {"type_id": type_id, "name": name, "quantity": stock.by_name[name]}
