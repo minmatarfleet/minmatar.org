@@ -1,0 +1,200 @@
+---
+/**
+ * A pilot's booked ships: what to do now or what is wrong, the ships, where
+ * they are, and the contract to send in a dialog. Its forms post to the
+ * Ships partial and replace the whole tab (`#ship-hauls`).
+ */
+import type { MyShipBooking } from '@dtypes/api.minmatar.org'
+import type { ContractField } from '@dtypes/layout_components'
+
+interface Props {
+    booking:    MyShipBooking;
+    url:        string;
+    /** The EVE day, 2026-12-23. */
+    today:      string;
+}
+
+const { booking, url, today } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_type_render } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import { booking_steps, booking_title, contract_problem, haul_day } from '@helpers/ship_hauls'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ContractFields from '@components/blocks/freight/ContractFields.astro'
+import ShipHaulSteps from '@components/blocks/freight/ShipHaulSteps.astro'
+
+const place = booking.destination.name
+const id = `ship-haul-${booking.booking_id}`
+const to_send = booking.status === 'booked' || (booking.status === 'sent' && Boolean(booking.problem))
+const can_cancel = booking.status === 'booked' || booking.status === 'sent'
+const late = booking.days_late > 0
+const problem = booking.status === 'sent' ? contract_problem(booking, t) : ''
+const [before_name, between = '', after_isk = ''] = t('ships_tab.accept_and_pay').split(/~NAME|~ISK/)
+
+const rename_key = booking.ships.length === 1
+    ? 'ships_tab.contract.rename_one'
+    : booking.ships.length === 2 ? 'ships_tab.contract.rename_both' : 'ships_tab.contract.rename_all'
+const fields: ContractField[] = [
+    { key: 'rename', label: t(rename_key), value: booking.title, copy: booking.title },
+    { key: 'cargo', label: t('ships_tab.contract.cargo'), value: t('ships_tab.contract.cargo_value') },
+    { key: 'type', label: t('ships_tab.contract.type'), value: t('ships_tab.contract.type_value') },
+    { key: 'availability', label: t('ships_tab.contract.availability'), value: t('ships_tab.contract.private_to').replace('~NAME', booking.hauler_name), copy: booking.hauler_name, character_id: booking.hauler_id },
+    { key: 'ships', label: t('ships_tab.contract.ships'), value: booking.ships.map((ship) => ship.name).join(', ') },
+    { key: 'isk', label: t('ships_tab.contract.isk'), value: t('ships_tab.contract.isk_value').replace('~PLACE', place) },
+    { key: 'expiration', label: t('ships_tab.contract.expiration'), value: t('ships_tab.contract.three_days') },
+    { key: 'description', label: t('ships_tab.contract.description'), value: booking.title, copy: booking.title },
+]
+const swap = { 'hx-post': url, 'hx-target': '#ship-hauls', 'hx-swap': 'outerHTML' }
+const help = { ...swap, 'hx-vals': JSON.stringify({ action: 'help', booking_id: booking.booking_id }), 'hx-disabled-elt': 'this' }
+---
+
+<section class="[ ship-haul ]" aria-labelledby={id}>
+    <div class="[ ship-haul__head ]">
+        <h2 id={id}>{booking_title(booking, t)}</h2>
+        {to_send
+            ? <DialogButton size="sm" color="fleet-red" max_width="36rem">
+                {t('ships_tab.show_contract')}
+                <div slot="dialog" class="[ ship-haul__contract ]">
+                    <div>
+                        <h2>{t('ships_tab.contract.title')}</h2>
+                        <p class="[ ship-haul__muted ]">{t('ships_tab.contract.to_by').replace('~NAME', booking.hauler_name).replace('~DAY', haul_day(booking.send_by, lang))}</p>
+                        <p class="[ ship-haul__muted ]">{t('ships_tab.contract.from').replace('~NAME', booking.character_name)}</p>
+                    </div>
+                    <ContractFields fields={fields} id_prefix={id} />
+                    <p>{t('ships_tab.contract.portrait')}</p>
+                </div>
+            </DialogButton>
+            : booking.ticket_url
+            ? <Button size="sm" href={booking.ticket_url} external={true}>{t('ships_tab.open_ticket')}</Button>
+            : booking.help_asked
+            ? <p class="[ ship-haul__muted ]" role="status">{t('ships_tab.ticket_coming')}</p>
+            : late
+            ? <Button size="sm" color="fleet-red" type="button" {...help}>{t('ships_tab.get_help')}</Button>
+            : !can_cancel && <StylessButton type="button" class="[ ship-hauls__link ]" {...help}>{t('ships_tab.something_wrong')}</StylessButton>
+        }
+    </div>
+
+    {problem && <p class="[ ship-haul__problem ]">{problem}</p>}
+
+    <div class="[ ship-haul__body ]">
+        <ul class="[ ship-haul__ships ]" role="list">
+            {booking.ships.map((ship) => (
+                <li>
+                    <img src={get_type_render(ship.type_id, 256)} alt="" width="96" height="64" loading="lazy" />
+                    <span>{ship.name}</span>
+                </li>
+            ))}
+        </ul>
+        <div class="[ ship-haul__progress ]">
+            {booking.status === 'returned' &&
+                <p>{before_name}<strong>{booking.hauler_name}</strong>{between}<strong>{number_thousand_separator(booking.fee)}</strong>{after_isk}</p>
+            }
+            <ShipHaulSteps steps={booking_steps(booking, t, lang, today)} label={t('ships_tab.steps')} />
+        </div>
+    </div>
+
+    {can_cancel &&
+        <form
+            {...swap}
+            {...destructive_confirm_attributes({
+                action_label: t('ships_tab.cancel_booking'),
+                target: t('ships_tab.cancel_booking_target').replace('~PLACE', place),
+                consequence: t('ships_tab.cancel_booking_consequence'),
+                cancel_label: t('ships_tab.keep_booking'),
+            })}
+        >
+            <input type="hidden" name="action" value="cancel_booking" />
+            <input type="hidden" name="booking_id" value={booking.booking_id} />
+            <StylessButton type="submit" class="[ ship-hauls__link ]">{t('ships_tab.cancel_booking')}</StylessButton>
+        </form>
+    }
+</section>
+
+<style lang="scss">
+    .ship-haul {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-m);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .ship-haul__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2xs);
+    }
+
+    .ship-haul__body {
+        display: flex;
+        align-items: center;
+        gap: var(--space-l);
+    }
+
+    .ship-haul__ships {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            width: 6rem;
+            font-size: var(--step--1);
+        }
+
+        img {
+            width: 100%;
+            height: 4rem;
+            object-fit: cover;
+        }
+    }
+
+    .ship-haul__progress {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .ship-haul__problem {
+        color: var(--fleet-red);
+    }
+
+    .ship-haul__muted {
+        color: var(--faded);
+    }
+
+    .ship-haul__contract {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    @media (max-width: 48rem) {
+        .ship-haul {
+            padding: var(--space-s);
+        }
+
+        .ship-haul__body {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--space-s);
+        }
+    }
+</style>

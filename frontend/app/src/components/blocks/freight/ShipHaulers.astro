@@ -1,0 +1,347 @@
+---
+/**
+ * "Ship haulers" in Freight settings: how much is on the way, offers to
+ * check, each hauler with their limit, and the limits and fee in a dialog.
+ * Posts to `url` and replaces itself.
+ */
+import type { ShipHaulingOverview } from '@dtypes/api.minmatar.org'
+
+interface Props {
+    overview:   ShipHaulingOverview;
+    url:        string;
+    error?:     string;
+}
+
+const { overview, url, error } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_player_icon } from '@helpers/eve_image'
+import { isk_input_text } from '@helpers/market_settings'
+import { haul_day, short_isk, time_in_alliance } from '@helpers/ship_hauls'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Input from '@components/blocks/Input.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+
+const { settings, checks, haulers } = overview
+const swap = { 'hx-post': url, 'hx-target': '#ship-haulers', 'hx-swap': 'outerHTML' }
+const share = (value: number, limit: number) => `--share: ${Math.min(value / Math.max(limit, 1), 1) * 100}%`
+const of = (limit: number) => t('ships_tab.run.of').replace('~TOTAL', short_isk(limit))
+const settings_fields = [
+    { name: 'hauler_limit', label: t('ship_haulers.new_hauler'), value: isk_input_text(settings.hauler_limit), unit: 'ISK' },
+    { name: 'program_limit', label: t('ship_haulers.program'), value: isk_input_text(settings.program_limit), unit: 'ISK' },
+    { name: 'fee_per_m3', label: t('ship_haulers.fee'), value: String(settings.fee_per_m3), unit: t('ship_haulers.fee_unit') },
+    { name: 'deliver_days', label: t('ship_haulers.deliver'), value: String(settings.deliver_days), unit: t('ship_haulers.deliver_unit') },
+]
+---
+
+<section id="ship-haulers" class="[ ship-haulers ]" aria-labelledby="ship-haulers-title">
+    <h2 id="ship-haulers-title">{t('ship_haulers.title')}</h2>
+    {error && <p class="[ ship-haulers__error ]" role="alert">{error}</p>}
+
+    <div class="[ ship-haulers__box ]">
+        <span>{t('ship_haulers.on_the_way')}</span>
+        <span><strong>{short_isk(overview.on_the_way)}</strong> {of(settings.program_limit)}</span>
+        <span class="[ ship-hauls__bar ]" style={share(overview.on_the_way, settings.program_limit)} aria-hidden="true" />
+    </div>
+
+    <h3>{t('ship_haulers.offers')}</h3>
+    {checks.length === 0
+        ? <EmptyState title={t('ship_haulers.no_offers')} />
+        : <ul class="[ ship-haulers__rows ]" role="list">
+            {checks.map((check) => (
+                <li class="[ ship-haulers__row ship-haulers__row--offer ]">
+                    <img src={get_player_icon(check.character_id, 64)} alt="" width="40" height="40" />
+                    <strong class="[ truncate ]">{check.character_name}</strong>
+                    <span>{check.ship_name}</span>
+                    <span>{t('ships_tab.leaves').replace('~DAY', haul_day(check.leaves_on, lang))}</span>
+                    <DialogButton size="sm" color="transparent" max_width="28rem" aria-label={t('ship_haulers.check_name').replace('~NAME', check.character_name)}>
+                        {t('ship_haulers.check')}
+                        <form slot="dialog" class="[ ship-haulers__dialog ]" {...swap} hx-disabled-elt="find button[type='submit']">
+                            <input type="hidden" name="user_id" value={check.user_id} />
+                            <div>
+                                <h2>{check.character_name}</h2>
+                                <p>{t('ship_haulers.check_line').replace('~SHIP', check.ship_name).replace('~DAY', haul_day(check.leaves_on, lang))}</p>
+                            </div>
+                            <dl>
+                                <div><dt>{t('ship_haulers.in_alliance')}</dt><dd>{check.alliance_days == null ? t('ship_haulers.unknown') : time_in_alliance(check.alliance_days, t)}</dd></div>
+                                <div><dt>{t('ship_haulers.fleets')}</dt><dd>{check.fleets}</dd></div>
+                                <div><dt>{t('ship_haulers.capitals')}</dt><dd>{check.capitals.join(', ')}</dd></div>
+                                <div><dt>{t('ship_haulers.ships_delivered')}</dt><dd>{check.delivered || t('ship_haulers.none_yet')}</dd></div>
+                            </dl>
+                            <label>
+                                <span>{t('ship_haulers.can_carry')}</span>
+                                <span class="[ market-unit-field ]">
+                                    <Input name="limit" size="sm" value={isk_input_text(settings.hauler_limit)} required />
+                                    <span class="[ market-unit ]" aria-hidden="true">ISK</span>
+                                </span>
+                            </label>
+                            <div class="[ ship-haulers__buttons ]">
+                                <Button type="submit" name="action" value="decline" formnovalidate>{t('ship_haulers.decline')}</Button>
+                                <Button type="submit" name="action" value="approve" color="fleet-red">{t('ship_haulers.approve')}</Button>
+                            </div>
+                        </form>
+                    </DialogButton>
+                </li>
+            ))}
+        </ul>
+    }
+
+    <h3>{t('ship_haulers.haulers')}</h3>
+    {haulers.length === 0
+        ? <EmptyState title={t('ship_haulers.no_haulers')} />
+        : <ul class="[ ship-haulers__rows ]" role="list">
+            {haulers.map((hauler) => (
+                <li>
+                    <details>
+                        <summary class="[ ship-haulers__row ]">
+                            <span class="[ ship-haulers__chevron ]" aria-hidden="true" />
+                            <img src={get_player_icon(hauler.character_id, 64)} alt="" width="40" height="40" />
+                            <strong class="[ truncate ]">{hauler.character_name}</strong>
+                            {hauler.days_late > 0
+                                ? <span class="[ ship-haulers__late ]">{t(hauler.days_late === 1 ? 'ship_haulers.late_one' : 'ship_haulers.late').replace('~DAYS', String(hauler.days_late))}</span>
+                                : <span>{t('ship_haulers.delivered').replace('~COUNT', String(hauler.delivered))}</span>
+                            }
+                            <span class="[ ship-haulers__load ]">
+                                <span><strong>{short_isk(hauler.value)}</strong> {of(hauler.limit)}</span>
+                                <span class="[ ship-hauls__bar ]" style={share(hauler.value, hauler.limit)} aria-hidden="true" />
+                            </span>
+                        </summary>
+                        <div class="[ ship-haulers__edit ]">
+                            <form {...swap} hx-disabled-elt="find button[type='submit']">
+                                <input type="hidden" name="action" value="limit" />
+                                <input type="hidden" name="user_id" value={hauler.user_id} />
+                                <label for={`ship-hauler-limit-${hauler.user_id}`}>{t('ship_haulers.can_carry')}</label>
+                                <div>
+                                    <span class="[ market-unit-field ]">
+                                        <Input id={`ship-hauler-limit-${hauler.user_id}`} name="limit" size="sm" width="10rem" value={isk_input_text(hauler.limit)} required />
+                                        <span class="[ market-unit ]" aria-hidden="true">ISK</span>
+                                    </span>
+                                    <Button type="submit" size="sm">{t('ship_haulers.save')}</Button>
+                                </div>
+                            </form>
+                            <StylessButton
+                                type="button"
+                                class="[ ship-hauls__link ]"
+                                {...swap}
+                                hx-vals={JSON.stringify({ action: 'remove', user_id: hauler.user_id })}
+                                {...destructive_confirm_attributes({
+                                    action_label: t('ship_haulers.remove'),
+                                    target: hauler.character_name,
+                                    consequence: t('ship_haulers.remove_consequence'),
+                                })}
+                            >{t('ship_haulers.remove')}</StylessButton>
+                        </div>
+                    </details>
+                </li>
+            ))}
+        </ul>
+    }
+
+    <DialogButton styless max_width="32rem" class="[ ship-hauls__link ]">
+        {t('ship_haulers.limits')}
+        <form slot="dialog" class="[ ship-haulers__dialog ]" {...swap} hx-disabled-elt="find button[type='submit']">
+            <input type="hidden" name="action" value="settings" />
+            <h2>{t('ship_haulers.limits')}</h2>
+            <div class="[ ship-haulers__settings ]">
+                {settings_fields.map((field) => (
+                    <label>
+                        <span>{field.label}</span>
+                        <span class="[ market-unit-field ]">
+                            <Input name={field.name} size="sm" value={field.value} required />
+                            <span class="[ market-unit ]" aria-hidden="true">{field.unit}</span>
+                        </span>
+                    </label>
+                ))}
+            </div>
+            <Button type="submit" size="lg" color="fleet-red">{t('ship_haulers.save')}</Button>
+        </form>
+    </DialogButton>
+</section>
+
+<style lang="scss">
+    .ship-haulers {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    .ship-haulers__error,
+    .ship-haulers__late {
+        color: var(--fleet-red);
+    }
+
+    .ship-haulers__box {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-s);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+        color: var(--faded);
+        font-size: var(--step--1);
+
+        strong {
+            color: var(--highlight);
+            font-size: var(--step-0);
+        }
+    }
+
+    .ship-haulers__rows {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+
+        > li:not(:last-child) {
+            border-block-end: 1px solid var(--border-color);
+        }
+    }
+
+    .ship-haulers__row {
+        display: grid;
+        grid-template-columns: var(--space-s) auto minmax(0, 1fr) auto minmax(0, 11rem);
+        align-items: center;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-s);
+        color: var(--faded);
+        font-size: var(--step--1);
+        list-style: none;
+
+        strong {
+            color: var(--highlight);
+        }
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    summary.ship-haulers__row {
+        cursor: pointer;
+    }
+
+    .ship-haulers__row--offer {
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+
+    .ship-haulers__late {
+        font-weight: 600;
+    }
+
+    .ship-haulers__chevron {
+        width: var(--space-2xs);
+        height: var(--space-2xs);
+        border: solid var(--foreground);
+        border-width: 0 1px 1px 0;
+        transform: rotate(45deg);
+
+        details[open] & {
+            transform: rotate(-135deg);
+        }
+    }
+
+    .ship-haulers__load {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+    }
+
+    .ship-haulers__edit {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding: 0 var(--space-s) var(--space-s) var(--space-xl);
+
+        form,
+        form > div {
+            display: flex;
+            gap: var(--space-2xs);
+        }
+
+        form {
+            flex-direction: column;
+        }
+    }
+
+    .ship-haulers__dialog {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        dl {
+            margin: 0;
+
+            div {
+                display: flex;
+                justify-content: space-between;
+                gap: var(--space-s);
+                padding-block: var(--space-2xs);
+                border-block-end: 1px solid var(--border-color);
+            }
+        }
+
+        dt {
+            color: var(--faded);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            text-align: end;
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+        }
+    }
+
+    .ship-haulers__settings {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+        gap: var(--space-s);
+    }
+
+    .ship-haulers__buttons {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        .ship-haulers__row {
+            grid-template-columns: var(--space-s) auto minmax(0, 1fr) auto;
+        }
+
+        .ship-haulers__load {
+            grid-column: 3 / -1;
+        }
+
+        .ship-haulers__row--offer {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+
+            > span {
+                grid-column: 2;
+            }
+
+            > :last-child {
+                grid-column: 3;
+                grid-row: 1 / span 3;
+            }
+        }
+
+        .ship-haulers__edit {
+            padding-inline-start: var(--space-s);
+        }
+    }
+</style>

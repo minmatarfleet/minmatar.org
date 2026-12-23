@@ -1,0 +1,412 @@
+---
+/**
+ * The hauler's run: the offer waiting for its check, then what is on board
+ * against the limits with one row for each pilot, and after "I'm in Huola"
+ * the contracts to send back. Posts to the Ships partial (`#ship-hauls`).
+ */
+import type { ShipBooking, ShipRun } from '@dtypes/api.minmatar.org'
+import type { ContractField } from '@dtypes/layout_components'
+
+interface Props {
+    run:    ShipRun;
+    url:    string;
+    /** The EVE day, 2026-12-23. */
+    today:  string;
+}
+
+const { run, url, today } = Astro.props
+
+import { i18n, t_key } from '@helpers/i18n'
+const { t, lang } = i18n(Astro.url)
+
+import { destructive_confirm_attributes } from '@helpers/confirm_dialog'
+import { get_player_icon, get_type_render } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+import { contract_problem, first_name, haul_day, offer_days, offer_steps, run_row_state, short_isk } from '@helpers/ship_hauls'
+
+import Button from '@components/blocks/Button.astro'
+import DialogButton from '@components/blocks/DialogButton.astro'
+import EmptyState from '@components/blocks/EmptyState.astro'
+import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ContractFields from '@components/blocks/freight/ContractFields.astro'
+import ShipHaulSteps from '@components/blocks/freight/ShipHaulSteps.astro'
+
+const place = run.destination.name
+const title = t('ships_tab.run.title').replace('~PLACE', place)
+const checking = run.status === 'checking'
+const arrived = run.status === 'arrived'
+const rows = run.bookings.map((booking) => ({ booking, state: run_row_state(booking, arrived) }))
+const delivered = rows.filter((row) => row.state === 'delivered').length
+const aboard = run.bookings.some((booking) => booking.status === 'on_board' || booking.status === 'returned')
+const left_behind = run.bookings.some((booking) => booking.status === 'booked' || booking.status === 'sent')
+const first_to_deliver = rows.find((row) => row.state === 'to_deliver')?.booking.booking_id
+const swap = { 'hx-post': url, 'hx-target': '#ship-hauls', 'hx-swap': 'outerHTML' }
+const post = (action: string, values: Record<string, unknown> = {}) => ({ ...swap, 'hx-vals': JSON.stringify({ action, ...values }), 'hx-disabled-elt': 'this' })
+const cancel_confirm = destructive_confirm_attributes({
+    action_label: t(checking ? 'ships_tab.run.cancel_offer' : 'ships_tab.run.cancel'),
+    target: title,
+    consequence: t('ships_tab.run.cancel_consequence'),
+    cancel_label: t('ships_tab.run.keep'),
+})
+const arrived_label = t('ships_tab.run.arrived').replace('~PLACE', place)
+
+const totals = [
+    { key: 'ships', value: short_isk(run.value), of: short_isk(run.limit), share: run.value / Math.max(run.limit, 1) },
+    { key: 'bay', value: number_thousand_separator(run.m3), of: `${number_thousand_separator(run.bay_m3)} m³`, share: run.m3 / Math.max(run.bay_m3, 1) },
+    { key: 'earn', value: `${number_thousand_separator(run.earns)} ISK`, of: null, share: null },
+]
+
+const return_fields = (booking: ShipBooking): ContractField[] => [
+    { key: 'to', label: t('ships_tab.contract.contract_to'), value: booking.character_name, copy: booking.character_name, character_id: booking.character_id },
+    { key: 'type', label: t('ships_tab.contract.type'), value: t('ships_tab.contract.type_value') },
+    { key: 'ships', label: t('ships_tab.contract.ships'), value: t('ships_tab.contract.named').replace('~TITLE', booking.title) },
+    { key: 'receive', label: t('ships_tab.contract.you_receive'), value: `${number_thousand_separator(booking.fee)} ISK`, copy: String(booking.fee) },
+    { key: 'expiration', label: t('ships_tab.contract.expiration'), value: t('ships_tab.contract.two_weeks') },
+    { key: 'description', label: t('ships_tab.contract.description'), value: booking.title, copy: booking.title },
+]
+const TICKED = ['on_board', 'delivered']
+---
+
+<section id="ship-run" class="[ ship-run ]" data-boxed={checking ? '' : undefined} aria-labelledby="ship-run-title">
+    <div class="[ ship-run__head ]">
+        <div>
+            <h2 id="ship-run-title">{title}</h2>
+            {!checking &&
+                <p class="[ ship-run__muted ]">
+                    {arrived
+                        ? t('ships_tab.run.progress').replace('~DONE', String(delivered)).replace('~ALL', String(rows.length))
+                        : t('ships_tab.leaves').replace('~DAY', haul_day(run.leaves_on, lang))}
+                </p>
+            }
+        </div>
+        {checking && <StylessButton type="button" class="[ ship-hauls__link ]" {...post('cancel')} {...cancel_confirm}>{t('ships_tab.run.cancel_offer')}</StylessButton>}
+        {!checking && !arrived && aboard &&
+            <Button
+                color="fleet-red"
+                type="button"
+                {...post('arrive')}
+                {...(left_behind ? destructive_confirm_attributes({
+                    action_label: arrived_label,
+                    target: title,
+                    consequence: t('ships_tab.run.arrived_consequence'),
+                    cancel_label: t('ships_tab.run.not_yet'),
+                }) : {})}
+            >{arrived_label}</Button>
+        }
+    </div>
+
+    {checking
+        ? <div class="[ ship-run__offer ]">
+            <figure>
+                <img src={get_type_render(run.ship_type_id, 256)} alt="" width="96" height="64" />
+                <figcaption>{run.ship_name}</figcaption>
+            </figure>
+            <ShipHaulSteps steps={offer_steps(run, t, lang)} label={title} />
+        </div>
+        : <>
+            {!arrived &&
+                <dl class="[ ship-run__totals ]">
+                    {totals.map((total) => (
+                        <div>
+                            <dt>{t(t_key('ships_tab.run.', total.key))}</dt>
+                            <dd><strong>{total.value}</strong> {total.of && t('ships_tab.run.of').replace('~TOTAL', total.of)}</dd>
+                            {total.share !== null && <span class="[ ship-hauls__bar ]" style={`--share: ${Math.min(total.share, 1) * 100}%`} aria-hidden="true" />}
+                        </div>
+                    ))}
+                </dl>
+            }
+
+            {rows.length === 0
+                ? <div class="[ ship-run__empty ]"><EmptyState title={t('ships_tab.run.no_pilots')} /></div>
+                : <ul class="[ ship-run__pilots ]" role="list" aria-label={t('ships_tab.run.pilots')}>
+                    {rows.map(({ booking, state }) => (
+                        <li>
+                            <details open={state === 'dont_accept' || booking.booking_id === first_to_deliver}>
+                                <summary>
+                                    <span class="[ ship-run__chevron ]" aria-hidden="true" />
+                                    <img src={get_player_icon(booking.character_id, 64)} alt="" width="40" height="40" />
+                                    <strong class="[ truncate ]">{booking.character_name}</strong>
+                                    <span class="[ ship-run__ships ]">
+                                        {booking.ships.map((ship) => <img src={get_type_render(ship.type_id, 128)} alt="" width="48" height="32" loading="lazy" />)}
+                                        <span>{booking.ships.map((ship) => ship.name).join(', ')}</span>
+                                    </span>
+                                    <span class="[ ship-run__value ]">{short_isk(booking.value)}</span>
+                                    <span class="[ ship-run__state ]" data-state={state}>
+                                        {TICKED.includes(state) && <span aria-hidden="true">✓</span>}
+                                        {t(t_key('ships_tab.run.row.', state))}
+                                    </span>
+                                </summary>
+                                <div class="[ ship-run__detail ]">
+                                    {state === 'dont_accept'
+                                        ? <div class="[ ship-run__problem ]">
+                                            <p>{contract_problem(booking, t, short_isk(run.limit))}</p>
+                                            <Button size="sm" type="button" {...post('ask_again', { booking_id: booking.booking_id })}>
+                                                {t('ships_tab.run.ask_again').replace('~NAME', first_name(booking.character_name))}
+                                            </Button>
+                                        </div>
+                                        : arrived && state !== 'delivered'
+                                        ? <ContractFields fields={return_fields(booking)} id_prefix={`ship-return-${booking.booking_id}`} />
+                                        : <ContractFields
+                                            fields={[
+                                                { key: 'ships', label: t('ships_tab.contract.ships'), value: booking.ships.map((ship) => ship.name).join(', ') },
+                                                { key: 'description', label: t('ships_tab.contract.description'), value: booking.title },
+                                                { key: 'fee', label: t('ships_tab.run.earn'), value: `${number_thousand_separator(booking.fee)} ISK` },
+                                            ]}
+                                            id_prefix={`ship-booking-${booking.booking_id}`}
+                                        />
+                                    }
+                                </div>
+                            </details>
+                        </li>
+                    ))}
+                </ul>
+            }
+
+            {!arrived &&
+                <div class="[ ship-run__actions ]">
+                    <DialogButton styless max_width="24rem" class="[ ship-hauls__link ]">
+                        {t('ships_tab.run.change_date')}
+                        <form slot="dialog" class="[ ship-run__date ]" {...swap} hx-disabled-elt="find button[type='submit']">
+                            <h2>{t('ships_tab.run.change_date')}</h2>
+                            <input type="hidden" name="action" value="day" />
+                            <Select name="leaves_on" size="sm" aria-label={t('ships_tab.offer_leaves')}>
+                                {offer_days(today).map((day) => <option value={day} selected={day === run.leaves_on}>{haul_day(day, lang)}</option>)}
+                            </Select>
+                            <Button type="submit" color="fleet-red">{t('ships_tab.run.change_date')}</Button>
+                        </form>
+                    </DialogButton>
+                    <StylessButton type="button" class="[ ship-hauls__link ]" {...post(run.status === 'open' ? 'stop' : 'open')}>
+                        {t(run.status === 'open' ? 'ships_tab.run.stop' : 'ships_tab.run.open')}
+                    </StylessButton>
+                    {!aboard && <StylessButton type="button" class="[ ship-hauls__link ]" {...post('cancel')} {...cancel_confirm}>{t('ships_tab.run.cancel')}</StylessButton>}
+                </div>
+            }
+        </>
+    }
+</section>
+
+<style lang="scss">
+    .ship-run {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        &[data-boxed] {
+            padding: var(--space-m);
+            background-color: var(--component-background);
+            border: 1px solid var(--border-color-hover);
+        }
+    }
+
+    .ship-run__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+    }
+
+    .ship-run__muted {
+        color: var(--faded);
+    }
+
+    .ship-run__offer {
+        display: flex;
+        align-items: center;
+        gap: var(--space-l);
+
+        figure {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        img {
+            display: block;
+            object-fit: cover;
+        }
+    }
+
+    .ship-run__totals {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-xs);
+        margin: 0;
+
+        > div {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-3xs);
+            padding: var(--space-s);
+            background-color: var(--component-background);
+            border: 1px solid var(--border-color-hover);
+        }
+
+        dt,
+        dd {
+            margin: 0;
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        strong {
+            color: var(--highlight);
+            font-size: var(--step-0);
+        }
+    }
+
+    .ship-run__empty {
+        padding: var(--space-m);
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+    }
+
+    .ship-run__pilots {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        background-color: var(--component-background);
+        border: 1px solid var(--border-color-hover);
+
+        > li:not(:last-child) {
+            border-block-end: 1px solid var(--border-color);
+        }
+
+        summary {
+            display: grid;
+            grid-template-columns: var(--space-s) auto minmax(0, 1fr) minmax(0, 1.6fr) 4rem 9rem;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: var(--space-xs) var(--space-s);
+            font-size: var(--step--1);
+            list-style: none;
+            cursor: pointer;
+
+            &::-webkit-details-marker {
+                display: none;
+            }
+        }
+
+        strong {
+            color: var(--highlight);
+        }
+    }
+
+    .ship-run__chevron {
+        width: var(--space-2xs);
+        height: var(--space-2xs);
+        border: solid var(--foreground);
+        border-width: 0 1px 1px 0;
+        transform: rotate(45deg);
+
+        details[open] & {
+            transform: rotate(-135deg);
+        }
+    }
+
+    .ship-run__ships {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        min-width: 0;
+        color: var(--faded);
+
+        img {
+            object-fit: cover;
+        }
+
+        span {
+            margin-inline-start: var(--space-2xs);
+        }
+    }
+
+    .ship-run__state {
+        color: var(--foreground);
+
+        &[data-state='accept'] {
+            color: var(--highlight);
+            font-weight: 600;
+        }
+
+        &[data-state='dont_accept'] {
+            color: var(--fleet-red);
+            font-weight: 600;
+        }
+
+        span {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .ship-run__detail {
+        padding: 0 var(--space-s) var(--space-s) var(--space-xl);
+    }
+
+    .ship-run__problem {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-xs);
+        padding: var(--space-xs);
+        border: 1px solid var(--fleet-yellow);
+
+        p {
+            flex: 1 1 16rem;
+        }
+    }
+
+    .ship-run__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs) var(--space-s);
+    }
+
+    .ship-run__date {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+    }
+
+    @media (max-width: 48rem) {
+        .ship-run[data-boxed] {
+            padding: var(--space-s);
+        }
+
+        .ship-run__offer {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--space-s);
+        }
+
+        .ship-run__totals {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        .ship-run__pilots summary {
+            grid-template-columns: var(--space-s) auto minmax(0, 1fr) auto;
+        }
+
+        .ship-run__value {
+            display: none;
+        }
+
+        .ship-run__ships {
+            grid-column: 3 / -1;
+            grid-row: 2;
+
+            img {
+                display: none;
+            }
+
+            span {
+                margin: 0;
+            }
+        }
+
+        .ship-run__detail {
+            padding-inline-start: var(--space-s);
+        }
+    }
+</style>

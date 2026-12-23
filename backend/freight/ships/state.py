@@ -13,7 +13,6 @@ from freight.models import (
     ShipBooking,
     ShipHauler,
     ShipHaulWait,
-    ShipRun,
 )
 from freight.ships import rules, service
 from freight.ships.tickets import ticket_url
@@ -70,6 +69,7 @@ class ShipBookingOut(BaseModel):
     character_id: int
     character_name: str
     ships: list[BookedShip]
+    value: int
     fee: int
     # The ships' new name and the contract's description.
     title: str
@@ -177,6 +177,7 @@ def _booking(booking: ShipBooking, destination: ShipPlace) -> dict:
             BookedShip(type_id=item.type_id, name=item.name, fee=item.fee)
             for item in booking.items.all()
         ],
+        "value": booking.value,
         "fee": booking.fee,
         "title": rules.contract_title(
             booking.character.character_name, destination.name

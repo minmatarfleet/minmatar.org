@@ -31,7 +31,7 @@ from tribes.models import TribeGroup, TribeGroupChief
 logger = logging.getLogger(__name__)
 
 SHIPS_URL = "/market/freight/ships/"
-RUN_URL = "/market/freight/ships/run/"
+RUN_URL = "/market/freight/ships/#ship-run"
 OFFER_URL = "/market/freight/ships/?offer=1"
 SETTINGS_URL = "/market/freight/routes/?section=ships"
 MOVING = "freight.ships.moving"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Optional
 
 from django.db.models import Count
@@ -43,6 +43,7 @@ class HaulerCheck(BaseModel):
     origin: str
     destination: str
     ship_name: str
+    leaves_on: date
     # Days since they last joined the alliance; empty when not known.
     alliance_days: Optional[int] = None
     fleets: int
@@ -116,6 +117,7 @@ def _check(hauler, run, main, delivered, names) -> HaulerCheck:
         origin=label(run.origin),
         destination=label(run.destination),
         ship_name=run.ship_name,
+        leaves_on=run.leaves_on,
         alliance_days=_alliance_days(main or run.character),
         fleets=_fleets(owned),
         capitals=sorted(
