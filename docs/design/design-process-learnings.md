@@ -26,7 +26,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
 6. **Their words:** the live page's names and the pilots' names for things, not new ones.
-7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. For each
+7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. A column
+   counts the same thing in every row, and doesn't repeat what a map or chart beside it already shows. For each
    amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
    first, and never full names mixed with tickers.
@@ -369,6 +370,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   other cards have theirs, not on a line of its own.
   That line says when, not a second figure.
   *Why:* it was moved from under the title to above the table before it landed there, and later a total had to come out of it.
+- **A table of a trip reads in the order it happens.** Join the stops with a line, and put the columns in the pilot's order:
+  arrive, wait, leave, then what is there. Draw the time they compare as a bar on one scale, beside the figure.
+  *Why:* the jump planner's stops had the right facts as loose text, and the table was the one part sent back.
 - **On a phone, a table row is a few short lines.** Name and main figure on the first line, the rest under it.
   No button on a closed row: the arrow is on the left, and a tap opens the details and the actions.
   *Why:* a grid of labels and values, one per column, was "rough" to read. A button on every row was too much as well.
@@ -441,6 +445,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   same source.
   *Why:* a board said 78 US pilots where the corporation's own page said 84, and the numbers had to be corrected after
   they were shared.
+- **Work out every choice with a script before you draw it.** When a page offers plans to compare, calculate all of them with the
+  real formula, the awkward cases as well, and check that the advice still holds.
+  *Why:* a plan to rest on the way was drawn for a pilot who already had jump fatigue. The sums showed that waiting before the
+  first jump is what helps, and the whole screen had to change.
 - **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
   *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
 - **An award's name says what was won.** "Top solo pilot" and "Plexer" need no explaining. If a name needs a second line, it is the
