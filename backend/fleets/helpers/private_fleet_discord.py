@@ -27,6 +27,7 @@ from django.db.models import Q
 from app.links import first_fleet_guide_url, fleet_url
 from discord.client import PRIVATE_THREAD
 from fleets.helpers.private_fleets import OPSEC_LINE, target_progress
+from fleets.notifications import without_coming_button
 
 logger = logging.getLogger(__name__)
 
@@ -522,7 +523,7 @@ def is_private_thread(client, thread_id) -> bool:
 def thread_start_ping_payload(ping_payload: dict) -> dict:
     """The usual start ping, for a private thread: @everyone (thread
     members only) and the audience reading Private."""
-    payload = dict(ping_payload)
+    payload = without_coming_button(ping_payload)
     payload["content"] = "@everyone"
     payload["allowed_mentions"] = {"parse": ["everyone"]}
     embeds = []

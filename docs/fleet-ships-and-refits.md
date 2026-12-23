@@ -23,6 +23,12 @@ out, and `partials/fleet_ship_volunteers_component` saves every change and swaps
 A second press changes nothing. **I can't make it** (`DELETE`) removes every ship and answers an invite with Sitting
 out. The FC of the fleet has no I'm coming: they're there anyway, and can still press Fly this on a ship.
 
+The fleet's Discord pre-ping and start ping have an **I'm coming** button too (`fleets/notifications.py`; the bot's side
+is `bot/app/fleet_coming/`). It calls `POST /api/fleets/{id}/discord-coming`, which signs the pilot who pressed it up the
+same way and returns the private reply: their ships and a link to change them, or what to do when their Discord isn't
+linked, they have no character, or they can't see the fleet. A private fleet's thread and a campaign coordinator's server
+get the ping without the button.
+
 "3 of 5" comes from the ship targets (`EveFleetShipTarget`): the FC sets a count per ship in **What to bring**, or a
 line over several hulls on the Invites tab. A role counts only the ships asked for; with none asked it counts everyone.
 

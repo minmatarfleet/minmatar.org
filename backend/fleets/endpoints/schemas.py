@@ -589,6 +589,18 @@ class FleetComingResponse(BaseModel):
     waiting: List[FleetWaitingPilot]
 
 
+class FleetComingDiscordRequest(BaseModel):
+    discord_user_id: int
+
+
+class FleetComingDiscordReply(BaseModel):
+    """What the bot answers, privately, to a press on the fleet's ping."""
+
+    message: str
+    link_label: Optional[str] = None
+    link_url: Optional[str] = None
+
+
 class SetMyShipVolunteersRequest(BaseModel):
     selections: List[ShipSelection]
 

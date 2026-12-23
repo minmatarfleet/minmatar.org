@@ -78,7 +78,7 @@ class LinksTest(SimpleTestCase):
             button["url"]
             for row in message["components"]
             for button in row["components"]
-            if button["url"].startswith("https://staging")
+            if button.get("url", "").startswith("https://staging")
         ]
         self.assertIn("https://staging.example/fleets/history/5", urls)
         self.assertNotIn(PROD_HOST, str(message))

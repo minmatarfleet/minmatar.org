@@ -456,7 +456,11 @@ class VoiceChannelTest(FleetFormCase):
         self.assertIn(
             f"**VOICE CHANNEL**: {line}\n", payload["embeds"][0]["description"]
         )
-        button = payload["components"][0]["components"][0]
+        button = next(
+            b
+            for b in payload["components"][0]["components"]
+            if b["label"] == "Join Voice Channel"
+        )
         self.assertEqual(button["url"], url)
         self.assertFalse(button["disabled"])
 

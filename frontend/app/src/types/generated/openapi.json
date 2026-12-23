@@ -30962,6 +30962,55 @@
         "title": "FleetComingCharacter",
         "type": "object"
       },
+      "FleetComingDiscordReply": {
+        "description": "What the bot answers, privately, to a press on the fleet's ping.",
+        "properties": {
+          "link_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Label"
+          },
+          "link_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Url"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "FleetComingDiscordReply",
+        "type": "object"
+      },
+      "FleetComingDiscordRequest": {
+        "properties": {
+          "discord_user_id": {
+            "title": "Discord User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "discord_user_id"
+        ],
+        "title": "FleetComingDiscordRequest",
+        "type": "object"
+      },
       "FleetComingPick": {
         "description": "A character in the ship one press of \"I'm coming\" puts it in.",
         "properties": {
@@ -98937,6 +98986,74 @@
           }
         ],
         "summary": "Post Declassify",
+        "tags": [
+          "Fleets"
+        ]
+      }
+    },
+    "/api/fleets/{fleet_id}/discord-coming": {
+      "post": {
+        "description": "I'm coming from the fleet's Discord ping (bot): signs up the Discord user who pressed it as POST /{fleet_id}/coming does, and returns the private reply to show them.",
+        "operationId": "fleets_endpoints_fleet_fleet_coming_discord_post_fleet_discord_coming",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fleet_id",
+            "required": true,
+            "schema": {
+              "title": "Fleet Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetComingDiscordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FleetComingDiscordReply"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Fleet Discord Coming",
         "tags": [
           "Fleets"
         ]
