@@ -58,6 +58,7 @@ def _fleet(fleet_id: int, objective: str, fc: User) -> EveFleet:
         location_id=3871,
         defaults={
             "location_name": "Amamake - Forward staging",
+            "short_name": "Forward staging",
             "solar_system_id": system_id,
             "solar_system_name": name,
         },
