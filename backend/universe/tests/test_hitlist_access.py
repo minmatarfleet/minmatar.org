@@ -3,8 +3,10 @@ gone."""
 
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import Client, SimpleTestCase
 
+from app.test import TestCase
 from groups.features.registry import FEATURE_DEFINITIONS
 from universe.access import can_mark_targets, can_record_condition
 
@@ -35,3 +37,16 @@ class IntelTasksGoneTests(SimpleTestCase):
 
     def test_the_old_permission_no_longer_makes_a_scout(self):
         self.assertFalse(FEATURE_DEFINITIONS["intel.tasks"].legacy_permission)
+
+
+class IntelTaskTablesGoneTests(TestCase):
+    def test_no_table_or_column_is_left(self):
+        with connection.cursor() as cursor:
+            tables = connection.introspection.table_names(cursor)
+            columns = connection.introspection.get_table_description(
+                cursor, "tribes_tribegroup"
+            )
+        self.assertEqual(
+            [name for name in tables if name.startswith("intel_inteltask")], []
+        )
+        self.assertNotIn("intel_task_alerts", {row.name for row in columns})
