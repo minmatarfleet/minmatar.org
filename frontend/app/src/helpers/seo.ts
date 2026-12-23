@@ -31,7 +31,8 @@ export function public_url(url: URL): URL {
 }
 
 // /fleets/rsvp/: one-time sign-up links from the fleet invite DM (the token is the key).
-export const NOINDEX_PATH_PREFIXES = ['/partials/', '/redirects/', '/go/', '/fleets/rsvp/'] as const
+// The quiz's result: one page for every set of answers.
+export const NOINDEX_PATH_PREFIXES = ['/partials/', '/redirects/', '/go/', '/fleets/rsvp/', '/alliance/corporations/quiz/result/'] as const
 
 export function is_noindex_path(pathname: string): boolean {
     return NOINDEX_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))

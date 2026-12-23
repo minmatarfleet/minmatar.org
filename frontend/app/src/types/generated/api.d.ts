@@ -11828,6 +11828,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recruitment/quiz/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The corporation that fits four answers best, a line for each answer, and up to two others (public) */
+        get: operations["recruitment_router_get_quiz_match"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recruitment/quiz/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record a finished quiz. Called by the my.minmatar.org result page (frontend server only). */
+        post: operations["recruitment_router_post_quiz_result"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/recruitment/scout/clicks": {
         parameters: {
             query?: never;
@@ -22056,11 +22090,6 @@ export interface components {
              */
             prime_windows?: components["schemas"]["CorporationPrimeWindow"][];
             tenure?: components["schemas"]["CorporationTenure"] | null;
-            /**
-             * Tribe Groups
-             * @default []
-             */
-            tribe_groups?: components["schemas"]["CorporationTribeGroupCount"][];
             typical_month?: components["schemas"]["CorporationTypicalMonth"] | null;
         };
         /** CorporationActivityFocus */
@@ -22236,6 +22265,11 @@ export interface components {
              * @default false
              */
             override_requirements?: boolean;
+            /**
+             * Via
+             * @default
+             */
+            via?: string;
         };
         /** CorporationApplicationResponse */
         CorporationApplicationResponse: {
@@ -23026,6 +23060,10 @@ export interface components {
             introduction: string;
             /** Introduction Max */
             introduction_max: number;
+            /** New Pilots Line */
+            new_pilots_line: string;
+            /** New Pilots Line Max */
+            new_pilots_line_max: number;
             /** Tagline */
             tagline: string;
             /** Tagline Max */
@@ -23055,6 +23093,8 @@ export interface components {
             highlights?: string | null;
             /** Introduction */
             introduction?: string | null;
+            /** New Pilots Line */
+            new_pilots_line?: string | null;
             /** Tagline */
             tagline?: string | null;
         };
@@ -23463,13 +23503,6 @@ export interface components {
             count: number;
             /** Key */
             key: string;
-        };
-        /** CorporationTribeGroupCount */
-        CorporationTribeGroupCount: {
-            /** Members */
-            members: number;
-            /** Name */
-            name: string;
         };
         /**
          * CorporationType
@@ -40165,6 +40198,114 @@ export interface components {
             /** Queued */
             queued: number;
         };
+        /**
+         * QuizCorporation
+         * @description What the result page says about the matched corporation, answer by
+         *     answer. An answer that rules nothing out has no line on the page.
+         */
+        QuizCorporation: {
+            /** Activity Measure */
+            activity_measure: number | null;
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            /** Fits Activity */
+            fits_activity: boolean;
+            /** Fits Experience */
+            fits_experience: boolean;
+            /** Fits Region */
+            fits_region: boolean;
+            /** Fits Size */
+            fits_size: boolean;
+            need?: components["schemas"]["QuizNeed"] | null;
+            /** New Pilots Line */
+            new_pilots_line: string;
+            /** Pilots */
+            pilots?: number | null;
+            /** Region Pilots */
+            region_pilots: number;
+            /** Regions */
+            regions: ("US" | "EU" | "AU")[];
+        };
+        /** QuizMatch */
+        QuizMatch: {
+            corporation: components["schemas"]["QuizCorporation"];
+            /** Fits */
+            fits: boolean;
+            /** Others */
+            others: components["schemas"]["QuizOther"][];
+        };
+        /** QuizNeed */
+        QuizNeed: {
+            /** Amount */
+            amount?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "kills" | "skill_points" | "ships";
+        };
+        /** QuizOther */
+        QuizOther: {
+            /** Corporation Id */
+            corporation_id: number;
+            /** Corporation Name */
+            corporation_name: string;
+            need?: components["schemas"]["QuizNeed"] | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "need" | "after_academy" | "region" | "also_fits";
+            /** Region Pilots */
+            region_pilots: number;
+        };
+        /** QuizResultRequest */
+        QuizResultRequest: {
+            /**
+             * Activity
+             * @enum {string}
+             */
+            activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
+            /**
+             * Client Ip
+             * @default
+             */
+            client_ip?: string;
+            /**
+             * Code
+             * @default
+             */
+            code?: string;
+            /** Corporation Id */
+            corporation_id?: number | null;
+            /**
+             * Experience
+             * @enum {string}
+             */
+            experience: "new_to_eve" | "new_to_pvp" | "experienced";
+            /**
+             * Region
+             * @enum {string}
+             */
+            region: "US" | "EU" | "AU";
+            /**
+             * Size
+             * @enum {string}
+             */
+            size: "small" | "big" | "either";
+            /**
+             * User Agent
+             * @default
+             */
+            user_agent?: string;
+            /**
+             * When
+             * @enum {string}
+             */
+            when: "daytime" | "evenings" | "late_nights" | "weekends";
+        };
         /** RankIn */
         RankIn: {
             /**
@@ -42427,6 +42568,16 @@ export interface components {
         /** ScoutOutreachResponse */
         ScoutOutreachResponse: {
             /**
+             * Accepted
+             * @default 0
+             */
+            accepted?: number;
+            /**
+             * Applied
+             * @default 0
+             */
+            applied?: number;
+            /**
              * Clicks
              * @default {}
              */
@@ -42444,8 +42595,30 @@ export interface components {
             first_click_at?: string | null;
             /** Link Base */
             link_base: string;
+            /**
+             * Matches
+             * @default {}
+             */
+            matches?: {
+                [key: string]: number;
+            };
+            /**
+             * Name
+             * @default
+             */
+            name?: string;
             /** Prospect */
             prospect: string;
+            /**
+             * Quiz Finished
+             * @default 0
+             */
+            quiz_finished?: number;
+            /**
+             * Quiz Opened
+             * @default 0
+             */
+            quiz_opened?: number;
             /** Seat */
             seat: string;
             /** Surface */
@@ -77088,6 +77261,73 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_get_quiz_match: {
+        parameters: {
+            query: {
+                activity: "small_gangs" | "big_fleets" | "black_ops" | "capitals" | "mining" | "everything";
+                region: "US" | "EU" | "AU";
+                experience: "new_to_eve" | "new_to_pvp" | "experienced";
+                size: "small" | "big" | "either";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizMatch"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    recruitment_router_post_quiz_result: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizResultRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,6 +1,7 @@
 # Corporation quiz: what changed, and what it builds on
 
-Status: approved design, not built yet ([#3838](https://github.com/minmatarfleet/minmatar.org/issues/3838)). The screens are
+Status: approved design, built in [#3838](https://github.com/minmatarfleet/minmatar.org/issues/3838). How it works now is in
+[corporation-quiz.md](../../applications/corporation-quiz.md). The screens are
 the images in this folder. Sizes are measured on the boards, in pixels: use the nearest token, not the number.
 
 The pilots in the Discord screens are made up. The corporation names and numbers are on the public corporation pages, as they
@@ -52,7 +53,7 @@ Points for each answer that fits: experience 5, activity 4, timezone 3, size 1. 
 | New to EVE | It is the Academy | A setting to add |
 | New to PvP | It asks for no kills, skill points or ships, and isn't the Academy | `applications/requirements/` |
 | Small gangs, big fleets | 45% of kills in small gangs, 50% in fleets | Fight size, `eveonline/helpers/corporations/summary.py` |
-| Mining, black ops, capitals | Its pilots do it | Tribe members, `_tribe_groups` in `eveonline/helpers/corporations/about.py`. #3815 takes them off the page: keep the data |
+| Mining, black ops, capitals | Its pilots do it | `activity_pilots` in `backend/eveonline/helpers/corporations/about.py` |
 | When | The region is in its timezones | `prime_timezones` |
 | Small, big | Under 40 pilots, or 40 and more | Pilot count |
 

@@ -71,7 +71,7 @@ If you support the alliance on Patreon or buy from our store, those platforms ta
 
 ### Technical data
 
-Our servers and the companies that host them log technical data (for example IP address, timestamps, user agent, and referring URL). Referral links record the page, the member who referred you, and a hash of your IP address. Recruitment links (`/go/` URLs in our recruiting replies) record which link was followed, the user agent, and a keyed hash of the IP address. Error reports may include details of the request that failed.
+Our servers and the companies that host them log technical data (for example IP address, timestamps, user agent, and referring URL). Referral links record the page, the member who referred you, and a hash of your IP address. Recruitment links (`/go/` URLs in our recruiting replies, posts and messages) record which link was followed, the user agent, and a keyed hash of the IP address. If you take the corporation quiz, we keep your four answers, the corporation it matched you with, the link you came through and a keyed hash of your IP address, but not your name. If you go on to apply, we keep the link you came through with your application. Some of these links are made for one person, who is told so in the message that carries the link. Error reports may include details of the request that failed.
 
 ### Cookies and similar storage
 

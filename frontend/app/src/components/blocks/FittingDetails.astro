@@ -1,0 +1,217 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+/**
+ * One fit, opened: its modules and skill plan on the left, and on the right
+ * the answers in the order a pilot asks them: does it fit, can I buy it, who
+ * flies it. On a phone Buy and Pilots become tabs beside Fitting and Skill
+ * plan, with the check above the modules. The viewer and the fit's own page
+ * both use it.
+ */
+import type { Fitting } from '@dtypes/api.minmatar.org'
+import type { FittingGroup } from '@dtypes/layout_components'
+import type { FittingDetails as Details } from '@helpers/fitting_details'
+import { query_string } from '@helpers/string'
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FittingCheck from '@components/blocks/FittingCheck.astro'
+import FittingPilots from '@components/blocks/FittingPilots.astro'
+import FittingSlots from '@components/blocks/FittingSlots.astro'
+import FittingSupply from '@components/blocks/FittingSupply.astro'
+import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
+import SectionTabs from '@components/blocks/SectionTabs.astro'
+import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
+
+interface Props {
+    fitting:        Fitting;
+    fitting_groups: FittingGroup[];
+    details:        Details;
+    signed_in:      boolean;
+    is_structure?:  boolean;
+    srp_amount?:    number;
+    /** The tab it opens on. */
+    view?:          'fitting' | 'skills';
+    /** The fit's own page, to come back to after signing in. */
+    page_url:       string;
+}
+
+const { fitting, fitting_groups, details, signed_in, is_structure = false, srp_amount = 0, view = 'fitting', page_url } = Astro.props
+const { check, check_error, supply, plan } = details
+
+// Nobody flies a structure, and none is sold on contract as a fit.
+const pilots = is_structure ? null : details.pilots
+const has_buy = !is_structure && (supply.length > 0 || srp_amount > 0)
+const has_check = check_error !== null || Boolean(check?.checked)
+
+const id_prefix = `fitting-view-${fitting.id}`
+const tabs = [
+    { id: 'fitting', label: t('fitting_view.tab_fitting') },
+    { id: 'skills', label: t('fitting_view.tab_skills') },
+    ...(has_buy ? [{ id: 'buy', label: t('fitting_view.tab_buy') }] : []),
+    ...(pilots ? [{ id: 'pilots', label: t('fitting_view.tab_pilots') }] : []),
+]
+const plan_tabs = [
+    { id: 'minimum', label: t('fitting_view.minimum') },
+    { id: 'optimal', label: t('fitting_view.optimal') },
+]
+const CHECK_PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id: fitting.id })}`
+---
+
+<SectionTabs
+    tabs={tabs}
+    aria_label={t('fitting_view.tabs')}
+    id_prefix={id_prefix}
+    default_tab={view}
+    sync_hash={false}
+    class:list={['[ fitting-details ]', { 'fitting-details--alone': !has_check && !has_buy && !pilots }]}
+    x-on:resize.window="if (['buy', 'pilots'].includes(tab) && window.matchMedia('(min-width: 60.01rem)').matches) tab = 'fitting'"
+>
+    <div class="[ fitting-details__main ]">
+        <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
+            <FittingSlots fitting_groups={fitting_groups} refits={fitting.refits} />
+        </SectionTabPanel>
+        <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
+            {plan ? (
+                <SectionTabs tabs={plan_tabs} aria_label={t('fitting_view.plans')} id_prefix={`${id_prefix}-plan`} sync_hash={false} variant="compact">
+                    <SectionTabPanel id="minimum" id_prefix={`${id_prefix}-plan`} is_default>
+                        <SkillPlanTier tier={plan.minimum} kind="minimum" id={`${id_prefix}-minimum`} core_skillset={plan.core_skillset} />
+                    </SectionTabPanel>
+                    <SectionTabPanel id="optimal" id_prefix={`${id_prefix}-plan`}>
+                        <SkillPlanTier tier={plan.optimal} kind="optimal" id={`${id_prefix}-optimal`} core_skillset={plan.core_skillset} />
+                    </SectionTabPanel>
+                </SectionTabs>
+            ) : is_structure ? (
+                <EmptyState title={t('fitting_view.structure_no_plan')} prominent />
+            ) : (
+                <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
+            )}
+        </SectionTabPanel>
+    </div>
+    <div class="[ fitting-details__side ]">
+        <div class="[ fitting-details__first ]" data-tab={view} x-bind:data-tab="tab">
+            <slot name="lead" />
+            {has_check &&
+                <div id="fitting-check">
+                    {check ?
+                        <FittingCheck fitting_id={fitting.id} check={check} signed_in={signed_in} page_url={page_url} /> :
+                        <ErrorRefetch args={{ partial: CHECK_PARTIAL, error: check_error as Error, delay: 0, target: '#fitting-check' }} />
+                    }
+                </div>
+            }
+        </div>
+        {has_buy &&
+            <div class="[ fitting-details__tab ]" id={`${id_prefix}-panel-buy`} x-bind:class="{ 'is-open': tab === 'buy' }">
+                <FittingSupply supply={supply} srp_amount={srp_amount} />
+            </div>
+        }
+        {pilots &&
+            <div class="[ fitting-details__tab ]" id={`${id_prefix}-panel-pilots`} x-bind:class="{ 'is-open': tab === 'pilots' }">
+                <FittingPilots pilots={pilots} />
+            </div>
+        }
+    </div>
+</SectionTabs>
+
+<style lang="scss" is:global>
+    .fitting-details.section-tabs {
+        gap: var(--space-s);
+    }
+
+    .fitting-details__side,
+    .fitting-details__first {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .fitting-details__first:not(:has(> *)) {
+        display: none;
+    }
+
+    .fitting-panel {
+        padding: var(--space-s);
+        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
+
+        h3 {
+            margin: 0;
+            color: var(--highlight);
+            font-size: var(--step-0);
+        }
+    }
+
+    .fitting-panel__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        min-height: 2rem;
+        font-size: var(--step--1);
+    }
+
+    .fitting-panel__note {
+        color: var(--fleet-yellow);
+    }
+
+    @media (min-width: 60.01rem) {
+        .fitting-details.section-tabs:not(.fitting-details--alone) {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) var(--fitting-side, 27.5rem);
+            grid-template-rows: auto 1fr;
+            column-gap: var(--space-m);
+
+            > .section-tabs-bar,
+            > .fitting-details__main {
+                grid-column: 1;
+            }
+
+            > .fitting-details__side {
+                grid-column: 2;
+                grid-row: 1 / span 2;
+            }
+        }
+
+        // Always beside the modules here.
+        .fitting-details > .section-tabs-bar :is([data-tab='buy'], [data-tab='pilots']) {
+            display: none;
+        }
+    }
+
+    @media (max-width: 60rem) {
+        .fitting-details__side {
+            display: contents;
+        }
+
+        .fitting-details__first {
+            order: 1;
+
+            &:not([data-tab='fitting']) {
+                display: none;
+            }
+        }
+
+        .fitting-details__main {
+            order: 2;
+        }
+
+        .fitting-details__tab {
+            order: 3;
+
+            &:not(.is-open) {
+                display: none;
+            }
+
+            .fitting-panel {
+                padding: 0;
+                background: none;
+            }
+
+            // The tab says it already.
+            h3 {
+                display: none;
+            }
+        }
+    }
+</style>

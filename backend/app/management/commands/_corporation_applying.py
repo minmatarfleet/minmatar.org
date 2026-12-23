@@ -2,7 +2,9 @@
 
 The joiner has a main in no corporation of ours. Cinder Vanguard, on trial so
 it stays last in the logo row, asks for more skill points than they have;
-MegaCorp asks for nothing. Everything here is invented.
+MegaCorp asks for nothing. MegaCorp lists EU hours and Cinder Vanguard US
+and EU ones, for the corporation quiz (#3838). Everything here is
+invented.
 """
 
 from django.contrib.auth.models import User
@@ -20,6 +22,7 @@ from eveonline.models import (
 JOINER_ID = 3815
 JOINER_CHARACTER_ID = 90003815
 ASKING_CORPORATION_ID = 98003815
+MEGACORP_ID = 23456  # tech.testdata's MegaCorp
 
 
 def seed_corporation_applying(alliance: EveAlliance) -> User:
@@ -29,6 +32,7 @@ def seed_corporation_applying(alliance: EveAlliance) -> User:
         alliance=alliance,
         trial=True,
         member_count=12,
+        timezones="USTZ, EUTZ",
         introduction="Small gangs in lowsec, most evenings.",
         requirements="- Sense of humor",
     )
@@ -38,6 +42,9 @@ def seed_corporation_applying(alliance: EveAlliance) -> User:
         params={"minimum": 20_000_000},
         who=CorporationRequirement.WHO_MAIN,
         importance=CorporationRequirement.IMPORTANCE_REQUIRED,
+    )
+    EveCorporation.objects.filter(corporation_id=MEGACORP_ID).update(
+        timezones="EUTZ"
     )
     joiner = User.objects.create(id=JOINER_ID, username="Joiner")
     DiscordUser.objects.create(

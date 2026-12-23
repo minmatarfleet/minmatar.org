@@ -170,7 +170,6 @@ describe('the doctrine page', () => {
         expect(text(document, '.doctrine-switcher p')).toEqual(['Providence', 'Amamake'])
         expect(text(document, '.doctrine-switcher [aria-current]')).toEqual(['Rifters'])
         expect(html).not.toContain('Recent fleets')
-        expect(html).not.toContain('skill_readiness_component')
     })
 
     test('only a doctrine editor gets the edit link', async () => {

@@ -7,6 +7,7 @@ from discord.ext import tasks
 
 from app.settings import settings
 
+from .apply_reply import answer_apply, may_read_messages
 from .associates.views import register_associate_buttons
 from .lp_purchases.views import register_lp_purchase_buttons
 from .timer_form import TimerForm
@@ -74,7 +75,20 @@ class MyClient(discord.Client):
         print(f"Left guild {guild.name} ({guild.id})")
         await sync_guilds_to_api()
 
+    async def on_message(self, message: discord.Message):
+        await answer_apply(message)
+
     async def setup_hook(self) -> None:
+        # Runs after login (which reads the application) and before the
+        # gateway connects with these intents.
+        if may_read_messages(self.application):
+            # pylint: disable-next=protected-access
+            self._connection._intents.message_content = True
+        else:
+            print(
+                "Message Content is off for this bot: it won't answer apply. "
+                "Turn it on in the Developer Portal and restart the bot."
+            )
         register_close_ticket_buttons(self)
         register_associate_buttons(self)
         register_lp_purchase_buttons(self)

@@ -14,6 +14,7 @@
 // twice or got a 5xx from the site, unless the test calls `allow()` for it.
 
 import assert from 'node:assert/strict'
+import { fetch_offsite } from '../helpers/browser.mjs'
 import { refused_hint } from './report.mjs'
 
 export { assert }
@@ -76,13 +77,9 @@ async function serve_offsite(route) {
     if (!OFFSITE_KINDS.has(request.resourceType()) || request.method() !== 'GET') return route.abort()
     let cached = offsite_cache.get(url)
     if (!cached) {
-        // One retry, and a failure is never cached: a CDN blip would
-        // otherwise strip that script (htmx) from every later page of the run.
-        const fetch_once = () => route
-            .fetch()
-            .then(async (response) => response.status() >= 500 ? null : ({ status: response.status(), headers: response.headers(), body: await response.body() }))
-            .catch(() => null)
-        cached = fetch_once().then((response) => response ?? fetch_once())
+        // A failure is never cached: a CDN blip would otherwise strip that
+        // script (htmx) from every later page of the run.
+        cached = fetch_offsite(route)
         offsite_cache.set(url, cached)
     }
     const response = await cached

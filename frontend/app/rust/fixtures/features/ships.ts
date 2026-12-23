@@ -1,5 +1,6 @@
 // Fixtures for the Features/Ships stories: fittings, doctrines, skillsets, the Training tab and SRP killmail analysis.
 // Ship and module ids and names come from rust/fixtures/sde.json; pilots and corps from rust/stories/_controls.ts.
+import type { FittingCheck, FittingSupplyPlace, HullPilot } from '@dtypes/api.minmatar.org'
 import type {
     CargoItem,
     Damage,
@@ -413,6 +414,7 @@ export const rifter_ship_fitting: ShipFitting = {
 /** The Fit block's groups: a named list of modules per slot kind, including amounts and a skipped empty group. */
 export const rifter_fit_groups: FittingGroup[] = [
     {
+        key: 'high',
         name: 'High Slots',
         modules: [
             { id: 2889, name: '200mm AutoCannon II' },
@@ -421,6 +423,7 @@ export const rifter_fit_groups: FittingGroup[] = [
         ],
     },
     {
+        key: 'mid',
         name: 'Medium Slots',
         modules: [
             { id: 440, name: '5MN Microwarpdrive II' },
@@ -428,6 +431,7 @@ export const rifter_fit_groups: FittingGroup[] = [
         ],
     },
     {
+        key: 'low',
         name: 'Low Slots',
         modules: [
             { id: 519, name: 'Gyrostabilizer II', amount: 2 },
@@ -436,6 +440,7 @@ export const rifter_fit_groups: FittingGroup[] = [
     },
     { name: 'Rig Slots', modules: [] },
     {
+        key: 'cargo',
         name: 'Cargo',
         modules: [
             { id: 2889, name: '200mm AutoCannon II', amount: 2 },
@@ -836,3 +841,33 @@ export const skill_plan_optimal: SkillPlanTierData = {
 
 /** Optimal adds nothing: Minimum already covers every level worth training. */
 export const skill_plan_empty: SkillPlanTierData = { days: 0, skills: [], eve_text: '' }
+
+// The opened fit: short of CPU with this character, two swaps away from fitting.
+export const fit_check_over: FittingCheck = {
+    checked: true, character_id: 634915984,
+    characters: [{ character_id: 634915984, name: 'Bear' }, { character_id: 2112625428, name: 'Bear Alt' }],
+    fits: false, can_use: true, cpu_used: 366.5, cpu_output: 350, power_used: 900, power_output: 1100,
+    missing_skills: [{ skill_id: 3426, name: 'CPU Management', have: 4, need: 5 }], training_days: 4.6, trainable: true,
+    swaps: [
+        { type_id: 2048, name: 'Damage Control II', substitute_id: 5839, substitute_name: 'IFFA Compact Damage Control', count: 1, cpu: 10, power: 0 },
+        { type_id: 519, name: 'Gyrostabilizer II', substitute_id: 5933, substitute_name: 'Counterbalanced Compact Gyrostabilizer', count: 1, cpu: 12, power: 0 },
+    ],
+    eft_with_swaps: '[Rifter, Brawler]\nIFFA Compact Damage Control',
+}
+export const fit_check_fits: FittingCheck = {
+    ...fit_check_over, fits: true, cpu_used: 340, missing_skills: [], training_days: 0, swaps: [], eft_with_swaps: null,
+}
+export const fit_check_signed_out: FittingCheck = { ...fit_check_fits, character_id: null, characters: [] }
+export const fit_check_skills: FittingCheck = {
+    ...fit_check_fits, fits: false, can_use: false, training_days: 0.4,
+    missing_skills: [{ skill_id: 3300, name: 'Gunnery', have: 0, need: 3 }],
+}
+
+export const fit_supply: FittingSupplyPlace[] = [
+    { location_id: 1, name: 'Amamake', kind: 'home', for_sale: 22, lowest_price: 33_000_000 },
+    { location_id: 2, name: 'Forward base', kind: 'deployed', for_sale: 0, lowest_price: null },
+]
+export const hull_pilots: HullPilot[] = [
+    { character_id: 634915984, name: 'Senna Vakir', kills: 62, losses: 11 },
+    { character_id: 2112625428, name: 'Ryl Aldent', kills: 48, losses: 17 },
+]

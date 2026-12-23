@@ -30,6 +30,8 @@ export async function create_corporation_application(
     corporation_id: number,
     description: string,
     override_requirements = false,
+    /** The code of the recruitment link they came through. */
+    via = '',
 ) {
     try {
         return await api_request<CorporationApplication>(`${API_ENDPOINT}/${corporation_id}/applications`, {
@@ -39,6 +41,7 @@ export async function create_corporation_application(
                 'description': description,
                 // Apply although a required rule isn't met; the recruiter is warned.
                 ...(override_requirements ? { override_requirements: true } : {}),
+                ...(via ? { via } : {}),
             },
         })
     } catch (error) {

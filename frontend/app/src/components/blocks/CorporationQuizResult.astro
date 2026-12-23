@@ -1,0 +1,339 @@
+---
+/**
+ * What the corporation quiz ends on: one corporation with its slide's art, a
+ * line for each answer (a miss is shown, never hidden), Apply, and up to two
+ * others with their reason.
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { QuizMatch } from '@dtypes/api.minmatar.org'
+import type { CorporationObject } from '@dtypes/layout_components'
+import type { QuizAnswers } from '@helpers/corporations/quiz'
+import { QUIZ_PATH, quiz_lines, quiz_other_text, with_link_code } from '@helpers/corporations/quiz'
+import { corporation_apply_path, corporation_path } from '@helpers/corporations/detail'
+import { get_corporation_logo } from '@helpers/eve_image'
+
+interface Props {
+    match:      QuizMatch;
+    answers:    QuizAnswers;
+    /** The code of the recruitment link the pilot came through. */
+    via?:       string;
+}
+
+const { match, answers, via = '' } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+import CorporationShowcaseSlide from '@components/blocks/CorporationShowcaseSlide.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+import ExternalPageIcon from '@components/icons/ExternalPageIcon.astro'
+
+const { corporation_id, corporation_name } = match.corporation
+const page_url = (path: string) => with_link_code(translatePath(path), via)
+const lines = quiz_lines(t, lang, answers, match.corporation)
+const others = match.others.map((other) => ({
+    ...other,
+    ...quiz_other_text(t, answers, other),
+    href: page_url(corporation_path(other.corporation_id, other.corporation_name)),
+}))
+---
+
+<div class="[ quiz-result ]">
+    <div class="[ match ]">
+        {/* Only the slide's art: the words are this page's own. */}
+        <div class="[ art swiper-slide-active ]" inert>
+            <CorporationShowcaseSlide corporation={{ corporation_id, corporation_name } as CorporationObject} />
+        </div>
+        <div class="[ words ]">
+            <div class="[ verdict ]">
+                <img src={get_corporation_logo(corporation_id, 128)} alt="" width="64" height="64" />
+                <p>{match.fits ? t('corporations.quiz.best_match') : t('corporations.quiz.closest_match')}</p>
+            </div>
+            <h1>{corporation_name}</h1>
+            <ul class="[ lines ]" role="list">
+                {lines.map(({ fits, label, detail }) =>
+                    <li class:list={{ miss: !fits }}>
+                        <span class="[ mark ]" aria-hidden="true">{fits ? '✓' : '–'}</span>
+                        <span class="[ visually-hidden ]">{fits ? t('corporations.quiz.fits') : t('corporations.quiz.does_not_fit')}</span>
+                        <span class="[ line-label ]">{label}</span>
+                        <span class="[ detail ]">{detail}</span>
+                    </li>
+                )}
+            </ul>
+            <div class="[ actions ]">
+                <Button variant="primary" narrow href={page_url(corporation_apply_path(corporation_id, corporation_name))}>
+                    {t('corporations.detail.application_process')}
+                    <ExternalPageIcon />
+                </Button>
+                <Button narrow href={page_url(corporation_path(corporation_id, corporation_name))}>{t('learn_more')}</Button>
+            </div>
+        </div>
+    </div>
+
+    {others.length > 0 &&
+        <ul class="[ others ]" role="list">
+            {others.map((other) =>
+                <li>
+                    <a href={other.href}>
+                        <img src={get_corporation_logo(other.corporation_id, 128)} alt="" width="64" height="64" loading="lazy" />
+                        <span class="[ other-words ]">
+                            <span class="[ reason ]">{other.reason}</span>
+                            <span class="[ other-name ]">{other.corporation_name}</span>
+                            <span class="[ other-pilots ]">{other.pilots}</span>
+                        </span>
+                        <CaretIcon aria-hidden="true" />
+                    </a>
+                </li>
+            )}
+        </ul>
+    }
+
+    <a
+        class="[ start-again ]"
+        href={with_link_code(translatePath(QUIZ_PATH), via)}
+        x-data="{
+            forget_answers() {
+                try {
+                    sessionStorage.removeItem('corporation_quiz')
+                } catch (error) {}
+            },
+        }"
+        x-on:click="forget_answers()"
+    >
+        {t('corporations.quiz.start_again')}
+    </a>
+</div>
+
+<style lang="scss">
+    .quiz-result {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-l);
+        width: 100%;
+        max-width: 72rem;
+        margin-inline: auto;
+        padding-block: var(--space-xl) var(--space-l);
+    }
+
+    .match {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+        gap: var(--space-m);
+    }
+
+    .art {
+        min-width: 0;
+
+        :global(.corporation-slide) {
+            display: block;
+        }
+
+        // A second CEO's carousel shows its first picture, without its dots.
+        :global(.corporation-slide > .words),
+        :global(.swiper-pagination) {
+            display: none;
+        }
+    }
+
+    .words {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        min-width: 0;
+    }
+
+    .verdict {
+        display: flex;
+        align-items: center;
+        gap: var(--space-s);
+
+        img {
+            width: var(--space-2xl);
+            height: auto;
+        }
+
+        p {
+            margin: 0;
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            text-transform: uppercase;
+            color: var(--fleet-yellow);
+        }
+    }
+
+    h1 {
+        margin: 0;
+        font-size: var(--step-5);
+        line-height: 1;
+        text-wrap: wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .lines {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            padding-block: var(--space-2xs);
+            border-block-start: 1px solid var(--border-color-hover);
+            font-size: var(--step--1);
+        }
+    }
+
+    .mark {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--space-s);
+        color: var(--fleet-yellow);
+    }
+
+    .line-label {
+        font-weight: 600;
+        color: var(--highlight);
+    }
+
+    .detail {
+        margin-inline-start: auto;
+        text-align: end;
+        color: var(--foreground);
+    }
+
+    .miss {
+        .mark,
+        .line-label,
+        .detail {
+            color: var(--faded);
+        }
+    }
+
+    .actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 11rem));
+        gap: var(--space-2xs);
+    }
+
+    .others {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: var(--space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        a {
+            display: flex;
+            align-items: center;
+            gap: var(--space-s);
+            height: 100%;
+            padding: var(--space-xs) var(--space-s);
+            background: var(--component-background);
+            outline: 1px solid var(--border-color);
+            text-decoration: none;
+
+            @media (hover: hover) {
+                &:hover {
+                    outline-color: var(--border-color-hover);
+                }
+            }
+
+            &:focus-visible {
+                outline: 2px solid var(--fleet-yellow);
+            }
+        }
+
+        img {
+            flex: none;
+            width: var(--space-xl);
+            height: auto;
+        }
+
+        :global(svg) {
+            flex: none;
+            margin-inline-start: auto;
+            transform: rotate(-90deg);
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .other-words {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        font-size: var(--step--1);
+        color: var(--highlight);
+    }
+
+    .reason {
+        color: var(--foreground);
+    }
+
+    .other-name {
+        font-family: var(--heading-font);
+        font-size: var(--step-1);
+        line-height: 1.1;
+        text-transform: uppercase;
+    }
+
+    .start-again {
+        align-self: center;
+        font-size: var(--step--1);
+        color: var(--foreground);
+        text-decoration: underline;
+        text-underline-offset: var(--space-3xs);
+    }
+
+    // Phones: the art first, its faded foot behind the name.
+    @media (max-width: 890px) {
+        .quiz-result {
+            gap: var(--space-s);
+            padding-block-start: var(--phone-bar-height, var(--space-xl));
+        }
+
+        .match {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        // The art may reach the screen's edges, never past them.
+        .art {
+            margin-inline: calc(-1 * var(--space-2xs));
+            padding-inline: var(--space-2xs);
+            overflow-x: clip;
+
+            :global(.art-square) {
+                width: min(100%, 38svh);
+            }
+        }
+
+        .words {
+            gap: var(--space-2xs);
+            margin-block-start: calc(-1 * var(--space-2xl));
+        }
+
+        .verdict img {
+            display: none;
+        }
+
+        h1 {
+            font-size: var(--step-4);
+        }
+
+        // Apply on the right, under the thumb.
+        .actions {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-block-start: var(--space-2xs);
+
+            :global(> :first-child) {
+                order: 1;
+            }
+        }
+    }
+</style>

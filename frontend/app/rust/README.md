@@ -17,7 +17,7 @@ Astro's Container API. Controls therefore re-render real components in productio
 | `npm run rust:serve` | Serves the build at http://localhost:6007/rust/, as production does |
 | `npm run rust:serve-local` | The same, also serving `public/` (images, fonts, site scripts), for when the website isn't running |
 | `npm run rust:test` | Every story as a vitest case (also part of `npm run test`) |
-| `npm run rust:test-browser` | Every story in Chromium against a running `rust:serve-local`: render, `play()`, page errors; axe results reported (`--a11y-strict` fails on them) |
+| `npm run rust:test-browser` | Every story in Chromium against a running `rust:serve-local`: render, `play()`, page errors; axe results reported (`--a11y-strict` fails on them); `-- --changed=origin/main` plays only the stories the change can affect, `--retry` replays a failed one alone |
 
 ## Layout
 
@@ -35,6 +35,7 @@ Astro's Container API. Controls therefore re-render real components in productio
 | `server.mjs` | Production server: static UI + `/rust/api/render` (the built render server, which holds only the components the stories use) + `/rust/health` |
 | `healthcheck.mjs` | Container healthcheck (drain-aware, like `frontend/healthcheck.mjs`) |
 | `browser_test.mjs` | The browser test runner |
+| `related.mjs` | Which stories a changed file can affect, by following imports |
 | `../.storybook/` | Storybook config: the site's head scripts (Alpine, htmx, tippy), global styles, theme, htmx mocks |
 | `../testing/rust/` | Vitest harness: renders each story with the Container API and runs its `play()` with Alpine in happy-dom |
 

@@ -9,6 +9,7 @@ const { translatePath } = i18n(Astro.url)
  * the fit with htmx, on the Fitting or the Skill plan tab (`view`).
  */
 import type { ButtonColors, ButtonSizes } from '@dtypes/layout_components'
+import { short_fit_name } from '@helpers/doctrine_groups'
 import { fitting_path } from '@helpers/ship_paths'
 import { query_string } from '@helpers/string'
 import Button from '@components/blocks/Button.astro'
@@ -46,7 +47,7 @@ const partial = `${translatePath('/partials/fitting_view_component/')}?${query_s
 
 // A plain click opens the view; a modified or middle click is a link.
 const PLAIN = '!$event.ctrlKey && !$event.metaKey && !$event.shiftKey && !$event.altKey'
-const detail = JSON.stringify({ title: fitting_name, subtitle, href })
+const detail = JSON.stringify({ title: short_fit_name(fitting_name), subtitle })
 const open = `if (${PLAIN}) { $event.preventDefault(); $dispatch('fitting-view-open', ${detail}); htmx.trigger($el, 'fitting-view-load') }`
 ---
 

@@ -44,9 +44,14 @@ export function read_env_file(path) {
     return env
 }
 
-/** The backend's Python: E2E_PYTHON, else the pipenv virtualenv of root/backend. */
+/**
+ * The backend's Python: E2E_PYTHON, else root/backend/.venv (which
+ * scripts/ci_local.py links where there is no pipenv), else pipenv's.
+ */
 export function backend_python(root) {
     if (process.env.E2E_PYTHON) return process.env.E2E_PYTHON
+    const linked = join(root, 'backend', '.venv', 'bin', 'python')
+    if (existsSync(linked)) return linked
     const found = spawnSync('pipenv', ['--venv'], {
         cwd: join(root, 'backend'),
         encoding: 'utf8',

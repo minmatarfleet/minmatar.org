@@ -5,7 +5,7 @@
  * is drawn in a square that the artwork positions itself in by percentages.
  */
 import { i18n } from '@helpers/i18n'
-const { t } = i18n(Astro.url)
+const { t, translatePath } = i18n(Astro.url)
 
 interface Props {
     id:             string;
@@ -38,6 +38,8 @@ const {
     mirror = false,
 } = Astro.props
 
+import { QUIZ_PATH } from '@helpers/corporations/quiz';
+
 import TextBox from '@components/layout/TextBox.astro';
 import Button from '@components/blocks/Button.astro';
 ---
@@ -66,6 +68,7 @@ import Button from '@components/blocks/Button.astro';
         </TextBox>
         <div class="[ learn-more ][ animated animate-fade-in animate-duration-250 animate-delay-450 ]">
             <Button variant="primary" href={href}>{link_label}</Button>
+            <Button href={translatePath(QUIZ_PATH)}>{t('corporations.quiz.take')}</Button>
         </div>
     </div>
 </div>
@@ -170,6 +173,9 @@ import Button from '@components/blocks/Button.astro';
     }
 
     .learn-more {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2xs);
         margin-block-start: var(--space-xs);
     }
 
