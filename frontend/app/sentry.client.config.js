@@ -38,7 +38,7 @@ let replay_added = false
 
 function start_replay() {
 	const client = Sentry.getClient()
-	// Turned off and on again on one page: replays resume on the next page load.
+	// Turned off and on again on one page: replays resume on the next full page load.
 	if (!enabled || !client || replay_added) return
 	replay_added = true
 	client.addIntegration(replay)

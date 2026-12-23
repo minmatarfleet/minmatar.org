@@ -34,7 +34,7 @@ describe("who is asked", () => {
     });
 
     test("European time zones outside Europe/ are asked too", () => {
-        for (const zone of ["Europe/London", "Atlantic/Canary", "Atlantic/Reykjavik", "Asia/Nicosia"]) {
+        for (const zone of ["Europe/London", "Atlantic/Canary", "Atlantic/Reykjavik", "Atlantic/Faeroe", "Africa/Ceuta", "Asia/Nicosia"]) {
             const consent = load(zone);
             expect(consent.should_ask(), zone).toBe(true);
             expect(consent.allowed(), zone).toBe(false);
@@ -91,6 +91,23 @@ describe("the choice", () => {
         consent.set(false);
         expect(stop).toHaveBeenCalledTimes(1);
         expect(load("America/Chicago").allowed()).toBe(false);
+    });
+
+    test("turning it off and on again on the same page runs the on hooks again", () => {
+        const consent = load("America/Chicago");
+        const start = vi.fn();
+        const resume = vi.fn();
+        consent.when_allowed("posthog", start);
+        consent.when_granted("posthog", resume);
+        expect(start).toHaveBeenCalledTimes(1);
+
+        consent.set(false);
+        consent.set(true);
+        expect(start).toHaveBeenCalledTimes(1);
+        expect(resume).toHaveBeenCalledTimes(1);
+        consent.set(false);
+        consent.set(true);
+        expect(resume).toHaveBeenCalledTimes(2);
     });
 
     test("a hook registered again on a soft navigation runs once", () => {

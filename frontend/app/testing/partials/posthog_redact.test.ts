@@ -18,7 +18,7 @@ describe('the PostHog snippet', () => {
         expect(html).toMatch(/before_send:\s*function \(event\)[\s\S]*redact_analytics_event\(event\)/)
     })
 
-    test('starts only through the consent helper, and opts out when analytics are turned off', async () => {
+    test('starts only through the consent helper, opts out when analytics are turned off and back in when turned on', async () => {
         const container = await AstroContainer.create()
         const html = await container.renderToString(Posthog, { props: { user_id: 7 } })
         const start = html.indexOf('function start_posthog()')
@@ -27,5 +27,6 @@ describe('the PostHog snippet', () => {
         expect(init).toBeGreaterThan(start)
         expect(html).toContain("consent.when_allowed('posthog', start_posthog)")
         expect(html).toMatch(/consent\.when_denied\('posthog'[\s\S]*opt_out_capturing\(\)/)
+        expect(html).toMatch(/consent\.when_granted\('posthog'[\s\S]*opt_in_capturing\(\)/)
     })
 })

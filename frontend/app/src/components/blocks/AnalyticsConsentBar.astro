@@ -18,6 +18,7 @@ import Button from '@components/blocks/Button.astro'
     x-data="{ consent_open: false }"
     x-init="consent_open = Boolean(window.minmatar_consent && window.minmatar_consent.should_ask())"
     x-show="consent_open"
+    x-on:minmatar-analytics-consent.window="consent_open = false"
     style="display: none"
 >
     <Wrapper

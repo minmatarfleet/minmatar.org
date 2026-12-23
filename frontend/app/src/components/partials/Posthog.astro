@@ -55,7 +55,7 @@ const user_id = typeof Astro.props.user_id === 'number' ? Astro.props.user_id : 
 						return window.redact_analytics_event ? window.redact_analytics_event(event) : event
 					},
 					// Turning analytics off on the privacy page opts PostHog out on this
-					// device. If they turn it back on, opt back in.
+					// device. If it was turned back on before this load, opt back in.
 					loaded: function (ph) {
 						if (ph.has_opted_out_capturing()) ph.opt_in_capturing()
 					},
@@ -79,6 +79,9 @@ const user_id = typeof Astro.props.user_id === 'number' ? Astro.props.user_id : 
 		}
 
 		consent.when_allowed('posthog', start_posthog)
+		consent.when_granted('posthog', function () {
+			if (window.__posthog_initialized && window.posthog.opt_in_capturing) window.posthog.opt_in_capturing()
+		})
 		consent.when_denied('posthog', function () {
 			if (window.posthog && window.posthog.opt_out_capturing) window.posthog.opt_out_capturing()
 		})

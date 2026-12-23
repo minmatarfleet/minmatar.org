@@ -23,11 +23,12 @@
     var GA_ID = 'G-H2HFG2XB2N'
     // Time zones in Europe that don't start with Europe/.
     var OTHER_EUROPEAN_ZONES = [
-        'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Faroe', 'Atlantic/Madeira', 'Atlantic/Reykjavik',
-        'Arctic/Longyearbyen', 'Asia/Nicosia', 'Asia/Famagusta',
+        'Atlantic/Azores', 'Atlantic/Canary', 'Atlantic/Faroe', 'Atlantic/Faeroe', 'Atlantic/Madeira',
+        'Atlantic/Reykjavik', 'Arctic/Longyearbyen', 'Asia/Nicosia', 'Asia/Famagusta', 'Africa/Ceuta',
     ]
 
     var waiting = {}
+    var on_grant = {}
     var on_deny = {}
 
     function time_zone() {
@@ -73,6 +74,11 @@
         waiting[name] = fn
     }
 
+    /** Runs fn whenever the visitor turns analytics on on this page, such as off and then on again. */
+    function when_granted(name, fn) {
+        on_grant[name] = fn
+    }
+
     /** Runs fn whenever the visitor turns analytics off on this page. */
     function when_denied(name, fn) {
         on_deny[name] = fn
@@ -94,6 +100,7 @@
         window['ga-disable-' + GA_ID] = !granted
         if (granted) {
             run(waiting, true)
+            run(on_grant, false)
         } else {
             run(on_deny, false)
         }
@@ -129,6 +136,7 @@
         allowed: allowed,
         should_ask: should_ask,
         when_allowed: when_allowed,
+        when_granted: when_granted,
         when_denied: when_denied,
         set: set,
         start_google_analytics: start_google_analytics,
