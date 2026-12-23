@@ -579,6 +579,7 @@ def seed_freight(admin_character_id):
         origin_location=ends[0],
         destination_location=ends[1],
         isk_per_m3=500,
+        min_fee_millions=20,
     )
     jita, amamake = (end.location_id for end in ends)
     now = timezone.now()

@@ -4,6 +4,7 @@ import {
     capped_freight_quote,
     freight_error_field,
     freight_lane_has_standard_route,
+    freight_minimum,
     freight_quote_choices,
     freight_savings,
     freight_standard_route_groups,
@@ -14,6 +15,7 @@ import {
 import {
     amamake_destinations,
     core_freight_quote,
+    core_freight_quote_minimum,
     corporation_freight_quote,
     freeform_freight_quote,
     freight_systems,
@@ -101,6 +103,30 @@ describe('freight_savings', () => {
     it('hides them when the settings do, or the estimate is missing or cheaper', () => {
         expect(freight_savings(no_savings_freight_quote)).toEqual([])
         expect(freight_savings({ ...freeform_freight_quote, blackfrog_estimate: null, pushx_estimate: 100_000_000 })).toEqual([])
+    })
+})
+
+describe('freight_minimum', () => {
+    it('says what the minimum fee pays for, rounded up, and what is left of it', () => {
+        expect(freight_minimum(core_freight_quote_minimum)).toEqual({ minimum_m3: 133_334, add_m3: 93_334 })
+        expect(freight_minimum({ ...core_freight_quote_minimum, m3: 40_000.5 })).toEqual({ minimum_m3: 133_334, add_m3: 93_334 })
+        expect(freight_minimum({ ...core_freight_quote_minimum, m3: 133_333 })?.add_m3).toBe(1)
+    })
+
+    it('is null from the minimum up', () => {
+        expect(freight_minimum({ ...core_freight_quote_minimum, m3: 133_334 })).toBeNull()
+        expect(freight_minimum({ ...core_freight_quote_minimum, m3: 200_000 })).toBeNull()
+    })
+
+    it('is null with no minimum fee, no rate per m³, or a freeform quote', () => {
+        expect(freight_minimum(core_freight_quote)).toBeNull()
+        expect(freight_minimum({ ...core_freight_quote_minimum, isk_per_m3: 0 })).toBeNull()
+        expect(freight_minimum({ ...core_freight_quote_minimum, kind: 'freeform' })).toBeNull()
+    })
+
+    it('never offers more than one full load', () => {
+        expect(freight_minimum({ ...core_freight_quote_minimum, max_m3: 100_000 })).toEqual({ minimum_m3: 133_334, add_m3: 60_000 })
+        expect(freight_minimum({ ...core_freight_quote_minimum, m3: 100_000, max_m3: 100_000 })?.add_m3).toBe(0)
     })
 })
 

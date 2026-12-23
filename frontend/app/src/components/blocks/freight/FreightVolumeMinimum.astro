@@ -1,0 +1,47 @@
+---
+/**
+ * The gold box joined to the bottom of the checkout's Volume field when the
+ * haul is under a standard route's minimum fee: what volume the fee pays for,
+ * and how much more fits for the same fee. Goes inside the field's status
+ * region (FreightVolumeField, or out of band from the quote partial).
+ */
+import type { FreightMinimum } from '@helpers/fetching/freights'
+
+interface Props {
+    minimum:    FreightMinimum;
+}
+
+const { minimum } = Astro.props
+
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import { number_thousand_separator } from '@helpers/numbers'
+---
+
+<div class="[ freight-minimum ]">
+    <p class="[ freight-minimum__title ]">{t('freight.calculator.minimum_title').replace('~M3', number_thousand_separator(minimum.minimum_m3))}</p>
+    <p>{t('freight.calculator.minimum_add').replace('~M3', number_thousand_separator(minimum.add_m3))}</p>
+</div>
+
+<style lang="scss">
+    .freight-minimum {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3xs);
+        padding: var(--space-2xs) var(--space-s-m);
+        background-color: color-mix(in srgb, var(--fleet-yellow) var(--tint-soft), transparent);
+        border: 1px solid var(--fleet-yellow);
+        border-block-start: 0;
+        color: var(--highlight);
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+    }
+
+    .freight-minimum__title {
+        font-weight: 600;
+    }
+</style>

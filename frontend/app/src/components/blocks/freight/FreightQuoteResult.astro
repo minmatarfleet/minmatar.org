@@ -5,7 +5,8 @@
  *
  * - `quote`: the route line and service tags, then what the reward is made
  *   of, one line each (Fuel, Cyno cost, Gate cost when there are gates,
- *   Cargo size, Collateral, Express, then any discount code), with the working
+ *   Cargo size ("Minimum fee, 50,000 m³" under a standard route's minimum),
+ *   Collateral, Express, then any discount code), with the working
  *   in a tooltip; on a standard route Fuel and Cyno cost are
  *   included in the price per m³. Then the reward (with a code, the full price
  *   struck through), the savings against PushX
@@ -45,7 +46,7 @@ const { t, lang, translatePath } = i18n(Astro.url)
 import { format_compact, number_name, number_thousand_separator, type CompactFormat } from '@helpers/numbers'
 import { format_isk_shorthand } from '@helpers/isk_shorthand'
 import { escape_html } from '@helpers/string'
-import { FREIGHT_QUOTE_ERROR_CODES, freight_error_field, freight_savings } from '@helpers/fetching/freights'
+import { FREIGHT_QUOTE_ERROR_CODES, freight_error_field, freight_minimum, freight_savings } from '@helpers/fetching/freights'
 
 import Button from '@components/blocks/Button.astro'
 import StylessButton from '@components/blocks/StylessButton.astro'
@@ -55,7 +56,7 @@ import Tag from '@components/blocks/Tag.astro'
 import FreightContractInstructions from '@components/blocks/freight/FreightContractInstructions.astro'
 
 const isk = (value: number) => number_thousand_separator(Math.round(value))
-// The phone's docked bar shortens savings: 258.6M.
+// Savings are short, so each stays on one line: 258.6M.
 const SAVING_SHORT: CompactFormat = {
     tiers: [
         { min: 1e9, divisor: 1e9, digits: 1, suffix: 'B' },
@@ -74,8 +75,6 @@ interface SummaryLine {
     value:  string;
     /** The working behind the number: label and value pairs, shown on hover or focus. */
     tip:    [string, string][];
-    /** A visible line under the row, for what a pilot must not miss (the tooltip needs a hover). */
-    note?:  string;
     /** A discount: green, and taken off. */
     off?:   boolean;
 }
@@ -90,8 +89,7 @@ if (quote) {
     const b = quote.breakdown
     const core = quote.kind === 'core'
     // A standard route's price floor: under it, a bigger cargo costs the same.
-    const minimum_applies = core && b.min_fee > 0 && quote.isk_per_m3 > 0 && quote.m3 * quote.isk_per_m3 < b.min_fee
-    const minimum_m3 = minimum_applies ? isk(Math.ceil(b.min_fee / quote.isk_per_m3)) : ''
+    const minimum = freight_minimum(quote)
     const legs: [string, string][] = quote.path.map((leg) => [`${leg.from_system_name} → ${leg.to_system_name}`, ly(leg.ly)])
     lines.push(core
         ? { key: 'fuel', label: t('freight.quote.fuel'), value: t('freight.quote.included'), tip: [[t('freight.quote.core_prices_per_m3'), t('freight.quote.fuel_included')]] }
@@ -128,14 +126,13 @@ if (quote) {
     lines.push(core
         ? {
             key: 'cargo',
-            label: t('freight.quote.cargo'),
+            label: minimum ? t('freight.quote.min_fee_line').replace('~M3', isk(minimum.minimum_m3)) : t('freight.quote.cargo'),
             value: isk(b.volume_cost),
-            note: minimum_applies ? t('freight.quote.min_fee_note').replace('~M3', minimum_m3) : undefined,
             tip: [
                 [t('freight.quote.core_rate'), t('freight.quote.rate_value').replace('~RATE', isk(quote.isk_per_m3))],
                 [t('freight.quote.your_cargo'), `${isk(quote.m3)} m³`],
                 ...(b.min_fee > 0 ? [[t('freight.quote.min_fee'), isk(b.min_fee)] as [string, string]] : []),
-                ...(minimum_applies ? [[t('freight.quote.min_fee_applies'), `${minimum_m3} m³`] as [string, string]] : []),
+                ...(minimum ? [[t('freight.quote.min_fee_applies'), `${isk(minimum.minimum_m3)} m³`] as [string, string]] : []),
             ],
         }
         : {
@@ -299,7 +296,6 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                                 </span>
                             </dt>
                             <dd>{line.value}</dd>
-                            {line.note && <dd class="[ freight-summary__note ]">{line.note}</dd>}
                         </div>
                     )}
                 </dl>
@@ -321,11 +317,10 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
                                     <div>
                                         <dt>
                                             <svg class="[ freight-summary__tag ]" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>
-                                            {saving.key === 'pushx' ? t('freight.quote.saved_pushx') : t('freight.quote.saved_blackfrog')}
+                                            {saving.key === 'pushx' ? t('freight.quote.cheaper_pushx') : t('freight.quote.cheaper_blackfrog')}
                                         </dt>
                                         <dd>
-                                            <span class="[ freight-summary__saving-full ]">{isk(saving.amount)}</span>
-                                            <span class="[ freight-summary__saving-short ]">{format_compact(saving.amount, SAVING_SHORT)}</span>
+                                            {format_compact(saving.amount, SAVING_SHORT)}
                                             {' '}<span class="[ freight-summary__pct ]">({saving.pct}%)</span>
                                         </dd>
                                     </div>
@@ -452,14 +447,6 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
         font-variant-numeric: tabular-nums;
     }
 
-    .freight-summary__lines dd.freight-summary__note {
-        flex-basis: 100%;
-        text-align: start;
-        white-space: normal;
-        font-size: var(--step--1);
-        color: var(--faded);
-    }
-
     .freight-summary__tip {
         font: inherit;
         color: var(--faded);
@@ -505,7 +492,14 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
     .freight-summary__savings {
         font-size: var(--step--1);
 
+        div {
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: var(--space-2xs);
+        }
+
         dt {
+            white-space: nowrap;
             display: inline-flex;
             align-items: center;
             gap: var(--space-2xs);
@@ -525,10 +519,6 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
 
     .freight-summary__pct {
         opacity: 0.8;
-    }
-
-    .freight-summary__saving-short {
-        display: none;
     }
 
     .freight-summary__fix {
@@ -593,14 +583,6 @@ const error_target = error ? ERROR_FIELD_TARGETS[freight_error_field(error.code)
 
         .freight-summary__reward-value {
             font-size: var(--step-2);
-        }
-
-        .freight-summary__saving-full {
-            display: none;
-        }
-
-        .freight-summary__saving-short {
-            display: inline;
         }
     }
 </style>
