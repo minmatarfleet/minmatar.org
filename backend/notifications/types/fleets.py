@@ -372,6 +372,53 @@ FLEET_SHIPS_PICKED = register(
 )
 
 
+def _render_media_dm(ctx: dict) -> dict:
+    return {
+        "title": ctx["title"],
+        "body": ctx["message"][:200],
+        "url": ctx["url"],
+        "discord_message": f"**{ctx['title']}**\n{ctx['message']}\n{ctx['url']}",
+    }
+
+
+# To the pilot who shared a video, the fleet's FC and the media team
+# (fleets.helpers.media.ask_for_change).
+FLEET_MEDIA_REQUEST = register(
+    NotificationType(
+        key="fleets.media_request",
+        feature="fleets",
+        label="When someone asks to be cut from a fleet video",
+        description=(
+            "A Discord DM when a pilot asks to be muted in, or removed from, "
+            "a video you shared or look after."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=_render_media_dm,
+        supports_topic_subscription=False,
+    )
+)
+
+
+# Only when the pilot presses the button for it on a phone
+# (fleets.helpers.media.send_log_link).
+FLEET_LOG_LINK = register(
+    NotificationType(
+        key="fleets.log_link",
+        feature="fleets",
+        label="Combat log links I send myself",
+        description=(
+            "A Discord DM with the link to a fleet's combat log form, when "
+            "you press the button for it on your phone."
+        ),
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=_render_media_dm,
+        supports_topic_subscription=False,
+    )
+)
+
+
 # Not delivered through notify_user: the invite DM carries its own buttons
 # (fleets.helpers.private_fleet_discord). The preference is the pilot's
 # "Stop fleet invites"; private fleet invites ignore it.

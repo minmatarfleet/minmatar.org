@@ -55,6 +55,12 @@ def fleet_url(fleet_id: int, ended: bool = False) -> str:
     return site_url(f"/fleets/{section}/{int(fleet_id)}")
 
 
+def fleet_share_url(fleet_id: int, form: str) -> str:
+    """A finished fleet's page with one of its share forms open: "video",
+    "log" or "screenshots"."""
+    return f"{fleet_url(fleet_id, ended=True)}/?share={form}"
+
+
 def account_url() -> str:
     """The pilot's account page: sign in, characters, Discord."""
     return site_url("/account/")

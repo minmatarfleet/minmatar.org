@@ -1,0 +1,49 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+/** What a good video or screenshot shows, and what we may do with it. */
+interface Props {
+    tips:               string[];
+    /** What sharing it lets the alliance do. */
+    use:                string;
+}
+
+const { tips, use } = Astro.props
+---
+
+<div class="[ share-tips ]">
+    <b>{t('fleets.media.looking_for')}</b>
+    <ul>
+        {tips.map((tip) => <li>{tip}</li>)}
+    </ul>
+    <p>{use}</p>
+</div>
+
+<style lang="scss">
+    .share-tips {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+        font-size: var(--step--1);
+
+        b,
+        p {
+            color: var(--highlight);
+        }
+
+        b {
+            font-weight: 600;
+        }
+
+        ul {
+            columns: 2 12rem;
+            margin: 0;
+            padding-inline-start: 1.1em;
+        }
+
+        li {
+            break-inside: avoid;
+        }
+    }
+</style>

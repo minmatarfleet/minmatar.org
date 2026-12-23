@@ -24,6 +24,7 @@ from app.links import site_url
 from app.safe_fetch import UnsafeAddress, pinned_to, public_address
 from discord.outbox import on_commit_enqueue, queue_channel_message
 from fleets.helpers.aar import attached_keys
+from fleets.helpers.media import screenshot_keys
 from publishing import (
     instagram,
     probe,
@@ -1211,9 +1212,9 @@ def auto_deny_stale():
 @app.task(exclusive=60 * 60, soft_time_limit=20 * 60)
 def sweep_orphan_files():
     """Objects older than 30 days with no open submission are deleted. A
-    fleet's after action report keeps its screenshots."""
+    fleet keeps the screenshots its pilots shared and its report's."""
     bucket = storage.storage()
-    live = set(attached_keys())
+    live = {*attached_keys(), *screenshot_keys()}
     for submission in Submission.objects.filter(
         status__in=OPEN_STATUSES
     ).prefetch_related("images"):

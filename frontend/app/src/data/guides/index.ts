@@ -619,6 +619,18 @@ export const guides: GuideMeta[] = [
         }],
     },
     {
+        slug: "record-a-fight",
+        title: "Record a Fight",
+        excerpt: "Set OBS up once with four steps, then record every fleet with voice and share it from the fleet page.",
+        category: "Utility",
+        author: "Minmatar Fleet",
+        authors: [{
+            name: "Minmatar Fleet",
+            id: 99011978,
+            entity: 'alliance',
+        }],
+    },
+    {
         slug: "mumble-guide",
         title: "Mumble Guide",
         excerpt: "Join fleet voice on Mumble in five minutes, set up the hotkeys that matter, and run a fleet on it as an FC.",

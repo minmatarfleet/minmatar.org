@@ -1,0 +1,44 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { share_url } from '@helpers/fleet_media'
+
+/**
+ * On a phone or tablet (touch, and no mouse) instead of the combat log form:
+ * a button that sends the pilot the form's link by Discord, for their PC.
+ */
+interface Props {
+    fleet_id:           number;
+}
+
+const { fleet_id } = Astro.props
+
+import Button from '@components/blocks/Button.astro'
+---
+
+<form
+    class="[ share-log-link ]"
+    hx-post={`${share_url(translatePath, fleet_id, 'log')}&send=1`}
+    hx-target="this"
+    hx-swap="innerHTML"
+    hx-indicator=".loader"
+    hx-disabled-elt="find button[type='submit']"
+>
+    <p>{t('fleets.media.log_form.on_pc')}</p>
+    <Button type="submit" variant="primary">{t('fleets.media.log_form.send')}</Button>
+</form>
+
+<style lang="scss">
+    .share-log-link {
+        display: none;
+        flex-direction: column;
+        gap: var(--space-xs);
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+        .share-log-link {
+            display: flex;
+        }
+    }
+</style>

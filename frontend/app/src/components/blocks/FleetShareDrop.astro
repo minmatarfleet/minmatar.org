@@ -1,0 +1,67 @@
+---
+/**
+ * Where files are dropped or chosen; the scope around it has `add(files)`.
+ */
+interface Props {
+    label:              string;
+    accept:             string;
+    /** Attributes for the words, such as `x-text`. */
+    label_attributes?:  Record<string, string>;
+    /** One line high once something has been added: the Alpine condition. */
+    small_when?:        string;
+}
+
+const { label, accept, label_attributes = {}, small_when } = Astro.props
+
+import Input from '@components/blocks/Input.astro'
+---
+
+<label
+    class="[ share-drop ]"
+    x-data="{ over: false }"
+    x-bind:class={`{ 'share-drop--over': over${small_when ? `, 'share-drop--small': ${small_when}` : ''} }`}
+    x-on:dragover.prevent="over = true"
+    x-on:dragleave="over = false"
+    x-on:drop.prevent="over = false; add($event.dataTransfer.files)"
+>
+    <span {...label_attributes}>{label}</span>
+    <Input type="file" multiple accept={accept} x-on:change="add([...$el.files]); $el.value = ''" />
+</label>
+
+<style lang="scss">
+    .share-drop {
+        position: relative;
+        display: grid;
+        place-content: center;
+        min-height: 7rem;
+        padding: var(--space-xs) var(--space-s);
+        border: 1px dashed var(--border-color-hover);
+        color: var(--highlight);
+        font-size: var(--step--1);
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
+
+        &:hover,
+        &.share-drop--over {
+            background-color: var(--border-color);
+        }
+
+        &:focus-within {
+            outline: 2px solid var(--fleet-yellow);
+        }
+
+        &.share-drop--small {
+            min-height: 2.75rem;
+        }
+
+        // The file input takes the label's clicks and keys, not its space.
+        :global(.input-group) {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            opacity: 0;
+        }
+    }
+</style>

@@ -823,6 +823,68 @@ export async function make_fleet_battle_report(access_token: string, fleet_id: n
     })
 }
 
+// --- Share the fight: videos, combat logs and screenshots ------------------
+// docs/fleets/share-the-fight.md
+
+/** What a fleet's pilots shared, and what the viewer still can. */
+export type FleetMedia = ApiResponse<'FleetMediaResponse'>
+export type FleetMediaItem = ApiResponse<'FleetMediaItem'>
+export type FleetVideoCheck = ApiResponse<'FleetVideoResponse'>
+export type FleetScreenshotUpload = ApiResponse<'FleetScreenshotUpload'>
+
+/** null when there is no such fleet for the viewer. */
+export async function get_fleet_media(access_token: string, fleet_id: number): Promise<FleetMedia | null> {
+    return await api_request<FleetMedia | null>(`${API_ENDPOINT}/${fleet_id}/media`, {
+        token: access_token,
+        allow: [403, 404],
+    })
+}
+
+/** Share a YouTube video; `check` only says whether it can be shared. */
+export async function share_fleet_video(access_token: string, fleet_id: number, url: string, check = false): Promise<FleetVideoCheck> {
+    return await api_request<FleetVideoCheck>(`${API_ENDPOINT}/${fleet_id}/media/videos`, {
+        method: 'POST',
+        token: access_token,
+        body: { url, check },
+    })
+}
+
+/** A signed link for one screenshot: a JPEG of exactly this many bytes. */
+export async function start_fleet_screenshot(access_token: string, fleet_id: number, size: number): Promise<FleetScreenshotUpload> {
+    return await api_request<FleetScreenshotUpload>(`${API_ENDPOINT}/${fleet_id}/media/screenshots/upload`, {
+        method: 'POST',
+        token: access_token,
+        body: { size },
+    })
+}
+
+/** Show the viewer's uploaded screenshots on the fleet. */
+export async function share_fleet_screenshots(access_token: string, fleet_id: number, ids: number[]): Promise<void> {
+    await api_request(`${API_ENDPOINT}/${fleet_id}/media/screenshots`, {
+        method: 'POST',
+        token: access_token,
+        body: { ids },
+    })
+}
+
+/** DM the viewer the link to the combat log form, to open on their PC. */
+export async function send_fleet_log_link(access_token: string, fleet_id: number): Promise<void> {
+    await api_response(`${API_ENDPOINT}/${fleet_id}/media/log-link`, { method: 'POST', token: access_token })
+}
+
+export async function remove_fleet_media(access_token: string, fleet_id: number, media_id: number): Promise<void> {
+    await api_response(`${API_ENDPOINT}/${fleet_id}/media/${media_id}`, { method: 'DELETE', token: access_token })
+}
+
+/** Ask the pilot who shared a video, the FC and the media team to mute or remove the viewer. */
+export async function ask_fleet_media_change(access_token: string, fleet_id: number, media_id: number, note: string): Promise<void> {
+    await api_request(`${API_ENDPOINT}/${fleet_id}/media/${media_id}/request`, {
+        method: 'POST',
+        token: access_token,
+        body: { note },
+    })
+}
+
 // --- Overview: where the viewer's characters are ---------------------------
 
 /** One of the viewer's characters; no location when its token lacks esi-location.read_location.v1. */

@@ -1,0 +1,27 @@
+---
+/** The play sign over a fleet video's picture; its parent is positioned. */
+import PlayIcon from '@components/icons/buttons/PlayIcon.astro'
+---
+
+<span class="[ fleet-play-mark ]" aria-hidden="true"><PlayIcon /></span>
+
+<style lang="scss">
+    .fleet-play-mark {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+
+        :global(svg) {
+            box-sizing: content-box;
+            width: 0.875rem;
+            height: 0.875rem;
+            // A triangle looks centred a little to the right.
+            padding: 0.8rem 0.7rem 0.8rem 0.9rem;
+            border: 2px solid var(--highlight);
+            border-radius: 50%;
+            background-color: color-mix(in srgb, var(--black) var(--tint-bold), transparent);
+            color: var(--highlight);
+        }
+    }
+</style>

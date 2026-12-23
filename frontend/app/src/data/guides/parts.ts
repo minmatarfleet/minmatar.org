@@ -114,6 +114,12 @@ const mumble_parts = (): GuidePart[] => ['keys', 'setup', 'channels', 'trouble']
     text: words_in(ui_texts(`mumble_guide.${id}.`)),
 }))
 
+const record_parts = (): GuidePart[] => ['setup', 'fleet'].map((id) => ({
+    id,
+    title: ui_text(`record_guide.${id}.title`),
+    text: words_in(ui_texts(`record_guide.${id}.`)),
+}))
+
 const CUSTOM_PARTS: Record<string, () => GuidePart[]> = {
     'navy-destroyer-metagame': () => ship_guide_parts(destroyer_guide),
     'navy-frigate-guide': () => ship_guide_parts(frigate_guide),
@@ -169,6 +175,7 @@ const CUSTOM_PARTS: Record<string, () => GuidePart[]> = {
         alts: industry.industry_alts,
     }),
     'mumble-guide': mumble_parts,
+    'record-a-fight': record_parts,
 }
 
 function read_guide(guide: GuideMeta): GuideParts {

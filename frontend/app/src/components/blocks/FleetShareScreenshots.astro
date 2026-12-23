@@ -1,0 +1,121 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { SCREENSHOTS_FOLDER, screenshots_scope, share_url } from '@helpers/fleet_media'
+
+/** The form that shares screenshots from a fleet; each uploads as it is added. */
+interface Props {
+    fleet_id:           number;
+}
+
+const { fleet_id } = Astro.props
+
+const scope = screenshots_scope(`/api/fleet_media_upload?fleet_id=${fleet_id}`, {
+    image_failed: t('fleets.media.image_failed'),
+    image_type: t('fleets.media.image_type'),
+    max: t('fleets.media.screenshots_form.max'),
+    submit: t('fleets.media.screenshots_form.submit'),
+    submit_one: t('fleets.media.screenshots_form.submit_one'),
+})
+const drop = t('fleets.media.screenshots_form.drop')
+const words = `uploading > 0 ? ${JSON.stringify(t('fleets.media.screenshots_form.uploading'))} : shots.length > 0 ? ${JSON.stringify(t('fleets.media.screenshots_form.add'))} : ${JSON.stringify(drop)}`
+
+import Button from '@components/blocks/Button.astro'
+import FleetShareDrop from '@components/blocks/FleetShareDrop.astro'
+import FleetShareFolder from '@components/blocks/FleetShareFolder.astro'
+import FleetShareTips from '@components/blocks/FleetShareTips.astro'
+import SrpDialog from '@components/blocks/SrpDialog.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<SrpDialog title={t('fleets.media.screenshots_form.title')}>
+    <form
+        class="[ share-shots ]"
+        hx-post={share_url(translatePath, fleet_id, 'screenshots')}
+        hx-target="find [data-refusal]"
+        hx-swap="innerHTML"
+        hx-indicator=".loader"
+        hx-disabled-elt="find button[type='submit']"
+        x-data={scope}
+    >
+        <ul role="list" x-show="shots.length > 0" style="display: none">
+            <template x-for="(shot, index) in shots" x-bind:key="shot.id">
+                <li>
+                    <input type="hidden" name="ids" x-bind:value="shot.id" />
+                    <img x-bind:src="shot.url" alt="" />
+                    <StylessButton type="button" x-bind:aria-label={`${JSON.stringify(t('fleets.media.remove_item'))}.replace('{name}', index + 1)`} x-on:click="shots.splice(index, 1)">✕</StylessButton>
+                </li>
+            </template>
+        </ul>
+        <FleetShareDrop label={drop} accept="image/*" label_attributes={{ 'x-text': words }} small_when="shots.length > 0" />
+        <FleetShareFolder folder={SCREENSHOTS_FOLDER} />
+        <FleetShareTips
+            tips={[
+                t('fleets.media.screenshots_form.tip_fight'),
+                t('fleets.media.screenshots_form.tip_fill'),
+                t('fleets.media.screenshots_form.tip_interface'),
+                t('fleets.media.screenshots_form.tip_different'),
+            ]}
+            use={t('fleets.media.screenshots_form.use')}
+        />
+        <p class="[ share-shots__error ]" role="alert" x-show="error" x-text="error" style="display: none"></p>
+        <div class="[ share-shots__error ]" role="alert" data-refusal></div>
+        <Button type="submit" variant="primary" x-show="shots.length > 0" x-bind:disabled="uploading > 0" style="display: none">
+            <span x-text="label"></span>
+        </Button>
+    </form>
+</SrpDialog>
+
+<style lang="scss">
+    .share-shots {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: var(--space-2xs);
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        li {
+            position: relative;
+
+            img {
+                display: block;
+                width: 100%;
+                aspect-ratio: 3 / 2;
+                object-fit: cover;
+            }
+
+            :global(.styless-button) {
+                position: absolute;
+                inset: 0 0 auto auto;
+                min-width: 2.75rem;
+                min-height: 2.75rem;
+                background-color: color-mix(in srgb, var(--black) var(--tint-bold), transparent);
+                color: var(--highlight);
+                text-align: center;
+            }
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .share-shots ul {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .share-shots .share-shots__error {
+        color: var(--fleet-red-text);
+        font-size: var(--step--1);
+
+        &:empty {
+            display: none;
+        }
+    }
+</style>
