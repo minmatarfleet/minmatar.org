@@ -16,13 +16,18 @@ dock, who hunts there, and who could light the cyno. It is a page of its own und
 | Red timer | A figure | A figure and a bar out of 30 minutes | The long wait stands out |
 | Losses | Different ship types in different rows | Capitals lost in 30 days, in every row | Rows can be compared |
 | Light years | On the map and in the table | On the map only | Shown once |
+| Other stops | Two or three suggestions | Every system in range, in one list and marked on the map | Pilots choose their own route |
 | A pilot who already has fatigue | Rest on the way | Leave later, or rest before the first jump | The first jump multiplies the fatigue, so resting after it gains little |
 
 ## Structure
 
 **The route.** On the left: the ship and its pilot, where to, when, the fatigue now, and up to three plans with the time each takes,
 the last red timer and the fatigue at the end. On the right: the map, with who holds the warzone systems. Below: one row for each
-stop. A row opens to show when cyno ships die there, who kills there, the stations, and other systems to stop in.
+stop. A row opens to show when cyno ships die there, who kills there, the stations, and other systems in range.
+
+**Another stop.** An opened stop marks every system in range on the map and lists the best three. "See all" lists every system in
+range of both the stop before and the stop after: light years in and on, red timer, dock, capitals lost and cyno pilots. The ones
+that let the ship dock come first. Picking one swaps the stop, and the timers, fuel and plans are worked out again.
 
 **Asking for cynos.** "Ask for cynos" lists the stops and how many pilots could light one. Each of them gets a Discord message with
 the system and the time, never the rest of the route. The table shows a name once someone says yes. "Light cynos for others" is where
