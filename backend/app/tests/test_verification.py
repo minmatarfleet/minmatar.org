@@ -516,8 +516,11 @@ class VerifyTestPlanTest(unittest.TestCase):
             runner = self.verify.Runner(Path(tmp), Path(tmp), "head")
             held = []
 
-            def pipenv_bin(_project):
-                with open(Path(tmp) / "install.lock", "w") as lock:
+            def pipenv_bin(project):
+                self.assertEqual(project, "bot")
+                with open(
+                    Path(tmp) / "install.lock", "w", encoding="utf-8"
+                ) as lock:
                     try:
                         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                         held.append(False)
