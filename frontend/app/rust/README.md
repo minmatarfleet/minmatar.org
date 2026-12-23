@@ -17,7 +17,7 @@ Astro's Container API. Controls therefore re-render real components in productio
 | `npm run rust:serve` | Serves the build at http://localhost:6007/rust/, as production does |
 | `npm run rust:serve-local` | The same, also serving `public/` (images, fonts, site scripts), for when the website isn't running |
 | `npm run rust:test` | Every story as a vitest case (also part of `npm run test`) |
-| `npm run rust:test-browser` | Every story in Chromium against a running `rust:serve-local`: render, `play()`, page errors; axe results reported (`--a11y-strict` fails on them); `-- --changed=origin/main` plays only the stories the change can affect |
+| `npm run rust:test-browser` | Every story in Chromium against a running `rust:serve-local`: render, `play()`, page errors; axe results reported (`--a11y-strict` fails on them); `-- --changed=origin/main` plays only the stories the change can affect, `--retry` replays a failed one alone |
 
 ## Layout
 

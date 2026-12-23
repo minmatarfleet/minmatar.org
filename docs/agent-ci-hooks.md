@@ -16,7 +16,7 @@ It compares the working tree (committed, uncommitted and untracked files) with `
 | `voice` | `voice/` changed | flake8 and the voice service's unittest suite (the real-Murmur lab runs in CI only) |
 | `frontend-tests`, `frontend-types` | `frontend/app/` changed | `npm run test -- --run` with v8 coverage, then `scripts/check_diff_coverage.py`, and `npm run check`; the type check is skipped when the changes are only Markdown, `public/` files or translation edits that remove no key |
 | `desktop` | `desktop/` changed | `npm test` and the version check |
-| `rust-browser` | `frontend/app/rust/`, `.storybook/` or `src/components/` changed, or `--rust` | builds Rust and plays the stories the change can affect in Chromium (`frontend/app/rust/related.mjs`); every story with `--rust` or `--all`, as CI does |
+| `rust-browser` | `frontend/app/rust/`, `.storybook/` or `src/components/` changed, or `--rust` | builds Rust and plays the stories the change can affect in Chromium (`frontend/app/rust/related.mjs`); every story with `--rust` or `--all`, as CI does. A failed story is replayed alone once, which CI doesn't do |
 | `e2e` | only with `--e2e` | the end-to-end tests (`docs/testing/e2e.md`) against a seeded backend |
 | `test-plan` | the branch has a pull request description (`--pr-body <file>`, or the open pull request's from `gh pr view`) and changes code | `scripts/verify_test_plan.py`: every test the plan names passes, and one of the new ones fails on the base branch (`docs/testing/verification.md`); runs after `backend-tests` |
 

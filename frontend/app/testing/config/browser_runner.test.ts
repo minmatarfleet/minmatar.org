@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backend_python } from '../e2e/stack.mjs'
 import { fetch_offsite, installed_chromium, launch_chromium, npm_copy, parse_cdn_url } from '../helpers/browser.mjs'
 import { related_stories } from '../../rust/related.mjs'
+import { replay_failed } from '../../rust/replay.mjs'
 
 let dir = ''
 
@@ -143,6 +144,25 @@ describe('related_stories', () => {
     it('runs every story for a file they all load', () => {
         expect(related_stories(dir, ['src/styles/base.scss'])).toBe('all')
         expect(related_stories(dir, ['.storybook/preview.ts'])).toBe('all')
+    })
+})
+
+describe('replay_failed', () => {
+    const ok = { story: 'a', status: 'ok' }
+    const failed = { story: 'b', status: 'failed' }
+
+    it('replaces a failure with its second result, passed or failed', async () => {
+        vi.spyOn(console, 'log').mockImplementation(() => {})
+        const play = vi.fn(async (stories: string[]) => stories.map((story) => ({ story, status: 'ok' })))
+        expect(await replay_failed([ok, failed], play)).toEqual([ok, { story: 'b', status: 'ok' }])
+        expect(play).toHaveBeenCalledExactlyOnceWith(['b'])
+        expect(await replay_failed([ok, failed], async () => [failed])).toEqual([ok, failed])
+    })
+
+    it('plays nothing again when every story passed', async () => {
+        const play = vi.fn()
+        expect(await replay_failed([ok], play)).toEqual([ok])
+        expect(play).not.toHaveBeenCalled()
     })
 })
 

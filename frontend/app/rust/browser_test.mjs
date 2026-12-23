@@ -3,14 +3,17 @@
 // page error and its play() test must pass, with Alpine, htmx and tippy loaded
 // as on the site. Accessibility (axe) results are reported per story.
 //
-//   node rust/browser_test.mjs [base_url] [--a11y-strict] [--filter=forms/] [--changed=origin/main]
+//   node rust/browser_test.mjs [base_url] [--a11y-strict] [--filter=forms/] [--changed=origin/main] [--retry]
 //
 // base_url defaults to http://127.0.0.1:6007/rust/. --changed runs only the
 // stories that the files changed since that commit can affect (related.mjs).
+// --retry replays a failed story alone once the others are done: on a small
+// machine a story can miss its timeout beside three others. CI doesn't use it.
 // Exits 1 on any failure.
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { changed_since, related_stories } from './related.mjs'
+import { replay_failed } from './replay.mjs'
 import { fetch_offsite, launch_chromium } from '../testing/helpers/browser.mjs'
 
 const args = process.argv.slice(2)
@@ -21,6 +24,7 @@ const base = args.find((arg) => arg.startsWith('--changed='))?.slice('--changed=
 const APP_DIR = fileURLToPath(new URL('..', import.meta.url))
 const related = base ? related_stories(APP_DIR.replace(/\/$/, ''), changed_since(APP_DIR, base)) : 'all'
 const STORY_TIMEOUT = 20_000
+const retry = args.includes('--retry')
 const WORKERS = Number(process.env.RUST_BROWSER_WORKERS ?? 4)
 
 const index = await (await fetch(new URL('index.json', base_url))).json()
@@ -39,7 +43,7 @@ if (stories.length === 0) {
 }
 
 const browser = await launch_chromium(chromium)
-const results = []
+let results = []
 
 // The CDN libraries, fetched once for every worker's page.
 const libraries = new Map()
@@ -119,6 +123,12 @@ async function run_worker(queue) {
 
 const queue = [...stories]
 await Promise.all(Array.from({ length: Math.min(WORKERS, stories.length) }, () => run_worker(queue)))
+if (retry)
+    results = await replay_failed(results, async (failed) => {
+        results = []
+        await run_worker(failed)
+        return results
+    })
 await browser.close()
 
 const failed = results.filter((result) => result.status !== 'ok')
@@ -134,5 +144,9 @@ if (with_violations.length) {
     for (const [rule, count] of Object.entries(rule_counts).sort((a, b) => b[1] - a[1]))
         console.log(`  ${rule}: ${count}`)
 }
+
+// Last, and without the page's HTML that a failed expect() prints.
+for (const { story, message } of failed)
+    console.log(`\n✗ ${story.title} › ${story.name} (${story.importPath})\n${(message ?? 'timed out').split('\n<html')[0].split('\n').slice(0, 12).join('\n')}`)
 
 process.exit(failed.length || (a11y_strict && with_violations.length) ? 1 : 0)

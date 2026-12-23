@@ -955,7 +955,7 @@ for i in $(seq 1 90); do
   curl -fsS http://127.0.0.1:6017/rust/health > /dev/null && break
   sleep 2
 done
-npm run rust:test-browser -- http://127.0.0.1:6017/rust/ $RUST_STORIES
+npm run rust:test-browser -- http://127.0.0.1:6017/rust/ --retry $RUST_STORIES
 """
 
 # The same gate as .github/workflows/desktop.yml's "Version check".
