@@ -67,6 +67,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Keep the canvas to what needs a review.** Take off anything shipped, approved or unchanged, and production screens the
   person has already seen.
   *Why:* the screens waiting for an answer were hard to find among the rest.
+- **Give ideas for later a canvas of their own.** When a style is turned down here but liked, move it to a second canvas and say so.
+  The first one holds only what will be built.
+  *Why:* four saved styles sat under the screens to build, and the canvas had to be split before it could be signed off.
 - **Find out whether a screen is bad or only hard to find.** Compare how many people open it with how many need it, and look at the
   addresses people type and at what gets changed some other way, such as in the Django admin. Then draw the way in first.
   *Why:* the settings screens were called hidden and clunky. Most worked once they were open, so they were moved, not redrawn.
@@ -109,10 +112,17 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   production, next to a screenshot of production today. Take comments, and start the code only once the boards are
   signed off.
   *Why:* fixing a board takes minutes. Rebuilding a partial, its endpoint and its tests after a review takes a day.
+- **For a new look, show many styles of the same thing at once.** Study the posters, newsletters and pictures the community already
+  makes, then draw the same few items in each style, side by side. Take the winners through one more round before you draw a page.
+  *Why:* badges went through three looks, one at a time: too old, too grim, too colourful. Ten styles on one board found the
+  right one in a single round.
 - **Use the product's own parts.** Use the real fonts (Norwester headings, Montserrat body), the real tokens, real
   portraits and ship renders, and the components the site already has. Never use a generic design system.
   *Why:* reviewers judge what they see. Placeholder art and foreign styles start debates that don't apply to the
   real page.
+- **Draw real alliances with their real logos.** Make up the pilots and the numbers, not the groups, and say so beside the
+  screens.
+  *Why:* made-up alliances with made-up logos were sent back.
 - **Find each control on the live site before you draw it.** Copy where it sits and how it behaves, not just its look: the
   arrow that opens a row is on its left, settings are the gear at the end of the tabs, and a status uses the lettering
   the fleet pages use.
@@ -121,6 +131,8 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   with a key above the list, when the site already had an outline with its label set into the border.
 - **List the live card's icons and marks before you redraw it.** Keep each one, or say that you dropped it and why.
   *Why:* the doctrine type icons were replaced with words without a mention, and had to be asked for.
+- **Being live doesn't make a badge right.** Don't copy one onto a new tab, and expect the live one to be questioned as well.
+  *Why:* the one on the fleet page's Checklist tab was copied to a new tab. The live one was what had to go.
 - **Start from the live form's questions.** Open the form's code and write out every question, in order, with its kind (one
   answer, several, text) and the fields that only appear after an answer. Draw them all, or say which one goes and why.
   *Why:* a redrawn application had only its buttons and lists. Both text boxes were gone without a word, and one question
@@ -129,8 +141,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   and the proposals in the row under it.
   *Why:* a proposal cut off at the first screen hid that the comments on the live page applied to it too.
 - **Read every comment before you act on the first.** They come in bursts, and a later one often narrows or reverses an
-  earlier one.
-  *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back.
+  earlier one. Open each thread in full, because a second comment can sit under the first, and look once more before you answer.
+  *Why:* a page was nearly thrown away over a comment that the next one, a minute later, took back. Another time a list was
+  redrawn when the second comment in its thread asked for it to go.
+- **Read the comments again just before you share or ask for sign-off.** New ones arrive while you draw.
+  *Why:* a page was sent for sign-off with four unread comments on it. One of them chose a different layout.
 - **Compare each change with the last version they liked.** Put the two side by side before you share it.
   *Why:* ship cards that had been praised came back "significantly worse" after three small fixes. Each fix was right alone.
 - **"I liked the old one" means bring the old one back.** Find it in git, draw it as it was, and only then add what is new. Say
@@ -202,6 +217,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   a setting. If it is one, or should be, say in the issue where it is changed.
   *Why:* a price on a finished-looking board reads as a decision, and gets built. One we asked about was already in the
   site's settings.
+- **Set each milestone from how often people do that thing.** Count how many pilots reach each step today, for each achievement on its
+  own. The first step is within reach, and hardly anyone is at the last.
+  *Why:* one set of milestones was drawn for every fleet role. Damage is flown ten times as often as capacitor warfare.
 
 ## Answers, not tools
 
@@ -275,6 +293,12 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   list each one you change with a reason.
   *Why:* a redraw renamed Depth and dropped LP per week. The feedback came back in the live table's terms, and both
   were restored.
+- **Give a new list the row grid of the page it goes on.** Use the same columns and picture size as the rows around it, and keep
+  the pictures inside the row's padding.
+  *Why:* a new list on the Fleets page had its own columns and pictures that touched the edge, and "looks off" beside the rest.
+- **A new job lives in one place.** Put it on the page of the thing it belongs to, and let Discord bring people there. Don't add a
+  second list of it somewhere else.
+  *Why:* scouting requests were drawn on the fleet and again on the Fleets page. The second list was cut.
 - **Keep the row for what decides.** Three numbers at most. Amounts, quantities and costs go in the breakdown that
   opens on click.
 - **Decide who sees each amount.** Reward, collateral and similar figures go in the breakdown, and only the people who
@@ -397,6 +421,15 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Use the in-game icon.** Take ship class and role icons from the current EVE set (the npm package
   `@eve-online-tools/eve-ship-tree`), and check each is the right class.
   *Why:* a FAX drawn with the armor icon, and a carrier with the supercarrier's, were noticed at once.
+- **One kind of drawing in a set.** Cut every subject from the same kind of source, give them one tone range and one size, and
+  look at the whole set small.
+  *Why:* three flat drawings among engraved EVE art were "significantly lower quality". Styles were turned down for uneven
+  pictures as well.
+- **A badge says what it is without a hover.** One subject, its name in big type, and a ground colour for its kind. Try it at the
+  smallest size it is used.
+  *Why:* the badges were liked, and nobody could tell which was which.
+- **Look at a new emblem for old meanings.** Check it against extremist and military symbols: a dark shape in a pale disc on red, or
+  bent arms round a hub. Change it if someone could take it for one.
 - **Draw the large case and the limit.** Show what happens with fifty times the usual amount, and when there is nothing
   left to suggest.
   *Why:* the first question on a finished-looking board was what it does with a lot of LP. It left most of it unused.
@@ -410,6 +443,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   they were shared.
 - **Say what a number counts, in its label.** If the label can't say it in a few words, the number is probably the wrong one.
   *Why:* "123 fleets" on a corporation's page read as its own fleets. It was alliance fleets that any member had joined.
+- **An award's name says what was won.** "Top solo pilot" and "Plexer" need no explaining. If a name needs a second line, it is the
+  wrong name.
+  *Why:* "Closer" and "Warlord" both had to be asked about.
+- **Show what is given differently from what is earned.** A position someone holds is an ID card. A thing they did is a stamp.
+  *Why:* tribe chiefs were drawn as achievements beside fleets flown.
 - **Swap a reason for the number that shows it.** "Covers about 55% of a fitted ship" says more than a sentence on why a role is
   covered. Say in the issue how it is worked out and what it leaves out.
   *Why:* a line of reasoning on each card was "text we don't need anymore".
@@ -469,6 +507,10 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **A decline names a reason and a date.** The pilot sees why, the chief's message, and the date they can apply
   again. The Apply button shows the same date until it passes.
 
+- **A post for a group goes to the channel that group already set.** Use its own settings for the channel and the role, and check
+  that they are filled in. If they are empty, say so in the issue, because nobody would see the post.
+  *Why:* the boards showed a post in a channel and listed "which channel?" as an open question, when the group had a setting for it.
+
 ## Between a pilot and the alliance
 
 - **Start the job where it comes up.** A loss is claimed on the page of the fleet it happened in, not on a separate form that
@@ -488,6 +530,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   reminder, a step or a figure. Then show what already happened ("We reminded your recruiters on Dec 20").
   *Why:* a design for waiting applicants began with a button to nudge recruiters. The bot had been doing it, and the steps and
   the answer time were already on the Apply tab.
+- **Ask only for what is used at that moment.** Write down who reads each field and when. If they will find out another way by
+  then, leave it out.
+  *Why:* scouts were asked for ship scans hours before a fleet that would do its own when it got there.
 - **Let pilots pick instead of paste.** Offer what we already know, such as their losses during the fleet. A pasted link is the
   fallback.
   *Why:* a pilot on a phone doesn't have the link.
