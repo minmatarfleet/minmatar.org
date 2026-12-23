@@ -83,6 +83,7 @@ from tech import testdata
 
 from ._associates import seed_associates
 from ._build_planner import seed_build_planner, seed_own, seed_refiners
+from ._ship_hauling import seed_ship_hauling
 from ._buyback import seed_buyback
 from ._corporation_applying import seed_corporation_applying
 from ._industry_order import seed_order_with_navy_ship
@@ -316,6 +317,7 @@ class Command(BaseCommand):
         join_fleet_commanders(fc, admin)
         review_personas = seed_membership_review(admin)
         fitter = seed_opened_fit(corp)
+        seed_ship_hauling(member, fc)
         seed_srp_losses(admin, member, others=[fc, coordinator])
         seed_fleet_aars([admin, member, fc])
         seed_fleet_media([admin, member, fc])
