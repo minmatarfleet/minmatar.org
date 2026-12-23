@@ -162,7 +162,7 @@ Transparency utilities are classes, not tokens: `.light-transparency`, `.light-t
 
 ### Phone top bar (`PhoneMenu.astro`)
 
-Below 890px the Neocom sidebar is replaced by a fixed top bar (logo, breadcrumbs, Menu) and a full-screen menu. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
+Below 890px the Neocom sidebar is replaced by a fixed top bar (Menu, logo, breadcrumbs) and a full-screen menu, with its close button at the top left where Menu was. Both list the sections from `src/helpers/neocom.ts`: add a section there. The bar hides while scrolling down and returns on the way up, over the page. It sets two properties on `:root`:
 
 - `--phone-bar-height`: the bar's height, unset on desktop and on pages without the bar. Use it with a fallback: `var(--phone-bar-height, 0px)`.
 - `--phone-bar-offset`: the same height while the bar is over the scrolled page. An element that sticks to the top on phones uses `top: var(--phone-bar-offset, 0px)`, or the bar covers it.
