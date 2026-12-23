@@ -28,8 +28,6 @@
     "src/models/sde/types.ts": 29,
     "src/pages/fleets/history/[fleet_id].astro": 1,
     "src/pages/fleets/upcoming/[fleet_id]/refresh-motd.astro": 1,
-    "src/pages/industry/loyalty.astro": 1,
-    "src/pages/industry/loyalty/desk.astro": 1,
     "src/pages/industry/loyalty/offers.astro": 1,
     "src/pages/industry/orders/[id].astro": 1,
     "src/pages/market/buyback/order.astro": 1,

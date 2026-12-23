@@ -1,0 +1,34 @@
+---
+/** Buy LP, or blueprints bought with it, from us. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { fetch_buy_page } from '@helpers/fetching/loyalty_trade'
+import { login_url } from '@helpers/http_responses'
+import { BUY_ID, buy_url, type BuyPage } from '@helpers/loyalty_trade'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token } = get_request_user(Astro)
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+
+let page: BuyPage | null = null
+let fetch_error: Error | null = null
+try {
+    page = await fetch_buy_page(auth_token)
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import EmptyState from '@components/blocks/EmptyState.astro'
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import LoyaltyBuy from '@components/blocks/loyalty/LoyaltyBuy.astro'
+import LoyaltyPage from '@components/blocks/loyalty/LoyaltyPage.astro'
+---
+
+<LoyaltyPage active_tab="buy" meta_description={t('industry.loyalty.buy.meta_description')}>
+    <div id={BUY_ID}>
+        {page ? <LoyaltyBuy page={page} login_url={login_url(Astro)} /> :
+        fetch_error ? <ErrorRefetch args={{ partial: buy_url(translatePath), error: fetch_error, delay: 0, target: `#${BUY_ID}` }} /> :
+        <EmptyState title={t('industry.loyalty.buy.paused')} />}
+    </div>
+</LoyaltyPage>

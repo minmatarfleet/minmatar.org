@@ -32,6 +32,7 @@ describe('tlf_currency', () => {
     const base = {
         default_isk_per_lp: 800,
         express_isk_per_lp: null,
+        conversion_fee_percent: 10,
         is_active: true,
         allow_buy: true,
         allow_sell: true,

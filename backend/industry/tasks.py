@@ -16,6 +16,11 @@ from industry.helpers.loyalty_store import (
     ensure_loyalty_store_offers_for_product,
     sync_loyalty_store_offers,
 )
+from industry.helpers.lp_purchase_discord import (
+    finish_ticket,
+    open_ticket,
+    post_update,
+)
 from industry.helpers.lp_store_offer_economics_rebuild import (
     rebuild_lp_store_offer_economics,
 )
@@ -486,3 +491,40 @@ def refresh_product_insights_task() -> int:
 def refresh_invention_data_task():
     """Daily: reload invention recipes and decryptors when CCP ships a new SDE."""
     return refresh_if_new()
+
+
+@app.task(bind=True, max_retries=3, exclusive=5 * 60)
+def open_lp_purchase_ticket_task(self, purchase_id: int):
+    """Open the help ticket of an order to buy LP. A retry carries on where
+    the last try stopped."""
+    try:
+        open_ticket(purchase_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Could not open the ticket of LP order %s", purchase_id
+        )
+        if self.request.retries < self.max_retries:
+            raise self.retry(exc=exc, countdown=15 * 2**self.request.retries)
+
+
+@app.task(bind=True, max_retries=3)
+def update_lp_purchase_ticket_task(
+    self, purchase_id: int, event: str, posted: bool = False
+):
+    """Post what happened in the ticket, then close it when it is over.
+    ``posted`` keeps a retry from saying it twice."""
+    try:
+        if not posted:
+            post_update(purchase_id, event)
+            posted = True
+        finish_ticket(purchase_id)
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        logger.exception(
+            "Could not update the ticket of LP order %s", purchase_id
+        )
+        if self.request.retries < self.max_retries:
+            raise self.retry(
+                exc=exc,
+                args=(purchase_id, event, posted),
+                countdown=15 * 2**self.request.retries,
+            )

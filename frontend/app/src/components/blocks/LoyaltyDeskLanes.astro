@@ -98,6 +98,7 @@ const chip_for = (order: LoyaltyMarketOrder, lane: LoyaltyLaneKey): Chip => {
                 const seller_id = order.side === 'buy' ? null : order.created_by_character_id
                 return (
                     <article
+                        id={`lp-order-${order.id}`}
                         class:list={['loyalty-lanes__card', { 'is-late': chip.tone === 'late' }]}
                         x-show={index >= VISIBLE_CARDS ? 'more' : undefined}
                         style={index >= VISIBLE_CARDS ? 'display: none' : undefined}
@@ -231,6 +232,10 @@ const chip_for = (order: LoyaltyMarketOrder, lane: LoyaltyLaneKey): Chip => {
 
         &.is-late {
             border-color: color-mix(in srgb, var(--fleet-red) var(--tint-bold), transparent);
+        }
+
+        &:target {
+            border-color: var(--fleet-yellow);
         }
     }
 

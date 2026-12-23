@@ -1,0 +1,82 @@
+---
+/** Values to type into EVE, each with its own Copy button. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+export interface CopyValue {
+    key:    string;
+    label:  string;
+    value:  string;
+    /** What goes on the clipboard, when it isn't what is shown (a number without separators). */
+    copy?:  string;
+    image?: string;
+}
+
+interface Props {
+    values: CopyValue[];
+}
+
+const { values } = Astro.props
+
+import ClipboardButton from '@components/blocks/ClipboardButton.astro'
+---
+
+<ul class="[ copy-values ]" role="list">
+    {values.map((value) =>
+        <li>
+            {value.image && <img src={value.image} alt="" width="40" height="40" />}
+            <span class="[ copy-values__text ]">
+                <small>{value.label}</small>
+                <b>{value.value}</b>
+            </span>
+            <ClipboardButton id={`copy-${value.key}`} size="sm" color="transparent" aria-label={t('industry.loyalty.copy_value').replace('{label}', value.label)}>{value.copy ?? value.value}</ClipboardButton>
+        </li>
+    )}
+</ul>
+
+<style lang="scss">
+    .copy-values {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            min-width: 0;
+            padding: var(--space-xs) var(--space-s);
+            border: 1px solid var(--border-color);
+            background-color: var(--component-background);
+        }
+
+        img {
+            flex: none;
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+    }
+
+    .copy-values__text {
+        flex: 1;
+        min-width: 0;
+
+        small,
+        b {
+            display: block;
+            overflow-wrap: anywhere;
+        }
+
+        small {
+            color: var(--faded);
+            font-size: var(--step--1);
+        }
+
+        b {
+            color: var(--highlight);
+        }
+    }
+</style>

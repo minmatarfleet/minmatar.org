@@ -145,6 +145,9 @@ FAST_TASKS = frozenset(
         # A CEO's page waits for the ticket's link; one thread, no fan-out
         "applications.tasks.open_associate_ticket_task",
         "applications.tasks.update_associate_ticket_task",
+        # A buyer's page waits for the ticket's link; one thread, no fan-out
+        "industry.tasks.open_lp_purchase_ticket_task",
+        "industry.tasks.update_lp_purchase_ticket_task",
         "buyback.discord_tasks.notify_buyback_purchase_created_task",
         "buyback.discord_tasks.notify_buyback_purchase_status_changed_task",
         "buyback.discord_tasks.close_buyback_purchase_thread_task",

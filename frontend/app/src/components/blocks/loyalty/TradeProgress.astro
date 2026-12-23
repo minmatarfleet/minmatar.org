@@ -1,0 +1,85 @@
+---
+/**
+ * An order in progress: what it is waiting for, its steps, what to copy into
+ * EVE and what can be done now. The page's one main button goes in `action`.
+ */
+import type { Tracker } from '@helpers/loyalty_trade'
+
+interface Props {
+    tracker:    Tracker;
+    error?:     string;
+}
+
+const { tracker, error } = Astro.props
+
+import TradeSteps from '@components/blocks/loyalty/TradeSteps.astro'
+---
+
+<section class="[ trade-progress ]" aria-live="polite">
+    <h2>{tracker.title}</h2>
+    {error && <p class="[ trade-progress__error ]" role="alert">{error}</p>}
+    <TradeSteps steps={tracker.steps} />
+    <slot />
+    {Astro.slots.has('action') && <div class="[ trade-progress__action ]"><slot name="action" /></div>}
+    <slot name="after" />
+</section>
+
+<style lang="scss">
+    .trade-progress {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--space-2xs);
+
+        h2 {
+            margin: 0 0 var(--space-2xs);
+            font-size: var(--step-2);
+        }
+
+        :global(p) {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        :global(.trade-progress__link) {
+            display: inline-flex;
+            align-items: center;
+            align-self: flex-start;
+            min-height: 2.75rem;
+            color: var(--fleet-yellow);
+            font-size: var(--step--1);
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+
+    .trade-progress__error {
+        color: var(--fleet-red-text);
+    }
+
+    .trade-progress__action {
+        margin-block-start: var(--space-2xs);
+    }
+
+    @media (max-width: 48rem) {
+        .trade-progress__action {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: 0;
+            z-index: 1;
+            margin: 0;
+            padding: var(--space-xs);
+            border-block-start: 1px solid var(--border-color-hover);
+            background-color: var(--component-background);
+
+            // A state without a button still renders the slot.
+            &:not(:has(*)) {
+                display: none;
+            }
+
+            :global(.button) {
+                width: 100%;
+            }
+        }
+    }
+</style>

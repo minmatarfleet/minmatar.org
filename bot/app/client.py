@@ -8,6 +8,7 @@ from discord.ext import tasks
 from app.settings import settings
 
 from .associates.views import register_associate_buttons
+from .lp_purchases.views import register_lp_purchase_buttons
 from .timer_form import TimerForm
 from .tickets.sync import deploy_or_update_panel
 from .tickets.views import register_close_ticket_buttons
@@ -75,6 +76,7 @@ class MyClient(discord.Client):
     async def setup_hook(self) -> None:
         register_close_ticket_buttons(self)
         register_associate_buttons(self)
+        register_lp_purchase_buttons(self)
         register_notification_buttons(self)
         register_lp_buyback_buttons(self)
         register_buyback_buttons(self)

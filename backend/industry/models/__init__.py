@@ -8,6 +8,10 @@ from industry.models.cost_index import (
     IndustrySystemCostIndex,
 )
 from industry.models.invention import InventionDecryptor, InventionOutcome
+from industry.models.lp_purchase import (
+    IndustryLoyaltyPointPurchase,
+    IndustryLoyaltyPointPurchaseItem,
+)
 from industry.models.lp_store import (
     IndustryLoyaltyPoint,
     IndustryLoyaltyPointAccount,
@@ -45,6 +49,8 @@ __all__ = [
     "IndustryLoyaltyPointMarketOrder",
     "IndustryLoyaltyPointMarketOrderClaim",
     "IndustryLoyaltyPointPriceHistory",
+    "IndustryLoyaltyPointPurchase",
+    "IndustryLoyaltyPointPurchaseItem",
     "IndustryLpStoreOffer",
     "IndustryLpStoreOfferEconomics",
     "IndustryLpStoreOfferRequiredItem",

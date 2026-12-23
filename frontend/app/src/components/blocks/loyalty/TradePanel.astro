@@ -1,0 +1,73 @@
+---
+/**
+ * The right-hand panel of the LP pages: the ISK in large type and the one
+ * main button, which is pinned to the bottom of the screen on phones.
+ */
+interface Props {
+    [propName: string]: any;
+}
+
+const { ...attributes } = Astro.props
+delete attributes.class
+---
+
+<div class:list={['[ trade-panel ]', Astro.props.class]} {...attributes}>
+    <slot />
+    {Astro.slots.has('total') && <p class="[ trade-panel__total ]"><slot name="total" /></p>}
+    <div class="[ trade-panel__action ]"><slot name="action" /></div>
+</div>
+
+<style lang="scss">
+    .trade-panel {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-xs);
+        min-width: 0;
+        padding: var(--space-m);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+    }
+
+    .trade-panel__total {
+        margin: var(--space-2xs) 0 0;
+        color: var(--foreground);
+        font-size: var(--step--1);
+
+        :global(small) {
+            display: block;
+            color: var(--faded);
+        }
+
+        :global(b) {
+            color: var(--fleet-yellow);
+            font-family: var(--heading-font);
+            font-size: var(--step-3);
+            font-weight: 400;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .trade-panel__action :global(.button) {
+        justify-content: center;
+        width: 100%;
+        padding-inline: var(--space-xs);
+        text-align: center;
+    }
+
+    @media (max-width: 48rem) {
+        .trade-panel {
+            padding: var(--space-s);
+        }
+
+        .trade-panel__action {
+            position: fixed;
+            inset-inline: 0;
+            inset-block-end: 0;
+            z-index: 1;
+            padding: var(--space-xs);
+            border-block-start: 1px solid var(--border-color-hover);
+            background-color: var(--component-background);
+        }
+    }
+</style>

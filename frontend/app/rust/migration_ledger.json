@@ -35,13 +35,6 @@
     "note": "Was .nfg/.ndm/.fwc-panel (flat bordered translucent panel); now ComponentBlock variant=\"guide\" inside the <section>. One ShipGuide block renders all three guides, so the panel class prefixes are now ship-guide__. The h3 summary-card titles keep their own styling through a doubled selector."
   },
   {
-    "file": "src/components/blocks/LoyaltyQuote.astro",
-    "selector": ".loyalty-quote",
-    "path": "converge",
-    "pattern": "component-block",
-    "note": "Flat component-background panel became the glass ComponentBlock (padding kept at --space-m via props). ComponentBlock's .component class sets p/li to --step--1, so .loyalty-quote__paused is now --step--1."
-  },
-  {
     "file": "src/components/blocks/FleetFormUp.astro",
     "selector": ".fleet-formup",
     "path": "converge",
@@ -715,14 +708,6 @@
     "batch": "w8-sonnet-buttons-1"
   },
   {
-    "file": "src/components/blocks/LoyaltyQuote.astro",
-    "selector": ".loyalty-quote__step",
-    "path": "variant",
-    "pattern": "stylless-button",
-    "note": "Stepper buttons now StylessButton; padding: 1px 6px and text-align: center added to the class to keep the browser-default padding and centring.",
-    "batch": "w8-sonnet-buttons-2"
-  },
-  {
     "file": "src/components/blocks/LoyaltyDeskLanes.astro",
     "selector": ".loyalty-lanes__more",
     "path": "variant",
@@ -769,14 +754,6 @@
     "pattern": "filter-chip",
     "note": "The engagement pills and the roster order pills become filter chips: --fleet-yellow outline and fill when pressed (were --highlight white fill), --step--2 uppercase tracked text, no 2.75rem min-height; minor rounds lose their lighter weight. Engagement chips wrap on wide screens and scroll below 48rem; the order pills keep their Alpine aria-pressed and gain x-bind:class is-active.",
     "batch": "w8-sonnet-chips-1"
-  },
-  {
-    "file": "src/components/blocks/LoyaltyQuote.astro",
-    "selector": ".chip-group .filter-chip",
-    "path": "converge",
-    "pattern": "filter-chip",
-    "note": "The LP amount presets become filter chips: uppercase tracked --step--2, --fleet-yellow fill when selected (were --step--1, a 15% yellow tint when pressed); x-bind:aria-pressed is kept and an x-bind:class is-active is added.",
-    "batch": "w8-sonnet-chips-2"
   },
   {
     "file": "src/components/blocks/TribeGroupMembersGallery.astro",
@@ -1361,14 +1338,6 @@
     "pattern": "htmx-pager",
     "note": "Prev/Next are HtmxPager buttons (text Previous/Next, transparent sm Button) with the page line in the status slot; the pager shows only when there is more than one page. Back to page 1 is a transparent sm Button.",
     "batch": "w8-tags"
-  },
-  {
-    "file": "src/pages/industry/loyalty.astro",
-    "selector": ".loyalty-book chips",
-    "path": "variant",
-    "pattern": "segmented",
-    "note": "Open/History segmented tabs are FilterChip buttons bound to Alpine tab (aria-pressed kept): outlined chips instead of one bordered segment box. Drawn as ChipGroup variant=\"segmented\" (joined segments, mixed case) to match the original segmented control.",
-    "batch": "w8-toggles"
   },
   {
     "file": "src/pages/partials/mentors_metrics_component.astro",

@@ -79,6 +79,20 @@ export function freight_tabs(t: Translate, translatePath: TranslatePath, can_man
     ]
 }
 
+/** The LP team also gets the desk, and whoever sets the prices the gear at the end. */
+export function loyalty_tabs(
+    t: Translate,
+    translatePath: TranslatePath,
+    { can_manage = false, can_edit_settings = false } = {},
+): PageHeadingTab[] {
+    return [
+        { id: 'sell', label: t('page_tabs.sell_lp'), href: translatePath('/industry/loyalty/') },
+        { id: 'buy', label: t('page_tabs.buy_lp'), href: translatePath('/industry/loyalty/buy/') },
+        ...(can_manage ? [{ id: 'desk', label: t('page_tabs.lp_desk'), href: translatePath('/industry/loyalty/desk/') }] : []),
+        ...(can_edit_settings ? [{ id: 'settings', label: t('industry.loyalty.settings.page_title'), href: translatePath('/industry/loyalty/settings/'), icon: 'cog' as const }] : []),
+    ]
+}
+
 export function market_ops_tabs(t: Translate, translatePath: TranslatePath): PageHeadingTab[] {
     return [
         { id: 'sell_orders', label: t('market_ops.tab.sell_orders'), href: translatePath('/market/ops/') },

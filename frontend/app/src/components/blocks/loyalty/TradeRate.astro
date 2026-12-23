@@ -1,0 +1,90 @@
+---
+/** The LP pages signed out: our price, what an amount comes to, and signing in. */
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { LoyaltyCurrency } from '@dtypes/api.minmatar.org'
+import { get_corporation_logo } from '@helpers/eve_image'
+import { MAX_SELL_LP, SELL_LP_STEP } from '@helpers/loyalty_desk'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    currency:   LoyaltyCurrency;
+    side:       'sell' | 'buy';
+    login_url:  string;
+}
+
+const { currency, side, login_url } = Astro.props
+const START = 1_000_000
+const step = side === 'sell' ? SELL_LP_STEP : START
+const max = side === 'sell' ? MAX_SELL_LP : 1_000 * START
+
+import FluidFixed from '@components/compositions/FluidFixed.astro'
+import Button from '@components/blocks/Button.astro'
+import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
+import TradePanel from '@components/blocks/loyalty/TradePanel.astro'
+---
+
+<div x-data={`{
+    lp: ${START},
+    fmt(n) { return Number(n).toLocaleString('en-US') },
+    set(n) { this.lp = Math.min(${max}, Math.max(${step}, Math.floor(n / ${step}) * ${step})) },
+}`}>
+    <FluidFixed width="min(100%, 20rem)" breakpoint="55%" gap="var(--space-2xs)">
+        <div class="[ trade-rate ]">
+            <img src={get_corporation_logo(currency.corporation_id, 128)} alt={currency.name} width="128" height="128" />
+            <p><b>{number_thousand_separator(currency.default_isk_per_lp)}</b> {t('industry.loyalty.isk_per_lp')}</p>
+        </div>
+        <TradePanel>
+            <AmountStepper
+                label={t('industry.loyalty.lp')}
+                value="lp"
+                less={`set(lp - ${step})`}
+                more={`set(lp + ${step})`}
+                typed="set(digits)"
+                initial={number_thousand_separator(START)}
+            />
+            <Fragment slot="total">
+                <small>{t(side === 'sell' ? 'industry.loyalty.you_get' : 'industry.loyalty.you_pay')}</small>
+                <b x-text={`fmt(lp * ${currency.default_isk_per_lp})`}>{number_thousand_separator(START * currency.default_isk_per_lp)}</b> ISK
+            </Fragment>
+            <Button slot="action" href={login_url} variant="primary">{t('industry.loyalty.sign_in')}</Button>
+        </TradePanel>
+    </FluidFixed>
+</div>
+
+<style lang="scss">
+    .trade-rate {
+        display: flex;
+        align-items: center;
+        gap: var(--space-m);
+        padding: var(--space-m);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        img {
+            width: clamp(4rem, 20vw, 8rem);
+            height: auto;
+        }
+
+        p {
+            margin: 0;
+            font-size: var(--step--1);
+        }
+
+        b {
+            display: block;
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-5);
+            font-weight: 400;
+            line-height: 1;
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .trade-rate {
+            padding: var(--space-s);
+        }
+    }
+</style>

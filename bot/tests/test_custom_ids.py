@@ -32,6 +32,12 @@ HISTORICAL_TEMPLATES = {
     "NPSI_TRACK_TEMPLATE": r"npsi:track:(?P<event_id>[0-9]+)",
     "ASSOCIATE_ACCEPT_TEMPLATE": r"associate:accept:(?P<request_id>[0-9]+)",
     "ASSOCIATE_MISSING_TEMPLATE": r"associate:missing:(?P<request_id>[0-9]+)",
+    "LP_PURCHASE_TAKE_TEMPLATE": r"lp_purchase:take:(?P<purchase_id>[0-9]+)",
+    "LP_PURCHASE_CANT_FILL_TEMPLATE": (
+        r"lp_purchase:cant_fill:(?P<purchase_id>[0-9]+)"
+    ),
+    "LP_PURCHASE_ISK_TEMPLATE": r"lp_purchase:isk:(?P<purchase_id>[0-9]+)",
+    "LP_PURCHASE_SENT_TEMPLATE": r"lp_purchase:sent:(?P<purchase_id>[0-9]+)",
     "TRIBE_INVITE_DECLINE_TEMPLATE": (
         r"tribe_invite:decline:(?P<invitation_id>[0-9]+)"
     ),

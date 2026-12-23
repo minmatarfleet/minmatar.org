@@ -217,6 +217,37 @@ def render_order_cancelled(ctx: dict) -> dict:
     }
 
 
+def render_lp_purchase(ctx: dict) -> dict:
+    reference = ctx["reference"]
+    url = f"{_web_base()}/industry/loyalty/buy/"
+    title, body = {
+        "isk_received": (
+            f"We have your ISK for {reference}",
+            f"{ctx['goods']}: on the way to {ctx['send_to']}.",
+        ),
+        "completed": (
+            f"{reference} is done",
+            f"{ctx['goods']}: sent to {ctx['send_to']}.",
+        ),
+        "cant_fill": (
+            f"We can't fill {reference}",
+            "Don't send the ISK. If your contract is up, take it back.",
+        ),
+        "refunded": (
+            f"We can't fill {reference}",
+            "Your ISK is on its way back.",
+        ),
+    }[ctx["status"]]
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_message": f"**{title}**\n{body}\n[Your orders]({url})",
+        "subject": title,
+        "eve_mail_body": f"{title}\n\n{_mail(body)}\n\n{url}\n\n— Bear",
+    }
+
+
 ORDER_CREATED = register(
     NotificationType(
         key="industry.order.created",
@@ -305,6 +336,30 @@ ORDER_CANCELLED = register(
             NotificationChannel.EVE_MAIL: False,
         },
         render=render_order_cancelled,
+        supports_topic_subscription=False,
+    )
+)
+
+LP_PURCHASE = register(
+    NotificationType(
+        key="industry.loyalty.purchase",
+        feature="industry",
+        label="When my LP order moves on",
+        description=(
+            "Tell me when you have my ISK, when the LP or blueprints are "
+            "sent, or when you can't fill my order."
+        ),
+        channels=(
+            NotificationChannel.WEB,
+            NotificationChannel.DISCORD,
+            NotificationChannel.EVE_MAIL,
+        ),
+        defaults={
+            NotificationChannel.WEB: True,
+            NotificationChannel.DISCORD: True,
+            NotificationChannel.EVE_MAIL: False,
+        },
+        render=render_lp_purchase,
         supports_topic_subscription=False,
     )
 )
