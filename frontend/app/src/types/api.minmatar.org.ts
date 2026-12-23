@@ -1436,6 +1436,12 @@ export type PlannerInventionInfo = ApiResponse<'PlannerInventionInfoSchema'>
 export type PlannerInvention = ApiResponse<'PlanInventionSchema'>
 export type PlannerInventionOption = ApiResponse<'PlanInventionOptionSchema'>
 
+/** What building an item earns at each location, best first (build planner). */
+export type BuildProfit = ApiResponse<'BuildProfitSchema'>
+export type BuildLocation = ApiResponse<'BuildLocationSchema'>
+/** A ship selling at our staging market that is worth building. */
+export type BuildIdea = ApiResponse<'BuildIdeaSchema'>
+
 // Reactions tracker (GET /api/industry/reactions)
 export type Reactions = ApiResponse<'ReactionsResponse'>
 export type ReactionRow = ApiResponse<'ReactionRowResponse'>

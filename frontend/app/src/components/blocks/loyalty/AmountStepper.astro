@@ -8,6 +8,8 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 interface Props {
+    /** Ids for the field and its buttons (`-less`, `-more`), so focus survives an htmx swap. */
+    id?:        string;
     label:      string;
     value:      string;
     less:       string;
@@ -20,14 +22,15 @@ interface Props {
     size?:      'md' | 'sm';
 }
 
-const { label, value, less, more, typed, initial = '0', locked, size = 'md' } = Astro.props
+const { id, label, value, less, more, typed, initial = '0', locked, size = 'md' } = Astro.props
 
 import StylessButton from '@components/blocks/StylessButton.astro'
 ---
 
 <span class="[ amount-stepper ]" data-size={size}>
-    <StylessButton type="button" aria-label={t('industry.loyalty.less').replace('{label}', label)} x-on:click={less} x-bind:disabled={locked}>−</StylessButton>
+    <StylessButton type="button" id={id && `${id}-less`} aria-label={t('industry.loyalty.less').replace('{label}', label)} x-on:click={less} x-bind:disabled={locked}>−</StylessButton>
     <input
+        id={id}
         type="text"
         inputmode="numeric"
         autocomplete="off"
@@ -38,7 +41,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         x-on:focus="$el.select()"
         x-on:change={`const digits = Number($el.value.replace(/\\D/g, '')) || 0; ${typed}; $nextTick(() => { $el.value = fmt(${value}) })`}
     />
-    <StylessButton type="button" aria-label={t('industry.loyalty.more').replace('{label}', label)} x-on:click={more} x-bind:disabled={locked}>+</StylessButton>
+    <StylessButton type="button" id={id && `${id}-more`} aria-label={t('industry.loyalty.more').replace('{label}', label)} x-on:click={more} x-bind:disabled={locked}>+</StylessButton>
 </span>
 
 <style lang="scss">

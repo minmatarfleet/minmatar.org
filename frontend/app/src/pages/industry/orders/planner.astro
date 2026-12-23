@@ -11,6 +11,7 @@ const is_logged_in = !!(user && auth_token)
 
 import { get_order_by_id, get_planner_facilities, get_planner_invention } from '@helpers/api.minmatar.org/industry'
 import { get_characters } from '@helpers/api.minmatar.org/characters'
+import { build_page_url } from '@helpers/build_profit'
 import { get_ship_info } from '@helpers/sde/ships'
 import { get_item_name } from '@helpers/sde/items'
 import type { IndustrySingleOrder, RootSingleItem, Character } from '@dtypes/api.minmatar.org'
@@ -42,6 +43,19 @@ const item_id = parseInt(Astro.url.searchParams.get('item_id') ?? '0')
 
 const has_type_id = !isNaN(type_id_param) && type_id_param > 0
 const has_order_item = !isNaN(order_id) && order_id > 0 && !isNaN(item_id) && item_id > 0
+const asks_product = ['type_id', 'order_id', 'item_id'].some((name) => Astro.url.searchParams.has(name))
+
+// The structure browser's "Plan here" opens the planner on that structure
+// (?facility=<key>); an unknown key falls back to the first facility.
+const facility_param = (Astro.url.searchParams.get('facility') ?? '').trim().toLowerCase()
+
+// No product chosen: the build planner's own page searches for one.
+if (!asks_product)
+    return Astro.redirect(build_page_url(translatePath, { location: facility_param.slice(0, 32) }))
+
+// The parts that page found worth building (?build=<type ids>); every other part is bought.
+const build_param = Astro.url.searchParams.get('build')
+const build_type_ids = build_param === null ? null : build_param.split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0)
 
 try {
     if (has_type_id) {
@@ -65,10 +79,9 @@ try {
             type_name: item.eve_type_name,
             quantity: item.quantity,
         }
-    } else if (Astro.url.searchParams.has('type_id') || Astro.url.searchParams.has('order_id') || Astro.url.searchParams.has('item_id')) {
+    } else {
         throw new Error(t('industry.orders.planner.invalid_params'), { cause: 400 })
     }
-    // No product chosen: the page shows a search box to pick one.
 
     facilities = await get_planner_facilities(auth_token || undefined)
     if (is_logged_in)
@@ -156,15 +169,9 @@ const page_title = product
 const viewport_title = product
     ? `${page_title} · ${t('industry.orders.planner.page_title')}`
     : t('industry.orders.planner.page_title')
-// The structure browser's "Plan here" opens the planner on that structure
-// (?facility=<key>); an unknown key falls back to the first facility.
-const facility_param = (Astro.url.searchParams.get('facility') ?? '').trim().toLowerCase()
 const initial_facility = facilities.find(f => f.key === facility_param) ?? facilities[0]
 const default_facility = initial_facility?.key ?? 'amamake'
 const default_refine = initial_facility?.reprocessing?.refine_rate ?? 0
-const PRODUCT_SEARCH_URL = translatePath(`/partials/planner_product_search_component?${query_string({
-    ...(initial_facility && facility_param === initial_facility.key ? { facility: initial_facility.key } : {}),
-})}`)
 
 const order_code = order?.public_short_code ?? (order_id > 0 ? String(order_id) : null)
 const breadcrumbs = [
@@ -703,10 +710,11 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                 }
                                 return lines.join('<br>')
                             },
-                            defaultBuildForBucket(_bucket) {
-                                // Intermediates default to buy/import (buy all).
+                            defaultBuild(type_id) {
+                                // Intermediates default to buy/import (buy all), unless the
+                                // link names the parts to build.
                                 // Root product is never in build_toggles / exclude_type_ids.
-                                return false
+                                return ${JSON.stringify(build_type_ids ?? [])}.includes(type_id)
                             },
                             excludeTypeIds() {
                                 return Object.entries(this.build_toggles)
@@ -782,9 +790,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                             ]
                                         }
                                         if (this.build_toggles[key] === undefined) {
-                                            const build = this.defaultBuildForBucket(
-                                                job.bucket
-                                            )
+                                            const build = this.defaultBuild(id)
                                             this.build_toggles[key] = build
                                             if (!build)
                                                 needs_replan = true
@@ -971,6 +977,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                                         build_fuel_blocks: this.build_fuel_blocks,
                                         use_reprocessing_implants: !!this.use_reprocessing_implants,
                                         exclude_type_ids: this.excludeTypeIds(),
+                                        exclude_strictly: ${build_type_ids !== null},
                                         include_freight: !!this.include_freight,
                                     }
                                     const own_freight = parseFloat(this.own_freight)
@@ -1914,30 +1921,7 @@ import StylessButton from '@components/blocks/StylessButton.astro'
                         </BlockList>
                     </div>
                 </>}
-                {!product &&
-                    <ComponentBlock class="[ planner-search ]">
-                        <Flexblock gap="var(--space-xs)">
-                            <label for="planner-product-search">{t('industry.orders.planner.search_label')}</label>
-                            <Input
-                                id="planner-product-search"
-                                type="search"
-                                name="q"
-                                maxlength="100"
-                                autocomplete="off"
-                                autofocus
-                                placeholder={t('industry.orders.planner.search_placeholder')}
-                                hx-get={PRODUCT_SEARCH_URL}
-                                hx-trigger="input changed delay:300ms, search"
-                                hx-target="#planner-product-search-results"
-                                hx-swap="innerHTML"
-                                hx-sync="this:replace"
-                            />
-                            <div id="planner-product-search-results" aria-live="polite">
-                                <EmptyState title={t('industry.orders.planner.search_hint')} />
-                            </div>
-                        </Flexblock>
-                    </ComponentBlock>
-                }</>
+                </>
             }
         </BlockList>
     </PageDefault>
@@ -2392,28 +2376,4 @@ import StylessButton from '@components/blocks/StylessButton.astro'
         }
     }
 
-</style>
-
-<style lang="scss" is:global>
-    .planner-search-results {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-3xs);
-        margin: 0;
-        padding: 0;
-        list-style: none;
-
-        a {
-            display: block;
-            padding: var(--space-3xs) var(--space-2xs);
-            color: var(--foreground);
-            text-decoration: none;
-            border-radius: var(--space-3xs);
-        }
-
-        a:hover,
-        a:focus-visible {
-            background-color: var(--surface-sunken);
-        }
-    }
 </style>

@@ -54,6 +54,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [industry/lp-buyback.md](industry/lp-buyback.md) | current | LP buyback orders: tiers, states, timers, Discord threads |
 | [industry/lp-sales.md](industry/lp-sales.md) | current | Pilots buying LP or blueprints from us: prices, settings, states, tickets |
 | [industry/invention-planner.md](industry/invention-planner.md) | current | T2/T3 in the build planner: invention data, maths, root copy, costs, API and UI |
+| [industry/build-profit.md](industry/build-profit.md) | current | The build planner's first page: profit of an item at every location, what is built or bought, ships worth building |
 | [industry/planner-facilities.md](industry/planner-facilities.md) | current | Planner facilities from reported structures and their scanned fits: bonuses, taxes, FW bonus, which structure runs a job |
 | [industry/order-fits.md](industry/order-fits.md) | current | "Fitting included" on an order line: the hull plus a fit the builder delivers, m3, copy EFT, Jita fitting order |
 | [capabilities/capability-engine-design.md](capabilities/capability-engine-design.md) | current | Character capability engine: computed skill requirements per doctrine fitting, the fit check, readiness, accounts, SDE updates |

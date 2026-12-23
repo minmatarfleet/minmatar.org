@@ -62,7 +62,7 @@ test("the Build tab margin says it includes invention", async () => {
     const result = await container.renderToString(ProductBuildCost, {
         props: {
             build: build({ invention: invention(), invention_cost: 1_590_000, margin: 15_410_000 }),
-            planner_path: "/industry/orders/planner?type_id=12015",
+            planner_path: "/industry/planner/?type_id=12015",
         },
     });
 

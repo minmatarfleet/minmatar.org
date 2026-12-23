@@ -21,6 +21,8 @@ import type {
     OrderPatch,
     PlannerInvention,
     PlannerInventionInfo,
+    BuildIdea,
+    BuildProfit,
 } from '@dtypes/api.minmatar.org'
 import { query_string } from '@helpers/string'
 import { api_request, api_response, type ApiToken } from '@helpers/api.minmatar.org/client'
@@ -191,6 +193,24 @@ export async function get_planner_invention_quote(type_id: number, params: Plann
     return await api_request<PlannerInvention>(ENDPOINT, {
         headers,
         error: 'Error fetching invention quote',
+    })
+}
+
+/** Profit of building an item at every location; null when nothing makes it. Without a quantity, a usual batch. */
+export async function get_build_profit(type_id: number, quantity: number | null, headers?: Record<string, string>) {
+    const query = quantity ? `?${query_string({ quantity })}` : ''
+
+    return await api_request<BuildProfit | null>(`${API_ENDPOINT}/planner/profit/${type_id}${query}`, {
+        headers,
+        error: 'Error fetching build profit',
+        allow: [404],
+    })
+}
+
+/** Ships selling at our staging market that are worth building; empty until the first are worked out. */
+export async function get_build_ideas() {
+    return await api_request<BuildIdea[]>(`${API_ENDPOINT}/planner/ideas`, {
+        error: 'Error fetching build ideas',
     })
 }
 

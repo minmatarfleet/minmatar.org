@@ -1,0 +1,33 @@
+---
+/** Name search for something to build; `planner_product_search_component` answers with links to its profit. */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { query_string } from '@helpers/string'
+
+interface Props {
+    /** The location the pilot came to build at, kept in the links. */
+    location?:  string;
+}
+
+const { location = '' } = Astro.props
+
+import Input from '@components/blocks/Input.astro'
+---
+
+<div class="[ build-search ]">
+    <Input
+        type="search"
+        name="q"
+        maxlength="100"
+        autocomplete="off"
+        aria-label={t('industry.planner.search_label')}
+        placeholder={t('search')}
+        hx-get={translatePath(`/partials/planner_product_search_component/${location ? `?${query_string({ location })}` : ''}`)}
+        hx-trigger="input changed delay:300ms, search"
+        hx-target="#build-search-results"
+        hx-swap="innerHTML"
+        hx-sync="this:replace"
+    />
+    <div id="build-search-results" aria-live="polite"></div>
+</div>

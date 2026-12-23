@@ -1,4 +1,4 @@
-"""Planner router: facilities, system industry, job plans, invention."""
+"""Planner router: facilities, system industry, job plans, invention, profit."""
 
 from ninja import Router
 
@@ -14,6 +14,12 @@ from industry.endpoints.planner.get_facility import (
     ROUTE_SPEC as get_facility_spec,
     get_facility,
 )
+from industry.endpoints.planner.get_ideas import (
+    METHOD as get_ideas_method,
+    PATH as get_ideas_path,
+    ROUTE_SPEC as get_ideas_spec,
+    get_ideas,
+)
 from industry.endpoints.planner.get_invention import (
     METHOD as get_invention_method,
     PATH as get_invention_path,
@@ -25,6 +31,12 @@ from industry.endpoints.planner.get_invention_quote import (
     PATH as get_invention_quote_path,
     ROUTE_SPEC as get_invention_quote_spec,
     get_invention_quote,
+)
+from industry.endpoints.planner.get_profit import (
+    METHOD as get_profit_method,
+    PATH as get_profit_path,
+    ROUTE_SPEC as get_profit_spec,
+    get_profit,
 )
 from industry.endpoints.planner.get_system_industry import (
     METHOD as get_system_industry_method,
@@ -73,6 +85,8 @@ _ROUTES = (
         get_invention_quote_spec,
         get_invention_quote,
     ),
+    (get_ideas_method, get_ideas_path, get_ideas_spec, get_ideas),
+    (get_profit_method, get_profit_path, get_profit_spec, get_profit),
     (post_plan_method, post_plan_path, post_plan_spec, post_plan),
     (
         post_refine_rate_method,

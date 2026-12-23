@@ -1,0 +1,203 @@
+---
+/**
+ * The top of the build planner once an item is picked: the item and how many,
+ * what they earn at the picked location, and the way on to the plan. Changing
+ * the amount or the location swaps it together with the table (`oob`).
+ */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { BuildLocation, BuildProfit } from '@dtypes/api.minmatar.org'
+import {
+    BUILD_FORM_ID, BUILD_HEADER_ID, BUILD_PLANNER_PATH, BUILD_PROFIT_ID, MAX_BUILD_QUANTITY,
+    build_plan_url, sell_time, short_isk, type BuildChoice,
+} from '@helpers/build_profit'
+import { get_type_icon, get_type_render } from '@helpers/eve_image'
+import { number_thousand_separator } from '@helpers/numbers'
+
+interface Props {
+    choice:     BuildChoice;
+    name:       string;
+    /** Null while the profit can't be worked out: only the item and the amount show. */
+    profit:     BuildProfit | null;
+    location?:  BuildLocation;
+    oob?:       boolean;
+}
+
+const { choice, name, profit, location, oob = false } = Astro.props
+
+const quantity = profit?.quantity ?? choice.quantity ?? 1
+const step = profit?.quantity_step ?? 1
+const market = profit?.market
+const loses = (location?.profit_isk ?? 0) < 0
+
+import Button from '@components/blocks/Button.astro'
+import AmountStepper from '@components/blocks/loyalty/AmountStepper.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import ProfitHelp from '@components/blocks/build_planner/ProfitHelp.astro'
+import PageActions from '@components/page/PageActions.astro'
+import PageTitle from '@components/page/PageTitle.astro'
+---
+
+<div id={BUILD_HEADER_ID} class="[ build-header ]" hx-swap-oob={oob ? 'true' : undefined}>
+    <img
+        class="[ build-header__art ]"
+        src={profit?.is_ship ? get_type_render(choice.type_id, 256) : get_type_icon(choice.type_id, 64)}
+        data-icon={profit?.is_ship ? undefined : ''}
+        alt=""
+        width="112"
+        height="112"
+    />
+    <div class="[ build-header__item ]">
+        <PageTitle no_link={true}>{name}</PageTitle>
+        <form
+            id={BUILD_FORM_ID}
+            class="[ build-header__amount ]"
+            action={translatePath(BUILD_PLANNER_PATH)}
+            hx-get={translatePath('/partials/build_profit_component/')}
+            hx-trigger={`submit, amount delay:400ms, change from:#${BUILD_PROFIT_ID} target:input[type=radio]`}
+            hx-target={`#${BUILD_PROFIT_ID}`}
+            hx-sync="this:replace"
+            hx-indicator=".loader"
+            x-data={`{
+                quantity: ${quantity},
+                fmt: (amount) => amount.toLocaleString('en-US'),
+                change(amount) {
+                    this.quantity = Math.min(${MAX_BUILD_QUANTITY}, Math.max(${step}, amount))
+                    $dispatch('htmx:abort')
+                    $nextTick(() => $dispatch('amount'))
+                },
+            }`}
+        >
+            <input type="hidden" name="type_id" value={choice.type_id} />
+            <input type="hidden" name="quantity" value={quantity} x-bind:value="quantity" />
+            <AmountStepper
+                id="build-amount"
+                label={t('industry.planner.quantity')}
+                initial={number_thousand_separator(quantity)}
+                value="quantity"
+                less={`change(Math.ceil(quantity / ${step} - 1) * ${step})`}
+                more={`change(Math.floor(quantity / ${step} + 1) * ${step})`}
+                typed="change(digits)"
+            />
+        </form>
+    </div>
+    {profit && location && market &&
+        <dl class="[ build-header__totals ]">
+            <div>
+                <dt>{t('industry.planner.profit')} <ProfitHelp market={market} /></dt>
+                <dd><ProfitAmount margin_percent={location.margin_percent}>{short_isk(location.profit_isk)}</ProfitAmount></dd>
+            </div>
+            <div>
+                <dt>{t('industry.planner.isk_required')}</dt>
+                <dd>{short_isk(location.cost_isk)}</dd>
+            </div>
+            <div>
+                <dt>{t(market.system_name ? 'industry.planner.sells_in' : 'industry.planner.sell_in')}</dt>
+                <dd>{
+                    !market.system_name ? 'Jita' :
+                    market.days_to_sell == null ? t('industry.planner.no_sales') :
+                    sell_time(market.days_to_sell, lang)
+                }</dd>
+            </div>
+        </dl>
+        <PageActions class="[ build-header__plan ]">
+            <Button size="sm" variant={loses ? 'secondary' : 'primary'} href={build_plan_url(translatePath, profit, location)}>
+                {t('industry.planner.plan_it')}
+            </Button>
+        </PageActions>
+    }
+</div>
+
+<style lang="scss">
+    .build-header {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: 'art item plan' 'art totals totals';
+        align-items: center;
+        gap: var(--space-xs) var(--space-s);
+        width: 100%;
+
+        :global(.page-actions) {
+            grid-area: plan;
+        }
+    }
+
+    .build-header__art {
+        grid-area: art;
+        width: 7rem;
+        height: 7rem;
+        border: 1px solid var(--border-color-hover);
+        background-color: var(--background);
+        object-fit: cover;
+
+        &[data-icon] {
+            padding: var(--space-m);
+            object-fit: contain;
+        }
+    }
+
+    .build-header__item {
+        grid-area: item;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2xs) var(--space-s);
+        min-width: 0;
+    }
+
+    .build-header__amount {
+        width: 11rem;
+    }
+
+    .build-header__totals {
+        grid-area: totals;
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs) var(--space-l);
+        margin: 0;
+
+        dt {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-height: var(--space-m);
+            color: var(--foreground);
+            font-size: var(--step--1);
+        }
+
+        dd {
+            margin: 0;
+            color: var(--highlight);
+            font-size: var(--step-1);
+            font-weight: 600;
+        }
+
+        :global(.page-help) {
+            width: var(--space-m);
+            height: var(--space-m);
+            font-size: var(--step--2);
+        }
+    }
+
+    @media (max-width: 48rem) {
+        .build-header {
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-areas: 'art item' 'totals totals';
+        }
+
+        .build-header__art {
+            width: 5rem;
+            height: 5rem;
+
+            &[data-icon] {
+                padding: var(--space-xs);
+            }
+        }
+
+        .build-header__totals {
+            justify-content: space-between;
+            gap: var(--space-xs);
+        }
+    }
+</style>

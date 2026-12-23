@@ -12,7 +12,7 @@ test("a product with a blueprint gets Overview and Build tabs and a planner link
     expect(result).toContain("Abaddon");
     expect(result).toContain('href="/industry/products/174/build/"');
     expect(result).toMatch(/aria-current="page"[^>]*>\s*Build/);
-    expect(result).toContain("/industry/orders/planner?type_id=24692");
+    expect(result).toContain("/industry/planner/?type_id=24692");
 });
 
 test("a harvested item has no Build tab or planner", async () => {

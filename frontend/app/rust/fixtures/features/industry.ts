@@ -1,6 +1,9 @@
 // Fixtures for the Industry feature stories (rust/stories/features/industry/).
 // Typed with the blocks' own prop types so `npm run check` fails when the API or the props change.
 import type {
+    BuildIdea,
+    BuildLocation,
+    BuildProfit,
     BuybackContract,
     FreightContract,
     LoyaltyBuyOptions,
@@ -906,3 +909,76 @@ export const loyalty_purchase: LoyaltyPurchase = {
     created_at: '2026-12-22T10:00:00Z',
     status_changed_at: '2026-12-22T10:00:00Z',
 }
+
+// ---------------------------------------------------------------------------
+// Build planner: 20 Sabres, as the design has them
+// ---------------------------------------------------------------------------
+const M = 1_000_000
+const build_location = (key: string, system_name: string, [materials, jobs, freight]: number[], sale: number): BuildLocation => {
+    const cost = materials + jobs + freight
+    return {
+        key,
+        system_name,
+        cost_isk: cost * M,
+        materials_isk: materials * M,
+        jobs_and_tax_isk: jobs * M,
+        blueprint_isk: 0,
+        freight_isk: freight * M,
+        profit_isk: (sale - cost) * M,
+        margin_percent: Math.round((sale - cost) / sale * 1000) / 10,
+        build_type_ids: [16670, 11532],
+        structures: [
+            { name: `${system_name} Freeport`, type_id: 35827, location_id: 1035000000004 },
+            { name: `${system_name} Reactions`, type_id: 35836, location_id: 1035000000005 },
+        ],
+        unpriced: [],
+    }
+}
+
+export const build_profit: BuildProfit = {
+    type_id: 22456,
+    name: 'Sabre',
+    is_ship: true,
+    quantity: 20,
+    quantity_step: 1,
+    market: { system_name: 'Amamake', unit_price_isk: 48.1 * M, sold: 27, days_to_sell: 21, fees_percent: 5 },
+    locations: [
+        build_location('amamake', 'Amamake', [471, 149, 27], 914),
+        build_location('resbroko', 'Resbroko', [497, 105, 47], 914),
+        build_location('auner', 'Auner', [580, 142, 47], 914),
+        build_location('gukarla', 'Gukarla', [520, 163, 176], 914),
+    ],
+}
+
+/** Too dear to make anywhere, and one material without a price. */
+export const build_loss: BuildProfit = {
+    ...build_profit,
+    type_id: 28668,
+    name: 'Nanite Repair Paste',
+    is_ship: false,
+    quantity: 10_000,
+    quantity_step: 10,
+    market: { ...build_profit.market, sold: 280_000, days_to_sell: 1 },
+    locations: [
+        { ...build_location('amamake', 'Amamake', [245, 20, 24], 271), unpriced: ['Gel-Matrix Biopaste'] },
+        build_location('gukarla', 'Gukarla', [240, 20, 171], 271),
+    ],
+}
+
+/** A reaction: it sells in Jita. */
+export const build_reaction: BuildProfit = {
+    ...build_profit,
+    type_id: 33362,
+    name: 'Plasmonic Metamaterials',
+    is_ship: false,
+    quantity: 100_000,
+    quantity_step: 200,
+    market: { system_name: null, unit_price_isk: 14_500, sold: null, days_to_sell: null, fees_percent: 5 },
+    locations: [build_location('amamake', 'Amamake', [1100, 60, 50], 1378)],
+}
+
+export const build_ideas: BuildIdea[] = [
+    { type_id: 24702, name: 'Hurricane', profit_each_isk: 12 * M, margin_percent: 24, sold: 39, market_name: 'Amamake' },
+    { type_id: 22456, name: 'Sabre', profit_each_isk: 13 * M, margin_percent: 29, sold: 35, market_name: 'Amamake' },
+    { type_id: 644, name: 'Typhoon', profit_each_isk: 8 * M, margin_percent: 6, sold: 32, market_name: 'Amamake' },
+]

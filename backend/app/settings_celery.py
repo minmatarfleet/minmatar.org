@@ -373,6 +373,14 @@ CELERYBEAT_INDUSTRY = [
             "schedule": crontab(minute=50, hour="*/2"),
         },
     ),
+    (
+        "[Industry] Refresh Build Ideas",
+        {
+            # After the :20 cost-index sync.
+            "task": "industry.tasks.refresh_build_ideas_task",
+            "schedule": crontab(minute=35),
+        },
+    ),
 ]
 
 # Groups

@@ -8494,6 +8494,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/industry/planner/ideas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to three ships that sell at our staging market and earn the most when built, from an hourly refresh */
+        get: operations["industry_endpoints_planner_get_ideas_get_ideas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/industry/planner/invention/{type_id}": {
         parameters: {
             query?: never;
@@ -8539,6 +8556,23 @@ export interface paths {
         put?: never;
         /** Plan manufacture + reaction jobs for a product at an alliance freeport (live ESI cost indices); optional compressed-ore/ice conversion. Anonymous callers get max-skill refine assumptions; character_id requires authentication. Optional stock_paste subtracts on-hand inventory from the shopping list. */
         post: operations["industry_endpoints_planner_post_plan_post_plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/industry/planner/profit/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Profit of building an item at every planner facility, best first: cheaper parts bought, freight and selling fees taken off. Omit quantity for a usual batch */
+        get: operations["industry_endpoints_planner_get_profit_get_profit"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17278,6 +17312,70 @@ export interface components {
             /** Seats */
             seats: number;
         };
+        /** BuildIdeaSchema */
+        BuildIdeaSchema: {
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Market Name */
+            market_name: string;
+            /** Name */
+            name: string;
+            /** Profit Each Isk */
+            profit_each_isk: number;
+            /** Sold */
+            sold: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /**
+         * BuildLocationSchema
+         * @description Profit of the batch when it is built in one system.
+         */
+        BuildLocationSchema: {
+            /**
+             * Blueprint Isk
+             * @default 0
+             */
+            blueprint_isk?: number;
+            /** Build Type Ids */
+            build_type_ids: number[];
+            /** Cost Isk */
+            cost_isk: number;
+            /** Freight Isk */
+            freight_isk: number;
+            /** Jobs And Tax Isk */
+            jobs_and_tax_isk: number;
+            /** Key */
+            key: string;
+            /** Margin Percent */
+            margin_percent?: number | null;
+            /** Materials Isk */
+            materials_isk: number;
+            /** Profit Isk */
+            profit_isk?: number | null;
+            /** Structures */
+            structures: components["schemas"]["BuildStructureSchema"][];
+            /** System Name */
+            system_name: string;
+            /** Unpriced */
+            unpriced: string[];
+        };
+        /**
+         * BuildMarketSchema
+         * @description Where the finished item sells, and how fast.
+         */
+        BuildMarketSchema: {
+            /** Days To Sell */
+            days_to_sell?: number | null;
+            /** Fees Percent */
+            fees_percent: number;
+            /** Sold */
+            sold?: number | null;
+            /** System Name */
+            system_name?: string | null;
+            /** Unit Price Isk */
+            unit_price_isk?: number | null;
+        };
         /**
          * BuildPackResponse
          * @description One outstanding BUILD alliance pack contract (identical rows collapsed).
@@ -17291,6 +17389,31 @@ export interface components {
             price?: string | null;
             /** Title */
             title: string;
+        };
+        /** BuildProfitSchema */
+        BuildProfitSchema: {
+            /** Is Ship */
+            is_ship: boolean;
+            /** Locations */
+            locations: components["schemas"]["BuildLocationSchema"][];
+            market: components["schemas"]["BuildMarketSchema"];
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Quantity Step */
+            quantity_step: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** BuildStructureSchema */
+        BuildStructureSchema: {
+            /** Location Id */
+            location_id?: number | null;
+            /** Name */
+            name: string;
+            /** Type Id */
+            type_id: number;
         };
         /** BuybackAcceptedItemResponse */
         BuybackAcceptedItemResponse: {
@@ -36936,6 +37059,11 @@ export interface components {
             compressed?: boolean;
             /** Decryptor */
             decryptor?: string | null;
+            /**
+             * Exclude Strictly
+             * @default false
+             */
+            exclude_strictly?: boolean;
             /** Exclude Type Ids */
             exclude_type_ids?: number[] | null;
             /**
@@ -66699,6 +66827,26 @@ export interface operations {
             };
         };
     };
+    industry_endpoints_planner_get_ideas_get_ideas: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildIdeaSchema"][];
+                };
+            };
+        };
+    };
     industry_endpoints_planner_get_invention_get_invention: {
         parameters: {
             query?: never;
@@ -66829,6 +66977,48 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    industry_endpoints_planner_get_profit_get_profit: {
+        parameters: {
+            query?: {
+                quantity?: number | null;
+            };
+            header?: never;
+            path: {
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuildProfitSchema"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

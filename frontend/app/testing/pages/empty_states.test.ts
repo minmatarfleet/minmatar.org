@@ -129,7 +129,7 @@ describe('nothing on the page', () => {
         const html = await render(OrdersPage, '/industry/orders/')
         const block = empty(html, 'wrench')
         expect(block).toContain('No open orders.')
-        expect(block).toContain('href="/industry/orders/planner/"')
+        expect(block).toContain('href="/industry/planner/"')
         expect(html).not.toContain('x-model="item_name_filter"')
         expect(html).not.toContain('What our fleet')
     })

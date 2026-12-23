@@ -487,6 +487,17 @@ def refresh_product_insights_task() -> int:
     return refresh_product_insights()
 
 
+@app.task(exclusive=10 * 60)
+def refresh_build_ideas_task() -> int:
+    """Hourly: the ships the build planner opens on, with their profit."""
+    # Imported here: the helper queues this task on a cache miss.
+    from industry.helpers.build_ideas import (  # pylint: disable=import-outside-toplevel
+        refresh_build_ideas,
+    )
+
+    return refresh_build_ideas()
+
+
 @app.task(exclusive=60 * 60, cooldown=60 * 60)
 def refresh_invention_data_task():
     """Daily: reload invention recipes and decryptors when CCP ships a new SDE."""

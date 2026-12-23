@@ -598,6 +598,7 @@ def _execute_plan_build(
         "facility": key,
         "build_fuel_blocks": payload.build_fuel_blocks,
         "exclude_type_ids": exclude_type_ids,
+        "buy_type_ids": exclude_type_ids if payload.exclude_strictly else None,
         "max_runs_per_job": payload.max_runs_per_job,
     }
     try:

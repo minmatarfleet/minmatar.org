@@ -1,0 +1,279 @@
+---
+/**
+ * Where to build it: every location that can, best profit first. Picking one
+ * sends the header's form (`BUILD_FORM_ID`); the chevron opens its structures
+ * and what it costs next to the best location.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import type { BuildLocation, BuildProfit } from '@dtypes/api.minmatar.org'
+import { BUILD_FORM_ID, build_cost_rows, margin_text, short_isk } from '@helpers/build_profit'
+
+interface Props {
+    profit:     BuildProfit;
+    /** The picked location. */
+    location:   BuildLocation;
+    /** The location whose costs are open. */
+    open?:      string;
+}
+
+const { profit, location, open = '' } = Astro.props
+const best = profit.locations[0]
+const opened = profit.locations.some(({ key }) => key === open) ? open : ''
+
+const columns = [
+    { key: 'location', label: t('industry.planner.location') },
+    { key: 'freight', label: t('industry.planner.freight'), numeric: true, class: 'build-locations__wide' },
+    { key: 'margin', label: t('industry.planner.margin'), numeric: true, class: 'build-locations__wide' },
+    { key: 'profit', label: t('industry.planner.profit'), numeric: true },
+    { key: 'costs', label: t('industry.planner.costs'), hidden_label: true },
+]
+
+import DataTable from '@components/blocks/DataTable.astro'
+import ItemPicture from '@components/blocks/ItemPicture.astro'
+import RadioCheckInput from '@components/blocks/RadioCheckInput.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
+import CaretIcon from '@components/icons/CaretIcon.astro'
+---
+
+<div class="[ build-locations ]" x-data={`{ open: ${JSON.stringify(opened)} }`}>
+    <input type="hidden" name="open" form={BUILD_FORM_ID} value={opened} x-bind:value="open" />
+    <DataTable columns={columns} caption={t('industry.planner.where')} borders="none" bodies={true}>
+        {profit.locations.map((place) =>
+            <tbody x-bind:class={`{ 'build-location--open': open === ${JSON.stringify(place.key)} }`}>
+                <tr class="[ build-location ]">
+                    <th scope="row">
+                        <RadioCheckInput
+                            type="radio"
+                            id={`build-at-${place.key}`}
+                            name="location"
+                            value={place.key}
+                            form={BUILD_FORM_ID}
+                            checked={place.key === location.key}
+                        >
+                            <span class="[ build-location__name ]">
+                                <strong>{place.system_name}</strong>
+                                <small>{t('industry.planner.freight_amount').replace('{isk}', short_isk(place.freight_isk))}</small>
+                            </span>
+                        </RadioCheckInput>
+                    </th>
+                    <td class="data-table__numeric build-locations__wide">{short_isk(place.freight_isk)}</td>
+                    <td class="data-table__numeric build-locations__wide"><ProfitAmount margin_percent={place.margin_percent}>{margin_text(place.margin_percent)}</ProfitAmount></td>
+                    <td class="data-table__numeric"><ProfitAmount chip={true} margin_percent={place.margin_percent}>{short_isk(place.profit_isk)}</ProfitAmount></td>
+                    <td class="data-table__actions">
+                        <StylessButton
+                            type="button"
+                            class="[ build-location__toggle ]"
+                            aria-label={t('industry.planner.costs_at').replace('{place}', place.system_name)}
+                            aria-controls={`build-costs-${place.key}`}
+                            x-bind:aria-expanded={`(open === ${JSON.stringify(place.key)}).toString()`}
+                            x-on:click={`open = open === ${JSON.stringify(place.key)} ? '' : ${JSON.stringify(place.key)}`}
+                        >
+                            <CaretIcon />
+                        </StylessButton>
+                    </td>
+                </tr>
+                <tr
+                    id={`build-costs-${place.key}`}
+                    class="[ build-costs ]"
+                    x-show={`open === ${JSON.stringify(place.key)}`}
+                    style={place.key === opened ? undefined : 'display: none'}
+                >
+                    <td colspan={columns.length}>
+                        <div class="[ build-costs__body ]">
+                            <div class="[ build-costs__structures ]">
+                                {place.structures.map((structure) =>
+                                    <span class="[ build-costs__structure ]">
+                                        <ItemPicture item_id={structure.type_id} item_name="" size={32} />
+                                        {structure.name}
+                                    </span>
+                                )}
+                                {place.structures[0]?.location_id &&
+                                    <a href={translatePath(`/structures/${place.structures[0].location_id}/`)}>{t('industry.planner.wrong_tax')}</a>
+                                }
+                            </div>
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{t('industry.planner.cost')}</th>
+                                        <th scope="col">{place.system_name}</th>
+                                        {place.key !== best.key && <th scope="col">{t('industry.planner.versus').replace('{place}', best.system_name)}</th>}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {build_cost_rows(place, best).map(({ cost, isk, more_isk }) =>
+                                        <tr>
+                                            <th scope="row">{t(`industry.planner.cost.${cost}`)}</th>
+                                            <td>{short_isk(isk)}</td>
+                                            {more_isk !== null &&
+                                                <td data-more={more_isk === 0 ? undefined : more_isk > 0}>{more_isk > 0 ? '+' : ''}{short_isk(more_isk)}</td>
+                                            }
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        )}
+    </DataTable>
+    {location.unpriced.length > 0 &&
+        <p class="[ build-locations__unpriced ]">{t('industry.planner.unpriced').replace('{items}', location.unpriced.join(', '))}</p>
+    }
+</div>
+
+<style lang="scss">
+    .build-locations {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+
+        :global(.data-table) {
+            border-spacing: 0;
+        }
+
+        :global(.data-table th),
+        :global(.data-table td) {
+            padding: var(--space-2xs) var(--space-s);
+            vertical-align: middle;
+        }
+    }
+
+    .build-location > :global(*) {
+        border-top-color: var(--border-color-hover) !important;
+    }
+
+    .build-location td {
+        color: var(--highlight);
+    }
+
+    .build-location__name {
+        display: flex;
+        flex-direction: column;
+        color: var(--highlight);
+
+        strong {
+            font-weight: 600;
+        }
+
+        small {
+            display: none;
+            color: var(--foreground);
+        }
+    }
+
+    .build-location :global(label) {
+        align-items: center;
+        min-height: var(--space-l);
+    }
+
+    .build-location :global(.build-location__toggle) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: var(--space-l-xl);
+        height: var(--space-l-xl);
+        color: var(--highlight);
+    }
+
+    .build-location :global(.build-location__toggle svg) {
+        transition: var(--fast-transition);
+    }
+
+    :global(.build-location--open .build-location__toggle svg) {
+        transform: rotate(180deg);
+    }
+
+    .build-costs .build-costs__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+        gap: var(--space-s) var(--space-l);
+        padding-block: var(--space-2xs) var(--space-s);
+
+        table {
+            width: 100%;
+            border-spacing: 0;
+        }
+
+        th,
+        td {
+            padding: var(--space-3xs) 0;
+            border: 0;
+            border-top: 1px solid var(--border-color);
+            background: none;
+            backdrop-filter: none;
+            color: var(--highlight);
+            font-weight: 400;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+
+            &:first-child {
+                text-align: left;
+            }
+        }
+
+        thead th {
+            border-top: 0;
+            color: var(--foreground);
+        }
+
+        tbody th[scope='row'] {
+            background: none;
+            color: var(--highlight);
+            backdrop-filter: none;
+        }
+
+        [data-more='true'] {
+            color: var(--fleet-red-text);
+        }
+
+        [data-more='false'] {
+            color: var(--green-300);
+        }
+    }
+
+    .build-costs__structures {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--space-2xs);
+
+        a {
+            color: var(--foreground);
+            text-decoration: underline;
+        }
+    }
+
+    .build-costs__structure {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        color: var(--highlight);
+    }
+
+    .build-locations__unpriced {
+        font-size: var(--step--1);
+    }
+
+    @media (max-width: 48rem) {
+        .build-locations :global(.data-table th),
+        .build-locations :global(.data-table td) {
+            padding-inline: var(--space-2xs);
+        }
+
+        .build-location__name small {
+            display: block;
+        }
+
+        .build-locations :global(.build-locations__wide) {
+            display: none;
+        }
+
+        .build-costs .build-costs__body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+</style>
