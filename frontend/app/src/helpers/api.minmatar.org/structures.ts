@@ -1,4 +1,4 @@
-import type { StructurePing, StructureTimer, StructureTimerAlreadyReported, CreatedStructureTimer, StructureTimerPatch, StructureTimerRequest, VerifyStructureTimerRequest } from '@dtypes/api.minmatar.org'
+import type { StructurePing, StructureTimer, StructureTimerAlreadyReported, StructureTimerPatch, StructureTimerRequest, VerifyStructureTimerRequest } from '@dtypes/api.minmatar.org'
 import { api_request, api_response, api_status_is, read_json } from '@helpers/api.minmatar.org/client'
 
 const API_ENDPOINT = `${import.meta.env.API_URL}/api/structures/`
@@ -16,13 +16,10 @@ export async function get_structure_timers(access_token:string, active:boolean =
  */
 export class TimerAlreadyReportedError extends Error {
     timer: StructureTimer | null
-    /** Whether the pilot's intel task took the timer; null without a task. */
-    task_linked: boolean | null
 
-    constructor(timer:StructureTimer | null, task_linked:boolean | null = null) {
+    constructor(timer:StructureTimer | null) {
         super('Already reported')
         this.timer = timer
-        this.task_linked = task_linked
     }
 }
 
@@ -36,9 +33,9 @@ export async function create_structure_timer(access_token:string, timer:Structur
     })
     if (response.status === 409) {
         const reported = await read_json<StructureTimerAlreadyReported>(response)
-        throw new TimerAlreadyReportedError(reported.timer, reported.task_linked ?? null)
+        throw new TimerAlreadyReportedError(reported.timer)
     }
-    return await read_json<CreatedStructureTimer>(response)
+    return await read_json<StructureTimer>(response)
 }
 
 export async function verify_structure_timer(access_token:string, timer_id:number, request:VerifyStructureTimerRequest) {

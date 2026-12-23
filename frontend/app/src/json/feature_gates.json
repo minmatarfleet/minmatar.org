@@ -165,7 +165,7 @@
         },
         "intel.tasks": {
             "feature": "intel.tasks",
-            "legacy": { "perms": ["intel.view_inteltask"], "superuser": true, "or_feature": true },
+            "legacy": { "superuser": true, "or_feature": true },
             "note": "Recon: scout for fleets and record a structure's condition. They hold the feature through their tribe group, which no permission expresses."
         },
         "intel.tasks.manage": {

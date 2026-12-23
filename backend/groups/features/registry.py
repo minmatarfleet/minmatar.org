@@ -674,7 +674,6 @@ FEATURE_DEFINITIONS: dict[str, FeatureDefinition] = {
         label="Scout for fleets",
         scope=FeatureScope.TRIBE_MEMBERSHIP,
         description="Take what FCs ask Recon to watch, and record a structure's condition.",
-        legacy_permission="intel.view_inteltask",
         default_tribe_group_codes=_tribe_codes("intel.scouts"),
     ),
     "intel.tasks.manage": FeatureDefinition(
