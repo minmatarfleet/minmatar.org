@@ -23,13 +23,20 @@ export const Default = {
     },
 }
 
-/** The code is a button: pressing it copies it, and it stays on the page. */
+/** Pressing the code copies it and says so. */
 export const PressingTheCode = {
     play: async ({ canvasElement }: Play) => {
         const canvas = within(canvasElement)
-        const code = canvas.getByRole('button', { name: 'Copy code MINMATAR' })
-        await userEvent.click(code)
-        await waitFor(() => expect(code).toBeVisible())
-        await expect(code).toHaveTextContent('MINMATAR')
+        // The browser the stories are tested in has no clipboard: record the copy.
+        const copied: string[] = []
+        const { clipboard } = navigator
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text: string) => { copied.push(text) } } })
+        try {
+            await userEvent.click(canvas.getByRole('button', { name: 'Copy code MINMATAR' }))
+            await waitFor(() => expect(canvas.getByText('Copied!')).toBeVisible())
+            await expect(copied).toEqual(['MINMATAR'])
+        } finally {
+            Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard })
+        }
     },
 }
