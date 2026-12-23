@@ -1513,6 +1513,15 @@ class SrpBlockedMailTestCase(SrpWithdrawTestCase):
 
     @patch("srp.tasks.send_blocked_decision_mail.apply_async")
     @patch("srp.helpers.EsiClient")
+    def test_a_rate_limited_mail_is_queued(self, esi_mock, queue_mock):
+        esi_mock.return_value.send_evemail.return_value = EsiResponse(429)
+        response = self._decide(self._reimbursement("pending"))
+
+        self.assertEqual("Queued", response.json()["evemail_status"])
+        queue_mock.assert_called_once()
+
+    @patch("srp.tasks.send_blocked_decision_mail.apply_async")
+    @patch("srp.helpers.EsiClient")
     def test_other_failures_are_not_queued(self, esi_mock, queue_mock):
         esi_mock.return_value.send_evemail.return_value = EsiResponse(
             906, response="timed out"

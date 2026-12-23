@@ -147,7 +147,9 @@ def compute_stock_stats() -> dict:
         "stockpile_value": compute_stockpile_value(),
         "reserved_value": compute_reserved_value(),
         "remaining_isk": WALLET_BALANCE.get_or_compute(
-            fetch_corporation_wallet_balance
+            fetch_corporation_wallet_balance,
+            # A failed read stores nothing: don't wait long for one.
+            wait_seconds=1,
         ),
         "turnover_value": TURNOVER_VALUE.get_or_compute(
             compute_turnover_value

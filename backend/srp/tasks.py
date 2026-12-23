@@ -50,7 +50,7 @@ def send_blocked_decision_mail(
 ):
     """Send a decision mail EVE's spam limit blocked, waiting longer each time.
 
-    Only that refusal is retried: after any other error the mail may have
+    Only that and ESI's rate limit are retried: after any other error the mail may have
     gone out. Does nothing once the decision has changed, or once the pilot
     has been mailed another way since ``queued_at``.
     """
@@ -69,7 +69,7 @@ def send_blocked_decision_mail(
             ),
         )
     except DecisionMailFailed as err:
-        if err.spam and self.request.retries < self.max_retries:
+        if err.held_back and self.request.retries < self.max_retries:
             raise self.retry(
                 countdown=decision_mail_wait(self.request.retries + 2)
             )

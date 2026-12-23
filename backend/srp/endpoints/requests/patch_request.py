@@ -109,7 +109,7 @@ def _send_decision_mail(reimbursement, reason: str) -> str:
         )
         return "Success"
     except DecisionMailFailed as err:
-        if err.spam and _queued_for_later(reimbursement):
+        if err.held_back and _queued_for_later(reimbursement):
             return "Queued"
         # The decision is saved; only the mail failed, and ESI said why.
         logger.error(

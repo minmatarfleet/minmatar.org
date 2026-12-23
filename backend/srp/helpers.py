@@ -426,6 +426,7 @@ def is_valid_for_reimbursement(
 
 # ESI's name for EVE refusing a sender who mails too much, too fast.
 MAIL_SPAM_ERROR = "MailStopSpamming"
+ESI_RATE_LIMITED = (420, 429)
 # When a claim's decision mail last went out, so a blocked mail waiting to be
 # sent again is dropped if the pilot has been mailed since it was queued.
 DECISION_MAILED_KEY = "srp:decision_mailed:v1:{reimbursement_id}"
@@ -435,13 +436,13 @@ DECISION_MAILED_TTL = 24 * 60 * 60
 class DecisionMailFailed(Exception):
     """ESI refused the SRP decision mail. The message is ESI's error text.
 
-    ``spam``: EVE's limit on mails per sender held it back, so nothing was
-    sent and the same mail goes through a few minutes later.
+    ``held_back``: EVE's limit on mails per sender, or ESI's rate limit,
+    refused it, so nothing was sent and the same mail goes through later.
     """
 
-    def __init__(self, message: str, *, spam: bool = False):
+    def __init__(self, message: str, *, held_back: bool = False):
         super().__init__(message)
-        self.spam = spam
+        self.held_back = held_back
 
 
 def decision_mailed_since(reimbursement_id: int, moment: float) -> bool:
@@ -465,7 +466,11 @@ def send_decision_notification(
         # results() would raise "Cannot return data for failed ESI call
         # (906)", which hides what ESI said (MINMATAR-REST-API-P5).
         error = response.error_text()
-        raise DecisionMailFailed(error, spam=MAIL_SPAM_ERROR in error)
+        raise DecisionMailFailed(
+            error,
+            held_back=MAIL_SPAM_ERROR in error
+            or response.response_code in ESI_RATE_LIMITED,
+        )
     result = response.data
     cache_set(
         DECISION_MAILED_KEY.format(reimbursement_id=reimbursement.pk),
