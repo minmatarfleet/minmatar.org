@@ -11,6 +11,8 @@ from tribes.helpers.structure import can_manage_structure
 from tribes.endpoints.groups.rank_serializers import (
     serialize_tribe_group_ranks,
 )
+from timezones.schemas import TimezoneTag
+from timezones.services import timezone_tags_for
 from tribes.endpoints.groups.schemas import (
     AffiliationRefSchema,
     QualifyingAssetTypeSchema,
@@ -19,8 +21,6 @@ from tribes.endpoints.groups.schemas import (
     TribeGroupChiefSeatSchema,
     TribeGroupSchema,
 )
-from timezones.schemas import TimezoneTag
-from timezones.services import timezone_tags_for
 from tribes.endpoints.serialization import user_to_character_ref
 from tribes.helpers import user_can_manage_group
 from tribes.helpers.permissions import (

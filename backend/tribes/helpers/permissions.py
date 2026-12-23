@@ -57,9 +57,7 @@ def user_can_manage_group(user, tribe_group: TribeGroup) -> bool:
     if tribe.chief_id and tribe.chief_id == user.pk:
         return True
     # .all() so a prefetch of chief_seats saves the query.
-    if any(
-        seat.user_id == user.pk for seat in tribe_group.chief_seats.all()
-    ):
+    if any(seat.user_id == user.pk for seat in tribe_group.chief_seats.all()):
         return True
     if not getattr(user, "is_authenticated", False) or not user.pk:
         return False

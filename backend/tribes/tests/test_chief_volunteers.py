@@ -301,9 +301,7 @@ class ChiefVolunteerTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200, response.content)
         self.assertEqual(
-            TribeGroupChief.objects.get(
-                tribe_group=self.fishermen
-            ).user,
+            TribeGroupChief.objects.get(tribe_group=self.fishermen).user,
             self.pilot,
         )
         self.assertTrue(

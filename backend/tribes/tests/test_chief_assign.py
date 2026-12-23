@@ -52,9 +52,7 @@ class SetChiefTestCase(TestCase):
     def _put(self, url, user, who, **extra):
         return self.client.put(
             f"{BASE_URL}/{url}",
-            data=json.dumps(
-                {"user_id": who.pk if who else None, **extra}
-            ),
+            data=json.dumps({"user_id": who.pk if who else None, **extra}),
             content_type="application/json",
             **_auth(user),
         )

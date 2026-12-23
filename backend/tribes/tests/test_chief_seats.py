@@ -143,9 +143,9 @@ class ChiefSeatTests(TestCase):
 
     def _chiefs(self):
         return list(
-            TribeGroupChief.objects.filter(
-                tribe_group=self.group
-            ).values_list("user_id", flat=True)
+            TribeGroupChief.objects.filter(tribe_group=self.group).values_list(
+                "user_id", flat=True
+            )
         )
 
     def _target(self, target):
@@ -263,9 +263,7 @@ class ChiefSeatTests(TestCase):
             self.au_pilot,
             replaces=self.us_chief,
         )
-        self.assertEqual(
-            self._chiefs(), [self.eu_chief.pk, self.au_pilot.pk]
-        )
+        self.assertEqual(self._chiefs(), [self.eu_chief.pk, self.au_pilot.pk])
 
     def test_swap_for_another_chief_is_refused(self):
         with self.assertRaises(ChiefVolunteerError):
@@ -290,7 +288,11 @@ class ChiefSeatTests(TestCase):
                 replaces=self.member,
             )
         set_chief(
-            self.superuser, self.tribe, self.group, None, replaces=self.us_chief
+            self.superuser,
+            self.tribe,
+            self.group,
+            None,
+            replaces=self.us_chief,
         )
         self.assertEqual(self._chiefs(), [self.eu_chief.pk])
 
@@ -365,7 +367,11 @@ class ChiefSeatApiTests(TestCase):
         self.assertFalse(body["chief_is_interim"])
         self.assertEqual(
             [
-                (seat["chief"]["character_id"], seat["label"], seat["timezones"])
+                (
+                    seat["chief"]["character_id"],
+                    seat["label"],
+                    seat["timezones"],
+                )
                 for seat in body["chiefs"]
             ],
             [

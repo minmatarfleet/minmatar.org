@@ -911,10 +911,7 @@ class Command(BaseCommand):
                 f"chief={chief!r}"
             )
         for group in groups:
-            chiefs = [
-                seat.user.username
-                for seat in group.chief_seats.all()
-            ]
+            chiefs = [seat.user.username for seat in group.chief_seats.all()]
             self.stdout.write(
                 f"    Group {group.pk} {group.code} active={group.is_active} "
                 f"chiefs={chiefs!r}"

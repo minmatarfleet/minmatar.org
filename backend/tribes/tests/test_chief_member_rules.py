@@ -294,7 +294,9 @@ class ChiefMemberRulesTestCase(TestCase):
         self._seat(self.casper, self.newcomer)
         offer.refresh_from_db()
         self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_CLOSED)
-        self.assertIn("isn't looking for a chief now", answered_dm(offer)["title"])
+        self.assertIn(
+            "isn't looking for a chief now", answered_dm(offer)["title"]
+        )
 
     def test_seating_over_your_own_offer_is_not_a_withdrawal(self):
         _veteran(self.casper, self.dreads)
@@ -304,7 +306,9 @@ class ChiefMemberRulesTestCase(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         offer.refresh_from_db()
         self.assertEqual(offer.status, TribeChiefVolunteer.STATUS_CLOSED)
-        self.assertIn("isn't looking for a chief now", answered_dm(offer)["title"])
+        self.assertIn(
+            "isn't looking for a chief now", answered_dm(offer)["title"]
+        )
 
     def test_tribe_chief_empties_a_group_seat(self):
         self._seat(self.casper, self.newcomer)
