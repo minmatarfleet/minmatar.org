@@ -13,6 +13,8 @@ export interface CorporationLogoItem {
     logo:       string;
     /** The timezones it lists, most pilots first; empty when it lists none. */
     timezones:  string[];
+    /** On trial with the alliance. */
+    trial:      boolean;
     /** Its page. */
     href:       string;
     /** Its slide on Our corporations (Swiper's hash). */
@@ -50,6 +52,7 @@ export function corporation_logo_items(
         name: corporation.corporation_name,
         logo: get_corporation_logo(corporation.corporation_id, 128),
         timezones: corporation.prime_timezones ?? [],
+        trial: corporation.trial ?? false,
         href: translate_path(corporation_path(corporation.corporation_id, corporation.corporation_name)),
         hash: slugify(corporation.corporation_name),
     }))

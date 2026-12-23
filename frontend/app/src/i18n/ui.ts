@@ -5435,6 +5435,7 @@ export const ui = {
         'corporations.list.meta_description': 'Learn more about the corporations of Minmatar Fleet Alliance, who runs them, and what differentiates them from each other.',
         'corporations.list.jump_label': 'Jump to a corporation',
         'corporations.list.associates': 'Associates',
+        'corporations.list.on_trial': 'On trial',
         'corporations.list.associates_text': 'Minmatar Fleet Associates is a collection of small, medium, and large corporations focused on supplying the relentless war machine of the Minmatar Fleet. These organizations typically specialize in industry, resource collection, and logistics.',
         'corporations.list.meet_pilot': 'Show the CEO of ~NAME',
         'corporations.applications.application_number': 'Application #~ID',
