@@ -98,10 +98,12 @@ def _env_float(name: str, default: float) -> float:
 
 
 def _env_int(name: str, default: int) -> int:
+    """A positive whole number from the environment, else ``default``."""
     try:
-        return int(os.environ.get(name, default))
+        value = int(os.environ.get(name, default))
     except ValueError:
         return default
+    return value if value > 0 else default
 
 
 def _env_level(name: str, default: int) -> int:

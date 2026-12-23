@@ -365,6 +365,10 @@ class EnvIntTestCase(SimpleTestCase):
             self.assertEqual(
                 monitoring._env_int("SENTRY_MAX_VALUE_LENGTH", 4096), 4096
             )
+        with patch.dict(os.environ, {"SENTRY_MAX_VALUE_LENGTH": "0"}):
+            self.assertEqual(
+                monitoring._env_int("SENTRY_MAX_VALUE_LENGTH", 4096), 4096
+            )
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("SENTRY_MAX_VALUE_LENGTH", None)
             self.assertEqual(

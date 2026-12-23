@@ -983,8 +983,11 @@ class EsiClient:
         all_orders: list = []
         page = 1
         total_pages = 1
+        retry_until = time.monotonic() + STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS
         while page <= total_pages:
-            data, headers = _structure_orders_page(structure_id, token, page)
+            data, headers = _structure_orders_page(
+                structure_id, token, page, retry_until
+            )
             all_orders.extend(_esi_to_python(data) or [])
             try:
                 total_pages = int((headers or {}).get("X-Pages", 1) or 1)
@@ -1594,13 +1597,18 @@ class EsiClient:
         return station
 
 
-# ESI answers a structure market page with a 502/503/504 or a timeout now
-# and then. django-esi's own retry only matches httpx exceptions, not the
-# aiopenapi3 ones its client raises, so without this one bad page failed the
-# whole order book (Amamake, Dec 2026). Attempts are kept low: each error
-# counts against ESI's error limit, and the sync holds a 10-minute lock.
+# ESI answers a structure market page with a 502/503/504, or times out
+# before any response, now and then. django-esi retries httpx errors (such as
+# a timeout while reading the body), but not the aiopenapi3 HTTPServerError
+# and RequestError its client raises for those, so one bad page failed the
+# whole order book (Amamake, Dec 2026). Attempts are kept low: each 5xx counts
+# against ESI's error limit, so it is reported to esi_budget and no retry is
+# made while the app-wide budget is low or paused. The sync holds a 10-minute
+# lock, so retries stop once a walk has run for
+# STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS.
 STRUCTURE_ORDERS_PAGE_ATTEMPTS = 3
 STRUCTURE_ORDERS_RETRY_WAIT_SECONDS = (2, 5)
+STRUCTURE_ORDERS_RETRY_WINDOW_SECONDS = 300
 RETRYABLE_ESI_STATUSES = frozenset({502, 503, 504})
 
 
@@ -1612,11 +1620,24 @@ def _is_retryable_page_error(error: Exception) -> bool:
     return False
 
 
-def _structure_orders_page(structure_id: int, token, page: int):
+def _may_retry_page(retry_until: float | None) -> bool:
+    """False past the walk's retry window or while the ESI budget is short."""
+    if retry_until is not None and time.monotonic() >= retry_until:
+        return False
+    if esi_budget.pause_remaining() > 0:
+        return False
+    return esi_budget.error_budget() >= esi_budget.ERROR_BUDGET_FLOOR
+
+
+def _structure_orders_page(
+    structure_id: int, token, page: int, retry_until: float | None = None
+):
     """One page of a structure's market orders: (data, headers).
 
     Retries a page that timed out or got a 502/503/504, up to
     ``STRUCTURE_ORDERS_PAGE_ATTEMPTS`` tries, then raises the last error.
+    No retry once ``time.monotonic()`` passes ``retry_until`` or while
+    esi_budget is paused or below its floor.
     """
     for attempt in range(1, STRUCTURE_ORDERS_PAGE_ATTEMPTS + 1):
         operation = esi_provider.client.Market.GetMarketsStructuresStructureId(
@@ -1630,9 +1651,14 @@ def _structure_orders_page(structure_id: int, token, page: int):
             )
             return data, getattr(response, "headers", None)
         except Exception as e:  # pylint: disable=broad-exception-caught
+            if isinstance(e, BaseHTTPServerError):
+                esi_budget.observe_response(
+                    getattr(e, "status_code", 500), _error_headers(e)
+                )
             if (
                 not _is_retryable_page_error(e)
                 or attempt == STRUCTURE_ORDERS_PAGE_ATTEMPTS
+                or not _may_retry_page(retry_until)
             ):
                 raise
             wait = STRUCTURE_ORDERS_RETRY_WAIT_SECONDS[
