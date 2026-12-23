@@ -54050,6 +54050,42 @@
         "title": "PatchSavedPlanSchema",
         "type": "object"
       },
+      "PatchSeedingOrderRequest": {
+        "properties": {
+          "haul": {
+            "anyOf": [
+              {
+                "enum": [
+                  "freight",
+                  "self"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Haul"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "listed",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "title": "PatchSeedingOrderRequest",
+        "type": "object"
+      },
       "PayoutCodeOut": {
         "properties": {
           "confirmed": {
@@ -65535,6 +65571,53 @@
         "title": "RuleSettingResponse",
         "type": "object"
       },
+      "SaveSeedingOrderRequest": {
+        "properties": {
+          "haul": {
+            "default": "freight",
+            "enum": [
+              "freight",
+              "self"
+            ],
+            "title": "Haul",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "market": {
+            "default": "home",
+            "enum": [
+              "home",
+              "staging"
+            ],
+            "title": "Market",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "title": "SaveSeedingOrderRequest",
+        "type": "object"
+      },
+      "SaveSeedingOrderResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SaveSeedingOrderResponse",
+        "type": "object"
+      },
       "SavedPlanIdSchema": {
         "properties": {
           "id": {
@@ -66479,6 +66562,1075 @@
           "name"
         ],
         "title": "ScoutedPilot",
+        "type": "object"
+      },
+      "SeedingFit": {
+        "properties": {
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "doctrines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Doctrines",
+            "type": "array"
+          },
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "fitting_name": {
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "isk_30d": {
+            "title": "Isk 30D",
+            "type": "integer"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "markup_30d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markup 30D"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "boolean"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "sold_30d": {
+            "title": "Sold 30D",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "fitting_name",
+          "ship_id",
+          "doctrines",
+          "isk_30d",
+          "sold_30d",
+          "listed",
+          "missing"
+        ],
+        "title": "SeedingFit",
+        "type": "object"
+      },
+      "SeedingFitDetail": {
+        "properties": {
+          "chance": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Chance",
+            "type": "string"
+          },
+          "cheapest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cheapest"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "doctrines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Doctrines",
+            "type": "array"
+          },
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "fitting_name": {
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "isk_30d": {
+            "title": "Isk 30D",
+            "type": "integer"
+          },
+          "jita_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Price"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "markup_30d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markup 30D"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "boolean"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingFitPart"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "sellers": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingSeller"
+            },
+            "title": "Sellers",
+            "type": "array"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          },
+          "sold_30d": {
+            "title": "Sold 30D",
+            "type": "integer"
+          },
+          "sold_365d": {
+            "title": "Sold 365D",
+            "type": "integer"
+          },
+          "sold_7d": {
+            "title": "Sold 7D",
+            "type": "integer"
+          },
+          "sold_90d": {
+            "title": "Sold 90D",
+            "type": "integer"
+          },
+          "usual_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Price"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "fitting_name",
+          "ship_id",
+          "doctrines",
+          "isk_30d",
+          "sold_30d",
+          "listed",
+          "missing",
+          "sold_7d",
+          "sold_90d",
+          "sold_365d",
+          "chance",
+          "parts",
+          "sellers"
+        ],
+        "title": "SeedingFitDetail",
+        "type": "object"
+      },
+      "SeedingFitPart": {
+        "properties": {
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "item_name",
+          "quantity"
+        ],
+        "title": "SeedingFitPart",
+        "type": "object"
+      },
+      "SeedingFitsResponse": {
+        "properties": {
+          "fits": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingFit"
+            },
+            "title": "Fits",
+            "type": "array"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "required": [
+          "location_name",
+          "fits"
+        ],
+        "title": "SeedingFitsResponse",
+        "type": "object"
+      },
+      "SeedingItem": {
+        "properties": {
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "isk_30d": {
+            "title": "Isk 30D",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "loses_isk": {
+            "title": "Loses Isk",
+            "type": "boolean"
+          },
+          "markup_30d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markup 30D"
+          },
+          "overpriced": {
+            "title": "Overpriced",
+            "type": "boolean"
+          },
+          "tech": {
+            "title": "Tech",
+            "type": "string"
+          },
+          "to_bring": {
+            "title": "To Bring",
+            "type": "boolean"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "item_name",
+          "item_type",
+          "tech",
+          "isk_30d",
+          "listed",
+          "overpriced",
+          "loses_isk",
+          "to_bring"
+        ],
+        "title": "SeedingItem",
+        "type": "object"
+      },
+      "SeedingItemDetail": {
+        "properties": {
+          "chance": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Chance",
+            "type": "string"
+          },
+          "cheapest": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cheapest"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Left"
+          },
+          "isk_30d": {
+            "title": "Isk 30D",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          },
+          "jita_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jita Price"
+          },
+          "listed": {
+            "title": "Listed",
+            "type": "integer"
+          },
+          "loses_isk": {
+            "title": "Loses Isk",
+            "type": "boolean"
+          },
+          "markup_30d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markup 30D"
+          },
+          "on_sale": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingPriceLevel"
+            },
+            "title": "On Sale",
+            "type": "array"
+          },
+          "overpriced": {
+            "title": "Overpriced",
+            "type": "boolean"
+          },
+          "sold_30d": {
+            "title": "Sold 30D",
+            "type": "integer"
+          },
+          "sold_3d": {
+            "title": "Sold 3D",
+            "type": "integer"
+          },
+          "sold_7d": {
+            "title": "Sold 7D",
+            "type": "integer"
+          },
+          "sold_90d": {
+            "title": "Sold 90D",
+            "type": "integer"
+          },
+          "tech": {
+            "title": "Tech",
+            "type": "string"
+          },
+          "to_bring": {
+            "title": "To Bring",
+            "type": "boolean"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          },
+          "used_on": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingUsedOn"
+            },
+            "title": "Used On",
+            "type": "array"
+          },
+          "weeks": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "type_id",
+          "item_name",
+          "item_type",
+          "tech",
+          "isk_30d",
+          "listed",
+          "overpriced",
+          "loses_isk",
+          "to_bring",
+          "sold_3d",
+          "sold_7d",
+          "sold_30d",
+          "sold_90d",
+          "chance",
+          "weeks",
+          "on_sale",
+          "used_on"
+        ],
+        "title": "SeedingItemDetail",
+        "type": "object"
+      },
+      "SeedingItemsResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "required": [
+          "location_name",
+          "items"
+        ],
+        "title": "SeedingItemsResponse",
+        "type": "object"
+      },
+      "SeedingLine": {
+        "description": "One item or one fit: exactly one of the two ids is set.",
+        "properties": {
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "title": "SeedingLine",
+        "type": "object"
+      },
+      "SeedingMarket": {
+        "properties": {
+          "key": {
+            "enum": [
+              "home",
+              "staging"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tracked": {
+            "title": "Tracked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "tracked"
+        ],
+        "title": "SeedingMarket",
+        "type": "object"
+      },
+      "SeedingOrder": {
+        "properties": {
+          "character_id": {
+            "title": "Character Id",
+            "type": "integer"
+          },
+          "character_name": {
+            "title": "Character Name",
+            "type": "string"
+          },
+          "expires_at": {
+            "title": "Expires At",
+            "type": "string"
+          },
+          "haul": {
+            "anyOf": [
+              {
+                "enum": [
+                  "freight",
+                  "self"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Haul"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_mine": {
+            "title": "Is Mine",
+            "type": "boolean"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingOrderLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeedingQuoteResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "is_mine",
+          "character_id",
+          "character_name",
+          "expires_at",
+          "lines"
+        ],
+        "title": "SeedingOrder",
+        "type": "object"
+      },
+      "SeedingOrderLine": {
+        "properties": {
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "icon_type_id": {
+            "title": "Icon Type Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "icon_type_id",
+          "quantity"
+        ],
+        "title": "SeedingOrderLine",
+        "type": "object"
+      },
+      "SeedingPriceLevel": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "integer"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "price",
+          "units"
+        ],
+        "title": "SeedingPriceLevel",
+        "type": "object"
+      },
+      "SeedingQuoteLine": {
+        "properties": {
+          "chance": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Chance",
+            "type": "string"
+          },
+          "fitting_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fitting Id"
+          },
+          "icon_type_id": {
+            "title": "Icon Type Id",
+            "type": "integer"
+          },
+          "makes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Makes"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "sell_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sell At"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          }
+        },
+        "required": [
+          "name",
+          "icon_type_id",
+          "quantity",
+          "chance"
+        ],
+        "title": "SeedingQuoteLine",
+        "type": "object"
+      },
+      "SeedingQuoteRequest": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "market": {
+            "default": "home",
+            "enum": [
+              "home",
+              "staging"
+            ],
+            "title": "Market",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "title": "SeedingQuoteRequest",
+        "type": "object"
+      },
+      "SeedingQuoteResponse": {
+        "properties": {
+          "buy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy"
+          },
+          "freight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freight"
+          },
+          "jita_list": {
+            "title": "Jita List",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingQuoteLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "makes_by_freight": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Makes By Freight"
+          },
+          "makes_by_self": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Makes By Self"
+          },
+          "volume_m3": {
+            "title": "Volume M3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lines",
+          "volume_m3",
+          "jita_list"
+        ],
+        "title": "SeedingQuoteResponse",
+        "type": "object"
+      },
+      "SeedingReportDay": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "missing_data": {
+            "title": "Missing Data",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "isk",
+          "missing_data"
+        ],
+        "title": "SeedingReportDay",
+        "type": "object"
+      },
+      "SeedingReportItem": {
+        "properties": {
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "type_id": {
+            "title": "Type Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type_id",
+          "item_name",
+          "isk"
+        ],
+        "title": "SeedingReportItem",
+        "type": "object"
+      },
+      "SeedingReportResponse": {
+        "properties": {
+          "by_type": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingReportType"
+            },
+            "title": "By Type",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingReportDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "location_name": {
+            "title": "Location Name",
+            "type": "string"
+          },
+          "markup": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Markup"
+          },
+          "top_items": {
+            "items": {
+              "$ref": "#/components/schemas/SeedingReportItem"
+            },
+            "title": "Top Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "location_name",
+          "isk",
+          "days",
+          "by_type",
+          "top_items"
+        ],
+        "title": "SeedingReportResponse",
+        "type": "object"
+      },
+      "SeedingReportType": {
+        "properties": {
+          "isk": {
+            "title": "Isk",
+            "type": "integer"
+          },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_type",
+          "isk"
+        ],
+        "title": "SeedingReportType",
+        "type": "object"
+      },
+      "SeedingSeller": {
+        "properties": {
+          "contracts": {
+            "title": "Contracts",
+            "type": "integer"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "integer"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity_id",
+          "entity_type",
+          "name",
+          "contracts"
+        ],
+        "title": "SeedingSeller",
+        "type": "object"
+      },
+      "SeedingUsedOn": {
+        "properties": {
+          "fitting_id": {
+            "title": "Fitting Id",
+            "type": "integer"
+          },
+          "fitting_name": {
+            "title": "Fitting Name",
+            "type": "string"
+          },
+          "ship_id": {
+            "title": "Ship Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fitting_id",
+          "fitting_name",
+          "ship_id"
+        ],
+        "title": "SeedingUsedOn",
         "type": "object"
       },
       "SellOrderItemResponse": {
@@ -120392,6 +121544,459 @@
           }
         },
         "summary": "Get Restock Items",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/fits": {
+      "get": {
+        "description": "Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first.",
+        "operationId": "market_endpoints_seeding_get_fits_get_seeding_fits",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "market",
+            "required": false,
+            "schema": {
+              "default": "home",
+              "enum": [
+                "home",
+                "staging"
+              ],
+              "title": "Market",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedingFitsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Seeding Fits",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/fits/{fitting_id}": {
+      "get": {
+        "description": "One fit: what sold, what is in it, and who sells it.",
+        "operationId": "market_endpoints_seeding_get_fit_get_seeding_fit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fitting_id",
+            "required": true,
+            "schema": {
+              "title": "Fitting Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "market",
+            "required": false,
+            "schema": {
+              "default": "home",
+              "enum": [
+                "home",
+                "staging"
+              ],
+              "title": "Market",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedingFitDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Seeding Fit",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/items": {
+      "get": {
+        "description": "Every item our fits use, the most ISK sold in 30 days first. ``item`` adds one more type by id, on the list or not.",
+        "operationId": "market_endpoints_seeding_get_items_get_seeding_items",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "market",
+            "required": false,
+            "schema": {
+              "default": "home",
+              "enum": [
+                "home",
+                "staging"
+              ],
+              "title": "Market",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "item",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedingItemsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Seeding Items",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/items/{type_id}": {
+      "get": {
+        "description": "One item: what sold, what is on sale here, and its fits.",
+        "operationId": "market_endpoints_seeding_get_item_get_seeding_item",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "type_id",
+            "required": true,
+            "schema": {
+              "title": "Type Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "market",
+            "required": false,
+            "schema": {
+              "default": "home",
+              "enum": [
+                "home",
+                "staging"
+              ],
+              "title": "Market",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedingItemDetail"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Seeding Item",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/markets": {
+      "get": {
+        "description": "The markets to seed: home, and the staging while we are deployed.",
+        "operationId": "market_endpoints_seeding_get_markets_get_seeding_markets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeedingMarket"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Seeding Markets",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/orders": {
+      "get": {
+        "description": "Who is bringing what: orders on their way, the viewer's own first. Only its owner sees an order's ISK.",
+        "operationId": "market_endpoints_seeding_get_orders_get_seeding_orders",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "market",
+            "required": false,
+            "schema": {
+              "default": "home",
+              "enum": [
+                "home",
+                "staging"
+              ],
+              "title": "Market",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeedingOrder"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Get Seeding Orders",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      },
+      "post": {
+        "description": "Save the pilot's seeding order. They have one on its way per market: saving again replaces its lines and restarts its 3 days.",
+        "operationId": "market_endpoints_seeding_post_order_post_seeding_order",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSeedingOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveSeedingOrderResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Seeding Order",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/orders/{order_id}": {
+      "patch": {
+        "description": "Change how the pilot's own order gets there, or close it.",
+        "operationId": "market_endpoints_seeding_patch_order_patch_seeding_order",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "title": "Order Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchSeedingOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Patch Seeding Order",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/quote": {
+      "post": {
+        "description": "What the picked items and fits cost in Jita, to haul, and make. A line without a quantity gets a suggestion. Saves nothing.",
+        "operationId": "market_endpoints_seeding_post_quote_post_seeding_quote",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeedingQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedingQuoteResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ],
+        "summary": "Post Seeding Quote",
+        "tags": [
+          "Market",
+          "Market"
+        ]
+      }
+    },
+    "/api/market/seeding/report": {
+      "get": {
+        "description": "What sold on sell orders in the last 30 full days.",
+        "operationId": "market_endpoints_seeding_get_report_get_seeding_report",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "market",
+            "required": false,
+            "schema": {
+              "default": "home",
+              "enum": [
+                "home",
+                "staging"
+              ],
+              "title": "Market",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedingReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get Seeding Report",
         "tags": [
           "Market",
           "Market"

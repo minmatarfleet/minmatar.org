@@ -65,6 +65,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [architecture/deploys.md](architecture/deploys.md) | current | Production deploys without downtime: `docker rollout`, the Traefik `edge` proxy, healthchecks, migration rules |
 | [architecture/nav-click-latency-plan.md](architecture/nav-click-latency-plan.md) | current | Faster nav clicks: gates cache, parallel backend calls, Campaigns and Fleets skeletons, and what was measured |
 | [market-pricing.md](market-pricing.md) | current | Which market price source to use where |
+| [market-seeding.md](market-seeding.md) | current | What to bring to a staging market, seeding orders, the live market report |
 | [freight/pricing.md](freight/pricing.md) | current | Freight quotes: freeform formula, core routes, system bank, blocked stations, discount codes, PushX check |
 | [industry/lp-buyback.md](industry/lp-buyback.md) | current | LP buyback orders: tiers, states, timers, Discord threads |
 | [industry/orders.md](industry/orders.md) | current | An industry order's page: its tabs, informal LP offers, and how what it needs is worked out |

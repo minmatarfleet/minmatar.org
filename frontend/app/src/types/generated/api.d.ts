@@ -11119,6 +11119,190 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/seeding/fits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Fits
+         * @description Fits we want on contract, have up, or sold in a year, the most ISK sold in 30 days first.
+         */
+        get: operations["market_endpoints_seeding_get_fits_get_seeding_fits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/fits/{fitting_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Fit
+         * @description One fit: what sold, what is in it, and who sells it.
+         */
+        get: operations["market_endpoints_seeding_get_fit_get_seeding_fit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Items
+         * @description Every item our fits use, the most ISK sold in 30 days first. ``item`` adds one more type by id, on the list or not.
+         */
+        get: operations["market_endpoints_seeding_get_items_get_seeding_items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/items/{type_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Item
+         * @description One item: what sold, what is on sale here, and its fits.
+         */
+        get: operations["market_endpoints_seeding_get_item_get_seeding_item"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Markets
+         * @description The markets to seed: home, and the staging while we are deployed.
+         */
+        get: operations["market_endpoints_seeding_get_markets_get_seeding_markets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Orders
+         * @description Who is bringing what: orders on their way, the viewer's own first. Only its owner sees an order's ISK.
+         */
+        get: operations["market_endpoints_seeding_get_orders_get_seeding_orders"];
+        put?: never;
+        /**
+         * Post Seeding Order
+         * @description Save the pilot's seeding order. They have one on its way per market: saving again replaces its lines and restarts its 3 days.
+         */
+        post: operations["market_endpoints_seeding_post_order_post_seeding_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Seeding Order
+         * @description Change how the pilot's own order gets there, or close it.
+         */
+        patch: operations["market_endpoints_seeding_patch_order_patch_seeding_order"];
+        trace?: never;
+    };
+    "/api/market/seeding/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Seeding Quote
+         * @description What the picked items and fits cost in Jita, to haul, and make. A line without a quantity gets a suggestion. Saves nothing.
+         */
+        post: operations["market_endpoints_seeding_post_quote_post_seeding_quote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/seeding/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Seeding Report
+         * @description What sold on sell orders in the last 30 full days.
+         */
+        get: operations["market_endpoints_seeding_get_report_get_seeding_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market/sell-order-supply": {
         parameters: {
             query?: never;
@@ -37580,6 +37764,13 @@ export interface components {
             /** Stage */
             stage?: number | null;
         };
+        /** PatchSeedingOrderRequest */
+        PatchSeedingOrderRequest: {
+            /** Haul */
+            haul?: ("freight" | "self") | null;
+            /** Status */
+            status?: ("listed" | "cancelled") | null;
+        };
         /** PayoutCodeOut */
         PayoutCodeOut: {
             /** Confirmed */
@@ -42322,6 +42513,28 @@ export interface components {
             /** Weight */
             weight: string;
         };
+        /** SaveSeedingOrderRequest */
+        SaveSeedingOrderRequest: {
+            /**
+             * Haul
+             * @default freight
+             * @enum {string}
+             */
+            haul?: "freight" | "self";
+            /** Lines */
+            lines: components["schemas"]["SeedingLine"][];
+            /**
+             * Market
+             * @default home
+             * @enum {string}
+             */
+            market?: "home" | "staging";
+        };
+        /** SaveSeedingOrderResponse */
+        SaveSeedingOrderResponse: {
+            /** Id */
+            id: number;
+        };
         /** SavedPlanIdSchema */
         SavedPlanIdSchema: {
             /** Id */
@@ -42721,6 +42934,345 @@ export interface components {
             name: string;
             /** Standing */
             standing?: ("hostile" | "neutral" | "friendly") | null;
+        };
+        /** SeedingFit */
+        SeedingFit: {
+            /** Days Left */
+            days_left?: number | null;
+            /** Doctrines */
+            doctrines: string[];
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Listed */
+            listed: number;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** Missing */
+            missing: boolean;
+            /** Ship Id */
+            ship_id: number;
+            /** Sold 30D */
+            sold_30d: number;
+        };
+        /** SeedingFitDetail */
+        SeedingFitDetail: {
+            /**
+             * Chance
+             * @enum {string}
+             */
+            chance: "high" | "medium" | "low";
+            /** Cheapest */
+            cheapest?: number | null;
+            /** Days Left */
+            days_left?: number | null;
+            /** Doctrines */
+            doctrines: string[];
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Jita Price */
+            jita_price?: number | null;
+            /** Listed */
+            listed: number;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** Missing */
+            missing: boolean;
+            /** Parts */
+            parts: components["schemas"]["SeedingFitPart"][];
+            /** Sellers */
+            sellers: components["schemas"]["SeedingSeller"][];
+            /** Ship Id */
+            ship_id: number;
+            /** Sold 30D */
+            sold_30d: number;
+            /** Sold 365D */
+            sold_365d: number;
+            /** Sold 7D */
+            sold_7d: number;
+            /** Sold 90D */
+            sold_90d: number;
+            /** Usual Price */
+            usual_price?: number | null;
+        };
+        /** SeedingFitPart */
+        SeedingFitPart: {
+            /** Item Name */
+            item_name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id: number;
+        };
+        /** SeedingFitsResponse */
+        SeedingFitsResponse: {
+            /** Fits */
+            fits: components["schemas"]["SeedingFit"][];
+            /** Location Name */
+            location_name: string;
+            /** Synced At */
+            synced_at?: string | null;
+        };
+        /** SeedingItem */
+        SeedingItem: {
+            /** Days Left */
+            days_left?: number | null;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Item Name */
+            item_name: string;
+            /** Item Type */
+            item_type: string;
+            /** Listed */
+            listed: number;
+            /** Loses Isk */
+            loses_isk: boolean;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** Overpriced */
+            overpriced: boolean;
+            /** Tech */
+            tech: string;
+            /** To Bring */
+            to_bring: boolean;
+            /** Type Id */
+            type_id: number;
+        };
+        /** SeedingItemDetail */
+        SeedingItemDetail: {
+            /**
+             * Chance
+             * @enum {string}
+             */
+            chance: "high" | "medium" | "low";
+            /** Cheapest */
+            cheapest?: number | null;
+            /** Days Left */
+            days_left?: number | null;
+            /** Isk 30D */
+            isk_30d: number;
+            /** Item Name */
+            item_name: string;
+            /** Item Type */
+            item_type: string;
+            /** Jita Price */
+            jita_price?: number | null;
+            /** Listed */
+            listed: number;
+            /** Loses Isk */
+            loses_isk: boolean;
+            /** Markup 30D */
+            markup_30d?: number | null;
+            /** On Sale */
+            on_sale: components["schemas"]["SeedingPriceLevel"][];
+            /** Overpriced */
+            overpriced: boolean;
+            /** Sold 30D */
+            sold_30d: number;
+            /** Sold 3D */
+            sold_3d: number;
+            /** Sold 7D */
+            sold_7d: number;
+            /** Sold 90D */
+            sold_90d: number;
+            /** Tech */
+            tech: string;
+            /** To Bring */
+            to_bring: boolean;
+            /** Type Id */
+            type_id: number;
+            /** Used On */
+            used_on: components["schemas"]["SeedingUsedOn"][];
+            /** Weeks */
+            weeks: number[];
+        };
+        /** SeedingItemsResponse */
+        SeedingItemsResponse: {
+            /** Items */
+            items: components["schemas"]["SeedingItem"][];
+            /** Location Name */
+            location_name: string;
+            /** Synced At */
+            synced_at?: string | null;
+        };
+        /**
+         * SeedingLine
+         * @description One item or one fit: exactly one of the two ids is set.
+         */
+        SeedingLine: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** SeedingMarket */
+        SeedingMarket: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "home" | "staging";
+            /** Name */
+            name: string;
+            /** Tracked */
+            tracked: boolean;
+        };
+        /** SeedingOrder */
+        SeedingOrder: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+            /** Expires At */
+            expires_at: string;
+            /** Haul */
+            haul?: ("freight" | "self") | null;
+            /** Id */
+            id: number;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Lines */
+            lines: components["schemas"]["SeedingOrderLine"][];
+            quote?: components["schemas"]["SeedingQuoteResponse"] | null;
+        };
+        /** SeedingOrderLine */
+        SeedingOrderLine: {
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Icon Type Id */
+            icon_type_id: number;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** SeedingPriceLevel */
+        SeedingPriceLevel: {
+            /** Price */
+            price: number;
+            /** Units */
+            units: number;
+        };
+        /** SeedingQuoteLine */
+        SeedingQuoteLine: {
+            /**
+             * Chance
+             * @enum {string}
+             */
+            chance: "high" | "medium" | "low";
+            /** Fitting Id */
+            fitting_id?: number | null;
+            /** Icon Type Id */
+            icon_type_id: number;
+            /** Makes */
+            makes?: number | null;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Sell At */
+            sell_at?: number | null;
+            /** Type Id */
+            type_id?: number | null;
+        };
+        /** SeedingQuoteRequest */
+        SeedingQuoteRequest: {
+            /** Lines */
+            lines: components["schemas"]["SeedingLine"][];
+            /**
+             * Market
+             * @default home
+             * @enum {string}
+             */
+            market?: "home" | "staging";
+        };
+        /** SeedingQuoteResponse */
+        SeedingQuoteResponse: {
+            /** Buy */
+            buy?: number | null;
+            /** Freight */
+            freight?: number | null;
+            /** Jita List */
+            jita_list: string;
+            /** Lines */
+            lines: components["schemas"]["SeedingQuoteLine"][];
+            /** Makes By Freight */
+            makes_by_freight?: number | null;
+            /** Makes By Self */
+            makes_by_self?: number | null;
+            /** Volume M3 */
+            volume_m3: number;
+        };
+        /** SeedingReportDay */
+        SeedingReportDay: {
+            /** Date */
+            date: string;
+            /** Isk */
+            isk: number;
+            /** Missing Data */
+            missing_data: boolean;
+        };
+        /** SeedingReportItem */
+        SeedingReportItem: {
+            /** Isk */
+            isk: number;
+            /** Item Name */
+            item_name: string;
+            /** Type Id */
+            type_id: number;
+        };
+        /** SeedingReportResponse */
+        SeedingReportResponse: {
+            /** By Type */
+            by_type: components["schemas"]["SeedingReportType"][];
+            /** Days */
+            days: components["schemas"]["SeedingReportDay"][];
+            /** Isk */
+            isk: number;
+            /** Location Name */
+            location_name: string;
+            /** Markup */
+            markup?: number | null;
+            /** Top Items */
+            top_items: components["schemas"]["SeedingReportItem"][];
+        };
+        /** SeedingReportType */
+        SeedingReportType: {
+            /** Isk */
+            isk: number;
+            /** Item Type */
+            item_type: string;
+        };
+        /** SeedingSeller */
+        SeedingSeller: {
+            /** Contracts */
+            contracts: number;
+            /** Entity Id */
+            entity_id: number;
+            /** Entity Type */
+            entity_type: string;
+            /** Name */
+            name: string;
+        };
+        /** SeedingUsedOn */
+        SeedingUsedOn: {
+            /** Fitting Id */
+            fitting_id: number;
+            /** Fitting Name */
+            fitting_name: string;
+            /** Ship Id */
+            ship_id: number;
         };
         /** SellOrderItemResponse */
         SellOrderItemResponse: {
@@ -75444,6 +75996,262 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestockItemsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_fits_get_seeding_fits: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingFitsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_fit_get_seeding_fit: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path: {
+                fitting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingFitDetail"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_items_get_seeding_items: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+                item?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingItemsResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_item_get_seeding_item: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path: {
+                type_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingItemDetail"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_markets_get_seeding_markets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingMarket"][];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_orders_get_seeding_orders: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingOrder"][];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_post_order_post_seeding_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveSeedingOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveSeedingOrderResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_patch_order_patch_seeding_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatchSeedingOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    market_endpoints_seeding_post_quote_post_seeding_quote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeedingQuoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingQuoteResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    market_endpoints_seeding_get_report_get_seeding_report: {
+        parameters: {
+            query?: {
+                market?: "home" | "staging";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeedingReportResponse"];
                 };
             };
         };
