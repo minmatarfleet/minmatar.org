@@ -67,7 +67,9 @@ buttons (`custom_id`: `notif_yes:{delivery_id}`, `notif_no:{delivery_id}`) inste
 isn't deleted unanswered (`yes_no_components` in `backend/notifications/discord_buttons.py`). On click the bot
 (`bot/app/notifications/yes_no.py`) saves the answer through the same `POST /api/notifications/deliveries/{id}/feedback`
 (no comment) and answers privately; clicking the other button changes it. The answer is the delivery's
-`NotificationFeedback` row, with `helpful` holding yes or no. The alliance assistant reads it with `get_dm_answer`
+`NotificationFeedback` row, with `helpful` holding yes or no. A type can name its buttons (`yes_no_labels`) and act on
+each answer (`on_answer(delivery, says_yes)`, which returns what the bot tells the pilot): cyno requests do both
+(`backend/notifications/types/jumps.py`). The alliance assistant reads it with `get_dm_answer`
 (`docs/auth/agent-discord-access.md`).
 
 ## Forms

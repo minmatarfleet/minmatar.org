@@ -13,6 +13,9 @@ from eveonline.constants import AMARR_FACTION_ID, MINMATAR_FACTION_ID
 from eveonline.helpers.characters import user_primary_character
 from eveonline.models import EveCharacterAsset, EveCharacterSkill
 from feed.models import FeedKillmail, FeedSystemContestedSnapshot
+from tribes.models import Tribe, TribeGroup, TribeGroupMembership
+from universe.jump.cynos import CYNOSURAL_FIELD_THEORY
+from universe.models import CynoPilot
 
 AMAMAKE, HUOLA, KOURMONEN, LAMAA, AUGA = (
     30002537,
@@ -45,7 +48,48 @@ def _kill(number, type_id, system_id, hour, killers):
     )
 
 
-def seed_jump_planner(member: User) -> None:
+def _seed_cyno_pilot(user: User, *systems: str) -> None:
+    """Willing, trained, and with a Rapier in each of these systems."""
+    character = user_primary_character(user)
+    CynoPilot.objects.create(character=character, user=user)
+    EveCharacterSkill.objects.create(
+        character=character,
+        skill_id=CYNOSURAL_FIELD_THEORY,
+        skill_name="Cynosural Field Theory",
+        skill_points=0,
+        skill_level=1,
+    )
+    for number, system in enumerate(systems):
+        EveCharacterAsset.objects.create(
+            character=character,
+            type_id=RAPIER,
+            type_name="Rapier",
+            item_id=3877100 + 10 * user.id + number,
+            location_id=1_038_770_000_100 + number,
+            location_name=f"{system} - Our Raitaru",
+        )
+
+
+def _join_dreads(user: User) -> None:
+    """Who flies a dread may ask for cynos."""
+    tribe, _ = Tribe.objects.get_or_create(
+        slug="capitals", defaults={"name": "Capitals"}
+    )
+    group, _ = TribeGroup.objects.get_or_create(
+        code="capitals.dreads", defaults={"tribe": tribe, "name": "Dreads"}
+    )
+    TribeGroupMembership.objects.create(
+        user=user,
+        tribe_group=group,
+        status=TribeGroupMembership.STATUS_ACTIVE,
+    )
+
+
+def seed_jump_planner(member: User, cyno_pilots: list[User]) -> None:
+    first, second = cyno_pilots
+    _seed_cyno_pilot(first, "Vimeini", "Tama")
+    _seed_cyno_pilot(second, "Vimeini")
+    _join_dreads(member)
     character = user_primary_character(member)
     for item_id, (type_id, name, location_id, place) in enumerate(SHIPS, 1):
         EveCharacterAsset.objects.create(

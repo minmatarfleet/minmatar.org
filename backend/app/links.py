@@ -45,6 +45,11 @@ def is_safe_link(url: str, site_paths: bool = True) -> bool:
     return parts.scheme in ("http", "https") and bool(parts.netloc)
 
 
+def jump_planner_url(query: str = "") -> str:
+    """The jump planner, with a move filled in."""
+    return site_url("/universe/jump-planner/") + (f"?{query}" if query else "")
+
+
 def upcoming_fleets_url() -> str:
     return site_url("/fleets/upcoming/")
 

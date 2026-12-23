@@ -93,6 +93,17 @@ class JumpKiller(Schema):
     black_ops: int
 
 
+class JumpAsked(Schema):
+    """What came of asking for a cyno at a stop."""
+
+    # How many pilots were asked, and how many haven't answered.
+    asked: int
+    unanswered: int
+    # Who said yes.
+    character_id: Optional[int] = None
+    character_name: str = ""
+
+
 class JumpOtherSystem(JumpPoint):
     ly_in: float
     ly_on: float
@@ -100,6 +111,8 @@ class JumpOtherSystem(JumpPoint):
     dock: DockStatus
     dock_name: str
     capitals_lost: int
+    # People who could be asked for a cyno there, never who.
+    cyno_pilots: int = 0
 
 
 class JumpStop(JumpPoint):
@@ -113,8 +126,41 @@ class JumpStop(JumpPoint):
     cyno_ships_lost: List[int]
     killers: List[JumpKiller]
     killer_count: int
+    cyno_pilots: int = 0
+    # When this route's cynos were asked for.
+    asked: Optional[JumpAsked] = None
     # Systems that could be this stop instead; none for the destination.
     others: List[JumpOtherSystem]
+
+
+class JumpAsk(Schema):
+    id: int
+    # The page's address for the route it was made for.
+    query: str
+
+
+class JumpAskedStop(Schema):
+    system_name: str
+    at: datetime
+    asked: JumpAsked
+
+
+class JumpOpenAsk(JumpAsk):
+    """An ask that isn't for the route on the page, with what came of it."""
+
+    stops: List[JumpAskedStop]
+
+
+class JumpCynoShip(Schema):
+    ship_name: str
+    system_name: str
+
+
+class JumpCynoPilot(Schema):
+    character_id: int
+    character_name: str
+    can_be_asked: bool
+    ships: List[JumpCynoShip]
 
 
 class JumpRouteResponse(Schema):
@@ -130,6 +176,12 @@ class JumpRouteResponse(Schema):
     needs_keepstar: bool = False
     # No capital can leave the station it is docked in.
     stuck: bool = False
+    # The pilot asked to hear when it can.
+    watching_undock: bool = False
+    can_ask: bool = False
+    # The ask for this very route, or the open one for another.
+    ask: Optional[JumpAsk] = None
+    other_ask: Optional[JumpOpenAsk] = None
     # Why there is no route.
     problem: Optional[
         Literal["highsec", "closed", "same_system", "no_route"]
