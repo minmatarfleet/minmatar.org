@@ -48,7 +48,7 @@ class CachedRollupKeysTestCase(SimpleTestCase):
     def test_product_insights(self):
         rollup = product_insights.INSIGHTS
         self.assertEqual(
-            rollup.key(product_id=5), "industry_product_insights:v3:5"
+            rollup.key(product_id=5), "industry_product_insights:v4:5"
         )
         self.assertEqual(
             rollup.lock_key(product_id=5),
