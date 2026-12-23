@@ -717,7 +717,7 @@ Opens a page in the page's `ContentViewer`.
 Shows a fitting, or its skill plan, without leaving the page.
 
 - Import: `import FittingView from '@components/blocks/FittingView.astro'`
-- Stories (4): `frontend/app/rust/stories/components/overlays/FittingView.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingview--docs: Closed until a link opens it, Opens with the fit, the role line and a link to the fitting page, Close button empties and closes it, Loads a fit through htmx
+- Stories (4): `frontend/app/rust/stories/components/overlays/FittingView.stories.ts`, https://my.minmatar.org/rust/?path=/docs/components-overlays-fittingview--docs: Closed until a link opens it, Opens with the fit and the role line, Close button empties and closes it, Loads a fit through htmx
 
 ### FittingViewLink
 
@@ -1172,10 +1172,14 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/DoctrineGap**: `frontend/app/rust/stories/features/ships/DoctrineGap.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Elsewhere, No Ship, Skills
 - **Ships/DoctrinesList**: `frontend/app/rust/stories/features/ships/DoctrinesList.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Deployed And Home, Signed Out, Search By Ship, No Match, Nothing Deployed, No Doctrines
 - **Ships/DoctrineSwitcher**: `frontend/app/rust/stories/features/ships/DoctrineSwitcher.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Two Places, Hidden Deployment, One Place, Phone
-- **Ships/Fit**: `frontend/app/rust/stories/features/ships/Fit.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Rifter Fit, Single Group, Empty Groups Skipped
-- **Ships/FitSlot**: `frontend/app/rust/stories/features/ships/FitSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Single Module, Stacked, Officer Long Name
+- **Ships/FittingCheck**: `frontend/app/rust/stories/features/ships/FittingCheck.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Over on CPU, two swaps away, Fits, Fits, but the skills are missing, Signed Out
+- **Ships/FittingCopy**: `frontend/app/rust/stories/features/ships/FittingCopy.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: With Swaps, Fits
+- **Ships/FittingDetails**: `frontend/app/rust/stories/features/ships/FittingDetails.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Opened, Signed out, nothing for sale known
 - **Ships/FittingLink**: `frontend/app/rust/stories/features/ships/FittingLink.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Anchor, Without Name, As Button
+- **Ships/FittingPilots**: `frontend/app/rust/stories/features/ships/FittingPilots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Pilots, Nobody
 - **Ships/FittingSlot**: `frontend/app/rust/stories/features/ships/FittingSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Tech2Module, Faction Module, Officer Module, Empty Low Slot, Tooltip Loads Module
+- **Ships/FittingSlots**: `frontend/app/rust/stories/features/ships/FittingSlots.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Rifter Fit, Refits, Empty Groups Skipped
+- **Ships/FittingSupply**: `frontend/app/rust/stories/features/ships/FittingSupply.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: For Sale, None For Sale
 - **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One
 - **Ships/SkillPlanTier**: `frontend/app/rust/stories/features/ships/SkillPlanTier.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Minimum, Optimal, Optimal adds nothing

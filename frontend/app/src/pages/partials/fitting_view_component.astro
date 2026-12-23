@@ -3,23 +3,25 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 /**
- * FittingView's body: one fitting's slots (Fitting tab) and its Minimum /
- * Optimal skill plans (Skill plan tab), with Copy and Share over them and,
- * signed in, whether one of the pilot's characters can fly it. Asked for by a FittingViewLink as
+ * FittingView's body: one opened fit (FittingDetails), with the header's
+ * picture, line, Copy and Share out of band. Asked for by a FittingViewLink as
  * `?fitting_id=<id>&view=fitting|skills`; `view` picks the open tab. Opened
  * from a doctrine (`&doctrine_id=<id>`), it says when the pilot's ship isn't
  * where the doctrine is flown. Public, like the fitting pages.
  */
-import type { DoctrineReadiness, Fitting, FittingSkillPlan, SkillPlanFittingStatus } from '@dtypes/api.minmatar.org'
+import type { DoctrineReadiness, Fitting, SkillPlanFittingStatus } from '@dtypes/api.minmatar.org'
 import type { FittingGroup } from '@dtypes/layout_components'
-import { get_fitting_by_id, get_fitting_skill_plan } from '@helpers/api.minmatar.org/ships'
+import { get_fitting_by_id } from '@helpers/api.minmatar.org/ships'
 import { get_my_fitting_skill_plan } from '@helpers/api.minmatar.org/skill_plans'
 import { get_doctrine_readiness } from '@helpers/api.minmatar.org/doctrines'
 import { freight_path } from '@helpers/doctrine_gap'
-import { best_state } from '@helpers/doctrine_groups'
-import { get_item_icon } from '@helpers/eve_image'
+import { get_type_render } from '@helpers/eve_image'
+import { short_fit_name } from '@helpers/doctrine_groups'
+import { fitting_lead, load_fitting_details, type FittingDetails as Details } from '@helpers/fitting_details'
 import { fitting_render_groups } from '@helpers/fitting_render_groups'
-import { format_isk_shorthand } from '@helpers/isk_shorthand'
+import { sanitize_html } from '@helpers/safe_html'
+import { fitting_path } from '@helpers/ship_paths'
+import { marked } from 'marked'
 import { get_request_user } from '@helpers/request_user'
 import { get_ship_info } from '@helpers/sde/ships'
 import { query_string } from '@helpers/string'
@@ -32,7 +34,7 @@ const view = Astro.url.searchParams.get('view') === 'skills' ? 'skills' : 'fitti
 const PARTIAL = `${translatePath('/partials/fitting_view_component/')}?${query_string({ fitting_id, view, ...(doctrine_id ? { doctrine_id } : {}) })}`
 
 let fitting: Fitting | null = null
-let plan: FittingSkillPlan | null = null
+let details: Details | null = null
 let mine: SkillPlanFittingStatus | null = null
 let at_doctrine: DoctrineReadiness | null = null
 let ship_name = ''
@@ -41,9 +43,9 @@ let fitting_groups: FittingGroup[] = []
 let is_structure = false
 
 if (fitting_id > 0) {
-    const [fitting_result, plan_result, mine_result, doctrine_result] = await Promise.allSettled([
+    const [fitting_result, details_result, mine_result, doctrine_result] = await Promise.allSettled([
         get_fitting_by_id(fitting_id),
-        get_fitting_skill_plan(fitting_id),
+        load_fitting_details(fitting_id, auth_token),
         auth_token ? get_my_fitting_skill_plan(auth_token, fitting_id) : null,
         auth_token && doctrine_id ? get_doctrine_readiness(auth_token, doctrine_id, AbortSignal.timeout(3000)) : null,
     ])
@@ -57,9 +59,8 @@ if (fitting_id > 0) {
         // A missing fit is a message, not a retry.
         if (fitting_result.reason?.cause !== 404) fetch_error = fitting_result.reason
     }
-    if (plan_result.status === 'fulfilled') plan = plan_result.value
-    else console.log(`Skill plan unavailable for ${fitting_id}: ${plan_result.reason?.message}`)
-    if (!plan && fitting) {
+    if (details_result.status === 'fulfilled') details = details_result.value
+    if (!details?.plan && fitting) {
         try {
             is_structure = (await get_ship_info(fitting.ship_id))?.is_structure ?? false
         } catch (error) {
@@ -78,28 +79,16 @@ if (away && fitting) {
     }
 }
 
-const mine_state = best_state(mine?.characters ?? [])
 const srp_amount = mine?.srp_amount ?? 0
-
-const id_prefix = `fitting-view-${fitting_id}`
-const tabs = [
-    { id: 'fitting', label: t('fitting_view.tab_fitting') },
-    { id: 'skills', label: t('fitting_view.tab_skills') },
-]
-const plan_tabs = [
-    { id: 'minimum', label: t('fitting_view.minimum') },
-    { id: 'optimal', label: t('fitting_view.optimal') },
-]
+const name = fitting ? short_fit_name(fitting.name) : ''
+const page_url = fitting ? new URL(translatePath(fitting_path(fitting.id, fitting.name)), Astro.url.origin).href : ''
+const lead = await fitting_lead(fitting?.description)
+const check = details?.check ?? null
 
 import Button from '@components/blocks/Button.astro'
-import SectionTabs from '@components/blocks/SectionTabs.astro'
-import SectionTabPanel from '@components/blocks/SectionTabPanel.astro'
-import FittingSlots from '@components/blocks/FittingSlots.astro'
+import FittingCopy from '@components/blocks/FittingCopy.astro'
+import FittingDetails from '@components/blocks/FittingDetails.astro'
 import FittingShareButton from '@components/blocks/FittingShareButton.astro'
-import ShipState from '@components/blocks/ShipState.astro'
-import Tag from '@components/blocks/Tag.astro'
-import ClipboardButton from '@components/blocks/ClipboardButton.astro'
-import SkillPlanTier from '@components/blocks/SkillPlanTier.astro'
 import EmptyState from '@components/blocks/EmptyState.astro'
 import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 ---
@@ -107,105 +96,128 @@ import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
 <div class="[ fitting-view-content ]" data-view={view}>
     {fetch_error ? (
         <ErrorRefetch args={{ partial: PARTIAL, error: fetch_error, delay: 0, target: '#fitting-view-body' }} />
-    ) : !fitting ? (
+    ) : !fitting || !details ? (
         <EmptyState title={t('fitting_view.not_found')} />
     ) : (
         <>
-        <div class="[ fitting-view-content__top ]">
-            <img src={get_item_icon(fitting.ship_id, 256)} alt="" width="96" height="96" />
-            <div class="[ fitting-view-content__about ]">
-                {(mine_state || srp_amount > 0) &&
-                    <div class="[ fitting-view-content__line ]">
-                        <ShipState state={mine_state} />
-                        {srp_amount > 0 && <Tag text={t('doctrine.srp_amount').replace('{amount}', format_isk_shorthand(srp_amount))} variant="outline" narrow={true} />}
-                    </div>
-                }
-                <div class="[ fitting-view-content__line ]">
-                    <ClipboardButton id={`${id_prefix}-eft`} text={t('fitting_view.copy_fit')} source="fitting-view" variant="primary">{fitting.eft_format}</ClipboardButton>
-                    <FittingShareButton fitting_id={fitting_id} fitting_name={fitting.name} />
-                </div>
-            </div>
+        <div id="fitting-view-media" class="[ fitting-view__media ]" data-fitting-view-part hx-swap-oob="true">
+            <img src={get_type_render(fitting.ship_id, 256)} alt="" />
         </div>
-        {away && at_doctrine?.to_name && at_doctrine.to_location_id &&
-            <section class="[ fitting-view-content__away ]">
-                <h3>{t('doctrine.not_in').replace('{place}', at_doctrine.to_name)}</h3>
-                {ship_name && <p>{away.from_name
-                    ? t('doctrine.is_in').replace('{ship}', ship_name).replace('{place}', away.from_name)
-                    : t('doctrine.is_elsewhere').replace('{ship}', ship_name)
-                }</p>}
-                <Button href={translatePath(freight_path(at_doctrine.to_location_id))} size="sm">{t('doctrine.gap.freight')}</Button>
-            </section>
-        }
-        <SectionTabs tabs={tabs} aria_label={t('fitting_view.tabs')} id_prefix={id_prefix} default_tab={view} sync_hash={false}>
-            <SectionTabPanel id="fitting" id_prefix={id_prefix} is_default={view === 'fitting'}>
-                <FittingSlots fitting_groups={fitting_groups} />
-            </SectionTabPanel>
-            <SectionTabPanel id="skills" id_prefix={id_prefix} is_default={view === 'skills'}>
-                {plan ? (
-                    <SectionTabs tabs={plan_tabs} aria_label={t('fitting_view.plans')} id_prefix={`${id_prefix}-plan`} sync_hash={false} variant="compact">
-                        <SectionTabPanel id="minimum" id_prefix={`${id_prefix}-plan`} is_default>
-                            <SkillPlanTier tier={plan.minimum} kind="minimum" id={`${id_prefix}-minimum`} core_skillset={plan.core_skillset} />
-                        </SectionTabPanel>
-                        <SectionTabPanel id="optimal" id_prefix={`${id_prefix}-plan`}>
-                            <SkillPlanTier tier={plan.optimal} kind="optimal" id={`${id_prefix}-optimal`} core_skillset={plan.core_skillset} />
-                        </SectionTabPanel>
-                    </SectionTabs>
-                ) : is_structure ? (
-                    <EmptyState title={t('fitting_view.structure_no_plan')} prominent />
-                ) : (
-                    <EmptyState title={t('fitting_view.no_plan')} hint={t('fitting_view.no_plan_hint')} />
-                )}
-            </SectionTabPanel>
-        </SectionTabs>
+        <span hx-swap-oob="innerHTML:#fitting-view-lead">{lead.short}</span>
+        <div id="fitting-view-actions" class="[ fitting-view__actions ]" data-fitting-view-part hx-swap-oob="true">
+            <FittingCopy place="header" eft={fitting.eft_format} check={check} />
+            <FittingShareButton fitting_id={fitting_id} fitting_name={fitting.name} />
+        </div>
+
+        <div class="[ fitting-view-content__hero ]" aria-hidden="true">
+            <img src={get_type_render(fitting.ship_id, 512)} alt="" loading="lazy" />
+            <p>{name}</p>
+        </div>
+        <FittingDetails
+            fitting={fitting}
+            fitting_groups={fitting_groups}
+            details={details}
+            signed_in={Boolean(auth_token)}
+            is_structure={is_structure}
+            srp_amount={srp_amount}
+            view={view}
+            page_url={page_url}
+        >
+            <Fragment slot="lead">
+                {away && at_doctrine?.to_name && at_doctrine.to_location_id &&
+                    <section class="[ fitting-panel fitting-view-content__away ]">
+                        <h3>{t('doctrine.not_in').replace('{place}', at_doctrine.to_name)}</h3>
+                        {ship_name && <p>{away.from_name
+                            ? t('doctrine.is_in').replace('{ship}', ship_name).replace('{place}', away.from_name)
+                            : t('doctrine.is_elsewhere').replace('{ship}', ship_name)
+                        }</p>}
+                        <Button href={translatePath(freight_path(at_doctrine.to_location_id))} size="sm">{t('doctrine.gap.freight')}</Button>
+                    </section>
+                }
+                {lead.short && <p class="[ fitting-view-content__lead ]">{lead.short}</p>}
+                {lead.long && <div class="[ fitting-view-content__guide ]" set:html={sanitize_html(marked.parse(lead.long) as string)} />}
+            </Fragment>
+        </FittingDetails>
+        <div class="[ fitting-view-content__bar ]">
+            <FittingCopy place="bar" eft={fitting.eft_format} check={check} />
+        </div>
         </>
     )}
 </div>
 
 <style lang="scss">
-    .fitting-view-content__top {
-        display: flex;
-        align-items: center;
-        gap: var(--space-s);
-        margin-bottom: var(--space-s);
-
-        img {
-            flex: none;
-            display: block;
-        }
-    }
-
     .fitting-view-content__away {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: var(--space-3xs) var(--space-s);
-        margin-bottom: var(--space-s);
-        padding: var(--space-xs) var(--space-s);
-        background: color-mix(in srgb, var(--neutral-600) var(--tint-subtle), transparent);
 
         h3 {
             width: 100%;
-            font-size: var(--step-0);
         }
 
         p {
             flex: 1 1 auto;
+            margin: 0;
             color: var(--highlight);
             font-size: var(--step--1);
         }
     }
 
-    .fitting-view-content__about {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-2xs);
-        min-width: 0;
+    .fitting-view-content__guide {
+        font-size: var(--step--1);
     }
 
-    .fitting-view-content__line {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--space-2xs);
+    .fitting-view-content__lead {
+        margin: 0;
+        color: var(--fleet-yellow);
+        font-size: var(--step--1);
+    }
+
+    .fitting-view-content__hero {
+        margin-bottom: var(--space-s);
+
+        img {
+            display: block;
+            width: 100%;
+            height: 8rem;
+            object-fit: cover;
+        }
+
+        p {
+            margin: var(--space-2xs) 0 0;
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-2);
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+    }
+
+    // Desktop has these in the viewer's header.
+    @media (min-width: 60.01rem) {
+        .fitting-view-content__hero,
+        .fitting-view-content__lead,
+        .fitting-view-content__bar {
+            display: none;
+        }
+    }
+
+    @media (max-width: 60rem) {
+        // A short tab still leaves the bar at the bottom.
+        .fitting-view-content {
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+        }
+
+        .fitting-view-content__bar {
+            position: sticky;
+            bottom: calc(var(--space-s) * -1);
+            margin: auto calc(var(--space-s) * -1) calc(var(--space-s) * -1);
+            padding: var(--space-2xs) var(--space-s);
+            border-top: 1px solid var(--border-color);
+            background: var(--background);
+        }
     }
 </style>

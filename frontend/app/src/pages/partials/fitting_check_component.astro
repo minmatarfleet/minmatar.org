@@ -1,0 +1,50 @@
+---
+/**
+ * The "It fits" panel of an opened fit again, for another of the pilot's
+ * characters (`character_id`) or after it failed to load. The Copy buttons
+ * outside it follow out of band: which one is red depends on the answer.
+ */
+import type { Fitting, FittingCheck as Check } from '@dtypes/api.minmatar.org'
+import { get_fitting_by_id, get_fitting_check } from '@helpers/api.minmatar.org/ships'
+import { HTTP_404_Not_Found } from '@helpers/http_responses'
+import { i18n } from '@helpers/i18n'
+import { get_request_user } from '@helpers/request_user'
+import { fitting_path } from '@helpers/ship_paths'
+import { query_string } from '@helpers/string'
+
+const { translatePath } = i18n(Astro.url)
+const { auth_token } = get_request_user(Astro)
+
+const params = Astro.url.searchParams
+const fitting_id = parseInt(params.get('fitting_id') ?? '') || 0
+const character_id = parseInt(params.get('character_id') ?? '') || undefined
+if (!fitting_id) return HTTP_404_Not_Found()
+
+const PARTIAL = `${translatePath('/partials/fitting_check_component/')}?${query_string({ fitting_id, ...(character_id ? { character_id } : {}) })}`
+const delay = parseInt(params.get('delay') ?? '0') || 0
+
+let fitting:Fitting | null = null
+let check:Check | null = null
+let fetch_error:Error | null = null
+try {
+    [fitting, check] = await Promise.all([get_fitting_by_id(fitting_id), get_fitting_check(fitting_id, auth_token, character_id)])
+} catch (error) {
+    fetch_error = error as Error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FittingCheck from '@components/blocks/FittingCheck.astro'
+import FittingCopy from '@components/blocks/FittingCopy.astro'
+---
+
+{fetch_error || !fitting || !check ? (
+    <ErrorRefetch args={{ partial: PARTIAL, error: fetch_error as Error, delay, target: '#fitting-check' }} />
+) : (
+    <>
+        {check.checked &&
+            <FittingCheck fitting_id={fitting_id} check={check} signed_in={Boolean(auth_token)} page_url={new URL(translatePath(fitting_path(fitting.id, fitting.name)), Astro.url.origin).href} />
+        }
+        <FittingCopy place="header" eft={fitting.eft_format} check={check} oob />
+        <FittingCopy place="bar" eft={fitting.eft_format} check={check} oob />
+    </>
+)}

@@ -91,6 +91,10 @@ any other edit. A change request waiting on the fit gets the new tags too, so ap
 | Can I buy it? | `GET /api/fittings/{id}/supply` | Everyone, but a deployment only shows to those who may know about it (`backend/structures/stagings.py`) | `backend/fittings/helpers/fitting_supply.py` |
 | Who flies it? | `GET /api/fittings/{id}/pilots` | Alliance pilots | `backend/fittings/helpers/hull_pilots.py` |
 
+The `FittingView` and the fitting page show the same `FittingDetails`; each part that fails is left out and the fit still
+opens. Red is the button that works: Copy when it fits, "Copy with swaps" when only the swaps do. Picking another character
+asks `fitting_check_component` again, which sends the Copy buttons back with it.
+
 - **It fits** when the character can use the hull and every module, and CPU, power grid and calibration are enough. Ammo
   and drones they can't use yet don't count: those are the skill plan's.
 - **Swaps** are the fewest modules to change so it fits now, three kinds at most. A module may become what is recorded
