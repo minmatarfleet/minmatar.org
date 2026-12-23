@@ -376,6 +376,10 @@ const HIDDEN = 'display: none'
             font-size: var(--step--1);
         }
 
+        :global(input:checked + .option-card__body) {
+            background: none;
+        }
+
         :global(input:focus-visible + .option-card__body) {
             outline: 2px solid var(--highlight);
         }
