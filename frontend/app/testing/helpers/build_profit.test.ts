@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import {
-    build_choice, build_help, build_list, build_list_choice, build_loss, build_profit, build_refining, build_sizes,
+    build_choice, build_help, build_list, build_list_choice, build_loss, build_own, build_profit, build_refining, build_sizes,
 } from '../../rust/fixtures/features/industry'
 import {
     best_hint, build_cost_rows, build_page_url, build_plan_url, build_request, choice_query, cut_to_month, days_to_sell, margin_text,
-    one_item, ore_text, parse_build_choice, picked_location, profit_tone, read_plan_settings, sell_speed, sell_time, short_isk, size_gain,
+    one_item, ore_text, own_counts, parse_build_choice, picked_location, profit_tone, read_plan_settings, sell_speed, sell_time, short_isk, size_gain,
     yield_text,
 } from '@helpers/build_profit'
 import { DEFAULT_BUILD_SETTINGS } from '@helpers/build_settings'
@@ -82,15 +82,27 @@ describe('what the tabs send', () => {
         expect(parse('items=5:1:me2-4&source-5=invent')?.items[0].blueprint).toBe('')
     })
 
+    test('copies in EVE are the planner\'s pick, until the pilot invents or types something else', () => {
+        const pick = (query: string) => parse(`items=5:1&own-5=me5-14&${query}`)?.items[0].blueprint
+        expect(pick('source-5=copies&me-5=5&te-5=14')).toBe('')
+        expect(pick('source-5=copies&me-5=4&te-5=14')).toBe('me4-14')
+        // From the copies the decryptors aren't on the page yet; from the decryptors ME and TE aren't.
+        expect(pick('source-5=invent')).toBe('invent')
+        expect(pick('source-5=invent&blueprint-5=invent')).toBe('invent')
+        expect(pick('source-5=invent&blueprint-5=34201')).toBe('34201')
+        expect(pick('source-5=copies')).toBe('')
+        expect(choice_query(parse('type_id=5&blueprint=invent')!)).toBe('type_id=5&blueprint=invent')
+    })
+
     test('a location picked now wins over the one carried along', () => {
         expect(parse('type_id=5&location=huola&location=auner')?.location).toBe('auner')
     })
 })
 
 test('the API gets a decryptor or an own blueprint, and prices decryptors only on their tab', () => {
-    const choice = parse('items=5:2:34201,6::me8-16,7&tab=invention&build=9')!
+    const choice = parse('items=5:2:34201,6::me8-16,7,8:1:invent&tab=invention&build=9')!
     expect(build_request(choice, DEFAULT_BUILD_SETTINGS)).toEqual({
-        items: [{ type_id: 5, quantity: 2, decryptor: '34201' }, { type_id: 6, quantity: null, me: 8, te: 16 }, { type_id: 7, quantity: null }],
+        items: [{ type_id: 5, quantity: 2, decryptor: '34201' }, { type_id: 6, quantity: null, me: 8, te: 16 }, { type_id: 7, quantity: null }, { type_id: 8, quantity: 1, use_own: false }],
         settings: DEFAULT_BUILD_SETTINGS,
         build: [9],
         buy: [],
@@ -179,6 +191,24 @@ test('costs are compared with the best location, and a blueprint only when it co
     ])
     expect(build_cost_rows(amamake, amamake).map(({ more_isk }) => more_isk)).toEqual([null, null, null])
     expect(build_cost_rows({ ...amamake, blueprint_isk: 5 }, amamake).map(({ cost }) => cost)).toContain('blueprint')
+})
+
+test('what the pilot has comes off the materials, next to what the best location has', () => {
+    const [here, there] = [build_own.locations[0], { ...resbroko, materials_isk: 497e6 }]
+    expect(build_cost_rows(here, here).slice(0, 2)).toEqual([
+        { cost: 'materials', isk: 471e6, more_isk: null },
+        { cost: 'stock', isk: -240e6, more_isk: null },
+    ])
+    expect(build_cost_rows(there, here).slice(0, 2)).toEqual([
+        { cost: 'materials', isk: 497e6, more_isk: 26e6 },
+        { cost: 'stock', isk: 0, more_isk: 240e6 },
+    ])
+})
+
+test('whose blueprints and stock count', () => {
+    expect(own_counts(false, DEFAULT_BUILD_SETTINGS)).toBeNull()
+    expect(own_counts(true, DEFAULT_BUILD_SETTINGS)).toBe('own_stock')
+    expect(own_counts(true, { ...DEFAULT_BUILD_SETTINGS, use_stock: false })).toBe('own')
 })
 
 describe('who refines', () => {

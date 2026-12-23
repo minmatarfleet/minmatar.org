@@ -12,6 +12,8 @@ export interface BuildSettings {
     jita_percent: number;
     /** Null: what the refinery reported. */
     refining_tax_percent: number | null;
+    /** What the pilot has at the location costs nothing. */
+    use_stock: boolean;
 }
 
 export const DEFAULT_BUILD_SETTINGS: BuildSettings = {
@@ -21,6 +23,7 @@ export const DEFAULT_BUILD_SETTINGS: BuildSettings = {
     max_job_hours: null,
     jita_percent: 0,
     refining_tax_percent: null,
+    use_stock: true,
 }
 
 export const BUILD_SETTINGS_COOKIE = 'build_settings'
@@ -42,6 +45,7 @@ function clean(values: Record<string, unknown>): BuildSettings {
         max_job_hours: hours ? Math.max(1, Math.round(hours)) : null,
         jita_percent: bounded(values.jita_percent, -50, 100) ?? 0,
         refining_tax_percent: bounded(values.refining_tax_percent, 0, 50),
+        use_stock: values.use_stock !== false,
     }
 }
 
@@ -60,6 +64,7 @@ export const form_build_settings = (form: FormData): BuildSettings => clean({
     ...Object.fromEntries(form),
     freight: form.get('freight') !== 'none',
     buy_ore: form.has('buy_ore'),
+    use_stock: form.has('use_stock'),
 })
 
 /** How many differ from what the planner assumes. */

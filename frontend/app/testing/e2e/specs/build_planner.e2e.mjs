@@ -1,7 +1,7 @@
 // The build planner (#3783): what sells, and what a ship earns at each
 // location. backend/app/management/commands/_build_planner.py seeds three ships,
 // one to invent, two shipyards and
-// someone who refines for others; the numbers themselves are covered by
+// someone who refines for others and has copies and stock; the numbers themselves are covered by
 // backend/industry/tests/test_build_profit.py.
 
 import { assert, test } from '../harness.mjs'
@@ -112,6 +112,73 @@ for (const width of ['desktop', 'phone']) {
         // Back to inventing, the planner picks again.
         await page.getByText('Invent', { exact: true }).click()
         await page.waitForURL((url) => !url.search.includes('blueprint'))
+    })
+
+    test(`your own copies and stock @${width}`, async ({ visit }) => {
+        const { page } = await visit('fc', `/industry/planner/?type_id=${SABRE}&quantity=10&tab=invention`, { width, expect_status: 200 })
+        const source = (name) => page.getByRole('radio', { name, exact: true })
+        const pick = (name) => page.locator('.build-invention').getByText(name, { exact: true }).click()
+        assert.equal(await source('Use my copies').isChecked(), true)
+        assert.equal(await page.getByLabel('ME', { exact: true }).inputValue(), '5')
+        await fits(page)
+        await pick('Invent')
+        await page.waitForURL(/blueprint=invent/)
+        await page.getByRole('radio', { name: /Accelerant/ }).waitFor()
+        await pick('Use my copies')
+        await page.waitForURL((url) => !url.search.includes('blueprint'))
+        assert.equal(await page.getByLabel('ME', { exact: true }).inputValue(), '5')
+
+        // What they have at the location comes off the materials.
+        await page.goto(new URL(`/industry/planner/?type_id=${HURRICANE}&location=amamake&open=amamake`, page.url()).href)
+        const profit = page.locator('.build-figures dd').first()
+        const with_stock = await profit.textContent()
+        await page.getByRole('row', { name: /Your stock/ }).waitFor()
+        await page.getByRole('button', { name: 'How we work it out' }).click()
+        await page.getByText('Your blueprints, skills and stock, Fleet Commander refining').waitFor()
+        await page.keyboard.press('Escape')
+
+        const settings = page.locator('.build-settings')
+        await page.getByRole('button', { name: 'Settings' }).click()
+        await settings.getByText('Use my stock').click()
+        await fits(page)
+        await settings.getByRole('button', { name: 'Save' }).click()
+        await page.getByRole('button', { name: 'Settings (1)' }).waitFor()
+        assert.notEqual(await profit.textContent(), with_stock)
+
+        // A pasted list counts instead, and switches the stock on again.
+        const paste = page.getByRole('textbox', { name: 'Your stock' })
+        const open_paste = async () => {
+            // Before the page has loaded, the button does nothing yet.
+            await page.waitForLoadState()
+            await page.getByRole('button', { name: /^Settings/ }).click()
+            await settings.getByRole('button', { name: 'Paste stock' }).click()
+            await paste.waitFor()
+        }
+        await open_paste()
+        await fits(page)
+        await paste.fill('Pyerite\t500000\nNo Such Thing\t5')
+        await page.locator('.build-stock').getByRole('button', { name: 'Save' }).click()
+        await page.getByText('Left out: No Such Thing.').waitFor()
+        await page.getByRole('link', { name: 'Go on' }).click()
+        await page.getByRole('button', { name: 'Settings', exact: true }).waitFor()
+
+        await page.getByRole('button', { name: 'Plan it' }).click()
+        await page.waitForURL(/\/plans\/\d+\/$/)
+        await page.getByRole('button', { name: '1 from your stock' }).click()
+        await page.getByRole('rowheader', { name: 'Pyerite' }).waitFor()
+        await fits(page)
+        await page.keyboard.press('Escape')
+
+        // Emptied, it is their characters' again.
+        await page.goto(new URL(`/industry/planner/?type_id=${HURRICANE}&location=amamake`, page.url()).href)
+        await open_paste()
+        assert.equal(await paste.inputValue(), 'Pyerite 500000')
+        await paste.fill('')
+        await Promise.all([
+            page.waitForEvent('load'),
+            page.locator('.build-stock').getByRole('button', { name: 'Save' }).click(),
+        ])
+        assert.equal(await profit.textContent(), with_stock)
     })
 
     test(`settings count for everything planned after them @${width}`, async ({ visit }) => {

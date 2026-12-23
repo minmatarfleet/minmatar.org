@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 from typing import Iterable
 
+from django.db.models.functions import Lower
 from eveuniverse.models import EveType
 
 from eveonline.client import live_esi_allowed
@@ -66,17 +67,19 @@ def resolve_types_by_name(
         ) < _collision_key(best.published, best.id):
             exact[eve_type.name] = eve_type
 
-    result: dict[str, EveType | None] = {}
-    for name in unique:
-        eve_type = exact.get(name)
-        if eve_type is None and case_insensitive:
-            eve_type = (
-                queryset.filter(name__iexact=name)
-                .order_by("-published", "id")
-                .first()
-            )
-        result[name] = eve_type
-    return result
+    left = [name for name in unique if name not in exact]
+    folded: dict[str, EveType] = {}
+    if left and case_insensitive:
+        # One query for all of them: a pasted list can hold many.
+        for eve_type in (
+            queryset.annotate(lower_name=Lower("name"))
+            .filter(lower_name__in={name.lower() for name in left})
+            .order_by("-published", "id")
+        ):
+            folded.setdefault(eve_type.name.lower(), eve_type)
+    return {
+        name: exact.get(name) or folded.get(name.lower()) for name in unique
+    }
 
 
 def type_ids_by_name(

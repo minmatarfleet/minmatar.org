@@ -429,6 +429,7 @@ class MovingOnTestCase(PlanFixtures):
                 "decryptor": "auto",
                 "me": None,
                 "te": None,
+                "use_own": True,
             },
         )
 

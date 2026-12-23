@@ -53,9 +53,11 @@ from industry.helpers.build_planner import (
     get_recipe,
     plan_build,
 )
-from industry.helpers.compressed_ore import (
-    CompressedOrePlan,
-    build_compressed_ore_plan,
+from industry.helpers.build_supplies import (
+    Supplies,
+    add_plan_stock,
+    ore_supplies,
+    stock_left,
 )
 from industry.helpers.cost_breakdown import jita_sell_unit_prices_by_type_id
 from industry.helpers.facility_profiles import (
@@ -218,6 +220,13 @@ class LocationProfit:
     refine_rate: Optional[float] = None
     # Parts and reactions made and not used, at their Jita price.
     wasted_isk: int = 0
+    # What the pilot already has of the materials, at what it costs in Jita.
+    # Not part of cost_isk.
+    stock_isk: int = 0
+    # Units of that, by type id.
+    stock_used: Dict[int, int] = field(default_factory=dict)
+    # Built from a blueprint or copies the pilot has.
+    own_blueprint: bool = False
 
 
 # Freight --------------------------------------------------------------------
@@ -362,11 +371,13 @@ class _PartCost:
 
 
 def _needed(plan: BuildPlan) -> Dict[int, int]:
-    """Units of everything the plan's jobs use."""
+    """Units of everything the plan's jobs use, less what is in stock."""
     needed: Dict[int, int] = defaultdict(int)
     for job in plan.jobs:
         for line in job.materials:
             needed[int(line.type_id)] += int(line.quantity)
+    for type_id, units in plan.stock_used.items():
+        needed[type_id] -= units
     return needed
 
 
@@ -496,6 +507,14 @@ def _best_plan(
         "facility": facility.key,
         "build_fuel_blocks": False,
         "max_job_seconds": options.max_job_seconds,
+        "part_blueprints": {
+            type_id: (part_me / 100.0, part_te / 100.0)
+            for type_id, part_me, part_te in options.blueprints
+        },
+        "stock": {
+            type_id: units
+            for type_id, _, units in options.stock_at(facility.key)
+        },
     }
 
     def replan(plan: BuildPlan, bought: Set[int]) -> BuildPlan:
@@ -512,7 +531,10 @@ def _best_plan(
 
     if choice.own_blueprint:
         blueprint = RootBlueprint(
-            me=(choice.me or 0) / 100.0, te=(choice.te or 0) / 100.0
+            me=(choice.me or 0) / 100.0,
+            te=(choice.te or 0) / 100.0,
+            runs_per_copy=choice.copy_runs,
+            owned=choice.owned,
         )
         plan = plan_build(eve_type, root_blueprint=blueprint, **kwargs)
     elif is_invented_product(eve_type.id) and not is_faction_navy_hull(
@@ -520,7 +542,9 @@ def _best_plan(
     ):
         plan = plan_invented_build(
             eve_type,
-            request=InventionRequest(decryptor=choice.decryptor),
+            request=InventionRequest(
+                decryptor=choice.decryptor, skills=choice.invention_skills
+            ),
             **kwargs,
         )
     else:
@@ -534,6 +558,7 @@ def _best_plan(
             eve_type,
             choice.quantity,
             facility.key,
+            InventionRequest(skills=choice.invention_skills),
             material_isk=unit_costs,
         )
         if not _same_copy(quoted, plan.invention):
@@ -542,6 +567,7 @@ def _best_plan(
                 request=InventionRequest(
                     decryptor=str(quoted.best.decryptor.type_id or NONE),
                     source_type_id=quoted.best.source.source_type_id,
+                    skills=choice.invention_skills,
                 ),
                 **kwargs,
             )
@@ -584,7 +610,18 @@ def refine_rate(facility: Facility, refiner: Refiner) -> float:
     )
 
 
-def _ore_plan(plan: BuildPlan, facility: Facility, options: BuildOptions):
+def _supplies(
+    plan: BuildPlan, facility: Facility, options: BuildOptions
+) -> Supplies:
+    """What is bought, refined and taken from the pilot's stock."""
+    stock = options.stock_at(facility.key)
+    supplies = _as_ore(plan, facility, options) or Supplies()
+    return add_plan_stock(supplies, plan, stock)
+
+
+def _as_ore(
+    plan: BuildPlan, facility: Facility, options: BuildOptions
+) -> Optional[Supplies]:
     """Minerals bought as compressed ore, where something here refines it."""
     if not options.buy_ore or not facility.reprocessing.structure_name:
         return None
@@ -593,21 +630,22 @@ def _ore_plan(plan: BuildPlan, facility: Facility, options: BuildOptions):
         if options.refining_tax_percent is None
         else options.refining_tax_percent / 100
     )
-    needs = dict(plan.leaf_materials.values())
-    ore = build_compressed_ore_plan(
-        needs,
+    supplies = ore_supplies(
+        plan,
+        stock_left(options.stock_at(facility.key), plan.stock_used),
         refine_rate=refine_rate(facility, options.refiner),
-        reprocessing_tax=tax,
+        tax=tax,
     )
     # Ore without a price would count as free, so buy the minerals then.
-    ore_names = {name for name, _ in ore.import_lines()} - set(needs)
+    materials = {name for name, _ in plan.leaf_materials.values()}
+    ore_names = {name for name, _ in supplies.ore.import_lines()} - materials
     ore_ids = list(
         EveType.objects.filter(name__in=ore_names).values_list("id", flat=True)
     )
     priced = jita_sell_unit_prices_by_type_id(ore_ids)
     if sum(1 for price in priced.values() if price) < len(ore_names):
         return None
-    return ore
+    return supplies
 
 
 @dataclass(frozen=True)
@@ -617,8 +655,7 @@ class PlannedItem:
     eve_type: EveType
     market: SellMarket
     plan: BuildPlan
-    # None: the minerals are bought as they are.
-    ore: Optional[CompressedOrePlan]
+    supplies: Supplies
 
 
 def plan_item(
@@ -631,18 +668,22 @@ def plan_item(
         eve_type=item.eve_type,
         market=item.market,
         plan=plan,
-        ore=_ore_plan(plan, facility, options),
+        supplies=_supplies(plan, facility, options),
     )
 
 
-def _navy_blueprint(eve_type: EveType, quantity: int) -> Tuple[int, bool]:
+def owns_blueprint(plan: BuildPlan) -> bool:
+    return plan.root_blueprint is not None and plan.root_blueprint.owned
+
+
+def _navy_blueprint(eve_type: EveType, plan: BuildPlan) -> Tuple[int, bool]:
     """(cost of a navy hull's copies, whether we know that cost)."""
-    if not is_faction_navy_hull(eve_type):
+    if owns_blueprint(plan) or not is_faction_navy_hull(eve_type):
         return 0, True
     cost, _ = navy_bpc_isk_for_product(
         product_type_id=eve_type.id,
         bpc_type_id=None,
-        quantity=quantity,
+        quantity=plan.quantity,
         isk_per_lp=None,
     )
     return cost, cost > 0
@@ -714,11 +755,11 @@ def _plan_profit(
 ) -> LocationProfit:
     quantity = plan.quantity
     root = _root_job(plan)
-    ore_plan = _ore_plan(plan, facility, options)
-    blueprint_isk, blueprint_known = _navy_blueprint(eve_type, quantity)
+    supplies = _supplies(plan, facility, options)
+    blueprint_isk, blueprint_known = _navy_blueprint(eve_type, plan)
     cost = cost_build_plan(
         plan,
-        compressed_ore=ore_plan,
+        compressed_ore=supplies.ore,
         navy_bpc_isk=blueprint_isk,
         include_line_items=False,
     )
@@ -740,7 +781,11 @@ def _plan_profit(
     )
 
     materials = round(
-        (cost.materials_jita_sell_isk + cost.invention_materials_isk)
+        (
+            cost.materials_jita_sell_isk
+            + cost.invention_materials_isk
+            - supplies.invention_isk
+        )
         * options.material_factor
     )
     jobs_and_tax = (
@@ -760,16 +805,7 @@ def _plan_profit(
     unpriced += _unpriced_invention(plan)
     if not blueprint_known:
         unpriced.insert(0, f"{eve_type.name} Blueprint")
-    refines = ore_plan is not None and ore_plan.includes_compressed_ore
-    ore = (
-        {
-            **ore_plan.belt_ore_compressed,
-            **ore_plan.moon_ore_compressed,
-            **ore_plan.ice_compressed,
-        }
-        if refines
-        else {}
-    )
+    ore = supplies.to_refine
     return LocationProfit(
         key=facility.key,
         system_name=facility.system_name,
@@ -795,10 +831,11 @@ def _plan_profit(
         structures=_structures(plan, facility),
         unpriced=unpriced,
         ore=ore,
-        refine_rate=(
-            refine_rate(facility, options.refiner) if refines else None
-        ),
+        refine_rate=(refine_rate(facility, options.refiner) if ore else None),
         wasted_isk=_wasted_isk(plan),
+        stock_isk=round(supplies.used_isk * options.material_factor),
+        stock_used=supplies.used,
+        own_blueprint=owns_blueprint(plan),
     )
 
 
@@ -854,7 +891,7 @@ def sell_market(eve_type: EveType, *, in_jita: bool) -> SellMarket:
 # The answer -----------------------------------------------------------------
 
 
-def _default_quantity(eve_type: EveType, recipe: Recipe) -> int:
+def default_quantity(eve_type: EveType, recipe: Recipe) -> int:
     if recipe.activity_id == ACTIVITY_REACTION:
         runs = DEFAULT_REACTION_RUNS
     elif eve_type.eve_group_id in CAPITAL_SHIP_GROUPS:
@@ -891,7 +928,7 @@ def _load_item(choice: ItemChoice, options: BuildOptions) -> _Item:
     ):
         raise ValueError(f"Unknown decryptor {choice.decryptor}")
     if choice.quantity is None:
-        choice = replace(choice, quantity=_default_quantity(eve_type, recipe))
+        choice = replace(choice, quantity=default_quantity(eve_type, recipe))
     is_reaction = recipe.activity_id == ACTIVITY_REACTION
     return _Item(
         eve_type,
@@ -983,8 +1020,8 @@ def build_profit(
     return PROFIT.get_or_compute(compute, choice=choice_key(choice, options))
 
 
-def is_cached(choice: ItemChoice, options: BuildOptions) -> bool:
-    return PROFIT.get(choice=choice_key(choice, options)) is not None
+def cached_profit(choice: ItemChoice, options: BuildOptions) -> Optional[dict]:
+    return PROFIT.get(choice=choice_key(choice, options))
 
 
 # Ways to invent -------------------------------------------------------------
@@ -997,6 +1034,13 @@ def _decryptor_ids() -> List[int]:
     return [type_id for type_id in ids if prices.get(type_id)]
 
 
+def _invented(choice: ItemChoice) -> ItemChoice:
+    """The item from invented copies, whatever the pilot has."""
+    return replace(
+        choice, decryptor=AUTO, me=None, te=None, owned=False, copy_runs=None
+    )
+
+
 def _compute_inventions(
     choice: ItemChoice, options: BuildOptions, facility: Facility
 ) -> List[dict]:
@@ -1005,7 +1049,7 @@ def _compute_inventions(
     for decryptor in (NONE, *_decryptor_ids()):
         row = location_profit(
             item.eve_type,
-            replace(item.choice, decryptor=str(decryptor), me=None, te=None),
+            replace(_invented(item.choice), decryptor=str(decryptor)),
             facility,
             item.market,
             options,
@@ -1039,7 +1083,7 @@ def compare_inventions(
     return INVENTIONS.get_or_compute(
         compute,
         choice=choice_key(
-            replace(choice, decryptor=AUTO, me=None, te=None),
+            _invented(choice),
             options,
             facility.key,
         ),
@@ -1122,7 +1166,11 @@ def _compute_sizes(
         # Never more than a month of sales.
         month = int((item.market.sold or 0) * MONTH_DAYS / SALES_DAYS / step)
         limit = min(limit, month)
-    limit = min(limit, MAX_QUANTITY // step)
+    most = MAX_QUANTITY // step
+    if item.choice.copies:
+        # The pilot's own copies make no more than this.
+        most = min(most, item.choice.copies * item.choice.copy_runs)
+    limit = min(limit, most)
     full = item.choice.quantity // step
     near = _near_runs(full, limit) if limit > full else []
     if not near or not item.market.unit_price_isk:
@@ -1168,7 +1216,7 @@ def _compute_sizes(
     others = [row for row in rows if row is not better][:1]
     around = {
         max(1, round(runs * SMALLER)) * step,
-        min(round(runs * LARGER), MAX_QUANTITY // step) * step,
+        min(round(runs * LARGER), most) * step,
     } - {row["quantity"] for row in (own, better, *others)}
     shown = [own, better, *others, *(size(quantity) for quantity in around)]
     return {

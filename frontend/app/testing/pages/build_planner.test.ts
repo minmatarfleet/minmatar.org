@@ -3,7 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import * as jose from 'jose'
 import {
-    build_help, build_ideas, build_invention, build_list, build_loss, build_profit, build_refining, build_sizes, plan_buy, plan_refine, plan_ship, saved_plans,
+    build_help, build_ideas, build_invention, build_list, build_loss, build_own, build_profit, build_refining, build_sizes, plan_buy, plan_refine, plan_ship, plan_stock, saved_plans,
 } from '../../rust/fixtures/features/industry'
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
     save: vi.fn(),
     change: vi.fn(),
     remove: vi.fn(),
+    stock: vi.fn(),
+    paste: vi.fn(),
 }))
 vi.mock('@helpers/api.minmatar.org/industry', async (original) => ({
     ...(await original<any>()),
@@ -34,6 +36,8 @@ vi.mock('@helpers/api.minmatar.org/industry', async (original) => ({
     save_plan: mocks.save,
     change_saved_plan: mocks.change,
     delete_saved_plan: mocks.remove,
+    get_pasted_stock: mocks.stock,
+    paste_stock: mocks.paste,
 }))
 vi.mock('@helpers/sde/items', async (original) => ({
     ...(await original<any>()),
@@ -51,6 +55,7 @@ import StepPartial from '@/pages/partials/build_plan_step_component.astro'
 import ListPartial from '@/pages/partials/build_list_component.astro'
 import ProfitPartial from '@/pages/partials/build_profit_component.astro'
 import HelpPartial from '@/pages/partials/refining_help_component.astro'
+import StockPartial from '@/pages/partials/build_stock_component.astro'
 import SettingsPartial from '@/pages/partials/build_settings_component.astro'
 import SearchPartial from '@/pages/partials/planner_product_search_component.astro'
 
@@ -248,6 +253,20 @@ describe('the tabs', () => {
         expect(page).toMatch(/id="me-22456"[^>]*value="3"/)
         expect(page).not.toContain('Accelerant')
     })
+
+    test('copies the pilot has in EVE count until they choose to invent', async () => {
+        mocks.profit.mockResolvedValue(build_own)
+        const page = await page_on('&tab=invention')
+        expect(tag(page, 'source-22456-copies')).toContain('checked')
+        expect(page).toMatch(/id="me-22456"[^>]*value="5"/)
+        expect(page).toContain('name="own-22456" value="me5-14"')
+
+        mocks.profit.mockResolvedValue({ ...build_invention, inventions: build_own.inventions })
+        const invented = await page_on('&tab=invention&blueprint=invent')
+        expect(asked().items[0]).toEqual({ type_id: 22456, quantity: null, use_own: false })
+        expect(tag(invented, 'source-22456-invent')).toContain('checked')
+        expect(tag(invented, 'blueprint-22456-34201')).toMatch(/value="invent".*checked/)
+    })
 })
 
 describe('several items', () => {
@@ -343,6 +362,65 @@ describe('the settings', () => {
             mocks.profit.mockResolvedValue(other)
             expect(await page()).not.toContain('name="was"')
         }
+    })
+})
+
+describe('your own stock', () => {
+    const PATH = '/partials/build_stock_component/?type_id=644&quantity=3'
+    const TRIT = { type_id: 34, name: 'Tritanium', quantity: 1000 }
+    const paste = (text: string, headers = signed_in.headers) => post(StockPartial, PATH, { paste: text }, headers)
+
+    test('is what a signed-in pilot\'s cost says, with a switch and a list to paste', async () => {
+        mocks.profit.mockResolvedValue(build_own)
+        const page = await (await render(PlannerPage, '/industry/planner/?type_id=22456', signed_in)).text()
+        expect(page).toContain('Your blueprints, skills and stock')
+        expect(page).toContain('Use my stock')
+        expect(page).toContain('Paste stock')
+        expect(page).toContain('\u2212240M')
+        const signed_out = await html(PlannerPage, '/industry/planner/?type_id=22456')
+        expect(signed_out).toContain('Researched blueprints and top refining skills')
+        expect(signed_out).not.toContain('Use my stock')
+        // Saving the settings leaves the switch on for when they sign in.
+        expect(signed_out).toContain('type="hidden" name="use_stock" value="on"')
+    })
+
+    test('the list opens as it was pasted', async () => {
+        mocks.stock.mockResolvedValueOnce({ lines: [TRIT], left_out: [] })
+        const page = await (await render(StockPartial, PATH, signed_in)).text()
+        expect(page).toContain('>Tritanium 1000</textarea>')
+        mocks.stock.mockRejectedValueOnce(new Error('down'))
+        const failed = await render(StockPartial, PATH, signed_in)
+        expect(failed.headers.get('HX-Reswap')).toBe('beforeend')
+        expect(await failed.text()).toContain('down')
+    })
+
+    test('saved, the planner reloads and counts it; an empty one too', async () => {
+        mocks.paste.mockResolvedValueOnce({ lines: [TRIT], left_out: [] })
+        const response = await paste('Tritanium\t1000\r\n')
+        expect(mocks.paste).toHaveBeenLastCalledWith(TOKEN, 'Tritanium\t1000\n')
+        expect(response.headers.get('HX-Redirect')).toBe('/industry/planner/?type_id=644&quantity=3')
+        mocks.paste.mockResolvedValueOnce({ lines: [], left_out: [] })
+        expect((await paste('')).headers.get('HX-Redirect')).toContain('type_id=644')
+    })
+
+    test('what was left out is named; nothing read, or a failure, keeps the list', async () => {
+        mocks.paste.mockResolvedValueOnce({ lines: [TRIT], left_out: ['Tritaniun'] })
+        const some = (await (await paste('x')).text()).replace(/&#38;|&amp;/g, '&')
+        expect(some).toContain('Left out: Tritaniun.')
+        expect(some).toContain('/industry/planner/?type_id=644&quantity=3')
+        mocks.paste.mockResolvedValueOnce({ lines: [], left_out: ['Tritaniun'] })
+        const none = await (await paste('Tritaniun 5')).text()
+        expect(none).toContain('None of these are items in EVE.')
+        expect(none).toContain('>Tritaniun 5</textarea>')
+        mocks.paste.mockRejectedValueOnce(new Error('Too long'))
+        const failed = await paste('x')
+        expect(failed.headers.get('HX-Reswap')).toBe('beforeend')
+        expect(await failed.text()).toContain('Too long')
+    })
+
+    test('needs a pilot and a build', async () => {
+        expect((await paste('x', { 'HX-Request': 'true' } as any)).status).toBe(403)
+        expect((await render(StockPartial, '/partials/build_stock_component/', signed_in)).status).toBe(404)
     })
 })
 
@@ -550,6 +628,8 @@ describe('saved plans', () => {
         expect(page).toContain('type_id=22456&quantity=20&location=amamake&plan=7')
         expect(page).toContain('Delete plan')
         expect(mocks.plan).toHaveBeenLastCalledWith(TOKEN, 7, null)
+        mocks.plan.mockResolvedValue(plan_stock)
+        expect(await text(await plan_page())).toContain('2 from your stock')
         await plan_page(`${PAGE}?step=2`)
         expect(mocks.plan).toHaveBeenLastCalledWith(TOKEN, 7, 2)
     })

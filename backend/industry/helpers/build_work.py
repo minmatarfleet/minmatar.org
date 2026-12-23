@@ -15,13 +15,18 @@ from typing import Dict, Iterable, List, Optional, Tuple
 from eveuniverse.models import EveType
 
 from industry.helpers.blueprint_efficiency import is_faction_navy_hull
-from industry.helpers.build_batch import BatchRequest, item_options
+from industry.helpers.build_batch import (
+    BatchRequest,
+    item_options,
+    without_used,
+)
 from industry.helpers.build_planner import JobPlan, get_recipe
 from industry.helpers.build_profit import (
     PlannedItem,
     Shipment,
     freight_in_isk,
     freight_out_isk,
+    owns_blueprint,
     plan_item,
 )
 from industry.helpers.compressed_ore import refined_output
@@ -60,34 +65,46 @@ def _structure(facility: Facility, name: str) -> Optional[dict]:
 def _buy_quantities(item: PlannedItem) -> Dict[str, int]:
     """What the item's materials are bought as, by name."""
     lines: Dict[str, int] = defaultdict(int)
-    if item.ore is not None:
-        for name, units in item.ore.import_lines():
+    if item.supplies.ore is not None:
+        for name, units in item.supplies.ore.import_lines():
             lines[name] += units
     else:
         for name, units in item.plan.leaf_materials.values():
             lines[name] += units
     if item.plan.invention is not None:
         best = item.plan.invention.best
-        for row in best.source.inputs:
-            lines[row.name] += row.quantity * best.buy_attempts
+        used = item.supplies.invention_used
+        inputs = [
+            (row.type_id, row.name, row.quantity) for row in best.source.inputs
+        ]
         if best.decryptor.type_id is not None:
-            lines[best.decryptor.name] += best.buy_attempts
+            inputs.append((best.decryptor.type_id, best.decryptor.name, 1))
+        for type_id, name, each in inputs:
+            lines[name] += each * best.buy_attempts - used.get(type_id, 0)
     return lines
 
 
+def _from_stock(items: Iterable[PlannedItem]) -> List[dict]:
+    """What the pilot already has of what the plan needs."""
+    used: Dict[int, int] = defaultdict(int)
+    for item in items:
+        for type_id, units in item.supplies.used.items():
+            used[type_id] += units
+    names = dict(EveType.objects.filter(id__in=used).values_list("id", "name"))
+    lines = [
+        {"type_id": type_id, "name": names[type_id], "quantity": units}
+        for type_id, units in used.items()
+        if type_id in names
+    ]
+    return sorted(lines, key=lambda line: line["name"])
+
+
 def _ore(items: Iterable[PlannedItem]) -> Dict[str, int]:
-    """Compressed ore to refine, by name."""
+    """Ore to refine, by name: what is bought and what the pilot has."""
     total: Dict[str, int] = defaultdict(int)
     for item in items:
-        if item.ore is None:
-            continue
-        for pile in (
-            item.ore.belt_ore_compressed,
-            item.ore.moon_ore_compressed,
-            item.ore.ice_compressed,
-        ):
-            for name, units in pile.items():
-                total[name] += units
+        for name, units in item.supplies.to_refine.items():
+            total[name] += units
     return dict(total)
 
 
@@ -299,10 +316,11 @@ def plan_work(request: BatchRequest, location: str) -> List[dict]:
     """The stages of building everything in the request at one location."""
     with stored_data():
         facility = get_facility(location)
-        items = [
-            plan_item(choice, item_options(choice, request.options), facility)
-            for choice in request.items
-        ]
+        items, options = [], request.options
+        for choice in request.items:
+            item = plan_item(choice, item_options(choice, options), facility)
+            items.append(item)
+            options = without_used(options, {location: item.supplies.used})
         bought: Dict[str, int] = defaultdict(int)
         for item in items:
             for name, units in _buy_quantities(item).items():
@@ -310,15 +328,16 @@ def plan_work(request: BatchRequest, location: str) -> List[dict]:
         ore = _ore(items)
         types = {
             eve_type.name: eve_type
-            for eve_type in EveType.objects.filter(name__in=bought).order_by(
-                "published"
-            )
+            for eve_type in EveType.objects.filter(
+                name__in={*bought, *ore}
+            ).order_by("published")
         }
         lines = sorted(_lines(bought, types), key=lambda line: line["name"])
         stages = [
             {
                 "kind": BUY,
                 "lines": lines,
+                "stock": _from_stock(items),
                 # Faction hulls: copies come from an LP store, not Jita.
                 "copies": [
                     {
@@ -327,10 +346,11 @@ def plan_work(request: BatchRequest, location: str) -> List[dict]:
                     }
                     for item in items
                     if is_faction_navy_hull(item.eve_type)
+                    and not owns_blueprint(item.plan)
                 ],
             }
         ]
-        if request.options.freight:
+        if request.options.freight and lines:
             load = _shipment(lines, types)
             stages.append(
                 _ship_stage(

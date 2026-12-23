@@ -265,6 +265,8 @@ class CompressedOrePlan:
     mineral_needs: Dict[str, int] = field(default_factory=dict)
     # expected - need (positive = surplus from ore refine).
     mineral_delta: Dict[str, int] = field(default_factory=dict)
+    # Ore the builder already has is refined too: taxed, but not bought.
+    refines_own_ore: bool = False
 
     @property
     def includes_compressed_ore(self) -> bool:
@@ -275,6 +277,11 @@ class CompressedOrePlan:
             or bool(self.ice_compressed)
         )
 
+    @property
+    def refines_ore(self) -> bool:
+        """Whether anything is refined, bought or the pilot's own."""
+        return self.includes_compressed_ore or self.refines_own_ore
+
     def tax_isk(self, output_value: float) -> int:
         """
         ISK fee for reprocessing materials worth ``output_value``.
@@ -282,7 +289,7 @@ class CompressedOrePlan:
         Zero when the plan has no compressed ore/ice (nothing to reprocess).
         """
         if (
-            not self.includes_compressed_ore
+            not self.refines_ore
             or output_value <= 0
             or self.reprocessing_tax <= 0
         ):

@@ -8,7 +8,7 @@ import { i18n } from '@helpers/i18n'
 const { t, translatePath } = i18n(Astro.url)
 
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
-import { BUILD_HEADER_ID, build_page_url, improvements_url, picked_location, type BuildChoice } from '@helpers/build_profit'
+import { BUILD_HEADER_ID, build_page_url, improvements_url, own_counts, picked_location, type BuildChoice } from '@helpers/build_profit'
 import type { BuildSettings } from '@helpers/build_settings'
 import { get_type_icon, get_type_render } from '@helpers/eve_image'
 import { number_thousand_separator } from '@helpers/numbers'
@@ -81,7 +81,7 @@ import PageTitle from '@components/page/PageTitle.astro'
     {profit && location &&
         <>
             <div class="[ build-header__totals ]">
-                <BuildTotals items={items} location={location} refiner={profit.refiner} />
+                <BuildTotals items={items} location={location} refiner={profit.refiner} own={own_counts(signed_in, settings)} />
                 {/* Several items have no one better amount, so only someone better at refining is left to find. */}
                 {(items.length === 1 || profit.refiner) && location.profit_isk !== null &&
                     <LazyPartial url={improvements_url(translatePath, { ...choice, items: shown, location: location.key })} indicator={false} class="[ build-header__hint ]" />

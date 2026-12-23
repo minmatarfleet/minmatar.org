@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { plan_buy, plan_helper, plan_react, plan_ready, plan_refine, plan_sell, plan_ship, plan_waiting, saved_plans } from '../../rust/fixtures/features/industry'
+import { plan_all_stock, plan_buy, plan_helper, plan_react, plan_ready, plan_refine, plan_sell, plan_ship, plan_waiting, saved_plans } from '../../rust/fixtures/features/industry'
 import {
     duration_text, is_past, multibuy, plan_choice, plan_name, plan_steps, progress_percent, stage_text, step_buttons, step_change,
 } from '@helpers/build_plan'
@@ -27,6 +27,7 @@ describe('the steps', () => {
 
     test('say what to do, one or more', () => {
         expect(stage_text(plan_buy, 0, t)).toBe('Buy 32 items in Jita')
+        expect(stage_text(plan_all_stock, 0, t)).toBe('Nothing to buy')
         expect(stage_text(plan_ship, 1, t)).toBe('Ship to Amamake')
         expect(stage_text(plan_react, 4, t)).toBe('Start 22 reactions')
         expect(stage_text(plan_sell, 7, t)).toBe('Sell in Amamake')
@@ -44,6 +45,7 @@ test('the planner opens on what the plan was made from', () => {
     expect(choice_query(plan_choice(plan_buy))).toBe('type_id=22456&quantity=20&location=amamake&plan=7')
     const [item] = plan_buy.choice.items
     const with_item = (changes: object) => plan_choice({ id: 7, choice: { ...plan_buy.choice, items: [{ ...item, ...changes }] } }).items[0].blueprint
+    expect(with_item({ use_own: false })).toBe('invent')
     expect(with_item({ me: 8, te: 0 })).toBe('me8-0')
     expect(with_item({ decryptor: 'none' })).toBe('none')
     expect(with_item({ decryptor: '34201' })).toBe('34201')

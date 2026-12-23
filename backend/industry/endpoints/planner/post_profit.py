@@ -102,6 +102,9 @@ def post_profit(request, payload: BuildProfitRequestSchema):
         return 404, ErrorResponse(detail=str(exc))
     except ValueError as exc:
         return 400, ErrorResponse(detail=str(exc))
+    for row in result["inventions"]:
+        own = wanted.blueprints.get(row["type_id"])
+        row["own_copies"] = own and {"me": own.me, "te": own.te}
     here = next(
         (
             row

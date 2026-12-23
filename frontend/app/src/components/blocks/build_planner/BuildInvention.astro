@@ -7,7 +7,7 @@ import { i18n } from '@helpers/i18n'
 const { t } = i18n(Astro.url)
 
 import type { BuildProfit } from '@dtypes/api.minmatar.org'
-import { BUILD_FORM_ID, read_own_blueprint, short_isk, type BuildChoice } from '@helpers/build_profit'
+import { BUILD_FORM_ID, own_blueprint, read_own_blueprint, short_isk, type BuildChoice } from '@helpers/build_profit'
 
 interface Props {
     choice:     BuildChoice;
@@ -17,17 +17,19 @@ interface Props {
 const { choice, profit } = Astro.props
 
 const inventions = profit.inventions.map((invention) => {
-    const { type_id } = invention
+    const { type_id, own_copies } = invention
     const pick = choice.items.find((item) => item.type_id === type_id)
     const in_effect = profit.items.find((item) => item.type_id === type_id)?.here?.invention?.decryptor_type_id ?? null
     return {
         ...invention,
-        own: read_own_blueprint(pick?.blueprint ?? ''),
+        // Copies the pilot has in EVE count until they choose otherwise.
+        own: read_own_blueprint(pick?.blueprint ?? '') ?? (pick?.blueprint ? null : own_copies),
+        in_eve: own_copies ? own_blueprint(own_copies.me, own_copies.te) : null,
         rows: invention.decryptors.map((row) => {
             const id = row.decryptor_type_id ?? null
             const checked = id === in_effect
             // Until the pilot picks one, the row in effect stays the planner's choice.
-            return { ...row, id, checked, value: checked && !pick?.blueprint ? '' : String(id ?? 'none') }
+            return { ...row, id, checked, value: checked && ['', 'invent'].includes(pick?.blueprint ?? '') ? pick?.blueprint ?? '' : String(id ?? 'none') }
         }),
     }
 })
@@ -50,9 +52,10 @@ import ProfitAmount from '@components/blocks/build_planner/ProfitAmount.astro'
 ---
 
 <div class="[ build-inventions ]">
-    {inventions.map(({ type_id, name, own, rows }) =>
+    {inventions.map(({ type_id, name, own, in_eve, rows }) =>
         <section class="[ build-invention ]" aria-label={name}>
             {profit.items.length > 1 && <h2>{name}</h2>}
+            {in_eve && <input type="hidden" name={`own-${type_id}`} value={in_eve} form={BUILD_FORM_ID} />}
             <ChipGroup variant="segmented" aria_label={t('industry.planner.copies_from').replace('{item}', name)}>
                 {([['invent', !own], ['copies', !!own]] as const).map(([source, checked]) =>
                     <FilterChip

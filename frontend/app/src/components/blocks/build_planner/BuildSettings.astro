@@ -14,9 +14,11 @@ interface Props {
     choice:     BuildChoice;
     items:      BuildItem[];
     settings:   BuildSettings;
+    /** Only a pilot's own characters have stock. */
+    signed_in?: boolean;
 }
 
-const { choice, items, settings } = Astro.props
+const { choice, items, settings, signed_in = false } = Astro.props
 const changed = changed_settings(settings)
 // An invented item's copies are on the Invention tab, and a reaction has no blueprint to research.
 const blueprint = items.length === 1 && !items[0].is_invented && !items[0].is_reaction ? items[0].here : null
@@ -25,6 +27,7 @@ import Button from '@components/blocks/Button.astro'
 import DialogButton from '@components/blocks/DialogButton.astro'
 import Input from '@components/blocks/Input.astro'
 import Select from '@components/blocks/Select.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
 import Switch from '@components/blocks/Switch.astro'
 ---
 
@@ -80,8 +83,24 @@ import Switch from '@components/blocks/Switch.astro'
                 <Input type="number" name="refining_tax_percent" min={0} max={50} step="any" value={settings.refining_tax_percent ?? ''} placeholder={t('industry.planner.as_reported')} />
             </label>
         </div>
-        <Switch name="buy_ore" checked={settings.buy_ore}>{t('industry.planner.buy_ore')}</Switch>
-        <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+        <div class="[ build-settings__switches ]">
+            <Switch name="buy_ore" checked={settings.buy_ore}>{t('industry.planner.buy_ore')}</Switch>
+            {signed_in && <Switch name="use_stock" checked={settings.use_stock}>{t('industry.planner.use_stock')}</Switch>}
+        </div>
+        {!signed_in && settings.use_stock && <input type="hidden" name="use_stock" value="on" />}
+        <div class="[ build-settings__actions ]">
+            <Button type="submit" variant="primary" size="sm">{t('save')}</Button>
+            {signed_in &&
+                <StylessButton
+                    type="button"
+                    class="[ build-settings__paste ]"
+                    hx-get={`${translatePath('/partials/build_stock_component/')}?${choice_query(choice)}`}
+                    hx-target="closest form"
+                    hx-swap="outerHTML"
+                    hx-indicator=".loader"
+                >{t('industry.planner.paste_stock')}</StylessButton>
+            }
+        </div>
     </form>
 </DialogButton>
 
@@ -102,6 +121,28 @@ import Switch from '@components/blocks/Switch.astro'
         h2 {
             font-size: var(--step-1);
         }
+    }
+
+    .build-settings__switches {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        width: 100%;
+    }
+
+    .build-settings__actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-s);
+        width: 100%;
+    }
+
+    :global(.build-settings__paste) {
+        min-height: var(--space-l);
+        color: var(--foreground);
+        font-size: var(--step--1);
+        text-decoration: underline;
     }
 
     .build-settings__fields {

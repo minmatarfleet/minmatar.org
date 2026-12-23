@@ -25,7 +25,7 @@ describe('reading the cookie', () => {
 describe('the form', () => {
     test('as it opens, with nothing changed, is the defaults', () => {
         const settings = form_build_settings(form({
-            sell_in: '', freight: '', buy_ore: 'on', max_job_hours: '', jita_percent: '0', refining_tax_percent: '',
+            sell_in: '', freight: '', buy_ore: 'on', use_stock: 'on', max_job_hours: '', jita_percent: '0', refining_tax_percent: '',
         }))
         expect(settings).toEqual(DEFAULT_BUILD_SETTINGS)
         expect(changed_settings(settings)).toBe(0)
@@ -35,8 +35,8 @@ describe('the form', () => {
         const settings = form_build_settings(form({
             sell_in: 'jita', freight: 'none', max_job_hours: '48', jita_percent: '-2.5', refining_tax_percent: '0',
         }))
-        expect(settings).toEqual({ sell_in: 'jita', freight: false, buy_ore: false, max_job_hours: 48, jita_percent: -2.5, refining_tax_percent: 0 })
-        expect(changed_settings(settings)).toBe(6)
+        expect(settings).toEqual({ sell_in: 'jita', freight: false, buy_ore: false, max_job_hours: 48, jita_percent: -2.5, refining_tax_percent: 0, use_stock: false })
+        expect(changed_settings(settings)).toBe(7)
     })
 })
 

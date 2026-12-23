@@ -1,6 +1,5 @@
 """Planner router: facilities, system industry, job plans, invention, profit,
-who
-refines, and saved plans."""
+who refines, the pilot's stock, and saved plans."""
 
 from ninja import Router
 
@@ -51,6 +50,12 @@ from industry.endpoints.planner.get_saved_plans import (
     PATH as get_saved_plans_path,
     ROUTE_SPEC as get_saved_plans_spec,
     get_saved_plans,
+)
+from industry.endpoints.planner.get_stock import (
+    METHOD as get_stock_method,
+    PATH as get_stock_path,
+    ROUTE_SPEC as get_stock_spec,
+    get_stock,
 )
 from industry.endpoints.planner.get_system_industry import (
     METHOD as get_system_industry_method,
@@ -117,6 +122,12 @@ from industry.endpoints.planner.put_saved_plan import (
     PATH as put_saved_plan_path,
     ROUTE_SPEC as put_saved_plan_spec,
     put_saved_plan,
+)
+from industry.endpoints.planner.put_stock import (
+    METHOD as put_stock_method,
+    PATH as put_stock_path,
+    ROUTE_SPEC as put_stock_spec,
+    put_stock,
 )
 
 router = Router(tags=["Industry - Planner"])
@@ -209,6 +220,8 @@ _ROUTES = (
         delete_saved_plan_spec,
         delete_saved_plan,
     ),
+    (get_stock_method, get_stock_path, get_stock_spec, get_stock),
+    (put_stock_method, put_stock_path, put_stock_spec, put_stock),
     (post_plan_method, post_plan_path, post_plan_spec, post_plan),
     (
         post_refine_rate_method,

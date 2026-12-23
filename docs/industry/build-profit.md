@@ -1,6 +1,6 @@
 # Build planner: profit, locations and saved plans
 
-`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, batch sizes that waste less, and saved plans with their steps. Signed in, "Plan it" saves a plan (below). Signed out it opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
+`/industry/planner/` answers "is this worth building, and where?" before a pilot plans anything (#3783). The approved screens are in `docs/design/build-planner/`. Built so far: the start page, profit by location, what to build or buy, invention, the settings, several items at once, who refines the ore, batch sizes that waste less, saved plans with their steps, and the pilot's own stock, blueprints and skills. Signed in, "Plan it" saves a plan (below). Signed out it opens the step-by-step planner (`/industry/orders/planner/`) at the picked location with the same parts, copy, freight, ore, longest job, refining tax and refining character. It has one ME and TE for every blueprint, so there the pilot's own count for the parts too, and it knows neither "sell in" nor the material price setting. That planner takes one item, so with several "Plan it" lists them.
 
 ## How the profit is worked out
 
@@ -10,8 +10,8 @@
 |---|---|
 | Price | Lowest sell order at the market we restock (`market.helpers.restock.restock_location`), else its average sale in the last 28 days, less 5% (`SELLING_FEES_PERCENT`: sales tax and broker fees). Reactions, and items nobody trades there, sell in Jita. |
 | What is built | Only the parts that are cheaper to build there than to buy delivered (`_best_plan`). It drops the parts that lose money and plans again, at most four times. |
-| Materials | Jita sell. Minerals are bought as compressed ore where a refinery refines it, at the yield of whoever refines (below); if an ore has no price, the minerals are bought. |
-| Blueprint | The pilot's own ME and TE when they gave them. Otherwise the site's defaults (`default_blueprint_me_te_percent`), the invention that earns most for T2 and T3, and the LP and ISK of the copies for navy hulls. |
+| Materials | Jita sell. Minerals are bought as compressed ore where a refinery refines it, at the yield of whoever refines (below); if an ore has no price, the minerals are bought. What a pilot already has there costs nothing (below). |
+| Blueprint | The ME and TE the pilot typed, else the pilot's own blueprint (below). Otherwise the site's defaults (`default_blueprint_me_te_percent`), the invention that earns most for T2 and T3, and the LP and ISK of the copies for navy hulls. |
 | Freight | The route from Jita, else what the freight calculator charges for whole trips. An item that sells in Jita also pays for the way back. Moving a finished item from another system to the staging market is not counted. |
 | Sells in | The batch over the last four weeks of sales at the market. |
 
@@ -26,6 +26,17 @@ The planner builds a part when that is cheaper than buying it delivered. A pilot
 ### Invention
 
 Decryptors are compared at the picked location with the real cost of the parts there, best profit first; one without a price is left out. The comparison is only worked out when asked for (`with_inventions`, the Invention tab) and has its own cache. "Use my copies" builds from the pilot's copies at their ME and TE and counts no invention.
+
+### Your stock, blueprints and skills
+
+Signed in, the planner counts with what the pilot has, all from our own tables:
+
+- **Stock** (`own_stock.py`, `build_supplies.py`). Materials, finished parts, ore, datacores, decryptors and relics that lie in the location's system cost nothing, are not bought and pay no freight. A part that is all there is not built. Own ore is refined first and still pays the refining tax; ice and the ores the planner never buys (Arkonor, Bistot and the like) don't count. The item itself is never taken from stock, and several items don't use the same units twice. `stock_isk` is what the used stock costs in Jita.
+- **Where stock comes from.** The [character sync](../architecture/character-sync.md) already reads every character's assets each four hours; it keeps the industry materials that lie loose in a hangar or container in a system we build in (`CharacterStock`). Not what is fitted, in a ship's hold or in asset safety, and not corporation assets. A pasted list (`PastedStock`) replaces all of that and counts at every location, until the pilot empties it.
+- **Blueprints** (`own_blueprints.py`). The item is built from the pilot's best researched original, or from equal copies when they have enough for the batch, one job a copy (more when the longest job is set shorter than a copy's runs). An invented item then needs no invention, and a faction hull's copies cost nothing. For parts only originals count, because copies run out. Choosing "Invent" (`blueprint=invent`, `use_own: false`), a decryptor, or a typed ME or TE wins.
+- **Skills.** The chance of an invention is that of the pilot's character who does it best; the best skills when none of them can. Who refines is below. Job times don't use skills, because the jobs are shared over characters.
+
+Two saved plans can count the same stock.
 
 ### Who refines
 
@@ -43,7 +54,7 @@ The header shows one hint: the better size, or "Get help refining" when a helper
 
 ### Settings
 
-They count for everything a pilot plans, so the site keeps them in the `build_settings` cookie (`src/helpers/build_settings.ts`): sell in Jita instead of the usual market, no freight, no compressed ore, the longest job, what materials cost next to Jita sell, and the refining tax. The blueprint's ME and TE are the item's own and stay in the page's address.
+They count for everything a pilot plans, so the site keeps them in the `build_settings` cookie (`src/helpers/build_settings.ts`): sell in Jita instead of the usual market, no freight, no compressed ore, the longest job, what materials cost next to Jita sell, the refining tax, and whether the pilot's stock counts. The blueprint's ME and TE are the item's own and stay in the page's address.
 
 ### Several items
 
@@ -61,8 +72,8 @@ A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the m
 
 | Step | What it shows |
 |---|---|
-| Buy | Everything from Jita, as Multibuy takes it. The copies of a faction hull are named beside it. |
-| Ship | Volume, collateral and reward of the freight contract. None with "I haul it", and no contract where the alliance doesn't deliver. |
+| Buy | Everything from Jita, as Multibuy takes it, and beside it what comes from the pilot's stock as it was when the plan was saved. The copies of a faction hull are named beside it. |
+| Ship | Volume, collateral and reward of the freight contract. None with "I haul it" or when nothing is bought, and no contract where the alliance doesn't deliver. |
 | Refine | The ore, and who refines. Picking someone else never changes the ore that was bought: a lower yield says which minerals are short. When another member refines, it shows the ore to send and the minerals that come back, by name and yield only. |
 | Invent, React, Build | The jobs, shared over the pilot's characters by free slots (`job_slots.py`). Reactions and builds come in rounds, what a round needs before it. |
 | Ship back | For what sells in Jita. |
@@ -79,6 +90,8 @@ A batch that takes over 30 days to sell shows orange, over 60 red. Over 60 the m
 | `POST /api/industry/planner/improvements` | The same request as `profit`: batch sizes and the suggested one, and what the best helper adds. 30 a minute. |
 | `PUT /api/industry/planner/refiners/{character_id}` | Switches "Refine for others" for the pilot's own character |
 | `POST /api/industry/planner/refiners/{character_id}/ask` | Sends the pilot's message to a member who helps |
+| `GET /api/industry/planner/stock` | The list the caller pasted as their stock; empty while their characters' assets count |
+| `PUT /api/industry/planner/stock` | Replaces it with an EVE paste and names what was left out. At most 1,000 lines. An empty paste goes back to the assets; one without a known item changes nothing. 30 a minute. |
 | `GET /api/industry/planner/ideas` | Up to three ships to start from |
 | `GET /api/industry/planner/saved-plans` | The caller's unfinished plans, newest first |
 | `POST /api/industry/planner/saved-plans` | Saves a plan: the same request as `profit` |
@@ -92,14 +105,10 @@ The ideas are the ships that sold for the most in the last four weeks, kept when
 
 ## Page
 
-- `src/pages/industry/planner/index.astro`: `?type_id=&quantity=&blueprint=` for one item or `?items=<id>:<amount>:<blueprint>,…` for several, with `location`, `tab`, `build`, `buy` and `refiner` (a character id). A blueprint is a decryptor's type id, `none`, or `me8-16`. Without an item it shows the search and the pilot's plans, or the ideas when there are none. `plan` is the saved plan it changes.
+- `src/pages/industry/planner/index.astro`: `?type_id=&quantity=&blueprint=` for one item or `?items=<id>:<amount>:<blueprint>,…` for several, with `location`, `tab`, `build`, `buy` and `refiner` (a character id). A blueprint is a decryptor's type id, `none`, `invent` (not the pilot's own copies), or `me8-16`. Without an item it shows the search and the pilot's plans, or the ideas when there are none. `plan` is the saved plan it changes.
 - `src/pages/partials/build_profit_component.astro` answers any change with the tabs, and the header out of band.
-- `build_list_component.astro` reads a pasted list, `build_settings_component.astro` saves the settings.
+- `build_list_component.astro` reads a pasted list, `build_settings_component.astro` saves the settings, `build_stock_component.astro` shows and saves the pasted stock in the same dialog.
 - `build_improvements_component.astro` is the header's hint, `refining_help_component.astro` the "Refine for others" switch, and `ask_refiner_component.astro` sends the message.
 - `src/pages/industry/planner/plans/[plan_id].astro` is a saved plan; `?step=` looks at another step without moving the plan. `build_plan_component.astro` saves one, `build_plan_step_component.astro` shows and changes its steps.
 - Blocks in `src/components/blocks/build_planner/` (`Plan*` for saved plans), helpers in `src/helpers/build_profit.ts` and `build_plan.ts`.
 - A profit is green from 20% of the sale, yellow from 10%, orange below that and red for a loss (`profit_tone`).
-
-## Not built yet
-
-From the same design: using your own stock, blueprints and skills.

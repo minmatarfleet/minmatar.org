@@ -1448,6 +1448,8 @@ export type BuildItem = ApiResponse<'BuildItemSchema'>
 export type BuildPart = ApiResponse<'BuildPartSchema'>
 /** The items of a pasted list that can be built, and the names left out. */
 export type BuildList = ApiResponse<'BuildListSchema'>
+/** The stock a pilot pasted, and the names left out. */
+export type PastedStock = ApiResponse<'PastedStockSchema'>
 /** A ship selling at our staging market that is worth building. */
 export type BuildIdea = ApiResponse<'BuildIdeaSchema'>
 
