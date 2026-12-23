@@ -19,13 +19,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 3. **Half the words:** cut subtext, tags, badges, captions and headings that repeat the content. A page opened from a tab
    starts with its content: the tab is its heading. "Busy" means fewer elements, not smaller ones. Take away each thing
    you added to the live page, one at a time. If the pilot loses nothing, leave it out. Then look at what is left: bare
-   rows need bigger pictures and full widths, not more words.
+   rows need bigger pictures and full widths, not more words. In a form or a list, a ship's picture is an icon of 48px at most.
 4. **One primary action.** Admin and secondary actions are quiet links at the bottom that open a modal; a whole settings
    page is the gear at the end of the tabs. Caveats and "how we work this out" go in a modal too. No "Cancel" or "Not
    now" on a page the pilot can simply leave.
 5. **Every number changes a decision.** Give it its context ("12 of 48 seats"), or remove it. If the live site already
    shows that number, yours must match it.
-6. **Their words:** the live page's names and the pilots' names for things, not new ones.
+6. **Their words:** the live page's names and the pilots' names for things, not new ones. A tab gets the shortest that is clear
+   ("Fittings", not "Fitting orders"). Does any button promise that someone else will do the work?
 7. **Tables:** the row holds what decides, the breakdown holds the rest, and labels in a column share one width. For each
    amount in ISK, can you say who should see it?
 8. **Real EVE art:** the right in-game icon for each ship class, role and item. Logos instead of names, Minmatar Fleet
@@ -61,6 +62,14 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   nothing is replaced", and use the site's one setting for that, not a list for each feature.
   *Why:* ordering fitted ships was drawn for every pilot. It was a new feature for a few people, and two designs on the same day
   needed the same limit.
+- **"Add it to" means a new way in, not a new version.** When a tool that works is to be added to another page, write down what
+  stays the same and draw only the way in, with the tool as it is. List anything else you would change as an idea, off the boards.
+  *Why:* fitting orders were to be added to industry orders. The first round also changed freight, pay, contracts and the create form.
+  All of it was taken out, and what was approved is one tab.
+- **Write out the cases before the screens.** When a setting decides who does the work, list each value of it with who acts and what
+  they start from, and give each case its own row on the canvas.
+  *Why:* the boards were grouped by screen, and the two cases had to be spelled out in a comment: fittings on, the builder; fittings off,
+  the order's owner.
 - **When the number of users changes, check every part that needs a crowd.** Pooling, sharing, queues, voting and rankings only
   work with many people. Remove them for a small group, and draw what happens instead.
   *Why:* small ship orders shared a freight run. With a few people ordering, nobody would have joined it, so the page needed a
@@ -590,6 +599,9 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Collect real agreements before you draw a form for them.** Ask for two or three, and check that the form can hold each one:
   several parties, one evening only, or some things allowed and others not. Until you have them, the list of kinds is an open question.
   *Why:* the form was drawn first, and the first question was whether it fits the agreements we already have.
+- **Say when the pilot does all the work.** On a tool that only plans, put the steps they do themselves first, and repeat it where they
+  act. Name the button after what it makes ("Make purchase list") and the total after who pays ("You pay in Jita").
+  *Why:* "Order fittings" read as if someone would buy, move and fit them.
 - **Show every step from the start.** A tracker lists what is done, what is happening now and what comes next, including the
   steps that are ours.
   *Why:* a page that only showed the current step was the first thing sent back.
