@@ -228,7 +228,7 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   Discord message, because it leaves the site. Put the answers on a board and in the issue as rules to build.
   *Why:* a message asking a pilot to move a capital named the system it was in. It was found in a security check after the boards were approved.
 - **Look up who already holds a permission before you reuse it.** Its name says what it was for, not how many people have it now.
-  *Why:* the one that opens any pilot's ships was much wider than the new page needed, so the page got its own.
+  *Why:* a page with sensitive data needs a list of people chosen for it.
 - **Say how a new page is found, or that it isn't yet.** Ask whether it goes in a menu at launch. When it doesn't, write in the issue that
   it has no menu entry, tab, link or message, and who can still open it. An address nobody knows isn't protection.
   *Why:* the boards showed new tabs on live pages, and the wish was to keep them out of every menu for now.
@@ -254,6 +254,11 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
 - **Set each milestone from how often people do that thing.** Count how many pilots reach each step today, for each achievement on its
   own. The first step is within reach, and hardly anyone is at the last.
   *Why:* one set of milestones was drawn for every fleet role. Damage is flown ten times as often as capacitor warfare.
+
+- **Say who sees it first.** When a new feature moves ISK or ships between pilots, or asks people to trust it, draw the setting
+  that shows it only to pilots we add, and what everyone else sees. Use the shared "Who can see it" setting
+  (`docs/design/ship-hauling/README.md`), not a new one.
+  *Why:* two designs in one day were approved with the same request: add a setting so only the people we pick see it for now.
 
 ## Answers, not tools
 
@@ -614,6 +619,13 @@ passes. A board that had "passed" still went back for lines 3, 4 and 5.
   *Why:* freight rates were drawn as safe to change because they had Undo. A quote a pilot has already used can't be taken back.
 - **An approval is one list and one button.** Batch what was asked for together, show every change from and to, and let the
   approver leave some out.
+
+- **Check what the game allows before you draw a safeguard.** Look up the contract type, what it can hold and whether it takes
+  collateral, and say on the first share what the site can only flag.
+  *Why:* the ask was for collateral on fitted ships. The only contract that can carry them has none, so the limit had to become a
+  cap on bookings.
+- **After the pilot commits, show what they committed to.** Take the form away, and leave one button to start another.
+  *Why:* the first boards kept the whole picker under a booking. It repeated on four screens, and doubled the length of the phone's.
 
 ## Fleets and doctrines
 
