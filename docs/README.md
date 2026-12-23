@@ -34,6 +34,7 @@ Other entry points: the [root README](../README.md) (local setup, quickstart), [
 | [design/admin/README.md](design/admin/README.md) | current | The approved Admin page, not built yet (#3844): one place for every setting, asking Claude, approving what it asks for, and undoing changes: what changed while designing it, structure, phone layout, style and what it builds on |
 | [frontend-sde.md](frontend-sde.md) | current | The frontend's local SDE SQLite snapshot: where it lives, the pinned build, upgrading it |
 | [architecture/patterns.md](architecture/patterns.md) | current | The patterns to reuse (tasks, queues, caching, ESI, Discord, auth, htmx, Rust) and how a new one is justified |
+| [architecture/assistant-actions.md](architecture/assistant-actions.md) | current | What a pilot's assistant may change, decided and not built yet (#3844): done right away or approved by the area's chief, how a request works, and what a setting needs before a tool can change it |
 | [architecture/external-limits.md](architecture/external-limits.md) | current | ESI error limit and token buckets, Discord and zKillboard pacing, worker, memory and deploy limits a feature must fit |
 | [architecture/feed-and-rollups.md](architecture/feed-and-rollups.md) | current | Killmail feed: ingest, monitored systems, rollups and their readers |
 | [intel/affiliations.md](intel/affiliations.md) | current | Intel affiliation database: blocs, pets and associates learned from kill history, review, and who reads it |

@@ -63,6 +63,7 @@ Check the diff against each rule that matches the files it touches:
 | `.claude/rules/market-pricing.md` | The right price source for market, buyback and industry code |
 | `.claude/rules/api-types.md` | Typed Ninja response schemas; `openapi.json` and `api.d.ts` regenerated |
 | `.claude/rules/desktop-release.md` | Desktop-facing endpoints change additively; contract files regenerated on purpose |
+| `.claude/rules/assistant-actions.md` | A tool that writes has a mode and an approver; a settings save keeps who, the old value and the new one |
 | `.claude/rules/testing.md` | Tests use test settings, never reach the network, migration tests tagged |
 
 ## 5. Migrations and query cost
