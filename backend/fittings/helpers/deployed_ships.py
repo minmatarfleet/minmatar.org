@@ -11,8 +11,8 @@ from eveonline.helpers.db_sync import replace_with_bulk_create
 from eveonline.models import EveCharacter, EveLocation
 from fittings.models import DeployedShip, EveDoctrineFitting
 
-# Holds whole ships: what is in those isn't the carrier's.
-SHIP_BAY = "ShipHangar"
+# Hold whole ships: what is in those isn't the carrying ship's.
+SHIP_BAYS = frozenset({"ShipHangar", "FrigateEscapeBay"})
 
 
 def _hulls_by_location() -> dict[int, set[int]]:
@@ -36,7 +36,7 @@ def _aboard(ship_item_id: int, inside: dict[int, list[dict]]) -> Counter:
     queue = [ship_item_id]
     while queue:
         for asset in inside.get(queue.pop(), ()):
-            if asset["location_flag"] == SHIP_BAY or asset["item_id"] in seen:
+            if asset["location_flag"] in SHIP_BAYS or asset["item_id"] in seen:
                 continue
             seen.add(asset["item_id"])
             queue.append(asset["item_id"])

@@ -393,7 +393,11 @@ def collect_restock_ships(user_ids: Optional[set[int]]) -> list[Item]:
         count = sum(ship.count for ship in ships)
         items.append(
             Item(
-                source_key=f"location:{restock.location_id}",
+                # A pilot who said "Not now" is asked again next deployment.
+                source_key=(
+                    f"deployment:{restock.location_id}"
+                    f":{restock.campaign_id or 0}"
+                ),
                 user_id=restock.user_id,
                 title=(
                     f"Restock your {ships[0].hull} in {restock.place}"

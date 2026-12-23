@@ -17,7 +17,7 @@ from eveonline.client import EsiResponse
 from eveonline.helpers.characters import update_character_assets
 from eveonline.models import EveCharacter, EveCharacterSyncState
 from fittings.helpers.deployed_ships import store_deployed_ships
-from fittings.helpers.restock import ships_to_restock
+from fittings.helpers.restock import _is_sibling, ships_to_restock
 from fittings.models import (
     DeployedShip,
     EveDoctrine,
@@ -25,7 +25,7 @@ from fittings.models import (
     EveFitting,
 )
 from structures.tests.test_stagings import make_location
-from taskboard import sync
+from taskboard import services, sync
 from taskboard.models import Task, Weight
 from taskboard.rules import RULES
 from taskboard.tests.test_tasks import make_pilot
@@ -234,6 +234,67 @@ class RestockTestCase(TestCase):
         self.assertIsNone(self.task(self.ship(1, own)))
         self.assertIsNone(self.task(self.ship(1)[:1]))
 
+    def test_siblings_are_the_same_kind_and_size(self):
+        def sibling(wanted, other, category=8, group="Charge"):
+            shared = EveGroup(
+                id=900,
+                name=group,
+                eve_category=EveCategory(id=category, name="Any"),
+            )
+            return _is_sibling(
+                EveType(id=901, name=wanted, eve_group=shared),
+                EveType(id=902, name=other, eve_group=shared),
+            )
+
+        self.assertTrue(sibling("EMP M", "Republic Fleet EMP M"))
+        self.assertFalse(sibling("EMP S", "EMP M"))
+        self.assertFalse(
+            sibling("Republic Fleet EMP M", "Republic Fleet Fusion M")
+        )
+        self.assertFalse(
+            sibling("Optimal Range Script", "Tracking Speed Script")
+        )
+        self.assertFalse(sibling("Cap Booster 400", "Navy Cap Booster 800"))
+        self.assertTrue(sibling("Warrior II", "Warrior I", category=18))
+        self.assertFalse(
+            sibling(
+                "Medium Armor Maintenance Bot I",
+                "Medium Shield Maintenance Bot I",
+                category=18,
+            )
+        )
+        self.assertFalse(
+            sibling(
+                "Medium Core Defense Field Extender I",
+                "Medium Core Defense Field Purger I",
+                category=7,
+                group="Rig Shield",
+            )
+        )
+
+    def test_a_tie_goes_to_the_exact_modules_then_the_cargo(self):
+        for name, old, new in (
+            ("Meta", "Cold-Gas Enduring", "Quad LiF Restrained"),
+            ("Drones", "Bot I x5", "Bot I x50"),
+        ):
+            fit = EveFitting.objects.create(
+                name=name,
+                ship_id=ONEIROS,
+                eft_format=EFT.replace(old, new)
+                .replace("50mn Oneiros", name)
+                .replace("Paste x50", "Paste x500"),
+                description="",
+            )
+            EveDoctrineFitting.objects.create(
+                doctrine=self.doctrine, fitting=fit, role="support"
+            )
+        # Full for the first fit; the others want ten times the paste.
+        self.assertIsNone(self.task(self.ship(1)))
+        self.assertEqual(
+            self.task(self.ship(1, {MWD: 0, OTHER_MWD: 1})).detail,
+            "Bring 450 Nanite Repair Paste",
+        )
+
     def test_the_closest_of_two_fits_is_used(self):
         web = EveFitting.objects.create(
             name="[FL33T] Web Oneiros",
@@ -301,6 +362,11 @@ class RestockTestCase(TestCase):
             self.pilot,
             rows
             + [
+                {
+                    **carried,
+                    "item_id": 70,
+                    "location_flag": "FrigateEscapeBay",
+                },
                 box,
                 {**box, "item_id": 51, "type_id": PASTE, "location_id": 50},
                 carried,
@@ -329,6 +395,20 @@ class RestockTestCase(TestCase):
         cache.clear()
         sync.sync_rule(RULES["restock_ships"])
         self.assertFalse(Task.objects.filter(status="open").exists())
+
+    def test_not_now_holds_until_the_next_campaign(self):
+        task = self.task(self.ship(1, {PASTE: 0}))
+        services.not_now(self.user, task)
+        self.assertIsNone(self.task(self.ship(1, {DRONE: 0})))
+        self.forward.deployment_campaign = make_campaign(status="active")
+        self.forward.save()
+        CampaignEnlistment.objects.create(
+            campaign=self.forward.deployment_campaign,
+            user=self.user,
+            status="active",
+        )
+        cache.clear()
+        self.assertIsNotNone(self.task(self.ship(1, {DRONE: 0})))
 
     def test_a_campaigns_deployment_is_only_named_to_who_may_see_it(self):
         campaign = make_campaign(status="active")

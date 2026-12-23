@@ -4,7 +4,8 @@ Compares what is inside each ship (``fittings.helpers.deployed_ships``) with
 the doctrine fit it is closest to. It is a hint for the pilot, so it stays
 quiet when unsure:
 
-- A sibling of a module (another meta level or faction) counts as the module.
+- A sibling (another meta level or faction) counts as the item itself. Ammo,
+  drones and rigs must also be the same kind: EMP isn't Fusion.
 - A fitted module may sit in the hold instead, as it does after a refit.
 - Cargo and drones count as short below half of what the fit carries.
 - A ship too far from every fit is somebody's own fit, and is left alone.
@@ -12,6 +13,8 @@ quiet when unsure:
 
 from __future__ import annotations
 
+import math
+import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
@@ -25,8 +28,12 @@ from eveonline.character_sync import ASSETS
 from eveonline.models import EveCharacterSyncState
 from fittings.eft import fitted_modules, parse_eft_items
 from fittings.helpers.doctrine_places import place_name
-from fittings.helpers.module_substitutions import types_are_variants
+from fittings.helpers.module_substitutions import (
+    family_words,
+    types_are_variants,
+)
 from fittings.models import DeployedShip, EveDoctrineFitting
+from groups.helpers.feature_access import feature_batch
 from structures.stagings import stagings_for
 
 # How much of a fit's modules a ship must hold to be taken for that fit.
@@ -34,6 +41,9 @@ SAME_FIT = 0.7
 # Assets older than this say nothing about the ship today (they sync at
 # least every three days).
 STALE_AFTER = timedelta(days=7)
+MODULE_CATEGORY = 7
+# "EMP S" isn't "EMP M", and a Cap Booster 400 isn't an 800.
+_SIZE_OR_NUMBER = re.compile(r"\b(?:XL|[SML]|\d+)\b")
 
 
 @dataclass
@@ -53,6 +63,7 @@ class Restock:
 
     user_id: int
     location_id: int
+    campaign_id: int | None
     place: str
     ships: list[ShortShip] = field(default_factory=list)
 
@@ -105,7 +116,9 @@ def _fits(
     }
     types = {
         eve_type.name: eve_type
-        for eve_type in EveType.objects.filter(name__in=names)
+        for eve_type in EveType.objects.filter(
+            name__in=names, published=True
+        ).select_related("eve_group")
     }
     # A name we don't know can't be looked for, so it is never missing.
     for fit in fits.values():
@@ -115,6 +128,24 @@ def _fits(
     return {
         key: [fits[pk] for pk in sorted(ids)] for key, ids in keys.items()
     }, types
+
+
+def _is_sibling(wanted: EveType, other: EveType) -> bool:
+    """Whether ``other`` does the job of ``wanted``: another meta level or
+    faction of it."""
+    if not types_are_variants(wanted, other):
+        return False
+    group = wanted.eve_group
+    if group.eve_category_id == MODULE_CATEGORY and not (
+        group.name.startswith("Rig ")
+    ):
+        return True
+    # These share words across kinds ("... Script", "Imperial Navy ... L"),
+    # so one name has to be the other plus a faction or a variant.
+    mine, others = family_words(wanted.name), family_words(other.name)
+    return (mine <= others or others <= mine) and sorted(
+        _SIZE_OR_NUMBER.findall(wanted.name)
+    ) == sorted(_SIZE_OR_NUMBER.findall(other.name))
 
 
 def _short(
@@ -138,7 +169,7 @@ def _short(
             sibling = by_id.get(type_id)
             if spare <= 0 or sibling is None or not short[name]:
                 continue
-            if types_are_variants(by_name[name], sibling):
+            if _is_sibling(by_name[name], sibling):
                 used = min(short[name], spare)
                 left[type_id] -= used
                 short[name] -= used
@@ -152,24 +183,27 @@ def _needs(
     by_id: dict[int, EveType],
 ) -> dict[str, int]:
     """What the ship needs to be the fit it is closest to, or nothing."""
-    best, best_share = None, 0.0
+    best, best_rank, best_short = None, (SAME_FIT, 0, -math.inf), Counter()
     for fit in fits:
         modules = fit.fitted.total()
         if not modules:
             continue
         missing = _short(fit.fitted, aboard, by_name, by_id).total()
-        share = 1 - missing / modules
-        if share > best_share:
-            best, best_share = fit, share
-    if best is None or best_share < SAME_FIT:
+        short = _short(fit.fitted + fit.carried, aboard, by_name, by_id)
+        exact = sum(
+            min(units, aboard.get(by_name[name].id, 0))
+            for name, units in fit.fitted.items()
+        )
+        # Fits can differ by meta level or cargo alone, so those break ties.
+        rank = (1 - missing / modules, exact, -short.total())
+        if rank > best_rank:
+            best, best_rank, best_short = fit, rank, short
+    if best is None:
         return {}
     needs = {}
-    for name, missing in _short(
-        best.fitted + best.carried, aboard, by_name, by_id
-    ).items():
-        carried = best.carried[name]
+    for name, missing in best_short.items():
         # The fitted ones are filled first; spares may run down to half.
-        if missing > carried or missing > carried / 2:
+        if missing > best.carried[name] / 2:
             needs[name] = missing
     return needs
 
@@ -226,7 +260,9 @@ def ships_to_restock(user_ids: Optional[set[int]] = None) -> list[Restock]:
     restocks = []
     for user in User.objects.filter(pk__in=list(found)).order_by("pk"):
         # Hidden deployments aren't in here, nor ones that have ended.
-        for row in stagings_for(user).deployments:
+        with feature_batch(user):
+            deployments = stagings_for(user).deployments
+        for row in deployments:
             short = found[user.pk].get(row["location_id"])
             place = place_name(row["short_name"] or row["name"])
             if short and place:
@@ -234,6 +270,7 @@ def ships_to_restock(user_ids: Optional[set[int]] = None) -> list[Restock]:
                     Restock(
                         user_id=user.pk,
                         location_id=row["location_id"],
+                        campaign_id=row["campaign_id"],
                         place=place,
                         ships=list(short.values()),
                     )
