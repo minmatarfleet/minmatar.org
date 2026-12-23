@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { admin_nav, can_open_admin, on_admin_page } from '@helpers/admin'
+import { admin_nav, can_open_admin, has_own_nav, on_admin_page } from '@helpers/admin'
 import type { GateContext } from '@helpers/gates'
 import { i18n } from '@helpers/i18n'
 
@@ -68,6 +68,8 @@ test('a CEO or chief with nothing else gets their own corporation and groups wit
     )
     expect(list.map((area) => area.label)).toEqual(['Rattini Tribe', 'Capitals / Carriers'])
     expect(list.map((area) => area.active)).toEqual([true, false])
+    expect(has_own_nav(gates({ led_corporations: [RATTINI] }))).toBe(true)
+    expect(has_own_nav(superuser)).toBe(false)
     expect(list[0].entries.filter((entry) => entry.active).map((entry) => entry.href)).toEqual([
         '/admin/corporations/98726134/?section=requirements',
     ])
@@ -85,4 +87,9 @@ test('settings screens count as Admin at their own address, and pages beside the
     expect(on_admin_page('/market/freight/routes', same_path)).toBe(true)
     expect(on_admin_page('/market/freight/', same_path)).toBe(false)
     expect(on_admin_page('/learning/', same_path)).toBe(false)
+})
+
+test('a superuser gets the tribe groups they are a chief of under Tribes', () => {
+    const tribes = areas(gates({ is_superuser: true, gate_source: 'legacy', led_tribe_groups: [CARRIERS] }), { tribe_group_id: 12 })[1]
+    expect(tribes.entries[0]).toMatchObject({ label: 'Capitals / Carriers', href: '/admin/tribes/3/12/', active: true })
 })
