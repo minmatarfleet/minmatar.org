@@ -1,0 +1,384 @@
+---
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import type { ScoutReport, ScoutRequest } from '@helpers/api.minmatar.org/fleets'
+import { eve_clock } from '@helpers/date'
+import { get_group_logo } from '@helpers/eve_image'
+import { opens_modal } from '@helpers/fleet_coming'
+import { bar_heights, scout_reason, scouted_ago, scouted_pilots_url, scouting_action } from '@helpers/fleet_scouting'
+
+/**
+ * What Recon found at one location (hostiles of everyone in Local, whose
+ * they are, how the count changed), or where a watched group is.
+ */
+interface Props {
+    fleet_id:           number;
+    /** One with a report. */
+    request:            ScoutRequest;
+    can_scout?:         boolean;
+}
+
+const { fleet_id, request, can_scout = false } = Astro.props
+
+const report = request.report as ScoutReport
+const { systems, history } = request
+const is_group = Boolean(request.alliance_id)
+const ago = (at: string) => scouted_ago(t, lang, at)
+
+const reason = scout_reason(t, request)
+const sides = [
+    { side: 'friendly', count: report.friendly },
+    { side: 'neutral', count: report.neutral },
+    { side: 'hostile', count: report.hostile },
+].filter(({ count }) => count > 0)
+const groups = is_group ? [] : report.groups
+const heights = bar_heights(history.map(({ count }) => count))
+// One count is no change.
+const changed = history.length > 1
+const beside = !changed && groups.length > 0 && groups.length <= 2
+const everyone = report.pilots === 1 ? t('fleets.scouting.see_one') : t('fleets.scouting.see_all').replace('{count}', String(report.pilots))
+
+import Button from '@components/blocks/Button.astro'
+import FleetScoutName from '@components/blocks/FleetScoutName.astro'
+import FleetScoutPilot from '@components/blocks/FleetScoutPilot.astro'
+import FleetScoutReport from '@components/blocks/FleetScoutReport.astro'
+import StylessButton from '@components/blocks/StylessButton.astro'
+---
+
+<article class="[ scout-card ]" aria-label={request.name} x-data="{ updating: false }">
+    <header>
+        {is_group ?
+            <FleetScoutName watched={request} heading={true} /> :
+            <div>
+                <h2>{request.name}</h2>
+                {reason && <small>{reason}</small>}
+            </div>
+        }
+        {report.scout ? <FleetScoutPilot pilot={report.scout} when={ago(report.created_at)} /> : <small>{ago(report.created_at)}</small>}
+    </header>
+
+    <div class:list={['[ scout-card__body ]', { 'scout-card__body--beside': beside }]}>
+        <div class="[ scout-card__found ]">
+            {is_group ?
+                (systems.length === 0 ?
+                    <p class="[ scout-card__count ]">{t('fleets.scouting.no_sign')}</p> :
+                    <ul class="[ scout-card__systems ]" role="list">
+                        {systems.map((system) =>
+                            <li>
+                                <b>{system.count}</b>
+                                <span>{system.system_name} <small>{ago(system.at)}</small></span>
+                            </li>
+                        )}
+                    </ul>
+                ) :
+            report.pilots === 0 ?
+                <p class="[ scout-card__count ]">{t('fleets.scouting.nobody')}</p> :
+            report.resolved ?
+                <>
+                    <p class="[ scout-card__count ]">
+                        <b>{report.hostile}</b>
+                        <span>{t('fleets.scouting.hostile')}</span>
+                        <small>{t('fleets.scouting.of_local').replace('{count}', String(report.pilots))}</small>
+                    </p>
+                    <span class="[ scout-card__bar ]" aria-hidden="true">
+                        {sides.map(({ side, count }) => <i class={`scout-card__${side}`} style={`flex-grow: ${count}`} />)}
+                    </span>
+                </> :
+                <>
+                    <p class="[ scout-card__count ]"><b>{report.pilots}</b> <span>{t('fleets.scouting.in_local')}</span></p>
+                    <small>{t('fleets.scouting.unresolved')}</small>
+                </>
+            }
+            {report.note && <p class="[ scout-card__note ]">{report.note}</p>}
+        </div>
+
+        {changed &&
+            <ol class="[ scout-card__history ]" role="list" aria-label={t('fleets.scouting.history')}>
+                {history.map(({ at, count }, index) =>
+                    <li>
+                        <b>{count}</b>
+                        <i style={`--height: ${heights[index]}`} aria-hidden="true" />
+                        <small>{eve_clock(at)}</small>
+                    </li>
+                )}
+            </ol>
+        }
+
+        {groups.length > 0 &&
+            <ul class="[ scout-card__groups ]" role="list">
+                {groups.map((group) =>
+                    <li>
+                        <img src={get_group_logo(group.id, 64, group.kind)} alt="" width="36" height="36" loading="lazy" />
+                        <span>
+                            <b>{group.count}</b>
+                            <small>{group.name}</small>
+                        </span>
+                    </li>
+                )}
+            </ul>
+        }
+    </div>
+
+    <footer>
+        {report.pilots > 0 && !is_group &&
+            <StylessButton type="button" class="[ scout-card__everyone ]" {...opens_modal(scouted_pilots_url(translatePath, fleet_id, request.id))}>{everyone}</StylessButton>
+        }
+        {can_scout && request.mine &&
+            <span class="[ scout-card__action ]" x-show="!updating">
+                <Button type="button" size="sm" x-on:click="updating = true">{t('fleets.scouting.update')}</Button>
+            </span>
+        }
+        {can_scout && !request.taken &&
+            <span class="[ scout-card__action ]">
+                <Button
+                    type="button"
+                    size="sm"
+                    aria-label={t('fleets.scouting.take_name').replace('{name}', request.name)}
+                    hx-disabled-elt="this"
+                    {...scouting_action(translatePath, fleet_id, 'take', request.id)}
+                >{t('fleets.scouting.take')}</Button>
+            </span>
+        }
+    </footer>
+
+    {can_scout && request.mine &&
+        <div x-show="updating" x-cloak>
+            <FleetScoutReport fleet_id={fleet_id} request={request} update={true} />
+        </div>
+    }
+</article>
+
+<style lang="scss">
+    .scout-card {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-s);
+        padding: var(--space-s);
+        border: 1px solid var(--border-color);
+        background-color: var(--component-background);
+
+        header,
+        footer {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: var(--space-s);
+        }
+
+        footer {
+            align-items: center;
+
+            &:not(:has(*)) {
+                display: none;
+            }
+        }
+
+        h2 {
+            font-size: var(--step-1);
+            line-height: 1.05;
+        }
+
+        p,
+        ul,
+        ol {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+    }
+
+    .scout-card__body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--space-s) var(--space-l);
+    }
+
+    .scout-card__found {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2xs);
+    }
+
+    .scout-card__count {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0 var(--space-2xs);
+        color: var(--highlight);
+
+        b {
+            font-family: var(--heading-font);
+            font-size: var(--step-4);
+            line-height: 1;
+        }
+    }
+
+    .scout-card__bar {
+        display: flex;
+        height: 0.3rem;
+
+        i {
+            flex-basis: 0;
+        }
+    }
+
+    .scout-card__friendly { background-color: var(--alliance-blue); }
+    .scout-card__neutral { background-color: var(--faded); }
+    .scout-card__hostile { background-color: var(--fleet-red); }
+
+    .scout-card__note {
+        overflow-wrap: anywhere;
+    }
+
+    .scout-card__systems {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: var(--space-2xs);
+    }
+
+    .scout-card__systems li {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        align-items: baseline;
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+            line-height: 1.2;
+        }
+
+        span {
+            color: var(--highlight);
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+
+        &:first-child b {
+            font-size: var(--step-4);
+            line-height: 1;
+        }
+    }
+
+    .scout-card__history {
+        display: flex;
+        align-items: flex-end;
+        gap: var(--space-2xs);
+
+        li {
+            display: flex;
+            flex: 1 1 0;
+            flex-direction: column;
+            align-items: center;
+            width: 3rem;
+            font-size: var(--step--1);
+            line-height: 1.4;
+        }
+
+        b {
+            color: var(--highlight);
+        }
+
+        i {
+            width: 100%;
+            height: calc(var(--height) * 0.035rem);
+            background-color: var(--fleet-red);
+        }
+    }
+
+    .scout-card__groups {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+        gap: var(--space-s);
+
+        li {
+            display: flex;
+            align-items: center;
+            gap: var(--space-2xs);
+            min-width: 0;
+        }
+
+        img {
+            flex: none;
+            width: 2.25rem;
+            height: 2.25rem;
+        }
+
+        span {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            line-height: 1.2;
+        }
+
+        b {
+            color: var(--highlight);
+            font-family: var(--heading-font);
+            font-size: var(--step-1);
+        }
+    }
+
+    .scout-card__body--beside .scout-card__groups {
+        display: flex;
+        grid-column: auto;
+        align-items: center;
+
+        span {
+            flex-direction: row;
+            align-items: baseline;
+            gap: var(--space-2xs);
+        }
+    }
+
+    .scout-card :global(.scout-card__everyone) {
+        min-height: 1.5rem;
+        color: var(--highlight);
+        font-size: var(--step--1);
+        text-decoration: underline;
+    }
+
+    .scout-card__action {
+        margin-inline-start: auto;
+    }
+
+    @media (max-width: 48rem) {
+        .scout-card__body {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .scout-card__groups,
+        .scout-card__body--beside .scout-card__groups {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+
+            li {
+                padding-block: var(--space-3xs);
+                border-top: 1px solid var(--border-color);
+            }
+
+            img {
+                width: 1.75rem;
+                height: 1.75rem;
+            }
+
+            span {
+                flex: 1 1 0;
+                flex-direction: row-reverse;
+                align-items: center;
+                justify-content: space-between;
+                gap: var(--space-s);
+            }
+        }
+
+        .scout-card :global(.scout-card__everyone) {
+            min-height: 2.75rem;
+        }
+    }
+</style>

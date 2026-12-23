@@ -1,0 +1,73 @@
+---
+import { i18n } from '@helpers/i18n'
+const { t } = i18n(Astro.url)
+
+import type { ScoutOption, ScoutRequest } from '@helpers/api.minmatar.org/fleets'
+import { scout_picture, scout_reason } from '@helpers/fleet_scouting'
+
+/** What a scout watches: its picture, name and why (a timer, a target). */
+interface Props {
+    watched:            ScoutRequest | ScoutOption;
+    /** The name as a heading, on its form or card. */
+    heading?:           boolean;
+    /** No picture. */
+    plain?:             boolean;
+}
+
+const { watched, heading = false, plain = false } = Astro.props
+
+const picture = scout_picture(watched)
+const reason = scout_reason(t, watched)
+const Name = heading ? 'h2' : 'b'
+---
+
+<span class:list={['[ scout-name ]', { 'scout-name--heading': heading }]}>
+    {!plain && <img class={`[ scout-name__picture scout-name__picture--${picture.kind} ]`} src={picture.src} alt="" width="40" height="40" loading="lazy" />}
+    <span class="[ scout-name__words ]">
+        <Name>{watched.name}</Name>
+        {reason && <small>{reason}</small>}
+    </span>
+</span>
+
+<style lang="scss">
+    .scout-name {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2xs);
+        min-width: 0;
+    }
+
+    .scout-name__picture {
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        object-fit: cover;
+    }
+
+    .scout-name__picture--render {
+        background-color: var(--black);
+    }
+
+    .scout-name__words {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
+
+        b {
+            color: var(--highlight);
+            font-size: var(--step--1);
+            font-weight: 600;
+        }
+
+        small {
+            color: var(--fleet-yellow);
+        }
+    }
+
+    .scout-name--heading h2 {
+        font-size: var(--step-1);
+        line-height: 1.05;
+    }
+</style>

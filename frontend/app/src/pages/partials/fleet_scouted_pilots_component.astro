@@ -1,0 +1,37 @@
+---
+/** Everyone in Local, from the newest report on one request: the "See all" dialog of the Scouting tab. */
+import { i18n } from '@helpers/i18n'
+const { lang, t, translatePath } = i18n(Astro.url)
+
+import { HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user)
+    return HTTP_403_Forbidden()
+
+import { get_scouted_pilots, type ScoutedPilots } from '@helpers/api.minmatar.org/fleets'
+import { scouted_ago, scouted_pilots_url } from '@helpers/fleet_scouting'
+
+const fleet_id = parseInt(Astro.url.searchParams.get('fleet_id') ?? '') || 0
+const request_id = parseInt(Astro.url.searchParams.get('request_id') ?? '') || 0
+const delay = parseInt(Astro.url.searchParams.get('delay') ?? '') || 0
+if (fleet_id <= 0 || request_id <= 0)
+    return HTTP_404_Not_Found()
+
+let scouted: ScoutedPilots | null = null
+let load_error: Error | null = null
+try {
+    scouted = await get_scouted_pilots(auth_token, fleet_id, request_id)
+} catch (error) {
+    load_error = error
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetScoutedPilots from '@components/blocks/FleetScoutedPilots.astro'
+---
+
+{scouted ?
+    <FleetScoutedPilots scouted={scouted} when={scouted_ago(t, lang, scouted.created_at)} /> :
+    <ErrorRefetch args={{ partial: scouted_pilots_url(translatePath, fleet_id, request_id), error: load_error as Error, delay }} />
+}

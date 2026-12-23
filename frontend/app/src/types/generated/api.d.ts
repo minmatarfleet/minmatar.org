@@ -6753,6 +6753,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fleets/{fleet_id}/scouting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Scouting
+         * @description What the FC asked Recon to watch and what they found. Only for the fleet's FC, Strategic FCs and Recon.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_scouting_get_fleet_scouting"];
+        put?: never;
+        /**
+         * Post Fleet Scouting
+         * @description Ask Recon to watch locations or groups. The fleet's FC and Strategic FCs.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_scouting_post_fleet_scouting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Fleet Scouting
+         * @description Take back a request nobody has reported on.
+         */
+        delete: operations["fleets_endpoints_fleet_delete_fleet_scouting_delete_fleet_scouting"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Scouting Claim
+         * @description A Recon pilot takes a request.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_scouting_claim_post_fleet_scouting_claim"];
+        /**
+         * Delete Fleet Scouting Claim
+         * @description The scout hands a request back.
+         */
+        delete: operations["fleets_endpoints_fleet_delete_fleet_scouting_claim_delete_fleet_scouting_claim"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}/pilots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fleet Scouting Pilots
+         * @description Every pilot in the newest report on a request.
+         */
+        get: operations["fleets_endpoints_fleet_get_fleet_scouting_pilots_get_fleet_scouting_pilots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fleets/{fleet_id}/scouting/{request_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Fleet Scouting Report
+         * @description Send what the scout sees in Local. The FC gets a Discord DM.
+         */
+        post: operations["fleets_endpoints_fleet_post_fleet_scouting_report_post_fleet_scouting_report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fleets/{fleet_id}/ship-volunteers": {
         parameters: {
             query?: never;
@@ -30032,6 +30140,78 @@ export interface components {
          * @enum {string}
          */
         FleetRole: "damage" | "remote-repair" | "fleet-support" | "capacitor-warfare" | "electronic-warfare" | "fleet-disruption";
+        /** FleetScoutedPilotsResponse */
+        FleetScoutedPilotsResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Name */
+            name: string;
+            /** Pilots */
+            pilots: components["schemas"]["ScoutedPilot"][];
+        };
+        /** FleetScoutingAskRequest */
+        FleetScoutingAskRequest: {
+            /** Keys */
+            keys?: string[];
+            /**
+             * Other
+             * @default
+             */
+            other?: string;
+            /**
+             * Ping
+             * @default false
+             */
+            ping?: boolean;
+        };
+        /** FleetScoutingReportRequest */
+        FleetScoutingReportRequest: {
+            /**
+             * Local
+             * @default
+             */
+            local?: string;
+            /**
+             * Nobody
+             * @default false
+             */
+            nobody?: boolean;
+            /**
+             * Note
+             * @default
+             */
+            note?: string;
+            /**
+             * System
+             * @default
+             */
+            system?: string;
+        };
+        /** FleetScoutingResponse */
+        FleetScoutingResponse: {
+            /** Can Ask */
+            can_ask: boolean;
+            /** Can Scout */
+            can_scout: boolean;
+            /** Fleet Id */
+            fleet_id: number;
+            /** Groups */
+            groups: components["schemas"]["ScoutOption"][];
+            /** Locations */
+            locations: components["schemas"]["ScoutOption"][];
+            /** Over */
+            over: boolean;
+            /** Requests */
+            requests: components["schemas"]["ScoutRequest"][];
+            /**
+             * Silence
+             * @enum {string}
+             */
+            silence: "" | "hidden" | "no_channel";
+        };
         /** FleetScreenshotUpload */
         FleetScreenshotUpload: {
             /** Content Type */
@@ -42545,6 +42725,58 @@ export interface components {
              */
             user_agent?: string;
         };
+        /** ScoutCount */
+        ScoutCount: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+        };
+        /** ScoutGroup */
+        ScoutGroup: {
+            /** Count */
+            count: number;
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "alliance" | "corporation";
+            /** Name */
+            name: string;
+        };
+        /** ScoutOption */
+        ScoutOption: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /**
+             * Form Up
+             * @default false
+             */
+            form_up?: boolean;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Timer At */
+            timer_at?: string | null;
+            /**
+             * Timer State
+             * @default
+             */
+            timer_state?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /**
+             * Type Name
+             * @default
+             */
+            type_name?: string;
+        };
         /** ScoutOutreachRequest */
         ScoutOutreachRequest: {
             /**
@@ -42630,6 +42862,99 @@ export interface components {
              * @default 0
              */
             visitors?: number;
+        };
+        /** ScoutPilot */
+        ScoutPilot: {
+            /** Character Id */
+            character_id: number;
+            /** Character Name */
+            character_name: string;
+        };
+        /** ScoutReport */
+        ScoutReport: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Friendly */
+            friendly: number;
+            /** Groups */
+            groups: components["schemas"]["ScoutGroup"][];
+            /** Hostile */
+            hostile: number;
+            /** Id */
+            id: number;
+            /** Neutral */
+            neutral: number;
+            /** Note */
+            note: string;
+            /** Pilots */
+            pilots: number;
+            /** Resolved */
+            resolved: boolean;
+            scout?: components["schemas"]["ScoutPilot"] | null;
+            /** System Name */
+            system_name: string;
+        };
+        /** ScoutRequest */
+        ScoutRequest: {
+            /** Alliance Id */
+            alliance_id?: number | null;
+            /** History */
+            history: components["schemas"]["ScoutCount"][];
+            /** Id */
+            id: number;
+            /** Mine */
+            mine: boolean;
+            /** Name */
+            name: string;
+            report?: components["schemas"]["ScoutReport"] | null;
+            scout?: components["schemas"]["ScoutPilot"] | null;
+            /** Systems */
+            systems: components["schemas"]["ScoutSystem"][];
+            /** Taken */
+            taken: boolean;
+            /** Timer At */
+            timer_at?: string | null;
+            /**
+             * Timer State
+             * @default
+             */
+            timer_state?: string;
+            /** Type Id */
+            type_id?: number | null;
+            /**
+             * Type Name
+             * @default
+             */
+            type_name?: string;
+        };
+        /** ScoutSystem */
+        ScoutSystem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count: number;
+            /** System Name */
+            system_name: string;
+        };
+        /** ScoutedPilot */
+        ScoutedPilot: {
+            /**
+             * Group
+             * @default
+             */
+            group?: string;
+            /** Id */
+            id?: number | null;
+            /** Name */
+            name: string;
+            /** Standing */
+            standing?: ("hostile" | "neutral" | "friendly") | null;
         };
         /** SellOrderItemResponse */
         SellOrderItemResponse: {
@@ -64157,6 +64482,381 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_scouting_get_fleet_scouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_scouting_post_fleet_scouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScoutingAskRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_delete_fleet_scouting_delete_fleet_scouting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_scouting_claim_post_fleet_scouting_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_delete_fleet_scouting_claim_delete_fleet_scouting_claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fleets_endpoints_fleet_get_fleet_scouting_pilots_get_fleet_scouting_pilots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutedPilotsResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fleets_endpoints_fleet_post_fleet_scouting_report_post_fleet_scouting_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fleet_id: number;
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FleetScoutingReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FleetScoutingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"] | null;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
         };
     };

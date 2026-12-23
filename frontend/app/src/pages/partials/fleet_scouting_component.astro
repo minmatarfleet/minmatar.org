@@ -1,0 +1,85 @@
+---
+/**
+ * The Scouting tab of a fleet (docs/fleets/scouting.md). POST does one
+ * `action` and answers with the whole tab again; a refused form stays as it
+ * is and only says why.
+ */
+import { i18n } from '@helpers/i18n'
+const { t, translatePath } = i18n(Astro.url)
+
+import { HTTP_400_Bad_Request, HTTP_403_Forbidden, HTTP_404_Not_Found } from '@helpers/http_responses'
+import { get_request_user } from '@helpers/request_user'
+
+const { auth_token, user } = get_request_user(Astro)
+if (!auth_token || !user)
+    return HTTP_403_Forbidden()
+
+import {
+    ask_for_scouting,
+    get_fleet_scouting,
+    hand_back_scouting,
+    send_scouting,
+    take_back_scouting,
+    take_scouting,
+    type FleetScouting as Scouting,
+} from '@helpers/api.minmatar.org/fleets'
+import { as_scout_action, refusal_id, scouting_url, type ScoutAction } from '@helpers/fleet_scouting'
+
+const params = Astro.url.searchParams
+const fleet_id = parseInt(params.get('fleet_id') ?? '') || 0
+const request_id = parseInt(params.get('request_id') ?? '') || 0
+const delay = parseInt(params.get('delay') ?? '') || 0
+const action = as_scout_action(params.get('action'))
+if (fleet_id <= 0)
+    return HTTP_404_Not_Found()
+
+const posted = Astro.request.method === 'POST'
+if (posted && (!action || (action !== 'ask' && request_id <= 0)))
+    return HTTP_400_Bad_Request()
+
+async function act(token: string, chosen: ScoutAction): Promise<Scouting> {
+    if (chosen === 'take_back') return take_back_scouting(token, fleet_id, request_id)
+    if (chosen === 'take') return take_scouting(token, fleet_id, request_id)
+    if (chosen === 'hand_back') return hand_back_scouting(token, fleet_id, request_id)
+
+    const form = await Astro.request.formData()
+    const text = (name: string) => String(form.get(name) ?? '').trim()
+    if (chosen === 'ask')
+        return ask_for_scouting(token, fleet_id, { keys: form.getAll('keys').map(String), other: text('other'), ping: form.get('ping') === '1' })
+    return send_scouting(token, fleet_id, request_id, { local: text('local'), system: text('system'), note: text('note'), nobody: form.get('nobody') === '1' })
+}
+
+let scouting: Scouting | null = null
+let refusal = ''
+let load_error: Error | null = null
+
+if (posted && action) {
+    try {
+        scouting = await act(auth_token, action)
+    } catch (error) {
+        // The API's own words when it refused, else to try again.
+        refusal = [400, 403, 409].includes(error.cause) ? error.message : t('fleets.scouting.failed')
+    }
+}
+
+const form_refused = Boolean(refusal) && (action === 'ask' || action === 'report')
+if (form_refused) {
+    Astro.response.headers.set('HX-Retarget', `#${refusal_id(action === 'ask' ? undefined : request_id)}`)
+    Astro.response.headers.set('HX-Reswap', 'innerHTML')
+} else if (!scouting) {
+    try {
+        scouting = await get_fleet_scouting(auth_token, fleet_id)
+    } catch (error) {
+        load_error = error
+    }
+}
+
+import ErrorRefetch from '@components/blocks/ErrorRefetch.astro'
+import FleetScouting from '@components/blocks/FleetScouting.astro'
+---
+
+{form_refused ? refusal :
+scouting ?
+    <FleetScouting scouting={scouting} refusal={refusal} /> :
+    <ErrorRefetch args={{ partial: scouting_url(translatePath, fleet_id), error: load_error as Error, delay }} />
+}

@@ -1110,6 +1110,108 @@ class EveFleetMediaRequest(models.Model):
         return f"{self.user} asked about media {self.media_id}"
 
 
+class EveFleetScoutRequest(models.Model):
+    """A location or an alliance the FC asked Recon to watch for a fleet.
+
+    One scout holds it at a time; ``fleets.helpers.scouting`` has the rules.
+    """
+
+    eve_fleet = models.ForeignKey(
+        EveFleet, on_delete=models.CASCADE, related_name="scout_requests"
+    )
+    # Exactly one of the two is set.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    alliance_id = models.BigIntegerField(null=True, blank=True)
+    # The system's or the alliance's.
+    name = models.CharField(max_length=255)
+    # Why this system, shown only to pilots who may see it.
+    timer = models.ForeignKey(
+        "structures.EveStructureTimer",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    structure = models.ForeignKey(
+        "structures.EveStructure",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    taken_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="scout_requests_taken",
+    )
+    # When it was taken or last reported on: the claim lapses a day later.
+    active_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["eve_fleet", "solar_system_id"],
+                name="fleet_scout_system_once",
+            ),
+            models.UniqueConstraint(
+                fields=["eve_fleet", "alliance_id"],
+                name="fleet_scout_alliance_once",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Scouting {self.name} for fleet {self.eve_fleet_id}"
+
+
+class EveFleetScoutReport(models.Model):
+    """What a scout saw: one Local list, counted when it was sent."""
+
+    request = models.ForeignKey(
+        EveFleetScoutRequest, on_delete=models.CASCADE, related_name="reports"
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="scout_reports",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Empty when a watched alliance was nowhere to be seen.
+    solar_system_id = models.BigIntegerField(null=True, blank=True)
+    system_name = models.CharField(max_length=255, blank=True, default="")
+    note = models.CharField(max_length=500, blank=True, default="")
+    pilots = models.PositiveIntegerField(default=0)
+    # False when ESI couldn't say who they are: only ``pilots`` counts then.
+    resolved = models.BooleanField(default=True)
+    hostile = models.PositiveIntegerField(default=0)
+    neutral = models.PositiveIntegerField(default=0)
+    friendly = models.PositiveIntegerField(default=0)
+    # The hostile groups, biggest first: [{kind, id, name, count}].
+    groups = models.JSONField(default=list, blank=True)
+    # Pilots of every alliance seen: {alliance id: count}.
+    alliances = models.JSONField(default=dict, blank=True)
+    # Every pilot: [{id, name, group, standing}]. Large, so lists defer it.
+    characters = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"Report {self.pk} on request {self.request_id}"
+
+
 class EveFleetInstanceMemberRole(models.Model):
     """
     Optional role assigned to a fleet instance member for critical fleet positions.

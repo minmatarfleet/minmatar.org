@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import re
 
+from app.links import fleet_scouting_url
 from feed.rollups.fleet_kills import format_isk
 from fleets.helpers.invite_feedback_discord import (
     answer_button,
@@ -473,6 +474,55 @@ SRP_FLEET_DENIED = register(
             NotificationChannel.DISCORD: False,
         },
         render=render_srp_fleet_denied,
+        supports_topic_subscription=False,
+    )
+)
+
+
+def _scout_report_title(ctx: dict) -> str:
+    target, system = ctx["target"], ctx["system"]
+    if ctx["watched"] is not None:
+        if not ctx["watched"]:
+            return f"{target}: no sign of them"
+        return f"{target}: {ctx['watched']} in {system}"
+    if not ctx["pilots"]:
+        return f"{target}: nobody there"
+    if not ctx["resolved"]:
+        return f"{target}: {ctx['pilots']} in Local"
+    return f"{target}: {ctx['hostile']} hostile"
+
+
+def render_scout_report(ctx: dict) -> dict:
+    lines = [f"{row['count']} {row['name']}" for row in ctx["groups"][:3]]
+    parts = ["\n".join(lines)] if lines else []
+    if ctx["note"]:
+        parts.append(f"“{ctx['note']}”")
+    title, body = _scout_report_title(ctx), "\n\n".join(parts)
+    url = fleet_scouting_url(ctx["fleet_id"])
+    return {
+        "title": title,
+        "body": body,
+        "url": url,
+        "discord_embed": {
+            "title": title,
+            "url": url,
+            "description": body,
+            "color": 0xB7321E,
+        },
+        "discord_components": link_button_components("Open scouting", url),
+    }
+
+
+# What Recon saw for a fleet, to its FC (docs/fleets/scouting.md).
+FLEET_SCOUT_REPORT = register(
+    NotificationType(
+        key="fleets.scout_report",
+        feature="fleets",
+        label="Scouting reports",
+        description="A Discord DM when Recon reports on a fleet you command.",
+        channels=(NotificationChannel.DISCORD,),
+        defaults={NotificationChannel.DISCORD: True},
+        render=render_scout_report,
         supports_topic_subscription=False,
     )
 )

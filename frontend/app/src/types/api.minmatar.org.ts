@@ -3016,15 +3016,6 @@ export type StructureLocationUsers = ApiResponse<'LocationUsers'>
 export type UniverseStructure = ApiResponse<'UniverseStructure'>
 export type UniverseStructureTarget = ApiRequest<'StructureTargetRequest'>
 export type UniverseStructureCondition = ApiRequest<'StructureConditionRequest'>
-/** The intel tasks board (/intel/tasks/). */
-export type IntelTask = ApiResponse<'TaskSchema'>
-export type IntelTaskList = ApiResponse<'TaskListResponse'>
-export type IntelTaskDelivery = ApiResponse<'TaskDeliverySchema'>
-export type IntelTaskAction = ApiRequest<'TaskAction'>
-export type IntelTaskCreate = ApiRequest<'CreateTasksRequest'>
-export type IntelTaskCreated = ApiResponse<'CreateTasksResponse'>
-export type IntelTaskActivity = ApiResponse<'TaskActivityResponse'>
-
 export type UniverseStructureList = ApiResponse<'UniverseStructureList'>
 export type UniverseStructureMatch = ApiResponse<'StructureMatchResponse'>
 export type UniverseStructureReport = ApiRequest<'StructureReportRequest'>

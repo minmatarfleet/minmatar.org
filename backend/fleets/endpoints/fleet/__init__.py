@@ -1,5 +1,47 @@
 """Per-fleet operations (detail, members, tracking, etc.)."""
 
+from fleets.endpoints.fleet.get_fleet_scouting import (
+    METHOD as get_fleet_scouting_method,
+    PATH as get_fleet_scouting_path,
+    ROUTE_SPEC as get_fleet_scouting_spec,
+    get_fleet_scouting,
+)
+from fleets.endpoints.fleet.get_fleet_scouting_pilots import (
+    METHOD as get_fleet_scouting_pilots_method,
+    PATH as get_fleet_scouting_pilots_path,
+    ROUTE_SPEC as get_fleet_scouting_pilots_spec,
+    get_fleet_scouting_pilots,
+)
+from fleets.endpoints.fleet.post_fleet_scouting import (
+    METHOD as post_fleet_scouting_method,
+    PATH as post_fleet_scouting_path,
+    ROUTE_SPEC as post_fleet_scouting_spec,
+    post_fleet_scouting,
+)
+from fleets.endpoints.fleet.post_fleet_scouting_claim import (
+    METHOD as post_fleet_scouting_claim_method,
+    PATH as post_fleet_scouting_claim_path,
+    ROUTE_SPEC as post_fleet_scouting_claim_spec,
+    post_fleet_scouting_claim,
+)
+from fleets.endpoints.fleet.post_fleet_scouting_report import (
+    METHOD as post_fleet_scouting_report_method,
+    PATH as post_fleet_scouting_report_path,
+    ROUTE_SPEC as post_fleet_scouting_report_spec,
+    post_fleet_scouting_report,
+)
+from fleets.endpoints.fleet.delete_fleet_scouting import (
+    METHOD as delete_fleet_scouting_method,
+    PATH as delete_fleet_scouting_path,
+    ROUTE_SPEC as delete_fleet_scouting_spec,
+    delete_fleet_scouting,
+)
+from fleets.endpoints.fleet.delete_fleet_scouting_claim import (
+    METHOD as delete_fleet_scouting_claim_method,
+    PATH as delete_fleet_scouting_claim_path,
+    ROUTE_SPEC as delete_fleet_scouting_claim_spec,
+    delete_fleet_scouting_claim,
+)
 from fleets.endpoints.fleet.delete_fleet_media import (
     METHOD as delete_fleet_media_method,
     PATH as delete_fleet_media_path,
@@ -706,6 +748,48 @@ _ROUTES = (
         post_fleet_video_path,
         post_fleet_video_spec,
         post_fleet_video,
+    ),
+    (
+        get_fleet_scouting_method,
+        get_fleet_scouting_path,
+        get_fleet_scouting_spec,
+        get_fleet_scouting,
+    ),
+    (
+        get_fleet_scouting_pilots_method,
+        get_fleet_scouting_pilots_path,
+        get_fleet_scouting_pilots_spec,
+        get_fleet_scouting_pilots,
+    ),
+    (
+        post_fleet_scouting_method,
+        post_fleet_scouting_path,
+        post_fleet_scouting_spec,
+        post_fleet_scouting,
+    ),
+    (
+        post_fleet_scouting_claim_method,
+        post_fleet_scouting_claim_path,
+        post_fleet_scouting_claim_spec,
+        post_fleet_scouting_claim,
+    ),
+    (
+        post_fleet_scouting_report_method,
+        post_fleet_scouting_report_path,
+        post_fleet_scouting_report_spec,
+        post_fleet_scouting_report,
+    ),
+    (
+        delete_fleet_scouting_method,
+        delete_fleet_scouting_path,
+        delete_fleet_scouting_spec,
+        delete_fleet_scouting,
+    ),
+    (
+        delete_fleet_scouting_claim_method,
+        delete_fleet_scouting_claim_path,
+        delete_fleet_scouting_claim_spec,
+        delete_fleet_scouting_claim,
     ),
     *coming_routes,
     *coming_discord_routes,
