@@ -25,6 +25,16 @@ After appending, **fold any new durable rule into [SKILL.md](SKILL.md)**
 (Known failure classes or the workflow). If the rule already lives there,
 do not duplicate it — one clarifying clause at most.
 
+## 2026-12-23 — Hourly triage: Market ops lost sorting and sales windows
+
+**Category:** pulse.technology (one new ticket; a maintainer-handled ticket, a recruiter-handled ticket and the maintainer's note-to-self skipped)
+**Verdict:** feature request (issue)
+**Discord:** one reply with what the page still shows and the issue link, with the auto-close line
+**PR:** skill only
+**Symptom vs cause:** A seller missed live prices, longer sales windows, sorting and multi-type filters on the market page. The Market ops redesign (#3769, from the approved #3759) removed them on purpose: it lists only items about to run out, and "Show all items" appears only when nothing needs restocking. "Last month only" fits the monthly Amamake Market Report, which has no live prices. Filed as #3854. Production data was not needed.
+**Durable rule:** when a pilot misses a control after a redesign, find the redesign's issue first: a removal it decided is a product call, not a regression. Check when a button renders before pointing a pilot at it.
+**Skill update:** added the Market ops row.
+
 ## 2026-12-19 — Hourly triage: Mumble says "Proxy server not found"
 
 **Category:** pulse.technology (one new ticket; a maintainer-handled ticket and the maintainer's note-to-self skipped)
