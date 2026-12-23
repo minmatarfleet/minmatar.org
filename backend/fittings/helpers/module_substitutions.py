@@ -163,22 +163,19 @@ def family_keys(name: str) -> frozenset[str]:
     return frozenset(keys)
 
 
-def types_are_variants(preferred: EveType, candidate: EveType) -> bool:
-    """True when candidate is a meta/faction/T1–T2 sibling of preferred."""
-    if preferred.pk == candidate.pk:
+def names_are_variants(preferred: str, candidate: str) -> bool:
+    """True when two names of one Eve group are the same module in another
+    quality (T1, compact, T2, faction)."""
+    if size_token(preferred) != size_token(candidate):
         return False
-    if preferred.eve_group_id != candidate.eve_group_id:
-        return False
-    if size_token(preferred.name) != size_token(candidate.name):
-        return False
-    preferred_keys = family_keys(preferred.name)
-    candidate_keys = family_keys(candidate.name)
+    preferred_keys = family_keys(preferred)
+    candidate_keys = family_keys(candidate)
     # Explosive hardeners must not match Kinetic / EM / omni siblings.
     if preferred_keys or candidate_keys:
         if preferred_keys != candidate_keys:
             return False
-    preferred_words = family_words(preferred.name)
-    candidate_words = family_words(candidate.name)
+    preferred_words = family_words(preferred)
+    candidate_words = family_words(candidate)
     if not preferred_words or not candidate_words:
         return False
     distinctive_preferred = preferred_words - _GENERIC_WORDS
@@ -186,6 +183,15 @@ def types_are_variants(preferred: EveType, candidate: EveType) -> bool:
     if distinctive_preferred or distinctive_candidate:
         return bool(distinctive_preferred & distinctive_candidate)
     return bool(preferred_words & candidate_words)
+
+
+def types_are_variants(preferred: EveType, candidate: EveType) -> bool:
+    """True when candidate is a meta/faction/T1–T2 sibling of preferred."""
+    if preferred.pk == candidate.pk:
+        return False
+    if preferred.eve_group_id != candidate.eve_group_id:
+        return False
+    return names_are_variants(preferred.name, candidate.name)
 
 
 def variant_types_for(eve_type: EveType) -> QuerySet[EveType]:

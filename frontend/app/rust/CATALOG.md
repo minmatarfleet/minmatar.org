@@ -1178,6 +1178,7 @@ Not reusable components: the site's feature blocks rendered from typed fixtures,
 - **Ships/FitSlot**: `frontend/app/rust/stories/features/ships/FitSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Single Module, Stacked, Officer Long Name
 - **Ships/FittingLink**: `frontend/app/rust/stories/features/ships/FittingLink.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Anchor, Without Name, As Button
 - **Ships/FittingSlot**: `frontend/app/rust/stories/features/ships/FittingSlot.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Tech2Module, Faction Module, Officer Module, Empty Low Slot, Tooltip Loads Module
+- **Ships/FittingTagInputs**: `frontend/app/rust/stories/features/ships/FittingTagInputs.stories.ts`. Scenarios: New Fit, Tagged Fit
 - **Ships/SkillItem**: `frontend/app/rust/stories/features/ships/SkillItem.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Nothing Trained, Partly Trained, Level One
 - **Ships/SkillPlanTier**: `frontend/app/rust/stories/features/ships/SkillPlanTier.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Minimum, Optimal, Optimal adds nothing
 - **Ships/SkillsetMissingSkills**: `frontend/app/rust/stories/features/ships/SkillsetMissingSkills.stories.ts`, fixtures `frontend/app/rust/fixtures/features/ships`. Scenarios: Partly Trained, Repeated Skills, Fully Trained, Character Picker

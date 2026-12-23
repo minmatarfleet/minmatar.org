@@ -1,4 +1,6 @@
-"""POST {fitting_id}/change-requests - preview or submit a fitting edit."""
+"""POST {fitting_id}/change-requests - preview or submit a fitting edit.
+
+An edit to the tags alone applies at once; anything else waits for review."""
 
 from django.core.exceptions import ValidationError
 
@@ -16,6 +18,7 @@ from fittings.helpers.change_request_api import (
     serialize_request,
     unknown_eft_items,
 )
+from fittings.helpers.fitting_admin import change_fitting_tags
 from fittings.helpers.fitting_changes import (
     build_fitting_payload_from_instance,
     fitting_payload_changed,
@@ -49,6 +52,16 @@ def eft_error(fitting: EveFitting, eft: str) -> str | None:
     return None
 
 
+def _kept(stored: str, sent: str) -> str:
+    """The stored text when the sent one only differs in how a browser sends
+    it (line endings, spaces at line ends), else the sent text."""
+
+    def lines(text):
+        return [line.rstrip() for line in (text or "").strip().splitlines()]
+
+    return stored if lines(stored) == lines(sent) else sent
+
+
 def post_fitting_change_request(
     request, fitting_id: int, payload: FittingChangeRequest
 ):
@@ -58,8 +71,10 @@ def post_fitting_change_request(
     if not fitting:
         return 404, {"detail": "Fitting not found"}
 
-    eft = payload.eft_format.strip()
-    error = eft_error(fitting, eft)
+    eft = _kept(fitting.eft_format, payload.eft_format.strip())
+    description = _kept(fitting.description, payload.description)
+    # An EFT that stays as it is needs no check to change the rest.
+    error = None if eft == fitting.eft_format else eft_error(fitting, eft)
     if error:
         return 400, {"detail": error}
     try:
@@ -72,13 +87,23 @@ def post_fitting_change_request(
 
     proposed = build_fitting_payload_from_instance(fitting)
     proposed.update(
-        {"eft_format": eft, "description": payload.description, "tags": tags}
+        {"eft_format": eft, "description": description, "tags": tags}
     )
     if not fitting_payload_changed(fitting, proposed):
         return 400, {"detail": "Nothing changed."}
     diffs = fitting_diffs(fitting, proposed)
     if payload.preview:
         return {"diffs": diffs}
+    old_tags = fitting.tag_slugs()
+    if not fitting_payload_changed(fitting, {**proposed, "tags": old_tags}):
+        # Only the tags: those need no review.
+        change_fitting_tags(
+            request.user,
+            fitting.pk,
+            add=set(tags) - set(old_tags),
+            remove=set(old_tags) - set(tags),
+        )
+        return {"diffs": diffs, "applied": True}
     try:
         change_request = submit_fitting_change_request(
             fitting,
