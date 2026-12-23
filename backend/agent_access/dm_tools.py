@@ -13,6 +13,9 @@ buttons; `get_dm_answer` reads the recipient's answer (and the Was this
 helpful? answer on a recruitment lead), only for DMs the same key sent, so
 an agent never needs to read anyone's DMs.
 
+`kind: feedback_form` adds an Answer button that opens up to five written
+questions in a Discord pop-up; `get_dm_answer` reads those answers too.
+
 `find_corporation_ceo` reads the site's corporations (FL33T and BUILD) and
 says whether the CEO has linked Discord. It never calls ESI.
 """
@@ -28,15 +31,23 @@ from django.utils import timezone
 from discord.models import DiscordUser
 from eveonline.helpers.alliances import member_corporations
 from eveonline.helpers.corporations.permissions import ceo_user
+from notifications.forms import (
+    MAX_DESCRIPTION,
+    MAX_LABEL,
+    MAX_QUESTIONS,
+    form_answers,
+)
 from notifications.models import (
     NotificationChannel,
     NotificationDelivery,
     NotificationFeedback,
+    NotificationFormResponse,
     NotificationPreference,
 )
 from notifications.service import notify_user
 from notifications.types.agent import (
     DIRECT_MESSAGE_KEY,
+    FEEDBACK_FORM_KEY,
     PERMISSION_REQUEST_KEY,
     RECRUITMENT_LEAD_KEY,
 )
@@ -52,12 +63,14 @@ KINDS = {
     "message": DIRECT_MESSAGE_KEY,
     "recruitment_lead": RECRUITMENT_LEAD_KEY,
     "permission_request": PERMISSION_REQUEST_KEY,
+    "feedback_form": FEEDBACK_FORM_KEY,
 }
 KIND_OF_TYPE = {type_key: kind for kind, type_key in KINDS.items()}
 # What the recipient was asked, by kind; kinds not here ask nothing.
 QUESTIONS = {
     "recruitment_lead": "Was this helpful?",
     "permission_request": "the message (Yes / No)",
+    "feedback_form": "the form (see answers)",
 }
 DM_TOOL = "send_direct_message"
 
@@ -111,6 +124,31 @@ def _text(args: dict, name: str, limit: int, required: bool) -> str:
     return value
 
 
+def form_of(kind: str, questions) -> list[dict]:
+    """The form's questions, checked against Discord's pop-up limits."""
+    if kind != "feedback_form":
+        if questions:
+            raise ToolRefused("questions go with kind feedback_form only")
+        return []
+    if not isinstance(questions, list) or not (
+        1 <= len(questions) <= MAX_QUESTIONS
+    ):
+        raise ToolRefused(f"questions must be a list of 1 to {MAX_QUESTIONS}")
+    form = []
+    for question in questions:
+        if not isinstance(question, dict):
+            raise ToolRefused("Each question is an object with a label")
+        form.append(
+            {
+                "label": _text(question, "label", MAX_LABEL, required=True),
+                "description": _text(
+                    question, "description", MAX_DESCRIPTION, required=False
+                ),
+            }
+        )
+    return form
+
+
 def send_direct_message(ctx: Context, args: dict) -> dict:
     kind = args.get("kind") or "message"
     if kind not in KINDS:
@@ -119,6 +157,7 @@ def send_direct_message(ctx: Context, args: dict) -> dict:
     user_id = snowflake(args.get("user_id"), "user_id")
     content = _text(args, "content", MAX_CONTENT, required=True)
     title = _text(args, "title", MAX_TITLE, required=False)
+    form = form_of(kind, args.get("questions"))
     idempotency = store_key(kind, args.get("dedupe_key"))
 
     check_dm_write(ctx)
@@ -166,6 +205,7 @@ def send_direct_message(ctx: Context, args: dict) -> dict:
             "content": content,
             "footer": footer(ctx),
             "agent_key_id": ctx.key.id,
+            "form": form,
         },
         idempotency_key=idempotency,
     )
@@ -192,8 +232,22 @@ def _delivery_id(value) -> int:
     return value
 
 
+def _form_answer(delivery: NotificationDelivery) -> dict:
+    response = NotificationFormResponse.objects.filter(
+        delivery=delivery
+    ).first()
+    return {
+        "answered": response is not None,
+        "answers": [
+            {"question": row["label"], "answer": row["answer"]}
+            for row in form_answers(delivery)
+        ],
+        "answered_at": response.updated_at.isoformat() if response else None,
+    }
+
+
 def get_dm_answer(ctx: Context, args: dict) -> dict:
-    """The recipient's Yes / No on a DM this key sent."""
+    """The recipient's Yes / No, or form answers, on a DM this key sent."""
     delivery_id = _delivery_id(args.get("delivery_id"))
     delivery = (
         NotificationDelivery.objects.select_related("user")
@@ -227,6 +281,8 @@ def get_dm_answer(ctx: Context, args: dict) -> dict:
                 "a Yes / No answer"
             ),
         }
+    if kind == "feedback_form":
+        return {**result, **_form_answer(delivery)}
     feedback = NotificationFeedback.objects.filter(delivery=delivery).first()
     if feedback is None:
         return result
@@ -310,7 +366,9 @@ DM_TOOLS = [
         "button. kind permission_request asks the message as a yes or no "
         "question: write it so Yes and No answer it (e.g. 'May we post "
         "your clip on our YouTube, credited to you?'); the DM gets Yes and "
-        "No buttons and get_dm_answer reads the answer. Pass dedupe_key (e.g. the thread URL) so the same thing is "
+        "No buttons and get_dm_answer reads the answer. kind feedback_form "
+        "asks up to five written questions (questions) in a Discord form "
+        "behind an Answer button; get_dm_answer reads the answers. Pass dedupe_key (e.g. the thread URL) so the same thing is "
         "never sent to the same person twice: a repeat returns "
         "already_sent. Sent by the notifications worker within seconds.",
         {
@@ -327,6 +385,27 @@ DM_TOOLS = [
                 "description": "Default message.",
             },
             "dedupe_key": {"type": "string", "maxLength": MAX_DEDUPE_KEY},
+            "questions": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": MAX_QUESTIONS,
+                "description": (
+                    "For kind feedback_form: what the form asks. Each can "
+                    "be skipped."
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "label": {"type": "string", "maxLength": MAX_LABEL},
+                        "description": {
+                            "type": "string",
+                            "maxLength": MAX_DESCRIPTION,
+                            "description": "A smaller line under the label.",
+                        },
+                    },
+                    "required": ["label"],
+                },
+            },
         },
         ["user_id", "content"],
         send_direct_message,
@@ -336,7 +415,8 @@ DM_TOOLS = [
         "get_dm_answer",
         "The recipient's answer to a direct message this key sent: Yes or "
         "No on a permission_request, Was this helpful? on a "
-        "recruitment_lead. answered is false until they click; they can "
+        "recruitment_lead, or answers (one per question, empty when "
+        "skipped) on a feedback_form. answered is false until they click; they can "
         "change their answer, so read it again before acting on an old "
         "one. Reads the site; no one's DMs are read.",
         {

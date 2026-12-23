@@ -34,6 +34,10 @@ class NotificationType:
     # buttons replace Mark as read, and the answer is a NotificationFeedback
     # row whose `helpful` holds yes or no (docs/notifications/README.md).
     ask_yes_no: bool = False
+    # If True, Discord deliveries carry a form: an Answer button replaces
+    # Mark as read and opens the questions in the payload's `form`; the
+    # answers are a NotificationFormResponse row (docs/notifications/README.md).
+    ask_form: bool = False
 
     def allowed_channels(self) -> tuple[ChannelName, ...]:
         return self.channels

@@ -18,6 +18,7 @@ from eveonline.client import (
 )
 from eveonline.helpers.characters import user_primary_character
 from notifications.discord_buttons import (
+    form_components,
     mark_as_read_components,
     with_helpful_button,
     with_link_button,
@@ -173,6 +174,9 @@ def _discord_components(
         # The message is a question: Yes and No replace Mark as read, which
         # would delete it unanswered.
         components = yes_no_components(delivery_id)
+    elif payload.get("ask_form"):
+        # Mark as read would delete the form unanswered.
+        components = form_components(delivery_id)
     else:
         components = mark_as_read_components(delivery_id)
         # A link to open with it, e.g. "Open Dreads", before Mark as read.

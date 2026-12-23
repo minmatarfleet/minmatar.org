@@ -26,6 +26,7 @@ from notifications.models import (
     NotificationPreference,
 )
 from notifications.feedback import save_feedback
+from notifications.forms import save_form
 
 URL = "/api/agent/discord/mcp"
 CEO_DISCORD = 400000000000000001
@@ -414,3 +415,75 @@ class PermissionRequestTests(DmTestCase):
             **self.send(kind="permission_request", content="Again?"),
         )
         self.assertIn("Daily direct message limit", error)
+
+
+class FeedbackFormTests(DmTestCase):
+    questions = [
+        {"label": "Are the leads helpful?"},
+        {"label": "What would you change?", "description": "Anything"},
+    ]
+
+    def ask(self) -> int:
+        result = self.ok(
+            "send_direct_message",
+            **self.send(kind="feedback_form", questions=self.questions),
+        )
+        return result["delivery_id"]
+
+    def test_sends_the_questions(self):
+        delivery = NotificationDelivery.objects.get(id=self.ask())
+        self.assertEqual(delivery.notification_type, "agent.feedback_form")
+        self.assertTrue(delivery.payload["ask_form"])
+        self.assertEqual(
+            delivery.payload["form"],
+            [
+                {"label": "Are the leads helpful?", "description": ""},
+                self.questions[1],
+            ],
+        )
+
+    def test_reads_the_answers_back(self):
+        delivery_id = self.ask()
+        result = self.ok("get_dm_answer", delivery_id=delivery_id)
+        self.assertFalse(result["answered"])
+        self.assertIsNone(result["answered_at"])
+        bot = User.objects.create_user("bot", is_staff=True)
+        save_form(
+            delivery_id,
+            requester=bot,
+            discord_user_id=CEO_DISCORD,
+            answers=["Yes", ""],
+        )
+        result = self.ok("get_dm_answer", delivery_id=delivery_id)
+        self.assertTrue(result["answered"])
+        self.assertIsNotNone(result["answered_at"])
+        self.assertEqual(
+            result["answers"],
+            [
+                {"question": "Are the leads helpful?", "answer": "Yes"},
+                {"question": "What would you change?", "answer": ""},
+            ],
+        )
+
+    def test_bad_questions_are_refused(self):
+        for questions in (
+            None,
+            [],
+            "text",
+            ["text"],
+            [{}],
+            [{"label": "x" * 46}],
+            [{"label": "ok", "description": "x" * 101}],
+            [{"label": "ok"}] * 6,
+        ):
+            self.refused(
+                "send_direct_message",
+                **self.send(kind="feedback_form", questions=questions),
+            )
+        self.assertFalse(NotificationDelivery.objects.exists())
+
+    def test_questions_need_the_form_kind(self):
+        error = self.refused(
+            "send_direct_message", **self.send(questions=self.questions)
+        )
+        self.assertIn("feedback_form", error)

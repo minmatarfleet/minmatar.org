@@ -36,6 +36,7 @@ Web push is off until `VAPID_PRIVATE_KEY` is set: the web channel is not enqueue
 - `POST/DELETE /api/notifications/topics/{type_key}`
 - `POST /api/notifications/deliveries/{id}/ack` — Mark as read (body: `{ "discord_user_id": <snowflake> }`). Delivery owners or staff/bot service tokens only.
 - `POST /api/notifications/deliveries/{id}/feedback` — Was this helpful?, or Yes / No (body: `{ "discord_user_id", "helpful", "comment" }`). Same rules as ack; answering again replaces the answer.
+- `GET/POST /api/notifications/deliveries/{id}/form` — the questions on a form DM with the saved answers, and saving them (`discord_user_id` in the query, or body `{ "discord_user_id", "answers" }`). Same rules as ack.
 
 ## Discord Mark as read
 
@@ -69,6 +70,18 @@ isn't deleted unanswered (`yes_no_components` in `backend/notifications/discord_
 `NotificationFeedback` row, with `helpful` holding yes or no. The alliance assistant reads it with `get_dm_answer`
 (`docs/auth/agent-discord-access.md`).
 
+## Forms
+
+A type registered with `ask_form=True` asks up to five written questions. Its DMs carry an **Answer** button
+(`custom_id`: `notif_form:{delivery_id}`) instead of Mark as read (`form_components` in
+`backend/notifications/discord_buttons.py`). The questions are in the delivery's payload as
+`form: [{"label", "description"}]`, within Discord's limits (45 and 100 characters). On click the bot
+(`bot/app/notifications/forms.py`) loads them with `GET /api/notifications/deliveries/{id}/form`, opens a pop-up with
+one text box each (1,000 characters, filled with any saved answer), and saves with a `POST` to the same path. Every
+question can be skipped, but not all of them. Each delivery keeps one `NotificationFormResponse`; answering again
+replaces it. Answers are in the admin under **Notification form responses**, and the alliance assistant reads them
+with `get_dm_answer` (`docs/auth/agent-discord-access.md`).
+
 ## Link button
 
 A payload with `discord_link: {"label", "url"}` gets a link button (for example "Open Dreads") first in the Mark as
@@ -94,6 +107,7 @@ instead.
 | `tribes.invite_answered` | The inviter, when the pilot joins or declines | Discord (on), Web (off) |
 | `agent.direct_message` | A member an officer messages through the alliance assistant (`docs/auth/agent-discord-access.md`) | Discord (on) |
 | `agent.permission_request` | A member an officer asks a yes or no question through the alliance assistant, such as permission to share their clip (Yes / No) | Discord (on) |
+| `agent.feedback_form` | A member an officer sends a few written questions through the alliance assistant (Answer opens a Discord form) | Discord (on) |
 | `agent.sign_in` | The pilot, every time an AI assistant signs in as them ([agent-pilot-sign-in](../auth/agent-pilot-sign-in.md)) | Discord (on) |
 | `recruitment.lead` | A corporation's CEO, when the recruitment scout routes a pilot to them and the person running it says send (Was this helpful?) | Discord (on) |
 | `community.status_changed` | A pilot, when an officer on their corp's Members tab promotes them off trial, puts them on leave (names the CEO; says the trial is paused when it was one) or takes them off leave (`alliance/helpers/status_notice.py`). Every notice names the pilot's own alliance corp, even when another corp's tab made the change, and falls back to the tab's corp when their main isn't in one. Once per status history row. Alumni keep their own DM; the admin CSV upload and automatic affiliation changes send nothing | Discord (on) |
